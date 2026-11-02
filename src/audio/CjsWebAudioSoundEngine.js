@@ -78,6 +78,8 @@ const BOUNDARY_SCRATCH = [];
 // Reaches 95% of a new pose in about 15 ms without repeatedly cancelling an
 // in-flight automation ramp during high-rate pointer or scene updates.
 const SPATIAL_POSE_TIME_CONSTANT_SECONDS = 0.005;
+// The bucket of an emitter generation with no playing records; never mutated.
+const NO_PLAYING_RECORDS = new Map();
 
 /**
  * WebAudio backend for the audio graph: emitter nodes, playing sources, listener pose.
@@ -139,6 +141,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /** The playing records, by playing id. */
     _playing = new Map();
+
+    /** Playing records by emitter-node generation (identity), each in playingID order. */
+    _playingByEmitterNodes = new Map();
 
     /** The CjsAudioBackendSfxVoiceLimitLedger that reserves voices. */
     _voiceLimitLedger = new CjsAudioBackendSfxVoiceLimitLedger({
@@ -821,6 +826,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             onFinished: null,
         };
         this._playing.set(playingID, record);
+        this._IndexPlayingRecord(playingID, record);
 
         if (music)
         {
@@ -2600,6 +2606,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             onFinished
         };
         this._playing.set(playingID, record);
+        this._IndexPlayingRecord(playingID, record);
         this._StartMusicComponent(playingID, record);
         return playingID;
     }
@@ -3623,13 +3630,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _AdvanceRtpcVoices(scope, gameObjID, at, rtpcName = null)
     {
-        for (const record of this._playing.values())
+        const records = scope === "game-object"
+            ? this._PlayingRecordsOf(this._emitterNodes.get(gameObjID))
+                .values()
+            : this._playing.values();
+
+        for (const record of records)
         {
-            if (!record.sfx
-                || (scope === "game-object"
-                    && (record.gameObjID !== gameObjID
-                        || record.emitterNodes
-                            !== this._emitterNodes.get(gameObjID))))
+            if (!record.sfx)
             {
                 continue;
             }
@@ -3836,9 +3844,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _AdvanceMatchingSfxVoices(nodes, targetId, at)
     {
-        for (const record of this._playing.values())
+        for (const record of this._PlayingRecordsOf(nodes).values())
         {
-            if (!record.sfx || record.emitterNodes !== nodes)
+            if (!record.sfx)
             {
                 continue;
             }
@@ -7491,16 +7499,16 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
         const now = this._context.currentTime;
+        const records = gameObjID === null
+            ? this._playing.values()
+            : this._PlayingRecordsOf(this._emitterNodes.get(gameObjID))
+                .values();
         const explicit = Number(transitionEnd);
         const addExplicit = Number.isFinite(explicit) && explicit > now;
 
-        for (const record of this._playing.values())
+        for (const record of records)
         {
-            if (!record.sfx
-                || (gameObjID !== null && record.gameObjID !== gameObjID)
-                || (gameObjID !== null
-                    && record.emitterNodes
-                        !== this._emitterNodes.get(record.gameObjID)))
+            if (!record.sfx)
             {
                 continue;
             }
@@ -7805,11 +7813,13 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _RefreshDistanceGains(emitterNodes = null, smooth = true)
     {
-        for (const record of this._playing.values())
+        const records = emitterNodes === null
+            ? this._playing.values()
+            : this._PlayingRecordsOf(emitterNodes).values();
+
+        for (const record of records)
         {
-            if (!record.sfx
-                || (emitterNodes !== null
-                    && record.emitterNodes !== emitterNodes))
+            if (!record.sfx)
             {
                 continue;
             }
@@ -8369,6 +8379,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         {
             this._voiceLimitLedger.ReleaseAll(record);
             this._playing.delete(playingID);
+            this._UnindexPlayingRecord(playingID, record);
             this._scheduledSfxActions = this._scheduledSfxActions
                 .filter(value => value.ownerPlayingID !== playingID);
             record.stopped = true;
@@ -8434,12 +8445,56 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         if (!nodes
             || this._emitterNodes.get(gameObjID) === nodes
-            || [ ...this._playing.values() ]
-                .some(record => record.emitterNodes === nodes))
+            || this._playingByEmitterNodes.has(nodes))
         {
             return;
         }
         this._DisconnectEmitterNodes(nodes);
+    }
+
+    /** Adds one playing record to its emitter generation's bucket (none for a record without one). */
+    _IndexPlayingRecord(playingID, record)
+    {
+        const nodes = record.emitterNodes;
+
+        if (!nodes)
+        {
+            return;
+        }
+        let bucket = this._playingByEmitterNodes.get(nodes);
+
+        if (!bucket)
+        {
+            bucket = new Map();
+            this._playingByEmitterNodes.set(nodes, bucket);
+        }
+        bucket.set(playingID, record);
+    }
+
+    /** Removes one playing record from its generation's bucket, dropping a bucket it empties. */
+    _UnindexPlayingRecord(playingID, record)
+    {
+        const nodes = record.emitterNodes;
+        const bucket = nodes
+            ? this._playingByEmitterNodes.get(nodes)
+            : undefined;
+
+        if (!bucket)
+        {
+            return;
+        }
+        bucket.delete(playingID);
+        if (bucket.size === 0)
+        {
+            this._playingByEmitterNodes.delete(nodes);
+        }
+    }
+
+    /** One emitter generation's playing records in playingID order; empty for none. */
+    _PlayingRecordsOf(nodes)
+    {
+        return (nodes && this._playingByEmitterNodes.get(nodes))
+            || NO_PLAYING_RECORDS;
     }
 
     /**
