@@ -25,7 +25,7 @@ import { resolveFactionColor } from "../../resolveFactionColor.js";
     [ be.ATTR_CHOOSER, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
     [ be.ATTR, "blendColor", be.READWRITE | be.PERSIST ],
     [ be.PROP_RO, "activeBlendColor" ],
-    // Content compatibility extension, absent from public Carbon; see the no-op field below.
+    // Content compatibility extension, absent from public Carbon: the renamed delayedActivation (see the field below).
     [ be.ATTR, "activationDelay", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseAttributeModifier
@@ -61,14 +61,21 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
   brightnessMultiplier = 1;
 
   /**
-   * Stores a field present in smart-light content but absent from the public Carbon header and exposure block.
-   * Its meaning is unknown; this field has no effect.
+   * Ours: EVE build 3698585 renamed m_delayedActivation to m_activationDelay (gca2_t1_pride_gallente_fx: same bytes,
+   * new name); the public Carbon header and exposure block have only the old name. A nonzero value wins over
+   * delayedActivation, which older builds author (_GetActivationDelay).
    *
-   * @adapted Persisted float32 compatibility field retained for content reads and writes; not Carbon parity.
+   * @adapted Persisted float32 field retained for content reads and writes; it delays activation like delayedActivation.
    * @type {number}
    */
   @type.float32
   activationDelay = 0;
+
+  /** Ours: a nonzero activationDelay, else the older builds' delayedActivation. */
+  _GetActivationDelay()
+  {
+    return this.activationDelay || this.delayedActivation;
+  }
 
   /** m_saturationMultiplier (float) [READWRITE, PERSIST] */
   @type.float32
