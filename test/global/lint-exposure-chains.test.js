@@ -19,7 +19,9 @@ meta.define({ name: "LintExampleListed", interfaces: [ IExampleInterface ] })(Li
 
 test("the exposure-chain lint wants an interface a class extends in its bag's interfaces", async () =>
 {
-  const findings = (await check(new Map())).filter(line => line.startsWith("LintExample"));
+  const allFindings = await check(new Map());
+  assert.deepEqual(allFindings.filter(line => line.startsWith("import failed:")), [], "every enumerated module belongs to the selected build");
+  const findings = allFindings.filter(line => line.startsWith("LintExample"));
   assert.deepEqual(findings, [
     "LintExampleChained: extends the interface LintExampleInterface and its bag's interfaces do not list it.",
     "LintExampleUnlisted: extends the interface LintExampleInterface and its bag's interfaces do not list it."

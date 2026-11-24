@@ -37,7 +37,7 @@
 // each call of that macro. A class retired from Carbon is checked against the
 // block in the donor commit its file cites (RETIRED_BLOCKS).
 //
-// Classes are read from a build of npm/dist, which this needs, and Carbon's
+// Classes are read from CJS_DIST or npm/dist, which this needs, and Carbon's
 // exposure blocks from CARBON_ROOT, which must be set. There is no baseline:
 // every finding fails.
 
@@ -48,7 +48,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DIST = path.join(root, "npm", "dist");
+const DIST = process.env.CJS_DIST ? path.resolve(process.env.CJS_DIST) : path.join(root, "npm", "dist");
 const SRC = path.join(root, "src");
 
 /** The one implicit interface: EXPOSURE_BEGIN pushes it into every class's table (BlueExposureMacrosPython.h:31-42). */

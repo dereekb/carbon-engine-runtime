@@ -5,7 +5,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
-import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
@@ -389,10 +389,11 @@ const PER_MEMBER_ROWS = {
     }
   }
 };
-const PER_MEMBER_TYPE_INFO = {
+// TypeInfo.cpp:118-125 reports native numeric VARTYPE identifiers.
+const BLUE_TYPE_INFO = {
   "members": {
     "first": {
-      "type": "float32",
+      "type": VARTYPE.FLOAT,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -402,7 +403,7 @@ const PER_MEMBER_TYPE_INFO = {
       "choosers": null
     },
     "stored": {
-      "type": "unknown",
+      "type": VARTYPE.INVALID,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -412,7 +413,7 @@ const PER_MEMBER_TYPE_INFO = {
       "choosers": null
     },
     "target": {
-      "type": "rootRef",
+      "type": VARTYPE.IROOTPTR,
       "iid_name": "BagProbeTarget",
       "iid_ver": 0,
       "description": "",
@@ -422,7 +423,7 @@ const PER_MEMBER_TYPE_INFO = {
       "choosers": null
     },
     "speed": {
-      "type": "float32",
+      "type": VARTYPE.FLOAT,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -432,7 +433,7 @@ const PER_MEMBER_TYPE_INFO = {
       "choosers": null
     },
     "mode": {
-      "type": "int32",
+      "type": VARTYPE.LONG,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -453,7 +454,7 @@ const PER_MEMBER_TYPE_INFO = {
       ]
     },
     "shown": {
-      "type": "float32",
+      "type": VARTYPE.FLOAT,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -463,7 +464,7 @@ const PER_MEMBER_TYPE_INFO = {
       "choosers": null
     },
     "readOnlyValue": {
-      "type": "unknown",
+      "type": VARTYPE.INVALID,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -473,7 +474,7 @@ const PER_MEMBER_TYPE_INFO = {
       "choosers": null
     },
     "count": {
-      "type": "uint32",
+      "type": VARTYPE.ULONG,
       "iid_name": "",
       "iid_ver": 0,
       "description": "",
@@ -533,7 +534,7 @@ test("a bag registers its members, properties, methods and interfaces in Carbon'
     const [ , , members, methods ] = BlueClasses._typeInfo(BagProbeBag, 0);
     const plain = value => JSON.parse(JSON.stringify(value, (key, entry) => typeof entry === "function" ? `fn:${entry.name}` : entry));
     assert.deepEqual({ members: Object.fromEntries(Object.entries(members).map(([ key, value ]) => [ key, plain(value) ])),
-        methods: Object.keys(methods).sort() }, PER_MEMBER_TYPE_INFO, "Blue's type information");
+        methods: Object.keys(methods).sort() }, BLUE_TYPE_INFO, "Blue's type information");
 
     assert.deepEqual([ ...exposedInterfaces(BagProbeBag) ], [ IRoot, BagProbeBag, Interface1, Interface2, Parent ],
         "the interface table, in Carbon's order, then the chained parent's");
