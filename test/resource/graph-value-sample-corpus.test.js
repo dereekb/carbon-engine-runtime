@@ -7,7 +7,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
-// Compares graph operations with DictWriter and DictReader on every Nth .black file of the
+// Compares graph round trips and DictReader hydration on every Nth .black file of the
 // index, from outside, with events off. -0 and 0 count as one value. Needs a running tools-core:
 // set CJS_GRAPH_VALUE_CORPUS to its base URL (for example .../eve/latest/) and
 // CJS_GRAPH_VALUE_LIMIT to the sample size. CJS_TOOL_CORE_CACHE reads bytes from its disk cache,

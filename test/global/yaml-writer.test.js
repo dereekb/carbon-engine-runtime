@@ -100,13 +100,13 @@ test("supplied YAML defaults and full graph values do not call the registered fa
   }
 });
 
-test("a refusal factory does not construct comparison defaults or omit values", () => {
+test("a refusal factory is not replaced with constructor defaults and fails at native release", () => {
   let constructions = 0;
   class Root { value = 1; constructor() { constructions++; } }
   register(Root, { value: type.int32 }, { abstract: true });
   const root = new Root();
   constructions = 0;
-  assert.equal(parse(write(root)).value, 1);
+  assert.throws(() => write(root), TypeError, "Carbon leaves a null comparison factory result unchecked");
   assert.equal(constructions, 0);
 });
 
@@ -299,7 +299,7 @@ test("binary blocks release nonempty buffers, reproduce empty and one-byte quirk
   class BinaryWriter extends YamlWriter {
     bytes = new Uint8Array([1, 2, 3]);
     releases = 0;
-    WriteMembers() {
+    _WriteMembers() {
       this._WriteBinaryBlock({
         GetWriteBufferAndSize: () => this.bytes,
         ReleaseWriteBuffer: buffer => { assert.equal(buffer, this.bytes); ++this.releases; }
@@ -353,7 +353,7 @@ test("native matrix and percent-g helpers retain their distinct sequence shapes"
   class Root {}
   register(Root, {});
   class HelperWriter extends YamlWriter {
-    WriteMembers() {
+    _WriteMembers() {
       this._WriteMemberName("matrix");
       this._WriteFloatMatrix(new Float32Array([1, 2, 3, 4]), 2, 2);
       this._WriteMemberName("packed");

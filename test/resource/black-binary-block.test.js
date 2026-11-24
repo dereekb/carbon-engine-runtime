@@ -59,7 +59,7 @@ test("a decal index buffer reads through its ICustomPersist from Red's !!binary 
   assert.equal(runtime.constructor, EveSOFDataDecalIndexBuffer);
   assert.deepEqual([ ...runtime.indexBuffer ], INDICES);
   const values = CjsGraph.get(runtime, { full: true, persistOnly: false });
-  assert.equal(Object.hasOwn(values, "indexBuffer"), false, "DictWriter omits persist-only binary blocks");
+  assert.equal(Object.hasOwn(values, "indexBuffer"), false, "graph values omits persist-only binary blocks");
 });
 
 test("the reader hands the bytes to AllocateReadBuffer and SetBufferAndSize with the member name", () =>

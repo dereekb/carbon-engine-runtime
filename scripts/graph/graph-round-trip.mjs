@@ -4,7 +4,7 @@
 //   node scripts/graph/graph-round-trip.mjs <distDir> <target> <shard> <shards> <out.jsonl>
 // Each .black file (shaders excluded) is read by BlackReader with no Initialize; then, each as a hash or "threw ...":
 //   yaml        YamlWriter text                      red         YamlReader of that text, written again
-//   dict        DictWriter bag (typeTags)            dictP       DictWriter persisted bag
+//   valuesAll   Full graph values, all exposed rows; the retired dict/dictP columns are no longer produced.
 //   back        DictReader (no Initialize) of the persisted bag, the members Carbon's FindEntry finds, into a new
 //               object, written as YAML
 //   copy        Copier.CopyTo(root, null), as YAML   clone       CjsGraph.clone(root), as YAML
@@ -40,7 +40,6 @@ for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 const { YamlWriter } = await load("blue/formats/yaml/YamlWriter.js");
 const { YamlReader } = await load("blue/formats/yaml/YamlReader.js");
-const { DictWriter } = await load("blue/formats/graph/DictWriter.js");
 const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
@@ -149,18 +148,17 @@ for (let index = shard; index < wanted.length; index += shards)
   files++;
   const big = /spaceobjectfactory\/data\.black$/iu.test(path);
 
-  let text = null, bag = null, values = null;
+  let text = null, values = null;
   column(record, "yaml", () => { text = new YamlWriter().WriteObjectToString(root); return hash(text); });
   if (text !== null && !big) column(record, "red", () => yamlOf(new YamlReader().CreateObjectFromString(text)));
-  column(record, "dict", () => { bag = new DictWriter().WriteObject(root, {}, { typeTags: true }); return hash(json(bag)); });
+  column(record, "valuesAll", () => hash(json(CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true }))));
   let bagP = null;
-  column(record, "dictP", () => { bagP = new DictWriter().WriteObject(root, {}, { persistOnly: true, typeTags: true }); return hash(json(bagP)); });
+  column(record, "valuesFull", () => { bagP = CjsGraph.get(root, { full: true, persistOnly: true, typeTags: true }); return hash(json(bagP)); });
   if (bagP !== null && !big) column(record, "back", () => yamlOf(DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(bagP, root.constructor)));
   if (!big) column(record, "copy", () => yamlOf(new Copier().CopyTo(root, null)));
   if (!big) column(record, "clone", () => yamlOf(CjsGraph.clone(root, { initialize: false })));
   column(record, "values", () => { values = CjsGraph.get(root, { typeTags: true }); return hash(json(values)); });
   column(record, "valuesP", () => hash(json(CjsGraph.get(root, { persistOnly: false, typeTags: true }))));
-  column(record, "valuesFull", () => hash(json(CjsGraph.get(root, { full: true, typeTags: true }))));
   if (values !== null && !big) column(record, "fromValues", () => yamlOf(CjsGraph.from(root.constructor, values, { initialize: false })));
 
   if (values !== null)

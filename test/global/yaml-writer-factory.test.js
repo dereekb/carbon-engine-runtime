@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { type, be, meta } from "../../src/blue/schema/index.js";
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
@@ -12,7 +13,7 @@ test("writer defaults come from the factory registered for the instance's class 
 {
     const name = "YamlWriterCanonicalDefaults";
     let initialized = 0, factoryCalls = 0;
-    class Source
+    class Source extends IRoot
     {
         value = 1;
         Initialize() { initialized++; return true; }
@@ -41,7 +42,7 @@ test("writer defaults come from the factory registered for the instance's class 
         assert.equal(reader.CreateObjectFromString(serialized).value, 1);
 
         factory = () => null;
-        assert.equal(write(source), all);
+        assert.throws(() => write(source), TypeError, "native writer does not recover from a failed default factory");
         factory = () => new Source();
         assert.equal(write(source), `type: ${name}\n`);
 

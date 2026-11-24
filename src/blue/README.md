@@ -53,6 +53,34 @@ As in Carbon, failed copies retain their memo entries, and exceptions need not
 restore recursion depth or pre-sized list storage. Reusing a failed Copier is
 not a rollback or retry operation.
 
+## Writing objects
+
+`YamlWriter.WriteObjectToString` and `WriteObjectToStream` write persisted native
+Blue rows through `IRootWriter` and `BlueMemberIterator`. Dispatch uses each
+row's numeric type and storage, without schema descriptors. Defaults come from
+the registered class factory without initialization; a supplied embedded default
+is retained during its write. Comparison is enabled by default. Disabling it
+still creates and releases the comparison instance, as Carbon does.
+
+Repeated objects share YAML anchors. Structure lists emit their declared layout
+and native data-type components, including unsigned promotion, half-float bits
+and matrix groups. Wrapped math stored in typed arrays emits the native wrapper's
+named fields. JavaScript numeric arrays, authored value containers and metadata
+filtering retain their explicit adaptations. Values rows require
+`writer.allowedOrigins = ClassInfo.valuesOrigins`.
+
+The writer calls `Lock` and `Unlock` at native reference boundaries; they remain
+deferred no-ops. Carbon's unsupported-type return writes `Error` and skips the
+comparison instance's release. Exceptions also bypass that raw-pointer release,
+and a failed comparison factory is unchecked. These are not recovery guarantees.
+`WriteObjectToFile` explicitly refuses the still-unported native file-output
+service; a host can supply an `IBlueStream` sink.
+
+The obsolete `DictWriter` is removed. Authored values use `CjsGraph.get`, exported
+from the runtime's `./graph` subpath. Use `full: true` to include defaults and
+`persistOnly: false` to include exposed non-persisted rows. Those options are
+separate from native YAML output.
+
 ## Resource lifetime
 
 Concrete resources inherit `BlueAsyncRes`. Their native load and prepare hooks

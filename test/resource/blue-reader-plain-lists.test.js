@@ -141,7 +141,7 @@ test("YamlReader preserves declared list ownership and initializes children befo
   assert.deepEqual(owner.childInitializeCounts, [1, 1]);
   const values = CjsGraph.get(owner, { full: true, persistOnly: false, typeTags: true });
   assert.equal(values.items[0].value, 12);
-  assert.equal(values.items[1]._ref, values.items[0]._id, "DictWriter encodes shared object identity");
+  assert.equal(values.items[1]._ref, values.items[0]._id, "graph values encodes shared object identity");
 });
 
 test("strict YamlReader refuses undeclared attributes and unresolved classes", () =>

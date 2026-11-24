@@ -23,8 +23,8 @@ const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 const CjsGraph = DistGraph;
 
 // Fetch through tools-core /eve/3569502/resources/dx9/scene/universe/ into an external directory.
-// No game bytes are committed. Compares the graph with DictWriter and DictReader from outside:
-// the graph imports neither. Everything runs initialize:false, because the family's initializers
+// No game bytes are committed. Checks graph round trips and compares hydration with DictReader from outside:
+// the graph does not import DictReader. Everything runs initialize:false, because the family's initializers
 // request resources. Set CJS_GRAPH_VALUE_BENCH for the timing run.
 const corpus = process.env.CJS_GRAPH_SCENE_CORPUS;
 const fixtures = [
@@ -129,7 +129,7 @@ function measure(pairs)
   return rows;
 }
 
-test("graph operations match DictWriter and DictReader on the exact-build scenes", {
+test("graph operations preserve the exact-build scenes and match DictReader hydration", {
   skip: !corpus && "Set CJS_GRAPH_SCENE_CORPUS to the externally fetched four-scene directory."
 }, context =>
 {

@@ -49,7 +49,6 @@
     "src/blue/resman/CjsLoadingObject.js": 3,
     "src/blue/resman/MotherLode.js": 17,
     "src/blue/formats/graph/DictReader.js": 11,
-    "src/blue/formats/graph/DictWriter.js": 5,
     "src/blue/interfaces/IBlueResManNotifications.js": 2,
     "src/blue/format/IRootWriter.js": 3,
     "src/blue/interfaces/ITriColorFunction.js": 2,

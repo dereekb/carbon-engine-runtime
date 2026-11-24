@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parse } from "yaml";
+import { IRootWriter } from "../../src/blue/format/IRootWriter.js";
+import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IBlueObjectProxy } from "../../src/blue/interfaces/IBlueObjectProxy.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+import { exposure as be } from "../../src/global/blueexposure/be.js";
+import { type } from "../../src/global/blueexposure/type.js";
+import { meta } from "../../src/global/blueexposure/meta.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { BlueStructureDataType as T, VARTYPE } from "../../src/global/consts/blue.js";
+
+test("native writer creates and releases defaults even with comparison disabled, without Initialize", () =>
+{
+  const calls = [];
+  class Root extends IRoot
+  {
+    value = 3;
+    Initialize() { assert.fail("comparison defaults must not initialize"); }
+    Unlock() { calls.push("release default"); }
+  }
+  meta.decorateField(Root, "value", type.int32);
+  be.define({name: "NativeWriterFactory", skipRegistration: true, inherit: [IRoot], members: [[be.ATTR, "value", be.PERSIST]]})(Root);
+  ClassInfo.registerClassInfo({name: "NativeWriterFactory", type: Root, createFn() {calls.push("factory"); return new Root();}});
+  const writer = new YamlWriter();
+  writer._skipDefaults = false;
+  assert.equal(parse(writer.WriteObjectToString(new Root())).value, 3);
+  assert.deepEqual(calls, ["factory", "release default"]);
+});
+
+test("native writer realizes a proxy and releases supplied defaults before its acquired proxy", () =>
+{
+  const calls = [];
+  class Root extends IRoot
+  {
+    value = 0;
+    label = "source";
+    Lock() {calls.push(this.label + " lock");}
+    Unlock() {calls.push(this.label + " unlock");}
+    GetObject() {calls.push("resident"); return this;}
+  }
+  meta.decorateField(Root, "value", type.int32);
+  be.define({name: "NativeWriterProxy", inherit: [IRoot], interfaces: [IBlueObjectProxy], members: [[be.ATTR,"value",be.PERSIST]]})(Root);
+  const root=new Root(),defaults=new Root(); defaults.label="defaults";
+  const writer=new IRootWriter();
+  writer._WriteMembers(root,defaults);
+  assert.deepEqual(calls,["source lock","resident","defaults lock","defaults unlock","source unlock"]);
+});
+
+test("CE-260 unsupported member writes Error and skips default release and later members", () =>
+{
+  const calls=[];
+  class Root extends IRoot
+  {
+    unsupported={};
+    later=8;
+    Lock() {calls.push("lock");}
+    Unlock() {calls.push("unlock");}
+  }
+  meta.decorateField(Root,"unsupported",type.pyObject);
+  meta.decorateField(Root,"later",type.int32);
+  be.define({name:"NativeWriterUnsupported",inherit:[IRoot],members:[[be.ATTR,"unsupported",be.PERSIST],[be.ATTR,"later",be.PERSIST]]})(Root);
+  assert.equal(ClassInfo.exposeToBlue(Root).memberTable[0].type, VARTYPE.PYOBJECTPTR);
+  const root=new Root(),defaults=new Root();
+  class Writer extends YamlWriter
+  {
+    _skipDefaults=false;
+    _WriteIRoot__Reference(value) {super._WriteIRoot__Reference(value,defaults);}
+  }
+  assert.deepEqual(parse(new Writer().WriteObjectToString(root)),{type:"NativeWriterUnsupported",unsupported:"Error"});
+  assert.deepEqual(calls,["lock"],"the raw default pointer is not released at Carbon's early return");
+});
+
+test("native member tables visit a repeated persisted base name independently", () =>
+{
+  class Base extends IRoot {baseValue=2;}
+  meta.decorateField(Base,"baseValue",type.int32);
+  be.define({name:"NativeWriterBase",inherit:[IRoot],members:[[be.ATTR,"same",be.PERSIST,"baseValue"]]})(Base);
+  class Child extends Base {childValue=4;}
+  meta.decorateField(Child,"childValue",type.int32);
+  be.define({name:"NativeWriterChild",inherit:[Base],chainTo:Base,members:[[be.ATTR,"same",be.PERSIST,"childValue"]]})(Child);
+  class Writer extends IRootWriter
+  {
+    events=[];
+    _skipDefaults=false;
+    _WriteMemberName(name) {this.events.push(name);}
+    _WriteInt32(value) {this.events.push(value);}
+  }
+  const writer=new Writer();writer._WriteMembers(new Child());
+  assert.deepEqual(writer.events,["same",4,"same",2]);
+});
+
+test("packed native records use data-type codes, including half bits and matrix component groups", () =>
+{
+  const list=new BlueStructureList(96);
+  list.SetStructureDefinition([
+    {name:"half",dataType:T.FLOAT16_1,offset:0},
+    {name:"unsigned",dataType:T.UINT32_1,offset:4},
+    {name:"matrix",dataType:T.MATRIX32_4x4,offset:16}
+  ]);
+  list._items.push({half:0x3c00,unsigned:0xffffffff,matrix:[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]]});
+  class Root extends IRoot {}
+  be.define({name:"NativeWriterPackedRoot",inherit:[IRoot]})(Root);
+  class Writer extends YamlWriter
+  {
+    _WriteMembers() {this._WriteMemberName("packed");this._WriteStructureList(list);}
+  }
+  const values=parse(new Writer().WriteObjectToString(new Root())).packed;
+  assert.deepEqual(values.structure,[["half",T.FLOAT16_1,0],["unsigned",T.UINT32_1,4],["matrix",T.MATRIX32_4x4,16]]);
+  assert.deepEqual(values.items,[[1,4294967295,[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]]]]);
+});
+
+test("writer primitive obligations remain abstract", () =>
+{
+  const writer=new IRootWriter();
+  assert.throws(()=>writer._WriteInt32(1));
+  assert.throws(()=>writer.WriteObjectToStream({},{}));
+});
+
+test("typed math wrapper storage writes native member names instead of a flat float array", () =>
+{
+  class Root extends IRoot { matrix=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]); }
+  meta.decorateField(Root,"matrix",type.mat4.wrapped("TriMatrix"));
+  be.define({name:"NativeWriterWrappedMath",inherit:[IRoot],members:[[be.ATTR,"matrix",be.PERSIST]]})(Root);
+  const root=new Root();root.matrix[12]=5;
+  assert.deepEqual(parse(new YamlWriter().WriteObjectToString(root)).matrix,{type:"TriMatrix",_41:5});
+});

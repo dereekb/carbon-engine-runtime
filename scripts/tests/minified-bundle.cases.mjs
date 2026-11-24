@@ -16,7 +16,7 @@ after(async () => { clearInterval(pump); if (library) await library.Shutdown(); 
 // Black objects load through the SHIPPED resMan object route: the bundle's own
 // object builder (DefaultConfiguration.objectBuilders.black), which reads with
 // BlackReader into the bundle's registered classes. Red uses the shipped
-// YamlReader and the values service's DictWriter.
+// YamlReader and YamlWriter, using the same bundled class registry.
 
 /** The bundle's resMan over one file's bytes, with the shipped Black object builder. */
 async function shippedResMan(bytes)
@@ -57,11 +57,12 @@ test("shipped minified bundle constructs an operator-provided generated Red mate
     const bytes = await fixture("CJS_BUNDLE_RED_FILE");
     assert.equal(createHash("sha256").update(bytes).digest("hex"), "da2144e298b1e27b90ca6c4fedf735c32c73edb5c837d1155c1272f5ba61d437");
     const result = { root: new runtime.YamlReader().CreateObjectFromString(bytes.toString("utf8")) };
-    // The schema is a separate public subpath (./schema); keep this check inside the shipped bundle.
-    const values = new runtime.DictWriter().WriteObject(result.root, {}, { typeTags: true });
-    assert.equal(values._type, "EveSOFDataMaterial");
-    assert.equal(typeof values.name, "string");
-    assert.equal(values.parameters.length, 4);
+    // Keep the round trip inside the shipped bundle's class registry.
+    const text = new runtime.YamlWriter().WriteObjectToString(result.root);
+    const restored = new runtime.YamlReader().CreateObjectFromString(text);
+    assert.equal(Object.getPrototypeOf(restored), runtime.EveSOFDataMaterial.prototype);
+    assert.equal(restored.name, result.root.name);
+    assert.equal(restored.parameters.length, 4);
     assert.notEqual(runtime.YamlReader.name, "YamlReader", "negative control: reader identity survives minification");
     assert.equal(Object.getPrototypeOf(result.root), runtime.EveSOFDataMaterial.prototype);
     assert.equal(typeof result.root.name, "string");

@@ -6,7 +6,8 @@ import { parse } from "yaml";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
-import { IRootWriter } from "../../npm/dist/blue/format/IRootWriter.js";
+import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { CjsYamlFormat } from "../../npm/dist/resource/formats/yaml/index.js";
@@ -61,10 +62,11 @@ function compareGraphs(before, after)
     {
       ++result.objects;
       if (className !== getRegisteredClassName(right.constructor)) changed(path, "class");
-      for (const field of IRootWriter.getEntries(left.constructor).entries)
+      for (const iterator = new BlueMemberIterator(left); !iterator.Eof(); iterator.Next())
       {
-        if (!IRootWriter.isExportedEntry(field, { persistOnly: true })) continue;
-        visit(IRootWriter.readDictionaryValue(left, field), IRootWriter.readDictionaryValue(right, field), className + "." + field.name);
+        const field = iterator.Entry();
+        if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
+        visit(iterator.Var()[field.slot], iterator.Var(right)[field.slot], className + "." + field.name);
       }
       return;
     }

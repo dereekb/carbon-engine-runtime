@@ -107,7 +107,7 @@ test("UTF-8 buffers and bounded views decode only the supplied bytes", () =>
     }
 });
 
-test("values export belongs to DictWriter and retains Blue metadata and references", () =>
+test("values export belongs to graph values and retains Blue metadata and references", () =>
 {
     const root = CjsRedFormat.read(source);
     assert.equal(BeObjectMetadata.Get(root, "arbitrary"), "retained");

@@ -1,7 +1,11 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
+import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
+import { BlueStructureDataType } from "../../../global/consts/blue.js";
+import { BlueStructureList } from "../../exposure/BlueStructureList.js";
+import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { exposure as be } from "#be";
 import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
 import { IRootWriter } from "../../format/IRootWriter.js";
@@ -22,18 +26,9 @@ const YAML_WRITER_METADATA_KEYS = new Set([
 
 export class YamlWriter extends IRootWriter
 {
-  _skipDefaults = true;
+  /** m_classEventMap: source identities to their first mapping events. @carbon */
+  _classEventMap = new Map();
 
-  /**
-   * The rows written, by origin: Carbon's own (BLUE) by default, as Carbon's writer walks its member table. Origins
-   * that include BLUE_IMPOSTER (ClassInfo.valuesOrigins) also write the rows our classes add with `meta.mapAttribute`,
-   * which EVE's readers do not know.
-   *
-   * Carbon's table has no rows but its own.
-   *
-   * @type {string[]}
-   */
-  allowedOrigins = ClassInfo.blueOrigins;
   /** @carbon */
   _dataStream = null;
   /** @carbon */
@@ -97,134 +92,6 @@ export class YamlWriter extends IRootWriter
       });
     }
     finally { this._Cleanup(); }
-  }
-
-  /**
-   * Bridge to the existing base's public virtual; protected donor name is retained below.
-   *
-   * @carbon
-   */
-  WriteMemberName(name) { this._WriteMemberName(name); }
-  /**
-   * Bridge to the existing base's pointer virtual.
-   *
-   * @carbon
-   */
-  WriteIRoot(instance) { this._WriteIRoot__Pointer(instance); }
-  /**
-   * Bridge to the base's embedded-object overload.
-   *
-   * @carbon
-   */
-  WriteIRoot__Reference(instance, defaultInstance) { this._WriteIRoot__Reference(instance, defaultInstance); }
-  /**
-   * Bridge to the existing base's sequence virtual.
-   *
-   * @carbon
-   */
-  WriteVectorBegin(size) { this._WriteVectorBegin(size); }
-  /**
-   * Bridge to the existing base's sequence virtual.
-   *
-   * @carbon
-   */
-  WriteVectorEnd(size) { this._WriteVectorEnd(size); }
-  /**
-   * Bridge to the existing base's custom persistence virtual.
-   *
-   * @carbon
-   */
-  WriteBinaryBlock(persist, name) { this._WriteBinaryBlock(persist, name); }
-  /**
-   * Bridge to the existing base's struct-list virtual.
-   *
-   * @carbon
-   */
-  WriteStructureList(value, entry) { this._WriteStructureList(value, entry); }
-  /** Plain records are an existing schema adaptation of native embedded data. */
-  WriteRecordBegin() { this._AddMappingStartEvent(); }
-  /** Ends a plain record. */
-  WriteRecordEnd() { this._AddMappingEndEvent(); }
-  /** The existing base's untyped bridge uses JS scalar types only when no declaration exists. */
-  WriteValue(value) { this.WriteNestedValue(value); }
-
-  /**
-   * Dispatches the base's JS type descriptors to Carbon's distinct primitives.
-   *
-   * @adapted schema descriptors replace Be::VARTYPE and storage-pointer casts.
-   *   Generic records are retained for existing rawStruct schema declarations.
-   * @param {*} value Declared value.
-   * @param {object|null} type Schema descriptor.
-   * @returns {void}
-   */
-
-  WriteNestedValue(value, type = null)
-  {
-    const kind = type?.kind;
-    if (value === null || value === undefined) return this._AddScalarEvent(null);
-    switch (kind)
-    {
-      case "float32": return this._WriteFloat(value);
-      case "float64": return this._WriteDouble(value);
-      case "boolean": return this._WriteInt8(value ? 1 : 0);
-      case "int8": return this._WriteInt8(value);
-      case "int16": return this._WriteInt16(value);
-      case "int32": case "enum": return this._WriteInt32(value);
-      case "uint8": case "uint16": case "uint32": return this._WriteUInt32(value);
-      case "int64": return this._WriteInt64(value);
-      case "uint64": return this._WriteUInt64(value);
-      case "wstring": case "wpath": return this._WriteWChar(value);
-      case "string": case "path": case "expression": return this._WriteChar(value);
-      case "rootRef": case "rootWeak": return this._WriteIRoot__Pointer(value);
-      // IRootWriter.cpp:92 writes FLOATARRAY flat, including matrix storage.
-      case "matrix4": case "mat4": case "matrix3": case "mat3":
-      case "vector2": case "vector3": case "vector4": case "vec2": case "vec3": case "vec4":
-      case "color": case "quaternion": case "quat":
-        if (type.scalar === "float64")
-        {
-          this._WriteVectorBegin(value.length);
-          this._events.at(-1).node.flow = true;
-          for (const item of value) this._WriteDouble(item);
-          return this._WriteVectorEnd(value.length);
-        }
-        return this._WriteFloatArray(value, value.length);
-    }
-    if (typeof value === "string") return this._WriteChar(value);
-    if (typeof value === "boolean") return this._WriteInt8(value ? 1 : 0);
-    if (typeof value === "bigint") return this._WriteInt64(value);
-    if (typeof value === "number") return this._WriteDouble(value);
-    if (ArrayBuffer.isView(value))
-    {
-      this._WriteVectorBegin(value.length);
-      this._events.at(-1).node.flow = true;
-      for (const item of value) this.WriteNestedValue(item, { kind: type?.scalar ?? YamlWriter._TypedScalar(value) });
-      return this._WriteVectorEnd(value.length);
-    }
-    if (Array.isArray(value) || value instanceof Set)
-    {
-      this.WriteList(Array.from(value), null, type?.itemType);
-      return;
-    }
-    if (CjsGraph._findTypeInfo(value.constructor) !== null) return this._WriteIRoot__Pointer(value);
-    if (value instanceof Map)
-    {
-      // IRootWriter.cpp:185-199 writes IBlueDict as alternating keys/values.
-      this._WriteVectorBegin(value.size * 2);
-      for (const [key, item] of value)
-      {
-        this._WriteChar(String(key));
-        this.WriteNestedValue(item, type?.valueType);
-      }
-      return this._WriteVectorEnd(value.size * 2);
-    }
-    this._AddMappingStartEvent();
-    for (const key of Object.keys(value))
-    {
-      if (key.startsWith("_")) continue;
-      this._WriteMemberName(key);
-      this.WriteNestedValue(value[key]);
-    }
-    this._AddMappingEndEvent();
   }
 
   /**
@@ -442,8 +309,7 @@ export class YamlWriter extends IRootWriter
   }
 
   /**
-   * Records a mapping before its children. Shared base helpers own reference
-   * bookkeeping and the type/metadata header, also used by DictWriter.
+   * Records the first mapping before writing its type, metadata and native members (YamlWriter.cpp:322-345).
    *
    * @adapted metadata output is restricted to YAML_WRITER_METADATA_KEYS to
    *   avoid publishing machine-identifying authoring paths.
@@ -453,11 +319,10 @@ export class YamlWriter extends IRootWriter
   _WriteIRoot__Reference(instance, defaultInstance)
   {
     const mapping = this._AddMappingStartEvent();
-    this._RememberWrittenObject(instance, mapping);
-    const header = this._ObjectHeader(instance, null, { forceTypeTags: true }, "type");
+    this._classEventMap.set(instance, mapping);
     this._WriteMemberName("type");
-    this._AddScalarEvent(header.type);
-    const metadata = header[BLUE_OBJECT_METADATA_KEY];
+    this._AddScalarEvent(ClassInfo.exposeToBlue(instance.constructor).classId);
+    const metadata = BeObjectMetadata.GetMetadata(instance);
     if (metadata)
     {
       const keys = Object.keys(metadata).filter(key => YAML_WRITER_METADATA_KEYS.has(key)).sort();
@@ -473,46 +338,47 @@ export class YamlWriter extends IRootWriter
         this._AddMappingEndEvent();
       }
     }
-    this.WriteMembers(instance, { persistOnly: true, allowedOrigins: this.allowedOrigins, skipDefaults: this._skipDefaults, defaultInstance });
+    this._WriteMembers(instance, defaultInstance);
     this._AddMappingEndEvent();
   }
 
   /**
-   * JS object identity replaces QueryInterface(IRoot); anchors are retrofitted on second sight.
+   * Anchors are retrofitted on second sight (YamlWriter.cpp:349-382).
    *
-   * @adapted
+   * @adapted JavaScript identity replaces adjusted native IRoot pointers; Lock/Unlock retain its temporary scope.
    * @carbon
    */
 
   _WriteIRoot__Pointer(instance)
   {
     if (instance === null || instance === undefined) return this._AddScalarEvent(null);
-    const written = this._FindWrittenObject(instance);
-    if (written)
+    this._Lock(instance);
+    try
     {
-      written.anchor ??= "ID" + this._anchorNumber++;
-      this._AddAliasEvent(written.anchor);
+      const written = this._classEventMap.get(instance);
+      if (written)
+      {
+        written.anchor ??= "ID" + this._anchorNumber++;
+        this._AddAliasEvent(written.anchor);
+      }
+      else this._WriteIRoot__Reference(instance, null);
     }
-    else this._WriteIRoot__Reference(instance, null);
+    finally { this._Unlock(instance); }
   }
 
   /**
-   * Emits BlueStructureDefinition and rows. Adapted: the row's `structure`
-   * (the item class's `meta.struct` record as BlueStructureDefinition
-   * holds it) and record fields replace native byte offsets; each item member
-   * is written by its schema type name, not by a switch on m_dataType.
-   * Only layouts supported by the runtime's meta.struct can be instantiated.
-   *
-   * @adapted record fields and the schema type name replace item byte storage and the m_dataType switch.
-   * @param {Array} list The records.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The struct-list row.
-   * @carbon
+   * Writes the native structure definition and each component by its data-type code (YamlWriter.cpp:440-639).
+   * @adapted Declared field keys/indices replace byte offsets for typed records; BlueStructureList's own records
+   *   use names and retain FLOAT16 bits. A plain array carries its layout in the owning row.
+   * @param {object|Array} list The structure list or declared record array.
+   * @param {?object} [entry=null] The plain array's compiled row.
+   * @returns {void}
    */
-
-  _WriteStructureList(list, entry)
+  _WriteStructureList(list, entry = null)
   {
-    const fields = entry.structure?.fields ?? null;
-    if (!fields) throw new Error("YamlWriter: struct list has no declared BlueStructureDefinition.");
+    const plain = Array.isArray(list);
+    const fields = plain ? entry.structure.fields : list.GetStructureDefinition();
+    const size = plain ? list.length : list.GetSize();
     this._AddMappingStartEvent();
     this._WriteMemberName("structure");
     this._WriteVectorBegin(fields.length);
@@ -528,22 +394,71 @@ export class YamlWriter extends IRootWriter
     }
     this._WriteVectorEnd(fields.length);
     this._WriteMemberName("items");
-    this._WriteVectorBegin(list.length);
-    for (const item of list)
+    this._WriteVectorBegin(size);
+    for (let i = 0; i < size; ++i)
     {
+      const item = plain ? list[i] : list.GetAt(i);
       this._WriteVectorBegin(fields.length);
       this._events.at(-1).node.flow = true;
-      for (const field of fields) this.WriteNestedValue(item[field.name], { kind: field.typeName });
+      for (const field of fields)
+      {
+        const storage = item[plain ? field.key : field.name];
+        const value = plain && field.index >= 0 ? storage[field.index] : storage;
+        this._WriteStructureMember(value, field.dataType, plain);
+      }
       this._WriteVectorEnd(fields.length);
     }
-    this._WriteVectorEnd(list.length);
+    this._WriteVectorEnd(size);
     this._AddMappingEndEvent();
   }
 
   /**
-   * Releases AST and reference state; garbage collection replaces event deletion.
+   * Dispatches the native packed member loop, including unsigned promotion and half-bit conversion.
+   * @adapted Component indices replace native pointer increments (YamlWriter.cpp:497-630).
+   * @param {*} value The member's scalar or component storage.
+   * @param {number} dataType BlueStructureDataType bits.
+   * @param {boolean} flat Whether a typed record stores matrix groups in a flat typed array.
+   * @returns {void}
+   */
+  _WriteStructureMember(value, dataType, flat)
+  {
+    const T = BlueStructureDataType;
+    const kind = dataType & T.DT_TYPE_MASK;
+    const count = ((dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
+    const unsigned = (dataType & T.DT_UNSIGNED_BIT) !== 0;
+    if (count > 1)
+    {
+      this._WriteVectorBegin(count);
+      this._events.at(-1).node.flow = true;
+    }
+    for (let i = 0; i < count; ++i)
+    {
+      const component = count === 1 ? value : flat && kind === T.DT_FLOAT32x4 ? value.subarray(i * 4, i * 4 + 4) : value[i];
+      switch (kind)
+      {
+        case T.DT_INT8:
+          if (unsigned) this._WriteInt32(Number(component) & 0xff);
+          else this._WriteInt8(component);
+          break;
+        case T.DT_INT16: this._WriteInt32(unsigned ? Number(component) & 0xffff : (Number(component) << 16) >> 16); break;
+        case T.DT_INT32:
+          if (unsigned) this._WriteInt64(Number(component) >>> 0);
+          else this._WriteInt32(component);
+          break;
+        case T.DT_FLOAT32: this._WriteFloat(component); break;
+        case T.DT_FLOAT16: this._WriteFloat(BlueStructureList.blueFloat16To32(component)); break;
+        case T.DT_SHAREDSTRING: this._WriteChar(component); break;
+        case T.DT_FLOAT32x4: this._WriteFloatSequence(component, 4); break;
+        case T.DT_BOOL8: this._WriteInt8(component ? 1 : 0); break;
+      }
+    }
+    if (count > 1) this._WriteVectorEnd(count);
+  }
+
+  /**
+   * Releases AST and reference state.
    *
-   * @adapted
+   * @adapted Garbage collection replaces native event deletion; the class-event map keeps no old objects.
    * @carbon
    */
 
@@ -553,9 +468,7 @@ export class YamlWriter extends IRootWriter
     this._document = null;
     this._anchorNumber = 0;
     this._events.length = 0;
-    this._written.clear();
-    this._writtenReadOnly.clear();
-    this._readOnlyDepth = 0;
+    this._classEventMap.clear();
   }
 
   /**
@@ -734,19 +647,88 @@ export class YamlWriter extends IRootWriter
     });
   }
 
-  /** Uses platform typed-array tags, never names of runtime classes. */
-  static _TypedScalar(value)
+  /**
+   * Writes an authored values map using its existing item row, rather than a schema descriptor.
+   * @param {Map|object} value The entries.
+   * @param {object} item Their compiled value row.
+   * @returns {void}
+   */
+  _WriteValuesMap(value, item)
   {
-    switch (Object.prototype.toString.call(value))
+    const entries = value instanceof Map ? value : Object.entries(value);
+    const size = value instanceof Map ? value.size : entries.length;
+    this._WriteVectorBegin(size * 2);
+    for (const [key, child] of entries)
     {
-      case "[object Float32Array]": return "float32";
-      case "[object Float64Array]": return "float64";
-      case "[object BigInt64Array]": return "int64";
-      case "[object BigUint64Array]": return "uint64";
-      case "[object Uint32Array]": return "uint32";
-      default: return "int32";
+      this._WriteChar(key);
+      if (!this._WriteMember(item, child, null)) this._WriteChar("Error");
     }
+    this._WriteVectorEnd(size * 2);
   }
+
+  /**
+   * Emits the existing opaque JavaScript record representation; registered objects retain YAML identity.
+   * @param {*} value The raw value.
+   * @returns {void}
+   */
+  _WriteRawValue(value)
+  {
+    if (value === null || value === undefined) return this._AddScalarEvent(null);
+    if (typeof value === "string") return this._WriteChar(value);
+    if (typeof value === "boolean") return this._WriteInt8(value ? 1 : 0);
+    if (typeof value === "bigint") return this._WriteInt64(value);
+    if (typeof value === "number") return this._WriteDouble(value);
+    if (Array.isArray(value) || ArrayBuffer.isView(value) || value instanceof Set)
+    {
+      const size = value.length ?? value.size;
+      this._WriteVectorBegin(size);
+      for (const child of value) this._WriteRawValue(child);
+      this._WriteVectorEnd(size);
+      return;
+    }
+    for (let ctor = value.constructor; typeof ctor === "function"; ctor = Object.getPrototypeOf(ctor))
+      if (ClassInfo.getData(ctor) !== null) return this._WriteIRoot__Pointer(value);
+    if (value instanceof Map)
+    {
+      this._WriteVectorBegin(value.size * 2);
+      for (const [key, child] of value) { this._WriteChar(key); this._WriteRawValue(child); }
+      this._WriteVectorEnd(value.size * 2);
+      return;
+    }
+    this._AddMappingStartEvent();
+    for (const key of Object.keys(value))
+    {
+      if (key.startsWith("_")) continue;
+      this._WriteMemberName(key);
+      this._WriteRawValue(value[key]);
+    }
+    this._AddMappingEndEvent();
+  }
+
+  /**
+   * Writes the native math wrapper's FLOAT members, retaining the embedded parent's defaults.
+   * @adapted Typed-array indices replace the wrapped object's fields; the shared native layout is also used by
+   *   the reader (TriMatrix_Blue.cpp:18-33 and the other wrappers named by blueMathWrappers).
+   * @param {ArrayLike<number>} value Math storage.
+   * @param {ArrayLike<number>} defaults Parent-provided defaults.
+   * @param {string} className Wrapper class ID.
+   * @returns {void}
+   */
+  _WriteMathWrapper(value, defaults, className)
+  {
+    const layout = getWrapperLayout(className);
+    this._AddMappingStartEvent();
+    this._WriteMemberName("type");
+    this._AddScalarEvent(className);
+    for (let i = 0; i < layout.elements.length; ++i)
+    {
+      if (this._skipDefaults && BlueVariable.areEqual__FLOAT(null, value[i], defaults[i])) continue;
+      this._WriteMemberName(layout.elements[i]);
+      this._WriteFloat(value[i]);
+    }
+    this._AddMappingEndEvent();
+  }
+
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform.
