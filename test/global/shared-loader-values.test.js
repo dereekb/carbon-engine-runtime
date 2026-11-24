@@ -53,7 +53,8 @@ test("real SOF generic and decal data retain concrete nested records through the
 }, async t =>
 {
   const bytes = await sofData.Read("res:/dx9/model/spaceobjectfactory/data.black");
-  const raw = CjsBlackFormat.readPayload(bytes).object;
+  // Parity values come from the built object; an inspection payload retains decoded binary blocks.
+  const raw = CjsGraph.get(CjsBlackFormat.readRuntime(bytes).root, { full: true, refs: true, forceTypeTags: true, persistOnly: true });
   const catalog = CjsGraph.from("EveSOFData", { generic: raw.generic });
   assert.equal(catalog.constructor, EveSOFData);
   assert.equal(catalog.generic.constructor, EveSOFDataGeneric);
