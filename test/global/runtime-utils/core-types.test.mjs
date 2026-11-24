@@ -23,7 +23,7 @@ import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerM
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as schema from "../../../src/blue/schema/index.js";
+import * as schema from "../../../src/global/blueexposure/index.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../../src/global/blueexposure/registry.js";

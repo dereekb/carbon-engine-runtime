@@ -9,7 +9,7 @@ import { GetResources } from "../../../src/blue/getResources.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type, meta } from "../../../src/blue/schema/index.js";
+import { type, meta } from "../../../src/global/blueexposure/index.js";
 import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
 
 

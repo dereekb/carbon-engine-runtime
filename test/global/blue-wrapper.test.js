@@ -28,7 +28,7 @@ const url = path => new URL(path, import.meta.url).href;
 async function load(source)
 {
   const header = `import { exposure as be } from ${JSON.stringify(url("../../src/global/blueexposure/be.js"))};
-import { meta, type } from ${JSON.stringify(url("../../src/blue/schema/index.js"))};
+import { meta, type } from ${JSON.stringify(url("../../src/global/blueexposure/index.js"))};
 import { BlueList } from ${JSON.stringify(url("../../src/blue/exposure/BlueList.js"))};
 import { INotify } from ${JSON.stringify(url("../../src/blue/exposure/INotify.js"))};
 import { IListNotify } from ${JSON.stringify(url("../../src/blue/exposure/IListNotify.js"))};

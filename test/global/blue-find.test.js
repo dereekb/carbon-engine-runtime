@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { be, type } from "../../src/blue/schema/index.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { be, type } from "../../src/global/blueexposure/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
 import { blue } from "../../src/blue/index.js";
 
 class Node

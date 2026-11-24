@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
 import { IInitialize, INotify } from "../../../npm/dist/blue/index.js";
-import { be, meta, type } from "../../../npm/dist/blue/schema/index.js";
+import { be, meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
 function DefineOwner(name, interfaces)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, be, type } from "../../../src/blue/schema/index.js";
+import { meta, be, type } from "../../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 

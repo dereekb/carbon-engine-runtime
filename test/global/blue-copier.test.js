@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue, Copier, ICopier, ICopierCustomAssignment, IInitialize, INotify } from "../../src/blue/index.js";
-import { CJS_CLASS_NAME, type, meta } from "../../src/blue/schema/index.js";
+import { CJS_CLASS_NAME, type, meta } from "../../src/global/blueexposure/index.js";
 import { exposure as be } from "#be";
 
 // Blue's Copier (blueexposure/Copier.cpp), reached through blue.classes.CopyTo

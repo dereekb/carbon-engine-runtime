@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { meta, be } from "../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { type } from "../../npm/dist/blue/schema/index.js";
+import { type } from "../../npm/dist/global/blueexposure/index.js";
 
 await ImportAllDistModules();
 

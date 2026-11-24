@@ -6,7 +6,7 @@ import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";

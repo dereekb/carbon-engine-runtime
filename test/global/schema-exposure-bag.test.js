@@ -22,7 +22,7 @@ blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { 
 // MAP_INTERFACE list, its C++ bases and its EXPOSURE_CHAINTO.
 
 const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
 async function load(source)
 {
     const header = `import { exposure as be } from ${JSON.stringify(beUrl)}; import { meta, type } from ${JSON.stringify(schemaUrl)};\n`;

@@ -5,7 +5,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { unregisterClass, getClassRegistration, getClassRegistrationRevision } from "../../src/blue/exposure/classes/registry.js";
 import { exposure } from "#be";
-import { be, meta, type } from "../../src/blue/schema/index.js";
+import { be, meta, type } from "../../src/global/blueexposure/index.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
@@ -100,7 +100,7 @@ test("method macro variants preserve their alias; notUsed throws", () =>
 
 test("Babel Stage-3 declarations record before instances exist, including class states and generated throws", async () =>
 {
-    const schemaUrl = new URL("../../src/blue/schema/index.js",import.meta.url).href;
+    const schemaUrl = new URL("../../src/global/blueexposure/index.js",import.meta.url).href;
     const targetUrl = new URL("../../src/global/blueexposure/be.js",import.meta.url).href;
     const source = `import {meta,type} from ${JSON.stringify(schemaUrl)};
         import {exposure as target} from ${JSON.stringify(targetUrl)};
@@ -212,7 +212,7 @@ test("object ownership aliases preserve complete legacy class information and Bl
 
 test("Stage-3 own attributes and all object aliases register before construction", async () =>
 {
-    const schemaUrl=new URL("../../src/blue/schema/index.js",import.meta.url).href;
+    const schemaUrl=new URL("../../src/global/blueexposure/index.js",import.meta.url).href;
     const source=`import {meta,type} from ${JSON.stringify(schemaUrl)};
       @meta.define({ name: "Goal3StageOwn", members: [ [ meta.ATTR, "alias", meta.READ | meta.PERSIST, "value" ] ] }) export class Sample {
         @type.float32 value=2;
@@ -266,7 +266,7 @@ test("class donor comments leave registration, rows and factory policy unchanged
 
 test("Stage-3 donor comments coexist with exposure without registering donor identities", async () =>
 {
-    const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
     const targetUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { meta, type } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
@@ -298,7 +298,7 @@ test("Stage-3 donor comments coexist with exposure without registering donor ide
 
 test("a function exposed under two names keeps the second MAP_METHOD line as an alias (CE-214)", async () =>
 {
-    const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
     const targetUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { meta } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
@@ -323,7 +323,7 @@ test("a function exposed under two names keeps the second MAP_METHOD line as an 
 
 test("a PROP row on a plain field carries the macro's flags and no accessor pair", async () =>
 {
-    const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
     const targetUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
     const source = `import { type } from ${JSON.stringify(schemaUrl)};
         import { exposure } from ${JSON.stringify(targetUrl)};
@@ -353,7 +353,7 @@ test("a PROP row on a plain field carries the macro's flags and no accessor pair
 
 test("standalone Stage-3 native identity still registers before its module is consumed", async () =>
 {
-    const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
     const source = `import { meta, type } from ${JSON.stringify(schemaUrl)};
         @meta.define("StandaloneNativeDonor")
         export class Sample { @type.float32 value = 4; }`;

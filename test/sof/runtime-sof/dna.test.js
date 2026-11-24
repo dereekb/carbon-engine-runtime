@@ -1,5 +1,5 @@
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta } from "../../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";

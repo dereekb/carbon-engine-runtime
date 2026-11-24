@@ -9,7 +9,7 @@ import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/avata
 import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsCharacterObjectBuilder.js";
 // The shipped configuration validates every character source class, as the public builder entry does.
 import "../../npm/dist/character/index.js";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 
 test("real character list forms retain QI facts while their declared record chain admits both forms", () =>
 {

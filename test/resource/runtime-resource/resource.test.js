@@ -6,7 +6,7 @@ import {
   getResourceExtension,
   normalizeResourcePath
 } from "#utils/path";
-import { meta, type } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../../npm/dist/global/blueexposure/be.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 

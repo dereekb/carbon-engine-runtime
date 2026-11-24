@@ -2,7 +2,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 
 for (const late of [ false ])

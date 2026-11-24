@@ -7,7 +7,7 @@ import test from "node:test";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";

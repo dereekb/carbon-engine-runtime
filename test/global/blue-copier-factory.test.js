@@ -2,7 +2,7 @@ import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
-import { type, be, meta } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses, unregisterClass } from "../../src/global/blueexposure/registry.js";

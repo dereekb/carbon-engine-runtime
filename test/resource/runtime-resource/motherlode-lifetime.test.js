@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test, beforeEach, afterEach} from "node:test";
-import { meta } from "../../../npm/dist/blue/schema/index.js";
+import { meta } from "../../../npm/dist/global/blueexposure/index.js";
 import {blue, BlueAsyncRes, BlueResMan, MotherLode, ICacheable, getMotherLodeKey} from "../../../npm/dist/blue/index.js";
 import {TriTextureRes} from "../../../npm/dist/resource/index.js";
 import {normalizeResourcePath} from "#utils/path";

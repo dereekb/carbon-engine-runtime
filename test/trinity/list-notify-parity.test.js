@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLUELISTEVENT as E } from '../../npm/dist/global/consts/blue.js';
 import { IListNotify } from '../../npm/dist/blue/index.js';
-import { meta } from '../../npm/dist/blue/schema/index.js';
+import { meta } from '../../npm/dist/global/blueexposure/index.js';
 import { Tr2ParticleSystem, Tr2SphereConstraint, Tr2PlaneConstraint, ITr2GenericEmitter, PlayFX, IEveFiringEffectElement, Tr2Sprite2dPolygon, Tr2Sprite2dLineTrace, Tr2Sprite2dVertex, Tr2Sprite2dTriangle, Tr2Sprite2dLineTraceVertex } from '../../npm/dist/trinity/index.js';
 import { Tr2InteriorScene, ITr2InteriorDynamic } from '../../npm/dist/character/index.js';
 

@@ -4,7 +4,7 @@ import test from "node:test";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
 
 test("ClassInfo owns direct data assignment and compiles shared rows without constructing instances", () =>
 {

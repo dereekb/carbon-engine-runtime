@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 
 test("a defined class registers its ordinary constructor as its factory", () =>

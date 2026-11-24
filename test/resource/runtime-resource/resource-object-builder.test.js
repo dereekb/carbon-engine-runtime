@@ -2,7 +2,7 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue, IRootReader } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
-import { meta, type } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 import {
   CjsLoadingObject,
   MotherLode,

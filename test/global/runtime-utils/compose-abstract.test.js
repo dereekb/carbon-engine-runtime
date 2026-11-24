@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { meta, be } from "../../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../../npm/dist/global/blueexposure/index.js";
 import { isAbstractMethod } from "../../../npm/dist/global/blueexposure/abstract.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */

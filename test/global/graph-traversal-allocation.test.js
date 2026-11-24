@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PerformanceObserver } from "node:perf_hooks";
 import { CjsGraph } from "../../src/global/graph/index.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 
 const CHILD = "CJS_WALK_ALLOCATION_CHILD";
 

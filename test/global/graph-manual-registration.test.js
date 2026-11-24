@@ -7,7 +7,7 @@ test("importing Blue does not publish graph values for manual class registration
     const url = path => JSON.stringify(new URL("../../src/" + path, import.meta.url).href);
     const source = `
         import assert from "node:assert/strict";
-        import { meta } from ${url("blue/schema/index.js")};
+        import { meta } from ${url("global/blueexposure/index.js")};
         import { ClassInfo } from ${url("global/blueexposure/ClassInfo.js")};
         import { CjsGraph } from ${url("global/graph/CjsGraph.js")};
         import { BeClasses, createInstance } from ${url("global/blueexposure/registry.js")};

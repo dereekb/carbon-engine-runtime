@@ -1,12 +1,12 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
-import { type } from "../../npm/dist/blue/schema/index.js";
+import { meta as schemaMeta } from "../../npm/dist/global/blueexposure/index.js";
+import { type } from "../../npm/dist/global/blueexposure/index.js";
 import { Copier } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";

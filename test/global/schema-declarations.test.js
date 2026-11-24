@@ -1,8 +1,8 @@
-import * as schemaExports from "../../src/blue/schema/index.js";
+import * as schemaExports from "../../src/global/blueexposure/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { exposure as be } from "#be";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { classRows, rowTypeFacts } from "../support/classRows.js";

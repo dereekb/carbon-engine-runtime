@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { be, meta, type } from "../../src/blue/schema/index.js";
+import { be, meta, type } from "../../src/global/blueexposure/index.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { blue } from "../../src/blue/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";

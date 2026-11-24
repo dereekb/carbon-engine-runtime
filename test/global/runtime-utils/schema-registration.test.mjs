@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type, be } from "../../../src/blue/schema/index.js";
+import { meta, type, be } from "../../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";

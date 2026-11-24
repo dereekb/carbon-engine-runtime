@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 
 test("Blue declares own destructors with the class's definition, without copying a second base's", () =>

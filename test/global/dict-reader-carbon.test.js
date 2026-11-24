@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fieldDecorator } from "../../src/global/blueexposure/type.js";
-import { type, be, meta } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/global/blueexposure/index.js";
 import "../../src/blue/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";

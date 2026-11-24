@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 

@@ -2,7 +2,7 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/index.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 
 test("typed edges require exact class or interface membership while unconstrained edges retain registered objects", () =>
 {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";

@@ -5,7 +5,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Stores a JavaScript function, the script callable Carbon's BlueScriptCallback
 // holds. Call returns its result; CallVoid discards it. Invocation adaptations
 // are documented on those methods.
-import { meta } from "../schema/index.js";
+import { meta } from "#schema";
 
 /**
  * A stored script callback that can be invoked later.

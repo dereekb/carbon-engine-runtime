@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
-import { type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
@@ -95,7 +95,7 @@ test("chainTo resolves its named parent after the own entries, not the JS parent
 test("Stage-3 and imperative declarations share the public Blue exposure facade", async () =>
 {
   const source = `
-    import { be } from ${JSON.stringify(new URL("../../src/blue/schema/index.js", import.meta.url).href)};
+    import { be } from ${JSON.stringify(new URL("../../src/global/blueexposure/index.js", import.meta.url).href)};
     import { INotify } from ${JSON.stringify(new URL("../../src/blue/exposure/INotify.js", import.meta.url).href)};
     @be.define({ name: "InterfaceTableStageParent" })
     export class Parent {}
@@ -230,7 +230,7 @@ test("flat interface membership inherits an absent own table but stops at an exp
 
 test("the define publishes names and closures before the values adapter loads", () =>
 {
-  const schema = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+  const schema = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
   const classInfo = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
   execFileSync(process.execPath, [ "--input-type=module", "--eval", `
     import assert from "node:assert/strict";

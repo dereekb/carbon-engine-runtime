@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph, ClassInfo } from "../../src/global/graph/index.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 
 class Leaf { value = -1; }
 class List extends Array

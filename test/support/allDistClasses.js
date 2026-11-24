@@ -41,7 +41,7 @@ export async function ImportAllDistModules()
 /**
  * Imports one module of the built runtime by its path under npm/dist.
  *
- * @param {string} path Path under npm/dist, e.g. "blue/schema/index.js".
+ * @param {string} path Path under npm/dist, e.g. "global/blueexposure/index.js".
  * @returns {Promise<object>} The module.
  */
 export function ImportDist(path)

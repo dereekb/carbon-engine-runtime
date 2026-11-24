@@ -5,7 +5,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 
 import { Copier, blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/global/blueexposure/index.js";
 
 import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -74,7 +74,7 @@ test("an object type's array is a call: used bare it throws, and a count is a po
 test("an object type's array is written as a decorator, its one call last", async () =>
 {
   // A decorator may end in only one call, so the class goes to `array`.
-  const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+  const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
   const source = `import { type, meta } from ${JSON.stringify(schemaUrl)};
 export class Decorated
 {

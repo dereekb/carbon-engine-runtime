@@ -1,8 +1,8 @@
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../src/blue/schema/index.js";
-import { type } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
+import { type } from "../../src/global/blueexposure/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { exposure as be } from "../../src/global/blueexposure/be.js";

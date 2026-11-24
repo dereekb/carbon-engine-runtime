@@ -2,7 +2,7 @@
 // the retired plain-data reader's tests pinned that Carbon's reader owes too.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";

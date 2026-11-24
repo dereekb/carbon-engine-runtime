@@ -35,7 +35,7 @@ async function importDecoratedSource(path)
   return module;
 }
 
-const { type, meta } = await import("../../src/blue/schema/index.js");
+const { type, meta } = await import("../../src/global/blueexposure/index.js");
 const { exposure: be } = await import("../../src/global/blueexposure/be.js");
 const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
 const { blue } = await import("../../src/blue/index.js");

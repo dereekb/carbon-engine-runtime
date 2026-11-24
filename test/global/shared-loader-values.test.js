@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";

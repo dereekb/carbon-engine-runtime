@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/global/blueexposure/index.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
@@ -780,7 +780,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
 test("standalone BlackReader initializes canonical QI without starting domain services", () =>
 {
     const readerURL = new URL("../../src/blue/formats/black/BlackReader.js", import.meta.url).href;
-    const schemaURL = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const schemaURL = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
     const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
     const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
@@ -822,7 +822,7 @@ test("standalone BlackReader initializes canonical QI without starting domain se
 test("embedded list dispatch follows canonical IList admission in an isolated registry", () =>
 {
     const readerURL = new URL("../../src/blue/formats/black/BlackReader.js", import.meta.url).href;
-    const schemaURL = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const schemaURL = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
     const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
     const listURL = new URL("../../src/blue/exposure/IList.js", import.meta.url).href;
     const classesURL = new URL("../../src/blue/exposure/BlueClasses.js", import.meta.url).href;

@@ -5,7 +5,7 @@ import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAssignment.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { type, be, meta } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses, getClassRegistration, unregisterClass } from "../../src/global/blueexposure/registry.js";
 

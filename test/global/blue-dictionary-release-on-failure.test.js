@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 // Desired failure cleanup retained for the deferred JavaScript destruction design.

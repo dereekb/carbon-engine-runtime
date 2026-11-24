@@ -9,7 +9,7 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { be } from "../../npm/dist/blue/schema/index.js";
+import { be } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";

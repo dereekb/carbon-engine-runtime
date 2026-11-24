@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { type, meta, be } from "../../src/blue/schema/index.js";
+import { type, meta, be } from "../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 

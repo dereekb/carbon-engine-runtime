@@ -2,7 +2,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
-import { type, meta, be } from "../../src/blue/schema/index.js";
+import { type, meta, be } from "../../src/global/blueexposure/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";

@@ -5,7 +5,7 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { EveSOFDataGenericString } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataHullBanner } from "../../../npm/dist/sof/hull/EveSOFDataHullBanner.js";
 import { EveSOFDataParameterColor } from "../../../npm/dist/sof/shared/EveSOFDataParameterColor.js";
-import { meta, type } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 
 // Small classes whose rows the edits name: a list, an indexed element, a read-only string, a map and a set.
 class EditItems { items = []; }

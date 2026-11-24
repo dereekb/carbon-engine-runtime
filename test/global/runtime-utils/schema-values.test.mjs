@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, be, type } from "../../../npm/dist/blue/schema/index.js";
+import { meta, be, type } from "../../../npm/dist/global/blueexposure/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../../npm/dist/blue/exposure/IInitialize.js";

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { be } from "../../src/blue/schema/index.js";
+import { be } from "../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { blue } from "../../src/blue/index.js";
 
 // Preorder over blue.EnumerateChildren, once per object.

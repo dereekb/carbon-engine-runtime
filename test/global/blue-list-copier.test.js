@@ -8,7 +8,7 @@ import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ICopier } from "../../src/blue/exposure/ICopier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { type, meta } from "../../src/blue/schema/index.js";
+import { type, meta } from "../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../src/blue/schema/index.js";
-import { type } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
+import { type } from "../../src/global/blueexposure/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
 import { blue } from "../../src/blue/index.js";
 import { exposure as be } from "#be";

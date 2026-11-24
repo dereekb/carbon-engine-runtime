@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { be, type, meta } from "../../src/blue/schema/index.js";
+import { be, type, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";

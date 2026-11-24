@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
-import { be, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, YamlWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
@@ -259,7 +259,7 @@ test("binary persistence follows an explicit exposure chain", () => {
 
 test("standalone binary writes initialize canonical QI without loading domain services", () => {
   const writerURL = new URL("../../npm/dist/blue/formats/yaml/YamlWriter.js", import.meta.url).href;
-  const schemaURL = new URL("../../npm/dist/blue/schema/index.js", import.meta.url).href;
+  const schemaURL = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
   const persistURL = new URL("../../npm/dist/blue/exposure/ICustomPersist.js", import.meta.url).href;
   const probe = spawnSync(process.execPath, ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";

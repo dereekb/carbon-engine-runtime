@@ -5,7 +5,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { GraphOperation, VARTYPE } from "../../src/global/blueexposure/graphTypes.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];

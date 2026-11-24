@@ -4,7 +4,7 @@ import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { meta, be } from "../../npm/dist/blue/schema/index.js";
+import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";

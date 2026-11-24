@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { blue, IBlueResMan } from "../../npm/dist/blue/index.js";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2EffectTechniqueInputs } from "../../npm/dist/trinity/shader/material/Tr2EffectTechniqueInputs.js";

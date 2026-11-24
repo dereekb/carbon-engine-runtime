@@ -2,7 +2,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
-import { meta, be, type } from "../../src/blue/schema/index.js";
+import { meta, be, type } from "../../src/global/blueexposure/index.js";
 
 import { classRows } from "../support/classRows.js";
 const { fieldRow } = classRows(ClassInfo);

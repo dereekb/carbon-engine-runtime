@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot } from "../../src/global/graph/index.js";
 import { BlueWeakHelper } from "../../src/global/blueexposure/BlueWeakHelper.js";
 import { BlueWeakRef } from "../../src/blue/exposure/BlueWeakRef.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
 
 class Target extends ICjsGraphRoot {}
 meta.define({ name: "BlueWeakRefTestTarget", capabilities: [ "destruct" ] })(Target);

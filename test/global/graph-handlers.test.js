@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
 /** The row a typed field of a type makes, with its BlueVariable. */

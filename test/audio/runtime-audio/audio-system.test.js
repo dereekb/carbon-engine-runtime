@@ -1,4 +1,4 @@
-import { meta, type } from "../../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph, ClassInfo } from "../../src/global/graph/index.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 
 let events = [];
@@ -56,7 +56,7 @@ test("independent object fields retain population order", () =>
 
 test("creation follows a borrowed canonical IList's private storage", async () =>
 {
-  const { be } = await import("../../src/blue/schema/index.js");
+  const { be } = await import("../../src/global/blueexposure/index.js");
   const { IList } = await import("../../src/blue/exposure/IList.js");
   await import("../../src/blue/exposure/BlueClasses.js");
   class Storage extends IList

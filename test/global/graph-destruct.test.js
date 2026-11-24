@@ -3,7 +3,7 @@ import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphState } from "../../src/global/graph/index.js";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 
 test("Destruct calls the most derived OnDestruct, which reaches its parents through super, arguments intact", () =>
 {

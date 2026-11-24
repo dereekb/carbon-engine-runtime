@@ -7,7 +7,7 @@ import { Tr2ConstantEffectParameter } from "../../npm/dist/trinity/shader/parame
 import { Locator } from "../../npm/dist/trinity/eve/locator/Locator.js";
 import { EveSofDataMeshInstance } from "../../npm/dist/sof/shared/EveSofDataMeshInstance.js";
 import { Tr2SamplerOverride } from "../../npm/dist/trinity/shader/sampler/Tr2SamplerOverride.js";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 
 // Carbon declares these as structure-list records, without an IRoot query interface:
 // Curves/Tr2CurveScalar.h:54; Shader/Tr2EffectDescription.h:273; Shader/Tr2Effect.h:23,41;

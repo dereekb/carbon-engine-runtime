@@ -139,7 +139,7 @@ test("concrete child tables retain exact exposure in a fresh process", () =>
     ...process.execArgv,
     "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
-      import { meta } from ${JSON.stringify(moduleURL("blue/schema/index.js"))};
+      import { meta } from ${JSON.stringify(moduleURL("global/blueexposure/index.js"))};
       import { exposedInterfaces } from ${JSON.stringify(new URL("../support/exposedInterfaces.js", import.meta.url).href)};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
       import { IInitialize } from ${JSON.stringify(moduleURL("blue/exposure/IInitialize.js"))};

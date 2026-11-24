@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meta as schemaMeta, meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta as schemaMeta, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";

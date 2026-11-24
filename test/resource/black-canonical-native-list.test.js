@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { IList } from "../../npm/dist/blue/exposure/IList.js";

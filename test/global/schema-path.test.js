@@ -12,7 +12,7 @@ import test from "node:test";
 import "../../npm/dist/index.js";
 // This test walks optional character sources as well as the default runtime.
 import "../../npm/dist/character/index.js";
-import { type, meta } from "../../npm/dist/blue/schema/index.js";
+import { type, meta } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";

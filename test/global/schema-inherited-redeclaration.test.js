@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { meta, type, be } from "../../src/blue/schema/index.js";
+import { meta, type, be } from "../../src/global/blueexposure/index.js";
 
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";

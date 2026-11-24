@@ -43,7 +43,7 @@ test("published source is organization-independent and browser-safe", async () =
 
 test("every built advertised subpath imports independently", async () =>
 {
-    const npmRoot = path.join(packageRoot, "npm");
+    const npmRoot = path.join(packageRoot, process.env.CJS_TEST_BUILD || "npm");
     const manifest = JSON.parse(await fs.readFile(path.join(npmRoot, "package.json"), "utf8"));
 
     for (const [ name, target ] of Object.entries(manifest.exports))
@@ -66,7 +66,7 @@ test("directory-backed internal aliases resolve to concrete foundation fronts", 
         "#consts/audio",
         "#consts/shader",
         "#consts/d3d",
-        "#schema/types"
+        "#schema"
     ];
 
     for (const name of aliases)

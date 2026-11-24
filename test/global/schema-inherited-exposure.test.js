@@ -3,7 +3,7 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
-import { meta, type } from "../../src/blue/schema/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
@@ -18,7 +18,7 @@ const { memberRows, methodRow, propertyRows } = classRows(ClassInfo);
 // list, first base included), never from `extends`; so each subclass bag names its base in `inherit`.
 
 const beUrl = new URL("../../src/global/blueexposure/be.js", import.meta.url).href;
-const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+const schemaUrl = new URL("../../src/global/blueexposure/index.js", import.meta.url).href;
 async function load(source)
 {
     const header = `import { exposure as be } from ${JSON.stringify(beUrl)}; import { meta, type } from ${JSON.stringify(schemaUrl)};\n`;

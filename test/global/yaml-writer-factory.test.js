@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type, be, meta } from "../../src/blue/schema/index.js";
+import { type, be, meta } from "../../src/global/blueexposure/index.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";

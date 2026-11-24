@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { check } from "../../scripts/lint-exposure-chains.js";
 
 // The lint reads the built package's registry, so the classes are registered in it first. With no Carbon blocks

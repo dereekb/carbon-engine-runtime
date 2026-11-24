@@ -3,7 +3,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { be, meta, type } from "../../src/blue/schema/index.js";
+import { be, meta, type } from "../../src/global/blueexposure/index.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IList } from "../../src/blue/exposure/IList.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";

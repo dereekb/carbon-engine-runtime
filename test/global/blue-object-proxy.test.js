@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 // blue/blue is raw source (no decorators), so its own tests import src.
 import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, IUnloadable } from "../../src/blue/index.js";
-import { meta } from "../../src/blue/schema/index.js";
+import { meta } from "../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
