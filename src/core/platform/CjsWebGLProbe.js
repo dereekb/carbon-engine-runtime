@@ -1,3 +1,4 @@
+import { ProveWebGLFormats } from "./webglFormatProofs.js";
 // NON-CARBON EXTENSION. Carbon selects a backend at link time and has no WebGL
 // target at all, so there is no Carbon class to port here. This exists because
 // a library must be able to answer "is WebGL2 available" as a fact of its own,
@@ -89,6 +90,15 @@ export class CjsWebGLProbe
     /** Advertised support by canonical format and usage; these are not proofs. */
     formatClaims = {};
 
+    /** Independent outcomes for tested usages; untested usages remain unproven. */
+    formatProofs = {};
+
+    /** Number of batched readbacks performed by opt-in proofs. */
+    proofReadbacks = 0;
+
+    /** Optional extensions actually enabled during this probe's proofs. */
+    enabledExtensions = [];
+
     /** Creates a WebGL2 capability snapshot from already-read values. */
     constructor(values = {})
     {
@@ -98,6 +108,9 @@ export class CjsWebGLProbe
         this.extensions = Array.from(values.extensions ?? [], String).sort();
         this.probeError = values.probeError ?? null;
         this.formatClaims = structuredClone(values.formatClaims ?? {});
+        this.formatProofs = structuredClone(values.formatProofs ?? {});
+        this.proofReadbacks = values.proofReadbacks ?? 0;
+        this.enabledExtensions = [ ...(values.enabledExtensions ?? []) ];
     }
 
     /** Reports whether a named WebGL extension is advertised by the context. */
@@ -152,7 +165,7 @@ export class CjsWebGLProbe
 
     /**
      * The probe's data: a detached record of what it found.
-     * @returns {{ available: boolean, contextType: ?string, limits: object, extensions: string[], probeError: ?string, formatClaims: object }} The record.
+     * @returns {{ available: boolean, contextType: ?string, limits: object, extensions: string[], probeError: ?string, formatClaims: object, formatProofs: object, proofReadbacks: number, enabledExtensions: string[] }} The record.
      */
     GetData()
     {
@@ -162,7 +175,10 @@ export class CjsWebGLProbe
             limits: { ...this.limits },
             extensions: [ ...this.extensions ],
             probeError: this.probeError,
-            formatClaims: structuredClone(this.formatClaims)
+            formatClaims: structuredClone(this.formatClaims),
+            formatProofs: structuredClone(this.formatProofs),
+            proofReadbacks: this.proofReadbacks,
+            enabledExtensions: [ ...this.enabledExtensions ]
         };
     }
 
@@ -172,6 +188,8 @@ export class CjsWebGLProbe
 
     /**
      * Probes on a disposable canvas, never the page's canvas or context.
+     * Set prove:true for 2D format/usage proofs; tolerances are per-format/usage
+     * RGBA8 byte differences, not full floating-point precision guarantees.
      * @adapted Browser backend discovery has no linked Carbon backend; only the probe owns this context.
      */
     static Detect(options = {})
@@ -183,13 +201,21 @@ export class CjsWebGLProbe
             context = canvas?.getContext("webgl2", options.contextAttributes) ?? null;
             if (!context) return new CjsWebGLProbe();
             const extensions = context.getSupportedExtensions() ?? [];
-            return new CjsWebGLProbe({
+            const result = new CjsWebGLProbe({
                 available: true,
                 contextType: "webgl2",
                 limits: CjsWebGLProbe._readLimits(context),
                 extensions,
                 formatClaims: CjsWebGLProbe._readFormatClaims(context, extensions)
             });
+            if (options.prove === true)
+            {
+                const proof = ProveWebGLFormats(context, result.formatClaims, options);
+                result.formatProofs = proof.formatProofs;
+                result.proofReadbacks = proof.readbacks;
+                result.enabledExtensions = proof.enabledExtensions;
+            }
+            return result;
         }
         catch (error)
         {

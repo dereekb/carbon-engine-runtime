@@ -1,3 +1,4 @@
+import { ProveWebGPUFormats } from "./webgpuFormatProofs.js";
 import { TEXTURE_FORMATS } from "../../trinityal/webgpu/core/textureLayout.js";
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
@@ -65,6 +66,12 @@ export class Tr2VideoAdapter extends IRoot
 
     /** Advertised format/usage support from the AL table, not hardware proof. */
     formatClaims = {};
+
+    /** Independent outcomes per tested usage; separate from advertised claims. */
+    formatProofs = {};
+
+    /** Batched readback count; zero when proofs were not requested. */
+    proofReadbacks = 0;
 
     /** Features actually enabled on the disposable probe device. */
     enabledFeatures = [];
@@ -164,9 +171,11 @@ export class Tr2VideoAdapter extends IRoot
 
     /**
      * Creates and releases the device used only for discovery; retains no GPU handles.
+     * prove:true also exercises 2D usages; tolerances are per-format/usage RGBA8
+     * byte differences after the documented observation transform.
      * @adapted D3D11Info creates short-lived devices; WebGPU needs explicit feature requests.
      */
-    static async Detect(adapter)
+    static async detect(adapter, options = {})
     {
         const result = await Tr2VideoAdapter.FromGPUAdapter(adapter);
         const requested = new Set();
@@ -183,6 +192,12 @@ export class Tr2VideoAdapter extends IRoot
         {
             result.enabledFeatures = Array.from(snapshotFeatures(device.features), String).sort();
             result.deviceLimits = { ...snapshotWebIdl(device.limits) };
+            if (options.prove === true)
+            {
+                const proof = await ProveWebGPUFormats(device, result.formatClaims, options);
+                result.formatProofs = proof.formatProofs;
+                result.proofReadbacks = proof.readbacks;
+            }
             return result;
         }
         finally

@@ -41,9 +41,9 @@ function gpuAdapter(features = [])
     return { adapter, device, calls };
 }
 
-test("plain Node reports no GPU and no format claims", async () =>
+test("plain Node remains GPU-free when format proofs are requested", async () =>
 {
-    const report = await Tr2PlatformInfo.Detect();
+    const report = await Tr2PlatformInfo.Detect({ prove: true });
     assert.equal(report.backend, "none");
     assert.equal(report.adapter, null);
     assert.deepEqual(report.webgl.formatClaims, {});
@@ -52,7 +52,7 @@ test("plain Node reports no GPU and no format claims", async () =>
 test("an explicit null canvas never contacts either GPU API", async () =>
 {
     const report = await Tr2PlatformInfo.Detect({
-        canvas: null,
+        canvas: null, prove: true,
         gpu: { requestAdapter() { assert.fail("GPU-free path requested an adapter"); } },
         OffscreenCanvas: class { constructor() { assert.fail("GPU-free path created a canvas"); } }
     });
@@ -82,7 +82,7 @@ test("WebGPU claims use the AL catalog and distinguish advertised from enabled f
 test("missing BC and float32 filtering claims do not erase core format support", async () =>
 {
     const { adapter } = gpuAdapter();
-    const report = await Tr2VideoAdapter.Detect(adapter);
+    const report = await Tr2VideoAdapter.detect(adapter);
     assert.deepEqual(report.formatClaims["bc1-rgba-unorm-srgb"], { sample: false, filter: false, render: false, texture3D: false });
     assert.deepEqual(report.formatClaims.rgba32float, { sample: true, filter: false, render: true, texture3D: true });
     assert.equal(report.formatClaims.rgba16float.filter, true);
@@ -92,7 +92,7 @@ test("missing BC and float32 filtering claims do not erase core format support",
 test("BC 3D is a separate advertised feature", async () =>
 {
     const { adapter } = gpuAdapter([ "texture-compression-bc", "texture-compression-bc-sliced-3d" ]);
-    const report = await Tr2VideoAdapter.Detect(adapter);
+    const report = await Tr2VideoAdapter.detect(adapter);
     assert.equal(report.formatClaims["bc4-r-unorm"].texture3D, true);
 });
 
@@ -112,7 +112,7 @@ test("the disposable device is released even if reading its snapshot fails", asy
 {
     const { adapter, device, calls } = gpuAdapter();
     Object.defineProperty(device, "limits", { get() { throw new Error("snapshot refused"); } });
-    await assert.rejects(Tr2VideoAdapter.Detect(adapter), /snapshot refused/);
+    await assert.rejects(Tr2VideoAdapter.detect(adapter), /snapshot refused/);
     assert.equal(calls.at(-1), "destroy");
 });
 

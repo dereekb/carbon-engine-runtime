@@ -554,6 +554,8 @@ export class Tr2PlatformInfo extends IRoot
      * Uses disposable canvases and a disposable WebGPU adapter/device. Injected
      * adapters are consumed by this probe; a renderer must request a fresh one.
      * Plain Node has no browser GPU to probe; explicit injected hosts allow tests.
+     * prove:true runs isolated 2D usage proofs before releasing each probe device;
+     * tolerances specify RGBA8 byte differences by format and usage.
      * @adapted D3D11Info's short-lived device query becomes browser backend discovery.
      */
     static async Detect(options = {})
@@ -567,7 +569,7 @@ export class Tr2PlatformInfo extends IRoot
         {
             const gpuAdapter = Object.prototype.hasOwnProperty.call(options, "adapter")
                 ? options.adapter : await gpu?.requestAdapter(options.adapterOptions);
-            if (gpuAdapter) adapter = await Tr2VideoAdapter.Detect(gpuAdapter);
+            if (gpuAdapter) adapter = await Tr2VideoAdapter.detect(gpuAdapter, options);
         }
         catch (error)
         {
