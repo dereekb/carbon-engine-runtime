@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import "../../npm/dist/trinity/index.js";
@@ -12,9 +11,7 @@ import { composeStubResMan } from "../support/stubResMan.js";
 // GetValues keeps object identity by default: a shared object is written once
 // with an _id and aliased as { _ref } after (YamlWriter's anchors), so a round
 // trip through from() rebuilds one object, not copies. refs: false is the
-// explicit flat copy. Until npm/dist is rebuilt with that default, these skip.
-const distSkip = "BeginReadOnlyMember" in DictWriter.prototype ? false
-  : "npm/dist predates the refs default; rebuild npm/dist to run the shared-identity tests";
+// explicit flat copy.
 
 const SERVER = process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510";
 const HANGAR = "mdeha01:deathless:deathless:layout%3Fdeathless_hangar";
@@ -28,7 +25,7 @@ function census(root)
   return { distinct: references.size + 1, shared, objects: new Set([ root, ...references.keys() ]) };
 }
 
-test("a binding's source and destination survive a round trip as the graph's own objects", { skip: distSkip }, () =>
+test("a binding's source and destination survive a round trip as the graph's own objects", () =>
 {
   const curve = CjsGraph.from("Tr2CurveScalar", { name: "source" });
   const target = CjsGraph.from("Tr2CurveScalar", { name: "target" });
@@ -51,7 +48,7 @@ test("a binding's source and destination survive a round trip as the graph's own
   assert.notEqual(flat.bindings[0].sourceObject, flat.curves[0]);
 });
 
-test("the mdeha01 hangar exports each object once and reloads with its sharing intact", { skip: distSkip }, async t =>
+test("the mdeha01 hangar exports each object once and reloads with its sharing intact", async t =>
 {
   let values;
   try

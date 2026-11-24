@@ -6,7 +6,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataParameter as Parameter } from "../../../npm/dist/sof/shared/EveSOFDataParameter.js";
 import { EveSOFDataParameterBool as Bool } from "../../../npm/dist/sof/shared/EveSOFDataParameterBool.js";
@@ -102,7 +102,7 @@ test("Blue roundtrip and copier retain concrete typed payloads and independent b
 {
   for (const record of [...parameters(), areaMaterial()])
   {
-    const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
+    const values = CjsGraph.get(record, {full: true, persistOnly: true, forceTypeTags: true});
     if (record.constructor !== AreaMaterial) assert.deepEqual(Object.keys(values).sort(), ["_type", "name", "value"]);
     for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(record)])
     {
@@ -121,7 +121,7 @@ test("material AssignParameters and Blue copy/values retain typed parameter chil
 {
   const owner = new EveSOFDataMaterial(); owner.name = "testMaterial"; owner.parameters.push(...parameters());
   const copy = new EveSOFDataMaterial(); new Copier().CopyTo(owner, copy);
-  const assigned = copy.AssignParameters({}, "Prefix"), values = new DictWriter().WriteObject(copy, {}, {refs: true, forceTypeTags: true});
+  const assigned = copy.AssignParameters({}, "Prefix"), values = CjsGraph.get(copy, {full: true, persistOnly: false, refs: true, forceTypeTags: true});
   cases.forEach(([Class, , input, projected], index) => {
     assert.equal(copy.parameters[index].constructor, Class); assert.notEqual(copy.parameters[index], owner.parameters[index]);
     if (ArrayBuffer.isView(owner.parameters[index].value)) assert.notEqual(copy.parameters[index].value, owner.parameters[index].value);
@@ -156,7 +156,7 @@ test("area material helpers and Blue area copy/values preserve zero selectors an
   const copy = new EveSOFDataArea(); new Copier().CopyTo(owner, copy);
   assert.equal(copy.materials[PRIMARY].constructor, AreaMaterial); assert.notEqual(copy.materials[PRIMARY], reused);
   assert.notEqual(copy.materials, owner.materials);
-  const values = new DictWriter().WriteObject(copy, {}, {refs: true, forceTypeTags: true}); assert.equal(values.Primary.material2, "override"); assert.equal(values.Primary.colorType, 0);
+  const values = CjsGraph.get(copy, {full: true, persistOnly: false, refs: true, forceTypeTags: true}); assert.equal(values.Primary.material2, "override"); assert.equal(values.Primary.colorType, 0);
 });
 
 test("actual manager projects typed parameter vec4s and generic wreck material slots", () =>
@@ -186,7 +186,13 @@ test("material graph values keep constructor defaults on the instance and omit t
   {
     assert.deepEqual(
       CjsGraph.get(material, { full: true, persistOnly: false, refs: true, ...tags }),
-      new DictWriter().WriteObject(material, {}, { refs: true, ...tags }),
+      {
+        _type: "EveSOFDataMaterial", name: "name",
+        parameters: cases.map(([Class, , value], index) => ({
+          ...(tags.forceTypeTags || Class !== Parameter ? { _type: getRegisteredClassName(Class) } : {}),
+          name: "P" + index, value
+        }))
+      },
       "hydrated parameter subclasses keep the same full values and type tags"
     );
   }

@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
 import { be, meta, type } from "../../npm/dist/blue/schema/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
+import { blue, YamlWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
@@ -42,8 +42,8 @@ test("type first, persisted members only, defaults omitted with native tolerance
   root.b = 0.0000000000005;
   root.integer = 8;
   assert.equal(write(root), `type: ${getRegisteredClassName(Root)}\ninteger: 8\n`);
-  const bag = new DictWriter().WriteObject(root, {});
-  assert.equal(bag.a, root.a, "DictWriter keeps its full-value default policy");
+  const bag = CjsGraph.get(root, { full: true, persistOnly: false });
+  assert.equal(bag.a, root.a, "full graph values include defaults");
   assert.equal(bag.b, root.b);
 });
 
@@ -77,7 +77,7 @@ test("registered factory defaults preserve YAML values and are not initialized",
   assert.equal(write(root), `type: ${name}\n`, "restoring registration restores ordinary constructor defaults");
 });
 
-test("supplied defaults and disabled comparison do not call the registered factory", () => {
+test("supplied YAML defaults and full graph values do not call the registered factory", () => {
   class Root { value = 1; }
   register(Root, { value: type.int32 });
   const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
@@ -86,8 +86,12 @@ test("supplied defaults and disabled comparison do not call the registered facto
   {
     blue.classes.UnregisterClasses([{ name }]);
     blue.classes.RegisterClasses([{ ...saved, createFn: () => { throw new Error("unexpected comparison factory"); } }]);
-    assert.deepEqual(new DictWriter().WriteObject(root, {}, { skipDefaults: true, defaultInstance: defaults }), {});
-    assert.deepEqual(new DictWriter().WriteObject(root, {}, { skipDefaults: false }), { value: 1 });
+    class SuppliedDefaultsWriter extends YamlWriter
+    {
+      _WriteIRoot__Reference(instance) { super._WriteIRoot__Reference(instance, defaults); }
+    }
+    assert.equal(new SuppliedDefaultsWriter().WriteObjectToString(root), `type: ${name}\n`);
+    assert.deepEqual(CjsGraph.get(root, { full: true, persistOnly: false }), { value: 1 });
   }
   finally
   {
@@ -176,7 +180,7 @@ test("metadata output uses only the allow-list, sorted and quoted; source table 
   const restored = new YamlReader().CreateObjectFromString(text);
   assert.equal(BeObjectMetadata.Get(restored, "typeID"), "42");
   assert.equal(BeObjectMetadata.Get(restored, "privatePath"), null);
-  assert.equal(new DictWriter().WriteObject(root, {}).__bluemetadata__.privatePath, "private-authoring-location");
+  assert.equal(CjsGraph.get(root, { full: true, persistOnly: false }).__bluemetadata__.privatePath, "private-authoring-location");
 });
 
 test("float vectors and matrix storage are flat flow sequences without changing inputs", () => {
@@ -326,14 +330,14 @@ test("stream entry writes UTF-8 bytes through Carbon's Write contract", () => {
   assert.equal(output, write(root));
 });
 
-test("embedded defaults use the parent's instance; DictWriter retains declared type tags", () => {
+test("embedded defaults use the parent's instance; graph values retain declared type tags", () => {
   class Child { value = 0; }
   register(Child, { value: type.int32 });
   class Root { child = Object.assign(new Child(), { value: 3 }); }
   register(Root, { child: type.object.embed(getRegisteredClassName(Child)) });
   const root = new Root();
   assert.deepEqual(parse(write(root)).child, { type: getRegisteredClassName(Child) });
-  assert.deepEqual(new DictWriter().WriteObject(root, {}, { typeTags: true }).child, { value: 3 });
+  assert.deepEqual(CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true }).child, { value: 3 });
 });
 
 test("declared float64 vector precision is retained in default comparison and output", () => {

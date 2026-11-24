@@ -4,7 +4,7 @@ import { type, be, meta } from "../../src/blue/schema/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
@@ -55,9 +55,12 @@ test("writer defaults come from the factory registered for the instance's class 
         factory = () => { throw failure; };
         assert.throws(() => write(source), error => error === failure);
         const beforeOverrides = factoryCalls;
-        const dictWriter = new DictWriter();
-        assert.deepEqual(dictWriter.WriteObject(source, {}, { skipDefaults: true, defaultInstance: new Source() }), {});
-        assert.deepEqual(dictWriter.WriteObject(source, {}, { skipDefaults: false }), { value: 1 });
+        class SuppliedDefaultsWriter extends YamlWriter
+        {
+            _WriteIRoot__Reference(instance) { super._WriteIRoot__Reference(instance, new Source()); }
+        }
+        assert.equal(new SuppliedDefaultsWriter().WriteObjectToString(source), `type: ${name}\n`);
+        assert.deepEqual(CjsGraph.get(source, { full: true, persistOnly: false }), { value: 1 });
         assert.equal(factoryCalls, beforeOverrides);
         assert.equal(initialized, 0);
     }

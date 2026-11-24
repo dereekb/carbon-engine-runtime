@@ -1,5 +1,4 @@
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
-import { DictWriter } from "../../../src/blue/formats/graph/DictWriter.js";
 import { Copier } from "../../../src/blue/exposure/Copier.js";
 import { blue } from "../../../src/blue/index.js";
 
@@ -957,39 +956,13 @@ test("marks CarbonEngineJS-original methods with implementation status", () => {
     assert.equal(methodRow(CustomMethodNode, "FoldModifiers"), null);
 });
 
-test("the legacy dictionary writer retains its size warning until it is retired", async () => {
-    const CcpLog = await import("../../../src/global/logging/ccpLog.js");
-    class SizedNode
-    {
-        name = "";
-    }
+test("full graph values preserve large strings without truncation", () => {
+    class SizedNode { name = ""; }
     schema.meta.decorateField(SizedNode, "name", schema.type.string);
-    be.define({ name: "SizedNode", members: [
-    [ be.ATTR, "name", 19 ]
-  ] })(SizedNode);
+    be.define({ name: "SizedNode", members: [[ be.ATTR, "name", 19 ]] })(SizedNode);
     const node = new SizedNode();
     node.name = "x".repeat(1000);
-
-    const records = [];
-    const sink = (channel, type, userData, message) => records.push({ channel, type, message });
-    CcpLog.UnregisterLogEcho(CcpLog.LogToDebugger);
-    CcpLog.RegisterLogEcho(sink);
-    try
-    {
-        new DictWriter().WriteObject(node, {}, { sizeWarningBytes: 100 });
-        assert.equal(records.length, 1);
-        assert.equal(records[0].type, CcpLog.LogType.LOGTYPE_WARN);
-        assert.match(records[0].message, /GetValues of SizedNode wrote about 0 MB/);
-
-        new DictWriter().WriteObject(node, {}, { sizeWarningBytes: 0 });
-        new DictWriter().WriteObject(node, {});
-        assert.equal(records.length, 1, "0 turns it off, and a small export stays under the default");
-    }
-    finally
-    {
-        CcpLog.UnregisterLogEcho(sink);
-        CcpLog.RegisterLogEcho(CcpLog.LogToDebugger);
-    }
+    assert.deepEqual(CjsGraph.get(node, { full: true, persistOnly: false }), { name: node.name });
 });
 
 test("nested numeric arrays retain their item type through graph values", () => {
