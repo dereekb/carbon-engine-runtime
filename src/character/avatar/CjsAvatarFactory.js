@@ -2400,7 +2400,7 @@ export class CjsAvatarFactory
             {
                 source.geometryResPath = skeleton;
                 source.meshes.Remove(-1);
-                model = CjsGraph.clone(source);
+                model = blue.classes.CloneTo(source);
             }
         }
 
@@ -2418,7 +2418,7 @@ export class CjsAvatarFactory
         {
             const borrow = this._dataMgr.GetEyeWetData(sex.name, headSource, reference), from = borrow.reference;
             const area = reference.visualModel.meshes.find(mesh => mesh.name === from.mesh).GetAreas(from.batchType)[from.area];
-            eyeWet = { borrow, effect: CjsGraph.clone(area.effect) };
+            eyeWet = { borrow, effect: blue.classes.CloneTo(area.effect) };
         }
 
         // The brow carrier: another foundation's is another slot.
@@ -2690,7 +2690,7 @@ export class CjsAvatarFactory
             for (const { area, record } of CjsAvatarFactory.pairAreas(source.meshes[i], records[i])) if (record.shader !== "") CjsAvatarFactory.setupEffect(area.effect, record.setup);
         }
 
-        const meshes = Array.from(source.meshes, mesh => CjsGraph.clone(mesh)), areas = [];
+        const meshes = Array.from(source.meshes, mesh => blue.classes.CloneTo(mesh)), areas = [];
         for (let i = 0; i < records.length; i++)
         {
             for (const pair of CjsAvatarFactory.pairAreas(meshes[i], records[i])) areas.push({ mesh: meshes[i], ...pair, drawBatchType: pair.record.batchType });
@@ -2714,7 +2714,7 @@ export class CjsAvatarFactory
         const source = this._dataMgr.GetModelData(path);
         if (source === null) return null;
         CjsAvatarFactory.setupEffect(source, this._dataMgr.GetEffectSetup(source, category, batchType).setup);
-        return CjsGraph.clone(source);
+        return blue.classes.CloneTo(source);
     }
 
     /**
@@ -2776,34 +2776,41 @@ export class CjsAvatarFactory
      */
     static setupEffect(effect, setup)
     {
-        const resources = Array.from(effect.resources), parameters = Array.from(effect.parameters);
-        for (const [ name, path ] of Object.entries(setup.textures))
+        const resources = effect.resources, parameters = effect.parameters;
+        effect.StartUpdate();
+        try
         {
-            const existing = resources.find(parameter => parameter.name === name);
-            let parameter = existing === undefined ? null : CjsGraph.cast(existing, TriTextureParameter);
-            if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
-            if (parameter === null)
+            for (const [ name, path ] of Object.entries(setup.textures))
             {
-                parameter = new TriTextureParameter();
-                parameter.name = name;
-                resources.push(parameter);
+                const existing = resources.find(parameter => parameter.name === name);
+                let parameter = existing === undefined ? null : CjsGraph.cast(existing, TriTextureParameter);
+                if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
+                if (parameter === null)
+                {
+                    parameter = new TriTextureParameter();
+                    parameter.name = name;
+                    resources.Append(parameter);
+                }
+                parameter.resourcePath = path;
             }
-            parameter.resourcePath = path;
+            for (const [ name, value ] of Object.entries(setup.parameters))
+            {
+                const existing = parameters.find(parameter => parameter.name === name);
+                let parameter = existing === undefined ? null : CjsGraph.cast(existing, Tr2Vector4Parameter);
+                if (existing !== undefined && parameter === null) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
+                if (parameter === null)
+                {
+                    parameter = new Tr2Vector4Parameter();
+                    parameter.name = name;
+                    parameters.Append(parameter);
+                }
+                parameter.value.set(value);
+            }
         }
-        for (const [ name, value ] of Object.entries(setup.parameters))
+        finally
         {
-            const existing = parameters.find(parameter => parameter.name === name);
-            let parameter = existing === undefined ? null : CjsGraph.cast(existing, Tr2Vector4Parameter);
-            if (existing !== undefined && parameter === null) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
-            if (parameter === null)
-            {
-                parameter = new Tr2Vector4Parameter();
-                parameter.name = name;
-                parameters.push(parameter);
-            }
-            parameter.value.set(value);
+            effect.EndUpdate();
         }
-        CjsGraph.set(effect, { resources, parameters }, { initialize: false, skipEvents: true });
     }
 
 }

@@ -1,4 +1,5 @@
 import { meta, SettingCategory } from "#schema";
+import { blue } from "#blue";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsAvatar } from "./CjsAvatar.js";
@@ -526,7 +527,7 @@ export class CjsAvatarController
     }
 
     /**
-     * A copy of the definition for an edit's loads (`_Apply`): its sex and scale, and a copy of each part (`CjsGraph.clone`) set on
+     * A copy of the definition for an edit's loads (`_Apply`): its sex and scale, and a copy of each part (`blue.classes.CloneTo`) set on
      * it. Its flags are its own and are dropped with it.
      * @returns {CjsAvatarDefinition}
      */
@@ -535,7 +536,7 @@ export class CjsAvatarController
         const definition = this._definition, copy = new CjsAvatarDefinition();
         copy.sex = definition.sex;
         copy.scale = definition.scale;
-        for (const name of definition.GetPartTypeNames()) copy.SetPart(name, CjsGraph.clone(definition.GetPart(name)));
+        for (const name of definition.GetPartTypeNames()) copy.SetPart(name, blue.classes.CloneTo(definition.GetPart(name)));
         return copy;
     }
 
@@ -2057,7 +2058,14 @@ export class CjsAvatarController
      */
     SetReflection(scene, path)
     {
-        CjsGraph.set(scene, { backgroundCubemapVariableNames: this._factory.ListReflectionVariableNames(), backgroundCubemapPath: path });
+        const names = this._factory.ListReflectionVariableNames();
+        const namesChanged = names.length !== scene.backgroundCubemapVariableNames.length
+            || names.some((name, i) => name !== scene.backgroundCubemapVariableNames[i]);
+        const pathChanged = scene.backgroundCubemapPath !== path;
+        if (namesChanged) scene.backgroundCubemapVariableNames.splice(0, scene.backgroundCubemapVariableNames.length, ...names);
+        if (pathChanged) scene.backgroundCubemapPath = path;
+        if (namesChanged) scene.OnModified("backgroundCubemapVariableNames");
+        if (pathChanged) scene.OnModified("backgroundCubemapPath");
     }
 
     /**
@@ -2079,8 +2087,22 @@ export class CjsAvatarController
         // Off is no shadow-casting lights, not renderShadows false: Tr2InteriorScene::RenderShadows binds white to the
         // shadow inputs only after its renderShadows gate (Tr2InteriorScene.cpp:711-750), so a stopped pass would leave
         // the last maps sampled, and switching off mid-session would freeze the old shadows.
-        if (size > 0) CjsGraph.set(scene, { renderShadows: true, shadowCount: this._shadowCount, shadowSize: size });
-        else CjsGraph.set(scene, { renderShadows: true, shadowCount: 0 });
+        if (!scene.renderShadows)
+        {
+            scene.renderShadows = true;
+            scene.OnModified("renderShadows");
+        }
+        const count = size > 0 ? this._shadowCount : 0;
+        if (scene.shadowCount !== count)
+        {
+            scene.shadowCount = count;
+            scene.OnModified("shadowCount");
+        }
+        if (size > 0 && scene.shadowSize !== size)
+        {
+            scene.shadowSize = size;
+            scene.OnModified("shadowSize");
+        }
     }
 
     /**
