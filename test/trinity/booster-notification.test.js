@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { NotifyModified } from "../../npm/dist/blue/index.js";
+import "../../npm/dist/blue/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
   BehaviorGroupBooster, Tr2Effect, Tr2QuadRenderer, Tr2RenderContext_GetMainThreadRenderContext
@@ -125,7 +125,8 @@ test("booster mixed replacements and removals rebuild per member and keep detach
     assert.equal(draw(booster, scene)[0].material, replacement);
     // The public explicit-notification entry point tells each member in turn.
     booster[`${retained}FlareEffect`] = null;
-    NotifyModified(booster, ["haloFlareEffect", "ambientFlareEffect"]);
+    booster.OnModified("haloFlareEffect");
+    booster.OnModified("ambientFlareEffect");
     assert.equal(booster._haloFlares.length, 0);
     assert.equal(booster._ambientFlares.length, 0);
   }

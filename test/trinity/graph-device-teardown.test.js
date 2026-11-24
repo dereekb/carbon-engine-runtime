@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { BlueResMan, NotifyModified, blue } from "../../npm/dist/blue/index.js";
+import { BlueResMan, blue } from "../../npm/dist/blue/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import test from "node:test";
@@ -37,7 +37,7 @@ test("child line set releases a shared line set without destructing it, and ends
   // The second child still holds the set, and it still answers.
   assert.equal(other.lineSet, shared);
   other.additiveBatches = true;
-  NotifyModified(other, ["additiveBatches"]);
+  other.OnModified("additiveBatches");
   assert.equal(shared.additive, true);
   other.Destruct();
   assert.equal(CjsGraph.isDestructed(shared), false);

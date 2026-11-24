@@ -4,7 +4,7 @@ import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {blue,NotifyModified,IInitialize,INotify} from '../../npm/dist/blue/index.js';
+import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
@@ -112,7 +112,7 @@ test('pins share source indexes and publish before advancing curves in seconds',
   setup(t);const g=geometry(),a=pin(g),b=pin(g);assert.equal(a._tree,b._tree);assert.equal(a.primitiveCount,1);assert.equal(a._rebuildIndices,0);
   const order=[];a.curveSets=[{Update:seconds=>{order.push(seconds);assert.equal(a._indexBuffer.IsValid(),true);}}];
   t.mock.method(a,'UpdateSyncronous',()=>order.push('sync'));a.Update({GetTime:()=>25000000});assert.deepEqual(order,['sync',2.5]);
-  a.geometryResPath='res:/replacement.gr2';NotifyModified(a,'geometryResPath');assert.equal(a._tree,null);assert.notEqual(a._geometryResource,g);
+  a.geometryResPath='res:/replacement.gr2';a.OnModified('geometryResPath');assert.equal(a._tree,null);assert.notEqual(a._geometryResource,g);
 });
 
 test('selected sphere triangles submit through AL with separate native VS and PS registers',t=>{
@@ -131,7 +131,7 @@ test('selected sphere triangles submit through AL with separate native VS and PS
 
 test('empty index selections and failed allocations stay dirty until a successful retry',t=>{
   setup(t);const p=pin();assert.equal(p._indexBuffer.IsValid(),true);
-  p.centerNormal.set([-1,0,0]);NotifyModified(p,'centerNormal');p.UpdateSyncronous({});assert.equal(p.primitiveCount,0);assert.equal(p._indexBuffer.IsValid(),false);assert.equal(p._rebuildIndices,1);
+  p.centerNormal.set([-1,0,0]);p.OnModified('centerNormal');p.UpdateSyncronous({});assert.equal(p.primitiveCount,0);assert.equal(p._indexBuffer.IsValid(),false);assert.equal(p._rebuildIndices,1);
   p.centerNormal.set([1,0,0]);const failed=t.mock.method(p._indexBuffer,'Create',()=>ALResult.E_FAIL);
   p.UpdateSyncronous({});assert.equal(p._rebuildIndices,1);assert.equal(p._indexBuffer.IsValid(),false);failed.mock.restore();
   p.UpdateSyncronous({});assert.equal(p._rebuildIndices,0);assert.equal(p._indexBuffer.IsValid(),true);

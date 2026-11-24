@@ -4,7 +4,7 @@ import test from "node:test";
 import { EveChildCloud2, Tr2Effect, EveComponentRegistry, Tr2TextureReference } from "../../npm/dist/trinity/index.js";
 import { EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
 
-import { INotify, NotifyModified } from "../../npm/dist/blue/index.js";
+import { INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 
 test("cloud effect notifications bind independent native lightmap providers and reset the dirty cursor", t =>
@@ -20,7 +20,8 @@ test("cloud effect notifications bind independent native lightmap providers and 
   cloud.reflectionEffect = reflection;
   cloud.lightmapDirty = false;
   cloud.lightmapDirtyOffset = 17;
-  NotifyModified(cloud, ["effect", "reflectionEffect"]);
+  cloud.OnModified("effect");
+  cloud.OnModified("reflectionEffect");
   assert.equal(rebuild.mock.callCount(), 1);
   assert.equal(reflectRebuild.mock.callCount(), 1);
   assert.equal(effect.GetVariableStore(), reflection.GetVariableStore());
@@ -33,7 +34,7 @@ test("cloud effect notifications bind independent native lightmap providers and 
   cloud.effect = null;
   cloud.lightmapDirty = false;
   cloud.lightmapDirtyOffset = 9;
-  NotifyModified(cloud, "effect");
+  cloud.OnModified("effect");
   assert.equal(cloud.lightmapDirty, true);
   assert.equal(cloud.lightmapDirtyOffset, 0, "clearing the effect still invalidates the lightmap");
   assert.equal(rebuild.mock.callCount(), 1);
@@ -52,14 +53,14 @@ test("cloud reflection edits refresh real registry membership without resetting 
     assert.equal(registry.GetComponents(EveComponentType.ReflectionRenderable).includes(cloud), false);
     cloud.reflectionEffect = reflection;
     cloud.lightmapDirtyOffset = 23;
-    NotifyModified(cloud, "reflectionEffect");
+    cloud.OnModified("reflectionEffect");
     assert.ok(registry.GetComponents(EveComponentType.ReflectionRenderable).includes(cloud));
     assert.equal(reflection.GetVariableStore(), cloud._variableStore);
     assert.equal(cloud.lightmapDirtyOffset, 23);
     cloud.display = false;
     cloud.OnModified("name");
     assert.ok(registry.GetComponents(EveComponentType.ReflectionRenderable).includes(cloud));
-    NotifyModified(cloud, "display");
+    cloud.OnModified("display");
     assert.equal(registry.GetComponents(EveComponentType.ReflectionRenderable).includes(cloud), false);
     assert.equal(rebuild.mock.callCount(), 1, "display changes do not rebuild effect caches");
     assert.equal(cloud.lightmapDirtyOffset, 23);

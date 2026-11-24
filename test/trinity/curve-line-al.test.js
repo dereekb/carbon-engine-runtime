@@ -4,7 +4,7 @@ import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { type } from '../../npm/dist/blue/schema/index.js';
-import {INotify,NotifyModified} from '../../npm/dist/blue/index.js';
+import { INotify } from '../../npm/dist/blue/index.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {Tr2CurveLineSet,EveCurveLineSet,TriDevice,trinity,Tr2EffectStateManager,Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
@@ -55,8 +55,8 @@ test('width notification updates mapped bytes once and a suppressed callback lea
   assert.equal(floats(bytes(lines),24,1)[0],-6);assert.notDeepEqual(bytes(lines),original);
   const inert=t.mock.method(lines,'OnModified',()=>true);CjsGraph.set(lines, {lineWidthFactor:5});
   assert.equal(floats(bytes(lines),24,1)[0],-6,'negative control must preserve stale bytes');
-  inert.mock.restore();NotifyModified(lines,['lineWidthFactor']);assert.equal(floats(bytes(lines),24,1)[0],-10);
-  const calls=fill.mock.calls.length;NotifyModified(lines,['pickEffect']);assert.equal(fill.mock.calls.length,calls);
+  inert.mock.restore();lines.OnModified('lineWidthFactor');assert.equal(floats(bytes(lines),24,1)[0],-10);
+  const calls=fill.mock.calls.length;lines.OnModified('pickEffect');assert.equal(fill.mock.calls.length,calls);
 });
 
 test('curve and sphere tessellation preserve extrapolated neighbors and native sphere-box quirk',t=>{

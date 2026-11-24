@@ -1,4 +1,4 @@
-import { removeChild, addChild } from "../../npm/dist/blue/children.js";
+
 // Synthetic child callers load an unmodified published FX. The real turret
 // set uses its native caller-owned SetFiringEffect API; no automatic set load.
 import assert from "node:assert/strict";
@@ -207,16 +207,16 @@ test("real pulse FX registers lights on firing transitions and live list edits",
   assert.ok(original.GetComponentRegistry()===registry,"expected component registry membership");
   assert.deepEqual(registry.GetComponents(EveComponentType.LightOwner),[original]);
   assert.equal(effect._perMuzzleData[0].started,false,"registration precedes the muzzle's first update");
-  assert.equal(removeChild(donor, "stretch", added, { listNotify: donor }),true);
-  addChild(effect, "stretch", added, { listNotify: effect });
+  assert.equal((donor.stretch.indexOf(added) !== -1 && donor.stretch.Remove(donor.stretch.indexOf(added))),true);
+  effect.stretch.Append(added);
   assert.ok(added.GetComponentRegistry()===registry,"expected component registry membership");
   assert.deepEqual(new Set(registry.GetComponents(EveComponentType.LightOwner)),new Set([original,added]));
-  assert.equal(removeChild(effect, "stretch", added, { listNotify: effect }),true);
+  assert.equal((effect.stretch.indexOf(added) !== -1 && effect.stretch.Remove(effect.stretch.indexOf(added))),true);
   assert.ok(added.GetComponentRegistry()===null,"expected component registry membership");
-  assert.equal(removeChild(effect, "stretch", added, { listNotify: effect }),false);
+  assert.equal((effect.stretch.indexOf(added) !== -1 && effect.stretch.Remove(effect.stretch.indexOf(added))),false);
   CjsGraph.set(effect, {display:false});
   assert.ok(original.GetComponentRegistry()===null,"expected component registry membership");
-  addChild(effect, "stretch", added, { listNotify: effect });
+  effect.stretch.Append(added);
   assert.ok(added.GetComponentRegistry()===null,"hidden insertion stays unregistered");
   CjsGraph.set(effect, {display:true});
   assert.ok(added.GetComponentRegistry()===registry,"expected component registry membership");
@@ -314,7 +314,7 @@ test("controlled composition of two real pulse elements preserves merge gates an
   const effect=await realPulse(t), donor=await realPulse(t);
   // The asset has one element; this explicitly composed pair is not an authored multi-muzzle asset.
   const second=donor.stretch[0];
-  removeChild(donor, "stretch", second, { listNotify: donor });addChild(effect, "stretch", second, { listNotify: effect });
+  (donor.stretch.indexOf(second) !== -1 && donor.stretch.Remove(donor.stretch.indexOf(second)));effect.stretch.Append(second);
   const context=new EveUpdateContext(), frustum=new TriFrustum();
   frustum.viewPos.set([0,0,10000]);frustum.fov=1;context.SetFrustum(frustum);
   effect.PrepareFiring(0);
@@ -411,10 +411,10 @@ for (const role of ["source","dest","stretch","move"])
 test("real Breacher controller list removal and insertion unlink and relink ownership", {skip}, async t =>
 {
   const stretch=(await realBreacher(t)).stretch[0], controller=stretch.controllers[0];
-  assert.equal(removeChild(stretch, "controllers", controller, { listNotify: stretch }),true);
+  assert.equal((stretch.controllers.indexOf(controller) !== -1 && stretch.controllers.Remove(stretch.controllers.indexOf(controller))),true);
   assert.ok(controller.GetOwner()===null,"removed controller clears its owner");
   assert.equal(controller.IsLinked(),false);
-  addChild(stretch, "controllers", controller, { listNotify: stretch });
+  stretch.controllers.Append(controller);
   assert.equal(controller.GetOwner(),stretch);
   assert.equal(controller.IsLinked(),true);
 });
@@ -425,12 +425,12 @@ test("controlled dynamic binding on real Breacher roots follows native list owne
   // Breacher authors TriValueBindings inside its curve set, not a dynamic binding list.
   binding.sourceObjectPath="Owner";binding.sourceObjectAttribute="display";
   binding.destinationObjectPath="SourceObject";binding.destinationObjectAttribute="display";
-  addChild(stretch, "dynamicBindings", binding, { listNotify: stretch });
+  stretch.dynamicBindings.Append(binding);
   assert.equal(binding.isSourceValid,true);assert.equal(binding.isDestinationValid,true);
   // Update compares Be::Time ticks against the link-time frame clock (Tr2DynamicBinding.cpp:221-251).
   stretch.display=false;assert.equal(binding.Update(blue.os.GetCurrentFrameTime()),true);
   assert.equal(stretch.sourceObject.display,false);
-  removeChild(stretch, "dynamicBindings", binding, { listNotify: stretch });
+  (stretch.dynamicBindings.indexOf(binding) !== -1 && stretch.dynamicBindings.Remove(stretch.dynamicBindings.indexOf(binding)));
   assert.equal(binding.Link(),false,"removed binding no longer resolves through the stretch owner");
 });
 

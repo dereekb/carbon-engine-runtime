@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addChild } from "../../npm/dist/blue/children.js";
+
 import { EveSpaceScene, EveEffectRoot2, Tr2RenderBatch, TriTextureRes } from "../../npm/dist/trinity/index.js";
 
 test("space-scene teardown clears owned batches, publications and component registry without retiring content", () =>
 {
   const scene = new EveSpaceScene(), peer = new EveSpaceScene();
   const child = new EveEffectRoot2(), peerChild = new EveEffectRoot2();
-  addChild(scene, "objects", child, { listNotify: scene });
-  addChild(peer, "objects", peerChild, { listNotify: peer });
+  scene.objects.Append(child);
+  peer.objects.Append(peerChild);
   const registry = scene.componentRegistry, peerRegistry = peer.componentRegistry;
   assert.ok(registry.registeredEntities.includes(child));
   const accumulators = [scene._pickingBatches, ...scene._secondaryBatches.values(),

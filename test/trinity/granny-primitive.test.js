@@ -6,7 +6,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import {blue,IInitialize,INotify,NotifyModified} from '../../npm/dist/blue/index.js';
+import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
 import {Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,Tr2LineSet,Tr2SolidSet,TriDevice,trinity,Tr2EffectStateManager,
   Tr2RenderContext_GetMainThreadRenderContext,RawData} from '../../npm/dist/trinity/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';

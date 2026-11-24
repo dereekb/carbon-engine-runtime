@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2ParticleSystem } from "../../npm/dist/trinity/index.js";
-import { NotifyModified } from "../../npm/dist/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
 test("particle notifications handle sorting, clock rebasing and both emitters", () =>
 {
@@ -18,7 +18,7 @@ test("particle notifications handle sorting, clock rebasing and both emitters", 
     system.OnModified("name");
     assert.equal(system._indexes.length, 0);
     assert.deepEqual(calls, []);
-    NotifyModified(system, names);
+    for (const name of names) system.OnModified(name);
     assert.equal(system._indexes.length, 5);
     assert.deepEqual(calls, ["death", "alive"]);
     // m_lastUpdate is Be::Time; the rebase adds the tick difference (Tr2ParticleSystem.cpp:474-477).

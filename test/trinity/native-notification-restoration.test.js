@@ -5,7 +5,7 @@ import { EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
-import { NotifyModified } from "../../npm/dist/blue/index.js";
+import "../../npm/dist/blue/index.js";
 
 test("primitive color notification updates real line endpoints; unrelated edits preserve them", t =>
 {
@@ -15,7 +15,8 @@ test("primitive color notification updates real line endpoints; unrelated edits 
   lines.color.set([0,0,1,1]);
   lines.OnModified("name");
   assert.deepEqual([...lines.lines[0].color1], [1,0,0,1]);
-  NotifyModified(lines, ["name", "color"]);
+  lines.OnModified("name");
+  lines.OnModified("color");
   assert.deepEqual([...lines.lines[0].color1], [0,0,1,1]);
   assert.deepEqual([...lines.lines[0].color2], [0,0,1,1]);
 });
@@ -57,7 +58,8 @@ test("bullet storm notifications rebuild instances only for their source inputs"
   assert.equal(storm.OnModified("speed"), true);
   assert.equal(storm.objectCount, 2);
   assert.equal(storm.instances[0], before);
-  NotifyModified(storm, ["multiplier", "sourceLocatorSet"]);
+  storm.OnModified("multiplier");
+  storm.OnModified("sourceLocatorSet");
   assert.equal(storm.objectCount, 3);
   assert.notEqual(storm.instances[0], before);
   storm.sourceLocatorSet = "missing";
@@ -78,7 +80,7 @@ test("stretch display notification changes actual light-owner registration", () 
     assert.equal(stretch.OnModified("display"), true);
     assert.equal(registry.GetComponents(EveComponentType.LightOwner).includes(stretch), false);
     stretch.display = true;
-    NotifyModified(stretch, "display");
+    stretch.OnModified("display");
     assert.ok(registry.GetComponents(EveComponentType.LightOwner).includes(stretch));
   }
   finally { registry.Clear(); }

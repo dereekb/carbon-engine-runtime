@@ -1,6 +1,6 @@
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
 import { ITriEffectParameter } from "../../npm/dist/trinity/shader/parameter/ITriEffectParameter.js";
-import { NotifyModified } from "../../npm/dist/blue/index.js";
+import "../../npm/dist/blue/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
 // blue.resMan throws until something composes a manager, so a test that
@@ -565,7 +565,8 @@ test("promoted variable, transform, and shader buffer classes expose graph behav
     modifiedOrder.push("name");
     return rebuildEffectHandles(...args);
   };
-  NotifyModified(variable, ["name", "variableName"]);
+  variable.OnModified("name");
+  variable.OnModified("variableName");
   assertEquals(modifiedOrder.join(","), "name,variableName");
   const shader = new Tr2Shader();
   shader.effect.techniques = [Object.assign(new Tr2EffectTechnique(), {

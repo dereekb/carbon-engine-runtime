@@ -4,7 +4,7 @@ import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {blue, IInitialize, INotify, NotifyModified} from '../../npm/dist/blue/index.js';
+import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
 import {CjsGraph} from '../../npm/dist/global/graph/CjsGraph.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
@@ -88,7 +88,8 @@ test('child line hydration initializes nested paths and dispatches deferred noti
   assert.equal(generate.mock.callCount(),0,'edit only invalidates');
   c.GetRenderables([]);c.GetRenderables([]);assert.equal(generate.mock.callCount(),1);
   near(c.lineSet.lines[0].color1,[0.3,0.6,0.9,1.2]);
-  NotifyModified(c,['brightness','additiveBatches']);assert.equal(c.lineSet.additive,true);
+  c.OnModified('brightness');
+  c.OnModified('additiveBatches');assert.equal(c.lineSet.additive,true);
 });
 
 test('collection waits for asynchronous update and selects the three native render modes',t=>{
@@ -106,7 +107,7 @@ test('collection waits for asynchronous update and selects the three native rend
 test('empty edited path lists retain old submitted geometry and bounds as declared',t=>{
   setup(t);const c=child(t);update(c);c.GetRenderables([]);
   const old=c.lineSet.lines[0],count=c.lineSet.currentSubmittedLineCount,bound=Array.from(c._boundingSphere);
-  c.lines=[];NotifyModified(c,'lines');c.GetRenderables([]);
+  c.lines=[];c.OnModified('lines');c.GetRenderables([]);
   assert.equal(c.lineSet.lines[0],old);assert.equal(c.lineSet.currentSubmittedLineCount,count);
   near(c._boundingSphere,bound);
 });

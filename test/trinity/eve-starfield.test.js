@@ -5,7 +5,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import {CjsGraph} from '../../npm/dist/global/graph/CjsGraph.js';
-import {NotifyModified} from '../../npm/dist/blue/index.js';
+import '../../npm/dist/blue/index.js';
 import {EveStarfield,EveSpaceScene,Tr2EffectStateManager,Tr2Renderer,TriDevice,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
@@ -59,7 +59,7 @@ test('batched edits rebuild once; inert callback control leaves old uploaded sta
   assert.notDeepEqual(uploads[1].slice(0,original.length),original);
   const control=t.mock.method(stars,'OnModified',()=>true);
   CjsGraph.set(stars, {seed:23});stars.Update(2);assert.equal(uploads.length,2,'negative control: bypassed invalidation preserves old upload');
-  control.mock.restore();NotifyModified(stars,['seed']);stars.Update(3);assert.equal(uploads.length,3);
+  control.mock.restore();stars.OnModified('seed');stars.Update(3);assert.equal(uploads.length,3);
   CjsGraph.set(stars, {display:false});stars.Update(4);assert.equal(uploads.length,3,'non-notifying display does not regenerate');
 });
 

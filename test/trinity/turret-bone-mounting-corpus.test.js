@@ -1,6 +1,6 @@
 import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
-import { removeChild, addChild } from "../../npm/dist/blue/children.js";
+
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -223,12 +223,12 @@ test("real Svipul live turret changes transfer registry ownership and preserve b
   ship.Register(registry);
   assert.equal(first.GetComponentRegistry(), registry);
   assert.equal(second.GetComponentRegistry(), registry);
-  removeChild(ship, "turretSets", first, { listNotify: ship });
+  (ship.turretSets.indexOf(first) !== -1 && ship.turretSets.Remove(ship.turretSets.indexOf(first)));
   assert.equal(first.IsInRegistry(), false);
   assert.deepEqual([0, 1, 2].map(index => ship.GetTurretLocatorIndex(0, index)), [23, 29, 10]);
   ship.display = false;
   ship.OnModified("display");
-  addChild(ship, "turretSets", first, { listNotify: ship });
+  ship.turretSets.Append(first);
   assert.equal(first.GetComponentRegistry(), registry, "native live insertion checks hull registration, independently of display");
   ship.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, ship.turretSets);
   assert.equal(first.IsInRegistry(), false);
@@ -236,9 +236,9 @@ test("real Svipul live turret changes transfer registry ownership and preserve b
   // Controlled real controller augmentation observes the inherited list owner;
   // the authored Svipul controller resources are outside this CPU fixture.
   const controller = new Tr2Controller();
-  addChild(ship, "controllers", controller, { listNotify: ship });
+  ship.controllers.Append(controller);
   assert.equal(controller.IsLinked(), true, "Mobile must dispatch its base controller-list notification");
-  removeChild(ship, "controllers", controller, { listNotify: ship });
+  (ship.controllers.indexOf(controller) !== -1 && ship.controllers.Remove(ship.controllers.indexOf(controller)));
   assert.equal(controller.IsLinked(), false);
 });
 

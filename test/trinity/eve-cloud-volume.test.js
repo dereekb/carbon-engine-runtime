@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CjsGraph } from '../../npm/dist/global/graph/CjsGraph.js';
-import { NotifyModified, BlueList } from '../../npm/dist/blue/index.js';
+import { BlueList } from '../../npm/dist/blue/index.js';
 import { BLUELISTEVENT as Event } from '../../npm/dist/global/consts/blue.js';
 import { PixelFormat } from '../../npm/dist/global/consts/renderContext/index.js';
 import { EveCloudEditableVolume, EveCloudVolumeBall, Tr2HostBitmap, TriCurveSet } from '../../npm/dist/trinity/index.js';
@@ -53,7 +53,7 @@ test('mapped cloud and ball notifications preserve pending snapshot then dirty s
   CjsGraph.set(sphere, { opacity: 1 });
   cloud.Update(1); assert.deepEqual(pixel(cloud.bitmap), [0, 0, 0, 0]);
   assert.equal(cloud._thread, null, 'negative control: discarded notification schedules no work');
-  control.mock.restore(); NotifyModified(sphere, ['opacity']);
+  control.mock.restore(); sphere.OnModified('opacity');
   assert.ok(cloud._thread); assert.deepEqual(pixel(cloud.Rasterize()), [0, 0, 0, 255]);
 });
 

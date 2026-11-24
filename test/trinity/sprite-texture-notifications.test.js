@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {existsSync,readFileSync} from 'node:fs';
-import {INotify,NotifyModified} from '../../npm/dist/blue/index.js';
+import { INotify } from '../../npm/dist/blue/index.js';
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {Tr2Sprite2dTexture} from '../../npm/dist/trinity/index.js';
 
@@ -35,7 +35,8 @@ test('duplicate registration and unregister follow native identity-set semantics
 test('atlas callbacks and explicit changed names use the same listener path',()=>{
   const texture=new Tr2Sprite2dTexture(),seen=[];
   texture.RegisterForChangeNotification({Sprite2dTextureChanged:changed=>seen.push(changed)});
-  texture.AtlasTextureChanged({});NotifyModified(texture,['rotation','scalingCenter']);
+  texture.AtlasTextureChanged({});texture.OnModified('rotation');
+  texture.OnModified('scalingCenter');
   assert.deepEqual(seen,[texture,texture,texture]);
   texture.OnModified(null);assert.deepEqual(seen,[texture,texture,texture,texture]);
 });

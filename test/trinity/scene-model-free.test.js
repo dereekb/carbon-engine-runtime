@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { blue, BlueList, NotifyModified } from "../../npm/dist/blue/index.js";
+import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { EveSpaceScene, EveEffectRoot2, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { ShadowQuality } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 const assets = JSON.parse(readFileSync(new URL("../support/sceneAssets.json", import.meta.url), "utf8"));
@@ -21,7 +21,7 @@ test("real nebula scene changes update only the notified texture and release emp
   const count = requests.length;
   CjsGraph.set(scene, { envMap1ResPath: scene.envMap1ResPath });
   assert.equal(requests.length, count, "equal SetValues is not a manual refresh");
-  NotifyModified(scene, "envMap1ResPath");
+  scene.OnModified("envMap1ResPath");
   assert.equal(requests.length, count + 1);
   assert.equal(scene.envMap1.path, assets.c07.object.envMap1ResPath);
   assert.notEqual(scene.envMap1, original);

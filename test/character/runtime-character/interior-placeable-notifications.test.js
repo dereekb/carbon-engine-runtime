@@ -4,7 +4,7 @@ import { prepareResourceFixture, pendingResourceFixture, purgeResourceFixture, f
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { blue, IInitialize, INotify, NotifyModified } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify } from "../../../npm/dist/blue/index.js";
 import { Tr2InteriorPlaceable, Tr2Model, WodPlaceableRes } from "../../../npm/dist/character/index.js";
 import { Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
 import { BlueResMan, CjsLoadingObject, TriGeometryRes } from "../../../npm/dist/resource/index.js";
@@ -118,7 +118,8 @@ test("path and unique edits each take their branch; unrelated edits and equal wr
   assert.equal(manager.requests.length, 2); assert.equal(clone.mock.callCount(), 0);
   await tick(); assert.equal(value.placeableRes, resource);
   CjsGraph.set(value, { isUnique: true, placeableResPath: "res:/new.black" });
-  NotifyModified(value, ["transform", "name"]);
+  value.OnModified("transform");
+  value.OnModified("name");
   assert.equal(manager.requests.length, 2); assert.equal(notify.mock.callCount(), 4);
 });
 

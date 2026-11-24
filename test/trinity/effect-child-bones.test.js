@@ -1,5 +1,5 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
-import { addChild } from "../../npm/dist/blue/children.js";
+
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -38,7 +38,7 @@ test("real Crisis Angel destroyer bone children follow all warp clips through no
   const ship=new EveShip2(),mesh=new Tr2Mesh(),geometry=new TriGeometryRes();
   geometry.ReadGrannyFile(bytes);prepareResourceFixture(geometry);mesh.SetGeometryRes(geometry);ship.SetMesh(mesh);
   const crisis=CjsGraph.from("EveChildContainer", CjsBlackFormat.readPayload(fx).object);
-  addChild(ship, "effectChildren", crisis, { listNotify: ship });
+  ship.effectChildren.Append(crisis);
   ship.lodLevel=Tr2Lod.TR2_LOD_HIGH;ship.isVisible=true;
   const updater=ship.animationUpdater;
   assert.equal(updater.GetMeshBoneCount(),38);

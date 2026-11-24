@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {blue,INotify,IInitialize,NotifyModified} from '../../../npm/dist/blue/index.js';
+import { blue, INotify, IInitialize } from '../../../npm/dist/blue/index.js';
 import {Tr2InteriorScene} from '../../../npm/dist/character/index.js';
 import {Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext,Tr2VariableStore} from '../../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub} from '../../../npm/dist/trinityal/index.js';
@@ -81,7 +81,7 @@ test('shadow allocation follows list length and count even when shadow rendering
   // The scene does not exclude its shadow targets from the idle sweep; a missing surface skips that light's draw.
   assert.ok(s.lightRenderTargets.every(target=>target._neverPurge!==true)&&s._lightDepthStencil._neverPurge!==true);
   const oldTargets=s.lightRenderTargets.slice(),oldDepth=s._lightDepthStencil;
-  s.shadowCount=0;NotifyModified(s,'shadowCount');assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,2);
+  s.shadowCount=0;s.OnModified('shadowCount');assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,2);
   // RenderShadows returns before its rebuild while shadows are off (cpp:711-719).
   s._RenderShadows(Tr2RenderContext_GetMainThreadRenderContext());assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,2);
   s.SetupShadowMaps();assert.equal(s.lightRenderTargets.length,0);
