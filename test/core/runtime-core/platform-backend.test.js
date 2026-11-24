@@ -13,6 +13,10 @@ import {
 function fakeAdapter()
 {
     return {
+        async requestDevice({ requiredFeatures })
+        {
+            return { features: new Set(requiredFeatures), limits: this.limits, destroy() {} };
+        },
         info: { vendor: "test-vendor", architecture: "test-architecture", device: "test-device" },
         features: new Set([ "timestamp-query", "texture-compression-bc" ]),
         limits: {
@@ -63,12 +67,15 @@ function fakeWebGL2(values = {}, options = {})
 
 function fakeCanvas(context)
 {
-    return { getContext: type => (type === "webgl2" ? context : null) };
+    return class
+    {
+        getContext(type) { return type === "webgl2" ? context : null; }
+    };
 }
 
 test("CjsWebGLProbe reports WebGL2 as a fact of its own", () =>
 {
-    const probe = CjsWebGLProbe.Detect({ context: fakeWebGL2() });
+    const probe = CjsWebGLProbe.Detect({ OffscreenCanvas: fakeCanvas(fakeWebGL2()) });
 
     assert.equal(probe.available, true);
     assert.equal(probe.contextType, "webgl2");
@@ -84,7 +91,7 @@ test("CjsWebGLProbe reports WebGL2 as a fact of its own", () =>
 
 test("CjsWebGLProbe answers Carbon's static caps as WebGL2 defines them", () =>
 {
-    const caps = CjsWebGLProbe.Detect({ context: fakeWebGL2() }).GetStaticCaps();
+    const caps = CjsWebGLProbe.Detect({ OffscreenCanvas: fakeCanvas(fakeWebGL2()) }).GetStaticCaps();
 
     // Present in the API and measured from the context.
     assert.equal(caps.TEXTURE_ARRAYS, true);
@@ -95,29 +102,31 @@ test("CjsWebGLProbe answers Carbon's static caps as WebGL2 defines them", () =>
     assert.equal(caps.BUFFER_SHADER_RESOURCES, false);
     assert.equal(caps.UNORDERED_ACCESS, false);
 
-    const single = CjsWebGLProbe.Detect({ context: fakeWebGL2({ MAX_ARRAY_TEXTURE_LAYERS: 1, MAX_SAMPLES: 1 }) });
+    const single = CjsWebGLProbe.Detect({ OffscreenCanvas: fakeCanvas(fakeWebGL2({ MAX_ARRAY_TEXTURE_LAYERS: 1, MAX_SAMPLES: 1 })) });
     assert.equal(single.GetStaticCaps().TEXTURE_ARRAYS, false, "one layer is not an array capability");
     assert.equal(single.GetStaticCaps().MSAA_SAMPLE, false);
 });
 
-test("CjsWebGLProbe releases the context it created and keeps one it was given", () =>
+test("CjsWebGLProbe releases its own context without touching a page canvas or context", () =>
 {
     const owned = fakeWebGL2();
-    CjsWebGLProbe.Detect({ canvas: fakeCanvas(owned) });
-    assert.equal(owned.lost, true, "a probe that held its context would cost a renderer one");
-
-    const injected = fakeWebGL2();
-    CjsWebGLProbe.Detect({ context: injected });
-    assert.equal(injected.lost, false, "a caller's context is the caller's to keep");
+    const pageContext = fakeWebGL2();
+    const canvas = { getContext() { assert.fail("page canvas must never be acquired"); } };
+    CjsWebGLProbe.Detect({ canvas, context: pageContext, OffscreenCanvas: fakeCanvas(owned) });
+    assert.equal(owned.lost, true);
+    assert.equal(pageContext.lost, false);
 });
 
 test("CjsWebGLProbe treats an unavailable context as a capability, not a failure", () =>
 {
-    const absent = CjsWebGLProbe.Detect({ canvas: { getContext: () => null } });
+    const absent = CjsWebGLProbe.Detect({ OffscreenCanvas: fakeCanvas(null) });
     assert.equal(absent.available, false);
     assert.equal(absent.GetCapabilities().webgl2, false);
 
-    const throwing = CjsWebGLProbe.Detect({ canvas: { getContext() { throw new Error("blocked"); } } });
+    const throwing = CjsWebGLProbe.Detect({ OffscreenCanvas: class
+    {
+        getContext() { throw new Error("blocked"); }
+    } });
     assert.equal(throwing.available, false);
     assert.equal(throwing.probeError, "blocked");
 });
@@ -126,7 +135,7 @@ test("Tr2PlatformInfo separates 'no WebGPU' from 'WebGL is available'", async ()
 {
     // The exact fact engine selection turns on: both machines report
     // webgpu === false, and only one of them can run an engine.
-    const withGL = await Tr2PlatformInfo.Detect({ gpu: null, context: fakeWebGL2() });
+    const withGL = await Tr2PlatformInfo.Detect({ gpu: null, OffscreenCanvas: fakeCanvas(fakeWebGL2()) });
     const without = await Tr2PlatformInfo.Detect({ gpu: null, webgl: false });
 
     assert.equal(withGL.GetCapabilities().webgpu, false);
@@ -145,12 +154,12 @@ test("Tr2PlatformInfo separates 'no WebGPU' from 'WebGL is available'", async ()
 
 test("Tr2PlatformInfo describes exactly one backend's capabilities", async () =>
 {
-    const webgl = await Tr2PlatformInfo.Detect({ gpu: null, context: fakeWebGL2() });
+    const webgl = await Tr2PlatformInfo.Detect({ gpu: null, OffscreenCanvas: fakeCanvas(fakeWebGL2()) });
     assert.equal(webgl.GetStaticCap(PlatformStaticCap.TEXTURE_ARRAYS), true);
     assert.equal(webgl.GetStaticCap(PlatformStaticCap.COMPUTE), false, "WebGL2 has no compute stage");
 
     // WebGPU wins the report when both are present, and its answers are its own.
-    const both = await Tr2PlatformInfo.Detect({ adapter: fakeAdapter(), context: fakeWebGL2() });
+    const both = await Tr2PlatformInfo.Detect({ adapter: fakeAdapter(), OffscreenCanvas: fakeCanvas(fakeWebGL2()) });
     assert.equal(both.backend, Tr2PlatformInfo.Backend.WEBGPU);
     assert.equal(both.GetStaticCap(PlatformStaticCap.COMPUTE), true);
     assert.equal(both.GetCapabilities().webgl2, true, "the other backend is still reported as present");
@@ -246,12 +255,12 @@ test("Tr2PlatformInfo lets configuration override the derived platform name", as
     // refines the same value from a capability probe (Mali renderer string ->
     // an effect.gles2.mali<version> directory), which is why this is separable
     // at all - Carbon cannot show it, because its name IS the linked backend.
-    const derived = await Tr2PlatformInfo.Detect({ gpu: null, context: fakeWebGL2() });
+    const derived = await Tr2PlatformInfo.Detect({ gpu: null, OffscreenCanvas: fakeCanvas(fakeWebGL2()) });
     assert.equal(derived.platformName, "webgl");
 
     const configured = await Tr2PlatformInfo.Detect({
         gpu: null,
-        context: fakeWebGL2(),
+        OffscreenCanvas: fakeCanvas(fakeWebGL2()),
         platformName: "gles2.mali400"
     });
     assert.equal(configured.platformName, "gles2.mali400");

@@ -131,7 +131,11 @@ test("SelectBackend hands a candidate the resolved device descriptor", async () 
         adapter: {
             info: {},
             features: new Set([ "texture-compression-bc" ]),
-            limits: { maxSampledTexturesPerShaderStage: 32 }
+            limits: { maxSampledTexturesPerShaderStage: 32 },
+            async requestDevice({ requiredFeatures })
+            {
+                return { features: new Set(requiredFeatures), limits: this.limits, destroy() {} };
+            }
         }
     });
 

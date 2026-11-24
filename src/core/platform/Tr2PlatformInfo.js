@@ -550,36 +550,29 @@ export class Tr2PlatformInfo extends IRoot
     }
 
     /**
-     * Detects privacy-safe browser and WebGPU capabilities.
-     *
-     * Uses an injected `adapter`, or requests one from an injected or global
-     * `navigator.gpu`, and never requests a GPUDevice. WebGL2 is probed
-     * beside it unless `webgl: false` is passed; an existing CjsWebGLProbe
-     * may be passed as `webgl` to reuse it. The report describes WebGPU when an
-     * adapter exists, otherwise WebGL when available, otherwise "none". Caps
-     * that browser-visible facts cannot establish stay false, and TAA is true
-     * only when `taa: true` is passed.
+     * Reports both backends without committing either. A null canvas is GPU-free.
+     * Uses disposable canvases and a disposable WebGPU adapter/device. Injected
+     * adapters are consumed by this probe; a renderer must request a fresh one.
+     * Plain Node has no browser GPU to probe; explicit injected hosts allow tests.
+     * @adapted D3D11Info's short-lived device query becomes browser backend discovery.
      */
     static async Detect(options = {})
     {
+        if (options.canvas === null) return new Tr2PlatformInfo();
         const navigatorObject = options.navigator ?? globalThis.navigator ?? null;
         const gpu = Object.prototype.hasOwnProperty.call(options, "gpu") ? options.gpu : navigatorObject?.gpu;
-        let gpuAdapter = Object.prototype.hasOwnProperty.call(options, "adapter") ? options.adapter : null;
+        let adapter = null;
         let probeError = null;
-
-        if (!Object.prototype.hasOwnProperty.call(options, "adapter") && gpu?.requestAdapter)
+        try
         {
-            try
-            {
-                gpuAdapter = await gpu.requestAdapter(options.adapterOptions);
-            }
-            catch (error)
-            {
-                probeError = error instanceof Error ? error.message : String(error);
-            }
+            const gpuAdapter = Object.prototype.hasOwnProperty.call(options, "adapter")
+                ? options.adapter : await gpu?.requestAdapter(options.adapterOptions);
+            if (gpuAdapter) adapter = await Tr2VideoAdapter.Detect(gpuAdapter);
         }
-
-        const adapter = gpuAdapter ? await Tr2VideoAdapter.FromGPUAdapter(gpuAdapter, { index: 0 }) : null;
+        catch (error)
+        {
+            probeError = error instanceof Error ? error.message : String(error);
+        }
         const limits = adapter?.limits ?? {};
         const hasWebGPU = adapter !== null;
 
@@ -590,7 +583,7 @@ export class Tr2PlatformInfo extends IRoot
         // not free.
         const webgl = options.webgl === false
             ? new CjsWebGLProbe({ available: false })
-            : (options.webgl instanceof CjsWebGLProbe ? options.webgl : CjsWebGLProbe.Detect(options));
+            : (options.webgl ?? CjsWebGLProbe.Detect(options));
 
         const backend = hasWebGPU
             ? Tr2PlatformInfo.Backend.WEBGPU

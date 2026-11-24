@@ -1,3 +1,4 @@
+import { TEXTURE_FORMATS } from "../../trinityal/webgpu/core/textureLayout.js";
 import { exposure as be } from "#be";
 import { type, meta } from "#schema";
 import { IRoot } from "../../blue/exposure/IRoot.js";
@@ -62,6 +63,15 @@ export class Tr2VideoAdapter extends IRoot
     /** WebGPU numeric limits. */
     limits = {};
 
+    /** Advertised format/usage support from the AL table, not hardware proof. */
+    formatClaims = {};
+
+    /** Features actually enabled on the disposable probe device. */
+    enabledFeatures = [];
+
+    /** Limits actually granted to the disposable probe device. */
+    deviceLimits = {};
+
     /** The adapter's driver report. */
     driverInfo = new Tr2VideoDriver();
 
@@ -94,6 +104,7 @@ export class Tr2VideoAdapter extends IRoot
      * Creates an adapter report from a GPUAdapter, as Carbon's adapter query
      * fills its report from the device.
      *
+     * @adapted Browser adapter metadata and AL format claims replace the native adapter query.
      * @param {object} adapter A GPUAdapter-like object.
      * @param {object} [overrides] Fields that replace what the adapter reports, such as `index`.
      * @returns {Promise<Tr2VideoAdapter>} The report.
@@ -125,9 +136,61 @@ export class Tr2VideoAdapter extends IRoot
         result.isFallbackAdapter = overrides.isFallbackAdapter ?? info.isFallbackAdapter ?? adapter.isFallbackAdapter ?? false;
         result.features = Array.from(snapshotFeatures(adapter.features), String).sort();
         result.limits = { ...snapshotWebIdl(adapter.limits) };
+        result.formatClaims = Tr2VideoAdapter._readFormatClaims(result.features);
         result.driverInfo = Tr2VideoDriver.FromGPUAdapterInfo(info);
         return result;
     }
+
+    /**
+     * Records WebGPU claims only for formats the texture AL supports.
+     * @adapted WebGPU feature negotiation replaces D3D11 CheckFormatSupport.
+     */
+    static _readFormatClaims(features)
+    {
+        const claims = {};
+        for (const [ name, layout ] of TEXTURE_FORMATS)
+        {
+            const sample = !layout.feature || features.includes(layout.feature);
+            const compressed = layout.blockWidth > 1;
+            claims[name] = {
+                sample,
+                filter: sample && (!name.endsWith("32float") || features.includes("float32-filterable")),
+                render: !compressed,
+                texture3D: sample && (!compressed || features.includes("texture-compression-bc-sliced-3d"))
+            };
+        }
+        return claims;
+    }
+
+    /**
+     * Creates and releases the device used only for discovery; retains no GPU handles.
+     * @adapted D3D11Info creates short-lived devices; WebGPU needs explicit feature requests.
+     */
+    static async Detect(adapter)
+    {
+        const result = await Tr2VideoAdapter.FromGPUAdapter(adapter);
+        const requested = new Set();
+        for (const layout of TEXTURE_FORMATS.values())
+        {
+            if (layout.feature && result.features.includes(layout.feature)) requested.add(layout.feature);
+        }
+        for (const name of [ "float32-filterable", "texture-compression-bc-sliced-3d" ])
+        {
+            if (result.features.includes(name)) requested.add(name);
+        }
+        const device = await adapter.requestDevice({ requiredFeatures: Array.from(requested).sort() });
+        try
+        {
+            result.enabledFeatures = Array.from(snapshotFeatures(device.features), String).sort();
+            result.deviceLimits = { ...snapshotWebIdl(device.limits) };
+            return result;
+        }
+        finally
+        {
+            device.destroy();
+        }
+    }
+
 }
 
 

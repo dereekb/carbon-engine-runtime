@@ -12,6 +12,8 @@
 // The probe creates a throwaway context and gives it back. Browsers cap the
 // number of live WebGL contexts per page (commonly sixteen) and evict the
 // oldest, so a probe that held its context would cost a real renderer one.
+import { COMPRESSED, UncompressedLayout } from "../../trinityal/webgl2/textureLayout.js";
+import { PixelFormatFromCanonical } from "../../global/consts/renderContext/formats.js";
 import { finiteNumber } from "./browserHelpers.js";
 import { meta } from "#schema";
 
@@ -84,6 +86,9 @@ export class CjsWebGLProbe
      */
     probeError = null;
 
+    /** Advertised support by canonical format and usage; these are not proofs. */
+    formatClaims = {};
+
     /** Creates a WebGL2 capability snapshot from already-read values. */
     constructor(values = {})
     {
@@ -92,6 +97,7 @@ export class CjsWebGLProbe
         this.limits = { ...(values.limits ?? {}) };
         this.extensions = Array.from(values.extensions ?? [], String).sort();
         this.probeError = values.probeError ?? null;
+        this.formatClaims = structuredClone(values.formatClaims ?? {});
     }
 
     /** Reports whether a named WebGL extension is advertised by the context. */
@@ -146,7 +152,7 @@ export class CjsWebGLProbe
 
     /**
      * The probe's data: a detached record of what it found.
-     * @returns {{ available: boolean, contextType: ?string, limits: object, extensions: string[], probeError: ?string }} The record.
+     * @returns {{ available: boolean, contextType: ?string, limits: object, extensions: string[], probeError: ?string, formatClaims: object }} The record.
      */
     GetData()
     {
@@ -155,7 +161,8 @@ export class CjsWebGLProbe
             contextType: this.contextType,
             limits: { ...this.limits },
             extensions: [ ...this.extensions ],
-            probeError: this.probeError
+            probeError: this.probeError,
+            formatClaims: structuredClone(this.formatClaims)
         };
     }
 
@@ -164,70 +171,70 @@ export class CjsWebGLProbe
     // half is, and awaits nothing here.
 
     /**
-     * Probes WebGL2 through an injected context, an injected canvas, or a
-     * canvas this creates and releases. Never throws: an unavailable or failing
-     * context is an unavailable capability, not a library bootstrap failure.
-     *
-     * A created canvas prefers `OffscreenCanvas`, then
-     * `document.createElement`. Only a context this call acquired is released,
-     * through `WEBGL_lose_context`; an injected `context` is left alive.
+     * Probes on a disposable canvas, never the page's canvas or context.
+     * @adapted Browser backend discovery has no linked Carbon backend; only the probe owns this context.
      */
     static Detect(options = {})
     {
-        const supplied = Object.prototype.hasOwnProperty.call(options, "context");
-        let context = supplied ? options.context : null;
-        let owned = null;
-        let probeError = null;
-
-        if (!supplied)
-        {
-            try
-            {
-                owned = CjsWebGLProbe._createCanvas(options);
-                context = owned?.getContext?.("webgl2", options.contextAttributes) ?? null;
-            }
-            catch (error)
-            {
-                probeError = error instanceof Error ? error.message : String(error);
-            }
-        }
-
-        if (!context) return new CjsWebGLProbe({ available: false, probeError });
-
+        let context = null;
         try
         {
+            const canvas = CjsWebGLProbe._createCanvas(options);
+            context = canvas?.getContext("webgl2", options.contextAttributes) ?? null;
+            if (!context) return new CjsWebGLProbe();
+            const extensions = context.getSupportedExtensions() ?? [];
             return new CjsWebGLProbe({
                 available: true,
                 contextType: "webgl2",
                 limits: CjsWebGLProbe._readLimits(context),
-                extensions: context.getSupportedExtensions?.() ?? []
+                extensions,
+                formatClaims: CjsWebGLProbe._readFormatClaims(context, extensions)
             });
         }
         catch (error)
         {
-            return new CjsWebGLProbe({
-                available: false,
-                probeError: error instanceof Error ? error.message : String(error)
-            });
+            return new CjsWebGLProbe({ probeError: error instanceof Error ? error.message : String(error) });
         }
         finally
         {
-            // Only release what this probe created. A caller's context is the
-            // caller's to keep.
-            if (owned) CjsWebGLProbe._release(context);
+            if (context) CjsWebGLProbe._release(context);
         }
     }
 
-    /** The canvas to probe against, preferring an offscreen one. */
+    /** Creates a private canvas; an explicit null canvas requests GPU-free operation. */
     static _createCanvas(options)
     {
-        if (options.canvas) return options.canvas;
-
+        if (options.canvas === null) return null;
         const offscreen = options.OffscreenCanvas ?? globalThis.OffscreenCanvas;
         if (typeof offscreen === "function") return new offscreen(1, 1);
-
         const documentObject = options.document ?? globalThis.document ?? null;
-        return documentObject?.createElement?.("canvas") ?? null;
+        return documentObject?.createElement("canvas") ?? null;
+    }
+
+    /**
+     * Reads the AL's format layouts without enabling optional extensions.
+     * @adapted WebGL extension claims replace D3D11 CheckFormatSupport; proofs remain separate.
+     */
+    static _readFormatClaims(context, extensions)
+    {
+        const claims = {};
+        for (const [ name, format ] of Object.entries(PixelFormatFromCanonical))
+        {
+            const compressed = COMPRESSED.get(format);
+            const layout = compressed ? null : UncompressedLayout(context, format, false);
+            if (!compressed && !layout) continue;
+            const sample = compressed ? extensions.includes(compressed.extension) : true;
+            const float32 = name.endsWith("32float");
+            const floating = name.endsWith("float");
+            claims[name] = {
+                sample,
+                filter: sample && (!float32 || extensions.includes("OES_texture_float_linear")),
+                render: !compressed && (!floating || extensions.includes("EXT_color_buffer_float")
+                    || (!float32 && extensions.includes("EXT_color_buffer_half_float"))),
+                texture3D: !compressed
+            };
+        }
+        return claims;
     }
 
     /**

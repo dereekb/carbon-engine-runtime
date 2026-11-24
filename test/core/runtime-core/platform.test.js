@@ -17,6 +17,10 @@ const { propertyRows } = classRows(ClassInfo);
 function fakeAdapter()
 {
     return {
+        async requestDevice({ requiredFeatures })
+        {
+            return { features: new Set(requiredFeatures), limits: this.limits, destroy() {} };
+        },
         info: {
             vendor: "test-vendor",
             architecture: "test-architecture",
