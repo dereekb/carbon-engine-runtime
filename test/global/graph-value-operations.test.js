@@ -1,3 +1,5 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { Copier } from "../../src/blue/exposure/Copier.js";
 import { runInNewContext } from "node:vm";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
@@ -62,7 +64,7 @@ test("anchored references enforce declared types in either input order", () =>
 
 test("value operations honor explicit row origins through nested objects and cached tables", () =>
 {
-  class OriginValue
+  class OriginValue extends IRoot
   {
     native = 0;
     extra = 0;
@@ -120,10 +122,10 @@ test("value operations honor explicit row origins through nested objects and cac
 
   const made = CjsGraph.from(OriginValue, input, blue);
   assert.deepEqual([ made.native, made.extra, made.privateValue, made.child.native, made.child.extra ], [ 7, 0, 0, 10, 0 ]);
-  const clone = CjsGraph.clone(value, blue);
+  const clone = Copier.convertOptionsToCarbon(blue).CloneTo(value);
   assert.deepEqual(CjsGraph.get(clone, { full: true }), CjsGraph.get(made, { full: true }));
   const copied = new OriginValue();
-  CjsGraph.copy(value, copied, blue);
+  Copier.convertOptionsToCarbon(blue).CopyTo(value, copied);
   assert.deepEqual(CjsGraph.get(copied, { full: true }), CjsGraph.get(made, { full: true }));
 
   // Mutating an option array or changing request order cannot retain the previous selection.
@@ -750,11 +752,11 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
   const asked = [];
   const copyOverride = object =>
   {
-    asked.push(object.name);
-    if (object === shared) return object;
+    if (object !== holder) asked.push(object.name);
+    return object === shared ? { result: Copier.OverrideResult.SUCCESS, dest: object } : { result: Copier.OverrideResult.FALLBACK };
   };
 
-  const clone = CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins, copyOverride });
+  const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins, copyOverride }).CloneTo(holder);
   assert.equal(clone.child, shared, "held by reference, not copied");
   assert.equal(clone.items[0], shared);
   assert.notEqual(clone.items[1], copied);
@@ -762,14 +764,14 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
   assert.deepEqual(asked, [ "shared", "shared", "copied" ], "asked at every sight, as CopyTo does");
 
   const target = new Holder();
-  assert.notEqual(CjsGraph.copy(holder, target, { allowedOrigins: ClassInfo.typedOrigins, copyOverride }), false);
+  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins, copyOverride }).CopyTo(holder, target), target);
   assert.equal(target.child, shared);
 
   const failing = () => { throw new Error("override failed"); };
-  assert.throws(() => CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins, copyOverride: failing }), /override failed/);
+  assert.throws(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins, copyOverride: failing }).CloneTo(holder), /override failed/);
 
   // Without the option nothing outside the source is shared.
-  assert.notEqual(CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins }).child, shared);
+  assert.notEqual(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(holder).child, shared);
 });
 
 test("values mode leaves _type as data and needs no class", () =>
@@ -793,7 +795,7 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
   holder.items.push(shared);
   holder.rows.push(new Row());
 
-  const clone = CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins });
+  const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(holder);
   assert.equal(clone.constructor, Holder);
   assert.deepEqual(CjsGraph.get(clone, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
   assert.notEqual(clone.child, shared);
@@ -803,8 +805,8 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
 
   const target = new Holder();
   const items = target.items;
-  const changes = CjsGraph.copy(holder, target, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.notEqual(changes, false);
+  const changes = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(holder, target);
+  assert.equal(changes, target);
   assert.equal(target.items, items);
   assert.equal(target.name, "h");
   assert.notEqual(target.child, shared);
@@ -838,15 +840,15 @@ test("clone and copy replace a constructor's vector rows like Copier, and from a
 
       // Copier.cpp:37-40, 194-197 reaches BlueStructureList.h:185-195: vector assignment, not append.
       const copied = new Seeded();
-      CjsGraph.copy(source, copied, { allowedOrigins: ClassInfo.typedOrigins });
+      Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, copied);
       assert.deepEqual(copied.rows.map(row => row.value), values);
 
-      const cloned = CjsGraph.clone(source, { allowedOrigins: ClassInfo.typedOrigins });
+      const cloned = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(source);
       assert.deepEqual(cloned.rows.map(row => row.value), values);
       assert.deepEqual(CjsGraph.get(cloned, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(copied, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
       assert.notEqual(cloned.rows, source.rows);
       for (let i = 0; i < source.rows.length; i++) assert.notEqual(cloned.rows[i], source.rows[i]);
-      assert.deepEqual(CjsGraph.clone(cloned, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
+      assert.deepEqual(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(cloned).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
       if (cloned.rows.length) cloned.rows[0].value = 99;
       assert.deepEqual(source.rows.map(row => row.value), values, "source rows remain independent");
     });
@@ -880,19 +882,20 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   assert.equal(object.SetValues({ name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(object.CommitValues(), undefined);
   assert.equal(object.CommitValues("name"), undefined);
-  for (const gone of [ "GetValue", "SetValue", "UpdateValues", "Copy", "Clone" ]) assert.equal(gone in object, false, `${gone} is gone`);
+  for (const gone of [ "GetValue", "SetValue", "UpdateValues", "Copy", "Clone", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
 
   // The state is no member: values leave it out, and a clone or a copy starts with none.
   const state = CjsGraph.getState(object);
   assert.equal("__cjs" in object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), false);
 
-  const clone = object.CloneValues({ allowedOrigins: ClassInfo.typedOrigins });
+  const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(object);
   assert.notEqual(clone, object);
   assert.equal(clone.__cjs, null);
   assert.deepEqual(clone.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }));
 
   const target = new Rooted();
-  assert.deepEqual(target.CopyValues(object, { allowedOrigins: ClassInfo.typedOrigins }), { name: "b", weight: 2 });
+  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(object, target), target);
+  assert.deepEqual(target.GetValues(), { name: "b", weight: 2 });
   assert.equal(target.__cjs, null);
   assert.equal(object.__cjs, state);
 
@@ -919,14 +922,12 @@ test("a class static is the graph's door with one check: exactly that class, and
   assert.deepEqual(Base.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
   assert.deepEqual(Base.set(base, { name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), { name: "b" });
   assert.equal(Base.set(base, { name: "b", _type: "GraphDoorBase" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-  const clone = Base.clone(base, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.equal(clone.constructor, Base);
-  assert.equal(clone.name, "b");
-  assert.deepEqual(Base.copy(base, new Base(), { allowedOrigins: ClassInfo.typedOrigins }), { name: "b" });
+  assert.equal("copy" in Base, false);
+  assert.equal("clone" in Base, false);
 
   for (const refused of [
-    () => Base.get(derived, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(derived, { name: "x" }, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.clone(derived, { allowedOrigins: ClassInfo.typedOrigins }),
-    () => Base.copy(derived, new Base(), { allowedOrigins: ClassInfo.typedOrigins }), () => Base.copy(base, new Derived(), { allowedOrigins: ClassInfo.typedOrigins }), () => Base.get(null, { allowedOrigins: ClassInfo.typedOrigins }), () => Derived.get(base, { allowedOrigins: ClassInfo.typedOrigins })
+    () => Base.get(derived, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(derived, { name: "x" }, { allowedOrigins: ClassInfo.typedOrigins }),
+    () => Base.get(null, { allowedOrigins: ClassInfo.typedOrigins }), () => Derived.get(base, { allowedOrigins: ClassInfo.typedOrigins })
   ]) assert.throws(refused, /takes exactly its own class/);
   for (const refused of [ () => Base.from({ _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(base, { _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }) ])
     assert.throws(refused, /takes values of its own class, not _type GraphDoorDerived/);
@@ -1330,25 +1331,24 @@ test("a described reference under a created owner is initialized, and initialize
   assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { _type: "GraphStarted", name: "held", weight: 3 } }, { allowedOrigins: ClassInfo.typedOrigins, initialize: false })), []);
 });
 
-test("copy writes every member and reports a change by AreEqual, as set does", () =>
+test("Copier reports a changed float by its stored bits, without AreEqual tolerance", () =>
 {
   const source = watched("a"), target = watched("a");
 
-  // Carbon's Copier skips only identical bytes (memcmp, Copier.cpp:170-180), so it would report this one; ours writes it
-  // and AreEqual's 1e-6 tolerance calls it unchanged.
-  source.weight = 1 + 1e-7;
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), []);
+  // Carbon's memcmp sees a different stored float even inside AreEqual's tolerance (Copier.cpp:170-180).
+  source.weight = Math.fround(1 + 1e-7);
+  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "a", "weight" ] ]);
   assert.equal(target.weight, Math.fround(1 + 1e-7));
   source.weight = 2;
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "a", "weight" ] ]);
 });
 
 test("copy gives Initialize at the end on a target that has it, even an existing one, with no OnModified", () =>
 {
   const source = started("a"), target = started("b");
 
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "Initialize", "a" ] ]);
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "Initialize", "a" ] ], "Copier always initialises");
+  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "Initialize", "a" ] ]);
+  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "Initialize", "a" ] ], "Copier always initialises");
 });
 
 test("copy makes a new object for a reference and rebuilds a list, as Copier does", () =>
@@ -1360,7 +1360,7 @@ test("copy makes a new object for a reference and rebuilds a list, as Copier doe
   target.items.push(watched("item"));
 
   const inList = target.items[0];
-  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
+  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target);
 
   assert.notEqual(target.child, held);
   assert.notEqual(target.child, source.child);
@@ -1390,9 +1390,9 @@ test("copy and clone write PERSIST members only, and clone creates", () =>
   source.kept = 5;
   source.runtime = 6;
 
-  assert.equal(CjsGraph.clone(source, { allowedOrigins: ClassInfo.typedOrigins }).runtime, 2);
+  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(source).runtime, 2);
   const target = new Persisted();
-  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins });
+  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target);
   assert.equal(target.kept, 5);
   assert.equal(target.runtime, 2);
 });
@@ -1656,7 +1656,7 @@ test("copy tells every changed PERSIST member, whether or not it is NOTIFY, as C
   const source = watched("a"), target = watched("a");
   source.quiet = 5;
 
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "quiet" ] ]);
+  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "a", "quiet" ] ]);
 });
 
 test("copy tells a new child only what differs from its defaults", () =>
@@ -1664,20 +1664,21 @@ test("copy tells a new child only what differs from its defaults", () =>
   const source = watched("a"), target = watched("a");
   source.child = watched("kid");
 
-  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "kid", "name" ], [ "OnModified", "a", "child" ] ]);
+  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "kid", "name" ], [ "OnModified", "a", "child" ] ]);
 });
 
-test("copy sends what AssignTo does: LOADFINISHED for items on an ordinary list, and nothing for an empty one", () =>
+test("Copier fills plain arrays without inventing a BlueList observer", () =>
 {
-  const LOADFINISHED = 6;
   const source = new Listed(), target = new Listed();
   source.plain.push(leaf("a"), leaf("b"));
 
-  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.deepEqual(target.events, [ [ LOADFINISHED, 0, null, 2 ] ]);
+  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source, target), target);
+  assert.deepEqual(target.plain.map(item => item.name), [ "a", "b" ]);
+  assert.notEqual(target.plain[0], source.plain[0]);
+  assert.deepEqual(target.events, []);
 
   const emptied = new Listed();
-  CjsGraph.copy(new Listed(), emptied, { allowedOrigins: ClassInfo.typedOrigins });
+  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(new Listed(), emptied);
   assert.deepEqual(emptied.events, []);
 });
 

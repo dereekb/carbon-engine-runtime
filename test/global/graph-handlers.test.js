@@ -1,3 +1,4 @@
+import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
@@ -630,7 +631,7 @@ test("copy and clone never lose a member to a default", () =>
   const source = new Defaulted(), target = new Defaulted();
   target.weight = 3;
 
-  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins });
+  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target);
   assert.equal(target.weight, 0.5);
 });
 
@@ -769,7 +770,7 @@ test("metadata travels with a get and a set through the store it is given, and c
     assert.equal(CjsGraph.set(built, bag), false, "metadata is not a member, so it is no change");
 
     const target = new Tagged();
-    CjsGraph.copy(object, target);
+    Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(object, target);
     assert.equal(store.GetMetadata(target), null, "Copier copies members only");
   }
   finally { CjsGraph.setMetadataStore(null); }

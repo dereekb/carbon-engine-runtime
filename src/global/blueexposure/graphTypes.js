@@ -122,7 +122,5 @@ export const GraphOperation = Object.freeze({
   GET: 0,
   SET: 1,
   CREATE: 2,
-  COPY: 3,
-  CLONE: 4,
   DELETE: 5
 });

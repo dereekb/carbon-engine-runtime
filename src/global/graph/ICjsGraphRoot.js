@@ -94,27 +94,6 @@ export class ICjsGraphRoot
   }
 
   /**
-   * Copies another object's values into this one, keeping this object's identity.
-   * @param {object} source The object to copy from.
-   * @param {object} [options] As CjsGraph.copy.
-   * @returns {object|false} What changed, or false.
-   */
-  CopyValues(source, options)
-  {
-    return CjsGraph.copy(source, this, options);
-  }
-
-  /**
-   * Creates a separate graph with this object's values.
-   * @param {object} [options] As CjsGraph.clone.
-   * @returns {object} The new object.
-   */
-  CloneValues(options)
-  {
-    return CjsGraph.clone(this, options);
-  }
-
-  /**
    * Visits this object and what its declared members reach, once each.
    * @param {function(object, object, ?object, ?object, number): (boolean|void)} visit Called per object with its class
    *   and where it was found (parent, member, index); false skips its children.
@@ -153,35 +132,6 @@ export class ICjsGraphRoot
   static set(object, values, options)
   {
     return CjsGraph.set(CjsGraph.door(this, object), CjsGraph.doorValues(this, values), options);
-  }
-
-  /**
-   * Copies one object's values into another. Both must be exactly this class.
-   *
-   * CjsGraph.copy behind this class's door.
-   *
-   * @param {object} source The object to copy from.
-   * @param {object} target The object to copy into.
-   * @param {object} [options] As CjsGraph.copy.
-   * @returns {object|false} What changed, or false.
-   */
-  static copy(source, target, options)
-  {
-    return CjsGraph.copy(CjsGraph.door(this, source), CjsGraph.door(this, target), options);
-  }
-
-  /**
-   * Creates a separate graph with a live object's values. The object must be exactly this class.
-   *
-   * CjsGraph.clone behind this class's door.
-   *
-   * @param {object} object An instance of exactly this class.
-   * @param {object} [options] As CjsGraph.clone.
-   * @returns {object} The new object.
-   */
-  static clone(object, options)
-  {
-    return CjsGraph.clone(CjsGraph.door(this, object), options);
   }
 
   /**

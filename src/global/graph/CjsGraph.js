@@ -746,44 +746,6 @@ export class CjsGraph
   }
 
   /**
-   * Copies PERSIST members into an existing target, keeping its identity, as Carbon's Copier
-   * does. Every member is written, and one AreEqual calls equal is not reported changed (valueSet); Carbon's
-   * Copier skips a member whose bytes match (memcmp, Copier.cpp:170-180), so ours differs only inside AreEqual's
-   * tolerance and its NaN quirk. There is no skipEquality.
-   * An object reference gets a new object, and a list is rebuilt, as BlueVariable.cpp:430
-   * recurses. An object with Initialize gets it at the end, even an existing target, with no
-   * OnModified (Copier.cpp:141-145, :209); otherwise OnModified per changed member (:190).
-   * Nothing outside the source is shared; options.copyOverride shares more, as m_override does.
-   *
-   * Get then set, not a port of Copier's walk.
-   */
-  static copy(source, target, options = {})
-  {
-    const values = this.get(source, { persistOnly: true, ...options, typeTags: true, full: true, metadata: false });
-    const operation = this._beginSet({ ...options, validate: false }, GraphOperation.COPY);
-    const changes = this.setObject(target, values, this._noTypes, operation);
-    this._finish(operation);
-    return changes;
-  }
-
-  /**
-   * Creates a separate graph with the same values and topology, using copy's rules.
-   * Modelled on: Copier::CloneTo delegates to CopyTo (blueexposure/Copier.cpp:37-40).
-   *
-   * Get then create under COPY: constructor structure-list rows are replaced, as BlueStructureList::AssignTo assigns its vector (blueexposure/include/BlueStructureList.h:185-195).
-   */
-  static clone(source, options = {})
-  {
-    const values = this.get(source, { persistOnly: true, ...options, typeTags: true, full: true, metadata: false });
-    if (options.valuesMode === true) return this._copyValues(values);
-
-    const operation = this._beginSet({ ...options, validate: false }, GraphOperation.COPY);
-    const object = this.createObject(values, this._noTypes, operation);
-    this._finish(operation);
-    return object;
-  }
-
-  /**
    * Writes one object, or an alias to one already written, inside a running get.
    * Object handlers re-enter here; options is the operation get began.
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:349-376).
@@ -860,7 +822,7 @@ export class CjsGraph
       throw new TypeError(`Expected ${info.classId} but got _type ${values._type}`);
 
     const initialize = options.initialize, declined = options.declined;
-    const initializing = options.creating || options.operation === GraphOperation.COPY;
+    const initializing = options.creating;
     // Carbon's reader initializes an object it reads into as one it creates (DictReader.cpp:143-152), under the one
     // flag; `initialize: false` declines both.
     options.initialize = options.initializeCreated && initializing;
@@ -968,24 +930,22 @@ export class CjsGraph
     return entry;
   }
 
-  /** Whether this write compares nothing: a creation, a copy, or skipEquality. */
+  /** Whether this write compares nothing: a creation or skipEquality. */
   static isWritingAll(options)
   {
-    return options.skipEquality || options.creating || options.operation === GraphOperation.COPY;
+    return options.skipEquality || options.creating;
   }
 
   /**
    * Whether a list is being loaded, which sends LOADFINISHED even when it is empty.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:472-476).
-   *
-   * A copy is AssignTo, which only sends it for items (BlueListUtil.h:542).
    */
   static isLoadingList(options)
   {
-    return options.creating && options.operation !== GraphOperation.COPY;
+    return options.creating;
   }
 
-  /** Whether an update reads a bag into a held reference; construction and copy create one. */
+  /** Whether an update reads a bag into a held reference; construction creates one. */
   static isReadingInto(options)
   {
     return options.operation === GraphOperation.SET;
@@ -1296,8 +1256,7 @@ export class CjsGraph
 
     const members = this._getMemberTable(info, GraphOperation.SET, options).byName;
     const names = Object.keys(values);
-    const copying = options.operation === GraphOperation.COPY;
-    const tracking = !options.creating || copying;
+    const tracking = !options.creating;
     let changes = false;
     let nested = null, deferredMembers = null, ownChanged = false;
 
@@ -1353,9 +1312,8 @@ export class CjsGraph
       if (member.edgeKind === null) continue;
       if (options.idMap !== null) this._addRecorded(changes, name, member, options);
 
-      // A nested bag is the child's own set: only the child's completion tells of it. Copier
-      // tells the owner too: the embedded object's bytes differ (Copier.cpp:170-190).
-      if (!copying && member.collection === null && result !== true && this.isPlain(result)) (nested ??= []).push(name);
+      // A nested bag is the child's own set: only the child's completion tells of it.
+      if (member.collection === null && result !== true && this.isPlain(result)) (nested ??= []).push(name);
     }
 
     if (info.ctor.ownValues === true && !object.IsOwnValues(values))
@@ -1366,7 +1324,7 @@ export class CjsGraph
     }
 
     if (changes !== false || options.creating || options.initialize)
-      this._addCompletion(object, info, changes, nested, options.creating && !copying ? values : null, options, deferredMembers, ownChanged);
+      this._addCompletion(object, info, changes, nested, options.creating ? values : null, options, deferredMembers, ownChanged);
 
     return changes;
   }
@@ -1386,9 +1344,8 @@ export class CjsGraph
     if (member.edgeKind !== null) return this._handlerOf(member).Set(holder, key, value, member, options);
     if (value === null) return this._clear(holder, key);
 
-    // A set and a copy write every value and report a change by AreEqual (valueSet); a creation or skipEquality reports
-    // every value it writes (a copy compares even into an object it creates, as Copier compares every member).
-    const compares = !options.skipEquality && (!options.creating || options.operation === GraphOperation.COPY);
+    // A set reports changes by AreEqual; a creation or skipEquality reports every value it writes.
+    const compares = !options.skipEquality && !options.creating;
     if (compares) return this.valueSet(holder, key, value, member, options);
 
     this.valueWrite(holder, key, value, member, options);
@@ -1555,13 +1512,12 @@ export class CjsGraph
 
   /**
    * Fires OnModified in member-table order for the NOTIFY members among names (every NOTIFY
-   * member when names is null), or for every named member when all is set; all with no names tells every
-   * member, which nothing asks for. Names that are not members are skipped; commitValues validates them first.
+   * member when names is null). Names that are not members are skipped; commitValues validates them first.
    * One scan of the rows per row told: a class has few NOTIFY rows.
    *
-   * Carbon's per-member INotify, found as DictReader finds it: a cast to the INotify base (BlueCastPtr, DictReader.cpp:164). A class that maps INotify has that base too, as MAP_INTERFACE needs its offset. Copier takes no NOTIFY flag (Copier.cpp:190), so a copy passes all.
+   * Carbon's per-member INotify, found as DictReader finds it: a cast to the INotify base (BlueCastPtr, DictReader.cpp:164). A class that maps INotify has that base too, as MAP_INTERFACE needs its offset.
    */
-  static _notify(object, info, names, all = false)
+  static _notify(object, info, names)
   {
     const INotify = this._names.get("INotify")?.ctor;
     const notify = info.compiled.interfaces.has("INotify") || (INotify !== undefined && info.compiled.bases.includes(INotify));
@@ -1572,7 +1528,7 @@ export class CjsGraph
     for (let i = 0; i < members.length; i++)
     {
       const member = members[i];
-      if (!all && (member.flags & EDITFLAGS.NOTIFY) === 0) continue;
+      if ((member.flags & EDITFLAGS.NOTIFY) === 0) continue;
       if (names !== null && names.indexOf(member.name) === -1) continue;
       // The nearest class's row answers for its name, as lookups do: one it shadows tells nothing.
       if (this._FindEntry(info, member.name) === member) object.OnModified(member.name);
@@ -1902,7 +1858,7 @@ export class CjsGraph
   /**
    * Tells one object what happened: Initialize, or OnModified per member, never both.
    * Carbon: "If IInitialize is provided, don't do individual notifications"
-   * (DictReader.cpp:163-169, Copier.cpp:140-146).
+   * (DictReader.cpp:163-169).
    *
    * On a live set, only members it changed are told.
    */
@@ -1924,12 +1880,11 @@ export class CjsGraph
       return;
     }
     // An IInitialize object whose Initialize `initialize: false` declined is not told per member either: Carbon's
-    // reader and Copier drop the notifications of any class that provides IInitialize (DictReader.cpp:163-169,
-    // Copier.cpp:140-146).
+    // reader drops the notifications of any class that provides IInitialize (DictReader.cpp:163-169).
     if (entry.declined && initialize) return;
 
     const changes = entry.values ?? this._getOwnChanges(entry.changes, entry.nested);
-    if (changes !== false) this._notify(object, info, this._getMemberNames(changes), options.operation === GraphOperation.COPY);
+    if (changes !== false) this._notify(object, info, this._getMemberNames(changes));
   }
 
   /** The member names in a bag, without _type, _id and _ref. */
@@ -1947,10 +1902,8 @@ export class CjsGraph
 
   /**
    * Writes a list that waited: a mapped list through its own ReplaceItems, and an ordinary array on
-   * a list-notified owner with the owner's events. A copy sends what AssignTo does: the removal,
-   * then LOADFINISHED only for items. A live set edits a mapped list item by item.
+   * a list-notified owner with the owner's events. A live set edits a mapped list item by item.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
-   * Modelled on: BlueList_Impl::AssignTo (blueexposure/include/BlueListUtil.h:506-545).
    *
    * UNLOADSTART runs with the old items still in the list.
    *
@@ -1960,12 +1913,9 @@ export class CjsGraph
    */
   static _replaceList(owner, list, items, options, live = false)
   {
-    const copying = options.operation === GraphOperation.COPY;
-
     if (Object.getPrototypeOf(list) !== Array.prototype)
     {
-      if (copying && items.length === 0) list.Remove(-1);
-      else if (live)
+      if (live)
       {
         list.Remove(-1);
         for (let i = 0; i < items.length; i++) if (items[i] !== null) list.Append(items[i]);
@@ -1977,13 +1927,6 @@ export class CjsGraph
     if (list.length) owner.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, list);
 
     list.length = 0;
-
-    if (copying)
-    {
-      for (let i = 0; i < items.length; i++) list.push(items[i]);
-      if (items.length) owner.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
-      return;
-    }
 
     for (let i = 0; i < items.length; i++)
     {

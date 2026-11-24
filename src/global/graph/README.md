@@ -38,13 +38,26 @@ No Blue flags are interpreted by the compiler itself.
 Nested metadata/default values are borrowed declaration data and must not be mutated behind registration.
 Compilation never constructs instances or reads their properties.
 
-`CjsGraph.get`, `set` and `from` are one engine, options last. `copy` and `clone`
-use Copier rules; clone creates its target. Set returns a values bag of what
+`CjsGraph.get`, `set` and `from` are one engine, options last. Set returns a values bag of what
 changed, or false: a nested object read in place is a nested bag, a replaced reference
 is the live object, and a changed list is its whole new plain array, so the record can
 be replayed through set. The graph validates each value (`CjsGraph.valueIsValid`: the row's BlueVariable, or a handler) and tracks
 changes; handlers do neither. One options record runs through a whole operation, and
 nothing is allocated per member.
+
+Object copying belongs to Blue's `Copier`, exported by `@carbonenginejs/runtime/blue`.
+`CopyTo(source, target)` writes into an existing target; `CloneTo(source)` creates one.
+Both return the destination or null. Native copies select Blue rows by default;
+authored records explicitly select `ClassInfo.valuesOrigins` through
+`Copier.convertOptionsToCarbon`. The old graph `copy`/`clone` and root
+`CopyValues`/`CloneValues` forwarding methods are removed. Graph imports no Blue
+operation, and supplies no replacement copy facade.
+
+Copier compares native storage bytes, not the values writer's float tolerance.
+It initializes an IInitialize target, including an existing target, or notifies
+changed persisted members through INotify. Observed BlueLists retain their own
+assignment callbacks; plain arrays carry no list observer. Copying does not
+copy graph metadata or per-object lifetime state.
 
 There is no policy class or option: Blue's rules are the graph's own behaviour, and variations
 are plain options (`persistOnly`, `roundTrip`, `skipEquality`, `skipEvents`, `validate`, `idMap`,
@@ -52,7 +65,7 @@ are plain options (`persistOnly`, `roundTrip`, `skipEquality`, `skipEvents`, `va
 and `OnListModified` are methods on objects, and flags are data: a member carries `flags`, and a
 class's interface table says `IInitialize`, `INotify` and `IListNotify`.
 Member tables are cached per class, flags and allowed row origins on the compiled record.
-`allowedOrigins` applies through nested get/set/from/diff/copy/clone operations; omitted, it selects
+`allowedOrigins` applies through nested get/set/from/diff operations; omitted, it selects
 `ClassInfo.valuesOrigins`: Carbon's rows (BLUE) and our exposed rows (BLUE_IMPOSTER). Values never read or set a
 typed member with no row (CJS); `ClassInfo.typedOrigins` is for walks only (Destruct, `GetResources`). Blue's
 readers and writers allow BLUE only. Metadata and own-values hooks have their separate contracts. Defaults
@@ -64,9 +77,6 @@ are compared by canonical row, not exposed name, so a filtered shadow cannot hid
   if the class has it, otherwise OnModified per NOTIFY member. Never both. References resolve first;
   dependencies complete before their users, including through borrowed objects. Only objects populated
   by this creation complete; cycles complete once and unread properties are not invoked.
-- **copy:** Carbon's Copier. Every member is written and a change reported by AreEqual, a reference gets a new object, and a
-  list is rebuilt. Initialize at the end if the target has it, even an existing one, with no
-  OnModified; otherwise OnModified per changed member.
 - **Lists:** a mapped list goes through its ReplaceItems on a fresh load, because ReadList
   sends LOADFINISHED (`DictReader.cpp:473-476`). A set on a live object edits it with Remove(-1)
   and Append, so it sends UNLOADSTART and INSERTED per item; an ordinary array on a live
@@ -77,7 +87,7 @@ It leaves out what a new instance holds, by Carbon's `AreEqual` tolerance; `full
 those members. Defaults come from the first object a door creates, straight after its constructor,
 or from one spare instance. `diff(object, values)` returns what `set` would change and writes
 nothing; a list is one whole value. Object metadata travels as `__bluemetadata__` through the store
-given to `setMetadataStore`, and `copy` leaves it. A class's presentation is on its records (`ClassInfo.ui`,
+given to `setMetadataStore`. A class's presentation is on its records (`ClassInfo.ui`,
 each row's `VarEntry.ui`), read and written through `ClassInfoUI`; no value operation reads it.
 
 `_id` marks an object's first occurrence and `{ _ref }` a later one; with `_type` these are the only reserved

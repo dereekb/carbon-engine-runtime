@@ -1,3 +1,4 @@
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -107,7 +108,7 @@ test(`${getRegisteredClassName(Class)} reads each slot name back to its index`, 
       if (Class !== EveSOFDataFactionColorSet)
         assert.equal(instance[key].filter(slot => slot !== null).length, 1, name);
     }
-    const round = CjsGraph.clone(viaReader);
+    const round = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(viaReader);
     assert.notEqual(round[key][index], null, name);
   }
 });

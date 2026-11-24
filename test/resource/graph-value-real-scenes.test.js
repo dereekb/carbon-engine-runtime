@@ -1,3 +1,4 @@
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -185,9 +186,9 @@ test("graph operations preserve the exact-build scenes and match DictReader hydr
     assert.deepEqual([ ...oldChanged ].sort(), [ "ambientColor", "fogStart" ]);
 
     // Presets.
-    assert.equal(assertSameGraph(CjsGraph.clone(scene, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), scene), 11);
+    assert.equal(assertSameGraph(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins, skipInitialize: true }).CloneTo(scene), scene), 11);
     const target = new EveSpaceScene();
-    assert.notEqual(CjsGraph.copy(scene, target, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), false);
+    assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins, skipInitialize: true }).CopyTo(scene, target), target);
     assertSameGraph(target, scene);
 
     context.diagnostic(JSON.stringify({ scene: name, phase: "first get, compiling member tables", ms: +(compiled - first).toFixed(3) }));

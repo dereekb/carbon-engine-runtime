@@ -1,3 +1,5 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -135,11 +137,11 @@ for (const name of [ "INotify", "IInitialize" ])
     });
 }
 
-test("mapped list notifications preserve the array and event order on live edits and copies", () =>
+test("live edits notify the owner; Copier preserves plain array storage without an observer", () =>
 {
-    class Item { value = 0; }
+    class Item extends IRoot { value = 0; }
     defineEvents(Item, "GraphInterfaceListItem", []);
-    class Owner
+    class Owner extends IRoot
     {
         items = [];
         events = [];
@@ -159,8 +161,12 @@ test("mapped list notifications preserve the array and event order on live edits
     CjsGraph.set(made, { items: [ { value: 3 } ] }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
     assert.deepEqual(made.events, []);
     const target = new Owner();
-    CjsGraph.copy(made, target, { allowedOrigins: ClassInfo.typedOrigins });
-    assert.deepEqual(target.events, [ [ BLUELISTEVENT.BELIST_LOADFINISHED, 0, null, 1 ] ]);
+    const destination = target.items;
+    assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(made, target), target);
+    assert.equal(target.items, destination);
+    assert.equal(target.items[0].value, 3);
+    assert.notEqual(target.items[0], made.items[0]);
+    assert.deepEqual(target.events, [], "plain arrays carry no BlueList observer");
 
     class Omitted extends Owner {}
     defineEvents(Omitted, "GraphInterfaceListOmitted", [], [ [ "items", type.list("GraphInterfaceListItem"), PERSISTED ] ]);

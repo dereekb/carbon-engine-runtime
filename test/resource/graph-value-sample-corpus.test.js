@@ -1,3 +1,4 @@
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
@@ -159,7 +160,7 @@ test("graph operations match the old path on a sample of real content", {
     else failures.push(`set ${path}`);
 
     const target = CjsGraph.from(root.constructor, {}, events);
-    CjsGraph.copy(root, target, events);
+    assert.equal(Copier.convertOptionsToCarbon({ skipInitialize: true }).CopyTo(root, target), target);
     const copyDiff = firstDiff(CjsGraph.get(target, reading), values);
     if (copyDiff) failures.push(`copy ${path} ${copyDiff}`);
     else stats.copySame++;
