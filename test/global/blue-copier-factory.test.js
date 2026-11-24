@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
@@ -9,7 +10,7 @@ import { BeClasses, unregisterClass } from "../../src/global/blueexposure/regist
 test("Copier creates through the source constructor's canonical registration", () =>
 {
     const name = "CopierFactoryCanonical", alias = "CopierFactoryAlias";
-    class Source { value = 0; }
+    class Source extends IRoot { value = 0; }
     meta.decorateField(Source, "value", type.uint32);
     be.define({ name, members: [
     [ be.ATTR, "value", be.PERSIST ]
@@ -44,20 +45,21 @@ test("Copier creates through the source constructor's canonical registration", (
         factory = () => { throw failure; };
         assert.throws(() => copier.CopyTo(source), error => error === failure);
 
+        factory = () => new Source();
         class Child extends Source {}
         assert.equal(getRegisteredClassName(Child), name);
-        assert.equal(copier.CopyTo(new Child()), null);
+        assert.equal(copier.CopyTo(new Child()).constructor, Source, "native ClassType uses the exposed ancestor factory");
 
         let replacementCalls = 0;
-        class Replacement {}
+        class Replacement extends IRoot {}
         assert.equal(unregisterClass(name), true);
         assert.equal(ClassInfo.registerClassInfo({ name, type: Replacement, createFn()
         {
             replacementCalls++;
             return new Replacement();
         } }), true);
-        assert.equal(copier.CopyTo(source), null);
-        assert.equal(replacementCalls, 0);
+        assert.equal(copier.CopyTo(source).constructor, Replacement, "the current named factory owns allocation, as in Carbon");
+        assert.equal(replacementCalls, 1);
         assert.equal(aliasCalls, 0);
     }
     finally

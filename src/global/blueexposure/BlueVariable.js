@@ -14,6 +14,7 @@
 import * as CcpLog from "../logging/ccpLog.js";
 import { VARTYPE } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
+import { getRegisteredConstructor } from "./registry.js";
 
 /** FLOAT_PRECISION_ERROR (BlueVariable.cpp:37), as a float. */
 const FLOAT_PRECISION_ERROR = Math.fround(1e-6);
@@ -736,20 +737,119 @@ export class BlueVariable
   }
 
   /**
-   * Carbon: Copy<IROOT> (blueexposure/BlueVariable.cpp:338-343): the copier copies into the embedded object.
-   *
-   * @adapted Our Copier's CopyTo returns the destination, or null where Carbon's returns false.
+   * Carbon: Copy<IROOT> (BlueVariable.cpp:338-343), with plain JS storage for the port's native containers.
+   * @adapted An actual registered container uses its own CopyTo/AssignTo. A plain array or Map has no native
+   *   class, so its declared collection selects the corresponding BlueList/BlueDict/BlueStructureList operation.
+   *   A previously absent JavaScript embedded slot receives the new copy; an existing embed is never replaced.
    * @param {object} entry The row.
-   * @param {object} dst The destination holder.
-   * @param {object} src The source holder.
-   * @param {string|number} key The slot.
-   * @param {{CopyTo: function(object, ?object): ?object}} copier The Copier.
+   * @param {object} dst Destination holder.
+   * @param {object} src Source holder.
+   * @param {string|number} key Storage slot.
+   * @param {object} copier Active copier.
    * @returns {boolean} Whether the copy succeeded.
    */
   static copy__IROOT(entry, dst, src, key, copier)
   {
-    return copier.CopyTo(src[key], dst[key]) !== null;
+    const from = src[key], to = dst[key];
+    if (entry.collection === null)
+    {
+      const copy = copier.CopyTo(from, to ?? null);
+      if (copy === null) return false;
+      if (to === null || to === undefined) dst[key] = copy;
+      return true;
+    }
+    if ((from !== null && ClassInfo.hasData(from.constructor)) || (to !== null && ClassInfo.hasData(to.constructor)))
+      return copier.CopyTo(from, to) !== null;
+    if (entry.structClass !== null) return BlueVariable._copyStructureList(entry, to, from, copier);
+    if (entry.collection === "map") return BlueVariable._copyObjectMap(to, from, copier);
+    return BlueVariable._copyObjectList(entry, to, from, copier);
   }
+
+  /**
+   * BlueListUtil.h:507-545 and :620-660: clear old items, copy and query each replacement, retain the successful prefix.
+   * @adapted Plain arrays carry no observer or template methods. The row supplies the item interfaces.
+   * @param {object} entry The list row.
+   * @param {Array} to Existing destination storage.
+   * @param {Array} from Source storage.
+   * @param {object} copier Active copier.
+   * @returns {boolean} Whether every item copied and matched its interface.
+   */
+  static _copyObjectList(entry, to, from, copier)
+  {
+    while (to.length) copier._Unlock(to.pop());
+    const interfaces = entry.iids;
+    for (const source of from)
+    {
+      const copy = copier.CopyTo(source, null);
+      if (copy === null) return false;
+      try
+      {
+        let value = null;
+        if (interfaces.length === 0) value = copier._QueryInterface(copy, getRegisteredConstructor("IRoot"));
+        else for (const Interface of interfaces)
+        {
+          value = copier._QueryInterface(copy, Interface);
+          if (value !== null) break;
+        }
+        if (value === null) return false;
+        to.push(value);
+      }
+      finally
+      {
+        copier._Unlock(copy);
+      }
+    }
+    return true;
+  }
+
+  /**
+   * BlueDict.h:67-76,334-356: release existing entries, then keep each successful copy's returned reference.
+   * @adapted JavaScript Map stores the entries; failed child copies are skipped as in Carbon.
+   * @param {Map} to Existing destination storage.
+   * @param {Map} from Source storage.
+   * @param {object} copier Active copier.
+   * @returns {boolean} True.
+   */
+  static _copyObjectMap(to, from, copier)
+  {
+    for (const value of to.values()) copier._Unlock(value);
+    to.clear();
+    for (const [key, value] of from)
+    {
+      const copy = copier.CopyTo(value, null);
+      if (copy !== null) to.set(key, copy);
+    }
+    return true;
+  }
+
+  /**
+   * BlueStructureList.h:185-195 assigns records by value, without invoking Copier or Initialize on each record.
+   * @adapted The registered structure layout locates the fields in separate JavaScript record objects.
+   * @param {object} entry The structure-list row.
+   * @param {Array} to Existing destination records.
+   * @param {Array} from Source records.
+   * @param {object} copier Active copier for field operations.
+   * @returns {boolean} Whether every declared field copied.
+   */
+  static _copyStructureList(entry, to, from, copier)
+  {
+    const layout = entry.structure;
+    for (let i = 0; i < from.length; i++)
+    {
+      if (i >= to.length) to.push(new layout.Item());
+      for (const field of layout.fields)
+      {
+        const key = field.index < 0 ? field.key : field.index;
+        const source = field.index < 0 ? from[i] : from[i][field.key];
+        const destination = field.index < 0 ? to[i] : to[i][field.key];
+        if (!field.variable.Copy(field, destination, source, key, copier)) return false;
+      }
+    }
+    to.length = from.length;
+    return true;
+  }
+
+
 
   /**
    * Carbon: AreEqual<IROOTPTR> (blueexposure/BlueVariable.cpp:346-349): the same pointer. Also PYOBJECT
@@ -804,26 +904,36 @@ export class BlueVariable
   }
 
   /**
-   * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438): clears the destination, fails on a null source,
-   * copies the source object, and keeps the copy through the row's interface.
-   *
-   * @adapted Releasing the old destination is dropping it. Our Copier's CopyTo returns the copy, or null for false.
-   * @param {object} entry The row.
-   * @param {object} dst The destination holder.
-   * @param {object} src The source holder.
-   * @param {string|number} key The slot.
-   * @param {{CopyTo: function(object, ?object): ?object}} copier The Copier.
-   * @returns {boolean} False for a null source, a failed copy or a copy without the interface.
+   * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438): clear the slot, copy and query, then release
+   * the temporary and old destination in reverse local-declaration order, including all failure exits.
+   * @adapted CopyTo returns the object or null instead of bool plus an output pointer. Lock/Unlock remain the
+   *   port's deferred operations; this does not implement a JavaScript lifetime policy.
+   * @param {object} entry The member row.
+   * @param {object} dst Destination holder.
+   * @param {object} src Source holder.
+   * @param {string|number} key The storage slot.
+   * @param {{CopyTo: function(object, ?object): ?object}} copier The active copier.
+   * @returns {boolean} Whether copying and the requested interface query succeeded.
    */
   static copy__IROOTPTR(entry, dst, src, key, copier)
   {
+    const old = dst[key];
+    let copy = null;
     dst[key] = null;
-    const from = src[key];
-    if (from === null || from === undefined) return false;
-    const copy = copier.CopyTo(from, null);
-    if (copy === null || !BlueVariable._hasInterface(copy, entry.iid)) return false;
-    dst[key] = copy;
-    return true;
+    try
+    {
+      const from = src[key];
+      if (from === null || from === undefined) return false;
+      copy = copier.CopyTo(from, null);
+      if (copy === null) return false;
+      dst[key] = copier._QueryInterface(copy, getRegisteredConstructor(entry.iid ?? "IRoot"));
+      return dst[key] !== null;
+    }
+    finally
+    {
+      if (copy !== null) copier._Unlock(copy);
+      if (old !== null && old !== undefined) copier._Unlock(old);
+    }
   }
 
   /**
@@ -917,6 +1027,86 @@ export class BlueVariable
   }
 
   // ---- Ours: containers of values.
+
+  /**
+   * Copies a ported std::vector or values list through the compiled item row, retaining destination storage.
+   * Ours: Carbon exposes no container-of-values VARTYPE (BlueTypeTraits.h:376-389).
+   * @param {object} entry The container row.
+   * @param {object} dst Destination holder.
+   * @param {object} src Source holder.
+   * @param {string|number} key Storage slot.
+   * @param {object} copier Active copier.
+   * @returns {boolean} Whether every item copied.
+   */
+  static copy__values(entry, dst, src, key, copier)
+  {
+    let from = src[key];
+    const existing = dst[key];
+    // An explicit native list keeps its own assignment, admission and notification contract.
+    if (ClassInfo.hasData(from.constructor) || (existing != null && ClassInfo.hasData(existing.constructor)))
+      return copier.CopyTo(from, existing ?? null) !== null;
+    const to = existing ?? [], item = entry.item; // alloc: storage for a previously absent list.
+    // As with values reads, preserve a moved typed element before another destination slot overwrites it.
+    for (let i = 0; i < from.length; i++)
+    {
+      const element = from[i];
+      if (ArrayBuffer.isView(element) && element !== to[i] && to.includes(element))
+      {
+        from = from.slice(); // alloc: only for an element moved within its own list.
+        from[i] = element.slice(); // alloc: preserve the moved element's source bytes.
+      }
+    }
+    dst[key] = to;
+    for (let i = 0; i < from.length; i++)
+    {
+      if (from[i] === null)
+      {
+        if (item.type === VARTYPE.IROOTPTR && to[i] != null) copier._Unlock(to[i]);
+        to[i] = null;
+      }
+      else if (!item.variable.Copy(item, to, from, i, copier)) return false;
+    }
+    if (item.type === VARTYPE.IROOTPTR)
+      for (let i = from.length; i < to.length; i++) if (to[i] != null) copier._Unlock(to[i]);
+    to.length = from.length;
+    return true;
+  }
+
+  /**
+   * Copies a values map through its compiled item row, retaining its Map and the source key order.
+   * Ours: Carbon has no VALUESMAP; each item uses the same per-type Copy as a member.
+   * @param {object} entry The container row.
+   * @param {object} dst Destination holder.
+   * @param {object} src Source holder.
+   * @param {string|number} key Storage slot.
+   * @param {object} copier Active copier.
+   * @returns {boolean} Whether every item copied.
+   */
+  static copy__VALUESMAP(entry, dst, src, key, copier)
+  {
+    const from = src[key], to = dst[key] ?? new Map(), item = entry.item; // alloc: storage for a previously absent map.
+    const entries = new Map(), source = { value: null }, target = { value: null }; // alloc: staged source order and two member slots.
+    dst[key] = to;
+    for (const [name, value] of from)
+    {
+      source.value = value;
+      target.value = to.get(name);
+      if (value === null)
+      {
+        if (item.type === VARTYPE.IROOTPTR && target.value != null) copier._Unlock(target.value);
+        target.value = null;
+      }
+      else if (!item.variable.Copy(item, target, source, "value", copier)) return false;
+      entries.set(name, target.value);
+    }
+    if (item.type === VARTYPE.IROOTPTR)
+      for (const [name, value] of to) if (!entries.has(name) && value !== null) copier._Unlock(value);
+    to.clear();
+    for (const [name, value] of entries) to.set(name, value);
+    return true;
+  }
+
+
 
   /**
    * Ours: a list of values (`VALUES`, and a `STD_VECTOR` of values) from an array, each element through the item row's
@@ -1079,11 +1269,11 @@ export class BlueVariable
     // Ours: typed arrays Carbon has no VARTYPE for, compared and converted as INTARRAY.
     for (const type of [ VARTYPE.INT8ARRAY, VARTYPE.UINT8ARRAY, VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY ])
       table.set(type, floatArray(B.areEqual__INTARRAY));
-    // Ours: containers of values read from values (DictReader); they keep the default comparison, output and copy until
-    // their graph handlers go (graph plan step 8). The opaque struct keeps the defaults.
-    table.set(VARTYPE.STD_VECTOR, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy));
-    table.set(VARTYPE.VALUES, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy));
-    table.set(VARTYPE.VALUESMAP, B._define(B.areEqual, B.convertFromValues__VALUESMAP, B.convertToValues, B.copy));
+    // Ours: containers read from values and copied through each item row. Comparison and output remain
+    // graph operations until step 8. The opaque struct keeps the default unsupported operations.
+    table.set(VARTYPE.STD_VECTOR, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values));
+    table.set(VARTYPE.VALUES, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values));
+    table.set(VARTYPE.VALUESMAP, B._define(B.areEqual, B.convertFromValues__VALUESMAP, B.convertToValues, B.copy__VALUESMAP));
     table.set(VARTYPE.RAWSTRUCT, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     return table;
   }

@@ -178,7 +178,7 @@ test("a listed interface is the class registered under its own name, so Copier a
   assert.deepEqual(ClassInfo.getData(ListsNamed).interfaceTable, [ "IRoot", "InterfaceTableListsNamed", "InterfaceTableNamedListed" ]);
 });
 
-class InterfaceLifecycleParent
+class InterfaceLifecycleParent extends ExposureRoot
 {
   value = 0;
   calls = [];

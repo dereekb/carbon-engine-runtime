@@ -163,7 +163,7 @@ export class BlueList extends Array
    * Keys failing RangeCheck return false without mutation (BlueListUtil.h:643-646).
    *
    * @carbon
-   * @adapted JavaScript references replace native Unlock calls.
+   * @adapted JavaScript storage replaces the native vector; native release points call the deferred Unlock operation.
    * @param {number} key Item index or -1 to clear.
    * @returns {boolean} Whether the index was valid.
    */
@@ -173,14 +173,18 @@ export class BlueList extends Array
     {
       if (!this.length) return true;
       if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, this);
-      this.length = 0;
+      while (this.length) Array.prototype.pop.call(this).Unlock();
       return true;
     }
     if (!BlueList._RangeCheck(key, this.length, false)) return false;
     const value = this[key];
     for (let i = key + 1; i < this.length; i++) this[i - 1] = this[i];
     this.length--;
-    if (value && this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
+    if (value)
+    {
+      if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
+      value.Unlock();
+    }
     return true;
   }
 
@@ -391,12 +395,22 @@ export class BlueList extends Array
     for (; i < this.length; i++)
     {
       const copy = copier.CopyTo(this[i], null);
-      if (!BlueList._AcceptsItem(this, copy))
+      try
       {
-        other.length = i;
-        return false;
+        if (!BlueList._AcceptsItem(this, copy))
+        {
+          other.length = i;
+          return false;
+        }
+        // The native QueryInterface acquires the reference stored by the destination.
+        copy.Lock();
+        other[i] = copy;
       }
-      other[i] = copy;
+      finally
+      {
+        // The native local IRootPtr releases its temporary after each item, on rejection too.
+        if (copy !== null) copy.Unlock();
+      }
     }
     if (i && other._notify) other._notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, other);
     return true;

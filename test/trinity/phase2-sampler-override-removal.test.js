@@ -52,7 +52,7 @@ test("sampler declared reader and Copier preserve full unsigned authored values"
   const row = new DictReader().CreateObject({ _type: "Tr2SamplerOverride", name: "Sampler", addressU: 0xffffffff, filter: 0xfffffffe, lodBias: 1.5 });
   assert.equal(row.addressU, 0xffffffff);
   assert.equal(row.filter, 0xfffffffe);
-  const copy = new Copier().CopyTo(row);
+  const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(row);
   assert.equal(copy.addressU, 0xffffffff);
   assert.equal(copy.filter, 0xfffffffe);
   assert.equal(copy.lodBias, 1.5);

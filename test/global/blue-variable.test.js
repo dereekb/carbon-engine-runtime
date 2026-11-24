@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
@@ -65,16 +66,39 @@ test("copy: value types assign, arrays copy their storage, a weak reference shar
   assert.equal(script.variable.Copy(script, {}, { value: callback }, "value", null), false, "SCRIPTCALLBACK has no Copy: Carbon's default fails");
 });
 
-test("a pointer copy fails on a null source and clears the destination (BlueVariable.cpp:417-438)", () =>
+test("pointer Copy clears the slot, queries the new object and releases locals in native order", () =>
 {
-  const pointer = row("rootRef");
-  const dst = { value: {} };
-  assert.equal(pointer.variable.Copy(pointer, dst, { value: null }, "value", { CopyTo: () => ({}) }), false);
-  assert.ok(dst.value === null, "the destination is cleared");
+  const pointer = row("rootRef"), events = [];
+  const old = new IRoot(), copy = new IRoot(), dst = { value: old };
+  old.Unlock = () => events.push([ "old", dst.value ]);
+  copy.Unlock = () => events.push([ "copy", dst.value ]);
+  const copier = {
+    CopyTo: () => copy,
+    _QueryInterface(value, Interface)
+    {
+      assert.equal(Interface, IRoot);
+      assert.equal(dst.value, null, "query runs after the old slot is cleared");
+      value.Lock();
+      return value;
+    },
+    _Unlock: value => value.Unlock()
+  };
+  assert.equal(pointer.variable.Copy(pointer, dst, { value: null }, "value", copier), false);
+  assert.equal(dst.value, null);
+  assert.deepEqual(events, [ [ "old", null ] ]);
 
-  const copy = {};
-  assert.equal(pointer.variable.Copy(pointer, dst, { value: {} }, "value", { CopyTo: () => copy }), true);
-  assert.ok(dst.value === copy, "the destination holds the copy");
+  events.length = 0;
+  dst.value = old;
+  assert.equal(pointer.variable.Copy(pointer, dst, { value: new IRoot() }, "value", copier), true);
+  assert.equal(dst.value, copy);
+  assert.deepEqual(events, [ [ "copy", copy ], [ "old", copy ] ]);
+
+  events.length = 0;
+  dst.value = old;
+  copier._QueryInterface = () => null;
+  assert.equal(pointer.variable.Copy(pointer, dst, { value: new IRoot() }, "value", copier), false);
+  assert.equal(dst.value, null);
+  assert.deepEqual(events, [ [ "copy", null ], [ "old", null ] ]);
 });
 
 

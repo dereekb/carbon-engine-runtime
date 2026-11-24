@@ -1,3 +1,4 @@
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -50,7 +51,7 @@ test("shader option is a registered plain struct without model or query interfac
 test("authored shader option persistence and SOF hydration remain available",()=>{
  const option=new Tr2ShaderOption();CjsGraph.set(option, {name:"QUALITY",value:"高"});
  const serialized=new DictWriter().WriteObject(option,{}, {persistOnly:true});assert.deepEqual(serialized,{name:"QUALITY",value:"高"});
- const copy=new Tr2ShaderOption();blue.classes.CopyTo(option,copy);assert.deepEqual([copy.name,copy.value],["QUALITY","高"]);
+ const copy=new Tr2ShaderOption();Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(option,copy);assert.deepEqual([copy.name,copy.value],["QUALITY","高"]);
  const hydrated=DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject({_type:"Tr2ShaderOption",...serialized});assert.equal(hydrated.constructor,Tr2ShaderOption);assert.equal(hydrated.value,"高");
 });
 

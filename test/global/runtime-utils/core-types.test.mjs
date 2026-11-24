@@ -126,7 +126,7 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     owner.item = CjsGraph.from(getRegisteredClassName(DerivedItem), { name: "a", extra: "b" });
     owner.view = owner.item;
 
-    const clone = new Copier().CloneTo(owner);
+    const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(owner);
     assert.equal(clone.item instanceof DerivedItem, true);
     assert.equal(clone.item.extra, "b");
     assert.notEqual(clone.item, owner.item);
@@ -137,7 +137,7 @@ test("a field-less model exports and clones inside a graph", () => {
     // not recurse (EveChildModifierHalo overflowed the stack on clone).
     class EmptyModel {}
     meta.define(EmptyModel, { name: "EmptyModel" });
-    class HolderModel {}
+    class HolderModel { items = []; }
     schema.meta.decorateField(HolderModel, "items", schema.type.list("EmptyModel"));
     meta.define(HolderModel, { name: "HolderModel", members: [
     [ be.ATTR, "items", 19 ]
@@ -148,7 +148,7 @@ test("a field-less model exports and clones inside a graph", () => {
     assert.deepEqual(CjsGraph.get(new EmptyModel(), { full: true, persistOnly: false }), {});
     assert.deepEqual(CjsGraph.get(holder, { full: true, persistOnly: false }), { items: [ {}, {} ] });
 
-    const clone = new Copier().CloneTo(holder);
+    const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(holder);
     assert.equal(clone.items.length, 2);
     assert.equal(clone.items[0] instanceof EmptyModel, true);
     assert.notEqual(clone.items[0], holder.items[0]);

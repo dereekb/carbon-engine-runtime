@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
@@ -31,7 +32,7 @@ function withReplacement(name, Contract, exercise)
 test("raw Copier dispatches lifecycle callbacks only for their registered interface constructors", () =>
 {
     assert.equal(BeClasses, null);
-    class Host
+    class Host extends IRoot
     {
         value = 0;
         calls = [];
@@ -62,7 +63,7 @@ test("raw Copier dispatches lifecycle callbacks only for their registered interf
 test("raw Copier runs registered custom assignment before initialization", () =>
 {
     assert.equal(BeClasses, null);
-    class Host
+    class Host extends IRoot
     {
         value = 0;
         calls = [];
@@ -84,6 +85,24 @@ test("raw Copier runs registered custom assignment before initialization", () =>
     assert.deepEqual(copy(), both);
 });
 
+test("raw Copier copies native pointer members without initializing BeClasses", () =>
+{
+    assert.equal(BeClasses, null);
+    class Child extends IRoot { value = 0; }
+    meta.decorateField(Child, "value", type.int32);
+    be.define({ name: "RawCopierPointerChild", members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Child);
+    class PointerHost extends IRoot { child = null; }
+    meta.decorateField(PointerHost, "child", type.rootRef("RawCopierPointerChild"));
+    be.define({ name: "RawCopierPointerHost", members: [ [ be.ATTR, "child", be.PERSIST ] ] })(PointerHost);
+    const source = new PointerHost();
+    source.child = Object.assign(new Child(), { value: 19 });
+    const copy = new Copier().CopyTo(source);
+    assert.equal(copy.child.constructor, Child);
+    assert.notEqual(copy.child, source.child);
+    assert.equal(copy.child.value, 19);
+    assert.equal(BeClasses, null);
+});
+
 test("Copier retains configured list storage while IList registration changes", async () =>
 {
     // BlueList loads the facade; keep that import after the raw Copier callback checks.
@@ -95,12 +114,12 @@ test("Copier retains configured list storage while IList registration changes", 
     class Item {}
     class OtherItem {}
     be.define({ name: itemName })(Item);
-    class Leaf { value = 0; }
+    class Leaf extends IRoot { value = 0; }
     meta.decorateField(Leaf, "value", type.int32);
     be.define({ name: "CopierOwnershipListLeaf", interfaces: [ Item ], members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(Leaf);
-    class Host { items = null; }
+    class Host extends IRoot { items = null; }
     meta.decorateField(Host, "items", type.list(itemName));
     be.define({ name: "CopierOwnershipListHost", members: [
     [ be.ATTR, "items", be.PERSIST ]

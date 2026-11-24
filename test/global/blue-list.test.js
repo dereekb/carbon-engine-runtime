@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
-class Item
+class Item extends IRoot
 {
   value = 0;
   peer = null;

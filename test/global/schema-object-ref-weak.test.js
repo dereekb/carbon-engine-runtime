@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -17,7 +18,7 @@ const { memberRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
 // `type.object.ref.weak` is IROOTPTR in every way but one fact: the member does not own its target.
 // Each test runs the same operation over `ref` and `ref.weak` and requires the same answer.
 
-class RefWeakLeaf
+class RefWeakLeaf extends IRoot
 {
   value = 0;
 }
@@ -26,7 +27,7 @@ be.define({ name: "RefWeakLeaf", members: [
     [ be.ATTR, "value", be.PERSIST ]
   ] })(RefWeakLeaf);
 
-class OwnedHolder
+class OwnedHolder extends IRoot
 {
   target = null;
 }
@@ -35,7 +36,7 @@ be.define({ name: "RefWeakOwnedHolder", members: [
     [ be.ATTR, "target", be.PERSIST ]
   ] })(OwnedHolder);
 
-class UnownedHolder
+class UnownedHolder extends IRoot
 {
   target = null;
 }

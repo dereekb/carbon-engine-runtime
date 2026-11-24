@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { meta } from "../../src/blue/schema/index.js";
@@ -8,7 +9,7 @@ import { exposure as be } from "../../src/global/blueexposure/be.js";
 
 
 
-class ResourceLeaf
+class ResourceLeaf extends IRoot
 {
     value = 1;
 }
@@ -17,7 +18,7 @@ be.define({ name: "ResourceBlackCopyLeaf", members: [
     [ be.ATTR, "value", be.PERSIST ]
 ] })(ResourceLeaf);
 
-class ResourceHolder
+class ResourceHolder extends IRoot
 {
     count = 0;
     _cache = new ResourceLeaf();
@@ -33,7 +34,7 @@ be.define({ name: "ResourceBlackCopyHolder", members: [
     [ be.ATTR, "ordinary", be.PERSIST ]
 ] })(ResourceHolder);
 
-class ResourceBase
+class ResourceBase extends IRoot
 {
     _baseCache = new ResourceLeaf();
 }
@@ -84,7 +85,7 @@ test("Copier preserves a destination resource and clone keeps its constructor re
     assert.equal(clone.ordinary.value, 13);
 });
 
-test("a runtime-only stored name blocks inherited copy, and Black finds the base's persisted row as Carbon's FindEntry does", () =>
+test("native copy visits the persisted base row despite a runtime-only derived row with the same name", () =>
 {
     const source = new ResourceDerived();
     source._baseCache.value = 23;
@@ -93,8 +94,8 @@ test("a runtime-only stored name blocks inherited copy, and Black finds the base
     const baseCache = destination._baseCache;
     const cache = destination._cache;
     assert.equal(new Copier().CopyTo(source, destination), destination);
-    assert.equal(destination._baseCache, baseCache);
-    assert.equal(destination._baseCache.value, 1);
+    assert.notEqual(destination._baseCache, baseCache);
+    assert.equal(destination._baseCache.value, 23, "Copier visits every persisted base row, as Carbon does");
     assert.equal(destination._cache, cache);
     // The derived row has no PERSIST, so FindEntry walks on to the base's (IRootReader.cpp:303-319).
     assert.equal(ClassInfo.exposeToBlue(ResourceDerived).entries.get("cache").key, "_baseCache");

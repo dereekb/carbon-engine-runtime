@@ -87,7 +87,7 @@ test("quaternion and constant copying retains authored buffers without aliasing 
     assert.notEqual(copy.keys[0].value,curve.keys[0].value);
     const key=new Tr2CurveQuaternionKey();
     new DictReader().ReadIRoot(key, {time:2,value:[0,0,1,0]});
-    const keyCopy=blue.classes.CloneTo(key, null);
+    const keyCopy=Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(key, null);
     assert.equal(keyCopy.constructor,Tr2CurveQuaternionKey);
     assert.notEqual(keyCopy.value,key.value);
     assert.deepEqual(Array.from(keyCopy.value),[0,0,1,0]);

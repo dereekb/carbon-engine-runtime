@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -11,7 +12,7 @@ import { exposure as be } from "#be";
 
 const { OverrideResult } = ICopier;
 
-class CopierLeaf
+class CopierLeaf extends IRoot
 {
   value = 0;
   label = "";
@@ -26,7 +27,7 @@ be.define({ name: "CopierLeaf", members: [
     [ be.ATTR, "scratch", be.READWRITE ]
   ] })(CopierLeaf);
 
-class CopierNode
+class CopierNode extends IRoot
 {
   position = new Float32Array(3);
   left = null;
@@ -55,7 +56,7 @@ be.define({ name: "CopierNode", interfaces: [ INotify ], members: [
   ] })(CopierNode);
 
 
-class CopierInitialized
+class CopierInitialized extends IRoot
 {
   value = 0;
   initialized = 0;
@@ -183,7 +184,7 @@ test("a null source object member fails the copy, as Copy<IROOTPTR> does", () =>
   dest.left = Leaf(5);
 
   assert.equal(blue.classes.CopyTo(source, dest), null);
-  assert.equal(dest.left, null, "the old object is released before the failure");
+  assert.equal(dest.left, null, "the old object is released as the failed member copy returns");
 });
 
 test("the override can alias an object, and the post-copy sees every copy", () =>
@@ -211,7 +212,7 @@ test("the override can alias an object, and the post-copy sees every copy", () =
 
 test("AssignTo on the source copies state outside the schema", () =>
 {
-  class CopierCustom
+  class CopierCustom extends IRoot
   {
     value = 0;
     hidden = null;
@@ -237,28 +238,31 @@ test("Copier is exported and implements ICopier", () =>
   assert.ok(new Copier() instanceof ICopier);
 });
 
-test("a list typed by an unregistered interface still copies its items as objects", () =>
+test("a list typed by a native interface copies its items through that interface", () =>
 {
-  // BlueListUtil.h:507-540: a BlueList of IRoot pointers copies every item
-  // through the copier, whatever interface types it (TriCurveSet.bindings is
-  // ITr2ValueBinding, which nothing registers).
-  class CopierInterfaceHost
+  // BlueListUtil.h:507-540 queries the declared interface for every copied item.
+  class BindingContract extends IRoot {}
+  be.interface("ICopierFixtureBinding")(BindingContract);
+  class Binding extends IRoot { value = 0; }
+  meta.decorateField(Binding, "value", type.int32);
+  be.define({ name: "CopierFixtureBinding", interfaces: [ BindingContract ], members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Binding);
+  class CopierInterfaceHost extends IRoot
   {
     bindings = [];
   }
-  meta.decorateField(CopierInterfaceHost, "bindings", type.list("ICopierUnregisteredBinding"));
+  meta.decorateField(CopierInterfaceHost, "bindings", type.list("ICopierFixtureBinding"));
   be.define({ name: "CopierInterfaceHost", members: [
     [ be.ATTR, "bindings", be.PERSIST ]
   ] })(CopierInterfaceHost);
 
-  const leaf = new CopierLeaf();
+  const leaf = new Binding();
   leaf.value = 5;
   const host = new CopierInterfaceHost();
   host.bindings = [ leaf, leaf ];
 
   const copy = blue.classes.CopyTo(host, null);
   assert.equal(copy.bindings.length, 2);
-  assert.equal(copy.bindings[0] instanceof CopierLeaf, true);
+  assert.equal(copy.bindings[0] instanceof Binding, true);
   assert.notEqual(copy.bindings[0], leaf);
   assert.equal(copy.bindings[0].value, 5);
   assert.equal(copy.bindings[1], copy.bindings[0], "a shared item stays shared");
@@ -266,7 +270,7 @@ test("a list typed by an unregistered interface still copies its items as object
 
 test("canonical members copy backing keys and indexes without invoking live properties", () =>
 {
-  class CopierStoredSlots
+  class CopierStoredSlots extends IRoot
   {
     _slots = [ 0, 0, 91 ];
     _label = "";
@@ -302,7 +306,7 @@ test("canonical members copy backing keys and indexes without invoking live prop
 
 test("same-name inherited members copy derived first without merging declarations", () =>
 {
-  class CopierStoredBase
+  class CopierStoredBase extends IRoot
   {
     baseValue = 0;
     changes = [];
@@ -324,7 +328,7 @@ test("same-name inherited members copy derived first without merging declaration
 
 test("declared storage rejects accessors on either side and at an indexed element", () =>
 {
-  class CopierStorageGuard { backing = [ 0 ]; }
+  class CopierStorageGuard extends IRoot { backing = [ 0 ]; }
   meta.decorateField(CopierStorageGuard, "backing", type.int32);
   meta.define(CopierStorageGuard, { name: "CopierStorageGuard", members: [
     [ be.ATTR_INDEX, "value", 16, 0, "backing" ]
@@ -355,7 +359,7 @@ test("declared storage rejects accessors on either side and at an indexed elemen
 
 test("unmapped lifecycle and custom-assignment methods are ignored", () =>
 {
-  class CopierUnmapped
+  class CopierUnmapped extends IRoot
   {
     value = 0;
     Initialize() { throw new Error("unmapped Initialize"); }
@@ -373,7 +377,7 @@ test("mapped but missing lifecycle and custom-assignment methods fail visibly", 
 {
   for (const [ Interface, name ] of [ [ INotify, "Notify" ], [ IInitialize, "Initialize" ], [ ICopierCustomAssignment, "Assignment" ] ])
   {
-    class CopierMissingMethod { value = 0; }
+    class CopierMissingMethod extends IRoot { value = 0; }
     meta.decorateField(CopierMissingMethod, "value", type.int32);
     be.define({ name: `CopierMissing${name}`, interfaces: [ Interface ], members: [
     [ be.ATTR, "value", be.PERSIST ]
@@ -386,7 +390,7 @@ test("mapped but missing lifecycle and custom-assignment methods fail visibly", 
 test("false notification aborts after its member and before custom assignment", () =>
 {
   const calls = [];
-  class CopierRejectNotification
+  class CopierRejectNotification extends IRoot
   {
     first = 0;
     second = 0;
@@ -410,7 +414,7 @@ test("false notification aborts after its member and before custom assignment", 
 test("custom assignment precedes mapped initialization, which suppresses notifications", () =>
 {
   const calls = [];
-  class CopierOrderedLifecycle
+  class CopierOrderedLifecycle extends IRoot
   {
     value = 0;
     hidden = "";
@@ -453,7 +457,7 @@ test("custom assignment precedes mapped initialization, which suppresses notific
 
 test("registered initialization survives an explicit inherited exposure chain", () =>
 {
-  class CopierMappedBase
+  class CopierMappedBase extends IRoot
   {
     initialized = 0;
     Initialize() { this.initialized++; return true; }
@@ -466,7 +470,7 @@ test("registered initialization survives an explicit inherited exposure chain", 
 
 test("cycles reuse allocated copies but existing destinations are not added to the identity map", () =>
 {
-  class CopierCycle { next = null; }
+  class CopierCycle extends IRoot { next = null; }
   meta.decorateField(CopierCycle, "next", type.rootRef("CopierCycle"));
   be.define({ name: "CopierCycle", members: [
     [ be.ATTR, "next", be.PERSIST ]
@@ -486,7 +490,7 @@ test("cycles reuse allocated copies but existing destinations are not added to t
 
 test("embedded members keep destination objects while pointer members allocate", () =>
 {
-  class CopierEmbeddedAndPointer
+  class CopierEmbeddedAndPointer extends IRoot
   {
     embedded = new CopierLeaf();
     pointer = null;
@@ -533,7 +537,7 @@ test("list child failure aborts with its copied prefix while map child failure i
 
 test("weak-reference members retain their referents rather than cloning them", () =>
 {
-  class CopierWeakReference { owner = null; }
+  class CopierWeakReference extends IRoot { owner = null; }
   meta.decorateField(CopierWeakReference, "owner", type.object.weak("CopierLeaf"));
   be.define({ name: "CopierWeakReference", members: [
     [ be.ATTR, "owner", be.PERSIST ]
@@ -547,7 +551,7 @@ test("weak-reference members retain their referents rather than cloning them", (
 test("the Copier and DictReader create through the class registry, so an abstract class is not constructed", async () =>
 {
   const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
-  class CopierAbstract { value = 0; }
+  class CopierAbstract extends IRoot { value = 0; }
   meta.decorateField(CopierAbstract, "value", type.int32);
   meta.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [
     [ be.ATTR, "value", 19 ]

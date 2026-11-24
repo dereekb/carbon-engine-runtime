@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
@@ -21,7 +22,7 @@ const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 class ItemContract {}
 meta.define(ItemContract, { name: "BlueListCopierItem" });
 
-class Leaf
+class Leaf extends IRoot
 {
   value = 0;
   owner = null;
@@ -43,7 +44,7 @@ be.define({ name: "BlueListCopierDerivedLeaf", interfaces: [ ItemContract ], mem
     [ be.ATTR, "extra", be.PERSIST ]
   ] })(DerivedLeaf);
 
-class Host
+class Host extends IRoot
 {
   items = new BlueList(ItemContract);
   sibling = null;
@@ -132,7 +133,7 @@ test("configured list copy preserves destination and observer, pre-sizes, and fi
 test("empty explicitly configured lists dispatch before the object-content heuristic", () =>
 {
   class UnregisteredItem {}
-  class EmptyHost { items = new BlueList(UnregisteredItem); }
+  class EmptyHost extends IRoot { items = new BlueList(UnregisteredItem); }
   meta.decorateField(EmptyHost, "items", type.list("BlueListCopierUnregisteredItem"));
   be.define({ name: "BlueListCopierEmptyHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
@@ -154,7 +155,7 @@ test("empty explicitly configured lists dispatch before the object-content heuri
 
 test("array declarations preserve explicit storage and notify the owner after list completion", () =>
 {
-  class ArrayHost
+  class ArrayHost extends IRoot
   {
     items = new BlueList(ItemContract);
     modified = [];
@@ -229,7 +230,7 @@ test("generic root and embedded struct copies need no fabricated registered list
   assert.equal(new Copier().CopyTo(source, destination), destination);
   assert.equal(destination[0].value, 8);
   assert.notEqual(destination[0], source[0]);
-  class EmbeddedHost { items = new BlueList(ItemContract); }
+  class EmbeddedHost extends IRoot { items = new BlueList(ItemContract); }
   meta.decorateField(EmbeddedHost, "items", type.object.embed("IList"));
   be.define({ name: "BlueListCopierEmbeddedHost", members: [
     [ be.ATTR, "items", be.PERSIST ]
@@ -297,7 +298,7 @@ test("item admission failure leaves only the copied prefix without finish or par
 
 for (const failure of [ "false", "throw" ])
 {
-  test(`a ${failure} after a copied prefix clears the outer memo before reusing the Copier`, () =>
+  test(`a ${failure} after a copied prefix retains Carbon's unfinished copy state (CE-259)`, () =>
   {
     const source = new Host(), destination = new Host();
     const first = MakeLeaf(1), rejected = MakeLeaf(2);
@@ -316,17 +317,25 @@ for (const failure of [ "false", "throw" ])
     assert.equal(destination.initialized, 0);
     first.value = 9;
     copier.SetCopyOverrideCallback(null, null);
-    assert.equal(copier.CopyTo(source, destination), destination);
-    assert.notEqual(destination.items[0], partial);
-    assert.equal(destination.items[0].value, 9);
-    assert.equal(destination.items[1].value, 2);
-    assert.equal(destination.initialized, 1);
+    assert.equal(copier._level, failure === "throw" ? 2 : 0,
+      "Carbon has no exception guard around its recursion-depth decrement");
+    assert.equal(destination.items.length, failure === "throw" ? 2 : 1);
+    if (failure === "throw") assert.equal(destination.items[1], null,
+      "the pre-sized list has no exception rollback guarantee");
+    // A fresh destination avoids reusing the interrupted list's invalid null slot.
+    // The retained memo still returns the first copied object without re-copying its changed source.
+    const retry = new Host();
+    assert.equal(copier.CopyTo(source, retry), retry);
+    assert.equal(retry.items[0], partial);
+    assert.equal(retry.items[0].value, 1);
+    assert.equal(retry.items[1].value, 2);
+    assert.equal(retry.initialized, 1);
   });
 }
 
 test("plain list and map fallback keeps its established shared-child copy behavior", () =>
 {
-  class PlainHost { items = []; byName = new Map(); }
+  class PlainHost extends IRoot { items = []; byName = new Map(); }
   meta.decorateField(PlainHost, "items", type.list("BlueListCopierItem"));
   meta.decorateField(PlainHost, "byName", type.map("BlueListCopierItem"));
   be.define({ name: "BlueListCopierPlainHost", members: [

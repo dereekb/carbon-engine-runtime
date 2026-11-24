@@ -24,6 +24,35 @@ and results. It does not load catalogs or initialize resource dependencies itsel
 Missing SOF reports "SOF is not configured". Dynamic resource constructors remain
 registered with ResMan; they are not additional Blue slots.
 
+## Copying objects
+
+`Copier.CopyTo(source, destination)` writes into an existing object; omitting the
+destination creates one through the source's registered ClassType factory.
+`CloneTo` is the same operation. Native copies visit persisted Blue rows in
+exposure-chain order through `BlueMemberIterator` and each row's
+`BlueVariable.Copy`; they do not use schema descriptors. Repeated references
+share a copied destination within one successful operation.
+
+Native interfaces select notification, custom assignment and initialization.
+An `IInitialize` destination suppresses per-member notifications, even when
+`Copier.convertOptionsToCarbon({ skipInitialize: true })` disables the final
+initialization call. Native storage comparisons are exact; they do not use the
+tolerance of `BlueVariable.AreEqual`.
+
+Authored records explicitly select their values rows with
+`Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins })`.
+That mode accepts their declared class/base identities; it does not widen native
+interface queries. Packed structure-list records copy their layout fields by
+value, without per-record initialization. Runtime-only resource rows are left
+on the destination; a persisted base row remains independently visited.
+
+Copying calls `Lock` and `Unlock` at the ported acquisition and release points.
+Those methods are currently deferred no-ops; copying implements no destruction
+or JavaScript liveness policy. A failure may leave partial destination state.
+As in Carbon, failed copies retain their memo entries, and exceptions need not
+restore recursion depth or pre-sized list storage. Reusing a failed Copier is
+not a rollback or retry operation.
+
 ## Resource lifetime
 
 Concrete resources inherit `BlueAsyncRes`. Their native load and prepare hooks

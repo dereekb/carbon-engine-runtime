@@ -1,4 +1,5 @@
-import { blue } from "#blue";
+import { blue, Copier } from "#blue";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResourcePath, normalizeResPath } from "#utils/path";
@@ -3999,8 +4000,10 @@ export class CjsAvatarDataMgr
             if (listed[i] === metadataPath)
             {
                 part.metadata = record;
-                part.dependantModifiers = record.dependantModifiers.map(modifier => blue.classes.CloneTo(modifier, null));
-                part.occludesModifiers = record.occludesModifiers.map(modifier => blue.classes.CloneTo(modifier, null));
+                part.dependantModifiers = record.dependantModifiers.map(modifier =>
+                    Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
+                part.occludesModifiers = record.occludesModifiers.map(modifier =>
+                    Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
             }
             else part[this._sourceKinds.get(listed[i])].push(record);
         }

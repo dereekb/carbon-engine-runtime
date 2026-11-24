@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 // The edit doors (character plan, layer 10a): the catalogue's `Has<Type>Data` doors the controller checks an edit
 // with, as `EveSOFDNA::ValidateContent` checks a DNA's names (EveSOFDNA.cpp:130-199); the lists Graphene's panel
 // shows: the tuck states and sculpt limits, each equal to the old library's answers for the same
@@ -17,7 +18,7 @@ import assert from "node:assert/strict";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, Copier, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import "../../../npm/dist/trinity/index.js";
@@ -134,7 +135,7 @@ test("the archetype's sculpt map has an empty default and round-trips through th
     const read = CjsGraph.from(null, values);
     assert.deepEqual(Object.fromEntries(read.sculpt), weights);
     assert.notEqual(read.sculpt, part.sculpt);
-    const copy = blue.classes.CloneTo(part, null);
+    const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(part);
     assert.deepEqual(Object.fromEntries(copy.sculpt), weights);
     copy.sculpt.set("fatShape", 0);
     assert.equal(part.sculpt.get("fatShape"), 0.75);

@@ -1,3 +1,4 @@
+import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -15,7 +16,7 @@ import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueListReaderItem";
 
-class Item { value = 0; }
+class Item extends IRoot { value = 0; }
 meta.decorateField(Item, "value", type.int32);
 meta.define(Item, { name: itemName, interfaces: [ Item ], members: [
     [ be.ATTR, "value", 16 ]
