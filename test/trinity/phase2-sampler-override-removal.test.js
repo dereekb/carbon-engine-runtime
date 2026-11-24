@@ -78,3 +78,25 @@ test("actual effect owner keeps signed scalar edits separate from native record 
   assert.equal(effect.SetSamplerOverrides({ Sampler: null }), true);
   assert.equal(effect.samplerOverrides.length, 0);
 });
+
+test("sampler authoring scalar conversions retain their established boundary", context =>
+{
+  const effect = new Tr2Effect();
+  context.mock.method(effect, "RebuildCachedDataInternal", () => {});
+  effect.SetSamplerOverrides({ Sampler: {
+    name: 17, addressU: 0xffffffff, addressV: "3", addressW: undefined,
+    filter: true, mipFilter: -2, lodBias: 1 / 3,
+    maxMipLevel: -1, maxAnisotropy: "8"
+  } });
+  const row = effect.samplerOverrides[0];
+  assert.deepEqual([
+    row.name, row.addressU, row.addressV, row.addressW, row.filter,
+    row.mipFilter, row.lodBias, row.maxMipLevel, row.maxAnisotropy
+  ], ["17", -1, 3, 0, 1, -2, 1 / 3, 0xffffffff, 8]);
+  effect.SetSamplerOverrides({ "17": { name: undefined, lodBias: Infinity, filter: null } });
+  assert.equal(row.name, "");
+  assert.equal(row.lodBias, 0);
+  assert.equal(row.filter, null);
+  assert.throws(() => effect.SetSamplerOverrides({ Bad: { unknown: 1 } }), /does not support field/);
+  assert.throws(() => effect.SetSamplerOverrides({ Bad: { addressU: {} } }), /requires a scalar/);
+});

@@ -1231,3 +1231,26 @@ test("material maps retain authored stage order before assigning dense indexes",
   assertEquals(map.srvs[1][3], 0);
   assertEquals(map.srvs[0][3], 1);
 });
+
+test("effect explicit parameter descriptors use native creation and initialize once", context =>
+{
+  const initialize = context.mock.method(Tr2Vector4Parameter.prototype, "Initialize", function () {
+    assertEquals(this.value[0], 9);
+    return true;
+  });
+  for (const typeKey of ["type", "Type", "_type"])
+  {
+    const descriptor = { [typeKey]: "Tr2Vector4Parameter", name: "Authored", value: [9, 8, 7, 6] };
+    const parameter = Tr2Effect.createParameterFromValue("Fallback", descriptor);
+    assertEquals(parameter.constructor, Tr2Vector4Parameter);
+    assertEquals(parameter.name, "Authored");
+    assertEquals(parameter.GetValue(vec4.create())[3], 6);
+    assertEquals(descriptor.value[0], 9);
+    parameter.value[0] = 99;
+    assertEquals(descriptor.value[0], 9);
+  }
+  assertEquals(initialize.mock.callCount(), 3);
+  const fallback = Tr2Effect.createParameterFromValue("Fallback", { Type: Tr2Vector4Parameter, value: [9, 1, 2, 3] });
+  assertEquals(fallback.name, "Fallback");
+  assertEquals(initialize.mock.callCount(), 4);
+});

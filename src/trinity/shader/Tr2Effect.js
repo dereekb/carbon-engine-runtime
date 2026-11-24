@@ -2,7 +2,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Shader/Tr2Effect.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { normalizeCarbonValue, type } from "#schema";
+import { type } from "#schema";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL } from "#trinityal";
 import { Tr2Material } from "./Tr2Material.js";
@@ -17,7 +17,7 @@ import { Tr2Shader } from "./Tr2Shader.js";
 import { Tr2EffectParam } from "./material/Tr2EffectParam.js";
 import { Tr2EffectPassParameters } from "./material/Tr2EffectPassParameters.js";
 import { Tr2EffectTechniqueInputs } from "./material/Tr2EffectTechniqueInputs.js";
-import { blue, BlueList, IInitialize, INotify, IListNotify } from "#blue";
+import { blue, BlueList, DictReader, IInitialize, INotify, IListNotify } from "#blue";
 import { ITriEffectParameter } from "./parameter/ITriEffectParameter.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { GetEffectPathDefaults, NormalizeResourcePath, ResolveEffectPath } from "#utils/effectPath";
@@ -1970,7 +1970,22 @@ export class Tr2Effect extends Tr2Material
         {
           throw new TypeError(`Tr2Effect.SetSamplerOverrides requires a scalar for "${key}".`);
         }
-        const next = normalizeCarbonValue(incoming, { kind: SAMPLER_OVERRIDE_VALUE_TYPES[key] });
+        // This authoring API predates the unsigned native struct rows. Keep its
+        // signed modes, unrounded finite LOD bias and null/undefined handling.
+        let next = incoming;
+        if (incoming !== null)
+        {
+          switch (SAMPLER_OVERRIDE_VALUE_TYPES[key])
+          {
+            case "string": next = incoming === undefined ? "" : String(incoming); break;
+            case "int32": next = Number(incoming) | 0; break;
+            case "uint32": next = Number(incoming) >>> 0; break;
+            case "float32":
+              next = Number(incoming);
+              if (!Number.isFinite(next)) next = 0;
+              break;
+          }
+        }
         if (!Object.is(override[key], next)) updated = true;
         override[key] = next;
       }
@@ -1983,11 +1998,17 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Creates a parameter model from a raw value using the class-declared
-   * isValue claims, or from an explicit `{ type, ... }` descriptor.
-   * Returns null when no registered parameter class claims the value.
+   * Creates a parameter from a raw value using the class-declared isValue
+   * claims, or reads an explicit `{ type, ... }` descriptor with DictReader.
+   * Explicit fields follow the native reader's persisted-member conversion
+   * and Initialize contract, not a live graph edit. The surrounding name map
+   * and type aliases are this effect author's convenience API.
+   *
+   * @param {string} name Fallback parameter name.
+   * @param {*} value Raw value or a descriptor of a registered class.
+   * @returns {ITriEffectParameter|null} The parameter, or null if no class claims the value.
    */
-  static CreateParameterFromValue(name, value)
+  static createParameterFromValue(name, value)
   {
     if (value && typeof value === "object" && !Array.isArray(value) && !ArrayBuffer.isView(value))
     {
@@ -1997,8 +2018,7 @@ export class Tr2Effect extends Tr2Material
         return null;
       }
       const { type, Type, _type, ...fields } = value;
-      const parameter = new ExplicitClass();
-      CjsGraph.set(parameter, fields);
+      const parameter = new DictReader().CreateObject(fields, ExplicitClass);
       if (name && !getNamedValue(parameter))
       {
         parameter.name = String(name);
@@ -2061,7 +2081,7 @@ export class Tr2Effect extends Tr2Material
       existing.SetValue(value);
       return true;
     }
-    const created = Tr2Effect.CreateParameterFromValue(name, value);
+    const created = Tr2Effect.createParameterFromValue(name, value);
     if (!created)
     {
       throw new TypeError(`Tr2Effect.SetParameters cannot infer a parameter type for "${name}".`);
