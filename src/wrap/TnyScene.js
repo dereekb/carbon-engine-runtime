@@ -1,7 +1,7 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { meta, type } from "#schema";
-import { carbonTypeOfEntry } from "../blue/schema/types/index.js";
+import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { ICjsGraphRoot } from "../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../blue/exposure/INotify.js";
 import { CjsLibrary } from "../core/CjsLibrary.js";
@@ -136,7 +136,7 @@ export class TnyScene extends ICjsGraphRoot
         {
             if (member.role === "property") continue;
             const range = this.constructor.ranges[member.key], reason = this._unavailable.get(member.key) ?? null;
-            members[member.name] = { type: carbonTypeOfEntry(member).kind, iid_name: "", iid_ver: 0, description: "",
+            members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
                 editflags: meta.READWRITE | meta.NOTIFY, min: range ? range[0] : null, max: range ? range[1] : null, choosers: null,
                 available: reason === null, reason };
         }

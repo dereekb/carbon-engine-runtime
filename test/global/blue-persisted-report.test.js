@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
+import { VARTYPE } from "../../src/global/consts/blue.js";
 import { blue } from "../../src/blue/index.js";
 import { exposure as be } from "#be";
+import { fieldDecorator } from "../../src/global/blueexposure/type.js";
 
 
 test("GetPersistedClassesReport walks the chained Blue rows with the write persistence flag", () =>
@@ -47,6 +49,26 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
   // and select PERSIST. Both rows named "shared" survive because each has its own table entry, and the parent's
   // "hidden" row is walked as well: a Carbon class cannot hide a row of the class it chains to.
   assert.equal(section("BlueClassesManagerReportChild"),
-    "-   shared:\n    -   vector3\n    -   3\n-   saved:\n    -   uint32\n-   shared:\n    -   uint32\n-   hidden:\n    -   uint32\n");
-  assert.equal(section("BlueClassesManagerReportBase"), "-   shared:\n    -   uint32\n-   hidden:\n    -   uint32\n");
+    `-   shared:\n    -   ${VARTYPE.FLOATARRAY}\n    -   3\n-   saved:\n    -   ${VARTYPE.ULONG}\n-   shared:\n    -   ${VARTYPE.ULONG}\n-   hidden:\n    -   ${VARTYPE.ULONG}\n`);
+  assert.equal(section("BlueClassesManagerReportBase"), `-   shared:\n    -   ${VARTYPE.ULONG}\n-   hidden:\n    -   ${VARTYPE.ULONG}\n`);
+});
+
+test("persisted reports include native counts for float, double and integer arrays", () =>
+{
+  class ReportArrays
+  {
+    floats = new Float32Array(4);
+    doubles = new Float64Array(3);
+    integers = new Int32Array(3);
+  }
+  meta.decorateField(ReportArrays, "floats", type.vec4);
+  meta.decorateField(ReportArrays, "doubles", type.vec3d);
+  meta.decorateField(ReportArrays, "integers", fieldDecorator("type", { kind: "vec3i" }));
+  be.define({ name: "BlueClassesManagerReportArrays", members: [
+    [be.ATTR, "floats", be.PERSIST],
+    [be.ATTR, "doubles", be.PERSIST],
+    [be.ATTR, "integers", be.PERSIST]
+  ] })(ReportArrays);
+  const report = blue.classes.GetPersistedClassesReport();
+  assert.ok(report.includes(`BlueClassesManagerReportArrays:\n-   floats:\n    -   ${VARTYPE.FLOATARRAY}\n    -   4\n-   doubles:\n    -   ${VARTYPE.DOUBLEARRAY}\n    -   3\n-   integers:\n    -   ${VARTYPE.INTARRAY}\n    -   3\n`));
 });

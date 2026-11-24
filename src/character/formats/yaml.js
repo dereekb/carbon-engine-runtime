@@ -1,4 +1,4 @@
-import { carbonTypeOfEntry } from "../../blue/schema/types/index.js";
+import { VARTYPE } from "../../global/consts/blue.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -101,7 +101,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 {
     const className = ClassInfo.exposeToBlue(Constructor).classId;
     const lists = sourceLists[className] ?? {};
-    const fields = MemberTypes(Constructor);
+    const fields = MemberRows(Constructor);
 
     // Renamed keys first, so their nulls normalize by the field they fill.
     const named = {};
@@ -110,10 +110,11 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
     const result = { ...named };
     for (const [ key, value ] of Object.entries(named))
     {
-        const kind = fields.get(key)?.kind;
+        const row = fields.get(key);
         let normalized = value;
-        if (value === null && [ "string", "path", "wpath", "wstring" ].includes(kind)) normalized = "";
-        else if (value === null && kind === "list") normalized = [];
+        if (value === null && row !== undefined && (row.type === VARTYPE.STDSTRING || row.type === VARTYPE.STDWSTRING)
+            && row.iid !== "Expression") normalized = "";
+        else if (value === null && row !== undefined && row.collection === "list" && row.structClass === null) normalized = [];
         if (className === "Tr2InteriorLightSource"
             && [ "primaryLighting", "useKelvinColor" ].includes(key)
             && (value === 0 || value === 1))
@@ -133,9 +134,9 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         else if (form.list === undefined)
         {
             // A whole-number field takes a keyed mapping's keys as numbers (a vertex index).
-            const Item = RecordClass(fields.get(key)?.itemType);
-            const keyKind = Item && form.keyed !== undefined ? MemberTypes(Item).get(form.keyed)?.kind : undefined;
-            const numeric = [ "int8", "int16", "int32", "uint8", "uint16", "uint32" ].includes(keyKind);
+            const Item = RecordClass(fields.get(key));
+            const keyType = Item && form.keyed !== undefined ? MemberRows(Item).get(form.keyed)?.type : undefined;
+            const numeric = [ VARTYPE.BYTE, VARTYPE.SHORT, VARTYPE.LONG, VARTYPE.ULONG ].includes(keyType);
             result[key] = ReadRecordList(className + "." + key, value, form, numeric);
         }
         else if (value !== "")
@@ -154,14 +155,14 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         const type = fields.get(key);
         if (!type || value === null || typeof value !== "object") continue;
         const nested = (item, Item) => IsPlainRecord(item) ? normalizeCharacterYamlValues(Item, item, sourceLists) : item;
-        if (type.kind === "map")
+        if (type.collection === "map")
         {
-            const Item = RecordClass(type.valueType);
+            const Item = RecordClass(type);
             if (Item && IsPlainRecord(value)) result[key] = Object.fromEntries(Object.entries(value).map(([ name, item ]) => [ name, nested(item, Item) ]));
         }
-        else if (type.kind === "list")
+        else if (type.collection === "list" && type.structClass === null)
         {
-            const Item = RecordClass(type.itemType);
+            const Item = RecordClass(type);
             if (Item && Array.isArray(value)) result[key] = value.map(item => nested(item, Item));
         }
         else
@@ -174,26 +175,27 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 }
 
 /**
- * The type of each of a class's rows by exposed name (`carbonTypeOfEntry`), the nearest row of a name first.
+ * Each class member's shared row by exposed name, the nearest row of a name first.
  * @param {Function} Constructor A registered class.
- * @returns {Map<string, object>} The types.
+ * @returns {Map<string, import("../../global/blueexposure/VarEntry.js").VarEntry>} The rows.
  */
-function MemberTypes(Constructor)
+function MemberRows(Constructor)
 {
-    const types = new Map();
-    for (const row of ClassInfo.exposeToBlue(Constructor).compiled.members) if (!types.has(row.name)) types.set(row.name, carbonTypeOfEntry(row));
-    return types;
+    const rows = new Map();
+    for (const row of ClassInfo.exposeToBlue(Constructor).compiled.members) if (!rows.has(row.name)) rows.set(row.name, row);
+    return rows;
 }
 
 /**
- * The registered record class a member type holds, or null for a value type.
- * @param {*} type A field type, a map's value type or a list's item type (a class name, or `{ className }`).
+ * The declared record class a row or its item holds, or null for a value type.
+ * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|undefined} row The member row.
  * @returns {?Function} The class.
  */
-function RecordClass(type)
+function RecordClass(row)
 {
-    const name = typeof type === "string" ? type : type?.className;
-    return name ? getRegisteredConstructor(name) ?? null : null;
+    if (row === undefined) return null;
+    const item = row.item ?? row, name = item.structClass ?? item.edgeType?.[0];
+    return typeof name === "function" ? name : name ? getRegisteredConstructor(name) : null;
 }
 
 /**

@@ -37,14 +37,13 @@ import { exposure as be } from "#be";
 // (FindSingle, PyFindImpl).
 import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
 import { meta } from "#schema";
-import { getCarbonTypeDefinition } from "../schema/types/carbonTypes.js";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../global/blueexposure/VarEntry.js";
+import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { EDITFLAGS } from "../../global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
 
@@ -510,8 +509,7 @@ export class BlueClasses extends IBlueClasses
    * (BlueClasses_Blue.cpp:266-280, TypeInfo.cpp:66-190): four records, the
    * class, its interfaces, its members and its methods.
    *
-   * @adapted a member's `type` is the row's readable type name (`VarEntry.typeNameOf`), not Carbon's numeric
-   *   `Be::VarType`. `module` is empty and
+   * @adapted `module` is empty and
    *   `autovar` is 0: registrations carry no module, and JavaScript objects
    *   have no IRoot flags. Method documentation and `signatures` are empty: no
    *   docstrings or signatures are kept.
@@ -528,12 +526,9 @@ export class BlueClasses extends IBlueClasses
   /**
    * `GetPersistedClassesReport` (BlueClasses.cpp:607-669): every class with a
    * persisted member, sorted by name, listing each persisted member and its type.
-   * A float-array member also lists its element count.
+   * Float, double and integer arrays also list their element counts.
    *
-   * @adapted the type is the row's readable type name (`VarEntry.typeNameOf`), not Carbon's numeric
-   *   `Be::VarType` (see GetTypeInfo); the element count is the vector or
-   *   matrix length that type defines. Only Blue-origin rows are listed, and
-   *   parent rows hidden by a JavaScript declaration are omitted.
+   * @adapted Registration aliases retain their registered names; Carbon writes each ClassInfo class ID.
    * @returns {string} The report.
    */
   GetPersistedClassesReport()
@@ -541,30 +536,26 @@ export class BlueClasses extends IBlueClasses
     const classes = [];
     for (const registration of getClassRegistrations())
     {
-      // BlueMemberIterator's class-info constructor selects write-mode PERSIST rows (BlueMemberIterator.cpp:35-42,151-175).
-      const ci = registration.classInfo, members = [];
-      for (let level = ci; level; level = level.parentClassInfo)
-      {
-        for (const row of level.memberTable)
-        {
-          if (row.origin !== ClassInfo.Origin.BLUE || (row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
-          members.push(row);
-        }
-      }
-      if (members.length) classes.push({ name: registration.name, members });
+      const ci = registration.classInfo;
+      if (!BlueMemberIterator.create__ClassInfo(ci).Eof()) classes.push({ name: registration.name, ci });
     }
     classes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
     let result = "";
-    for (const { name, members } of classes)
+    for (const { name, ci } of classes)
     {
       result += `${name}:\n`;
-      for (const row of members)
+      const members = BlueMemberIterator.create__ClassInfo(ci);
+      for (; !members.Eof(); members.Next())
       {
-        const definition = getCarbonTypeDefinition(VarEntry.typeNameOf(row));
-        result += `-   ${row.name}:\n`;
-        result += `    -   ${definition.kind}\n`;
-        if (definition.length !== undefined) result += `    -   ${definition.length}\n`;
+        const row = members.Entry();
+        result += `-   ${row.name}:\n    -   ${row.type}\n`;
+        switch (row.type)
+        {
+          case VARTYPE.FLOATARRAY: result += `    -   ${row.GetFloatArraySize()}\n`; break;
+          case VARTYPE.DOUBLEARRAY: result += `    -   ${row.GetDoubleArraySize()}\n`; break;
+          case VARTYPE.INTARRAY: result += `    -   ${row.GetIntArraySize()}\n`; break;
+        }
       }
     }
     return result;
@@ -626,8 +617,7 @@ export class BlueClasses extends IBlueClasses
    * `PyGetTypeInfo` (TypeInfo.cpp:66-190) for a class: a projection of its
    * ClassInfo and each one along `mParentClassInfo`.
    *
-   * @adapted the member type is the row's readable type name, not Carbon's numeric
-   *   `Be::VarType` (see GetTypeInfo). A row's name is listed once, the
+   * @adapted A row's name is listed once, the
    *   class's own first, where Carbon's dict keeps the last row written.
    * @param {Function} Constructor The class.
    * @param {number} flags IRoot flags; only the autovar bit is read.
@@ -662,7 +652,7 @@ export class BlueClasses extends IBlueClasses
         if (row.origin !== ClassInfo.Origin.BLUE || completeExposureNames.has(row.name)) continue;
         completeExposureNames.add(row.name);
         members[row.name] = {
-          type: getCarbonTypeDefinition(VarEntry.typeNameOf(row)).kind,
+          type: row.type,
           iid_name: row.iid ?? "",
           iid_ver: 0,
           description: row.description,

@@ -2,7 +2,8 @@
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.cpp
 import { beMapMemberOffset } from "../../../global/blueexposure/blueUtil.js";
 import { blue, BlueClasses, IList, INotify } from "#blue";
-import { meta, CARBON_TYPE, carbonTypeOfEntry, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
+import { meta, type } from "#schema";
+import { VARTYPE } from "../../../global/consts/blue.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 
@@ -10,16 +11,6 @@ import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 
 /** Component offsets of a one-letter swizzle (cpp:411-431). */
 const SWIZZLE_OFFSETS = { x: 0, r: 0, y: 1, g: 1, z: 2, b: 2, w: 3, a: 3 };
-
-/** Scalar kinds Carbon admits as a destination: FLOAT, DOUBLE, BOOL (cpp:446-453). */
-const SCALAR_KINDS = new Set([ CARBON_TYPE.FLOAT32, CARBON_TYPE.FLOAT64, CARBON_TYPE.BOOLEAN ]);
-
-/** Kinds that hold an IROOT or IROOTPTR a path step may pass through (cpp:38-48). */
-const OBJECT_KINDS = new Set([ CARBON_TYPE.ROOT, CARBON_TYPE.ROOT_REF, CARBON_TYPE.ARRAY, "list", CARBON_TYPE.MAP, CARBON_TYPE.STRUCT_LIST ]);
-
-/** Kinds of a `name` member GetStringAttribute reads: Carbon's narrow strings (cpp:59-75). */
-const STRING_KINDS = new Set([ CARBON_TYPE.STRING, CARBON_TYPE.PATH, CARBON_TYPE.EXPRESSION ]);
-
 
 /**
  * Resolves an authored `path`/`attribute` pair against named root objects to
@@ -157,28 +148,29 @@ export class Tr2BindingPoint
 
   /**
    * Carbon SetValue (cpp:310-360): write the float into the destination - all
-   * components of a float array, or the swizzled one - then tell the object
+   * components of a float or double array, or the swizzled one - then tell the object
    * through OnModified when it is an INotify.
    *
    * @adapted OnModified receives the member's exposed name; Carbon passes the
    *   member's storage address, which INotify implementations match by member.
    * @param {number} value The value; stored as a C++ float first.
+   * @returns {void}
    * @carbon
    */
   SetValue(value)
   {
     if (!this.IsValid()) return;
     const float = Math.fround(Number(value));
-    const kind = Tr2BindingPoint._Kind(this._entry);
-    if (kind === CARBON_TYPE.BOOLEAN)
+    const type = this._entry.type;
+    if (type === VARTYPE.BOOL)
     {
       beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot] = float !== 0;
     }
-    else if (SCALAR_KINDS.has(kind))
+    else if (type === VARTYPE.FLOAT || type === VARTYPE.DOUBLE)
     {
       beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot] = float;
     }
-    else
+    else if (type === VARTYPE.FLOATARRAY || type === VARTYPE.DOUBLEARRAY)
     {
       const components = beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot];
       if (this._entryOffset === -1)
@@ -190,6 +182,7 @@ export class Tr2BindingPoint
         components[this._entryOffset] = float;
       }
     }
+    else return;
     if (this._notifyPtr) this._notifyPtr.OnModified(this._entry.name);
   }
 
@@ -203,11 +196,12 @@ export class Tr2BindingPoint
   GetValue()
   {
     if (!this.IsValid()) return null;
-    const kind = Tr2BindingPoint._Kind(this._entry);
+    const type = this._entry.type;
     const value = beMapMemberOffset(this._destinationObject, this._entry)[this._entry.slot];
-    if (kind === CARBON_TYPE.BOOLEAN) return value ? 1 : 0;
-    if (SCALAR_KINDS.has(kind)) return Math.fround(value);
-    return Math.fround(value[Math.max(this._entryOffset, 0)]);
+    if (type === VARTYPE.BOOL) return value ? 1 : 0;
+    if (type === VARTYPE.FLOAT || type === VARTYPE.DOUBLE) return Math.fround(value);
+    if (type === VARTYPE.FLOATARRAY || type === VARTYPE.DOUBLEARRAY) return Math.fround(value[Math.max(this._entryOffset, 0)]);
+    return null;
   }
 
   /**
@@ -224,7 +218,7 @@ export class Tr2BindingPoint
 
   /**
    * Carbon SetDestination (cpp:391-479): split an optional one-letter swizzle,
-   * find the stored member, admit only FLOAT, DOUBLE, BOOL and float arrays
+   * find the stored member, admit only FLOAT, DOUBLE, BOOL and float/double arrays
    * (a swizzle only on an array, inside its size), and take the object as
    * INotify through Blue's silent cast.
    *
@@ -255,17 +249,23 @@ export class Tr2BindingPoint
 
     const entry = Tr2BindingPoint._FindEntry(object, name);
     if (!entry) return false;
-    const kind = Tr2BindingPoint._Kind(entry);
     let arraySize = 0;
-    if (SCALAR_KINDS.has(kind))
+    switch (entry.type)
     {
-      if (entryOffset !== -1) return false;
-    }
-    else
-    {
-      // FLOATARRAY; Carbon's DOUBLEARRAY has no member kind here yet.
-      arraySize = getCarbonTypeDefinition(kind)?.length ?? 0;
-      if (!arraySize || entryOffset >= arraySize) return false;
+      case VARTYPE.FLOAT:
+      case VARTYPE.DOUBLE:
+      case VARTYPE.BOOL:
+        if (entryOffset !== -1) return false;
+        break;
+      case VARTYPE.FLOATARRAY:
+        arraySize = entry.GetFloatArraySize();
+        if (entryOffset >= arraySize) return false;
+        break;
+      case VARTYPE.DOUBLEARRAY:
+        arraySize = entry.GetDoubleArraySize();
+        if (entryOffset >= arraySize) return false;
+        break;
+      default: return false;
     }
 
     this._entry = entry;
@@ -357,26 +357,40 @@ export class Tr2BindingPoint
     return null;
   }
 
-  /** The member's normalized type kind, from its row (bridge B2, `carbonTypeOfEntry`). */
-  static _Kind(entry)
-  {
-    return normalizeCarbonTypeDescriptor(carbonTypeOfEntry(entry)).kind;
-  }
-
-  /** Carbon GetIRootAttribute (cpp:31-50): an IROOT or IROOTPTR member's object. */
+  /**
+   * Carbon GetIRootAttribute (cpp:31-50): an IROOT or IROOTPTR member's object.
+   * @adapted A row's holder/slot replaces its byte address; JavaScript members have no mSize guard.
+   * @param {object|null} object The member's owner.
+   * @param {string} name The member name.
+   * @returns {object|null} The held object, or null when the member is absent or not an object.
+   */
   static _GetIRootAttribute(object, name)
   {
     const entry = Tr2BindingPoint._FindEntry(object, name);
-    if (!entry || !OBJECT_KINDS.has(Tr2BindingPoint._Kind(entry))) return null;
+    if (!entry || (entry.type !== VARTYPE.IROOT && entry.type !== VARTYPE.IROOTPTR)) return null;
     return beMapMemberOffset(object, entry)[entry.slot] ?? null;
   }
 
-  /** Carbon GetStringAttribute (cpp:52-76). */
+  /**
+   * Carbon GetStringAttribute (cpp:52-76): reads the admitted narrow-string storage types.
+   * @adapted Returns the string, or null for Carbon's false result, instead of writing an output argument.
+   * @param {object|null} object The member's owner.
+   * @param {string} name The member name.
+   * @returns {string|null} The string, or null for an absent or unsupported member.
+   */
   static _GetStringAttribute(object, name)
   {
     const entry = Tr2BindingPoint._FindEntry(object, name);
-    if (!entry || !STRING_KINDS.has(Tr2BindingPoint._Kind(entry))) return null;
-    return beMapMemberOffset(object, entry)[entry.slot];
+    if (!entry) return null;
+    switch (entry.type)
+    {
+      case VARTYPE.CHARARRAY:
+      case VARTYPE.CSTRING:
+      case VARTYPE.STDSTRING:
+      case VARTYPE.SHAREDSTRING:
+        return beMapMemberOffset(object, entry)[entry.slot];
+      default: return null;
+    }
   }
 
   /**

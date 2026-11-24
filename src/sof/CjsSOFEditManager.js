@@ -1,6 +1,6 @@
 import { meta } from "#schema";
-import { carbonTypeOfEntry } from "../blue/schema/types/index.js";
-import { EDITFLAGS } from "../global/consts/blue.js";
+import { VarEntry } from "../global/blueexposure/VarEntry.js";
+import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { GraphMemberFlags } from "../global/blueexposure/graphTypes.js";
 import { CjsGraph } from "../global/graph/CjsGraph.js";
@@ -43,7 +43,7 @@ export class CjsSOFEditManager
         throw new TypeError(`SOF field is not editable: ${name}`);
       // Structural editing has its own capability/ownership rules. A nested
       // values patch would hide which descendants changed from this receipt.
-      if (["root", "rootRef", "rootWeak", "list", "structList", "array", "map", "set", "rawStruct"].includes(carbonTypeOfEntry(field).kind))
+      if (field.edgeKind !== null || field.collection !== null || field.type === VARTYPE.RAWSTRUCT)
         throw new TypeError(`Use a structural edit for SOF field: ${name}`);
     }
     if (!fields.some(field => field.isProperty))
@@ -89,7 +89,7 @@ export class CjsSOFEditManager
     fields.forEach((field, index) =>
     {
       const after = this._Read(target, field), previous = before[index];
-      if (!this._Equal(previous, after)) changes.push({ name: field.name, kind: carbonTypeOfEntry(field).kind, before: previous, after });
+      if (!this._Equal(previous, after)) changes.push({ name: field.name, kind: field.collection === "set" ? "set" : VarEntry.typeNameOf(field), before: previous, after });
     });
     if (changes.length && this._receive)
     {

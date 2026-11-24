@@ -11,8 +11,6 @@ const { meta, type } = await ImportDist("blue/schema/index.js");
 const { getRegisteredConstructor } = await ImportDist("global/blueexposure/registry.js");
 const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
-const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
-const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
 const { memberFacts } = await ImportDist("global/blueexposure/type.js");
 
 const classes = new BlueClasses();
@@ -104,10 +102,8 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
       }
       // PyGetTypeInfo keeps one row per name; where Carbon maps a name twice the flags of either may be reported.
       if (rowCount.get(memberName) === 1 && entry.editFlags !== info.editflags) problems.push(`${name}.${memberName}: flags ${entry.editFlags}, typeinfo ${info.editflags}`);
-      // The row's VARTYPE and count are its member's decorator values, set on it as they are (type.js memberFacts): no
-      // declaration is left to check them against, so the readable type name against Carbon's typeinfo is the check.
-      // PyGetTypeInfo reports the row's readable type name, derived from its VARTYPE, iid, sign and length.
-      if (getCarbonTypeDefinition(VarEntry.typeNameOf(entry)).kind !== info.type) problems.push(`${name}.${memberName}: row type ${VarEntry.typeNameOf(entry)}, typeinfo ${info.type}`);
+      // TypeInfo.cpp:118-148 reports the native numeric VARTYPE without a readable-name translation.
+      if (entry.type !== info.type) problems.push(`${name}.${memberName}: row type ${entry.type}, typeinfo ${info.type}`);
       if ((entry.iid ?? "") !== info.iid_name) problems.push(`${name}.${memberName}: iid ${entry.iid}, typeinfo ${info.iid_name}`);
       if (JSON.stringify(entry.chooserTable) !== JSON.stringify(info.choosers)) problems.push(`${name}.${memberName}: chooser differs`);
     }

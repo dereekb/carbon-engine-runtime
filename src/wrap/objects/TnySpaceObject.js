@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta, type } from "#schema";
-import { carbonTypeOfEntry } from "../../blue/schema/types/index.js";
+import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { vec4 } from "#math/vec4";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
@@ -441,7 +441,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         {
             if (member.role === "property" || (this[member.key] === null && member.key !== "identity")) continue;
             const range = this.constructor.ranges[member.key];
-            members[member.name] = { type: carbonTypeOfEntry(member).kind, iid_name: "", iid_ver: 0, description: "",
+            members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
                 editflags: member.flags & EDIT_BITS, min: range ? range[0] : null, max: range ? range[1] : null,
                 choosers: this._Choices(member.key) };
         }

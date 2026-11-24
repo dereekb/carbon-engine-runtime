@@ -1,9 +1,8 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { DictReader } from "../blue/formats/graph/DictReader.js";
-import { NotifyModified } from "../blue/compose/modified.js";
 import { meta } from "#schema";
 import { getRegisteredClassName } from "../global/blueexposure/className.js";
-import { carbonTypeOfEntry, normalizeCarbonValue } from "../blue/schema/types/index.js";
+import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { BeClasses, getRegisteredConstructor } from "../global/blueexposure/registry.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { EveSOF } from "./EveSOF.js";
@@ -13,7 +12,6 @@ import { EveSOFDataArea } from "./shared/EveSOFDataArea.js";
 import { EveSOFDataHull } from "./hull/EveSOFDataHull.js";
 import { EveSOFDataHullDecalSetItem } from "./hull/EveSOFDataHullDecalSetItem.js";
 import { BeObjectMetadata, BlueClasses, IInitialize, INotify } from "#blue";
-import { addChild, removeChild } from "../blue/children.js";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
 
 /**
@@ -276,7 +274,7 @@ export class CjsSOFUpdater
       if (!live || !value || value.length !== 4 || live[key]?.length !== 4 || !Array.from(value).every(Number.isFinite)) return false;
       const field = FindEntry(live.constructor, key);
       if (!field) return false;
-      const next = normalizeCarbonValue(value, carbonTypeOfEntry(field));
+      const next = CjsSOFUpdater.convertLeafValue(field, value);
       let fields = targets.get(live);
       if (!fields) { fields = new Map(); targets.set(live, fields); }
       if (fields.has(key) && !field.variable.AreEqual(field, fields.get(key), next)) return false;
@@ -289,7 +287,7 @@ export class CjsSOFUpdater
       {
         if (!Object.hasOwn(value, key) || !live) return null;
         const field = FindEntry(live.constructor, key);
-        const normalized = field ? normalizeCarbonValue(value[key], carbonTypeOfEntry(field)) : value[key];
+        const normalized = field ? CjsSOFUpdater.convertLeafValue(field, value[key]) : value[key];
         return ArrayBuffer.isView(normalized) ? Array.from(normalized) : normalized;
       })]);
     const matches = (live, value) =>
@@ -299,7 +297,7 @@ export class CjsSOFUpdater
       {
         if (!Object.hasOwn(value, key)) continue;
         const field = FindEntry(live.constructor, key);
-        if (!field || !field.variable.AreEqual(field, live[key], normalizeCarbonValue(value[key], carbonTypeOfEntry(field)))) return false;
+        if (!field || !field.variable.AreEqual(field, live[key], CjsSOFUpdater.convertLeafValue(field, value[key]))) return false;
       }
       return true;
     };
@@ -501,7 +499,7 @@ export class CjsSOFUpdater
         "lightWarpRadius", "lightWarpColor"])
       {
         const field = FindEntry(live.constructor, name);
-        const next = normalizeCarbonValue(boosters[name], carbonTypeOfEntry(field));
+        const next = CjsSOFUpdater.convertLeafValue(field, boosters[name]);
         if (!field.variable.AreEqual(field, live[name], next)) values[name] = next;
       }
       if (!collect(live.effect, boosters.effect) || !collect(live.effectFar, boosters.effectFar)) return null;
@@ -1040,8 +1038,8 @@ export class CjsSOFUpdater
       if (type === "EveCustomMask")
       {
         const field = FindEntry(live.constructor, key);
-        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(carbonTypeOfEntry(field).kind)) return false;
-        const next = normalizeCarbonValue(value, carbonTypeOfEntry(field));
+        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(VarEntry.typeNameOf(field))) return false;
+        const next = CjsSOFUpdater.convertLeafValue(field, value);
         if (!field.variable.AreEqual(field, live[key], next)) patch[key] = next;
         continue;
       }
@@ -1059,9 +1057,9 @@ export class CjsSOFUpdater
         continue;
       }
       const field = type ? FindEntry(live.constructor, key) : null;
-      if (field !== null && carbonTypeOfEntry(field).kind === "structList")
+      if (field !== null && VarEntry.typeNameOf(field) === "structList")
       {
-        if (!this._CollectStructureList(live[key], value, carbonTypeOfEntry(field).className, anchors, changes)) return false;
+        if (!this._CollectStructureList(live[key], value, field.structClass, anchors, changes)) return false;
         continue;
       }
       // Both booster classes clear and generate their glow sprites during
@@ -1135,8 +1133,8 @@ export class CjsSOFUpdater
       {
         if (key === "_type" || key === "_id") continue;
         const field = FindEntry(Mask, key);
-        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(carbonTypeOfEntry(field).kind)) return false;
-        fields[key] = normalizeCarbonValue(incoming, carbonTypeOfEntry(field));
+        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(VarEntry.typeNameOf(field))) return false;
+        fields[key] = CjsSOFUpdater.convertLeafValue(field, incoming);
       }
       if (index < live.length)
       {
@@ -1219,7 +1217,7 @@ export class CjsSOFUpdater
           if (field === "_type" || field === "_id" || field === "name") continue;
           if (!["addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"].includes(field)
             || typeof scalar !== "number" || !Number.isFinite(scalar)) return false;
-          fields[field] = normalizeCarbonValue(scalar, carbonTypeOfEntry(FindEntry(Type, field)));
+          fields[field] = CjsSOFUpdater.convertLeafValue(FindEntry(Type, field), scalar);
         }
         edits[value.name] = fields;
       }
@@ -1326,7 +1324,7 @@ export class CjsSOFUpdater
         if (key === "_id" || key === "_type" || key === "name") continue;
         const field = FindEntry(current.constructor, key);
         if (!field || (incoming !== null && typeof incoming === "object")) return null;
-        const next = normalizeCarbonValue(incoming, carbonTypeOfEntry(field));
+        const next = CjsSOFUpdater.convertLeafValue(field, incoming);
         if (!Object.is(current[key], next)) fields[key] = next;
       }
       if (Object.keys(fields).length)
@@ -1339,34 +1337,40 @@ export class CjsSOFUpdater
   }
 
   /**
-   * Reads changed leaf fields onto their owner through Blue's dict reader (`ReadIRoot`, `LEAF_READING`). The
-   * reader tells an owner that maps INotify, and not IInitialize, of each NOTIFY member it reads (DictReader.cpp:157-169);
-   * any other owner is told here (`NotifyModified`: dirty, then its OnModified where it has one), as 44 classes with
-   * NOTIFY members map no INotify (Tr2MeshArea, EveSpriteSet, the parameter classes).
-   *
-   * Ours: the values write this replaces did the same through the values module.
-   *
+   * Converts a planned leaf through the same row handler as DictReader, without writing the live object.
+   * @param {import("../global/blueexposure/VarEntry.js").VarEntry} field The destination row.
+   * @param {*} value The authored input.
+   * @returns {*} The converted value held by the pending plan.
+   * @throws {TypeError} When the row refuses the input.
+   */
+  static convertLeafValue(field, value)
+  {
+    const holder = { value: undefined };
+    if (!field.variable.ConvertFromValues(field, holder, "value", value, { extractArgument: true }))
+      throw new TypeError(`Invalid SOF value for ${field.name}`);
+    return holder.value;
+  }
+
+  /**
+   * Reads changed leaves without initialization. DictReader tells a mapped INotify when the object has no
+   * IInitialize (DictReader.cpp:157-169); when it has both, this live update tells INotify after the read.
+   * Unmapped OnModified methods are not an INotify contract.
    * @param {object} object The owner.
-   * @param {object} values Its changed fields by exposed name.
+   * @param {object} values Changed fields by exposed name.
    * @returns {void}
    */
   static readLeaves(object, values)
   {
     DictReader.convertOptionsToCarbon(LEAF_READING).ReadIRoot(object, values);
-
     const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
-    const told = BeClasses.QueryThisInterface(object, IInitialize, object.constructor, silent) === null
-      && BeClasses.QueryThisInterface(object, INotify, object.constructor, silent) !== null;
-    if (told) return;
-
-    const notified = [];
+    const notify = BeClasses.QueryThisInterface(object, INotify, object.constructor, silent);
+    if (notify === null || BeClasses.QueryThisInterface(object, IInitialize, object.constructor, silent) === null) return;
     for (const name of Object.keys(values))
     {
-      // The metadata a patch carries (__bluemetadata__) is read without a row.
+      // Metadata has no member row.
       const field = FindEntry(object.constructor, name);
-      if (field !== null && field.notify) notified.push(name);
+      if (field !== null && field.notify) notify.OnModified(name);
     }
-    if (notified.length) NotifyModified(object, notified);
   }
 
   /**
@@ -1391,8 +1395,8 @@ export class CjsSOFUpdater
     if (change.masks)
     {
       while (object.customMasks.length > change.masks.length)
-        removeChild(object, "customMasks", object.customMasks[object.customMasks.length - 1]);
-      for (const mask of change.masks.added) addChild(object, "customMasks", mask);
+        object.customMasks.Remove(object.customMasks.length - 1);
+      for (const mask of change.masks.added) object.customMasks.Append(mask);
       return;
     }
     if (type !== "Tr2Effect")
@@ -1426,8 +1430,7 @@ export class CjsSOFUpdater
 /**
  * The row the leaf reader finds for a name (`DictReader.FindEntry`, DictReader.cpp:687-717, with `LEAF_READING`): a
  * PERSIST row, or a WRITE row with no getter, Carbon's or ours, along the class's exposure chain. The patch is written
- * through that reader, so a name it would refuse has no row here. The row's type descriptor for the coerce
- * functions is `carbonTypeOfEntry`, bridge B2 of graph plan step 5d.
+ * through that reader, so a name it would refuse has no row here. Conversion and comparison use the row's BlueVariable.
  *
  * @param {Function} Constructor The live object's class.
  * @param {string} name The member's name.

@@ -3,6 +3,7 @@ import test from "node:test";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
+import { VARTYPE } from "../../src/global/consts/blue.js";
 import { blue } from "../../src/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { exposure as be } from "#be";
@@ -79,7 +80,7 @@ test("GetTypeInfo returns class, interface, member and method records (TypeInfo.
   assert.equal(interfaces.IRoot, 0, "native type information includes the implicit root interface");
   // Be::EDITFLAGS: READ 0x1 | WRITE 0x2 | PERSIST 0x10.
   assert.equal(members.name.editflags, 0x13);
-  assert.equal(members.name.type, "string");
+  assert.equal(members.name.type, VARTYPE.STDSTRING);
   assert.deepEqual(methods, {});
   assert.throws(() => blue.classes.GetTypeInfo(undefined), /Value is not a Blue object/);
 });
@@ -126,7 +127,7 @@ test("GetPersistedClassesReport lists persisted members per class, sorted (BlueC
   const at = report.indexOf("BlueClassesManagerHolder:\n");
   assert.ok(at >= 0);
   const section = report.slice(at, report.indexOf("\n", report.indexOf("-   items:", at) + 12) + 1);
-  assert.match(section, /-   name:\n    -   string\n/);
+  assert.ok(section.includes(`-   name:\n    -   ${VARTYPE.STDSTRING}\n`));
   assert.match(section, /-   persisted:\n/);
   assert.doesNotMatch(section, /transient/);
   assert.ok(report.indexOf("BlueClassesManagerEffect:\n") < at, "classes are sorted by name");
