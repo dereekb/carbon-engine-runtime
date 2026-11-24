@@ -19,9 +19,9 @@ import { MarkerTag } from "../../support/markerTags.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
-const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { methodRow } = classRows(ClassInfo);
 
 test("Tr2TextureLodManager mirrors Carbon registration and removal order", async () =>
 {

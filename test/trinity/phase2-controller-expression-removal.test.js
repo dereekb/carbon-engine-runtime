@@ -2,14 +2,14 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2ControllerFloatVariable, Tr2ControllerExpression, Tr2BindingPoint, Tr2Controller, Tr2StateMachine } from "../../npm/dist/trinity/controllers/index.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 test("float variable is a native Blue class while expression and binding are plain helpers", () =>
 {
@@ -30,7 +30,7 @@ test("float declarations retain native member order and nonpersistent notified v
   const members = memberRows(Tr2ControllerFloatVariable);
   assert.deepEqual(members.map(field => field.name), ["name", "variableType", "value", "defaultValue", "enumValues"]);
   const value = members[2];
-  assert.equal(carbonTypeOfEntry(value).kind, "float32");
+  assert.equal(VarEntry.typeNameOf(value), "float32");
   assert.equal(((value.flags & EDITFLAGS.NOTIFY) !== 0), true);
   assert.notEqual(((value.flags & EDITFLAGS.PERSIST) !== 0), true);
   for (const field of members.filter(field => field.name !== "value")) assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);

@@ -4,15 +4,15 @@ import test from "node:test";
 import { exposure as be } from "#be";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
-import { classRows } from "../support/classRows.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { classRows, rowTypeFacts } from "../support/classRows.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 /** Rows' facts without their owners (the classes differ): name, storage, type, flags and origin. */
 function withoutOwners(rows)
 {
-    return rows.map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role, type: carbonTypeOfEntry(row),
+    return rows.map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role, type: rowTypeFacts(row),
         flags: row.flags, editFlags: row.editFlags, origin: row.origin }));
 }
 
@@ -69,8 +69,8 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     meta.decorateField(Types, "text", type.wstring);
     meta.decorateField(Types, "peer", type.object.weak("DeclarationTypes"));
     meta.define(Types, { name: "DeclarationTypes" });
-    assert.deepEqual(memberRows(Types).map(entry => carbonTypeOfEntry(entry)),
-        [ { kind: "wstring" }, { kind: "rootWeak", className: "DeclarationTypes" } ]);
+    assert.deepEqual(memberRows(Types).map(entry => [ VarEntry.typeNameOf(entry), entry.edgeType ]),
+        [ [ "wstring", [] ], [ "rootWeak", [ "DeclarationTypes" ] ] ]);
 });
 
 test("Stage-3 and explicit declarations produce the same separate stored and live records before construction", () =>
@@ -254,7 +254,7 @@ for (const kind of [ "list", "array" ])
             /Inline structure layouts are removed/);
     });
 
-    test(kind + " keeps its original descriptor when no structure is supplied", () =>
+    test(kind + " keeps its declared item row when no structure is supplied", () =>
     {
         const itemType = { kind: "rootRef", className: "SyntheticChild" };
         class Legacy {}
@@ -264,9 +264,12 @@ for (const kind of [ "list", "array" ])
         meta.define(Legacy, { name: "DeclarationStructuredLegacy" + kind });
         for (const member of memberRows(Legacy))
         {
-            // A list row names its item class; an array row describes its item.
-            assert.deepEqual(carbonTypeOfEntry(member), { kind, itemType: kind === "list" ? itemType.className : itemType });
-            assert.equal(Object.hasOwn(carbonTypeOfEntry(member), "structure"), false);
+            // Both declarations retain the class and reference policy on their rows.
+            assert.equal(member.collection, kind);
+            assert.deepEqual(member.edgeType, [ itemType.className ]);
+            assert.equal(member.edgeKind, "ref");
+            if (kind === "array") { assert.equal(VarEntry.typeNameOf(member.item), "rootRef"); assert.deepEqual(member.item.edgeType, [ itemType.className ]); }
+            assert.equal(member.structClass, null);
         }
     });
 }

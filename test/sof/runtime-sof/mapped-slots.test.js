@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import { Tr2CurveConstant } from "../../../npm/dist/trinity/curves/curve/Tr2CurveConstant.js";
 import { EveSOFDataArea } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataAreaMaterial } from "../../../npm/dist/sof/shared/EveSOFDataAreaMaterial.js";
 import { EveSOFDataFactionColorSet } from "../../../npm/dist/sof/faction/EveSOFDataFactionColorSet.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // EveSOFData_Blue.cpp:135-144 exposes m_materials[type] under the chooser names; the rows sit on the array field and each name reroutes
 // into its element.

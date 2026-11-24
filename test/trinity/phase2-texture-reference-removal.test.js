@@ -10,10 +10,10 @@ import { Tr2TextureReference, ITr2TextureProvider, Tr2Event } from "../../npm/di
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 // Real AL value ownership against a small CPU-only implementation. No context,
 // device, resource acquisition or network is started by this fixture.
@@ -52,7 +52,7 @@ test("texture reference declarations expose live readonly properties in native o
 {
     // The Tr2TextureAL it holds is a plain field: nothing of the abstraction layer is declared to the graph.
   // Carbon holds the event by value (Tr2TextureReference.h:41): an embedded Tr2Event.
-  assert.deepEqual(memberRows(Tr2TextureReference).map(field => [field.name, carbonTypeOfEntry(field).kind, carbonTypeOfEntry(field).className]), [["onTextureChange", "root", "Tr2Event"]]);
+  assert.deepEqual(memberRows(Tr2TextureReference).map(field => [field.name, VarEntry.typeNameOf(field), (field.structClass ?? field.edgeType?.[0] ?? null)]), [["onTextureChange", "root", "Tr2Event"]]);
   assert.deepEqual(propertyRows(Tr2TextureReference).map(field => field.name), ["width", "height", "depth", "type", "mipCount", "format", "arraySize", "name"]);
   for (const field of propertyRows(Tr2TextureReference))
   {

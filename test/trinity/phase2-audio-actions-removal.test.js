@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
@@ -14,7 +14,7 @@ import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitt
 import { Tr2ActionPlaySound } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlaySound.js";
 import { Tr2ActionSetAudioSwitch } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAudioSwitch.js";
 import { Tr2ActionBindRTPC } from "../../npm/dist/trinity/controllers/action/Tr2ActionBindRTPC.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 for (const [Type, values, extra] of [
   [Tr2ActionPlaySound, { emitter: "main", event: "start", target: "", bypassPrefix: true }, []],
@@ -66,7 +66,7 @@ test("Switch uses nominal owners, wide strings and required emitter methods with
   assert.throws(() => action.Start({ GetOwner: () => SoundOwner({}) }), TypeError);
   assert.throws(() => action.StartWithController(null), TypeError);
   for (const name of ["switchGroup", "switchState"])
-    assert.equal(fieldType(Tr2ActionSetAudioSwitch, name).kind, "wstring");
+    assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ActionSetAudioSwitch, name)), "wstring");
 });
 
 test("PlaySound preserves target adapters while requiring SendEvent on a returned emitter", () =>
@@ -116,7 +116,7 @@ test("BindRTPC retains expressions and cached targets, with Blue notification an
   action.Update(0, 150000000);
   assert.equal(action._runtime.lastTime, 150000000);
   assert.equal(action.isExpressionValid, false);
-  assert.equal(fieldType(Tr2ActionBindRTPC, "rtpcName").kind, "wstring");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ActionBindRTPC, "rtpcName")), "wstring");
   assert.throws(() => action.StartWithController(null), TypeError);
   assert.throws(() => action.StopWithController(null), TypeError);
 });

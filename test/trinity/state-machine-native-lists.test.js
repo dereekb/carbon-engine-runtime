@@ -10,7 +10,7 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { meta, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -21,7 +21,7 @@ import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2Sta
 import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineState.js";
 import { Tr2ActionPlayCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayCurveSet.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, methodRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -122,8 +122,8 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   assert.equal(machine.states.length, 1);
   assert.equal(state.GetStateMachine(), null, "unlinked insertion does not link the child");
   const member = memberRows(Tr2StateMachine).find(entry => entry.name === "states");
-  assert.equal(carbonTypeOfEntry(member).kind, "list");
-  assert.equal(carbonTypeOfEntry(member).itemType, "Tr2StateMachineState");
+  assert.equal(VarEntry.typeNameOf(member), "list");
+  assert.equal(member.edgeType[0], "Tr2StateMachineState");
   assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
   assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
 });

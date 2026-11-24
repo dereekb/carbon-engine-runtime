@@ -22,7 +22,7 @@ import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue }
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
@@ -31,7 +31,7 @@ import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;

@@ -4,7 +4,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, Copier, BlueList, ITriFunction, ITriScalarFunction, ITriCurveLength, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -14,7 +14,7 @@ import { Tr2DistanceTracker } from "../../npm/dist/trinity/curves/curve/Tr2Dista
 import { Tr2BoneMatrixCurve } from "../../npm/dist/trinity/curves/curve/Tr2BoneMatrixCurve.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2SkinnedObject } from "../../npm/dist/character/index.js";
-const { fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 for (const [Type, values, query] of [
   [TriPerlinCurve, { name: "船", N: 4, offset: 2 }, [TriPerlinCurve, ITriFunction, ITriScalarFunction]],
@@ -83,7 +83,7 @@ test("Distance native notification uses frame seconds and required vector calls"
   assert.equal(curve.value, -3);
   const output = CjsGraph.get(curve, { full: true, persistOnly: true });
   assert.equal(Object.hasOwn(output, "value"), false);
-  assert.equal(fieldType(Tr2DistanceTracker, "name").kind, "wstring");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2DistanceTracker, "name")), "wstring");
 });
 
 test("Bone native time gates precede Carbon's Interpolate on a skinned object", () =>

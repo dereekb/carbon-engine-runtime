@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import {
@@ -14,7 +14,7 @@ import {
   EveTurretFiringFX,
   EveTurretSet,
 } from "../../npm/dist/trinity/index.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 test("EvePickingContext retains Carbon's latest result", () => {

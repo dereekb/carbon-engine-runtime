@@ -6,7 +6,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec2 } from "../../npm/dist/global/math/vec2.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { blue, BlueScriptCallback } from "../../npm/dist/blue/index.js";
 import {  TriDevice, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, TriViewport } from "../../npm/dist/trinity/core/index.js";
@@ -15,7 +15,7 @@ import * as generatedEve from "../../npm/dist/trinity/generated/eve/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 // The bracket reads the Tr2Renderer statics, as Carbon's does; the viewport
@@ -75,7 +75,7 @@ test("EveProjectBracket is maintained with corrected Carbon defaults", () =>
   assert.equal(bracket.isInFront, true);
   assert.equal(bracket.integerCoordinates, true);
   assert.equal(bracket.dock, false);
-  assert.equal(fieldType(eve.EveProjectBracket, "maxDispRange")?.kind, "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(eve.EveProjectBracket, "maxDispRange")), "float32");
   assert.equal(MarkerTag("EveProjectBracket", "UpdateValue"), "adapted");
 });
 

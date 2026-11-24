@@ -15,10 +15,10 @@ import { Tr2QuadRenderer } from "../../npm/dist/trinity/core/Tr2QuadRenderer/Tr2
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { clientResources } from "../support/clientResources.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 // Real client files through BePaths (test/support/clientResources.js).
 const client=await clientResources();
 const skip=client.skip ?? false;
@@ -365,7 +365,7 @@ test("real Breacher hydration keeps stored/live child declarations separate", {s
     assert.equal(members[0].key,`_${role}`);
     assert.equal(members[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
     assert.equal(properties[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE);
-    const typeOf=row=>[carbonTypeOfEntry(row).kind,carbonTypeOfEntry(row).className];
+    const typeOf=row=>[VarEntry.typeNameOf(row),(row.structClass ?? row.edgeType?.[0] ?? null)];
     assert.deepEqual(typeOf(members[0]),["rootRef","EveSpaceObjectChild"]);
     assert.deepEqual(typeOf(properties[0]),typeOf(members[0]));
   }

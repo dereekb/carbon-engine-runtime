@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { blue, GetResources } from "../../npm/dist/blue/index.js";
 import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
 import { classRows } from "../support/classRows.js";
@@ -18,7 +18,7 @@ import { Tr2Sprite2dContainerBase } from "../../npm/dist/trinity/sprite2d/Tr2Spr
 import { Tr2Sprite2dRenderJob } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dRenderJob.js";
 import { Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/Tr2ImageRes.js";
 import { composeStubResMan } from "../support/stubResMan.js";
-const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 const image = new Tr2ImageRes();
 const stub = composeStubResMan(() => image);
@@ -38,8 +38,8 @@ test("PickingMask declarations preserve native property order, chooser and held 
   const members=[...propertyRows(Tr2Sprite2dPickingMask),...memberRows(Tr2Sprite2dPickingMask)];
  assert.equal(propertyRows(Tr2Sprite2dPickingMask)[0].role,"property");
  assert.deepEqual(members.map(m=>m.name),["maskPath","channel","threshold","leftEdge","topEdge","rightEdge","bottomEdge","mask"]);
- const path=fieldRow(Tr2Sprite2dPickingMask,"maskPath");assert.equal(carbonTypeOfEntry(path).kind,"wstring");assert.equal(((path.flags & EDITFLAGS.WRITE) !== 0),true);
- const channel=fieldRow(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(blueEnums.GetEnum(channel.enumType),{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(carbonTypeOfEntry(channel).kind,"uint32");
+ const path=fieldRow(Tr2Sprite2dPickingMask,"maskPath");assert.equal(VarEntry.typeNameOf(path),"wstring");assert.equal(((path.flags & EDITFLAGS.WRITE) !== 0),true);
+ const channel=fieldRow(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(blueEnums.GetEnum(channel.enumType),{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(VarEntry.typeNameOf(channel),"uint32");
  const resource=fieldRow(Tr2Sprite2dPickingMask,"mask");assert.equal(((resource.flags & GraphMemberFlags.RUNTIMEONLY) !== 0),true);assert.equal(resource.edgeType[0],"Tr2ImageRes");assert.equal(((resource.flags & EDITFLAGS.READ) !== 0),true);
  for(const member of members)assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0),true);
 });

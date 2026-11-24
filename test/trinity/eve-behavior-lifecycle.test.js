@@ -8,7 +8,7 @@ import * as trinity from "../../npm/dist/trinity/index.js";
 import { Fixture, u32 } from "../support/blackFixture.js";
 import { readBlack } from "../support/blackReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -26,7 +26,7 @@ import {
   SplineTunnelPoint,
   TunnelGroupType
 } from "../../npm/dist/trinity/index.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 function createLinearCurve(length = 3)

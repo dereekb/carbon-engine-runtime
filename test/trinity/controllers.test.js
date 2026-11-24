@@ -6,7 +6,7 @@ import { CjsControllerExpressionProgram, ExecuteMainThreadActions, EveChildUpdat
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { meta } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -15,7 +15,7 @@ import { blue, DictReader, INotify } from "../../npm/dist/blue/index.js";
 import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, fieldType, memberRows, methodRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, methodRow, rowsOf } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -91,7 +91,7 @@ test("controller methods expose source-backed Carbon metadata", () =>
   {
     const method = methodRow(Tr2StateMachineTransition, methodName);
   }
-  assertEquals(fieldType(Tr2ActionSetExternalControllerVariable, "destination")?.kind, "rootWeak");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ActionSetExternalControllerVariable, "destination")), "rootWeak");
   assertEquals(fieldRow(Tr2ControllerExpression, "OWNER_BUFFER_INDEX"), null);
   assertEquals(Tr2ControllerExpression.OWNER_BUFFER_INDEX, 1);
   assertEquals(Tr2ControllerExpression.STATE_MACHINE_BUFFER_INDEX, 2);
@@ -161,8 +161,8 @@ test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
   variable.SetDirtyMask(numberDirty, 0x20);
   assert(variable.OnModified("value"));
   assertEquals(numberDirty.value, 0x20n);
-  assertEquals(fieldType(Tr2ControllerFloatVariable, "variableType")?.kind, "int32");
-  assertEquals(fieldType(Tr2ControllerFloatVariable, "value")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ControllerFloatVariable, "variableType")), "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ControllerFloatVariable, "value")), "float32");
 });
 
 /**
@@ -407,7 +407,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   const unrelated = makeAction("unrelated", events, controller);
   handler.OnListModified(BLUELISTEVENT.BELIST_INSERTED, 0, 0, unrelated, []);
   assertEquals(events.at(-1), "inserted:unlink");
-  assertEquals(fieldType(Tr2ControllerEventHandler, "actions")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ControllerEventHandler, "actions")), "list");
 });
 test("Tr2Controller links variables, events, callbacks, and updateables", () =>
 {
@@ -505,8 +505,8 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   assert(!controller.isPlaying);
   controller.Unlink();
   assert(!controller.IsLinked());
-  assertEquals(fieldType(Tr2Controller, "stateMachines")?.kind, "list");
-  assertEquals(fieldType(Tr2Controller, "isPlaying")?.kind, "boolean");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Controller, "stateMachines")), "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Controller, "isPlaying")), "boolean");
   assertEquals(((fieldRow(Tr2Controller, "updateThrottle")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   const defaults = new Tr2Controller();
   assertEquals(defaults.currentUpdateFrequency, 10);
@@ -679,9 +679,9 @@ test("Tr2StateMachineTransition evaluates live expression state", () =>
   assert(events.includes("active:start"));
   assertEquals(events.filter(event => event === "idle:stop").length, 1);
   assert(transition.IsExpressionValid());
-  assertEquals(fieldType(Tr2StateMachineTransition, "condition")?.kind, "string");
-  assertEquals(fieldType(Tr2StateMachineState, "transitions")?.kind, "list");
-  assertEquals(fieldType(Tr2StateMachine, "startState")?.kind, "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2StateMachineTransition, "condition")), "string");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2StateMachineState, "transitions")), "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2StateMachine, "startState")), "rootRef");
   const transitionTerms = new Set(transition.GetExpressionTermInfo().map(term => term.name));
   assert(transitionTerms.has("StateTime"));
   assert(transitionTerms.has("ServerYear"));
@@ -1157,7 +1157,7 @@ test("Tr2ActionPlayMeshAnimation uses Carbon animation layer calls", () =>
 test("Tr2ActionOverlay follows Carbon's overlay lifecycle on a space object", async () =>
 {
     assertEquals(rowsOf(Tr2ActionOverlay).map(field => field.name).join(","), "path,overlayName,targetAnotherOwner,addOnStart,removeOnStop");
-  assertEquals(fieldType(Tr2ActionOverlay, "path")?.kind, "path");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ActionOverlay, "path")), "path");
   const { EveMeshOverlayEffect, EveMultiEffect, EveMultiEffectParameter } = await import("../../npm/dist/trinity/index.js");
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const events = [];
@@ -1565,7 +1565,7 @@ test("audio controller actions use Carbon emitter APIs only", () =>
 test("Tr2ActionChildEffect loads its child as Carbon does and adds it only on success", async () =>
 {
   const pathField = fieldRow(Tr2ActionChildEffect, "path");
-  assertEquals((pathField && carbonTypeOfEntry(pathField).kind), "path");
+  assertEquals((pathField && VarEntry.typeNameOf(pathField)), "path");
   const { EveChildContainer, EveMultiEffect, EveMultiEffectParameter } = await import("../../npm/dist/trinity/index.js");
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const events = [];

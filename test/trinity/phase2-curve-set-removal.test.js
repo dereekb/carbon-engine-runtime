@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -32,7 +32,7 @@ import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveMeshOverlayEffect } from "../../npm/dist/trinity/eve/overlays/EveMeshOverlayEffect.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { StubResMan } from "../support/stubResMan.js";
-const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -277,7 +277,7 @@ test("binding persisted endpoint storage is separate from live setters during co
     const stored = memberRows(TriValueBinding).find(field => field.name === name);
     const property = propertyRows(TriValueBinding).find(field => field.name === name);
     assert.equal(stored.key, "_" + name);
-    assert.equal(carbonTypeOfEntry(stored).kind, "rootRef");
+    assert.equal(VarEntry.typeNameOf(stored), "rootRef");
     assert.equal(((stored.flags & EDITFLAGS.PERSIST) !== 0), true);
     assert.equal(((stored.flags & EDITFLAGS.HIDDEN) !== 0), true);
     assert.equal(property.key, name);

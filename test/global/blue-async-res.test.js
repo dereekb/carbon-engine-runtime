@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -11,7 +11,7 @@ import {
   blue, BlueAsyncRes, BlueResMan, BlueResManQueue, IBlueAsyncResNotifyTarget, IBlueCallbackMan, IBlueResMan, IBluePaths, IBlueResource
 } from "../../npm/dist/blue/index.js";
 import "../support/frameLoop.js";
-const { fieldRow, memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, methodRow } = classRows(ClassInfo);
 
 /** Records queued callbacks so a test can run them as the queue would. */
 class QueueResMan extends BlueResMan

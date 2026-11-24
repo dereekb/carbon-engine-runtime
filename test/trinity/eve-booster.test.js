@@ -6,7 +6,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { sph3 } from "../../npm/dist/global/math/sph3.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -25,7 +25,7 @@ import {
   TriFrustum
 } from "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
-const { fieldType, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo);
 
 
 const assertVecNear = (actual, expected, epsilon = 1e-6) =>
@@ -99,8 +99,8 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   transform[12] = 999;
 
   // Carbon: std::vector<SingleBoosterData> m_singleBoosters (EveBoosterSet2.h:284), held by value.
-  assert.deepEqual(fieldType(EveBoosterSet2, "_singleBoosters")?.itemType, { kind: "root", className: "EveBoosterSet2::SingleBoosterData" });
-  assert.deepEqual(fieldType(EveTrailsSet, "trailData")?.itemType, { kind: "root", className: "EveTrailsSet::SingleTrailData" });
+  assert.deepEqual(fieldRow(EveBoosterSet2, "_singleBoosters").edgeType[0], { kind: "root", className: "EveBoosterSet2::SingleBoosterData" });
+  assert.deepEqual(fieldRow(EveTrailsSet, "trailData").edgeType[0], { kind: "root", className: "EveTrailsSet::SingleTrailData" });
   assert.equal(boosters._singleBoosters[0] instanceof EveBoosterSet2SingleBoosterData, true);
   assert.equal(trails.trailData[0] instanceof EveTrailsSetSingleTrailData, true);
 
@@ -142,7 +142,7 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assert.equal(center.setProperty, null);
   assert.equal(((center.flags & EDITFLAGS.PERSIST) !== 0), false, "not persisted");
   const radius = memberRows(EveBoosterSet2).find(member => member.name === "boosterBoundingSphereRadius");
-  assert.deepEqual([ radius.key, radius.index, carbonTypeOfEntry(radius).kind ], [ "_boosterBoundingSphere", 3, "float32" ]);
+  assert.deepEqual([ radius.key, radius.index, VarEntry.typeNameOf(radius) ], [ "_boosterBoundingSphere", 3, "float32" ]);
   const savedSphere = boosters._boosterBoundingSphere.slice();
   boosters._boosterBoundingSphere.set([ 1, 2, 3, 4 ]);
   assert.deepEqual(Array.from(boosters.boosterBoundingSphereCenter), [ 1, 2, 3 ]);

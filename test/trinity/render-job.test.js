@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Scene, ITr2MultiPassScene, ITr2VisualizationModeRenderer, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2VariableStore, Tr2VisibilityResults, TriProjection } from "../../npm/dist/trinity/core/index.js";
@@ -35,7 +35,7 @@ import { TriStepToggleCubemap } from "../../npm/dist/trinity/renderJob/index.js"
 import { Tr2LineGraph } from "../../npm/dist/trinity/core/line/Tr2LineGraph.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
-const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 /**
@@ -423,8 +423,8 @@ test("TriRenderJob exposes the ordered Carbon graph contract", () =>
   assertEquals(job.enabled, true);
   assertEquals(job.stackGuard, true);
   assertEquals(Array.isArray(job.steps), true);
-  assertEquals(fieldType(TriRenderJob, "steps")?.kind, "list");
-  assertEquals(fieldType(TriRenderJob, "steps")?.itemType, "TriRenderStep");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriRenderJob, "steps")), "list");
+  assertEquals(fieldRow(TriRenderJob, "steps").edgeType[0], "TriRenderStep");
   assertEquals(getRegisteredConstructor("TriRenderJob"), TriRenderJob);
   assertEquals(TriRenderJob.RJ_DONE, TriRenderJob.Status.RJ_DONE);
   assertEquals(TriRenderStep.RS_IN_PROGRESS, TriRenderStep.Result.RS_IN_PROGRESS);

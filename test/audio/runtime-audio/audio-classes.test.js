@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
@@ -26,7 +26,7 @@ import {
   Tr2AudioStretchAuto,
   Tr2AudioStretchBase
 } from "../../../npm/dist/audio/index.js";
-const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 test("real Carbon audio classes are exported with their Carbon families", () =>
@@ -157,8 +157,8 @@ test("schema canary: field metadata survives", () =>
   new AudGameObjResource();
   new AudEmitter();
 
-  assert.equal(fieldType(AudGameObjResource, "eventPrefix").kind, "wstring");
-  assert.equal(fieldType(AudEmitter, "maxNormalizedValue").kind, "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(AudGameObjResource, "eventPrefix")), "wstring");
+  assert.equal(VarEntry.typeNameOf(fieldRow(AudEmitter, "maxNormalizedValue")), "float32");
 
   // position follows Carbon's Blue mapping exactly: READ, not persisted.
   const position = fieldRow(AudGameObjResource, "position");

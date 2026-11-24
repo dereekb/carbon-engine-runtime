@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier, blue } from "../../npm/dist/blue/index.js";
@@ -12,7 +12,7 @@ import { EveSOFDataLogo } from "../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataLogoSet } from "../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
 import { EveSOFDataTexture } from "../../npm/dist/sof/shared/EveSOFDataTexture.js";
 import { EveSOFDataFaction } from "../../npm/dist/sof/faction/EveSOFDataFaction.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 for (const Type of [EveSOFDataLogo, EveSOFDataLogoSet])
 test(`${Type.name} retains only native self queries without model helpers`, () =>

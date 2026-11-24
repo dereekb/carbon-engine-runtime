@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { meta } from "../../npm/dist/blue/schema/index.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
@@ -15,7 +15,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 // A BlueStructureList record: a shared string at 0 and a float4 at 8, as
 // Tr2ConstantEffectParameter lays it out.
@@ -43,9 +43,9 @@ be.define({ name: "StructListOwner", members: [
 
 test("structList declares a BlueStructureList of its item class", () =>
 {
-    const field = fieldType(StructListOwner, "records");
-    assert.equal(field.kind, "structList");
-    assert.equal(field.className, "StructListRecord");
+    const field = fieldRow(StructListOwner, "records");
+    assert.equal(VarEntry.typeNameOf(field), "structList");
+    assert.equal(field.structClass, "StructListRecord");
     assert.deepEqual(new StructListOwner().records, []);
     assert.throws(() => type.structList(""), /registered class name/);
 });

@@ -3,7 +3,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -14,7 +14,7 @@ import { Tr2Sprite2dClipRect } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2d
 import { Tr2Sprite2dLineTraceVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dLineTraceVertex.js";
 import { Tr2Sprite2dLineTrace } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dLineTrace.js";
 import { Tr2Sprite2dD3DVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dD3DVertex.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 for(const [Class,fields,types,table]of [
  [Tr2Sprite2dClipRect,["left","top","right","bottom"],["float32","float32","float32","float32"],[]],
@@ -26,7 +26,7 @@ for(const [Class,fields,types,table]of [
  assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })),Class === Tr2Sprite2dClipRect ? [] : fields);
  // And no stray own field: apart from the graph's, the object holds its declared fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
- assert.deepEqual(fields.map(key=>fieldType(Class,key).kind),types);assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
+ assert.deepEqual(fields.map(key=>VarEntry.typeNameOf(fieldRow(Class, key))),types);assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
  for(const key of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(key in value,false);assert.equal("from" in Class,false);
 });
 

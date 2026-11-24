@@ -15,10 +15,10 @@ import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScal
 import { Tr2RotationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2RotationAdapter.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 const close = (actual, expected) => {
   assert.equal(actual.length, expected.length);
@@ -67,13 +67,13 @@ test("native declarations keep seed persistence separate from the live property"
   {
     const field = memberRows(Tr2CurveEulerRotation).find(field => field.name === name);
     assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.PERSIST);
-    assert.equal(carbonTypeOfEntry(field).className, "Tr2CurveScalar");
+    assert.equal((field.structClass ?? field.edgeType?.[0] ?? null), "Tr2CurveScalar");
   }
   assert.deepEqual(memberRows(Tr2CurveRandomAxisRotation).map(field => field.name), ["name", "period", "seed", "currentValue"]);
   const stored = memberRows(Tr2CurveRandomAxisRotation).find(field => field.name === "seed");
   const live = propertyRows(Tr2CurveRandomAxisRotation).find(field => field.name === "seed");
   assert.equal(stored.key, "_seed");
-  assert.equal(carbonTypeOfEntry(stored).kind, "uint32");
+  assert.equal(VarEntry.typeNameOf(stored), "uint32");
   assert.equal(stored.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
   assert.equal(live.key, "seed");
   assert.equal(live.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);

@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -14,7 +14,7 @@ import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2MaterialArea } from "../../npm/dist/trinity/shader/Tr2MaterialArea.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import "../support/frameLoop.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -37,7 +37,7 @@ test("material declarations retain native member order and persistence flags", (
 {
   const members = memberRows(Tr2MaterialParameterStore);
   assert.deepEqual(members.map(field => field.name), ["name", "parentPath", "parent", "parameters"]);
-  assert.deepEqual(members.map(field => carbonTypeOfEntry(field).kind), ["string", "path", "rootRef", "map"]);
+  assert.deepEqual(members.map(field => VarEntry.typeNameOf(field)), ["string", "path", "rootRef", "map"]);
   assert.deepEqual(members.map(field => ((field.flags & EDITFLAGS.PERSIST) !== 0) === true), [true, true, false, true]);
   assert.equal(((members[1].flags & EDITFLAGS.NOTIFY) !== 0), true);
   assert.equal(((members[2].flags & EDITFLAGS.READ) !== 0), true);

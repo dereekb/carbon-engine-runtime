@@ -7,9 +7,9 @@ import { normalizeResPath } from "../../npm/dist/global/utils/index.js";
 import { localFileSystem } from "../support/localFileSystem.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
-const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { methodRow } = classRows(ClassInfo);
 
 // Carbon blue/src/RemoteFileCache.cpp, BlueResFileSystemRemote.cpp and
 // BluePaths.cpp: an index says a file CAN be had; the cache folder says its

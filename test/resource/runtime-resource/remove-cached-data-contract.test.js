@@ -7,12 +7,12 @@ import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js"
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { type } from "../../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { TriGrannyRes } from "../../../npm/dist/resource/index.js";
-const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { rowsOf } = classRows(ClassInfo);
 
 function manager(t)
 {

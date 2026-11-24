@@ -14,10 +14,10 @@ import "../../npm/dist/index.js";
 import "../../npm/dist/character/index.js";
 import { type, meta } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 const { path, wpath } = type;
@@ -32,7 +32,7 @@ function typeOf(...decorators)
   meta.decorateField(Probe, "field", ...decorators);
   meta.define({ name: `SchemaPathProbe${++probes}` })(Probe);
   const row = fieldRow(Probe, "field");
-  return { kind: carbonTypeOfEntry(row).kind, accepts: row.options.accepts };
+  return { kind: VarEntry.typeNameOf(row), accepts: row.options.accepts };
 }
 
 

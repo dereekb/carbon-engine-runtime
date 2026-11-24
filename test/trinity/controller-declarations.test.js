@@ -8,14 +8,14 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2ActionController } from "../../npm/dist/trinity/controllers/ITr2Controller/ITr2ActionController.js";
 import { ITr2Controller } from "../../npm/dist/trinity/controllers/ITr2Controller/ITr2Controller.js";
 import { EveThrottleable } from "../../npm/dist/trinity/eve/EveThrottleable.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("controller callbackCount is a live READ uint64 property before construction", () =>
 {
@@ -23,7 +23,7 @@ test("controller callbackCount is a live READ uint64 property before constructio
   assert.ok(property);
   assert.equal(property.key, "callbackCount");
   assert.equal(property.role, "property");
-  assert.equal(carbonTypeOfEntry(property).kind, "uint64");
+  assert.equal(VarEntry.typeNameOf(property), "uint64");
   assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
   assert.equal(((property.flags & EDITFLAGS.WRITE) !== 0), false);
   assert.equal(((property.flags & EDITFLAGS.PERSIST) !== 0), false);
@@ -103,7 +103,7 @@ test("controller declarations retain independent owned typed lists", () =>
     assert.equal(info.notify, first);
     assert.notEqual(first[name], second[name]);
     const member = memberRows(Tr2Controller).find(entry => entry.name === name);
-    assert.equal(carbonTypeOfEntry(member).kind, "list");
+    assert.equal(VarEntry.typeNameOf(member), "list");
     assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
     assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
   }

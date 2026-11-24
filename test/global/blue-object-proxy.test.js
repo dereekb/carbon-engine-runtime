@@ -6,10 +6,10 @@ import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, I
 import { meta } from "../../src/blue/schema/index.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

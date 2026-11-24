@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { meta } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
@@ -18,7 +18,7 @@ import { Tr2CurveVector3 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVec
 import { TriEventKey } from "../../npm/dist/trinity/curves/key/TriEventKey.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -54,7 +54,7 @@ test("event factory hydration initializes owned typed keys while borrowed reads 
     assert.equal(destination.length,2);assert.notEqual(destination.keys[0],curve.keys[0]);assert.equal(destination.keys[0].value,"始");
     const serialized=CjsGraph.get(curve, { full: true, persistOnly:true });
     assert.equal(serialized.keys.length,2);assert.equal(serialized.keys[0].value,"始");assert.equal(Object.hasOwn(serialized,"length"),false);
-    assert.equal(fieldType(TriEventCurve,"value").kind,"wstring");
+    assert.equal(VarEntry.typeNameOf(fieldRow(TriEventCurve, "value")),"wstring");
 });
 
 test("event named and callable dispatch remain distinct and require present listeners",t=>{
@@ -125,7 +125,7 @@ test("combiner dictionary and Copier retain owned lists and persisted child topo
     const children=[];blue.EnumerateChildren(combiner,child=>children.push(child));assert.equal(children[0],list[0]);assert.equal(children[1],list[1]);
     const copy=new Tr2CurveCombiner(),copyList=copy.curves;blue.classes.CopyTo(combiner,copy);
     assert.equal(copy.curves,copyList);assert.equal(copyList.length,2);assert.notEqual(copyList[0],list[0]);assert.equal(copyList[0].name,"first");
-    assert.equal(fieldType(Tr2CurveCombiner,"curves").kind,"list");
+    assert.equal(VarEntry.typeNameOf(fieldRow(Tr2CurveCombiner, "curves")),"list");
 });
 
 // InvertLinearColor copies the mixed alpha (Tr2CurveColorMixer.cpp:78).

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BlueList, Copier, DictReader, IInitialize, INotify, IListNotify, blue } from "../../npm/dist/blue/index.js";
@@ -17,7 +17,7 @@ import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.
 import { ITr2Controller } from "../../npm/dist/trinity/controllers/index.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -56,7 +56,7 @@ test("reference declarations preserve stored path and runtime loaded controller 
 {
   const members = memberRows(Tr2ControllerReference);
   assert.deepEqual(members.map(member => member.name), ["path", "controller"]);
-  assert.equal(carbonTypeOfEntry(members[0]).kind, "path");
+  assert.equal(VarEntry.typeNameOf(members[0]), "path");
   assert.equal(((members[0].flags & EDITFLAGS.NOTIFY) !== 0), true);
   assert.equal(((members[0].flags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(((members[1].flags & EDITFLAGS.READ) !== 0), true);
@@ -210,7 +210,7 @@ test("timeline owner constructs and edits the plain three-field entry", () =>
   assert.deepEqual([entry.startTime, entry.endTime, entry.trackID], [0, 0, 0]);
   const fields = memberRows(Tr2TimelineEntry);
   assert.deepEqual(fields.map(field => field.name), ["startTime", "endTime", "trackID"]);
-  assert.deepEqual(fields.map(field => carbonTypeOfEntry(field).kind), ["float32", "float32", "uint32"]);
+  assert.deepEqual(fields.map(field => VarEntry.typeNameOf(field)), ["float32", "float32", "uint32"]);
   const owner = new Tr2TimelineController();
   owner.AddAction(new Action(), 2, 5, 3);
   assert.equal(owner.entries[0].constructor, Tr2TimelineEntry);

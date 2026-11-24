@@ -10,11 +10,11 @@ import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 
 import { EveSOFDataHullSoundEmitter } from "../../npm/dist/sof/hull/EveSOFDataHullSoundEmitter.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 const members = [ "name", "prefix", "position", "rotation", "attenuationScalingFactor" ];
 
@@ -28,7 +28,7 @@ test("the production sound emitter has only native stored members and constructo
   assert.equal(getRegisteredClassName(EveSOFDataHullSoundEmitter), "EveSOFDataHullSoundEmitter");
   assert.deepEqual(rows.map(member => member.name), members);
   assert.deepEqual(rows.map(member => member.key), members);
-  assert.deepEqual(rows.map(member => carbonTypeOfEntry(member).kind), [ "string", "wstring", "vec3", "quat", "float32" ]);
+  assert.deepEqual(rows.map(member => VarEntry.typeNameOf(member)), [ "string", "wstring", "vec3", "quat", "float32" ]);
   assert.ok(rows.every(member => (member.flags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)) === (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)));
   assert.deepEqual(propertyRows(EveSOFDataHullSoundEmitter), []);
   assert.deepEqual([...exposedInterfaces(EveSOFDataHullSoundEmitter)], [ExposureRoot, EveSOFDataHullSoundEmitter]);

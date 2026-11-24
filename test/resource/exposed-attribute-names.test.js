@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -10,7 +10,7 @@ import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { EveVirtualCameraBehaviourVector3Damping } from "../../npm/dist/trinity/index.js";
 import { TriStepToggleCubemap } from "../../npm/dist/trinity/renderJob/index.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // Carbon exposes these two members under their C++ names, prefix included:
 // MAP_ATTRIBUTE( "m_dampingRatio", m_dampingRatio, ..., Be::READWRITE | Be::PERSIST )

@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -19,7 +19,7 @@ import { Tr2CurveConstant } from "../../npm/dist/trinity/curves/curve/Tr2CurveCo
 import { TriValueBinding } from "../../npm/dist/trinity/core/binding/TriValueBinding.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const cases = [
     ["Tr2TranslationAdapter",Tr2TranslationAdapter,ITriVectorFunction,[Tr2TranslationAdapter,ITriVectorFunction]],

@@ -2,30 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
-import { classRows } from "../support/classRows.js";
-import { normalizeCarbonValue, coerceCarbonMathInto } from "../../src/blue/schema/types/carbonTypes.js";
+
+import { classRows, rowTypeFacts } from "../support/classRows.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
 import { exposure as be } from "#be";
 import { fieldDecorator, memberFacts } from "../../src/global/blueexposure/type.js";
-const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
-test("math values compare at the declared storage precision before reporting a change", () =>
-{
-  const single = { kind: "vector3", scalar: "float32", length: 3 };
-  const double = { kind: "vector3", scalar: "float64", length: 3 };
-  const values = [0.1, 0.2, 0.3];
-  const target = normalizeCarbonValue(values, single);
-  assert.equal(coerceCarbonMathInto(target, values, single), false);
-  assert.equal(coerceCarbonMathInto(target, [0.1 + 1e-10, 0.2, 0.3], single), false);
-  assert.equal(coerceCarbonMathInto(target, [0.5, 0.2, 0.3], single), true);
-  assert.equal(coerceCarbonMathInto(target, [0.5, 0.2, 0.3], single), false);
-  const precise = normalizeCarbonValue(values, double);
-  assert.equal(coerceCarbonMathInto(precise, [0.1 + 1e-10, 0.2, 0.3], double), true);
-});
+
 
 test("semantic type decorators nothing used are gone; Carbon's math types remain", () =>
 {
@@ -63,13 +50,18 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   meta.define(Applied, { name: "MeaningApplied", members });
   // Each row's facts without its owner (the three classes differ).
   const records = Type => memberRows(Type).map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role,
-    type: carbonTypeOfEntry(row), flags: row.flags, editFlags: row.editFlags, origin: row.origin, enumType: row.enumType }));
+    type: rowTypeFacts(row), flags: row.flags, editFlags: row.editFlags, origin: row.origin, enumType: row.enumType }));
   assert.deepEqual(records(Decorated), records(Manual));
   assert.deepEqual(records(Applied), records(Manual));
   const flags = fieldRow(Manual, "flags");
-  assert.equal(carbonTypeOfEntry(flags).kind, "uint32");
+  assert.equal(VarEntry.typeNameOf(flags), "uint32");
   assert.equal((flags.flags & EDITFLAGS.FLAGS) !== 0, true);
-  assert.equal(normalizeCarbonValue(-1, carbonTypeOfEntry(flags)), 4294967295);
+  const holder = { value: 0 };
+  // Native ULONG rejects a negative input; the retired descriptor normalizer wrapped it.
+  assert.equal(flags.variable.ConvertFromValues(flags, holder, "value", -1), false);
+  assert.equal(holder.value, 0);
+  assert.equal(flags.variable.ConvertFromValues(flags, holder, "value", 4294967295), true);
+  assert.equal(holder.value, 4294967295);
   const packed = fieldRow(Manual, "packed");
   for (const Type of [ Manual, Decorated, Applied ])
   {
@@ -86,9 +78,9 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
   meta.decorateField(Pointers, "strong", type.rootRef("RetiredKindsPointers"));
   meta.decorateField(Pointers, "weak", type.object.weak("RetiredKindsPointers"));
   meta.define(Pointers, { name: "RetiredKindsPointers" });
-  assert.equal(fieldType(Pointers, "strong").kind, "rootRef");
-  assert.equal(fieldType(Pointers, "weak").kind, "rootWeak");
-  assert.equal(memberFacts(fieldType(Pointers, "weak"), "weak").type, VARTYPE.IROOTWEAKREF);
+  assert.equal(VarEntry.typeNameOf(fieldRow(Pointers, "strong")), "rootRef");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Pointers, "weak")), "rootWeak");
+  assert.equal(fieldRow(Pointers, "weak").type, VARTYPE.IROOTWEAKREF);
   for (const [ type, message ] of [
     [ { kind: "objectRef", className: "X" }, /"objectRef" is retired; Carbon's name is "rootRef"/ ],
     [ { kind: "model", className: "X" }, /"model" is retired; Carbon's name is "rootRef"/ ],

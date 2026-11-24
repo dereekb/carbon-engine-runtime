@@ -7,10 +7,10 @@ import { blue, Copier, DictReader, IInitialize, INotify, ISimTimeRebaseNotify } 
 import { TriValueBinding, Tr2DynamicBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";
 import { ITr2ValueBinding, TriCurveSet, Tr2CurveSetRange } from "../../npm/dist/trinity/curves/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("value and dynamic bindings retain exact native bases and query policies", () =>
 {
@@ -52,7 +52,7 @@ test("dynamic declarations keep weak members and live validity properties in nat
   for (const name of ["source", "destination"])
   {
     const field = propertyRows(Tr2DynamicBinding).find(field => field.name === name);
-    assert.equal(carbonTypeOfEntry(field).kind, "rootWeak");
+    assert.equal(VarEntry.typeNameOf(field), "rootWeak");
     assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const binding = new Tr2DynamicBinding();

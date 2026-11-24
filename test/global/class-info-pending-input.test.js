@@ -3,13 +3,13 @@ import test from "node:test";
 import { exposure as be } from "#be";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
 import { GraphMemberFlags } from "../../src/global/blueexposure/graphTypes.js";
 import { getOwnClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // A class's pending input (ClassInfo.setMetaData): what its decorators declare before its define reads it, on the
 // class's own decorator metadata object.
@@ -98,7 +98,7 @@ test("a JS-only helper base's declarations are never read: the build reports the
     meta.define(MappedDefined, { name: "PendingHelperMapped", members: [ [ meta.ATTR, "helperField", meta.READ ] ] });
     const [ row ] = memberRows(MappedDefined);
     assert.equal(row.type, VARTYPE.LONG);
-    assert.equal(carbonTypeOfEntry(row).kind, "int32");
+    assert.equal(VarEntry.typeNameOf(row), "int32");
 });
 
 test("a row on a key the class neither has nor inherits is refused, as a MAP_* line on a missing member does not compile", () =>

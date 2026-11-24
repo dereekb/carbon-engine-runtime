@@ -3,7 +3,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -12,7 +12,7 @@ import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { ITr2InstanceDataInstanceData, ITr2ImpostorSourceImpostorHash, ITr2InstanceData, ITr2ImpostorSource, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/core/index.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 test("nested mesh records retain flattened identities without inheriting their enclosing interfaces", () =>
 {
@@ -31,9 +31,9 @@ test("nested record fields preserve native order and remain nonpersistent", () =
 {
   const instance = memberRows(ITr2InstanceDataInstanceData);
   // The borrowed Tr2BufferAL is a plain field: nothing of the abstraction layer is declared to the graph.
-  assert.deepEqual(instance.map(field => [field.name, carbonTypeOfEntry(field).kind]), [["offset", "uint32"], ["stride", "uint32"], ["count", "uint32"]]);
+  assert.deepEqual(instance.map(field => [field.name, VarEntry.typeNameOf(field)]), [["offset", "uint32"], ["stride", "uint32"], ["count", "uint32"]]);
   const hash = memberRows(ITr2ImpostorSourceImpostorHash);
-  assert.deepEqual(hash.map(field => [field.name, carbonTypeOfEntry(field).kind]), [["viewDir", "vec3"], ["upDir", "vec3"]]);
+  assert.deepEqual(hash.map(field => [field.name, VarEntry.typeNameOf(field)]), [["viewDir", "vec3"], ["upDir", "vec3"]]);
   for (const member of [...instance, ...hash])
   {
     assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0), true);

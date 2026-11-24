@@ -12,7 +12,7 @@ import { UpdateContext, FixedFrustum } from "../support/eveUpdateContext.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/index.js";
 import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -40,7 +40,7 @@ import { IEveInheritPropertiesOwner } from "../../npm/dist/trinity/eve/IEveInher
 import { EveChildMesh } from "../../npm/dist/trinity/eve/child/EveChildMesh.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 // Records nominal secondary-base identities; implementations come from Base or the fixture itself.
 function WithInterfaces(Base, ...Interfaces)
@@ -343,9 +343,9 @@ test("EveEffectRoot2 owns Carbon effect transforms, lifecycle, LOD, and target s
   assert.equal(calls.some(call => call[0] === "child-procedural" && call[1] === "seed" && call[2] === 7), true);
 
   assert.equal(getRegisteredConstructor("EveEffectRoot2"), EveEffectRoot2);
-  assert.equal(fieldType(EveEffectRoot2, "boundingSphereCenter")?.kind, "vec3");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveEffectRoot2, "boundingSphereCenter")), "vec3");
   const radiusRow = memberRows(EveEffectRoot2).find(member => member.name === "boundingSphereRadius");
-  assert.deepEqual([ radiusRow.key, radiusRow.index, carbonTypeOfEntry(radiusRow).kind, ((radiusRow.flags & EDITFLAGS.PERSIST) !== 0) ], [ "_boundingSphere", 3, "float32", true ], "the radius is the sphere's w (EveEffectRoot2_Blue.cpp:91)");
+  assert.deepEqual([ radiusRow.key, radiusRow.index, VarEntry.typeNameOf(radiusRow), ((radiusRow.flags & EDITFLAGS.PERSIST) !== 0) ], [ "_boundingSphere", 3, "float32", true ], "the radius is the sphere's w (EveEffectRoot2_Blue.cpp:91)");
   assert.equal(existsSync(new URL("../../src/trinity/generated/eve/spaceObject/EveEffectRoot2.js", import.meta.url)), false);
   assert.equal(new EvePlanet() instanceof EveEffectRoot2, true);
 });
@@ -364,7 +364,7 @@ test("EveChildInheritProperties owns Carbon's 44 enum-ordered color copies", () 
   const inheritProperties = new EveChildInheritProperties();
   for (const name of blueFields)
   {
-    assert.equal(fieldType(EveChildInheritProperties, name)?.kind, "color", name);
+    assert.equal(VarEntry.typeNameOf(fieldRow(EveChildInheritProperties, name)), "color", name);
   }
   assert.equal(fieldRow(EveChildInheritProperties, "colorSet"), null);
 

@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2Sprite2dScene, Tr2Sprite2dD3DVertex, Tr2Sprite2dVertexBase } from "../../npm/dist/trinity/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
-const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { propertyRows } = classRows(ClassInfo);
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-5, `${label}: ${actual} vs ${expected}`);
 

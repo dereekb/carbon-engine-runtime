@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -18,7 +18,7 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // Importing Blue (blue/index.js) installs Blue's metadata store on the graph; this test loads Blue's modules one by one.
 CjsGraph.setMetadataStore(BeObjectMetadata);
@@ -67,7 +67,7 @@ test("Blue exposes native reader settings without persisting them", () => {
   const initialize = members.find(field => field.name === "doInitialize");
   assert.equal(strict.key, "_isStrict");
   assert.equal(initialize.key, "_doInitialize");
-  assert.equal(carbonTypeOfEntry(strict).kind, "boolean");
+  assert.equal(VarEntry.typeNameOf(strict), "boolean");
 });
 
 test("donor scalar conversions use declarations and retain int64 and float precision", () => {

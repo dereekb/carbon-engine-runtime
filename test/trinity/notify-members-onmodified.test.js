@@ -8,10 +8,10 @@ import "../../npm/dist/sof/index.js";
 import "../../npm/dist/audio/index.js";
 import "../../npm/dist/resource/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // A NOTIFY member calls OnModified when it changes. A class that declares one
 // and inherits INotify's abstract OnModified throws "<Class>.OnModified must be

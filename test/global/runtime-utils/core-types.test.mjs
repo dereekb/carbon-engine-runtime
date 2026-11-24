@@ -27,24 +27,16 @@ import * as schema from "../../../src/blue/schema/index.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../../src/global/blueexposure/registry.js";
-import * as types from "../../../src/blue/schema/types/index.js";
 import { exposure as be } from "#be";
 import { ClassInfoUI } from "../../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../../src/global/blueexposure/VarEntryUI.js";
 import { ClassInfo } from "../../../src/global/blueexposure/ClassInfo.js";
 import { blueEnums } from "../../../src/global/enums/CjsBlueEnumRegistry.js";
 import { getEnumName } from "../../../src/global/blueexposure/type.js";
-import { carbonTypeOfEntry } from "../../../src/blue/schema/types/index.js";
-const { fieldRow, fieldType, methodRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+import { VarEntry } from "../../../src/global/blueexposure/VarEntry.js";
+const { fieldRow, methodRow, rowsOf } = classRows(ClassInfo);
 
-const coreTypes = { ...schema, ...types };
-const {
-    CARBON_TYPE,
-    exportCarbonValue,
-    meta,
-    normalizeCarbonValue,
-    normalizeCarbonTypeDescriptor
-} = coreTypes;
+const { meta } = schema;
 
 
 test("objects nested in declared records keep their identity through a values round trip", () => {
@@ -193,28 +185,9 @@ test("EnumerateChildren walks are cycle-safe and GetResources visits every model
     assert.equal(GetResources(root, []).length, 3);
 });
 
-test("normalizes carbon values and exports plain JSON values", () => {
-    const vector = normalizeCarbonValue([1, 2, 3], { jsType: { kind: CARBON_TYPE.VECTOR3 } });
-    assert.equal(vector.constructor.name, "Float32Array");
-    assert.deepEqual(Array.from(vector), [1, 2, 3]);
 
-    const matrix = normalizeCarbonValue(undefined, { jsType: { kind: CARBON_TYPE.MATRIX4 } });
-    assert.equal(matrix.length, 16);
-    assert.deepEqual(Array.from(matrix).slice(0, 4), [1, 0, 0, 0]);
 
-    assert.equal(normalizeCarbonValue("257", { jsType: { kind: CARBON_TYPE.UINT8 } }), 1);
-    // Unsigned clamp falls through to the safe-range Number path (an early
-    // 0n return leaked BigInt into values interchange - fixed 2026-07-23).
-    assert.equal(normalizeCarbonValue(-1, { jsType: { kind: CARBON_TYPE.UINT64 } }), 0);
-    assert.deepEqual(exportCarbonValue(new BigUint64Array([1n, 2n])), ["1", "2"]);
-});
 
-test("infers source descriptors from C++ and Python type names", () => {
-    assert.equal(normalizeCarbonTypeDescriptor({ cppType: "std::vector<Vector3>" }).kind, CARBON_TYPE.ARRAY);
-    assert.equal(normalizeCarbonTypeDescriptor({ cppType: "TriMatrix" }).kind, CARBON_TYPE.MATRIX4);
-    assert.equal(normalizeCarbonTypeDescriptor({ cppType: "Tr2Effect*" }).kind, CARBON_TYPE.ROOT_REF);
-    assert.equal(normalizeCarbonTypeDescriptor({ pythonType: "dict" }).kind, CARBON_TYPE.MAP);
-});
 
 test("registers classes, structs, schema metadata, and enums", () => {
     class DemoNode {}
@@ -229,7 +202,7 @@ test("registers classes, structs, schema metadata, and enums", () => {
     });
 
     assert.equal(getRegisteredConstructor("DemoNode"), DemoNode);
-    assert.equal(carbonTypeOfEntry(fieldRow(DemoNode, "name")).kind, "string");
+    assert.equal(VarEntry.typeNameOf(fieldRow(DemoNode, "name")), "string");
     assert.equal(blueEnums.GetEnumInfo(getEnumName(DemoEnum)).name, "DemoEnum");
 
     class InvalidPurpose {}
@@ -310,26 +283,17 @@ test("registers component metadata and reads vector swizzles", () => {
     assert.deepEqual(Array.from(values), [2, 11, 5, 13]);
 });
 
-test("exposes canonical model descriptors", () => {
+test("exposes canonical object member rows", () => {
     class DescriptorNode {}
 
     meta.decorateField(DescriptorNode, "child", schema.type.rootRef("DescriptorChild"));
     meta.decorateField(DescriptorNode, "payload", schema.type.rawStruct("NativePayload"));
     meta.define(DescriptorNode, { name: "DescriptorNode" });
 
-    assert.equal(CARBON_TYPE.ROOT_REF, "rootRef");
-    assert.equal(CARBON_TYPE.MODEL, undefined);
-    assert.equal(CARBON_TYPE.OBJECT_REF, undefined);
-    assert.deepEqual(fieldType(DescriptorNode, "child"), {
-        kind: "rootRef",
-        className: "DescriptorChild"
-    });
-    assert.deepEqual(fieldType(DescriptorNode, "payload"), {
-        kind: "rawStruct",
-        className: "NativePayload"
-    });
-    assert.equal(normalizeCarbonTypeDescriptor({ kind: "rootRef", className: "DescriptorChild" }).js, "object|null");
-    assert.equal(normalizeCarbonValue(undefined, { kind: "rootRef", className: "DescriptorChild" }), null);
+    assert.equal(VarEntry.typeNameOf(fieldRow(DescriptorNode, "child")), "rootRef");
+    assert.deepEqual(fieldRow(DescriptorNode, "child").edgeType, [ "DescriptorChild" ]);
+    assert.equal(VarEntry.typeNameOf(fieldRow(DescriptorNode, "payload")), "rawStruct");
+    assert.deepEqual(fieldRow(DescriptorNode, "payload").edgeType, [ "NativePayload" ]);
 });
 
 test("stage-3 static method decorators register on the class constructor", () => {
@@ -378,7 +342,7 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
 
     assert.equal(getRegisteredConstructor("ManualSchemaNode"), ManualSchemaNode);
     assert.equal(getRegisteredClassName(ManualSchemaNode), "ManualSchemaNode");
-    assert.deepEqual(rows.map(row => [ row.name, carbonTypeOfEntry(row).kind, row.editFlags ]), [ [ "value", "float32", 19 ] ]);
+    assert.deepEqual(rows.map(row => [ row.name, VarEntry.typeNameOf(row), row.editFlags ]), [ [ "value", "float32", 19 ] ]);
     assert.deepEqual(CjsGraph.get(node, { full: true, persistOnly: false }), { value: 1.25 });
 });
 

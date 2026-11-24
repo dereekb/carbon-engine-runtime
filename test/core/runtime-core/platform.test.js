@@ -9,10 +9,10 @@ import {
     Tr2VideoDriver
 } from "../../../npm/dist/core/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import { MarkerTag } from "../../support/markerTags.js";
-const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { propertyRows } = classRows(ClassInfo);
 
 function fakeAdapter()
 {

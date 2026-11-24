@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -12,7 +12,7 @@ import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
 import { TriCurveSet, ITr2ValueBinding } from "../../npm/dist/trinity/curves/index.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 test("binding records expose exact native nominal bases and query order", () =>
 {
@@ -41,12 +41,12 @@ test("binding declarations preserve native order and Python endpoints do not per
   }
   const external = memberRows(Tr2ExternalParameter);
   assert.deepEqual(external.map(field => field.name), ["name", "destinationObject", "destinationAttribute", "valid"]);
-  assert.equal(carbonTypeOfEntry(external[1]).kind, "rootRef");
+  assert.equal(VarEntry.typeNameOf(external[1]), "rootRef");
   assert.equal(((external[1].flags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(((external[1].flags & EDITFLAGS.NOTIFY) !== 0), true);
   const vector = memberRows(Tr2BindingVector3);
   assert.deepEqual(vector.map(field => field.name), ["value"]);
-  assert.equal(carbonTypeOfEntry(vector[0]).kind, "vec3");
+  assert.equal(VarEntry.typeNameOf(vector[0]), "vec3");
   assert.equal(((vector[0].flags & EDITFLAGS.PERSIST) !== 0), true);
 });
 

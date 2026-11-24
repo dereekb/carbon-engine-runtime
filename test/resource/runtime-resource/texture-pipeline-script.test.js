@@ -11,9 +11,9 @@ import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../../n
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
-const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { methodRow } = classRows(ClassInfo);
 
 /** A 32-bit BMP: pixel (x, y) is b = 10 + x, g = 20 + y, r = 30, a = 200 (top-left origin). */
 function bmp(width, height)

@@ -5,11 +5,11 @@ import * as fontModule from '../../npm/dist/trinity/font/Tr2FontManager.js';
 import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
 import { blue } from '../../npm/dist/blue/index.js';
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 // The renderer clock and the device size read trinity.device.
 InitializeTrinityStub();

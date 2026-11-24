@@ -2,7 +2,7 @@ import { composeStubResMan } from "../support/stubResMan.js";
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -11,7 +11,7 @@ import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { EveCameraFxAttributes, EveChildSpherePin, EveShip2, EveSpaceObject2, EveSpaceObjectFxAttributes, EveSpherePin } from "../../npm/dist/trinity/index.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
-const { fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 
 function closeArray(actual, expected, epsilon = 1e-6)
@@ -265,7 +265,7 @@ test("EveChildSpherePin aliases its Blue colors and fills the Carbon per-object 
   const values = CjsGraph.get(pin, { full: true, persistOnly: false });
   assert.deepEqual(values.color, values.pinColor);
   assert.equal(memberRows(EveChildSpherePin).find(member => member.name === "color").key, "pinColor");
-  assert.equal(fieldType(EveChildSpherePin, "pinColor")?.kind, "color");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveChildSpherePin, "pinColor")), "color");
   const defaults = new EveChildSpherePin();
   assert.equal(Object.hasOwn(defaults, "color"), false, "defaults list the stored key, not its second Blue name");
   assert.deepEqual(Array.from(defaults.pinColor), [1, 1, 1, 1]);

@@ -7,7 +7,7 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/ITr2BoundingBox.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { IEveSpaceObject2 } from "../../npm/dist/trinity/eve/IEveSpaceObject2.js";
@@ -15,7 +15,7 @@ import { IEveTransform } from "../../npm/dist/trinity/eve/IEveTransform.js";
 import { EveMissileWarhead } from "../../npm/dist/trinity/eve/spaceObject/EveMissileWarhead.js";
 import { EveRootTransform } from "../../npm/dist/trinity/eve/spaceObject/EveRootTransform.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // Synthetic, resource-free data exercises exposure-driven completion, not an
 // authored asset or the unfinished declarations of the wider transform family.

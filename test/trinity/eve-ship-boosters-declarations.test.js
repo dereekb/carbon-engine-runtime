@@ -11,10 +11,10 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveComponentRegistry, EveComponentType, EveShip2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("EveShip2 preserves distinct native stored and live booster declarations", () =>
 {
@@ -28,7 +28,7 @@ test("EveShip2 preserves distinct native stored and live booster declarations", 
   assert.equal(member.owner.ctor, EveShip2);
   assert.equal(member.role, "member");
   assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY | EDITFLAGS.HIDDEN);
-  assert.deepEqual([ carbonTypeOfEntry(member).kind, carbonTypeOfEntry(member).className ], [ "rootRef", "EveBoosterSet2" ]);
+  assert.deepEqual([ VarEntry.typeNameOf(member), (member.structClass ?? member.edgeType?.[0] ?? null) ], [ "rootRef", "EveBoosterSet2" ]);
   assert.equal(property.key, "boosters");
   assert.equal(property.owner.ctor, EveShip2);
   assert.equal(property.role, "property");

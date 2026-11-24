@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
@@ -22,7 +22,7 @@ import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGener
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
-const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 const cases = [
   [Parameter, "vec4", [1, 2, 3, 4], [1, 2, 3, 4]],
@@ -71,7 +71,7 @@ test("native declarations and independent defaults preserve typed values and mat
   for (const [Class, kind] of cases)
   {
     const a = new Class(), b = new Class(); assert.equal(a.name, "");
-    assert.equal(fieldType(Class, "value").kind, kind);
+    assert.equal(VarEntry.typeNameOf(fieldRow(Class, "value")), kind);
     assert.deepEqual(Array.from(a.GetValue()), [0, 0, 0, 0]);
     if (ArrayBuffer.isView(a.value)) assert.notEqual(a.value, b.value);
     const fields = memberRows(Class);

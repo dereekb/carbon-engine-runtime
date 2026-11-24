@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { classRows } from "../support/classRows.js";
 import { Tr2Matrix4Parameter } from "../../npm/dist/trinity/shader/parameter/Tr2Matrix4Parameter.js";
@@ -15,7 +15,7 @@ import { TriStepRenderTexture } from "../../npm/dist/trinity/renderJob/step/TriS
 import { Tr2FontMeasurer } from "../../npm/dist/trinity/font/Tr2FontMeasurer.js";
 import { EveVirtualCamera } from "../../npm/dist/trinity/eve/virtualCamera/EveVirtualCamera.js";
 import { Tr2VideoAdapter } from "../../npm/dist/core/platform/Tr2VideoAdapter.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // Carbon maps one member under two names with a second MAP_ATTRIBUTE line; ours is a second row whose target is the
 // member's JS key. Each pair: [ exposed name, target key ].

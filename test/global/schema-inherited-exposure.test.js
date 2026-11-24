@@ -5,12 +5,12 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { getClassRegistration } from "../../src/blue/exposure/classes/registry.js";
-const { memberRows, methodRow, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, methodRow, propertyRows } = classRows(ClassInfo);
 
 // decorator-upgrade.md § 00 "Inherited members mapped by a subclass": a row in a subclass's bag may name a member
 // the class inherits. The row lands in the subclass's own table, and the base's table keeps what it had.
@@ -104,8 +104,8 @@ test("an inherited field is mapped as an attribute, with a chooser, or as a prop
     // Each macro by the row it writes: its role and Carbon's flags (a property row on a plain field is a member row).
     const members = Object.fromEntries([ "plain", "chosen", "owner" ].map(name => [ name, [ own(name).role, own(name).editFlags ] ]));
     assert.deepEqual(members, { plain: [ "member", be.READ ], chosen: [ "member", be.READWRITE | be.PERSIST | be.ENUM ], owner: [ "member", be.READ ] });
-    assert.equal(carbonTypeOfEntry(own("plain")).kind, "int32", "the inherited type is kept");
-    assert.equal(carbonTypeOfEntry(own("owner")).kind, "uint32");
+    assert.equal(VarEntry.typeNameOf(own("plain")), "int32", "the inherited type is kept");
+    assert.equal(VarEntry.typeNameOf(own("owner")), "uint32");
     assert.equal(ClassInfo.getData(Base).memberTable.length, 0, "the base exposes nothing");
 });
 
@@ -145,7 +145,7 @@ test("the subclass's row is Carbon's complete row: its flags replace the base's 
     assert.equal(((own.flags & EDITFLAGS.WRITE) !== 0), true);
     assert.equal(((own.flags & EDITFLAGS.PERSIST) !== 0), true);
     assert.equal(own.editFlags, be.READWRITE | be.PERSIST);
-    assert.equal(carbonTypeOfEntry(own).kind, "boolean", "what the row does not define stays inherited");
+    assert.equal(VarEntry.typeNameOf(own), "boolean", "what the row does not define stays inherited");
     const base = memberRows(Base).find(m => m.name === "display");
     assert.equal(((base.flags & EDITFLAGS.NOTIFY) !== 0), true, "the base keeps its own flags");
     assert.equal(base.editFlags, be.READWRITE | be.PERSIST | be.NOTIFY);

@@ -15,9 +15,9 @@ import {
 } from "../../npm/dist/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
-const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { methodRow } = classRows(ClassInfo);
 
 const { BYTES, TEXT, STREAM, VALUE } = BlueResFileSystemForm;
 const encode = text => new TextEncoder().encode(text);

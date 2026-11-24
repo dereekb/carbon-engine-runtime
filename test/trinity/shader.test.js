@@ -20,7 +20,7 @@ import { vec2 } from "../../npm/dist/global/math/vec2.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -35,7 +35,7 @@ import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriTextureRes } from "../../npm/dist/resource/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, fieldType, methodRow, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, methodRow, propertyRows } = classRows(ClassInfo);
 
 
 function assert(condition, message = "assertion failed")
@@ -108,7 +108,7 @@ test("sampler overrides preserve Carbon structure and AddSamplerOverride default
   assertEquals(defaults.lodBias, 0);
   assertEquals(defaults.maxMipLevel, 0);
   assertEquals(defaults.maxAnisotropy, 4);
-  assertEquals(fieldType(Tr2SamplerOverride, "filter")?.kind, "uint32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2SamplerOverride, "filter")), "uint32");
   assertEquals(fieldRow(Tr2SamplerOverride, "sampler"), null);
 
   const effect = new Tr2Effect();
@@ -141,15 +141,15 @@ test("promoted shader parameters expose source-backed Carbon metadata", () =>
   assertEquals(Object.getPrototypeOf(Tr2FloatParameter), ITriEffectParameter);
   // The persisted row is an attribute over the _value accessor, which the schema keeps as a property record.
   const floatRow = propertyRows(Tr2FloatParameter).find(p => p.name === "value" && p.key === "_value");
-  assertEquals((floatRow && carbonTypeOfEntry(floatRow).kind), "float32");
+  assertEquals((floatRow && VarEntry.typeNameOf(floatRow)), "float32");
   assertEquals(((floatRow.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
   assertEquals(propertyRows(Tr2FloatParameter).some(p => p.name === "value"), true);
-  assertEquals(fieldType(Tr2Vector4Parameter, "value")?.kind, "vec4");
-  assertEquals(fieldType(Tr2Matrix4Parameter, "value")?.kind, "mat4");
-  assertEquals(fieldType(TriTextureParameter, "resourcePath")?.kind, "path");
-  assertEquals(fieldType(Tr2RuntimeTextureParameter, "texture")?.className, "ITr2TextureProvider");
-  assertEquals(fieldType(TriVector4, "data")?.kind, "vec4");
-  assertEquals(fieldType(TriFloatArrayParameter, "value")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Vector4Parameter, "value")), "vec4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Matrix4Parameter, "value")), "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriTextureParameter, "resourcePath")), "path");
+  assertEquals((fieldRow(Tr2RuntimeTextureParameter, "texture").structClass ?? fieldRow(Tr2RuntimeTextureParameter, "texture").edgeType?.[0] ?? null), "ITr2TextureProvider");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriVector4, "data")), "vec4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriFloatArrayParameter, "value")), "list");
   const sourceBackedMethods = [[Tr2FloatParameter, "GetParameterName", "implemented"], [Tr2FloatParameter, "GetValue", "implemented"], [Tr2FloatParameter, "SetValue", "implemented"], [Tr2FloatParameter, "IsRerouted", "implemented"], [Tr2FloatParameter, "SetDestination", "adapted"], [Tr2FloatParameter, "GetDestination", "adapted"], [Tr2FloatParameter, "RegisterBinding", "adapted"], [Tr2FloatParameter, "UnregisterBinding", "adapted"], [Tr2FloatParameter, "RebuildEffectHandles", "adapted"], [Tr2FloatParameter, "Initialize", "implemented"], [Tr2FloatParameter, "CopyValueToEffect", "adapted"], [Tr2Vector2Parameter, "GetValue", "adapted"], [Tr2Vector3Parameter, "GetValue", "adapted"], [Tr2Vector4Parameter, "RebuildEffectHandles", "adapted"], [Tr2Matrix4Parameter, "SetDestination", "adapted"], [Tr2RuntimeTextureParameter, "__init__", "adapted"], [Tr2RuntimeTextureParameter, "Create", "implemented"], [Tr2RuntimeTextureParameter, "GetParameterName", "implemented"], [Tr2RuntimeTextureParameter, "OnModified", "implemented"], [Tr2RuntimeTextureParameter, "RebuildEffectHandles", "adapted"], [Tr2RuntimeTextureParameter, "SetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "GetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "SetUavMipLevel", "implemented"], [TriTextureParameter, "GetResourcePath", "implemented"], [TriTextureParameter, "SetResource", "adapted"], [TriTextureParameter, "SupportsDirtyNotification", "implemented"], [TriTextureParameter, "UsedWithScreenSize", "adapted"], [TriTextureParameter, "OnTextureChanged", "adapted"], [TriFloatArrayParameter, "GetParameterName", "implemented"], [TriFloatArrayParameter, "Initialize", "implemented"], [TriFloatArrayParameter, "OnModified", "implemented"], [TriFloatArrayParameter, "RebuildEffectHandles", "adapted"], [TriFloatArrayParameter, "CopyValueToEffect", "adapted"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {

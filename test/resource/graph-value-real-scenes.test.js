@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
 import { classRows } from "../support/classRows.js";
@@ -17,7 +17,7 @@ import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2ConstantEffectParameter } from "../../npm/dist/trinity/shader/parameter/Tr2ConstantEffectParameter.js";
 import { TriTextureParameter } from "../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // The graph the family's own defines describe: the one the built runtime walks.
 const CjsGraph = DistGraph;
@@ -76,7 +76,7 @@ function assertSameGraph(actual, expected)
       const at = `${path}.${member.name}`;
       const left = member.index === undefined ? a[member.key] : a[member.key][member.index];
       const right = member.index === undefined ? b[member.key] : b[member.key][member.index];
-      const kind = carbonTypeOfEntry(member).kind;
+      const kind = VarEntry.typeNameOf(member);
 
       if (kind === "list" || kind === "structList")
       {
@@ -84,7 +84,7 @@ function assertSameGraph(actual, expected)
         assert.equal(left.length, right.length, at);
         for (let i = 0; i < right.length; i++) stack.push([ left[i], right[i], `${at}[${i}]` ]);
       }
-      else if (carbonTypeOfEntry(member).className || kind === "rootRef") stack.push([ left, right, at ]);
+      else if ((member.structClass ?? member.edgeType?.[0] ?? null) || kind === "rootRef") stack.push([ left, right, at ]);
       else if (ArrayBuffer.isView(right))
       {
         assert.equal(left.constructor, right.constructor, `${at}: typed storage`);

@@ -10,14 +10,14 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ISimTimeRebaseNotify } from "../../npm/dist/blue/interfaces/ISimTimeRebaseNotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2StateMachine.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2ControllerEventHandler } from "../../npm/dist/trinity/controllers/Tr2ControllerEventHandler.js";
 import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const cases = [
   {
@@ -125,8 +125,8 @@ test("child declarations retain independent storage and state-machine list owner
     }
     assert.notEqual(first[field], second[field]);
     const member = memberRows(Type).find(entry => entry.name === field);
-    assert.equal(carbonTypeOfEntry(member).kind, "list");
-    assert.equal(carbonTypeOfEntry(member).itemType, itemType);
+    assert.equal(VarEntry.typeNameOf(member), "list");
+    assert.equal(member.edgeType[0], itemType);
     assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
     assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
   }

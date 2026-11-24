@@ -14,10 +14,10 @@ import { ITr2FroxelFogSettings } from "../../npm/dist/trinity/eve/child/ITr2Frox
 import { TriRenderStep } from "../../npm/dist/trinity/renderJob/index.js";
 import { Tr2SpriteObjectBase } from "../../npm/dist/trinity/sprite2d/Tr2SpriteObjectBase.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
-const {  } = classRows(ClassInfo, carbonTypeOfEntry);
+const {  } = classRows(ClassInfo);
 
 
 class TestStep extends TriRenderStep

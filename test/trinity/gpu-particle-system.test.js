@@ -4,13 +4,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
 import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2GpuParticleSystem, Tr2GpuSharedEmitter, Tr2Effect } from "../../npm/dist/trinity/index.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 /** A shader-state stand-in: usable, with `passes` passes. */
 function effect(name, passes = 1)

@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -20,7 +20,7 @@ import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpace
 import { Tr2ActionSetShaderOption } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetShaderOption.js";
 import { ITr2SoundEmitterOwner } from "../../npm/dist/trinity/eve/ITr2SoundEmitterOwner.js";
 import { ResetBehavior } from "../../npm/dist/trinity/controllers/enums.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 const cases = [
   [Tr2ActionCallback, { callbackName: "finished" }],
@@ -98,7 +98,7 @@ test("prefix requires a nominal sound owner and calls the emitter contract direc
   action.Start({ GetOwner: () => SoundOwner(null) });
   assert.throws(() => action.Start({ GetOwner: () => SoundOwner({}) }), TypeError);
   assert.throws(() => action.StartWithController(null), TypeError);
-  assert.equal(fieldType(Tr2ActionSetAudioEmitterPrefix, "prefix").kind, "wstring");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ActionSetAudioEmitterPrefix, "prefix")), "wstring");
 });
 
 test("attenuation uses Link for its variable source and Start only for the target", () =>

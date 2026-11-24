@@ -8,7 +8,7 @@ import { RawData } from "../../src/trinity/core/rawData/RawData.js";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
@@ -74,7 +74,7 @@ import { EveBezierCurve, EveCircle, EveLineChildContainer, IEveLineSetPath } fro
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 // A minimal accumulator duck carrying a fresh per-object store.
@@ -159,8 +159,8 @@ test("Tr2MaterialParameterStore resolves local overrides before parent values", 
   child.parameters.set("Glow", childValue);
   assert.equal(child.FindParameter("Glow"), childValue);
   assert.equal(child.FindParameter("Missing"), null);
-  assert.equal(fieldType(Tr2MaterialParameterStore, "parameters")?.kind, "map");
-  assert.equal(fieldType(Tr2MaterialParameterStore, "parentPath")?.kind, "path");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2MaterialParameterStore, "parameters")), "map");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2MaterialParameterStore, "parentPath")), "path");
 });
 
 test("external parameters and value bindings copy Carbon graph values", () =>
@@ -277,9 +277,9 @@ test("Sprite2D value helpers preserve Carbon vertices, transforms, and dirty sta
   assert.equal(sprite.IsAuxMouseover(), false);
   assert.equal(sprite.OnModified(null), true);
   assert.equal(sprite.isDirty, true);
-  assert.equal(fieldType(Tr2SpriteObjectBase, "display")?.kind, "boolean");
-  assert.equal(fieldType(Tr2SpriteObjectBase, "displayX")?.kind, "float32");
-  assert.equal(fieldType(Object.getPrototypeOf(Tr2Sprite2dVertex), "texCoord")?.kind, "array");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "display")), "boolean");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "displayX")), "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Object.getPrototypeOf(Tr2Sprite2dVertex), "texCoord")), "array");
 
   const lineTrace = new Tr2Sprite2dLineTrace();
   lineTrace.AppendVertices([[0, 0], [4, 2]], null, [1, 1, 1, 1], ["start", "end"]);
@@ -346,7 +346,7 @@ test("Tr2Sprite2dContainerBase owns child parents and propagates dirty state", (
 
   assert.equal(MarkerTag("Tr2Sprite2dContainerBase", "SetChildDirty"), "implemented");
   assert.equal(MarkerTag("Tr2Sprite2dContainerBase", "OnListModified"), "implemented");
-  assert.equal(fieldType(Tr2Sprite2dContainerBase, "children")?.kind, "list");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2Sprite2dContainerBase, "children")), "list");
 });
 
 
@@ -991,8 +991,8 @@ test("particle declarations restore Carbon nested semantic properties", () =>
   declaration.dimension = 8;
   assert.equal(declaration.GetSize(), 8);
   assert.equal(declaration.GetName(), "temperature");
-  assert.equal(fieldType(Tr2ParticleElementDeclaration, "elementType")?.kind, "int32");
-  assert.equal(fieldType(Tr2ParticleElementDeclaration, "customName")?.kind, "string");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ParticleElementDeclaration, "elementType")), "int32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ParticleElementDeclaration, "customName")), "string");
   assert.deepEqual(Tr2ParticleElementDeclarationName.Type, Tr2ParticleElementDeclaration.Type);
 });
 
@@ -1108,7 +1108,7 @@ test("authored particle generators and element constraints bind to CPU declarati
   assert.deepEqual(Array.from(system.GetParticleElement(0, "heat")), [4]);
   system.UpdateSimulation(0);
   assert.deepEqual(Array.from(system.GetParticleElement(0, "heat")), [9]);
-  assert.equal(fieldType(Tr2RandomUniformAttributeGenerator, "customName")?.kind, "string");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2RandomUniformAttributeGenerator, "customName")), "string");
 });
 
 test("particle emitters and near-field spheres enforce Carbon's shared element claims", () =>

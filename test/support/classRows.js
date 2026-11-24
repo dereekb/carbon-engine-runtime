@@ -1,15 +1,14 @@
 // Row lookups for tests: what a class's record (ClassInfo) holds under a member name. A test passes its own realm's
-// ClassInfo and carbonTypeOfEntry (the built dist or src), so each lookup reads the records its classes were defined in.
+// ClassInfo (the built dist or src), so each lookup reads the records its classes were defined in.
 
 /**
  * The row readers over one realm's class records.
  *
  * @param {Function} ClassInfo The realm's ClassInfo.
- * @param {(row: object) => object} carbonTypeOfEntry The realm's row type descriptor.
- * @returns {{rowsOf: Function, fieldRow: Function, fieldType: Function, memberRows: Function, propertyRows: Function, methodRow: Function}}
+ * @returns {{rowsOf: Function, fieldRow: Function, memberRows: Function, propertyRows: Function, methodRow: Function}}
  *   The readers.
  */
-export function classRows(ClassInfo, carbonTypeOfEntry)
+export function classRows(ClassInfo)
 {
     /**
      * Every row of a class: along its exposure chain (`parentClassInfo`), the class first, each level's exposed rows
@@ -41,19 +40,6 @@ export function classRows(ClassInfo, carbonTypeOfEntry)
     {
         const rows = rowsOf(Constructor);
         return rows.find(row => row.name === name) ?? rows.find(row => row.key === name && row.index === -1) ?? null;
-    }
-
-    /**
-     * The type descriptor of the row a name names (`carbonTypeOfEntry`), or null when there is no row.
-     *
-     * @param {Function} Constructor The class.
-     * @param {string} name The exposed name or storage key.
-     * @returns {object|null} The descriptor.
-     */
-    function fieldType(Constructor, name)
-    {
-        const row = fieldRow(Constructor, name);
-        return row === null ? null : carbonTypeOfEntry(row);
     }
 
     /**
@@ -91,5 +77,18 @@ export function classRows(ClassInfo, carbonTypeOfEntry)
         return ClassInfo.exposeToBlue(Constructor).pyMethodTable.find(row => row.key === key) ?? null;
     }
 
-    return { rowsOf, fieldRow, fieldType, memberRows, propertyRows, methodRow };
+    return { rowsOf, fieldRow, memberRows, propertyRows, methodRow };
+}
+
+/**
+ * Copies only shared type facts for comparisons between separately declared fixture classes.
+ * No descriptor names, owners, handlers or conversion functions are introduced.
+ * @param {object} row The compiled VarEntry.
+ * @returns {object} Its storage and edge facts, including an item row when declared.
+ */
+export function rowTypeFacts(row)
+{
+    const { type, iid, signed, length, bits, ctor, structClass, edgeKind, edgeType, collection, item } = row;
+    return { type, iid, signed, length, bits, ctor, structClass, edgeKind, edgeType, collection,
+        item: item === null ? null : rowTypeFacts(item) };
 }

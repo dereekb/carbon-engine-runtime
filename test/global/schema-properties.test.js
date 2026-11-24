@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
@@ -25,7 +25,7 @@ function readBlack(bytes)
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { propertyRows } = classRows(ClassInfo);
 
 /** Carbon exposure rows (#be). */
 

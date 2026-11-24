@@ -11,7 +11,7 @@ import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -19,7 +19,7 @@ import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/reg
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
-const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 function assert(condition, message = "assertion failed")
@@ -53,8 +53,8 @@ test("ellipse definitions keep Carbon defaults and dirty their owning set", () =
   assertEquals(definition.planeNormal[2], 0);
   assertEquals(definition.semiMajor, 1);
   assertEquals(definition.semiMinor, 1);
-  assertEquals(fieldType(EveEllipseDefinition, "center")?.kind, "vec3");
-  assertEquals(fieldType(EveEllipseDefinition, "planeNormal")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveEllipseDefinition, "center")), "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveEllipseDefinition, "planeNormal")), "vec3");
 
   let dirtied = 0;
   definition.SetDirtyFlag(() => dirtied++);
@@ -166,7 +166,7 @@ test("lighting overrides combine Carbon volume bounds and camera intensity", () 
   assertEquals(values.intensity, 1);
   assertEquals(values.value.backgroundIntensity, 1);
   assertEquals(values.value.sunColor[3], 1);
-  assertEquals(fieldType(EveChildLightingOverride, "sunColor")?.kind, "color");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveChildLightingOverride, "sunColor")), "color");
 
   Tr2Renderer.SetViewTransform(mat4.fromTranslation(mat4.create(), [-20, 0, 0]));
   override.UpdateAsyncronous(null, { localToWorldTransform: mat4.create() });
@@ -207,7 +207,7 @@ test("fog volumes expose Carbon settings, bounds, and camera intensity", () =>
   fog.UpdateAsyncronous(null, { localToWorldTransform: mat4.create() });
   settings = fog.GetFroxelFogSettings();
   assertEquals(settings.intensity, 0);
-  assertEquals(fieldType(EveChildFogVolume, "fogColor")?.kind, "color");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveChildFogVolume, "fogColor")), "color");
 });
 
 test("promoted Eve data classes expose source-backed metadata and defaults", async () =>
@@ -282,16 +282,16 @@ test("promoted Eve data classes expose source-backed metadata and defaults", asy
   assertEquals(seekTarget.bucketId, -1);
   assertEquals(seekTarget.locatorIndex, -1);
   assertEquals(seekTarget.arrived, true);
-  assertEquals(fieldType(BackAndForthData, "timePassed")?.kind, "float32");
-  assertEquals(fieldType(EveChildUpdateParams, "localToWorldTransform")?.kind, "mat4");
-  assertEquals(fieldType(EveRemotePositionCurve, "startPositionCurve")?.className, "ITriVectorFunction");
-  assertEquals(fieldType(EveLineData, "color1")?.kind, "color");
-  assertEquals(fieldType(EveLocator2, "transform")?.kind, "mat4");
-  assertEquals(fieldType(PlacementDataWithIdentifier, "uniqueID")?.kind, "uint32");
-  assertEquals(fieldType(PlacementDataWithIdentifier, "boneIndex")?.kind, "int32");
-  assertEquals(fieldType(ProcessLifetimeData, "hasSpawned")?.kind, "boolean");
-  assertEquals(fieldType(ProcessLifetimeData, "tunnelPoint")?.kind, "int32");
-  assertEquals(fieldType(SeekTargetData, "position")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(BackAndForthData, "timePassed")), "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveChildUpdateParams, "localToWorldTransform")), "mat4");
+  assertEquals((fieldRow(EveRemotePositionCurve, "startPositionCurve").structClass ?? fieldRow(EveRemotePositionCurve, "startPositionCurve").edgeType?.[0] ?? null), "ITriVectorFunction");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveLineData, "color1")), "color");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveLocator2, "transform")), "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(PlacementDataWithIdentifier, "uniqueID")), "uint32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(PlacementDataWithIdentifier, "boneIndex")), "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(ProcessLifetimeData, "hasSpawned")), "boolean");
+  assertEquals(VarEntry.typeNameOf(fieldRow(ProcessLifetimeData, "tunnelPoint")), "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(SeekTargetData, "position")), "vec3");
   const summary = JSON.parse(await readFile("src/trinity/generated/summary.json", "utf8"));
   const skipped = new Map((summary.skipped || []).map(item => [item.className, item]));
   for (const className of ["BackAndForthData", "EveBasicPerObjectData", "EveChildUpdateParams", "EveCustomMask", "EveLineData", "EveRemotePositionCurve", "EveSpaceObjectDecal", "EveThrottleable", "FollowASplineData", "FormationData", "InertiaData", "EveLocator2", "EveLocatorSets", "Locator", "LocatorData", "PlacementDataWithIdentifier", "PlayFXData", "ProcessLifetimeData", "SeekTargetData"])
@@ -401,8 +401,8 @@ test("EveSpriteSet builds the authored SOF sprite graph without renderer buffers
   assertEquals(set.display, true);
   assertEquals(set.skinned, false);
   assertEquals(set.intensity, 1);
-  assertEquals(fieldType(EveSpriteSet, "sprites")?.kind, "list");
-  assertEquals(fieldType(EveSpriteSet, "lights")?.kind, "array");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpriteSet, "sprites")), "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpriteSet, "lights")), "array");
 
   const existing = new EveSpriteSetItem();
   assertEquals(set.Add(existing), existing);
@@ -445,11 +445,11 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   assertEquals(set.display, true);
   assertEquals(set.isPickable, false);
   assertEquals(set.key, 0);
-  assertEquals(fieldType(EveBannerSet, "banners")?.kind, "structList");
-  assertEquals(fieldType(EveBannerSet, "lights")?.kind, "array");
-  assertEquals(fieldType(EveBannerSet, "primaryTextureParameter")?.kind, "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "banners")), "structList");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "lights")), "array");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "primaryTextureParameter")), "rootRef");
   assertEquals(((fieldRow(EveBannerSet, "primaryTextureParameter")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assertEquals(fieldType(EveBannerItem, "reference")?.kind, "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerItem, "reference")), "int32");
   assertEquals(((fieldRow(EveBannerItem, "reference")?.flags & EDITFLAGS.PERSIST) !== 0), true);
 
   source.bone = 3;
@@ -481,7 +481,7 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   assertEquals(bannerLight.saturation, 0.5);
   assertEquals(new EveBannerLight().saturation, 1);
   assertEquals(set.Initialize(), true);
-  assertEquals(fieldType(EveBannerLight, "lightProfilePath")?.kind, "wpath");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerLight, "lightProfilePath")), "wpath");
 });
 
 test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state", () =>
@@ -495,12 +495,12 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   assertVec4(item.color, [1, 1, 1, 1]);
   assertVec4(item.layer1Transform, [1, 1, 0, 0]);
   assertVec4(item.blinkData, [1, 0, 1, 0]);
-  assertEquals(fieldType(EvePlaneSetItem, "blinkData")?.kind, "vec4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSetItem, "blinkData")), "vec4");
   assertEquals(((fieldRow(EvePlaneSetItem, "blinkData")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   item.blinkData.set([0.25, 0.5, 0.75, 1]);
   const restoredItem = CjsGraph.from("EvePlaneSetItem", CjsGraph.get(item, { full: true, persistOnly: true }));
   assertVec4(restoredItem.blinkData, [0.25, 0.5, 0.75, 1]);
-  assertEquals(fieldType(EvePlaneSet, "planes")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSet, "planes")), "list");
 
   set.AddPlaneItem(item);
   assertEquals(set.GetPlanes()[0], item, "Carbon plane vectors preserve item identity");
@@ -524,9 +524,9 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   assertEquals(planeLight.saturation, 1);
   assertEquals(planeLight.fadeType, 4);
   assertEquals(EvePlaneLight.FadeType.FT_BLINK, 1);
-  assertEquals(fieldType(EvePlaneLight, "lightProfilePath")?.kind, "wpath");
-  assertEquals(fieldType(EvePlaneSet, "lights")?.kind, "array");
-  assertEquals(fieldType(EvePlaneSet, "imageMapParameter")?.kind, "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneLight, "lightProfilePath")), "wpath");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSet, "lights")), "array");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSet, "imageMapParameter")), "rootRef");
   assertEquals(((fieldRow(EvePlaneSet, "maskMapParameter")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   assertEquals(set.Initialize(), true);
 });
@@ -570,11 +570,11 @@ test("EveSpotlightSet preserves authored cone, glow, and SOF-light intent", () =
   assertEquals(light.index, 7);
   assertEquals(light.lightProfilePath, "res:/profile.lp");
   assertEquals(light.boosterGainInfluence, true);
-  assertEquals(fieldType(EveSpotlightLight, "lightProfilePath")?.kind, "wpath");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpotlightLight, "lightProfilePath")), "wpath");
   set.AddLightFromSOF(CjsGraph.from(EveSpotlightLight, rawLight));
   assert(set.lights[0] instanceof EveSpotlightLight);
-  assertEquals(fieldType(EveSpotlightSet, "lights")?.kind, "array");
-  assertEquals(fieldType(EveSpotlightSet, "spotlightItems")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpotlightSet, "lights")), "array");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpotlightSet, "spotlightItems")), "list");
   assertEquals(set.Initialize(), true);
 });
 
@@ -632,10 +632,10 @@ test("EveSpriteLineSet expands Carbon line and circle positions and packs them a
   assertVec3(light.lightData.position, [4, 5, 6]);
   assertEquals(light.index, 2);
   assertEquals(light.lightProfilePath, "res:/sprite-profile.lp");
-  assertEquals(fieldType(EveSpriteLight, "lightProfilePath")?.kind, "wpath");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpriteLight, "lightProfilePath")), "wpath");
   set.AddLightFromSOF(CjsGraph.from(EveSpriteLight, rawLight));
   assert(set.lights[0] instanceof EveSpriteLight);
-  assertEquals(fieldType(EveSpriteLineSet, "lights")?.kind, "array");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSpriteLineSet, "lights")), "array");
   assertEquals(set.display, true);
   assertEquals(set.Initialize(), true);
 
@@ -660,8 +660,8 @@ test("EveHazeSet exposes authored SOF lights through its public graph", () =>
   assert(set.lights[0] instanceof EveHazeSetLight);
   assertVec3(set.lights[0].lightData.position, [7, 8, 9]);
   assertEquals(set.lights[0].lightProfilePath, "res:/haze-profile.lp");
-  assertEquals(fieldType(EveHazeSet, "lights")?.kind, "array");
-  assertEquals(fieldType(EveHazeSetLight, "lightProfilePath")?.kind, "wpath");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveHazeSet, "lights")), "array");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveHazeSetLight, "lightProfilePath")), "wpath");
 });
 
 test("Tr2Light subclasses preserve Carbon graph defaults without resource realization", () =>
@@ -759,7 +759,7 @@ test("EveImpactOverlay constructs the CPU graph required by SOF", () =>
   assertEquals(faders.every(fader => fader instanceof Tr2ScalarFader), true);
   assertEquals(new Set(faders).size, 5, "Carbon creates five independent faders");
   assertEquals(overlay.configuration, 0);
-  assertEquals(fieldType(EveImpactOverlay, "configuration")?.kind, "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveImpactOverlay, "configuration")), "int32");
   assertEquals(fieldRow(EveImpactOverlay, "configuration")?.enumType, "trinity.ITriTargetable.ImpactConfiguration");
   assertEquals(overlay.GetArmorImpactLifeTime(), 10);
   assertVec3(overlay.GetLastDamageState(new Float32Array(3)), [1, 1, 1]);
@@ -979,7 +979,7 @@ test("virtual camera float behaviours follow Carbon update semantics", () =>
   assertEquals(damping.Update(null, 10, 0, 0), 0);
   assertEquals(damping.Update(null, 20, 0, 1), -5);
   assertEquals(damping.Update(null, 20, 0, 2), -2.5);
-  assertEquals(fieldType(EveVirtualCameraBehaviourFloatDamping, "dampingFactor")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveVirtualCameraBehaviourFloatDamping, "dampingFactor")), "float32");
 });
 
 test("virtual camera float noise builds and evaluates Carbon shake data", () =>
@@ -1029,7 +1029,7 @@ test("virtual camera vector offset, damping, and inertia follow Carbon", () =>
   assertVec3(inertia.Update(null, vec3.create(), 0.5, 0, undefined, undefined, undefined, vec3.create()), [0, 0, 0]);
   assertVec3(inertia.Update(null, vec3.fromValues(10, 0, 0), 0.5, 1, undefined, undefined, undefined, vec3.create()), [-5, 0, 0]);
   assertVec3(inertia.Update(null, vec3.fromValues(10, 0, 0), 0.5, 2, undefined, undefined, undefined, vec3.create()), [-1.25, 0, 0]);
-  assertEquals(fieldType(EveVirtualCameraBehaviourVector3Damping, "dampingRatio")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveVirtualCameraBehaviourVector3Damping, "dampingRatio")), "float32");
 });
 
 test("virtual camera vector shake uses Carbon component phases and view scaling", () =>
@@ -1100,7 +1100,7 @@ test("virtual camera vector movement behaviours follow Carbon", () =>
   orbit.orbitCurve = Object.assign(new Tr2CurveScalar(), { GetValue: time => time });
   orbit.distanceScalarCurve = Object.assign(new Tr2CurveScalar(), { GetValue: () => 1 });
   assertVec3(orbit.Update(camera, vec3.create(), 0, 4, vec3.create(), 3, vec3.fromValues(0, 0, 1), vec3.create()), [2, 0, 0]);
-  assertEquals(fieldType(EveVirtualCameraBehaviourVector3MoveBetween, "interpolationCurve")?.className, "Tr2CurveScalar");
+  assertEquals((fieldRow(EveVirtualCameraBehaviourVector3MoveBetween, "interpolationCurve").structClass ?? fieldRow(EveVirtualCameraBehaviourVector3MoveBetween, "interpolationCurve").edgeType?.[0] ?? null), "Tr2CurveScalar");
 });
 
 test("EveVirtualCamera follows Carbon playback, transforms, and behaviours", () =>
@@ -1143,7 +1143,7 @@ test("EveVirtualCamera follows Carbon playback, transforms, and behaviours", () 
   assert(!camera.running);
   camera.Stop();
   assertEquals(camera.localElapsedTime, 0);
-  assertEquals(fieldType(EveVirtualCamera, "animationTimelineLength")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveVirtualCamera, "animationTimelineLength")), "float32");
 });
 
 test("virtual camera cut and lerp transitions follow Carbon lifecycle", () =>
@@ -1171,7 +1171,7 @@ test("virtual camera cut and lerp transitions follow Carbon lifecycle", () =>
   assertEquals(lerp.GetCamera(), target);
   assert(target.running);
   assert(!source.running);
-  assertEquals(fieldType(EveVirtualCameraTransitionLerp, "tansitionTime")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveVirtualCameraTransitionLerp, "tansitionTime")), "float32");
   assertEquals(fieldRow(EveVirtualCameraTransitionLerp, "transitionTime"), null);
 
   const cut = new EveVirtualCameraTransitionCut();
@@ -1220,7 +1220,7 @@ test("EveVirtualCameraSystem owns Carbon camera selection and transitions", () =
   system.Update(5.51);
   assertEquals(system.transition, null);
   assertEquals(system.GetCurrentCamera(), second);
-  assertEquals(fieldType(EveVirtualCameraSystem, "cameras")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveVirtualCameraSystem, "cameras")), "list");
 });
 
 test("EveChildModifierSRT applies Carbon scale, rotation, and translation before the child transform", () =>
@@ -1238,7 +1238,7 @@ test("EveChildModifierSRT applies Carbon scale, rotation, and translation before
   assertAlmostEquals(out[12], 4);
   assertAlmostEquals(out[13], 4);
   assertAlmostEquals(out[14], 5);
-  assertEquals(fieldType(EveChildModifierSRT, "scaling")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveChildModifierSRT, "scaling")), "vec3");
 });
 
 test("EveChildTransform rebuilds SRT and composes Carbon child transforms", () =>
@@ -1247,7 +1247,7 @@ test("EveChildTransform rebuilds SRT and composes Carbon child transforms", () =
   assertMat4(child.localTransform, mat4.create());
   assertMat4(child.worldTransform, mat4.create());
   assertEquals(getRegisteredConstructor("EveChildTransform"), EveChildTransform);
-  assertEquals(fieldType(EveChildTransform, "localTransform")?.kind, "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveChildTransform, "localTransform")), "mat4");
 
   const scaling = vec3.fromValues(2, 3, 4);
   const rotation = quat.setAxisAngle(quat.create(), vec3.fromValues(0, 0, 1), Math.PI / 2);
@@ -1563,8 +1563,8 @@ test("EveSphereVolume follows Carbon intensity, bounds, and change constraints",
   assertEquals(volume.radius, 0);
   assertEquals(volume.innerRadius, 0);
   assertEquals(changes, 1);
-  assertEquals(fieldType(EveSphereVolume, "position")?.kind, "vec3");
-  assertEquals(fieldType(EveSphereVolume, "radius")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSphereVolume, "position")), "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveSphereVolume, "radius")), "float32");
 });
 
 test("EveBoxVolume follows Carbon box intensity, bounds, and callbacks", () =>
@@ -1619,7 +1619,7 @@ test("EveBoxVolume follows Carbon box intensity, bounds, and callbacks", () =>
   volume.UnregisterForChanges(id);
   volume.OnModified("position");
   assertEquals(changes, 1);
-  assertEquals(fieldType(EveBoxVolume, "innerScaling")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveBoxVolume, "innerScaling")), "vec3");
 });
 
 test("EveEllipsoidVolume follows Carbon ellipsoid intensity and setup", () =>
@@ -1661,7 +1661,7 @@ test("EveEllipsoidVolume follows Carbon ellipsoid intensity and setup", () =>
   assertVec3(volume.innerShape, [0, 0, 2]);
   assertEquals(changes, 2);
   volume.UnregisterForChanges(id);
-  assertEquals(fieldType(EveEllipsoidVolume, "shape")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveEllipsoidVolume, "shape")), "vec3");
 });
 
 // A real EveUpdateContext at the given tick times (1 s = 1e7 ticks); GetDeltaT derives from them.
@@ -1728,7 +1728,7 @@ test("EveDistanceField follows Carbon static and dynamic CPU coverage", () =>
   dynamic.OnListModified(0x09);
   assertVec3(dynamic.midpoint, [0, 0, 0]);
   assertVec3(dynamic.dimensions, [0, 0, 0]);
-  assertEquals(fieldType(EveDistanceField, "objects")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(EveDistanceField, "objects")), "list");
 });
 
 test("promoted Eve graph files do not import backend APIs", async () =>

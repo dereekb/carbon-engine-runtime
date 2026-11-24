@@ -9,12 +9,12 @@ import {
     UIScancode
 } from "../../../npm/dist/input/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../../npm/dist/blue/index.js";
-const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { rowsOf } = classRows(ClassInfo);
 
 class FakeTarget
 {

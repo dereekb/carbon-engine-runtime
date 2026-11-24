@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier, ITriFunction, ITriQuaternionFunction } from "../../npm/dist/blue/index.js";
@@ -11,7 +11,7 @@ import { TriTorque } from "../../npm/dist/trinity/core/animation/TriTorque.js";
 import { TriRigidOrientation } from "../../npm/dist/trinity/core/animation/TriRigidOrientation.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, Base, interfaces] of [
   [TriTorque, ExposureRoot, [TriTorque]],
@@ -35,7 +35,7 @@ test("native declaration order and flags preserve torque graph copying without c
   ])
   {
     const fields = memberRows(Type);
-    assert.deepEqual(fields.map(f => [f.name, carbonTypeOfEntry(f).kind]), expected);
+    assert.deepEqual(fields.map(f => [f.name, VarEntry.typeNameOf(f)]), expected);
     for (const field of fields)
     {
       assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);

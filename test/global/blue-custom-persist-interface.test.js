@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { ICustomPersist, blue } from "@carbonenginejs/runtime/blue";
 import { meta } from "@carbonenginejs/runtime/schema";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
@@ -17,7 +17,7 @@ import { MarkerTag } from "../support/markerTags.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
 
 const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

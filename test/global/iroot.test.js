@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
 import { meta, be, type } from "../../src/blue/schema/index.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

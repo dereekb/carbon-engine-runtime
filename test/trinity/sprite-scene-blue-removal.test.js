@@ -25,10 +25,10 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trin
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 const context={GetViewTransform:()=>mat4.create()};
 
@@ -42,7 +42,7 @@ test("Scene uses its native primary and exact query while removing model helpers
 
 test("Scene declaration order, stored aliases and list identities match native shape",()=>{
  const scene=new Tr2Sprite2dScene();assert.deepEqual(memberRows(Tr2Sprite2dScene).map(f=>f.name),["name","display","drawWireFrame","ignoreClip","lastPickPos","isFullscreen","is2dRender","is2dPick","translation","displayX","displayY","rotation","scaling","displayWidth","displayHeight","depthMin","depthMax","pickState","clearBackground","backgroundColor","children","background","clearFinishedCurveSets","curveSets","ubershader2d","ubershader3d","defaultTextureUpdates","maxItemsToRender","maxDrawCallsToRender","maxSpriteCount","captureIndexDataCapacity"]);assert.deepEqual(propertyRows(Tr2Sprite2dScene).map(p=>p.name),["useLinearColorSpace","gammaCorrectText"]);
- assert.equal(carbonTypeOfEntry(memberRows(Tr2Sprite2dScene).find(f=>f.name==="name")).kind,"wstring");for(const name of ["displayX","displayY"]){const f=memberRows(Tr2Sprite2dScene).find(f=>f.name===name);assert.equal(f.key,"translation");assert.equal(f.index,name==="displayX"?0:1);assert.equal(f.flags&(EDITFLAGS.READWRITE|EDITFLAGS.PERSIST),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);}
+ assert.equal(VarEntry.typeNameOf(memberRows(Tr2Sprite2dScene).find(f=>f.name==="name")),"wstring");for(const name of ["displayX","displayY"]){const f=memberRows(Tr2Sprite2dScene).find(f=>f.name===name);assert.equal(f.key,"translation");assert.equal(f.index,name==="displayX"?0:1);assert.equal(f.flags&(EDITFLAGS.READWRITE|EDITFLAGS.PERSIST),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);}
  assert.deepEqual([...scene.backgroundColor],[0,0,1,0]);assert.equal(scene.captureIndexDataCapacity,1536);assert.equal(scene.ubershader2d.effectFilePath,"res:/Graphics/Effect/UI/UberShader.fx");assert.equal(scene.ubershader3d.effectFilePath,"res:/Graphics/Effect/UI/UberShader3d.fx");
  assert.ok(scene.children instanceof BlueList);assert.ok(scene.background instanceof BlueList);assert.ok(scene.curveSets instanceof BlueList);assert.equal(scene.children.Append(new Tr2Sprite2dRenderJob()),true);assert.equal(scene.children.Append({}),false);
  assert.equal(CjsGraph.cast(scene.children[0],ITr2SpriteObject),scene.children[0]);

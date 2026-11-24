@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { IInitialize, DictReader, Copier } from "../../npm/dist/blue/index.js";
@@ -15,7 +15,7 @@ import { GrannyBoneOffset } from "../../npm/dist/trinity/core/animation/GrannyBo
 import { Tr2KelvinColor } from "../../npm/dist/trinity/core/lighting/Tr2KelvinColor.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, className] of [[GrannyBoneOffset, "GrannyBoneOffset"], [Tr2KelvinColor, "Tr2KelvinColor"]])
 test(`${className} has exact initialization exposure and no model services`, t =>
@@ -94,7 +94,7 @@ test("Kelvin authored member order roundtrips while existing RGB adapters are re
 {
   const fields = memberRows(Tr2KelvinColor);
   assert.deepEqual(fields.map(f=>f.name), ["temperature", "tint", "whiteBalance"]);
-  assert.deepEqual(fields.map(f=>carbonTypeOfEntry(f).kind), ["float32", "float32", "int32"]);
+  assert.deepEqual(fields.map(f=>VarEntry.typeNameOf(f)), ["float32", "float32", "int32"]);
   for (const field of fields)
   {
     assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true); assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true); assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);

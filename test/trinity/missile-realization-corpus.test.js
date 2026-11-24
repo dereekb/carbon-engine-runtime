@@ -9,7 +9,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -25,7 +25,7 @@ import { EveMissile, EveMissileWarhead, EveSpaceObject2, EveTransform, EveRootTr
   ITriTargetable, EveEffectRoot2, Tr2DataTextureManager, Tr2ScalarFader } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const fixturePath = process.env.MISSILE_BLACK_CORPUS_FILE;
 const skip = !fixturePath && "set MISSILE_BLACK_CORPUS_FILE to the indexed light_missile.black";
@@ -730,8 +730,8 @@ test("real Svipul is the missile's mapped ITriTargetable and keeps Carbon's last
   }
   assert.equal(exposedInterfaces(EveTransform).has(ITriTargetable), false, "plain EveTransform is not targetable");
   const declaration = memberRows(EveMissile).find(member => member.name === "target");
-  assert.equal(carbonTypeOfEntry(declaration).className, "ITriTargetable");
-  assert.equal(getRegisteredConstructor(carbonTypeOfEntry(declaration).className), ITriTargetable, "the declared target type now resolves to a registered class");
+  assert.equal((declaration.structClass ?? declaration.edgeType?.[0] ?? null), "ITriTargetable");
+  assert.equal(getRegisteredConstructor((declaration.structClass ?? declaration.edgeType?.[0] ?? null)), ITriTargetable, "the declared target type now resolves to a registered class");
   missile.target = ship;
   assert.ok(missile.target === ship, "the real ship is the missile's target");
 

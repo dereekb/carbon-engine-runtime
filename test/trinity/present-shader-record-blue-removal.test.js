@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -16,7 +16,7 @@ import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2PresentParameters } from "../../npm/dist/trinity/ui/Tr2PresentParameters.js";
 import { Tr2PresentParametersAL, Tr2DisplayModeInfo } from "../../npm/dist/trinityal/index.js";
 import { TriDevice } from "../../npm/dist/trinity/core/device/TriDevice.js";
-const { fieldRow, fieldType, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, rowsOf } = classRows(ClassInfo);
 
 test("presentation record inherits native AL storage with concrete UI defaults and only its own query entry",()=>{
  const value=blue.classes.CreateInstanceFromName("Tr2PresentParameters"),other=new Tr2PresentParameters();
@@ -26,7 +26,7 @@ test("presentation record inherits native AL storage with concrete UI defaults a
  const software=fieldRow(Tr2PresentParameters,"software");assert.equal(software.enumType,"trinity.TriDevice.DeviceType");assert.equal(blue.enums.GetEnum(software.enumType),blue.enums.GetEnum("trinity.TriDevice.DeviceType"));assert.equal(blue.enums.GetEnum(software.enumType),TriDevice.DeviceType);
  assert.deepEqual(rowsOf(Tr2PresentParameters).map(field=>field.name),["backBufferWidth","backBufferHeight","windowed","software"]);
  for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);
- for(const [field,type]of [["backBufferWidth","uint32"],["backBufferHeight","uint32"],["windowed","boolean"],["software","boolean"]]){const declaration=fieldRow(Tr2PresentParameters,field);assert.equal(carbonTypeOfEntry(declaration).kind,type);assert.equal(((declaration.flags & EDITFLAGS.PERSIST) !== 0),false);assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true);assert.equal(((declaration.flags & EDITFLAGS.WRITE) !== 0),true);}
+ for(const [field,type]of [["backBufferWidth","uint32"],["backBufferHeight","uint32"],["windowed","boolean"],["software","boolean"]]){const declaration=fieldRow(Tr2PresentParameters,field);assert.equal(VarEntry.typeNameOf(declaration),type);assert.equal(((declaration.flags & EDITFLAGS.PERSIST) !== 0),false);assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true);assert.equal(((declaration.flags & EDITFLAGS.WRITE) !== 0),true);}
 });
 
 test("presentation dictionary aliases share AL dimensions and remain nonpersistent",()=>{
@@ -44,7 +44,7 @@ test("actual device SetPresentation accepts the native record without backend st
 test("shader option is a registered plain struct without model or query interfaces",()=>{
  const value=blue.classes.CreateInstanceFromName("Tr2ShaderOption");assert.equal(value.constructor,Tr2ShaderOption);assert.equal(Object.getPrototypeOf(Tr2ShaderOption.prototype),Object.prototype);assert.deepEqual([...exposedInterfaces(Tr2ShaderOption)],[]);
  assert.deepEqual(Object.keys(value),["name","value"]);assert.deepEqual([value.name,value.value],["",""]);
- for(const field of ["name","value"])assert.equal(fieldType(Tr2ShaderOption,field).kind,"string");
+ for(const field of ["name","value"])assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ShaderOption, field)),"string");
  for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);assert.equal("from" in Tr2ShaderOption,false);
 });
 

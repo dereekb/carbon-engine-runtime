@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { type, meta } from "../../src/blue/schema/index.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
@@ -22,7 +22,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
 
 import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from "../support/blackFixture.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 /**
  * Types each field with its decorator and gives each a MAP_ATTRIBUTE row: PERSIST, and NOTIFY for those listed.

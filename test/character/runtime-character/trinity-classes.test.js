@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
@@ -35,7 +35,7 @@ import {
   WodBakingScene
 } from "../../../npm/dist/character/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
-const { fieldRow, fieldType, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 const NO_PARENT = 0xffffffff;
 
@@ -149,7 +149,7 @@ test("the character layer owns ITr2InteriorLight as a field-free nominal Carbon 
   );
   assert.equal(getRegisteredClassName(getRegisteredConstructor("ITr2InteriorLight")), "ITr2InteriorLight");
   assert.equal(rowsOf(getRegisteredConstructor("ITr2InteriorLight")).length, 0);
-  assert.equal(fieldType(Tr2InteriorScene, "lights")?.itemType, "ITr2InteriorLight");
+  assert.equal(fieldRow(Tr2InteriorScene, "lights").edgeType[0], "ITr2InteriorLight");
 });
 
 test("the character layer owns the WOD baking scene contract without engine realization", () =>
@@ -161,7 +161,7 @@ test("the character layer owns the WOD baking scene contract without engine real
   );
 
   assert.equal(scene.Avatar, null);
-  assert.equal(fieldType(WodBakingScene, "Avatar")?.className, "Tr2SkinnedObject");
+  assert.equal((fieldRow(WodBakingScene, "Avatar").structClass ?? fieldRow(WodBakingScene, "Avatar").edgeType?.[0] ?? null), "Tr2SkinnedObject");
   assert.equal(fieldRow(WodBakingScene, "visualizeMethod")?.enumType, "trinity.WodBakingScene.VisualizerChooser");
   assert.equal(MarkerTag("WodBakingScene", "Render"), "notImplemented");
   assert.equal(MarkerTag("WodBakingScene", "Update"), "notImplemented");
@@ -202,13 +202,13 @@ test("character interior classes retain their source-backed inheritance and scal
   for (const [ Class, value ] of [ [ Tr2IntSkinnedObject, object ], [ Tr2InteriorPlaceable, placeable ] ])
   {
         const radius = memberRows(Class).find(member => member.name === "boundingSphereRadius");
-    assert.deepEqual([ radius.key, radius.index, carbonTypeOfEntry(radius).kind ], [ "_boundingSphere", 3, "float32" ]);
+    assert.deepEqual([ radius.key, radius.index, VarEntry.typeNameOf(radius) ], [ "_boundingSphere", 3, "float32" ]);
     assert.equal(propertyRows(Class).find(property => property.name === "boundingSphereCenter").setProperty, null);
     value._boundingSphere.set([ 1, 2, 3, 4 ]);
     assert.deepEqual(Array.from(value.boundingSphereCenter), [ 1, 2, 3 ]);
     assert.equal(value.boundingSphereCenter, value.boundingSphereCenter, "one view, not a copy per call");
   }
-  assert.equal(fieldType(Tr2IntSkinnedObject, "visualModel")?.className, "Tr2SkinnedModel");
+  assert.equal((fieldRow(Tr2IntSkinnedObject, "visualModel").structClass ?? fieldRow(Tr2IntSkinnedObject, "visualModel").edgeType?.[0] ?? null), "Tr2SkinnedModel");
 });
 
 test("native skinned-object LOD helper selects whole models at exact thresholds", () =>
@@ -531,24 +531,24 @@ test("interior constant-buffer records preserve native fixed-array cardinalities
   const perLight = new Tr2InteriorPerLightPSData();
 
   assert.deepEqual(perObject.padding, [ 0, 0, 0 ]);
-  assert.equal(fieldType(Tr2InteriorPerObjectPSData, "padding")?.kind, "array");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2InteriorPerObjectPSData, "padding")), "array");
   assert.equal(perObject.pointLights.length, 10);
   assert.ok(perObject.pointLights.every(value => value instanceof Tr2InteriorPerObjectLightData));
-  assert.equal(fieldType(Tr2InteriorPerObjectPSData, "pointLights")?.kind, "array");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2InteriorPerObjectPSData, "pointLights")), "array");
   assert.equal(perObject.spotLights.length, 4);
   assert.notStrictEqual(perObject.spotLights[0], perObject.spotLights[1]);
-  assert.equal(fieldType(Tr2InteriorPerObjectPSData, "spotLights")?.kind, "array");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2InteriorPerObjectPSData, "spotLights")), "array");
   assert.ok(perLight.lightData instanceof Tr2InteriorPerObjectLightData);
   assert.equal(perLight.shadowMatrix.length, 6);
   assert.equal(perLight.shadowRect.length, 6);
   assert.equal(perLight.shadowInfluence.length, 6);
-  assert.equal(fieldType(Tr2InteriorPerLightPSData, "shadowMatrix")?.kind, "array");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2InteriorPerLightPSData, "shadowMatrix")), "array");
   assert.notStrictEqual(perLight.shadowMatrix[0], perLight.shadowMatrix[1]);
   assert.notStrictEqual(perLight.shadowRect[0], perLight.shadowRect[1]);
   assert.notStrictEqual(perLight.shadowInfluence[0], perLight.shadowInfluence[1]);
-  assert.equal(fieldType(Tr2InteriorPerObjectPSData, "pointLights")?.itemType?.kind,
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2InteriorPerObjectPSData, "pointLights").item),
     "root");
-  assert.equal(fieldType(Tr2InteriorPerObjectPSData, "pointLights")?.itemType?.className,
+  assert.equal(fieldRow(Tr2InteriorPerObjectPSData, "pointLights").item.edgeType[0],
     "Tr2InteriorPerObjectLightData");
   // Carbon classes carry no values methods of ours:
   // the fixed-cardinality import normalization went with SetValues.
@@ -611,8 +611,7 @@ test("TriMatrix persists its matrix elements, and PTriMatrix members hold the ma
   assert.deepEqual([ other._11, other._12, other._13 ], [ 5, 6, 0 ]);
   for (const Owner of [ Tr2InteriorPlaceable, Tr2SkinnedObject ])
   {
-    const type = fieldType(Owner, "transform");
-    assert.equal(type?.kind, "mat4");
+    assert.equal(VarEntry.typeNameOf(fieldRow(Owner, "transform")), "mat4");
     assert.equal(fieldRow(Owner, "transform").iid, "TriMatrix");
   }
 });

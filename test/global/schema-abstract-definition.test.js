@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { meta, type } from "../../src/blue/schema/index.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
@@ -9,7 +9,7 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
 
@@ -55,7 +55,7 @@ for (const [route, define] of routes)
         assert.equal(registry.CreateInstanceFromName(registeredName), null);
         assert.equal(registry.GetClassRegistration(registeredName).createFn(), null);
       }
-      assert.equal(carbonTypeOfEntry(memberRows(Abstract)[0]).kind, "float32");
+      assert.equal(VarEntry.typeNameOf(memberRows(Abstract)[0]), "float32");
       assert.equal(constructions, 0, "registration, inspection and refused creation do not construct");
       assert.equal(new Abstract().value, 3, "direct construction remains usable");
       assert.equal(constructions, 1);
@@ -161,7 +161,7 @@ test("invalid Stage-3 declaration does not consume field metadata before a corre
   meta.define({name: "ValidAbstractStaged", abstract: true})(Staged, context);
   try
   {
-    assert.equal(carbonTypeOfEntry(memberRows(Staged)[0]).kind, "float32");
+    assert.equal(VarEntry.typeNameOf(memberRows(Staged)[0]), "float32");
     assert.equal(registry.CreateInstance("ValidAbstractStaged"), null);
   }
   finally { remove("ValidAbstractStaged"); }

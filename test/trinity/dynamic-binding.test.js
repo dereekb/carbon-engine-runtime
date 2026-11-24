@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { DictReader, blue } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
@@ -41,7 +41,7 @@ import {
 } from "../../npm/dist/trinity/index.js";
 import { UpdateContext } from "../support/eveUpdateContext.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 
 function closeArray(actual, expected, epsilon = 1e-6)
@@ -483,7 +483,7 @@ test("dynamic graph classes live only in maintained human-readable trees", () =>
   assert.equal(((sourceProperty.flags & EDITFLAGS.READ) !== 0), true);
   assert.equal(((sourceProperty.flags & EDITFLAGS.WRITE) !== 0), true);
   assert.equal(((sourceMember.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
-  assert.equal(carbonTypeOfEntry(sourceMember).kind, "rootRef");
+  assert.equal(VarEntry.typeNameOf(sourceMember), "rootRef");
   assert.equal(sourceMember.key, "_sourceObject");
 });
 

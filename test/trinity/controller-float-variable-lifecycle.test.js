@@ -4,20 +4,20 @@ import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { Tr2TimelineController } from "../../npm/dist/trinity/controllers/timeline/Tr2TimelineController.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 test("controller float variable declares its native lifecycle interfaces", () =>
 {
   const interfaces = exposedInterfaces(Tr2ControllerFloatVariable);
   assert.ok(interfaces.has(IInitialize));
   assert.ok(interfaces.has(INotify));
-  assert.equal(fieldType(Tr2ControllerFloatVariable, "value").kind, "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ControllerFloatVariable, "value")), "float32");
 });
 
 test("controller float variable lifecycle does not call values helpers or emit events", () =>

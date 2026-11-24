@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {existsSync,readFileSync} from 'node:fs';
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import {CjsGraph} from '../../npm/dist/global/graph/CjsGraph.js';
 import '../../npm/dist/blue/index.js';
@@ -10,7 +10,7 @@ import {EveStarfield,EveSpaceScene,Tr2EffectStateManager,Tr2Renderer,TriDevice,t
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
 import {RenderingMode} from '../../npm/dist/global/consts/graphics/index.js';
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 function setup(t) {
   const context=Tr2RenderContext_GetMainThreadRenderContext(),prior=context.GetRenderContextAL();
@@ -89,5 +89,5 @@ test('starfield promotion preserves declaration ownership and interface mappings
   assert.equal(existsSync('src/trinity/generated/eve/effect/EveStarfield.js'),false);
   const summary=JSON.parse(readFileSync('src/trinity/generated/summary.json','utf8'));
   assert.ok(JSON.stringify(summary).includes('EveStarfield'));
-  assert.equal(fieldType(EveStarfield,'numStars').kind,'int32');
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveStarfield, 'numStars')),'int32');
 });

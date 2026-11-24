@@ -12,9 +12,9 @@ import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/rend
 import { ALResult } from "../../npm/dist/trinityal/ALResult.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
-const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { methodRow } = classRows(ClassInfo);
 
 /** A 32-bit BMP: pixel (x, y) is b = 10 + x, g = 20 + y, r = 30, a = 200 (top-left origin). */
 function bmp(width, height)

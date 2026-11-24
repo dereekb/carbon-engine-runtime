@@ -4,9 +4,9 @@ import { meta } from "../../src/blue/schema/index.js";
 import { CjsUnusedMethodError, CJS_UNUSED_METHOD, CjsError } from "../../src/global/utils/errors/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
-const { methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { methodRow } = classRows(ClassInfo);
 
 test("define({ unused }) installs throwers raising CjsUnusedMethodError", () =>
 {

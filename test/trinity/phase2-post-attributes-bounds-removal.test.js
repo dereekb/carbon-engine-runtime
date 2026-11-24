@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier } from "../../npm/dist/blue/index.js";
@@ -13,7 +13,7 @@ import { EveChildPostProcessVolume } from "../../npm/dist/trinity/eve/child/EveC
 import { Tr2MaterialBoundsAdjustment } from "../../npm/dist/trinity/utilities/Tr2MaterialBoundsAdjustment.js";
 import { Tr2MeshBase } from "../../npm/dist/trinity/core/mesh/Tr2MeshBase.js";
 import { box3 } from "../../npm/dist/global/math/box3.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, interfaces] of [[Tr2PostProcessAttributes, [Tr2PostProcessAttributes]], [Tr2MaterialBoundsAdjustment, []]])
 test(`${Type.name} has supported native queries and no model services`, () =>

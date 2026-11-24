@@ -8,7 +8,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
@@ -24,7 +24,7 @@ import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/st
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const Type = Tr2SyncToAnimation;
 
@@ -98,7 +98,7 @@ test("Sync is model-free with nominal finalizer composition, native empty defaul
   assert.equal(finalizer.mask, "");
   const members = memberRows(Type).filter(field => field.owner.ctor === Type);
   assert.deepEqual(members.map(field => field.name), ["mask"]);
-  assert.equal(carbonTypeOfEntry(members[0]).kind, "string");
+  assert.equal(VarEntry.typeNameOf(members[0]), "string");
   for (const flag of ["read", "write", "persist"]) assert.equal(((members[0].flags & EDITFLAGS[flag.toUpperCase()]) !== 0), true);
   assert.notEqual(((members[0].flags & EDITFLAGS.NOTIFY) !== 0), true);
   assert.equal(Object.hasOwn(Type.prototype, "CanTransition"), true);

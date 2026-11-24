@@ -3,7 +3,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -13,7 +13,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Tr2Sprite2dTriangle } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dTriangle.js";
 import { Tr2Sprite2dPolygon } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPolygon.js";
 import { Tr2UpscalingTechniqueInfo } from "../../npm/dist/trinity/core/device/Tr2UpscalingTechniqueInfo.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 for(const [Class,fields,types,defaults]of [
  [Tr2Sprite2dTriangle,["index0","index1","index2"],["uint16","uint16","uint16"],[0,0,0]],
@@ -24,7 +24,7 @@ for(const [Class,fields,types,defaults]of [
  assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })),fields);assert.deepEqual(fields.map(field=>value[field]),defaults);
  // And no stray own field: apart from the graph's, the object holds its record fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
- assert.deepEqual(fields.map(field=>fieldType(Class,field).kind),types);
+ assert.deepEqual(fields.map(field=>VarEntry.typeNameOf(fieldRow(Class, field))),types);
  for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);
  assert.equal("from" in Class,false);
 });

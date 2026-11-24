@@ -13,10 +13,10 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 function withManager(manager, run)
 {
@@ -65,16 +65,16 @@ test("Blue declarations retain native stored/live roles and wide-string types", 
     const stored = memberRows(AudioCurveSetDriver).find(field => field.name === "audioParameterName");
     const live = propertyRows(AudioCurveSetDriver).find(field => field.name === "audioParameterName");
     assert.equal(stored.key, "_audioParameterName");
-    assert.equal(carbonTypeOfEntry(stored).kind, "wstring");
+    assert.equal(VarEntry.typeNameOf(stored), "wstring");
     assert.equal(((stored.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
     assert.equal(live.key, "audioParameterName");
-    assert.equal(carbonTypeOfEntry(live).kind, "wstring");
+    assert.equal(VarEntry.typeNameOf(live), "wstring");
     assert.equal(((live.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.equal(carbonTypeOfEntry(memberRows(AudioCurveSetDriver)[0]).kind, "wstring");
-    assert.equal(carbonTypeOfEntry(memberRows(AudioCurveSetDriver)[2]).kind, "float32");
-    assert.equal(carbonTypeOfEntry(memberRows(AudioCurveSetDriver)[3]).className, "ITriScalarFunction");
+    assert.equal(VarEntry.typeNameOf(memberRows(AudioCurveSetDriver)[0]), "wstring");
+    assert.equal(VarEntry.typeNameOf(memberRows(AudioCurveSetDriver)[2]), "float32");
+    assert.equal((memberRows(AudioCurveSetDriver)[3].structClass ?? memberRows(AudioCurveSetDriver)[3].edgeType?.[0] ?? null), "ITriScalarFunction");
     const valid = propertyRows(AudioCurveSetDriver).find(field => field.name === "isValid");
-    assert.equal(carbonTypeOfEntry(valid).kind, "boolean");
+    assert.equal(VarEntry.typeNameOf(valid), "boolean");
     assert.equal(((valid.flags & EDITFLAGS.READ) !== 0), true);
     assert.notEqual(((valid.flags & EDITFLAGS.WRITE) !== 0), true);
 });

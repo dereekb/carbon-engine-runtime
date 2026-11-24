@@ -16,7 +16,7 @@ import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { color } from "../../npm/dist/global/math/color.js";
 import { meta } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -27,7 +27,7 @@ import { TriGrannyRes } from "../../npm/dist/resource/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, fieldType, memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, methodRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -357,8 +357,8 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   assertEquals(pathBound.grannyRes, null);
   assertEquals(pathBound.TracksReady(), false);
   assertEquals(pathBound.Length(), 0);
-  assertEquals(fieldType(Tr2GrannyTrack, "grannyResPath")?.kind, "path");
-  assertEquals(fieldType(Tr2GrannyTrack, "duration")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2GrannyTrack, "grannyResPath")), "path");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2GrannyTrack, "duration")), "float32");
   assertEquals(blueService.resMan.requests[0].path, "res:/synthetic/test.gr2");
   assertEquals(blueService.resMan.requests[0].options.ex, "raw");
   const events = [];
@@ -584,22 +584,22 @@ test("expression curves expose Carbon term metadata and current-time inputs", ()
   {
     for (const field of ["input1", "input2", "input3", "input4"])
     {
-      assertEquals(fieldType(Class, field)?.kind, "float32");
+      assertEquals(VarEntry.typeNameOf(fieldRow(Class, field)), "float32");
     }
   }
   assertEquals(fieldRow(Tr2BoneMatrixCurve, "interpolation"), null);
   assertEquals(fieldRow(Tr2MatrixKey, "interpolation"), null);
-  assertEquals(fieldType(Tr2BoneMatrixCurve, "currentValue")?.kind, "mat4");
-  assertEquals(fieldType(Tr2BoneMatrixCurve, "name")?.kind, "string");
-  assertEquals(fieldType(Tr2BoneMatrixCurve, "length")?.kind, "float32");
-  assertEquals(fieldType(Tr2BoneMatrixCurve, "cycle")?.kind, "boolean");
-  assertEquals(fieldType(Tr2BoneMatrixCurve, "startValue")?.kind, "mat4");
-  assertEquals(fieldType(Tr2BoneMatrixCurve, "keys")?.kind, "list");
-  assertEquals(fieldType(Tr2MatrixKey, "time")?.kind, "float32");
-  assertEquals(fieldType(Tr2MatrixKey, "value")?.kind, "mat4");
-  assertEquals(fieldType(Tr2ScalarExprKey, "interpolation")?.kind, "int32");
-  assertEquals(fieldType(Tr2ScalarExprKey, "time")?.kind, "float32");
-  assertEquals(fieldType(Tr2ScalarExprKey, "value")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2BoneMatrixCurve, "currentValue")), "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2BoneMatrixCurve, "name")), "string");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2BoneMatrixCurve, "length")), "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2BoneMatrixCurve, "cycle")), "boolean");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2BoneMatrixCurve, "startValue")), "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2BoneMatrixCurve, "keys")), "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2MatrixKey, "time")), "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2MatrixKey, "value")), "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ScalarExprKey, "interpolation")), "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ScalarExprKey, "time")), "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ScalarExprKey, "value")), "float32");
   const vector = new Tr2CurveVector3Expression();
   vector.inputs = [{
     Update: time => time * 2,
@@ -794,8 +794,8 @@ test("Tr2CurveScalarKey defaults match Carbon", () =>
   assertEquals(key.id, 0);
   assertEquals(key.interpolation, Tr2CurveInterpolation.HERMITE);
   assertEquals(key.tangentType, 0);
-  assertEquals(fieldType(Tr2CurveScalarKey, "id")?.kind, "uint16");
-  assertEquals(fieldType(Tr2CurveScalarKey, "interpolation")?.kind, "uint8");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveScalarKey, "id")), "uint16");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveScalarKey, "interpolation")), "uint8");
 });
 test("Tr2CurveQuaternionKey defaults match Carbon", () =>
 {
@@ -807,7 +807,7 @@ test("Tr2CurveQuaternionKey defaults match Carbon", () =>
   assertEquals(key.value[3], 1);
   assertEquals(key.id, 0);
   assertEquals(key.interpolation, Tr2CurveInterpolation.LINEAR);
-  assertEquals(fieldType(Tr2CurveQuaternionKey, "interpolation")?.kind, "uint16");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveQuaternionKey, "interpolation")), "uint16");
 });
 test("Tr2CurveQuaternion evaluates constant, slerp, and cycle wrapping", () =>
 {
@@ -838,8 +838,8 @@ test("Tr2CurveQuaternion evaluates constant, slerp, and cycle wrapping", () =>
   curve.Update(1, out);
   assertAlmostEquals(out[2], Math.SQRT1_2);
   assertAlmostEquals(curve.currentValue[2], Math.SQRT1_2);
-  assertEquals(fieldType(Tr2CurveQuaternion, "keys")?.kind, "structList");
-  assertEquals(fieldType(Tr2CurveQuaternion, "currentValue")?.kind, "quat");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveQuaternion, "keys")), "structList");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveQuaternion, "currentValue")), "quat");
 });
 test("Tr2CurveScalar evaluates linear, clamp, and linear extrapolation", () =>
 {
@@ -855,7 +855,7 @@ test("Tr2CurveScalar evaluates linear, clamp, and linear extrapolation", () =>
   assertAlmostEquals(curve.GetValue(-1), -1);
   assertAlmostEquals(curve.GetValue(3), 9);
   assertAlmostEquals(curve.GetTangentAt(3), 4);
-  assertEquals(fieldType(Tr2CurveScalar, "keys")?.kind, "structList");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveScalar, "keys")), "structList");
 });
 test("Tr2CurveScalar keeps stable sorted keys and computes hermite", () =>
 {
@@ -900,8 +900,8 @@ test("Tr2CurveVector2 composes scalar component curves", () =>
   tangentCurve.AddKey(0, vec2.fromValues(1, 2), Tr2CurveInterpolation.HERMITE, undefined, vec2.fromValues(9, 9));
   assertAlmostEquals(tangentCurve.x.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.y.keys[0].rightTangent, 0);
-  assertEquals(fieldType(Tr2CurveVector2, "x")?.kind, "root");
-  assertEquals(fieldType(Tr2CurveVector2, "currentValue")?.kind, "vec2");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveVector2, "x")), "root");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveVector2, "currentValue")), "vec2");
 });
 test("Tr2CurveVector3 composes scalar component curves", () =>
 {
@@ -923,8 +923,8 @@ test("Tr2CurveVector3 composes scalar component curves", () =>
   assertAlmostEquals(tangentCurve.x.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.y.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.z.keys[0].rightTangent, 0);
-  assertEquals(fieldType(Tr2CurveVector3, "x")?.kind, "root");
-  assertEquals(fieldType(Tr2CurveVector3, "currentValue")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveVector3, "x")), "root");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveVector3, "currentValue")), "vec3");
 });
 test("Tr2CurveColor composes scalar component curves and gamma output", () =>
 {
@@ -966,8 +966,8 @@ test("Tr2CurveColor composes scalar component curves and gamma output", () =>
   assertAlmostEquals(tangentCurve.g.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.b.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.a.keys[0].rightTangent, 0);
-  assertEquals(fieldType(Tr2CurveColor, "r")?.kind, "root");
-  assertEquals(fieldType(Tr2CurveColor, "currentValue")?.kind, "color");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveColor, "r")), "root");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveColor, "currentValue")), "color");
 });
 test("Tr2CurveEulerRotation composes scalar curves with Carbon rotation order", () =>
 {
@@ -991,8 +991,8 @@ test("Tr2CurveEulerRotation composes scalar curves with Carbon rotation order", 
   assertAlmostEquals(tangentCurve.pitch.keys[0].rightTangent, 0);
   assertAlmostEquals(tangentCurve.roll.keys[0].rightTangent, 0);
   // PTr2CurveScalar: an embedded curve (IROOT), not a pointer (Tr2CurveEulerRotation.h:48-50).
-  assertEquals(fieldType(Tr2CurveEulerRotation, "yaw")?.kind, "root");
-  assertEquals(fieldType(Tr2CurveEulerRotation, "currentValue")?.kind, "quat");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveEulerRotation, "yaw")), "root");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveEulerRotation, "currentValue")), "quat");
 });
 test("Tr2CurveRandomAxisRotation spins between source random rotations", () =>
 {
@@ -1037,7 +1037,7 @@ test("Tr2CurveRandomAxisRotation spins between source random rotations", () =>
   assertAlmostEquals(seededValueA[1], -0.031946, 1e-5);
   assertAlmostEquals(seededValueA[2], -0.647817, 1e-5);
   assertAlmostEquals(seededValueA[3], 0.749663, 1e-5);
-  assertEquals(fieldType(Tr2CurveRandomAxisRotation, "currentValue")?.kind, "quat");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveRandomAxisRotation, "currentValue")), "quat");
 });
 test("Tr2CurveConstant serves scalar, vector, quaternion, and color functions", () =>
 {
@@ -1061,8 +1061,8 @@ test("Tr2CurveConstant serves scalar, vector, quaternion, and color functions", 
   const derivativeOut = vec3.fromValues(1, 1, 1);
   curve.GetValueDoubleDotAt(5, derivativeOut);
   assertEquals(derivativeOut[0], 0);
-  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "value") && carbonTypeOfEntry(memberRows(Tr2CurveConstant).find(field => field.name === "value")).kind), "vec4");
-  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "currentValue") && carbonTypeOfEntry(memberRows(Tr2CurveConstant).find(field => field.name === "currentValue")).kind), "vec4");
+  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "value") && VarEntry.typeNameOf(memberRows(Tr2CurveConstant).find(field => field.name === "value"))), "vec4");
+  assertEquals((memberRows(Tr2CurveConstant).find(field => field.name === "currentValue") && VarEntry.typeNameOf(memberRows(Tr2CurveConstant).find(field => field.name === "currentValue"))), "vec4");
 });
 test("Tr2QuaternionLerpCurve blends child quaternion functions", () =>
 {
@@ -1092,8 +1092,8 @@ test("Tr2QuaternionLerpCurve blends child quaternion functions", () =>
   curve.length = 0;
   curve.GetValueAt(3, unchanged);
   assertEquals(unchanged[0], 1);
-  assertEquals(fieldType(Tr2QuaternionLerpCurve, "start")?.kind, "float64");
-  assertEquals(fieldType(Tr2QuaternionLerpCurve, "startCurve")?.kind, "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2QuaternionLerpCurve, "start")), "float64");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2QuaternionLerpCurve, "startCurve")), "rootRef");
 });
 test("Tr2CurveVector3Lerp blends into a child vector function", () =>
 {
@@ -1122,8 +1122,8 @@ test("Tr2CurveVector3Lerp blends into a child vector function", () =>
   vec3.copy(noCurve.initialValue, vec3.fromValues(1, 2, 3));
   noCurve.GetValueAt(9, out);
   assertEquals(out[2], 3);
-  assertEquals(fieldType(Tr2CurveVector3Lerp, "curve")?.kind, "rootRef");
-  assertEquals(fieldType(Tr2CurveVector3Lerp, "startInterpolation")?.kind, "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveVector3Lerp, "curve")), "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveVector3Lerp, "startInterpolation")), "int32");
 });
 test("Tr2FollowCurve samples constant, linear, and hermite key segments", () =>
 {
@@ -1147,7 +1147,7 @@ test("Tr2FollowCurve samples constant, linear, and hermite key segments", () =>
   curve.GetValueAt(0.5, out);
   assertAlmostEquals(out[0], 0.625);
   assertAlmostEquals(out[1], 0.375);
-  assertEquals(fieldType(Tr2FollowCurve, "keys")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2FollowCurve, "keys")), "list");
 });
 test("Tr2ObjectFollowCurveKey follows object and locator rotation", () =>
 {
@@ -1193,8 +1193,8 @@ test("Tr2ObjectFollowCurveKey follows object and locator rotation", () =>
   assertAlmostEquals(out[0], 8);
   assertAlmostEquals(out[1], 21);
   assertAlmostEquals(out[2], 30);
-  assertEquals(fieldType(Tr2ObjectFollowCurveKey, "object")?.kind, "rootRef");
-  assertEquals(fieldType(Tr2ObjectFollowCurveKey, "rotationSetting")?.kind, "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ObjectFollowCurveKey, "object")), "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ObjectFollowCurveKey, "rotationSetting")), "int32");
 });
 test("Tr2RotationAdapter forwards curves and falls back to value", () =>
 {
@@ -1217,8 +1217,8 @@ test("Tr2RotationAdapter forwards curves and falls back to value", () =>
   assertAlmostEquals(adapter.GetLocalTime__Ticks(120_000_000), 1);
   adapter.GetValueDotAt(2, out);
   assertAlmostEquals(out[3], 1);
-  assertEquals(fieldType(Tr2RotationAdapter, "curve")?.kind, "rootRef");
-  assertEquals(fieldType(Tr2RotationAdapter, "currentValue")?.kind, "quat");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2RotationAdapter, "curve")), "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2RotationAdapter, "currentValue")), "quat");
 });
 test("Tr2TranslationAdapter forwards curves, rotates updates, and derives", () =>
 {
@@ -1247,8 +1247,8 @@ test("Tr2TranslationAdapter forwards curves, rotates updates, and derives", () =
   assertAlmostEquals(adapter.GetLocalTime__Ticks(120_000_000), 2);
   adapter.GetValueDoubleDotAt(1, out);
   assertAlmostEquals(out[0], 0);
-  assertEquals(fieldType(Tr2TranslationAdapter, "rotationOffset")?.kind, "quat");
-  assertEquals(fieldType(Tr2TranslationAdapter, "currentValue")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2TranslationAdapter, "rotationOffset")), "quat");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2TranslationAdapter, "currentValue")), "vec3");
 });
 test("Tr2DistanceTracker measures projected and signed distances", () =>
 {
@@ -1273,8 +1273,8 @@ test("Tr2DistanceTracker measures projected and signed distances", () =>
   tracker.UpdateValue(0);
   assertAlmostEquals(tracker.value, -3);
   assert(tracker.OnModified("sourceObject"));
-  assertEquals(fieldType(Tr2DistanceTracker, "sourceObject")?.kind, "rootRef");
-  assertEquals(fieldType(Tr2DistanceTracker, "value")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2DistanceTracker, "sourceObject")), "rootRef");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2DistanceTracker, "value")), "float32");
 });
 test("Tr2CurveColorMixer blends, saturates, brightens, and converts color", () =>
 {
@@ -1299,8 +1299,8 @@ test("Tr2CurveColorMixer blends, saturates, brightens, and converts color", () =
   assertAlmostEquals(curve.convertedLinearValue[0], num.linearFromSRGB(intensity * 2));
   // InvertLinearColor copies alpha (Tr2CurveColorMixer.cpp:78).
   assertAlmostEquals(curve.convertedLinearValue[3], intensity * 2);
-  assertEquals(fieldType(Tr2CurveColorMixer, "color1")?.kind, "color");
-  assertEquals(fieldType(Tr2CurveColorMixer, "convertedLinearValue")?.kind, "color");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveColorMixer, "color1")), "color");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveColorMixer, "convertedLinearValue")), "color");
 });
 test("Tr2CurveCombiner sums vector functions and reports max length", () =>
 {
@@ -1318,7 +1318,7 @@ test("Tr2CurveCombiner sums vector functions and reports max length", () =>
   assertEquals(out[1], 7);
   assertEquals(out[2], 9);
   assertEquals(combiner.Length(), 9);
-  assertEquals(fieldType(Tr2CurveCombiner, "currentValue")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveCombiner, "currentValue")), "vec3");
 });
 test("Tr2ScalarFader matches fade and kick-in behavior", () =>
 {
@@ -1344,7 +1344,7 @@ test("Tr2CurveSetRange defaults match Carbon", () =>
   assertEquals(range.startTime, 0);
   assertEquals(range.endTime, 1);
   assertEquals(range.looped, false);
-  assertEquals(fieldType(Tr2CurveSetRange, "looped")?.kind, "boolean");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2CurveSetRange, "looped")), "boolean");
 });
 test("TriEventCurve sorts keys, fires forward events, and cycles", () =>
 {
@@ -1404,8 +1404,8 @@ test("TriEventCurve sorts keys, fires forward events, and cycles", () =>
   cycling.UpdateValue(2.1);
   cycling.UpdateValue(2.5);
   assertEquals(cycleEvents.join(","), "half,half");
-  assertEquals(fieldType(TriEventCurve, "keys")?.kind, "list");
-  assertEquals(fieldType(TriEventCurve, "length")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriEventCurve, "keys")), "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriEventCurve, "length")), "float32");
 });
 test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
 {
@@ -1477,7 +1477,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
   driven.PlayFrom(0);
   driven.Update(3);
   assertEquals(driven.GetScaledTime(), 6);
-  assertEquals(fieldType(TriCurveSet, "curves")?.kind, "list");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriCurveSet, "curves")), "list");
 });
 function makeVectorCurve(value, length)
 {

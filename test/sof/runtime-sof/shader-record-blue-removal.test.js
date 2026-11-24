@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
@@ -17,7 +17,7 @@ import { EveSOFDataParameter } from "../../../npm/dist/sof/shared/EveSOFDataPara
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 function records()
 {

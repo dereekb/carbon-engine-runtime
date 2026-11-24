@@ -15,10 +15,10 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 
@@ -64,8 +64,8 @@ test("native parameter fields retain wide strings, float32, notification and non
     assert.deepEqual(memberRows(AudParameter).map(field => field.name), ["name", "value"]);
   assert.deepEqual(propertyRows(AudParameter), []);
   const [name, value] = memberRows(AudParameter);
-  assert.equal(carbonTypeOfEntry(name).kind, "wstring");
-  assert.equal(carbonTypeOfEntry(value).kind, "float32");
+  assert.equal(VarEntry.typeNameOf(name), "wstring");
+  assert.equal(VarEntry.typeNameOf(value), "float32");
   for (const field of memberRows(AudParameter))
   {
     assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);

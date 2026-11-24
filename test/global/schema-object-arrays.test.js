@@ -6,7 +6,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { Copier, blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { type, meta } from "../../src/blue/schema/index.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
@@ -14,7 +14,7 @@ import { VARTYPE } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { exposure as be } from "#be";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 // A ported std::vector of objects says how it holds each item, as the C++ element type does:
 // `std::vector<X>` is `type.object.embed.array("X")`, a vector of counted pointers `ref`, of raw pointers `weak`.
@@ -49,17 +49,19 @@ meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", members: [
     [ meta.ATTR, "fixed", be.PERSIST ]
   ] });
 
-const declared = name => carbonTypeOfEntry(memberRows(ObjectArrayOwner).find(member => member.name === name));
+const declared = name => memberRows(ObjectArrayOwner).find(member => member.name === name);
 const graphRow = name => CjsGraph.getClassInfo(ObjectArrayOwner).compiled.members.find(member => member.name === name);
 
 test("an object type's array declares an array whose item is that object type", () =>
 {
-  assert.deepEqual(declared("embedded"), { kind: "array", itemType: { kind: "root", className: "ObjectArrayItem" } });
-  assert.deepEqual(declared("counted"), { kind: "array", itemType: { kind: "rootRef", className: "ObjectArrayItem" } });
-  // The unowned pointer is a counted one that Destruct stops at: the row's edgeKind "refWeak" (below).
-  assert.deepEqual(declared("uncounted"), { kind: "array", itemType: { kind: "rootRef", className: "ObjectArrayItem" } });
-  assert.deepEqual(declared("raw"), { kind: "array", itemType: { kind: "rootWeak", className: "ObjectArrayItem" } });
-  assert.deepEqual(declared("fixed"), { kind: "array", itemType: { kind: "root", className: "ObjectArrayItem" }, length: 3 });
+  for (const [name, itemKind, length] of [ ["embedded", "root", 0], ["counted", "rootRef", 0], ["uncounted", "rootRef", 0], ["raw", "rootWeak", 0], ["fixed", "root", 3] ])
+  {
+    const row = declared(name);
+    assert.equal(row.collection, "array");
+    assert.equal(row.length, length);
+    assert.equal(VarEntry.typeNameOf(row.item), itemKind);
+    assert.deepEqual(row.item.edgeType, [ "ObjectArrayItem" ]);
+  }
 });
 
 test("an object type's array is a call: used bare it throws, and a count is a positive integer", () =>
@@ -82,8 +84,11 @@ export class Decorated
 meta.define(Decorated, { name: "ObjectArrayDecorated" });`;
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   const { Decorated } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-  assert.deepEqual(carbonTypeOfEntry(memberRows(Decorated).find(member => member.name === "items")),
-    { kind: "array", itemType: { kind: "root", className: "ObjectArrayItem" }, length: 2 });
+  const row = memberRows(Decorated).find(member => member.name === "items");
+  assert.equal(row.collection, "array");
+  assert.equal(row.length, 2);
+  assert.equal(VarEntry.typeNameOf(row.item), "root");
+  assert.deepEqual(row.item.edgeType, [ "ObjectArrayItem" ]);
 });
 
 test("the graph holds each item as its object type does", () =>

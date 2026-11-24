@@ -5,14 +5,14 @@ import { test } from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { Tr2QuadRenderer, TriFrustum } from "../../npm/dist/trinity/core/index.js";
 import * as eve from "../../npm/dist/trinity/eve/index.js";
 import * as generatedEve from "../../npm/dist/trinity/generated/eve/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 function makeEffect(name, hash, events)
@@ -94,8 +94,8 @@ test("EveTacticalOverlay is maintained with scalar Carbon range fields", () =>
   assert.equal(overlay.segmentCountMultiplier, 2);
   assert.equal(overlay.minRadiusForRange, 150);
   assert.equal(overlay.outsideInterestIntensity, 0.35);
-  assert.equal(fieldType(eve.EveTacticalOverlay, "activeRange")?.kind, "float32");
-  assert.equal(fieldType(eve.EveTacticalOverlay, "rangeFadeLength")?.kind, "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(eve.EveTacticalOverlay, "activeRange")), "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(eve.EveTacticalOverlay, "rangeFadeLength")), "float32");
   assert.equal(MarkerTag("EveTacticalOverlay", "UpdateVisibility"), "adapted");
 });
 

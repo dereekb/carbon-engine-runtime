@@ -8,15 +8,15 @@ import { exposure } from "#be";
 import { be, meta, type } from "../../src/blue/schema/index.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
-import { classRows } from "../support/classRows.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { classRows, rowTypeFacts } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-const { memberRows, methodRow, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, methodRow, propertyRows, rowsOf } = classRows(ClassInfo);
 const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -24,7 +24,7 @@ const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
 /** A row's facts, without its owner (the fixture classes differ): name, storage, type, flags, origin and edge. */
 function comparable(row)
 {
-    return { name: row.name, key: row.key, index: row.index, type: carbonTypeOfEntry(row), flags: row.flags,
+    return { name: row.name, key: row.key, index: row.index, type: rowTypeFacts(row), flags: row.flags,
         editFlags: row.editFlags, origin: row.origin, iid: row.iid, edgeKind: row.edgeKind, edgeType: row.edgeType,
         collection: row.collection };
 }
@@ -224,7 +224,7 @@ test("Stage-3 own attributes and all object aliases register before construction
     const {Sample}=await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     const members=memberRows(Sample);
     assert.equal(members.find(m=>m.name==="alias").editFlags,17);
-    assert.deepEqual(members.filter(m=>m.name!=="alias").map(m=>carbonTypeOfEntry(m).kind),["root","rootRef","rootWeak"]);
+    assert.deepEqual(members.filter(m=>m.name!=="alias").map(m=>VarEntry.typeNameOf(m)),["root","rootRef","rootWeak"]);
     assert.equal(new Sample().value,2);
 });
 

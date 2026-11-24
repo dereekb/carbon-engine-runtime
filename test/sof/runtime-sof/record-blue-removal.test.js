@@ -15,11 +15,11 @@ import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EveSOFDataLogo } from "../../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataHullDecalSetItem } from "../../../npm/dist/sof/hull/EveSOFDataHullDecalSetItem.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { GraphMemberFlags } from "../../../npm/dist/global/blueexposure/graphTypes.js";
 import { classRows } from "../../support/classRows.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 test("SOF records construct without model APIs and expose only their native query tables", () =>
 {
@@ -40,8 +40,8 @@ test("SOF records construct without model APIs and expose only their native quer
 test("native stored member order and flags retain existing typed index transport", () =>
 {
   const string=memberRows(StringRecord),texture=memberRows(Texture),indices=memberRows(Indices);
-  assert.deepEqual(string.map(field=>[field.name,carbonTypeOfEntry(field).kind]),[["str","string"]]);
-  assert.deepEqual(texture.map(field=>[field.name,carbonTypeOfEntry(field).kind]),[["resFilePath","path"],["name","string"]]);
+  assert.deepEqual(string.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["str","string"]]);
+  assert.deepEqual(texture.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["resFilePath","path"],["name","string"]]);
   for(const field of [...string,...texture])assert.equal(field.flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);
   assert.deepEqual(indices.map(field=>field.name),["indexBuffer"]);
   assert.equal(indices[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);

@@ -16,10 +16,10 @@ import { Tr2StateMachineState } from "../../npm/dist/trinity/controllers/state/T
 import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/state/Tr2StateMachineTransition.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows, methodRow, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, methodRow, propertyRows } = classRows(ClassInfo);
 
 const Type = Tr2StateMachineTransition;
 
@@ -88,14 +88,14 @@ test("model-free Transition retains its exact query contract and native stored-m
   for (const member of members)
   {
     assert.equal(member.role, "member");
-    assert.equal(carbonTypeOfEntry(member).kind, "string");
+    assert.equal(VarEntry.typeNameOf(member), "string");
     for (const flag of ["read", "write", "persist", "notify"]) assert.equal(((member.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
     assert.equal(transition[member.name], "");
   }
   const property = properties[0];
   assert.equal(property.role, "property");
   assert.equal(property.key, "isConditionValid");
-  assert.equal(carbonTypeOfEntry(property).kind, "boolean");
+  assert.equal(VarEntry.typeNameOf(property), "boolean");
   assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
   for (const flag of ["write", "persist", "persistOnly", "rpersist", "notify"])
     assert.notEqual(((property.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true, flag);

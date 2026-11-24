@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
 import { CjsAvatarPartMetaData, CjsCharacterLibraryConfiguration, CjsProjectedDecal, Tr2InteriorLightSource } from "../../../npm/dist/character/index.js";
 import { createCharacterYamlTagHandlers, readCharacterYamlObject } from "../../../npm/dist/character/formats/yaml.js";
-const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { rowsOf } = classRows(ClassInfo);
 
 const prefix = "tag:yaml.org,2002:python/object:";
 
@@ -88,5 +88,5 @@ test("only the two reviewed light YAML flags accept numeric boolean normalizatio
     assert.equal(Object.getPrototypeOf(light), Tr2InteriorLightSource.prototype);
     assert.equal(light.primaryLighting, false);
     assert.equal(light.useKelvinColor, true);
-    assert.equal(carbonTypeOfEntry(rowsOf(Tr2InteriorLightSource).find(field => field.name === "primaryLighting")).kind, "boolean");
+    assert.equal(VarEntry.typeNameOf(rowsOf(Tr2InteriorLightSource).find(field => field.name === "primaryLighting")), "boolean");
 });

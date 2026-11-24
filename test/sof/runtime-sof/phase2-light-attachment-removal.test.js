@@ -4,7 +4,7 @@ import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/cl
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
@@ -18,7 +18,7 @@ import {
   EveSOFDataHullPlaneSetItem, EveSOFDataHullHazeSetItem,
   EveSOFDataHullBannerSetItem, EveSOFDataHullSpriteLineSetItem,
 } from "../../../npm/dist/sof/index.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 const classes = [EveSOFDataPointLightAttachment, EveSOFDataSpotLightAttachment];
 const declarations = [
@@ -55,7 +55,7 @@ test("light attachment declarations preserve native order types flags and defaul
       assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
       assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
       assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
-      assert.equal(carbonTypeOfEntry(member).kind, name === "translation" ? "vec3" : name === "rotation" ? "quat" : name === "noiseOctaves" ? "int32" : name === "lightProfilePath" ? "wpath" : "float32");
+      assert.equal(VarEntry.typeNameOf(member), name === "translation" ? "vec3" : name === "rotation" ? "quat" : name === "noiseOctaves" ? "int32" : name === "lightProfilePath" ? "wpath" : "float32");
       assert.deepEqual(ArrayBuffer.isView(value[name]) ? Array.from(value[name]) : value[name], defaults[name]);
     }
     assert.notEqual(value.translation, new Type().translation);

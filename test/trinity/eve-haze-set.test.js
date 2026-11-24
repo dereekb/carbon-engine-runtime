@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import {
@@ -13,7 +13,7 @@ import {
   LightData,
   Tr2Effect,
 } from "../../npm/dist/trinity/index.js";
-const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 test("EveHazeSet maintains Carbon haze setup without renderer resources", () => {
@@ -54,9 +54,10 @@ test("EveHazeSet exposes authored haze and light state as persisted graph fields
   {
     assert.equal(((fieldRow(EveHazeSet, name)?.flags & EDITFLAGS.PERSIST) !== 0), true, name);
   }
-  assert.deepEqual(fieldType(EveHazeSet, "lights")?.itemType, { kind: "root", className: "EveHazeSetLight" });
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveHazeSet, "lights").item), "root");
+  assert.deepEqual(fieldRow(EveHazeSet, "lights").item.edgeType, [ "EveHazeSetLight" ]);
   assert.equal(fieldRow(EveHazeSet, "rebuildRevision"), null);
-  assert.equal(fieldType(EveHazeSetLight, "lightProfilePath")?.kind, "wpath");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveHazeSetLight, "lightProfilePath")), "wpath");
   assert.equal(set.Initialize(), true);
 });
 

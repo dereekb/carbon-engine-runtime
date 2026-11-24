@@ -5,11 +5,11 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
 import { type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 // decorator-upgrade.md § 00 "One member under two Carbon names": each row of the bag on a member registers its own exposed name over
 // the same key with its own flags, in the bag's order.
@@ -45,7 +45,7 @@ test("a second attribute row adds its own exposed name with its own flags", asyn
     assert.equal(members.currentValue.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     assert.equal(members.value.editFlags, 19);
     assert.equal(members.currentValue.editFlags, 1);
-    assert.equal(carbonTypeOfEntry(members.currentValue).kind, "float32", "the alias shares the member's type");
+    assert.equal(VarEntry.typeNameOf(members.currentValue), "float32", "the alias shares the member's type");
     assert.equal(rowsOf(RowsTwoNames).filter(field => field.name === "value").length, 1, "one storage, one field");
 });
 
@@ -111,7 +111,7 @@ test("an ATTR_INDEX row names one element of an array member and leaves the arra
         slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ];
       }`);
         assert.deepEqual(memberRows(RowsIndexed).map(member => [ member.name, member.key, member.index ]), [ [ "First", "slots", 0 ], [ "Second", "slots", 1 ] ]);
-    assert.deepEqual(memberRows(RowsIndexed).map(member => carbonTypeOfEntry(member)), [ { kind: "color" }, { kind: "color" } ], "each slot has the element type");
+    assert.deepEqual(memberRows(RowsIndexed).map(member => VarEntry.typeNameOf(member)), [ "color", "color" ], "each slot has the element type");
     assert.deepEqual(memberRows(RowsIndexed).map(member => member.editFlags), [ 19, 1 ]);
     assert.equal(rowsOf(RowsIndexed).some(field => field.name === "slots"), false, "the array hosts rows and declares nothing itself");
 });

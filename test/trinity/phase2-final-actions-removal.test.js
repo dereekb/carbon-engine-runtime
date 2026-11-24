@@ -4,7 +4,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { blue, DictReader, Copier, INotify, IInitialize, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -15,7 +15,7 @@ import { Tr2ActionChildEffect } from "../../npm/dist/trinity/controllers/action/
 import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { EveChildContainer } from "../../npm/dist/trinity/index.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, values, extra] of [
   [Tr2ActionChildEffect, { childName: "spark", path: "res:/child.red", addOnStart: false }, []],

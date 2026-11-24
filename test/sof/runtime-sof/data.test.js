@@ -2,7 +2,7 @@ import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/cl
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
@@ -80,7 +80,7 @@ import {
 } from "../../../npm/dist/sof/pattern/index.js";
 import * as packageRoot from "../../../npm/dist/index.js";
 import * as generatedQueue from "../../../npm/dist/sof/generated/index.js";
-const { fieldRow, fieldType, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, rowsOf } = classRows(ClassInfo);
 
 test("EveSOFDataParameter: faithful defaults + schema registration", () => {
   const p = new EveSOFDataParameter();
@@ -90,11 +90,11 @@ test("EveSOFDataParameter: faithful defaults + schema registration", () => {
   assert.equal(getRegisteredConstructor("EveSOFDataParameter"), EveSOFDataParameter);
   // field types mapped from carbon m_name (BlueSharedString) / m_value (Vector4)
   assert.equal(
-    fieldType(EveSOFDataParameter, "name").kind,
+    VarEntry.typeNameOf(fieldRow(EveSOFDataParameter, "name")),
     "string",
   );
   assert.equal(
-    fieldType(EveSOFDataParameter, "value").kind,
+    VarEntry.typeNameOf(fieldRow(EveSOFDataParameter, "value")),
     "vec4",
   );
 });
@@ -175,7 +175,7 @@ test("EveSOFDataTexture: faithful defaults + schema registration", () => {
   assert.equal(t.resFilePath, "");
   assert.equal(t.name, "");
   assert.equal(getRegisteredConstructor("EveSOFDataTexture"), EveSOFDataTexture);
-  assert.equal(fieldType(EveSOFDataTexture, "resFilePath").kind, "path");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveSOFDataTexture, "resFilePath")), "path");
 });
 
 test("EveSOFDataTransform: identity defaults + schema registration", () => {
@@ -184,15 +184,15 @@ test("EveSOFDataTransform: identity defaults + schema registration", () => {
   assert.deepEqual([...x.rotation], [0, 0, 0, 1]);
   assert.deepEqual([...x.scaling], [1, 1, 1]);
   assert.equal(
-    fieldType(EveSOFDataTransform, "position").kind,
+    VarEntry.typeNameOf(fieldRow(EveSOFDataTransform, "position")),
     "vec3",
   );
   assert.equal(
-    fieldType(EveSOFDataTransform, "rotation").kind,
+    VarEntry.typeNameOf(fieldRow(EveSOFDataTransform, "rotation")),
     "quat",
   );
   assert.equal(
-    fieldType(EveSOFDataTransform, "boneIndex").kind,
+    VarEntry.typeNameOf(fieldRow(EveSOFDataTransform, "boneIndex")),
     "int32",
   );
 
@@ -238,8 +238,8 @@ test("SOF shared and race models preserve Carbon defaults and source-enum projec
   );
   assert.equal(race.booster, null);
   assert.equal(race.damage, null);
-  assert.equal(fieldType(EveSOFDataBooster, "shape0").kind, "rootRef");
-  assert.equal(fieldType(EveSOFDataRace, "damage").kind, "rootRef");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveSOFDataBooster, "shape0")), "rootRef");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveSOFDataRace, "damage")), "rootRef");
 });
 
 test("SOF logo lookup and authoring helpers produce detached configuration", () => {
@@ -471,7 +471,7 @@ test("SOF generic records expose the seven Carbon decal usages and embedded bann
   }
   assert.equal("decalMinScreenSize" in generic, false);
   assert.equal(fieldRow(EveSOFDataGeneric, "decalMinScreenSize"), null);
-  assert.equal(fieldType(EveSOFDataGeneric, "bannerShader").kind, "root");
+  assert.equal(VarEntry.typeNameOf(fieldRow(EveSOFDataGeneric, "bannerShader")), "root");
   assert.ok(generic.bannerShader instanceof EveSOFDataGenericShader);
   assert.notEqual(generic.bannerShader, next.bannerShader);
   assert.equal(generic.bannerShader.doGenerateDepthArea, true);
@@ -524,7 +524,7 @@ test("SOF generic swarm preserves Carbon BehaviorProperties floats and defaults"
   {
     assert.equal(swarm[name], value, name);
     const field = fieldRow(EveSOFDataGenericSwarm, name);
-    assert.equal(carbonTypeOfEntry(field).kind, "float32", name);
+    assert.equal(VarEntry.typeNameOf(field), "float32", name);
     assert.equal(field.enum, undefined, name);
   }
   assert.equal(packageRoot.EveSOFDataGenericSwarm, EveSOFDataGenericSwarm);

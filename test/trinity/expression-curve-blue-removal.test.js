@@ -14,10 +14,10 @@ import { CjsControllerExpressionProgram as Program } from "../../npm/dist/trinit
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 test("expression curves construct without inherited model APIs", () =>
 {

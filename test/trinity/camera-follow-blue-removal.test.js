@@ -14,10 +14,10 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trin
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 /** Sets the renderer's camera: identity view, a 90-degree square projection with front clip 1. */
 function camera(_t)
@@ -61,7 +61,7 @@ test("camera declarations preserve native exposure order, flags, defaults and in
     if (!runtime) expected.persist = true;
     if (["fovMultiplication", "enabled"].includes(field.name)) expected.notify = true;
     assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), Object.keys(expected).reduce((bits, flag) => bits | EDITFLAGS[flag.toUpperCase()], 0), field.name);
-    if (carbonTypeOfEntry(field).kind === "vec3")
+    if (VarEntry.typeNameOf(field) === "vec3")
     {
       assert.deepEqual(Array.from(key[field.name]), [0,0,0]);
       assert.notEqual(key[field.name], other[field.name]);

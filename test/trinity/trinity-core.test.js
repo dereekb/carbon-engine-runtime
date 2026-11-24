@@ -19,7 +19,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -49,7 +49,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trin
 import { TriLineSet } from "../../npm/dist/trinity/core/line/TriLineSet.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, fieldType, memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo);
 
 
 const { TermType } = Tr2ExpressionTermInfo;
@@ -86,7 +86,7 @@ test("generated Trinity value records use source-backed types, defaults, and acc
   assertEquals(bitmap.width, 0);
   assertEquals(bitmap.height, 0);
   assertEquals(bitmap.imageType, Tr2HostBitmap.TextureType.TEX_TYPE_INVALID);
-  assertEquals((memberRows(Tr2HostBitmap).find(member => member.name === "format") && carbonTypeOfEntry(memberRows(Tr2HostBitmap).find(member => member.name === "format")).kind), "int32");
+  assertEquals((memberRows(Tr2HostBitmap).find(member => member.name === "format") && VarEntry.typeNameOf(memberRows(Tr2HostBitmap).find(member => member.name === "format"))), "int32");
 
   const bracket = new Tr2ProjectBoundingBoxBracket();
   assertEquals(bracket.screenMargin, 0);
@@ -311,7 +311,7 @@ test("device graph descriptions keep Carbon defaults without realizing a backend
   assertEquals(device.presentationInterval, 1);
   assertEquals(device.multiSampleType, 0);
   assertEquals(device.upscalingSetting, 1);
-  assertEquals(fieldType(TriDevice, "adapterWidth")?.kind, "uint32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriDevice, "adapterWidth")), "uint32");
 
   const target = new Tr2RenderTarget();
   assertEquals(target.type, Tr2RenderTarget.TextureType.TEX_TYPE_INVALID);
@@ -321,12 +321,12 @@ test("device graph descriptions keep Carbon defaults without realizing a backend
   const buffer = new Tr2GpuBuffer();
   assertEquals(buffer.creationFlags, 0);
   assertEquals(buffer.isValid, false);
-  assertEquals(fieldType(Tr2GpuBuffer, "creationFlags")?.kind, "uint32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2GpuBuffer, "creationFlags")), "uint32");
 
   const present = new Tr2PresentParameters();
   assertEquals(present.backBufferWidth, 0);
   assertEquals(present.windowed, false);
-  assertEquals(fieldType(Tr2PresentParameters, "windowed")?.kind, "boolean");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2PresentParameters, "windowed")), "boolean");
 
   assertEquals(TriDevice.ThrottlingReason.WINDOW_HIDDEN, 2);
   assertEquals(TriDevice.ThrottlingReason.THERMAL_STATE, 4);
@@ -412,8 +412,8 @@ test("mesh bounds adjustment is corrected source-backed graph data", () =>
   assertEquals(mesh.maxVertexScale, 1);
   assertEquals(mesh.maxVertexDisplacement, 0);
   assertEquals(mesh.rotatesVertices, false);
-  assertEquals(fieldType(Tr2MeshBase, "maxVertexScale")?.kind, "float32");
-  assertEquals(fieldType(Tr2MeshBase, "rotatesVertices")?.kind, "boolean");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2MeshBase, "maxVertexScale")), "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2MeshBase, "rotatesVertices")), "boolean");
   const input = { maxLocalScale: 3, maxLocalDisplacement: 4, rotatesVertices: true };
   mesh.SetMaterialBoundsAdjustment(input);
   const output = mesh.GetMaterialBoundsAdjustment();
@@ -433,7 +433,7 @@ test("instanced meshes retain the Tr2Mesh CPU graph and distinct resource paths"
   assertEquals(mesh.instanceGeometryResource, null);
   assertEquals(mesh.instanceMeshIndex, 0);
   assertEquals(mesh.maxInstanceSize, 0);
-  assertEquals(fieldType(Tr2InstancedMesh, "geometryResPath")?.kind, "path");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2InstancedMesh, "geometryResPath")), "path");
   assertEquals(((memberRows(Tr2InstancedMesh).find(m => m.name === "instanceGeometryResource").flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
   assertEquals(propertyRows(Tr2InstancedMesh).some(p => p.name === "instanceGeometryResource"), true);
 
@@ -572,11 +572,11 @@ test("runtime instance data builds the standard transform stream", () =>
 test("runtime instance data preserves explicit bounds and computes position bounds", () =>
 {
   const data = new Tr2RuntimeInstanceData();
-  assertEquals(fieldType(Tr2RuntimeInstanceData, "count")?.kind, "uint32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2RuntimeInstanceData, "count")), "uint32");
   assertEquals(fieldRow(Tr2RuntimeInstanceData, "layout"), null);
   assertEquals(fieldRow(Tr2RuntimeInstanceData, "rows"), null);
-  assertEquals(fieldType(Tr2RuntimeInstanceData, "aabbMin")?.kind, "vec3");
-  assertEquals(fieldType(Tr2RuntimeInstanceData, "aabbMax")?.kind, "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2RuntimeInstanceData, "aabbMin")), "vec3");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2RuntimeInstanceData, "aabbMax")), "vec3");
   assertEquals(data.aabbMin.join(","), "0,0,0");
   assertEquals(data.aabbMax.join(","), "0,0,0");
 
@@ -735,7 +735,7 @@ test("TriProjection exposes its source-backed schema and identity default", () =
 {
   const projection = new TriProjection();
   assertEquals(getRegisteredConstructor("TriProjection"), TriProjection);
-  assertEquals(fieldType(TriProjection, "transform")?.kind, "mat4");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriProjection, "transform")), "mat4");
   assertEquals(((fieldRow(TriProjection, "transform")?.flags & EDITFLAGS.READ) !== 0), true);
   for (const privateField of [
     "projectionType",
@@ -910,8 +910,8 @@ test("TriViewport preserves Carbon defaults, initialization, and aspect ratios",
   assertEquals(viewport.minZ, 0);
   assertEquals(viewport.maxZ, 1);
   assertEquals(viewport.GetAspectRatio(), 1);
-  assertEquals(fieldType(TriViewport, "width")?.kind, "int32");
-  assertEquals(fieldType(TriViewport, "maxZ")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriViewport, "width")), "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriViewport, "maxZ")), "float32");
 
   viewport.__init__(10, 20, 1920, 1080, 0.25);
   assertEquals(viewport.x, 10);
@@ -931,7 +931,7 @@ test("TriRect uses int32 fields and preserves omitted SetRect components", () =>
 {
   const rect = new TriRect();
   assertEquals(getRegisteredConstructor("TriRect"), TriRect);
-  assertEquals(fieldType(TriRect, "left")?.kind, "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(TriRect, "left")), "int32");
   assertEquals(rect.left, 0);
   assertEquals(rect.top, 0);
   assertEquals(rect.right, 0);
@@ -967,7 +967,7 @@ test("Tr2ExpressionTermInfo factories preserve Carbon term types and isolate arg
   const stringFn = Tr2ExpressionTermInfo.stringFunction("Object", "Find", "name", "Finds by name");
   assertEquals(stringFn.type, TermType.STRING_FUNCTION);
   assertEquals(stringFn.GetArguments().join(","), "name");
-  assertEquals(fieldType(Tr2ExpressionTermInfo, "type")?.kind, "int32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2ExpressionTermInfo, "type")), "int32");
   assertEquals(MarkerTag("Tr2ExpressionTermInfo", "GetArguments"), "implemented");
 });
 

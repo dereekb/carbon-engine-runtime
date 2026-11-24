@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { Tr2SamplerOverrideData, Tr2SamplerOverride, Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { Tr2SamplerStateAL } from "../../npm/dist/trinityal/index.js";
-const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 test("sampler records are plain native structs without query or model behavior", () =>
 {
@@ -28,7 +28,7 @@ test("sampler override record follows unsigned native structure fields and defau
   assert.deepEqual(memberRows(Tr2SamplerOverride).map(field => field.name), names);
   for (const field of memberRows(Tr2SamplerOverride))
   {
-    assert.equal(carbonTypeOfEntry(field).kind, field.name === "name" ? "string" : field.name === "lodBias" ? "float32" : "uint32");
+    assert.equal(VarEntry.typeNameOf(field), field.name === "name" ? "string" : field.name === "lodBias" ? "float32" : "uint32");
     assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
   assert.deepEqual(names.map(name => row[name]), ["", 1, 1, 1, 2, 2, 0, 0, 4]);

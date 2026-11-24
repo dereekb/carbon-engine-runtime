@@ -4,11 +4,11 @@ import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "#blue";
 import { be, type, meta } from "#schema";
 import { getEnumName } from "../../src/global/blueexposure/type.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, rowsOf } = classRows(ClassInfo);
 /** A row's enum by the name a registry knows it: a qualified name as declared, else its owner's static under the owner's name. */
 const enumIdentityOf = row => row.enumType === null ? null : row.enumType.includes(".") ? row.enumType : `${row.owner.classId}.${row.enumType}`;
 /** The enum object a row names: a registered enum, else its owner's static. */
@@ -143,8 +143,7 @@ test("the SOF blink enum uses one native-owned object through Blue and its stati
     const { EveSOFDataBlinkType } = await import("../../npm/dist/sof/shared/EveSOFDataBlinkType.js");
     const { EveSOFDataHullPlaneSetItem } = await import("../../npm/dist/sof/hull/EveSOFDataHullPlaneSetItem.js");
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const field = schema.rowsOf(EveSOFDataHullPlaneSetItem).find(value => value.enumType === "trinity.EveSOFDataBlinkType.BlinkType");
     assert.ok(field);
@@ -158,8 +157,7 @@ test("the SOF blink enum uses one native-owned object through Blue and its stati
 test("SOF-owned enum fields resolve native choosers without merging independent types", async () =>
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -217,8 +215,7 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
 test("shared SOF enum fields resolve through Blue with native reflection labels and signed LOD values", async () =>
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services, DictReader } = await import("../../npm/dist/blue/index.js");
     const cases = [
@@ -260,8 +257,7 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
 test("Trinity shares SOF's registered reflection and LOD objects", async () =>
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
         ["child/EveChildCloud2", "reflectionMode", "ReflectionMode"],
@@ -300,8 +296,7 @@ test("Trinity shares SOF's registered reflection and LOD objects", async () =>
 test("particle enum consumers share the native owner and chooser", async () =>
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const { Tr2ParticleElementDeclarationName: Name } = await import("../../npm/dist/trinity/particle/element/Tr2ParticleElementDeclarationName.js");
     const identity = "trinity.Tr2ParticleElementDeclarationName.Type";
@@ -342,8 +337,7 @@ test("particle enum consumers share the native owner and chooser", async () =>
 test("post-process enum fields resolve through Blue with Carbon's choosers", async () =>
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     // [ module under trinity/postProcess, field, identity, class static, Carbon exposedName ]
     const cases = [
@@ -384,8 +378,7 @@ test("post-process enum fields resolve through Blue with Carbon's choosers", asy
 test("curve enum fields resolve through Blue, and audio shares Blue's TRIEXTRAPOLATION", async () =>
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
-    const { carbonTypeOfEntry: distTypeOf } = await import("../../npm/dist/blue/schema/types/index.js");
-    const schema = classRows(DistClassInfo, distTypeOf);
+    const schema = classRows(DistClassInfo);
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     // [ module, field, identity, class static ]
     const cases = [

@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
@@ -18,7 +18,7 @@ import { Tr2BoneMatrixCurve } from "../../npm/dist/trinity/curves/curve/Tr2BoneM
 import { Tr2ScalarExprKeyCurve } from "../../npm/dist/trinity/curves/curve/Tr2ScalarExprKeyCurve.js";
 import { TriEventCurve } from "../../npm/dist/trinity/curves/curve/TriEventCurve.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 test("three key classes construct through Blue without inherited model state", () =>
 {
@@ -49,13 +49,13 @@ test("record query tables match the three native exposures", () =>
 
 test("stored declarations retain native order, flags and event wide-string identity", () =>
 {
-  assert.deepEqual(memberRows(Tr2MatrixKey).map(field => [field.name, carbonTypeOfEntry(field).kind]), [["time", "float32"], ["value", "mat4"]]);
+  assert.deepEqual(memberRows(Tr2MatrixKey).map(field => [field.name, VarEntry.typeNameOf(field)]), [["time", "float32"], ["value", "mat4"]]);
   assert.equal(fieldRow(Tr2MatrixKey, "interpolation"), null);
     assert.deepEqual(memberRows(TriEventKey).map(field => field.name), ["time", "value", "callable", "callableArgs"]);
-  assert.equal(carbonTypeOfEntry(memberRows(TriEventKey)[1]).kind, "wstring");
+  assert.equal(VarEntry.typeNameOf(memberRows(TriEventKey)[1]), "wstring");
   for (const field of memberRows(TriEventKey).slice(0, 2)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   for (const field of memberRows(TriEventKey).slice(2)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
-  assert.equal(carbonTypeOfEntry(memberRows(Tr2ScalarExprKey).find(field => field.name === "interpolation")).kind, "int32");
+  assert.equal(VarEntry.typeNameOf(memberRows(Tr2ScalarExprKey).find(field => field.name === "interpolation")), "int32");
   assert.deepEqual(memberRows(Tr2ScalarExprKey).map(field => field.name), ["time", "value", "left", "right", "timeExpression", "valueExpression", "leftTangentExpression", "rightTangentExpression", "input1", "input2", "input3", "input4", "randomConstant", "randomMin", "randomMax", "prevKeyTime", "prevKeyValue", "interpolation"]);
   for (const field of memberRows(Tr2ScalarExprKey).filter(field => !["randomConstant", "prevKeyTime", "prevKeyValue", "interpolation"].includes(field.name)))
     assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.NOTIFY | EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);

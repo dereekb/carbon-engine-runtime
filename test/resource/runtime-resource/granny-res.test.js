@@ -10,12 +10,12 @@ import { clientResources } from "../../support/clientResources.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
-const { fieldRow, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, methodRow } = classRows(ClassInfo);
 
 // Our own generated GR2, made for the racing demo: not a client asset, and the
 // only GR2 we have generated that loads correctly.

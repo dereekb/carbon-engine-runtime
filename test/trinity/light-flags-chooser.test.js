@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue } from "../../npm/dist/blue/index.js";
@@ -14,7 +14,7 @@ import {
   Tr2SpotLight,
   Tr2TexturedPointLight
 } from "../../npm/dist/trinity/index.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 const EDIT_FLAGS = 0x100;
 const EDIT_ENUM = 0x200;

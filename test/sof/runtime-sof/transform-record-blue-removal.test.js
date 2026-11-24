@@ -4,7 +4,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
@@ -18,7 +18,7 @@ import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
-const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, methodRow } = classRows(ClassInfo);
 
 const rotation = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
 const position = [5, 7, 11], scaling = [2, 3, 4];

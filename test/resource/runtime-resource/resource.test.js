@@ -9,7 +9,7 @@ import {
 import { meta, type } from "../../../npm/dist/blue/schema/index.js";
 import { exposure as be } from "../../../npm/dist/global/blueexposure/be.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { ICacheable } from "../../../npm/dist/blue/index.js";
@@ -25,7 +25,7 @@ import {blue} from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
-const { fieldRow, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, methodRow } = classRows(ClassInfo);
 
 /** A concrete family test double that owns its reader result. */
 class TestValueResource extends BlueAsyncRes

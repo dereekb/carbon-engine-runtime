@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -19,7 +19,7 @@ import { TriObserverLocal, SendEventToAudEmitter } from "../../npm/dist/trinity/
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 test("local observer has its native base, exact query and live mute declaration",()=>{
  const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...exposedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal]);

@@ -25,7 +25,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
 import { classRows } from "../support/classRows.js";
@@ -34,7 +34,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
-const { fieldRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 /** A hull record carrying only a transform, as EveMobile publishes it to its turret sets. */
 function hull(transform)

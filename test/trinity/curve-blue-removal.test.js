@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue } from "../../npm/dist/blue/blue.js";
@@ -21,7 +21,7 @@ import { ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFun
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-const { memberRows, methodRow } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, methodRow } = classRows(ClassInfo);
 
 const classes = [Tr2CurveConstant,Tr2CurveScalar,Tr2CurveQuaternion,Tr2CurveScalarKey,Tr2CurveQuaternionKey];
 test("native private methods and JavaScript curve helpers have explicit provenance", () =>

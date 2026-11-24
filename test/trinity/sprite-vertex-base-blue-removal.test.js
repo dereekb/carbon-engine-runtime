@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -14,7 +14,7 @@ import { Tr2Sprite2dVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dVe
 import { Tr2Sprite2dD3DVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dD3DVertex.js";
 import { Tr2Sprite2dPolygon } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPolygon.js";
 import { Tr2Sprite2dClipRect } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dClipRect.js";
-const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, rowsOf } = classRows(ClassInfo);
 
 for(const Class of [Tr2Sprite2dVertexBase,Tr2Sprite2dVertex,Tr2Sprite2dD3DVertex])test(getRegisteredClassName(Class)+" loses inherited model helpers while retaining independent typed vertex storage",()=>{
  const a=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class)),b=new Class();assert.equal(a.constructor,Class);assert.equal(Object.getPrototypeOf(Tr2Sprite2dVertexBase.prototype),Object.prototype);
@@ -25,7 +25,7 @@ for(const Class of [Tr2Sprite2dVertexBase,Tr2Sprite2dVertex,Tr2Sprite2dD3DVertex
 });
 
 test("plain base has no native query and preserves its existing declaration adapter",()=>{
- assert.deepEqual([...exposedInterfaces(Tr2Sprite2dVertexBase)],[]);const fields=rowsOf(Tr2Sprite2dVertexBase);assert.deepEqual(fields.map(field=>field.name),["position","color","texCoord"]);assert.deepEqual(fields.map(field=>carbonTypeOfEntry(field).kind),["vec3","color","array"]);
+ assert.deepEqual([...exposedInterfaces(Tr2Sprite2dVertexBase)],[]);const fields=rowsOf(Tr2Sprite2dVertexBase);assert.deepEqual(fields.map(field=>field.name),["position","color","texCoord"]);assert.deepEqual(fields.map(field=>VarEntry.typeNameOf(field)),["vec3","color","array"]);
  assert.equal(((fieldRow(Tr2Sprite2dVertexBase,"position").flags & EDITFLAGS.PERSIST) !== 0),true);
 });
 

@@ -21,12 +21,12 @@ import {
   Tr2SSAO
 } from "../../npm/dist/trinity/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { MarkerTag } from "../support/markerTags.js";
-const { fieldRow, fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 
 function assert(condition, message = "assertion failed")
@@ -284,7 +284,7 @@ test("maintained SSAO owns Carbon quality state and leaves filtering explicit", 
   assertEquals(ssao.radius, 6);
   assertEquals(ssao.shadowPower, 2.6);
   assertEquals(ssao.cortaoMipBias, -4);
-  assertEquals(fieldType(Tr2SSAO, "shadowClamp")?.kind, "float32");
+  assertEquals(VarEntry.typeNameOf(fieldRow(Tr2SSAO, "shadowClamp")), "float32");
 
   ssao.Enable(false);
   assertEquals(ssao.enabled, false);

@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier } from "../../npm/dist/blue/index.js";
@@ -11,7 +11,7 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { TriRect } from "../../npm/dist/trinity/core/view/TriRect.js";
 import { TriViewport, Vec3TransformByViewport } from "../../npm/dist/trinity/core/view/TriViewport.js";
 import { TriStepSetViewport } from "../../npm/dist/trinity/renderJob/step/TriStepSetViewport.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, className, values, query] of [
   [TriRect, "TriRect", {left: -10, top: 20, right: 60, bottom: 90}, [TriRect]],
@@ -32,7 +32,7 @@ for (const [Type, className, values, query] of [
     assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true);
     assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
     assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
-    assert.equal(carbonTypeOfEntry(field).kind, ["minZ", "maxZ"].includes(field.name) ? "float32" : "int32");
+    assert.equal(VarEntry.typeNameOf(field), ["minZ", "maxZ"].includes(field.name) ? "float32" : "int32");
   }
   const methods = Type === TriRect
     ? [["__init__", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4], ["SetRect", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4]]

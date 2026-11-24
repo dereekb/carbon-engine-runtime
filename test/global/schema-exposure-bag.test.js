@@ -4,9 +4,9 @@ import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
-import { classRows } from "../support/classRows.js";
+import { classRows, rowTypeFacts } from "../support/classRows.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
@@ -14,7 +14,7 @@ import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
-const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { name: "NONE", value: 0 }, { name: "ONE", value: 1 } ] });
 
@@ -84,7 +84,7 @@ const fn = value => value === null ? null : `fn:${value.name}`;
 /** A row's facts without what differs by construction, its owner: name, storage, type, flags, enum and accessors. */
 function comparable(row)
 {
-    return { name: row.name, key: row.key, index: row.index, role: row.role, type: carbonTypeOfEntry(row), flags: row.flags,
+    return { name: row.name, key: row.key, index: row.index, role: row.role, type: rowTypeFacts(row), flags: row.flags,
         editFlags: row.editFlags, origin: row.origin, enumType: row.enumType, chooser: row.chooserTable,
         getProperty: fn(row.getProperty), setProperty: fn(row.setProperty) };
 }
@@ -108,9 +108,8 @@ const PER_MEMBER_ROWS = {
       "key": "values",
       "index": 0,
       "role": "member",
-      "type": {
-        "kind": "float32"
-      },
+      "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 3,
       "editFlags": 3,
       "origin": "BLUE",
@@ -124,10 +123,8 @@ const PER_MEMBER_ROWS = {
       "key": "_target",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "rootRef",
-        "className": "BagProbeTarget"
-      },
+      "type": { type: VARTYPE.IROOTPTR, iid: "BagProbeTarget", signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: "ref", edgeType: ["BagProbeTarget"], collection: null, item: null },
       "flags": 24,
       "editFlags": 24,
       "origin": "BLUE",
@@ -141,9 +138,8 @@ const PER_MEMBER_ROWS = {
       "key": "speed",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "float32"
-      },
+      "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 1,
       "editFlags": 1,
       "origin": "BLUE",
@@ -157,9 +153,8 @@ const PER_MEMBER_ROWS = {
       "key": "mode",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "int32"
-      },
+      "type": { type: VARTYPE.LONG, iid: null, signed: true, length: 0, bits: 32,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 531,
       "editFlags": 531,
       "origin": "BLUE",
@@ -184,9 +179,8 @@ const PER_MEMBER_ROWS = {
       "key": "shown",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "float32"
-      },
+      "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 3,
       "editFlags": 3,
       "origin": "BLUE",
@@ -200,9 +194,8 @@ const PER_MEMBER_ROWS = {
       "key": "count",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "uint32"
-      },
+      "type": { type: VARTYPE.ULONG, iid: null, signed: false, length: 0, bits: 32,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 19,
       "editFlags": 19,
       "origin": "BLUE",
@@ -218,9 +211,8 @@ const PER_MEMBER_ROWS = {
       "key": "stored",
       "index": -1,
       "role": "property",
-      "type": {
-        "kind": "unknown"
-      },
+      "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 19,
       "editFlags": 19,
       "origin": "BLUE",
@@ -234,9 +226,8 @@ const PER_MEMBER_ROWS = {
       "key": "readOnly",
       "index": -1,
       "role": "property",
-      "type": {
-        "kind": "unknown"
-      },
+      "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 1,
       "editFlags": 1,
       "origin": "BLUE",
@@ -252,9 +243,8 @@ const PER_MEMBER_ROWS = {
       "key": "values",
       "index": 0,
       "role": "member",
-      "type": {
-        "kind": "float32"
-      },
+      "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 3,
       "editFlags": 3,
       "origin": "BLUE",
@@ -268,9 +258,8 @@ const PER_MEMBER_ROWS = {
       "key": "stored",
       "index": -1,
       "role": "property",
-      "type": {
-        "kind": "unknown"
-      },
+      "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 19,
       "editFlags": 19,
       "origin": "BLUE",
@@ -284,10 +273,8 @@ const PER_MEMBER_ROWS = {
       "key": "_target",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "rootRef",
-        "className": "BagProbeTarget"
-      },
+      "type": { type: VARTYPE.IROOTPTR, iid: "BagProbeTarget", signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: "ref", edgeType: ["BagProbeTarget"], collection: null, item: null },
       "flags": 24,
       "editFlags": 24,
       "origin": "BLUE",
@@ -301,9 +288,8 @@ const PER_MEMBER_ROWS = {
       "key": "speed",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "float32"
-      },
+      "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 1,
       "editFlags": 1,
       "origin": "BLUE",
@@ -317,9 +303,8 @@ const PER_MEMBER_ROWS = {
       "key": "mode",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "int32"
-      },
+      "type": { type: VARTYPE.LONG, iid: null, signed: true, length: 0, bits: 32,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 531,
       "editFlags": 531,
       "origin": "BLUE",
@@ -344,9 +329,8 @@ const PER_MEMBER_ROWS = {
       "key": "shown",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "float32"
-      },
+      "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 3,
       "editFlags": 3,
       "origin": "BLUE",
@@ -360,9 +344,8 @@ const PER_MEMBER_ROWS = {
       "key": "readOnly",
       "index": -1,
       "role": "property",
-      "type": {
-        "kind": "unknown"
-      },
+      "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 1,
       "editFlags": 1,
       "origin": "BLUE",
@@ -376,9 +359,8 @@ const PER_MEMBER_ROWS = {
       "key": "count",
       "index": -1,
       "role": "member",
-      "type": {
-        "kind": "uint32"
-      },
+      "type": { type: VARTYPE.ULONG, iid: null, signed: false, length: 0, bits: 32,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
       "flags": 19,
       "editFlags": 19,
       "origin": "BLUE",
@@ -495,9 +477,8 @@ const PER_MEMBER_SPHERE_RADIUS = {
   "key": "sphere",
   "index": 3,
   "role": "member",
-  "type": {
-    "kind": "float32"
-  },
+  "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
   "flags": 1,
   "editFlags": 1,
   "origin": "BLUE",
@@ -512,9 +493,8 @@ const PER_MEMBER_INHERITED_ROWS = {
     "key": "useSRT",
     "index": -1,
     "role": "member",
-    "type": {
-      "kind": "boolean"
-    },
+    "type": { type: VARTYPE.BOOL, iid: null, signed: false, length: 0, bits: 0,
+        ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
     "flags": 19,
     "editFlags": 19,
     "origin": "BLUE",
@@ -590,7 +570,7 @@ test("an index row on a float vector member reads as its float component", async
       export class BagProbeSphere { @type.vec4 sphere = new Float32Array([ 1, 2, 3, 4 ]); }`);
     const radius = Class => memberRows(Class).find(member => member.name === "radius");
     assert.deepEqual(comparable(radius(BagProbeSphere)), PER_MEMBER_SPHERE_RADIUS, "as the per-member decorator registered it");
-    assert.deepEqual([ radius(BagProbeSphere).key, radius(BagProbeSphere).index, carbonTypeOfEntry(radius(BagProbeSphere)).kind ], [ "sphere", 3, "float32" ]);
+    assert.deepEqual([ radius(BagProbeSphere).key, radius(BagProbeSphere).index, VarEntry.typeNameOf(radius(BagProbeSphere)) ], [ "sphere", 3, "float32" ]);
     const { beMapMemberOffset } = await import("../../src/global/blueexposure/blueUtil.js");
     assert.equal(beMapMemberOffset(new BagProbeSphere(), radius(BagProbeSphere))[radius(BagProbeSphere).slot], 4);
 });
@@ -613,7 +593,7 @@ test("a bag row on an inherited member takes the base's type and the subclass's 
     assert.deepEqual(byName(memberRows(InheritedBag).filter(row => row.owner.ctor === InheritedBag)), PER_MEMBER_INHERITED_ROWS,
         "the subclass's own rows, as the class-level decorator registered them");
     const useSRT = memberRows(InheritedBag).find(member => member.name === "useSRT" && member.owner.ctor === InheritedBag);
-    assert.equal(carbonTypeOfEntry(useSRT).kind, "boolean", "the base member's type");
+    assert.equal(VarEntry.typeNameOf(useSRT), "boolean", "the base member's type");
     assert.equal(((useSRT.flags & EDITFLAGS.PERSIST) !== 0), true, "the subclass's own flags");
     assert.deepEqual(ClassInfo.exposeToBlue(InheritedBag).pyMethodTable.map(row => [ row.name, row.key, row.macro ]),
         [ [ "Rebuild", "Rebuild", "MAP_METHOD_AND_WRAP" ] ], "an inherited method's row names it");

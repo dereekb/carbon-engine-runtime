@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -25,7 +25,7 @@ import {
   Tr2ParticleVortexForce,
   Tr2SphereConstraint
 } from "../../npm/dist/trinity/index.js";
-const { fieldRow, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, rowsOf } = classRows(ClassInfo);
 
 
 function assertVector(actual, expected)
@@ -127,7 +127,7 @@ test("GPU emitter graph descriptors preserve Carbon CPU types and defaults", () 
   for (const [name, kind] of [["angle", "float32"], ["sizes", "vec3"], ["color0", "color"], ["textureIndex", "uint32"], ["turbulenceFrequency", "uint32"]])
   {
     const field = fieldRow(Tr2GpuSharedEmitter, name);
-    if ((field && carbonTypeOfEntry(field).kind) !== kind || field?.enum)
+    if ((field && VarEntry.typeNameOf(field)) !== kind || field?.enum)
     {
       throw new Error(`${name} should be ${kind} without a false emitter enum`);
     }
@@ -135,7 +135,7 @@ test("GPU emitter graph descriptors preserve Carbon CPU types and defaults", () 
 
   const unique = new Tr2GpuUniqueEmitter();
   const strength = fieldRow(Tr2GpuUniqueEmitter, "attractorStrength");
-  if ((strength && carbonTypeOfEntry(strength).kind) !== "float32" || !((strength.flags & EDITFLAGS.PERSIST) !== 0) || !((strength.flags & EDITFLAGS.NOTIFY) !== 0))
+  if ((strength && VarEntry.typeNameOf(strength)) !== "float32" || !((strength.flags & EDITFLAGS.PERSIST) !== 0) || !((strength.flags & EDITFLAGS.NOTIFY) !== 0))
   {
     throw new Error("unique emitter attractorStrength metadata is incomplete");
   }

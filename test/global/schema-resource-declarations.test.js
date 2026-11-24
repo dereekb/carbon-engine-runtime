@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { meta, type, be } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
@@ -10,12 +10,11 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
 import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
-import { exportCarbonValue } from "../../src/blue/schema/types/carbonTypes.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { GraphMemberFlags } from "../../src/global/blueexposure/graphTypes.js";
-const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 let sequence = 0;
 const name = () => `ResourceDeclaration${++sequence}`;
@@ -67,9 +66,7 @@ test("a property row on the class's own accessor does not take a base field's re
   assert.equal(runtimeOnly(memberRows(Base)[0]), true);
 });
 
-test("unary export callbacks keep ordinary values", () => {
-  assert.deepEqual([{ x: 1 }, { x: 2 }].map(exportCarbonValue), [{ x: 1 }, { x: 2 }]);
-});
+
 
 // resourceHandlerMode is read from the class: RESOURCE is the load's result,
 // OBJECT carries a LoadObject read, and a class without it is a plain child.

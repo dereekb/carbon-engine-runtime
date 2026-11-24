@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
@@ -14,7 +14,7 @@ import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2ActionAnimateValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateValue.js";
 import { Tr2ActionAnimateCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionAnimateCurveSet.js";
 import { Tr2ActionSetExternalControllerVariable } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetExternalControllerVariable.js";
-const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow } = classRows(ClassInfo);
 
 const cases = [
   [Tr2ActionAnimateValue, { value: "2", path: "", attribute: "value", destination: null, curve: null, delayBinding: false }, [ITr2Updateable, INotify]],
@@ -171,7 +171,7 @@ test("External preserves destination cache until notified and excludes its weak 
   assert.equal(clone.destinationIsValid, false);
   new DictReader().ReadIRoot(action, { destinationOwner: "child" });
   assert.equal(action.destination, second, "NOTIFY must run even when authored name is equal");
-  assert.equal(fieldType(Tr2ActionSetExternalControllerVariable, "destination").kind, "rootWeak");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ActionSetExternalControllerVariable, "destination")), "rootWeak");
   assert.throws(() => { action.destinationIsValid = false; }, TypeError);
   action.Unlink();
   assert.equal(action.destinationIsValid, false);

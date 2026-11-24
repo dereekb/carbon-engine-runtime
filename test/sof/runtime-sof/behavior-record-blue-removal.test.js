@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
@@ -16,7 +16,7 @@ import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGener
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
-const { fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 // Native exposed behavior order and defaults, including the authored alias
 // weightDeceleration for BehaviorProperties::m_weightDecelerate.
@@ -76,12 +76,12 @@ test("native exposure order and persistence retain flat swarm fields, variant re
   assert.deepEqual(names(Damage), Object.keys(damageValues));
   for (const Class of [Swarm, Variant, Damage])
     for (const field of memberRows(Class)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
-  for (const name of Object.keys(swarmDefaults)) assert.equal(fieldType(Swarm, name).kind, "float32");
+  for (const name of Object.keys(swarmDefaults)) assert.equal(VarEntry.typeNameOf(fieldRow(Swarm, name)), "float32");
   for (const name of ["armorShader", "shieldShaderEllipsoid", "shieldShaderHull"])
-    assert.equal(fieldType(Damage, name).kind, "string");
-  assert.equal(fieldType(Damage, "shieldGeometryResFilePath").kind, "path");
-  assert.equal(fieldType(Damage, "flickerPerlinN").kind, "int32");
-  assert.equal(fieldType(Damage, "armorParticleTurbulenceFrequency").kind, "uint32");
+    assert.equal(VarEntry.typeNameOf(fieldRow(Damage, name)), "string");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Damage, "shieldGeometryResFilePath")), "path");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Damage, "flickerPerlinN")), "int32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(Damage, "armorParticleTurbulenceFrequency")), "uint32");
 });
 
 test("native defaults preserve swarm behavior, empty variant and independent zero-alpha damage storage", () =>

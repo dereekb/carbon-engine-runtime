@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier } from "../../npm/dist/blue/index.js";
@@ -11,7 +11,7 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Range } from "../../npm/dist/trinity/utilities/Range.js";
 import { Obb } from "../../npm/dist/trinity/utilities/Obb.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-const { memberRows, propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows, propertyRows } = classRows(ClassInfo);
 
 for (const [Type, interfaces] of [[Range, [Range]], [Obb, []]])
 test(`${Type.name} has only supported native queries and no model services`, () =>
@@ -27,7 +27,7 @@ test(`${Type.name} has only supported native queries and no model services`, () 
 
 test("Range exposes native readonly property order without persisting runtime caches", () =>
 {
-    assert.deepEqual(memberRows(Range).map(f => [f.name, carbonTypeOfEntry(f).kind]), [ ["centerPoint", "float32"], ["isUniform", "boolean"] ]);
+    assert.deepEqual(memberRows(Range).map(f => [f.name, VarEntry.typeNameOf(f)]), [ ["centerPoint", "float32"], ["isUniform", "boolean"] ]);
   assert.deepEqual(propertyRows(Range).map(p => p.name), ["minRangePoint", "maxRangePoint"]);
   for (const field of [...memberRows(Range), ...propertyRows(Range)])
   {

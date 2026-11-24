@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { BlueList, DictReader, Copier, ITriFunction, ITriVectorFunction, IListNotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -12,7 +12,7 @@ import { ITr2FollowCurveKey } from "../../npm/dist/trinity/curves/ITr2FollowCurv
 import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCurve.js";
 import { Tr2CameraFollowCurveKey } from "../../npm/dist/trinity/curves/key/Tr2CameraFollowCurveKey.js";
 import { Tr2FollowCurveKeyInterpolation } from "../../npm/dist/trinity/curves/enums.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 function Info(list) { const info = {}; list.GetInfo(info); return info; }
 function Key(time, x = 0)

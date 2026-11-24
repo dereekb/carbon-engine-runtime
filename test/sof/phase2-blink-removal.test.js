@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader, Copier, blue } from "../../npm/dist/blue/index.js";
@@ -13,7 +13,7 @@ import { EveSOFDataBlinkType } from "../../npm/dist/sof/shared/EveSOFDataBlinkTy
 import { EveSOFDataHull } from "../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFDataHullPlaneSet } from "../../npm/dist/sof/hull/EveSOFDataHullPlaneSet.js";
 import { EveSOFDataHullPlaneSetItem } from "../../npm/dist/sof/hull/EveSOFDataHullPlaneSetItem.js";
-const { fieldRow, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 for (const Type of [EveSOFDataBlink, EveSOFDataBlinkType])
 test(`${Type.name} is an IRoot-shaped record with only its native self query`, () =>

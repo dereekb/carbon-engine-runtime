@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-const { memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { memberRows } = classRows(ClassInfo);
 
 /** The layout a structure list of a record class reads: its holder row's structure (VarEntry.structure). */
 function layoutOf(className)
@@ -61,7 +61,7 @@ test("all donor storage names imply their schema types without redundant decorat
     for (const [native, kind, size] of facts)
     {
         const info = register({ value: meta.struct[native](0) }, size);
-        assert.equal(carbonTypeOfEntry(info.rows[0]).kind, kind);
+        assert.equal(VarEntry.typeNameOf(info.rows[0]), kind);
         const layout = layoutOf(info.className);
         assert.equal(layout.fields[0].typeName, kind);
         assert.deepEqual(layout.boundaries, [size]);
@@ -107,7 +107,7 @@ test("quaternion, color and integer enum meanings refine compatible storage", ()
         color: [meta.struct.FLOAT32_4(16), type.color],
         mode: [meta.struct.UINT32_1(32), type.enum({ A: 0 })]
     }, 36);
-    assert.deepEqual(info.rows.map(row => carbonTypeOfEntry(row).kind), ["quat", "color", "uint32"]);
+    assert.deepEqual(info.rows.map(row => VarEntry.typeNameOf(row)), ["quat", "color", "uint32"]);
     assert.deepEqual(layoutOf(info.className).fields.map(field => field.typeName), ["quat", "color", "uint32"]);
 });
 

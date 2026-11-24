@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
-const { rowsOf } = classRows(ClassInfo, carbonTypeOfEntry);
+const { rowsOf } = classRows(ClassInfo);
 /** Whether a class or an ancestor has a class record, the one exposeToBlue answers with. */
 const hasRecord = Ctor =>
 {

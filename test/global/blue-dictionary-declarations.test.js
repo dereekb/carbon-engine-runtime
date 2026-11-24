@@ -4,13 +4,13 @@ import test from "node:test";
 import { be } from "../../src/blue/schema/index.js";
 import { meta, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
+
 import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
-const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { propertyRows } = classRows(ClassInfo);
 
 let sequence = 0;
 const identity = () => `DictionaryDeclarations${++sequence}`;

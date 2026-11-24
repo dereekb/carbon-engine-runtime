@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -13,7 +13,7 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
-const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
+const { fieldRow, memberRows } = classRows(ClassInfo);
 
 test("variable records remove model behavior and retain exact native base/query distinctions", () =>
 {
@@ -55,7 +55,7 @@ test("term and float declarations retain native order and persistence flags", ()
     assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
     assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
   }
-  assert.equal(fieldType(TriFloat, "value").kind, "float32");
+  assert.equal(VarEntry.typeNameOf(fieldRow(TriFloat, "value")), "float32");
   assert.equal(((fieldRow(TriFloat, "value").flags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(new TriFloat().value, 0);
   assert.deepEqual(Tr2ExpressionTermInfo.TermType, { VARIABLE: 0, FUNCTION: 1, STRING_FUNCTION: 2 });

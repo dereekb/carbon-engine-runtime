@@ -9,7 +9,7 @@ const { exposure: be } = await ImportDist("global/blueexposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
 const { CjsGraph, GraphMemberFlags } = await ImportDist("global/graph/index.js");
-const { carbonTypeOfEntry } = await ImportDist("blue/schema/types/index.js");
+const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
 
 /** The graph's row for a member of a defined class. */
 const graphRow = (Class, name) => CjsGraph.getClassInfo(Class).compiled.ownMembers.find(row => row.name === name);
@@ -145,7 +145,7 @@ test("a subclass that declares a member's type again does not inherit its nullab
   class ReferenceAsValue extends ReferenceBase { target = 0; }
   meta.decorateField(ReferenceAsValue, "target", type.float32);
   meta.define("ReferenceAsValue")(ReferenceAsValue);
-  assert.deepEqual(carbonTypeOfEntry(graphRow(ReferenceAsValue, "target")), { kind: "float32" });
+  assert.equal(VarEntry.typeNameOf(graphRow(ReferenceAsValue, "target")), "float32");
 });
 
 test("a type re-declared on a subclass is its own declaration: the base's flags fact does not carry over", async () =>
