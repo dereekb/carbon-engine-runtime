@@ -616,6 +616,66 @@ export class EveChildRef extends EveChildTransform
     if (this.child) this.child.SetPartTag(next);
   }
 
+
+  /**
+   * Leaves stopping all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#StopAllCurveSets
+   */
+  StopAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.StopAllCurveSets.call(this);
+  }
+
+  /**
+   * Leaves observer attachment to owners that override this native default.
+   *
+   * @implemented
+   * @param {object} _observer The TriObserverLocal supplied by the caller.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2SoundEmitterOwner#AddObserver
+   */
+  AddObserver(_observer)
+  {
+    return ITr2SoundEmitterOwner.prototype.AddObserver.call(this, _observer);
+  }
+
+  /**
+   * Collects the referenced child's debug options.
+   *
+   * Carbon: EveChildRef::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp:322-328).
+   *
+   * @adapted CjsGraph.cast supplies the native dynamic_cast; options use the existing JavaScript Set.
+   * @param {Set<string>} options Caller-owned debug options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    const renderable = CjsGraph.cast(this.child, ITr2DebugRenderable);
+    if (renderable) renderable.GetDebugOptions(options);
+  }
+
+  /**
+   * Draws the referenced child's debug information while this container is displayed.
+   *
+   * Carbon: EveChildRef::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp:330-340).
+   *
+   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    if (!this.display) return;
+    const renderable = CjsGraph.cast(this.child, ITr2DebugRenderable);
+    if (renderable) renderable.RenderDebugInfo(renderer);
+  }
 }
 
 // EveChildRef_Blue.cpp: native exposure; unported contracts: IShaderConfigurer.

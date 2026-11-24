@@ -767,4 +767,31 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         return super.OnDestruct(options);
     }
 
+
+  /**
+   * Reads one named controller variable.
+   *
+   * @adapted Returns a value or null in place of Carbon's boolean plus float output.
+   * @param {string} _name The variable's name.
+   * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetControllerValueByName
+   */
+  GetControllerValueByName(_name)
+  {
+    return ITr2ControllerOwner.prototype.GetControllerValueByName.call(this, _name);
+  }
+
+  /**
+   * Starts every controller this object owns.
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates ITr2ControllerOwner#StartControllers
+   */
+  StartControllers()
+  {
+    return ITr2ControllerOwner.prototype.StartControllers.call(this);
+  }
 }

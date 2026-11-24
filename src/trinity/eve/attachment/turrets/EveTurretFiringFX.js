@@ -1358,6 +1358,51 @@ export class EveTurretFiringFX extends EveEntity
    */
   static PerMuzzleData = EveTurretFiringFXPerMuzzleData;
 
+
+  /**
+   * Reads one named controller variable.
+   *
+   * @adapted Returns a value or null in place of Carbon's boolean plus float output.
+   * @param {string} _name The variable's name.
+   * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetControllerValueByName
+   */
+  GetControllerValueByName(_name)
+  {
+    return ITr2ControllerOwner.prototype.GetControllerValueByName.call(this, _name);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
+
+  /**
+   * Adopts a controller, however it arrived - SOF, a resource, or code.
+   *
+   * @implemented
+   * @param {object} _controller An `ITr2Controller`.
+   * @carbon
+   * @returns {void}
+   * @delegates ITr2ControllerOwner#AddController
+   */
+  AddController(_controller)
+  {
+    return ITr2ControllerOwner.prototype.AddController.call(this, _controller);
+  }
 }
 
 // Native exposure includes the concrete class itself; JS has no implicit self mapping.

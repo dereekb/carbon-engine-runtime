@@ -370,21 +370,11 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
           const existing = methods.get(original.value);
           methods.set(original.value, existing ? { ...existing, hasCarbon: true } : { hasCarbon: true, isStatic: member.static === true });
         }
-      // A `be.mapMethod*("Name")` above the class maps a method the class inherits (decorator-upgrade.md § 00); that is its exposure of the method.
-      // A bag's method row exposes Carbon's name, on its own method or one it inherits.
-      for (const inheritedName of [ ...ReadClassLevelMethodRows(declaration), ...bagMethodRows.map(row => row.name) ])
-      {
-        const existing = methods.get(inheritedName);
-        methods.set(inheritedName, existing ? { ...existing, hasCarbon: true } : { hasCarbon: true, isStatic: false });
-      }
+      // Exposure identifies an existing method; a row does not create one.
+      const methodRows = [ ...ReadClassLevelMethodRows(declaration).map(name => ({ name, key: name })), ...bagMethodRows ];
       const localBase = GetSuperClassName(declaration.superClass);
       const baseClass = localBase ? imports.get(localBase) ?? localBase : null;
-      // Carbon declares several bases; JavaScript spends its one `extends` slot
-      // on the model, so the rest are the bag's `inherit`. They are
-      // bases, so they carry members, and an audit that reads only `extends`
-      // reports every one of those members missing.
-      const inherits = ReadInheritedBases(declaration, imports);
-      const record = { className, baseClass, inherits, methods, nested, file: relativeFile };
+      const record = { className, baseClass, methodRows, methods, nested, file: relativeFile };
       const existing = records.get(className);
       if (!existing || existing.file.startsWith("src/trinity/generated/")) records.set(className, record);
     }
@@ -407,9 +397,7 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
 }
 
 /**
- * Resolves the inherited class through ordinary and contract-mixin forms.
- * A mixin such as withITr2BoundingBox(Tr2Transform) adds obligations without
- * replacing the concrete method owner represented by its first argument.
+ * Resolves an ordinary superclass declaration; a call expression proves no methods.
  *
  * @param {object|null} expression
  * @returns {string|null}
@@ -420,10 +408,6 @@ function GetSuperClassName(expression)
   if (expression?.type === "MemberExpression" && !expression.computed)
   {
     return expression.property?.name ?? null;
-  }
-  if (expression?.type === "CallExpression")
-  {
-    return GetSuperClassName(expression.arguments?.[0] ?? null);
   }
   return null;
 }
@@ -497,35 +481,6 @@ function SelectSchemaClass(candidates, runtimeFamily)
   const schemaFamily = runtimeFamily.split("/")[0];
   const matching = candidates.filter(item => item.family === schemaFamily);
   return matching.length === 1 ? matching[0] : null;
-}
-
-/** @param {object} record @param {Map} classes @param {Map} unresolvedBases */
-/**
- * The bases a class's define bag lists in `inherit`.
- *
- * @param {object} declaration The class declaration node.
- * @param {Map<string,string>} imports Local name to imported name.
- * @returns {string[]} Base names, resolved through the import map.
- */
-function ReadInheritedBases(declaration, imports)
-{
-  const names = [];
-  for (const decorator of declaration.decorators ?? [])
-  {
-    const call = decorator.expression;
-    if (call?.type !== "CallExpression") continue;
-    // The define bag's `inherit` (decorator-upgrade.md § 000a): Carbon's base list.
-    const callee = call.callee;
-    const bag = call.arguments[0];
-    if (callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface" ].includes(callee.property?.name)
-      && bag?.type === "ObjectExpression")
-    {
-      const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;
-      for (const element of inherit?.type === "ArrayExpression" ? inherit.elements : [])
-        if (element?.type === "Identifier") names.push(imports.get(element.name) ?? element.name);
-    }
-  }
-  return names;
 }
 
 /**
@@ -613,45 +568,41 @@ async function GetCarbonSources(directory)
   return files;
 }
 
-function CollectMethods(record, classes, unresolvedBases)
+/**
+ * Collects actual own/extends methods, then applies exposure rows whose target exists.
+ * Declared secondary bases add obligations, never implementation credit.
+ * @param {object} record The parsed class.
+ * @param {Map} classes Class records by name.
+ * @param {Map} unresolvedBases Unresolved superclass diagnostics.
+ * @param {Set<string>} visiting The current prototype path.
+ * @returns {Map} Implemented method names and their exposure metadata.
+ */
+function CollectMethods(record, classes, unresolvedBases, visiting = new Set())
 {
   const methods = new Map(record.methods);
-  const visited = new Set([record.className]);
-
-  // Declared bases first: their members are installed if-absent, so the class's
-  // own always win, exactly as `ClassInfo.inheritMembers` resolves them.
-  for (const name of record.inherits ?? [])
+  if (visiting.has(record.className)) return methods;
+  visiting.add(record.className);
+  if (record.baseClass)
   {
-    if (visited.has(name)) continue;
-    visited.add(name);
-    const declared = classes.get(name);
-    if (!declared) continue;
-    for (const [ method, metadata ] of CollectMethods(declared, classes, unresolvedBases))
-    {
-      if (!methods.has(method)) methods.set(method, metadata);
-    }
-  }
-
-  let current = record;
-  while (current.baseClass && !visited.has(current.baseClass))
-  {
-    visited.add(current.baseClass);
-    const base = classes.get(current.baseClass);
+    const base = classes.get(record.baseClass);
     if (!base)
     {
-      unresolvedBases.set(`${record.className}:${current.baseClass}`, {
-        className: record.className,
-        baseClass: current.baseClass,
-        classFile: record.file
+      unresolvedBases.set(`${record.className}:${record.baseClass}`, {
+        className: record.className, baseClass: record.baseClass, classFile: record.file
       });
-      break;
     }
-    for (const [method, metadata] of base.methods)
+    else
     {
-      if (!methods.has(method)) methods.set(method, metadata);
+      for (const [method, metadata] of CollectMethods(base, classes, unresolvedBases, visiting))
+        if (!methods.has(method)) methods.set(method, metadata);
     }
-    current = base;
   }
+  for (const row of record.methodRows)
+  {
+    const target = methods.get(row.key);
+    if (target) methods.set(row.name, { ...target, hasCarbon: true });
+  }
+  visiting.delete(record.className);
   return methods;
 }
 

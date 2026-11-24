@@ -810,6 +810,23 @@ export class Tr2MainWindow extends IRoot
         this._state.height = Number(this._window?.innerHeight) || this._state.height;
         this._invokeVoid("onWindowStateChange", this._state.Clone(), event);
     }
+
+  /**
+   * Retains the native window's empty tick callback.
+   *
+   * Carbon: Tr2MainWindow::OnTick (trinity/trinity/UI/Tr2MainWindow_Windows.cpp:688-690).
+   *
+   * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {*} _cookie Registration cookie; unused.
+   * @returns {void}
+   * @carbon
+   */
+  OnTick(_realTime, _simTime, _cookie)
+  {
+
+  }
 }
 
 function statesEqual(left, right)

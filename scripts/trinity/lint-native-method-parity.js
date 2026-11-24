@@ -14,9 +14,9 @@
 // with no JS class at all are counted informationally and NOT gated - class
 // existence is an ownership decision, not a lint's.
 //
-// JS method resolution credits the full chain: own methods, base classes,
-// and declared contract methods. Composed interfaces contribute their bodies
-// alongside the primary prototype chain. An overload variant `X__Variant`
+// JS method resolution credits own declarations and the actual extends chain.
+// A bag's base list describes obligations, not installed methods.
+// An overload variant `X__Variant`
 // counts as X. @meta.renamed("X") counts as X, and
 // so does meta.renamed("X") given at define time - in a
 // `meta.define(Class, { methods: { Name: [ ... ] } })` map or a
@@ -196,7 +196,7 @@ function NestedCarbonOuter(declaration)
   return null;
 }
 
-/** Resolves every method a class answers: own, base chain, contract mixins. */
+/** Resolves actual method declarations through the JavaScript extends chain. */
 function ResolveProvidedMethods(className, records, seen = new Set())
 {
   const provided = new Set();
@@ -207,10 +207,6 @@ function ResolveProvidedMethods(className, records, seen = new Set())
     const record = records.get(current);
     if (!record) break;
     for (const name of record.methods) provided.add(name);
-    for (const contract of record.contracts)
-    {
-      for (const name of ResolveProvidedMethods(contract, records, seen)) provided.add(name);
-    }
     current = record.baseClass;
   }
   return provided;
@@ -371,11 +367,9 @@ async function ReadJavaScriptClasses(directory)
         const renamed = RenamedOriginal(member);
         if (renamed) methods.add(renamed);
       }
-      const { baseClass, contracts } = SuperInfo(declaration.superClass);
-      // Additional bases arrive through the define bag's `inherit`, Carbon's base list.
-      contracts.push(...InheritedBases(declaration));
+      const baseClass = SuperClassName(declaration.superClass);
       for (const original of defineRenamed.get(className) ?? []) methods.add(original);
-      const record = { className, baseClass, contracts, methods, file: relativeFile, sources: SourceHeaders(ast), nestedIn: NestedCarbonOuter(declaration) };
+      const record = { className, baseClass, methods, file: relativeFile, sources: SourceHeaders(ast), nestedIn: NestedCarbonOuter(declaration) };
       const existing = records.get(className);
       if (!existing || existing.file.includes("/generated/")) records.set(className, record);
     }
@@ -456,46 +450,12 @@ function RenamedCallOriginal(expression)
   return argument?.type === "StringLiteral" ? argument.value : null;
 }
 
-/** The base names a class's define bag lists in `inherit`. */
-function InheritedBases(declaration)
+/** Returns an ordinary declared superclass name; a call expression proves no methods. */
+function SuperClassName(expression)
 {
-  const names = [];
-  for (const decorator of declaration.decorators ?? [])
-  {
-    const call = decorator.expression;
-    if (call?.type !== "CallExpression") continue;
-    const callee = call.callee;
-    // The define bag's `inherit` (decorator-upgrade.md § 000a): Carbon's base list.
-    const bag = call.arguments[0];
-    if (callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface" ].includes(callee.property?.name)
-      && bag?.type === "ObjectExpression")
-    {
-      const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;
-      for (const element of inherit?.type === "ArrayExpression" ? inherit.elements : [])
-        if (element?.type === "Identifier") names.push(element.name);
-    }
-  }
-  return names;
-}
-
-/** Base name plus contract names from mixin wrappers: withX(withY(Base)). */
-function SuperInfo(expression)
-{
-  const contracts = [];
-  let current = expression;
-  while (current?.type === "CallExpression")
-  {
-    const callee = current.callee;
-    const name = callee?.type === "Identifier" ? callee.name : callee?.property?.name;
-    if (typeof name === "string" && name.startsWith("with")) contracts.push(name.slice(4));
-    current = current.arguments?.[0] ?? null;
-  }
-  if (current?.type === "Identifier") return { baseClass: current.name, contracts };
-  if (current?.type === "MemberExpression" && !current.computed)
-  {
-    return { baseClass: current.property?.name ?? null, contracts };
-  }
-  return { baseClass: null, contracts };
+  if (expression?.type === "Identifier") return expression.name;
+  if (expression?.type === "MemberExpression" && !expression.computed) return expression.property?.name ?? null;
+  return null;
 }
 
 function MemberName(member)

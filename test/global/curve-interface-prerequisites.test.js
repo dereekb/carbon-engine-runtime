@@ -103,7 +103,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     }
   });
 
-  test(`${name} preserves required operations and the native Reset default when inherited or composed`, () =>
+  test(`${name} inherits required operations and Reset while a bag alone installs no operations`, () =>
   {
     class Derived extends Contract {}
     meta.define(Derived, { name: `TestCurvePrerequisiteDerived${name}` });
@@ -113,7 +113,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     assert.equal(CjsGraph.cast(composed, Contract), composed);
     if (base) assert.equal(CjsGraph.cast(composed, base), composed);
     assert.deepEqual(Array.from(exposedInterfaces(Composed)), []);
-    for (const instance of [ new Contract(), new Derived(), composed ])
+    for (const instance of [ new Contract(), new Derived() ])
     {
       for (const method of required)
       {
@@ -139,9 +139,11 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     }
     for (const method of required)
     {
-      assert.equal(isAbstractMethod(Composed.prototype[method]), true);
+      assert.equal(method in composed, false, "the bag does not install even an abstract body");
     }
-    // Reset's state is the interface's JSDoc tag; a composed consumer carries no status for it.
+    // A concrete default also needs an explicit declaration on a secondary-base consumer.
+    if (hasReset) assert.equal("Reset" in composed, false);
+    // Reset's state remains the interface's JSDoc tag.
     if (hasReset) assert.equal(MarkerTag(name, "Reset"), "adapted");
   });
 

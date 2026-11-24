@@ -213,6 +213,42 @@ export class Tr2CurveConstant extends ITriScalarFunction
     }
     return vec3.zero(out);
   }
+
+  /**
+   * Carbon's GetValueDotAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
+   * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
+   * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
+   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   *
+   * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Caller-owned value storage.
+   * @returns {Float32Array} The GetValueDotAt result.
+   * @carbon
+   * @delegates ITriVectorFunction#GetValueDotAt__Ticks
+   */
+  GetValueDotAt__Ticks(time, out)
+  {
+    return ITriVectorFunction.prototype.GetValueDotAt__Ticks.call(this, time, out);
+  }
+
+  /**
+   * Carbon's GetValueDoubleDotAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
+   * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
+   * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
+   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   *
+   * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Caller-owned value storage.
+   * @returns {Float32Array} The GetValueDoubleDotAt result.
+   * @carbon
+   * @delegates ITriVectorFunction#GetValueDoubleDotAt__Ticks
+   */
+  GetValueDoubleDotAt__Ticks(time, out)
+  {
+    return ITriVectorFunction.prototype.GetValueDoubleDotAt__Ticks.call(this, time, out);
+  }
 }
 
 // Native exposure ends at this concrete table (Tr2CurveConstant_Blue.cpp).

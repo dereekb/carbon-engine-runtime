@@ -313,6 +313,33 @@ export class EveRootTransform extends EveTransform
   /** @carbon */
   static _modelRotation = quat.create();
 
+
+  /**
+   * Carbon's default (ITriTargetable.ITriTargetable.h:23-26): no impact configuration.
+   * @returns {number}
+   *
+   * @implemented
+   * @carbon
+   * @delegates ITriTargetable#GetImpactConfiguration
+   */
+  GetImpactConfiguration()
+  {
+    return ITriTargetable.prototype.GetImpactConfiguration.call(this);
+  }
+
+  /**
+   * Carbon's default (ITriTargetable.ITriTargetable.h:32-34) ignores the locator.
+   * @param {number} _locator
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates ITriTargetable#SetLastDamageLocatorHit
+   */
+  SetLastDamageLocatorHit(_locator)
+  {
+    return ITriTargetable.prototype.SetLastDamageLocatorHit.call(this, _locator);
+  }
 }
 
 // Supported native interfaces; ITriTargetable and ITr2Pickable are not declared yet.

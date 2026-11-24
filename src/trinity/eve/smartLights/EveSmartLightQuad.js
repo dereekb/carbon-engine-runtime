@@ -486,6 +486,35 @@ export class EveSmartLightQuad extends EveChildTransform
   /** @carbon */
   static _color = vec3.create();
 
+
+  /**
+   * Reads the group color through this class's GetGroupColor implementation.
+   *
+   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
+   *
+   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
+   * @returns {Float32Array} The active color.
+   */
+  get activeColor()
+  {
+    return this.GetGroupColor();
+  }
+
+  /**
+   * Carbon's empty default (IEveSmartLightGroup.h:20).
+   *
+   * @implemented
+   * @carbon
+   * @param {ITr2DebugRenderer2} _renderer Debug renderer.
+   * @param {PlacementDataWithIdentifierStructureList} _placements Group placements.
+   * @param {number} _size Placement count.
+   * @returns {void}
+   * @delegates EveSmartLightBaseGroup#RenderDebugInfo
+   */
+  RenderDebugInfo(_renderer, _placements, _size)
+  {
+    return EveSmartLightBaseGroup.prototype.RenderDebugInfo.call(this, _renderer, _placements, _size);
+  }
 }
 
 // EveSmartLightQuad_Blue.cpp: native exposure.

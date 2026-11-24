@@ -20,7 +20,7 @@ import "#consts/graphics/trinityEnums";
 import "#consts/trinity";
 import { meta, type, SettingCategory } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
-import { blue } from "#blue";
+import { blue, BlueClasses } from "#blue";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
@@ -5534,6 +5534,221 @@ export class EveSpaceObject2 extends EveEntity
     ELT_COUNT: 2
   };
 
+
+  /**
+   * Whether this object occludes audio.
+   *
+   * @implemented
+   * @returns {boolean} False unless the object opts in.
+   * @carbon
+   * @delegates IEveSpaceObject2#IsAudioOccluder
+   */
+  IsAudioOccluder()
+  {
+    return IEveSpaceObject2.prototype.IsAudioOccluder.call(this);
+  }
+
+  /**
+   * Carbon's bare IsCastingShadow, for literal ports: routes on the second
+   * argument, a Vector3 position selecting IsCastingShadow__PositionRadius and
+   * anything else the shadow-frustum form IsCastingShadow__ShadowFrustum
+   * (IEveShadowCaster.h:144-145). Engine code calls the specific names; this inspects its
+   * argument only because JavaScript cannot overload.
+   *
+   * @adapted JavaScript overload dispatch selects the existing named shadow-frustum or position/radius implementation.
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} cameraFrustum Camera frustum.
+   * @param {vec3|IEveShadowFrustum} second Position or shadow frustum selecting the overload.
+   * @param {number} third Radius or render reason for the selected overload.
+   * @param {number|Array<number>|null} fourth Render reason or shadow-size output for the selected overload.
+   * @delegates IEveShadowCaster#IsCastingShadow
+   */
+  IsCastingShadow(cameraFrustum, second, third, fourth)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
+  }
+
+  /**
+   * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason )
+   * (IEveShadowCaster.h:145): false unless a caster overrides it.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} _cameraFrustum Camera frustum.
+   * @param {vec3} _position Light position.
+   * @param {number} _radius Light radius.
+   * @param {number} _renderReason Tr2RenderReason.
+   * @delegates IEveShadowCaster#IsCastingShadow__PositionRadius
+   */
+  IsCastingShadow__PositionRadius(_cameraFrustum, _position, _radius, _renderReason)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow__PositionRadius.call(this, _cameraFrustum, _position, _radius, _renderReason);
+  }
+
+  /**
+   * Carbon's MarkRtDirty (IEveShadowCaster.h:155): empty by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates IEveShadowCaster#MarkRtDirty
+   */
+  MarkRtDirty()
+  {
+    return IEveShadowCaster.prototype.MarkRtDirty.call(this);
+  }
+
+  /**
+   * Carbon's IsShadowCastingDirty (IEveShadowCaster.h:158): false by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} False for the base implementation.
+   * @delegates IEveShadowCaster#IsShadowCastingDirty
+   */
+  IsShadowCastingDirty()
+  {
+    return IEveShadowCaster.prototype.IsShadowCastingDirty.call(this);
+  }
+
+  /**
+   * Leaves starting all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#PlayAllCurveSets
+   */
+  PlayAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.PlayAllCurveSets.call(this);
+  }
+
+  /**
+   * Leaves stopping all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#StopAllCurveSets
+   */
+  StopAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.StopAllCurveSets.call(this);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
+
+  /**
+   * Returns the first controller value supplied by an effect child.
+   *
+   * Carbon: EveSpaceObject2::GetControllerValueByName (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4350-4364).
+   * BlueCastPtr queries the mapped interface with BEQI_SILENT (blueexposure/include/BlueSmartPtr.h:291-300).
+   *
+   * @adapted The owner returns a value or null instead of Carbon's boolean plus float output.
+   * @param {string} name Controller variable name.
+   * @returns {number|null} The first supplied value, including zero, or null.
+   * @carbon
+   */
+  GetControllerValueByName(name)
+  {
+    for (const child of this.effectChildren)
+    {
+      if (!child) continue;
+      const owner = child.QueryInterface(ITr2ControllerOwner, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (!owner) continue;
+      const value = owner.GetControllerValueByName(name);
+      if (value !== null) return value;
+    }
+    return null;
+  }
+
+  /**
+   * Collects space-object options, merged locator-set names and attached providers.
+   *
+   * Carbon: EveSpaceObject2::GetDebugOptions (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:801-844).
+   *
+   * @adapted CjsGraph.cast supplies dynamic_cast and options use a JavaScript Set.
+   * @param {Set<string>} options Caller-owned options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    options.add("Projections");
+    options.add("Local Bounding Box");
+    options.add("Bounding Box");
+    options.add("Bounding Sphere");
+    options.add("Bounding Sphere Accumulated");
+    options.add("Mesh Area Bounding Boxes");
+    options.add("Dynamic Bounds");
+    options.add("Bones");
+    options.add("Names");
+    options.add("Children");
+    options.add("Decals");
+    options.add("Lights");
+    options.add("Locators");
+    options.add("Shield");
+    options.add("ClipSphere");
+    for (const observer of this.observers) observer.GetDebugOptions(options);
+    this.EnsureChildLocatorMerged();
+    for (const locatorSet of this._mergedLocatorSets) options.add("Locators " + locatorSet.GetName());
+    for (const attachment of this.attachments) attachment.GetDebugOptions(options);
+    for (const child of this.effectChildren)
+    {
+      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      if (renderable) renderable.GetDebugOptions(options);
+    }
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: EveSpaceObject2::PushRtGeometry (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:4518).
+   *
+   * @notImplemented Native ray-tracing per-object data and geometry submission are not ported.
+   * @param {Tr2RaytracingManager} raytracingManager Geometry destination.
+   * @returns {void}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  PushRtGeometry(raytracingManager)
+  {
+    throw new Error("EveSpaceObject2.PushRtGeometry is not implemented: Native ray-tracing per-object data and geometry submission are not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: EveSpaceObject2::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:846).
+   *
+   * @notImplemented The native space-object debug geometry, locator and selection drawing paths are not ported.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    throw new Error("EveSpaceObject2.RenderDebugInfo is not implemented: The native space-object debug geometry, locator and selection drawing paths are not ported.");
+  }
 }
 
 blue.enums.Create("trinity.EveSpaceObject2.LocatorType", EveSpaceObject2.LocatorType);

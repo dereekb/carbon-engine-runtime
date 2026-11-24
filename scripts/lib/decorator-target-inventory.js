@@ -119,7 +119,7 @@ for (const file of files(path.join(root,"src"), [".js"])) {
         imports.push({module:n.source.value, text:src(n), line:n.loc.start.line,
             specifiers:n.specifiers.map(s=>({local:s.local.name, imported:s.imported?.name ?? s.type}))});
         for(const s of n.specifiers) if(s.type === "ImportSpecifier" &&
-            (/schema/.test(n.source.value) || n.source.value === "#be")) bindings[s.local.name] = n.source.value === "#be" ? "exposure" : s.imported.name;
+            (/schema|blueexposure\/(?:be|meta|index)\.js$/.test(n.source.value) || n.source.value === "#be")) bindings[s.local.name] = n.source.value === "#be" ? "exposure" : s.imported.name;
     }
     const dotted = n => {
         if(!n) return "";

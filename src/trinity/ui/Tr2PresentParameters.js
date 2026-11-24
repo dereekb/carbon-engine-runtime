@@ -120,5 +120,157 @@ export class Tr2PresentParameters extends Tr2PresentParametersAL
    * @type {number}
    */
   presentInterval = PresentInterval.PRESENT_INTERVAL_ONE;
+
+  /**
+   * Ends this object, once: its OnDestruct, then its C++ destruction.
+   *
+   * Thin forward to the graph, which holds the steps and the state.
+   *
+   * @param {*} [options] Handed to OnDestruct unchanged.
+   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
+   * @delegates IRoot#Destruct
+   */
+  Destruct(options)
+  {
+    return IRoot.prototype.Destruct.call(this, options);
+  }
+
+  /**
+   * Whether this object is being destructed or has been.
+   *
+   * Thin forward to the graph.
+   *
+   * @returns {boolean} False for an object with no state.
+   * @delegates IRoot#IsDestructed
+   */
+  IsDestructed()
+  {
+    return IRoot.prototype.IsDestructed.call(this);
+  }
+
+  /**
+   * `ClassType()`: the class's Blue type information, from the class-info
+   * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the
+   * `Be::ClassInfo` its exposure macros built.
+   *
+   * @carbon
+   * @adapted Carbon's is generated per class by `EXPOSE_TO_BLUE`; one body
+   *   serves every class here, keyed by the object's constructor.
+   * @returns {ClassInfo} The concrete class's information.
+   * @delegates IRoot#ClassType
+   */
+  ClassType()
+  {
+    return IRoot.prototype.ClassType.call(this);
+  }
+
+  /**
+   * `QueryInterface( riid, ppv, options )`: `RootQIImpl` forwards to
+   * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )`
+   * (BlueClass.IRoot.h:38-40), and so does this.
+   *
+   * @carbon
+   * @adapted the object or null is the return value in place of Carbon's
+   *   out-pointer and bool, and the class itself stands for `ClassType_()`, as
+   *   `BlueClasses.QueryThisInterface` takes it.
+   * @param {Function} riid Requested interface identity.
+   * @param {number} [options=0] `BLUEQIOPT` flags; `BEQI_SILENT` suppresses the miss log.
+   * @returns {object|null} The object, or null.
+   * @delegates IRoot#QueryInterface
+   */
+  QueryInterface(riid, options = 0)
+  {
+    return IRoot.prototype.QueryInterface.call(this, riid, options);
+  }
+
+  /**
+   * `Lock()`: `RootRefLock` adds a reference (BlueClass.IRoot.h:85-89).
+   *
+   * @carbon
+   * @notSupported JavaScript garbage collection decides an object's lifetime,
+   *   so there is no reference count to add to.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IRoot#Lock
+   */
+  Lock()
+  {
+    return IRoot.prototype.Lock.call(this);
+  }
+
+  /**
+   * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
+   * zero (BlueClass.IRoot.h:91-98).
+   *
+   * @carbon
+   * @notSupported JavaScript garbage collection decides an object's lifetime,
+   *   so there is no reference count to release.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IRoot#Unlock
+   */
+  Unlock()
+  {
+    return IRoot.prototype.Unlock.call(this);
+  }
+
+  /**
+   * `GetFlags()`: the reference-lock flags (BlueClass.IRoot.h:100-103).
+   *
+   * @carbon
+   * @notSupported the flags belong to the reference count, which garbage
+   *   collection replaces.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IRoot#GetFlags
+   */
+  GetFlags()
+  {
+    return IRoot.prototype.GetFlags.call(this);
+  }
+
+  /**
+   * `GetRefCount()` (BlueClass.IRoot.h:105-108).
+   *
+   * @carbon
+   * @notSupported JavaScript garbage collection decides an object's lifetime
+   *   and reports no reference count.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IRoot#GetRefCount
+   */
+  GetRefCount()
+  {
+    return IRoot.prototype.GetRefCount.call(this);
+  }
+
+  /**
+   * `GetRootObject()`: the object's base pointer (BlueClass.IRoot.h:42-45).
+   *
+   * @carbon
+   * @adapted JavaScript has one object identity, without base-pointer offsets.
+   * @returns {IRoot} This object.
+   * @delegates IRoot#GetRootObject
+   */
+  GetRootObject()
+  {
+    return IRoot.prototype.GetRootObject.call(this);
+  }
+
+  /**
+   * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a
+   * reference count reaches zero (BlueClass.IRoot.h:146-161).
+   *
+   * @carbon
+   * @notSupported JavaScript garbage collection frees objects; nothing reaches
+   *   a zero count to delete.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IRoot#_FinalDelete
+   */
+  _FinalDelete()
+  {
+    return IRoot.prototype._FinalDelete.call(this);
+  }
 }
 

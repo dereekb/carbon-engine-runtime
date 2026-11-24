@@ -453,6 +453,19 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
   static _firstRotation = vec3.create();
 
   static _firstRotationQuaternion = quat.create();
+
+  /**
+   * Reads the group color through this class's GetGroupColor implementation.
+   *
+   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
+   *
+   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
+   * @returns {Float32Array} The active color.
+   */
+  get activeColor()
+  {
+    return this.GetGroupColor();
+  }
 }
 
 // EveSmartLightMesh_Blue.cpp: native exposure.

@@ -618,6 +618,21 @@ export class Tr2EffectRes extends BlueAsyncRes
   /** Native permutation-axis facts derived from the retained container reader. */
   _effectInfo = null;
 
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
 }
 
 /**

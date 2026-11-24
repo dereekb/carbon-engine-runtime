@@ -565,6 +565,20 @@ export class EveChildPlug extends EveChildTransform
     return null;
   }
 
+
+  /**
+   * Leaves observer attachment to owners that override this native default.
+   *
+   * @implemented
+   * @param {object} _observer The TriObserverLocal supplied by the caller.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2SoundEmitterOwner#AddObserver
+   */
+  AddObserver(_observer)
+  {
+    return ITr2SoundEmitterOwner.prototype.AddObserver.call(this, _observer);
+  }
 }
 
 // EveChildPlug_Blue.cpp: native exposure; unported contracts: IShaderConfigurer.

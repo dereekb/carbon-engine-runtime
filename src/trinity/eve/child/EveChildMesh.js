@@ -2374,6 +2374,117 @@ export class EveChildMesh extends EveChildTransform
 
   static Tr2Lod = Tr2Lod;
 
+
+  /**
+   * Carbon's bare IsCastingShadow, for literal ports: routes on the second
+   * argument, a Vector3 position selecting IsCastingShadow__PositionRadius and
+   * anything else the shadow-frustum form IsCastingShadow__ShadowFrustum
+   * (IEveShadowCaster.h:144-145). Engine code calls the specific names; this inspects its
+   * argument only because JavaScript cannot overload.
+   *
+   * @adapted JavaScript overload dispatch selects the existing named shadow-frustum or position/radius implementation.
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} cameraFrustum Camera frustum.
+   * @param {vec3|IEveShadowFrustum} second Position or shadow frustum selecting the overload.
+   * @param {number} third Radius or render reason for the selected overload.
+   * @param {number|Array<number>|null} fourth Render reason or shadow-size output for the selected overload.
+   * @delegates IEveShadowCaster#IsCastingShadow
+   */
+  IsCastingShadow(cameraFrustum, second, third, fourth)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
+  }
+
+  /**
+   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
+   * for device diagnostics.
+   *
+   * @adapted returned rather than written to an output string, as the other
+   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
+   * @returns {string} "<Unknown>" unless a resource says otherwise.
+   * @delegates Tr2DeviceResource#GetDescription
+   */
+  GetDescription()
+  {
+    return Tr2DeviceResource.prototype.GetDescription.call(this);
+  }
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
+
+  /**
+   * Renews use and answers readiness, without preparing device objects.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {boolean} Whether device resources are prepared.
+   * @delegates Tr2DeviceResource#IsGood
+   */
+  IsGood()
+  {
+    return Tr2DeviceResource.prototype.IsGood.call(this);
+  }
+
+  /**
+   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
+   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {void}
+   * @delegates Tr2DeviceResource#KeepAlive
+   */
+  KeepAlive()
+  {
+    return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
+
+  /**
+   * Collects mesh, skeletal, decal, light, BVH and attachment debug options.
+   *
+   * Carbon: EveChildMesh::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1378-1393).
+   *
+   * @adapted Options use the existing JavaScript Set.
+   * @param {Set<string>} options Caller-owned options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    if (this.mesh) this.mesh.GetDebugOptions(options);
+    options.add("Bones");
+    options.add("Decals");
+    options.add("Lights");
+    options.add("BVH");
+    for (const attachment of this.attachments) attachment.GetDebugOptions(options);
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: EveChildMesh::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1404).
+   *
+   * @notImplemented The native BVH visualization lifecycle and mesh-binding debug path are not ported.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    throw new Error("EveChildMesh.RenderDebugInfo is not implemented: The native BVH visualization lifecycle and mesh-binding debug path are not ported.");
+  }
 }
 
 function ReadNamedMorph(values, name)

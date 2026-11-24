@@ -921,4 +921,18 @@ export class Tr2InteriorStatic extends IRoot
     vec3.copy(max, vec3_4);
   }
 
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
 }

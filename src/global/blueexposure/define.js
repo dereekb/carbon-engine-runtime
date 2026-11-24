@@ -99,8 +99,7 @@ function defineClass(Constructor, definition, relations, members, context)
     // Non-enumerable and own-property, so it neither pollutes exported values nor is mistaken for an inherited name
     // further down the chain.
     Object.defineProperty(Constructor, CJS_CLASS_NAME, { value: definition.name, configurable: true });
-    // Before a class whose bag inherits this one copies them, this class's own abstract throwers learn that it declares
-    // them.
+    // Attribute each explicit abstract thrower to the class that declares it.
     claimAbstractMethods(Constructor);
 
     // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1)

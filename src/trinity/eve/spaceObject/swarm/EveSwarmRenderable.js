@@ -542,4 +542,97 @@ export class EveSwarmRenderable extends EveEntity
     vec4_0: vec4.create()
   };
 
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
+
+  /**
+   * Carbon's bare IsCastingShadow, for literal ports: routes on the second
+   * argument, a Vector3 position selecting IsCastingShadow__PositionRadius and
+   * anything else the shadow-frustum form IsCastingShadow__ShadowFrustum
+   * (IEveShadowCaster.h:144-145). Engine code calls the specific names; this inspects its
+   * argument only because JavaScript cannot overload.
+   *
+   * @adapted JavaScript overload dispatch selects the existing named shadow-frustum or position/radius implementation.
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} cameraFrustum Camera frustum.
+   * @param {vec3|IEveShadowFrustum} second Position or shadow frustum selecting the overload.
+   * @param {number} third Radius or render reason for the selected overload.
+   * @param {number|Array<number>|null} fourth Render reason or shadow-size output for the selected overload.
+   * @delegates IEveShadowCaster#IsCastingShadow
+   */
+  IsCastingShadow(cameraFrustum, second, third, fourth)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
+  }
+
+  /**
+   * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason )
+   * (IEveShadowCaster.h:145): false unless a caster overrides it.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} _cameraFrustum Camera frustum.
+   * @param {vec3} _position Light position.
+   * @param {number} _radius Light radius.
+   * @param {number} _renderReason Tr2RenderReason.
+   * @delegates IEveShadowCaster#IsCastingShadow__PositionRadius
+   */
+  IsCastingShadow__PositionRadius(_cameraFrustum, _position, _radius, _renderReason)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow__PositionRadius.call(this, _cameraFrustum, _position, _radius, _renderReason);
+  }
+
+  /**
+   * Carbon's PushRtGeometry (IEveShadowCaster.h:152): raytraced shadows; empty by default.
+   *
+   * @implemented
+   * @carbon
+   * @param {Tr2RaytracingManager} _raytracingManager Raytracing manager.
+   * @returns {void}
+   * @delegates IEveShadowCaster#PushRtGeometry
+   */
+  PushRtGeometry(_raytracingManager)
+  {
+    return IEveShadowCaster.prototype.PushRtGeometry.call(this, _raytracingManager);
+  }
+
+  /**
+   * Carbon's MarkRtDirty (IEveShadowCaster.h:155): empty by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates IEveShadowCaster#MarkRtDirty
+   */
+  MarkRtDirty()
+  {
+    return IEveShadowCaster.prototype.MarkRtDirty.call(this);
+  }
+
+  /**
+   * Carbon's IsShadowCastingDirty (IEveShadowCaster.h:158): false by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} False for the base implementation.
+   * @delegates IEveShadowCaster#IsShadowCastingDirty
+   */
+  IsShadowCastingDirty()
+  {
+    return IEveShadowCaster.prototype.IsShadowCastingDirty.call(this);
+  }
 }

@@ -744,8 +744,7 @@ export class ClassInfo
   /**
    * Builds a class's Blue facts from its bag and its own pending input (stage 1), into the record its define made: its
    * relations checked (`_checkRelations`), its own facts (`interface`, `blue`, `unused`, its settings), its
-   * interface table (IRoot, then the class, then each MAP_INTERFACE), its exposure parent, its C++ base list and their
-   * members (`inheritMembers`), its rows in its bag's order (each bag line one
+   * interface table (IRoot, then the class, then each MAP_INTERFACE), its exposure parent, its C++ base list, its rows in its bag's order (each bag line one
    * `VarEntry.create__Member`, or a method of its method table), its typed members no row maps, its structure layout and
    * its members' editor facts. What depends on another class is built on the record's first lookup (`_build`), and the
    * record joins `unbuilt`.
@@ -786,8 +785,6 @@ export class ClassInfo
     // EXPOSURE_CHAINTO names a class that is already exposed (BlueExposureMacros.h:136-138).
     if (chainTo !== null && ci.parentClassInfo === null) throw new TypeError(`${ci.classId}: its exposure parent is not defined; define it first.`);
     ci.baseList = bag.inherit.slice();
-    // The bases' members before the rows, which find a method on the prototype.
-    ClassInfo.inheritMembers(Constructor, ci.baseList);
 
     // One row per MAP_* line, in the bag's order; two lines on one member are both kept, as both are in Carbon's. The
     // MAP_METHOD* lines fill the method table, a name once; the build appends the parent's (`_build`).
@@ -880,34 +877,6 @@ export class ClassInfo
       const name = getOwnClassName(Interface);
       if (name === null || getRegisteredConstructor(name) !== Interface)
         throw new TypeError(`${ci.classId}: interfaces[${i}] is not a class registered under its own name.`);
-    }
-  }
-
-  /**
-   * Copies each C++ base's members onto the class's prototype, the bases in the bag's order, each base's own before
-   * its ancestors': a member the class already answers keeps its own, as C++ finds a name on the class before its
-   * bases, left to right. It runs no base constructor and copies no field: the class declares a second base's fields.
-   * A base's `_Destructor` and `OnDestruct` are not copied (source-style.md, Teardown hooks): the graph runs each
-   * level's `_Destructor`, and a second base's `OnDestruct` is not the class's.
-   *
-   * @adapted JavaScript has one `extends` slot; C++ gets the members from its base list.
-   * @param {Function} Constructor The class.
-   * @param {Function[]} bases Its C++ base list.
-   * @returns {void}
-   */
-  static inheritMembers(Constructor, bases)
-  {
-    const prototype = Constructor.prototype;
-    for (const Base of bases)
-    {
-      for (let source = Base.prototype; source !== null && source !== Object.prototype; source = Object.getPrototypeOf(source))
-      {
-        for (const name of Object.getOwnPropertyNames(source))
-        {
-          if (name === "_Destructor" || name === "OnDestruct" || name in prototype) continue;
-          Object.defineProperty(prototype, name, { ...Object.getOwnPropertyDescriptor(source, name), configurable: true });
-        }
-      }
     }
   }
 

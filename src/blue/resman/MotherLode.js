@@ -1525,6 +1525,23 @@ export class MotherLode
     const separator = key.indexOf("\u0000");
     return separator === -1 ? key : key.slice(0, separator);
   }
+
+  /**
+   * Runs cache housekeeping for this callback tick.
+   *
+   * Carbon: MotherLode::OnTick (blue/src/MotherLode.cpp:320-323).
+   *
+   * @adapted Housekeeping is the existing TrimCache operation in this port.
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {*} _cookie Registration cookie; unused.
+   * @returns {void}
+   * @carbon
+   */
+  OnTick(_realTime, _simTime, _cookie)
+  {
+    this.TrimCache();
+  }
 }
 
 /**

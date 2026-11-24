@@ -730,6 +730,61 @@ export class EveChildProceduralContainer extends EveChildTransform
     return next;
   }
 
+
+  /**
+   * Leaves observer attachment to owners that override this native default.
+   *
+   * @implemented
+   * @param {object} _observer The TriObserverLocal supplied by the caller.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2SoundEmitterOwner#AddObserver
+   */
+  AddObserver(_observer)
+  {
+    return ITr2SoundEmitterOwner.prototype.AddObserver.call(this, _observer);
+  }
+
+  /**
+   * Collects the referenced child's debug options. Adds the procedural-volume option.
+   *
+   * Carbon: EveChildProceduralContainer::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.cpp:351-358).
+   *
+   * @adapted CjsGraph.cast supplies the native dynamic_cast; options use the existing JavaScript Set.
+   * @param {Set<string>} options Caller-owned debug options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    const renderable = CjsGraph.cast(this.selectedObject, ITr2DebugRenderable);
+    if (renderable) renderable.GetDebugOptions(options);
+    options.add("ProceduralVolumes");
+  }
+
+  /**
+   * Draws the referenced child's debug information while this container is displayed. Draws enabled selection volumes afterwards.
+   *
+   * Carbon: EveChildProceduralContainer::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.cpp:360-384).
+   *
+   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    if (!this.display) return;
+    const renderable = CjsGraph.cast(this.selectedObject, ITr2DebugRenderable);
+    if (renderable) renderable.RenderDebugInfo(renderer);
+    if (renderer.HasOption(this, "ProceduralVolumes") && this.selectionMethod)
+    {
+      for (const volume of this.selectionMethod.GetDebugVolumes())
+      {
+        volume.RenderDebugInfo(renderer, this.worldTransform);
+      }
+    }
+  }
 }
 
 // EveChildProceduralContainer_Blue.cpp: native exposure; unported contracts: IShaderConfigurer.

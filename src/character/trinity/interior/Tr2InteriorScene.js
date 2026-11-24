@@ -1872,4 +1872,106 @@ export class Tr2InteriorScene extends IInitialize
     frustum_0: new TriFrustum(), frustum_1: new TriFrustum(), viewport_0: new TriViewport()
   };
 
+
+  /**
+   * Native object indices remain local to this call's retained candidate list.
+   *
+   * @adapted Retains the picking base's local candidate indices and batch accumulators.
+   * @carbon
+   * @param {Array<ITr2Renderable>} objects Retained picking candidates.
+   * @param {ITriRenderBatchAccumulator} opaque Opaque batch destination.
+   * @param {ITriRenderBatchAccumulator|null} picking Optional picking batch destination.
+   * @returns {void}
+   * @delegates ITr2PickableScene#GetBatches
+   */
+  GetBatches(objects, opaque, picking)
+  {
+    return ITr2PickableScene.prototype.GetBatches.call(this, objects, opaque, picking);
+  }
+
+  /**
+   * The native generic opaque/picking pass; primitives override its draw choice.
+   *
+   * @adapted Retains the picking base's object-ID rendering and target cleanup.
+   * @carbon
+   * @param {ITriRenderBatchAccumulator} opaque Opaque batches.
+   * @param {ITriRenderBatchAccumulator|null} picking Optional picking batches.
+   * @param {number} pass Requested picking component bits.
+   * @param {Tr2RenderContext} context Rendering context.
+   * @returns {boolean} Whether the picking target began rendering.
+   * @delegates ITr2PickableScene#RenderPicking
+   */
+  RenderPicking(opaque, picking, pass, context)
+  {
+    return ITr2PickableScene.prototype.RenderPicking.call(this, opaque, picking, pass, context);
+  }
+
+  /**
+   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
+   * for device diagnostics.
+   *
+   * @adapted returned rather than written to an output string, as the other
+   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
+   * @returns {string} "<Unknown>" unless a resource says otherwise.
+   * @delegates Tr2DeviceResource#GetDescription
+   */
+  GetDescription()
+  {
+    return Tr2DeviceResource.prototype.GetDescription.call(this);
+  }
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
+
+  /**
+   * Renews use and answers readiness, without preparing device objects.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {boolean} Whether device resources are prepared.
+   * @delegates Tr2DeviceResource#IsGood
+   */
+  IsGood()
+  {
+    return Tr2DeviceResource.prototype.IsGood.call(this);
+  }
+
+  /**
+   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
+   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {void}
+   * @delegates Tr2DeviceResource#KeepAlive
+   */
+  KeepAlive()
+  {
+    return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
+
+  /**
+   * Assigns the scene's visualization method.
+   *
+   * Carbon: Tr2InteriorScene::SetVisualizationMode (trinity/trinity/Interior/Tr2InteriorScene.cpp:396-399).
+   *
+   * @implemented
+   * @param {number} visualizationMode VisualizeMethod identifier.
+   * @returns {void}
+   * @carbon
+   */
+  SetVisualizationMode(visualizationMode)
+  {
+    this.visualizeMethod = visualizationMode;
+  }
 }

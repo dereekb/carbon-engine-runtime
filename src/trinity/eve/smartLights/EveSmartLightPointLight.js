@@ -667,6 +667,46 @@ export class EveSmartLightPointLight extends EveEntity
     innerAngle: 0
   };
 
+
+  /**
+   * Reads the group color through this class's GetGroupColor implementation.
+   *
+   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
+   *
+   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
+   * @returns {Float32Array} The active color.
+   */
+  get activeColor()
+  {
+    return this.GetGroupColor();
+  }
+
+  /**
+   * Leaves adding a light to owners that override this native default.
+   *
+   * @implemented
+   * @param {object} _light The Tr2Light.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2LightOwner#AddLight
+   */
+  AddLight(_light)
+  {
+    return ITr2LightOwner.prototype.AddLight.call(this, _light);
+  }
+
+  /**
+   * Leaves clearing lights to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2LightOwner#ClearLights
+   */
+  ClearLights()
+  {
+    return ITr2LightOwner.prototype.ClearLights.call(this);
+  }
 }
 
 // EveSmartLightPointLight_Blue.cpp: native exposure.

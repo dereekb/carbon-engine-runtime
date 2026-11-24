@@ -2795,6 +2795,51 @@ export class TriGeometryRes extends BlueAsyncRes
     this._dataStream = { form: "bytes", data };
     return true;
   }
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
+
+  /**
+   * Identifies this resource and its path for device diagnostics.
+   *
+   * Carbon: TriGeometryRes::GetDescription (trinity/trinity/Resources/TriGeometryRes.cpp:531-536).
+   *
+   * @adapted Returns the description instead of writing an output string.
+   * @returns {string} The resource kind and quoted path.
+   * @carbon
+   */
+  GetDescription()
+  {
+    return `TriGeometryRes: '${this.GetPath()}'`;
+  }
+
+  /**
+   * Restarts loading only when this resource is neither ready nor loading.
+   *
+   * Carbon: TriGeometryRes::OnPrepareResources (trinity/trinity/Resources/TriGeometryRes.cpp:504-513).
+   *
+   * @adapted The protected native callback uses the existing device-base _OnPrepareResources spelling.
+   * @returns {boolean} True, including when loading has just been requested.
+   * @carbon
+   */
+  _OnPrepareResources()
+  {
+    if (this.IsPrepared() || this.IsLoading()) return true;
+    this.Initialize(this._path, this._ext);
+    return true;
+  }
 }
 
 // Declared as data rather than with decorators, so the resource tree loads from

@@ -1594,6 +1594,158 @@ export class EveEffectRoot2 extends EveEntity
 
   static Tr2Lod = Tr2Lod;
 
+
+  /**
+   * Writes the object's world velocity; a static object writes zero.
+   *
+   * @implemented
+   * @param {Float32Array} velocity Receives the velocity.
+   * @carbon
+   * @returns {void}
+   * @delegates IEveSpaceObject2#GetWorldVelocity
+   */
+  GetWorldVelocity(velocity)
+  {
+    return IEveSpaceObject2.prototype.GetWorldVelocity.call(this, velocity);
+  }
+
+  /**
+   * Whether picking may hit this object.
+   *
+   * @implemented
+   * @returns {boolean} True unless the object opts out.
+   * @carbon
+   * @delegates IEveSpaceObject2#IsPickable
+   */
+  IsPickable()
+  {
+    return IEveSpaceObject2.prototype.IsPickable.call(this);
+  }
+
+  /**
+   * Whether this object occludes audio.
+   *
+   * @implemented
+   * @returns {boolean} False unless the object opts in.
+   * @carbon
+   * @delegates IEveSpaceObject2#IsAudioOccluder
+   */
+  IsAudioOccluder()
+  {
+    return IEveSpaceObject2.prototype.IsAudioOccluder.call(this);
+  }
+
+  /**
+   * Fills the ParentData record passed down to children.
+   *
+   * @param {object} _parentData Receives the record.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#GetParentData
+   */
+  GetParentData(_parentData)
+  {
+    return IEveSpaceObject2.prototype.GetParentData.call(this, _parentData);
+  }
+
+  /**
+   * Invalidates merged locator state after a structural change.
+   *
+   * @param {number} _reason A LocatorInvalidationReason.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#InvalidateMergedLocators
+   */
+  InvalidateMergedLocators(_reason)
+  {
+    return IEveSpaceObject2.prototype.InvalidateMergedLocators.call(this, _reason);
+  }
+
+  /**
+   * Carbon's default (ITriTargetable.ITriTargetable.h:23-26): no impact configuration.
+   * @returns {number}
+   *
+   * @implemented
+   * @carbon
+   * @delegates ITriTargetable#GetImpactConfiguration
+   */
+  GetImpactConfiguration()
+  {
+    return ITriTargetable.prototype.GetImpactConfiguration.call(this);
+  }
+
+  /**
+   * Carbon's default (ITriTargetable.ITriTargetable.h:32-34) ignores the locator.
+   * @param {number} _locator
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates ITriTargetable#SetLastDamageLocatorHit
+   */
+  SetLastDamageLocatorHit(_locator)
+  {
+    return ITriTargetable.prototype.SetLastDamageLocatorHit.call(this, _locator);
+  }
+
+  /**
+   * Leaves starting all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#PlayAllCurveSets
+   */
+  PlayAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.PlayAllCurveSets.call(this);
+  }
+
+  /**
+   * Leaves stopping all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#StopAllCurveSets
+   */
+  StopAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.StopAllCurveSets.call(this);
+  }
+
+  /**
+   * Reads one named controller variable.
+   *
+   * @adapted Returns a value or null in place of Carbon's boolean plus float output.
+   * @param {string} _name The variable's name.
+   * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetControllerValueByName
+   */
+  GetControllerValueByName(_name)
+  {
+    return ITr2ControllerOwner.prototype.GetControllerValueByName.call(this, _name);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
 }
 
 // EveEffectRoot2_Blue.cpp: native exposure; unported contracts: ITriTargetable, IEveEffectChildrenOwner, IShaderConfigurer, ITr2LightOwner.

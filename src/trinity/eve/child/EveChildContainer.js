@@ -1869,6 +1869,119 @@ export class EveChildContainer extends EveChildTransform
 
   static Origin = Origin;
 
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
+
+  /**
+   * Leaves adding a light to owners that override this native default.
+   *
+   * @implemented
+   * @param {object} _light The Tr2Light.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2LightOwner#AddLight
+   */
+  AddLight(_light)
+  {
+    return ITr2LightOwner.prototype.AddLight.call(this, _light);
+  }
+
+  /**
+   * Leaves clearing lights to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2LightOwner#ClearLights
+   */
+  ClearLights()
+  {
+    return ITr2LightOwner.prototype.ClearLights.call(this);
+  }
+
+  /**
+   * Collects child, light, observer and attachment debug options in native order.
+   *
+   * Carbon: EveChildContainer::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.cpp:849-869).
+   *
+   * @adapted CjsGraph.cast supplies dynamic_cast and options use a JavaScript Set.
+   * @param {Set<string>} options Caller-owned options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    for (const child of this.objects)
+    {
+      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      if (renderable) renderable.GetDebugOptions(options);
+    }
+    options.add("Lights");
+    for (const observer of this.observers) observer.GetDebugOptions(options);
+    for (const attachment of this.attachments) attachment.GetDebugOptions(options);
+  }
+
+  /**
+   * Draws enabled container diagnostics and forwards observer, child and attachment drawing.
+   *
+   * Carbon: EveChildContainer::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.cpp:871-913).
+   *
+   * @adapted CjsGraph.cast supplies dynamic_cast; getBoneList returns the native output pointer/count as a pair.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    if (!this.display) return;
+    for (const observer of this.observers) observer.RenderDebugInfo(renderer);
+    for (const child of this.objects)
+    {
+      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      if (renderable) renderable.RenderDebugInfo(renderer);
+    }
+    if (renderer.HasOption(this, "Lights"))
+    {
+      for (const light of this.lights) light.RenderDebugInfo(renderer, this.worldTransform);
+    }
+    if (this.attachments.length)
+    {
+      const { bones, boneCount } = getBoneList(this.animationOwner ? this.animationOwner.GetAnimationController() : null);
+      for (const attachment of this.attachments)
+      {
+        attachment.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
+      }
+    }
+  }
 }
 
 // Registered as Carbon registers it (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer_Blue.cpp:24).

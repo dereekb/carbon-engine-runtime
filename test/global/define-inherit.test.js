@@ -7,8 +7,8 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
 
 // A bag's `inherit` is Carbon's C++ base list: the define records it on the class's record, which CjsGraph.cast
-// answers from, and copies each base's members onto the class (ClassInfo.inheritMembers). JavaScript has one `extends`
-// slot, so these pin what a second base gives.
+// answers from. A bag adds no behavior: JavaScript extends and explicit methods supply it.
+// These tests keep the cast record separate from the actual prototype contract.
 
 test("cast follows the bag's bases transitively while its interfaces stay distinct", () =>
 {
@@ -65,12 +65,15 @@ class Base
   Own() { return "base-own"; }
 }
 
-test("a base's members are copied onto the prototype", () =>
+test("a bag records bases without adding their methods or accessors", () =>
 {
   class Thing extends Base {}
-  meta.define({ name: "InheritCopiesMembers", inherit: [ Contract ] })(Thing);
-
-  assert.equal(new Thing().Ping(), "contract-ping");
+  const own = Object.getOwnPropertyDescriptors(Thing.prototype);
+  meta.define({ name: "InheritRecordsOnly", inherit: [ Contract ] })(Thing);
+  assert.deepEqual(Object.getOwnPropertyDescriptors(Thing.prototype), own);
+  assert.equal("Ping" in Thing.prototype, false);
+  assert.equal("Value" in Thing.prototype, false);
+  assert.equal(CjsGraph.cast(new Thing(), Contract).constructor, Thing);
 });
 
 test("the extends chain keeps its own member", () =>
@@ -104,40 +107,46 @@ test("the extends slot is not consumed and no intermediate class is minted", () 
   assert.equal(Object.getPrototypeOf(Thing), Base, "no anonymous intermediate constructor");
 });
 
-test("two bases give their members in the bag's order, the first winning", () =>
+test("an explicit delegation selects its base and preserves receiver, arguments and result", () =>
 {
-  class Other
+  const result = {};
+  class First
   {
-    Ping() { return "other-ping"; }
-
-    Only() { return "other-only"; }
+    Ping(...args) { assert.equal(this, thing); assert.deepEqual(args, [ 0, null ]); return result; }
   }
-
-  class Thing extends Base {}
-  meta.define({ name: "InheritTwoBases", inherit: [ Contract, Other ] })(Thing);
-
+  class Second { Ping() { throw new Error("Wrong base"); } }
+  class Thing extends Base
+  {
+    Ping(first, second) { return First.prototype.Ping.call(this, first, second); }
+  }
+  meta.define({ name: "ExplicitBaseSelection", inherit: [ Second, First ] })(Thing);
   const thing = new Thing();
-  assert.equal(thing.Ping(), "contract-ping", "the first base wins");
-  assert.equal(thing.Only(), "other-only", "the second still gives what is absent");
+  assert.equal(thing.Ping(0, null), result);
+  assert.equal(CjsGraph.cast(thing, First), thing);
+  assert.equal(CjsGraph.cast(thing, Second), thing);
 });
 
-test("a base's own base gives its members too, as a C++ base list does", () =>
+test("an explicit delegation can reach a secondary base's existing ancestor", () =>
 {
-  class Thing extends Base {}
-  meta.define({ name: "InheritBaseChain", inherit: [ DerivedContract ] })(Thing);
-
-  const thing = new Thing();
-  assert.equal(thing.Extra(), "derived-extra");
-  assert.equal(thing.Ping(), "contract-ping", "from the base's own base");
+  class Thing extends Base
+  {
+    Ping() { return DerivedContract.prototype.Ping.call(this); }
+    Extra() { return DerivedContract.prototype.Extra.call(this); }
+  }
+  meta.define({ name: "ExplicitBaseChain", inherit: [ DerivedContract ] })(Thing);
+  assert.equal(new Thing().Extra(), "derived-extra");
+  assert.equal(new Thing().Ping(), "contract-ping");
 });
 
-test("accessors are copied as accessors, not as their resolved value", () =>
+test("the define preserves an explicitly declared accessor", () =>
 {
-  class Thing extends Base {}
-  meta.define({ name: "InheritAccessors", inherit: [ Contract ] })(Thing);
-
+  class Thing extends Base
+  {
+    get Value() { return Reflect.get(Contract.prototype, "Value", this); }
+  }
   const descriptor = Object.getOwnPropertyDescriptor(Thing.prototype, "Value");
-  assert.equal(typeof descriptor.get, "function");
+  meta.define({ name: "ExplicitBaseAccessor", inherit: [ Contract ] })(Thing);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(Thing.prototype, "Value"), descriptor);
   assert.equal(new Thing().Value, "contract-value");
 });
 
@@ -174,7 +183,7 @@ test("a base's teardown hooks are not copied", () =>
   class Thing {}
   meta.define({ name: "InheritTeardown", inherit: [ Second ] })(Thing);
 
-  assert.equal(new Thing().Other(), "second-other");
+  assert.equal("Other" in Thing.prototype, false);
   assert.equal("_Destructor" in Thing.prototype, false);
   assert.equal("OnDestruct" in Thing.prototype, false);
 });
@@ -195,22 +204,23 @@ test("the define refuses a base that is not a class, and keeps no record", () =>
   assert.equal(ClassInfo.getData(Target), null);
 });
 
-test("a copied member keeps what the base declared about it", () =>
+test("an explicit abstract declaration keeps its installed thrower", () =>
 {
-  // Carbon's interfaces are not uniform: IBlueResManNotifications declares
-  // both callbacks with an EMPTY BODY (IBlueResMan.h:28,31) while other
-  // interfaces leave methods pure virtual. A member is abstract on the class
-  // only when its body is the generated thrower.
-  class IThing { Noopy() {} Pure() {} Undeclared() {} }
-  meta.decorateMethod(IThing, "Noopy", meta.noop);
+  class IThing { Noopy() {} Pure() {} }
   meta.decorateMethod(IThing, "Pure", meta.abstract);
-
-  class Impl {}
-  be.define({ name: "ComposeKeepsStatusImpl", inherit: [ IThing ] })(Impl);
-
-  assert.equal(isAbstractMethod(Impl.prototype["Pure"]), true);
-  assert.equal(isAbstractMethod(Impl.prototype["Noopy"]), false);
-  assert.equal(isAbstractMethod(Impl.prototype["Undeclared"]), false, "an empty body Carbon implements is not abstract");
+  class Impl
+  {
+    Noopy() { return IThing.prototype.Noopy.call(this); }
+    Pure() {}
+  }
+  meta.decorateMethod(Impl, "Pure", meta.abstract);
+  const pure = Impl.prototype.Pure;
+  be.define({ name: "ExplicitAbstractImpl", inherit: [ IThing ] })(Impl);
+  assert.equal(Impl.prototype.Pure, pure);
+  assert.equal(isAbstractMethod(pure), true);
+  assert.throws(() => new Impl().Pure(), /must be implemented/);
+  assert.equal(isAbstractMethod(Impl.prototype.Noopy), false);
+  assert.equal(new Impl().Noopy(), undefined);
 });
 
 test("cast answers for a class whose bag names the base", () =>
@@ -298,9 +308,9 @@ test("a named base casts through its own bases, as dynamic_cast walks them", () 
 
   const impl = new Impl();
 
-  assert.equal(typeof impl.Alpha, "function", "members came from the whole chain");
-  assert.equal(typeof impl.Beta, "function");
-  assert.equal(typeof impl.Gamma, "function");
+  assert.equal("Alpha" in impl, false, "casts do not install behavior");
+  assert.equal("Beta" in impl, false);
+  assert.equal("Gamma" in impl, false);
 
   assert.equal(CjsGraph.cast(impl, ILeaf), impl);
   assert.equal(CjsGraph.cast(impl, IMid), impl, "the middle base answers");
@@ -325,8 +335,8 @@ test("a CONCRETE ancestor of a base casts too, because Carbon really derives tha
   meta.define({ name: "ConcreteAncestorImpl", inherit: [ IFace ] })(Impl);
 
   const impl = new Impl();
-  assert.equal(typeof impl.Heavy, "function", "the concrete base's members arrive");
-  assert.equal(typeof impl.Verb, "function");
+  assert.equal("Heavy" in impl, false, "a concrete base in the bag installs no methods");
+  assert.equal("Verb" in impl, false);
 
   assert.equal(CjsGraph.cast(impl, IFace), impl);
   assert.equal(CjsGraph.cast(impl, ConcreteBase), impl, "and it is castable to the concrete base");

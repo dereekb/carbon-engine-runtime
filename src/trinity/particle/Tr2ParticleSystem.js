@@ -1764,4 +1764,45 @@ export class Tr2ParticleSystem extends IInitialize
   static MAX_PARTICLE_COUNT = 10000;
 
 
+
+  /**
+   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
+   * for device diagnostics.
+   *
+   * @adapted returned rather than written to an output string, as the other
+   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
+   * @returns {string} "<Unknown>" unless a resource says otherwise.
+   * @delegates Tr2DeviceResource#GetDescription
+   */
+  GetDescription()
+  {
+    return Tr2DeviceResource.prototype.GetDescription.call(this);
+  }
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
+
+  /**
+   * Renews use and answers readiness, without preparing device objects.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {boolean} Whether device resources are prepared.
+   * @delegates Tr2DeviceResource#IsGood
+   */
+  IsGood()
+  {
+    return Tr2DeviceResource.prototype.IsGood.call(this);
+  }
 }

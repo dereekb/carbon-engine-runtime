@@ -973,6 +973,174 @@ export class EveTransform extends Tr2Transform
   static _debugCenter = vec3.create();
   static _debugSphere = vec4.create();
   static _debugTextColor = color.create();
+
+  /**
+   * Writes the object's world velocity; a static object writes zero.
+   *
+   * @implemented
+   * @param {Float32Array} velocity Receives the velocity.
+   * @carbon
+   * @returns {void}
+   * @delegates IEveSpaceObject2#GetWorldVelocity
+   */
+  GetWorldVelocity(velocity)
+  {
+    return IEveSpaceObject2.prototype.GetWorldVelocity.call(this, velocity);
+  }
+
+  /**
+   * Registers this object and its attachments with the quad renderer.
+   *
+   * @param {object} _quadRenderer The scene's quad renderer.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#RegisterWithQuadRenderer
+   */
+  RegisterWithQuadRenderer(_quadRenderer)
+  {
+    return IEveSpaceObject2.prototype.RegisterWithQuadRenderer.call(this, _quadRenderer);
+  }
+
+  /**
+   * Adds this object's quads for the frame; Carbon calls this in parallel.
+   *
+   * @param {object} _frustum The frame's frustum.
+   * @param {object} _quadRenderer The scene's quad renderer.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#AddQuadsToQuadRenderer
+   */
+  AddQuadsToQuadRenderer(_frustum, _quadRenderer)
+  {
+    return IEveSpaceObject2.prototype.AddQuadsToQuadRenderer.call(this, _frustum, _quadRenderer);
+  }
+
+  /**
+   * Fills the per-object VS and PS constant structs.
+   *
+   * @param {object} _vsData Receives EveSpaceObjectVSData.
+   * @param {object} _psData Receives EveSpaceObjectPSData.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#GetPerObjectStructs
+   */
+  GetPerObjectStructs(_vsData, _psData)
+  {
+    return IEveSpaceObject2.prototype.GetPerObjectStructs.call(this, _vsData, _psData);
+  }
+
+  /**
+   * Whether picking may hit this object.
+   *
+   * @implemented
+   * @returns {boolean} True unless the object opts out.
+   * @carbon
+   * @delegates IEveSpaceObject2#IsPickable
+   */
+  IsPickable()
+  {
+    return IEveSpaceObject2.prototype.IsPickable.call(this);
+  }
+
+  /**
+   * Whether this object occludes audio.
+   *
+   * @implemented
+   * @returns {boolean} False unless the object opts in.
+   * @carbon
+   * @delegates IEveSpaceObject2#IsAudioOccluder
+   */
+  IsAudioOccluder()
+  {
+    return IEveSpaceObject2.prototype.IsAudioOccluder.call(this);
+  }
+
+  /**
+   * Sets one named variable on the object's procedural containers.
+   *
+   * @param {string} _name The variable's name.
+   * @param {number} _value Its new value.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#SetProceduralContainerVariable
+   */
+  SetProceduralContainerVariable(_name, _value)
+  {
+    return IEveSpaceObject2.prototype.SetProceduralContainerVariable.call(this, _name, _value);
+  }
+
+  /**
+   * Fills the ParentData record passed down to children.
+   *
+   * @param {object} _parentData Receives the record.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#GetParentData
+   */
+  GetParentData(_parentData)
+  {
+    return IEveSpaceObject2.prototype.GetParentData.call(this, _parentData);
+  }
+
+  /**
+   * Invalidates merged locator state after a structural change.
+   *
+   * @param {number} _reason A LocatorInvalidationReason.
+   * @carbon
+   * @implemented
+   * @returns {void}
+   * @delegates IEveSpaceObject2#InvalidateMergedLocators
+   */
+  InvalidateMergedLocators(_reason)
+  {
+    return IEveSpaceObject2.prototype.InvalidateMergedLocators.call(this, _reason);
+  }
+
+  /**
+   * Leaves explicit curve-set updates to owners that override this native default.
+   *
+   * @implemented
+   * @param {string} _name The curve set name.
+   * @param {number} _time The time supplied by the caller.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#UpdateCurveSet
+   */
+  UpdateCurveSet(_name, _time)
+  {
+    return ITr2CurveSetOwner.prototype.UpdateCurveSet.call(this, _name, _time);
+  }
+
+  /**
+   * Leaves starting all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#PlayAllCurveSets
+   */
+  PlayAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.PlayAllCurveSets.call(this);
+  }
+
+  /**
+   * Leaves stopping all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#StopAllCurveSets
+   */
+  StopAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.StopAllCurveSets.call(this);
+  }
 }
 
 // Supported native interfaces; ITr2Pickable has no runtime declaration yet.

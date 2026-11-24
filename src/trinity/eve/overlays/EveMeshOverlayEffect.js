@@ -483,4 +483,90 @@ export class EveMeshOverlayEffect extends IInitialize
     TYPE_ALL: 1,
     TYPE_COUNT: 2
   });
+
+  /**
+   * Reads one named controller variable.
+   *
+   * @adapted Returns a value or null in place of Carbon's boolean plus float output.
+   * @param {string} _name The variable's name.
+   * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetControllerValueByName
+   */
+  GetControllerValueByName(_name)
+  {
+    return ITr2ControllerOwner.prototype.GetControllerValueByName.call(this, _name);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
+
+  /**
+   * Adopts a controller, however it arrived - SOF, a resource, or code.
+   *
+   * @implemented
+   * @param {object} _controller An `ITr2Controller`.
+   * @carbon
+   * @returns {void}
+   * @delegates ITr2ControllerOwner#AddController
+   */
+  AddController(_controller)
+  {
+    return ITr2ControllerOwner.prototype.AddController.call(this, _controller);
+  }
+
+  /**
+   * Leaves explicit curve-set updates to owners that override this native default.
+   *
+   * @implemented
+   * @param {string} _name The curve set name.
+   * @param {number} _time The time supplied by the caller.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#UpdateCurveSet
+   */
+  UpdateCurveSet(_name, _time)
+  {
+    return ITr2CurveSetOwner.prototype.UpdateCurveSet.call(this, _name, _time);
+  }
+
+  /**
+   * Leaves starting all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#PlayAllCurveSets
+   */
+  PlayAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.PlayAllCurveSets.call(this);
+  }
+
+  /**
+   * Leaves stopping all curve sets to owners that override this native default.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2CurveSetOwner#StopAllCurveSets
+   */
+  StopAllCurveSets()
+  {
+    return ITr2CurveSetOwner.prototype.StopAllCurveSets.call(this);
+  }
 }

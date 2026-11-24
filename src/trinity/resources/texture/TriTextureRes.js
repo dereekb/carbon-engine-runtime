@@ -1155,6 +1155,36 @@ export class TriTextureRes extends BlueAsyncRes
   /** Native raw-image inputs, except the existing texture-array shared route. */
   _pipelineEx = "raw";
 
+
+  /**
+   * Identifies this resource and its path for device diagnostics.
+   *
+   * Carbon: TriTextureRes::GetDescription (trinity/trinity/Resources/TriTextureRes.cpp:418-423).
+   *
+   * @adapted Returns the description instead of writing an output string.
+   * @returns {string} The resource kind and quoted path.
+   * @carbon
+   */
+  GetDescription()
+  {
+    return `TriTextureRes: '${this._path}'`;
+  }
+
+  /**
+   * Restarts loading only when this resource is neither ready nor loading.
+   *
+   * Carbon: TriTextureRes::OnPrepareResources (trinity/trinity/Resources/TriTextureRes.cpp:452-463).
+   *
+   * @adapted The protected native callback uses the existing device-base _OnPrepareResources spelling.
+   * @returns {boolean} True, including when loading has just been requested.
+   * @carbon
+   */
+  _OnPrepareResources()
+  {
+    if (this.IsGood() || this.IsLoading()) return true;
+    this.Initialize(this._path, this._ext);
+    return true;
+  }
 }
 
 function getPayloadMemoryUsage(payload)

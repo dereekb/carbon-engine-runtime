@@ -231,6 +231,31 @@ export class Tr2PickBuffer
   {
     this.ReleaseResources();
   }
+
+  /**
+   * Renews use and answers readiness, without preparing device objects.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {boolean} Whether device resources are prepared.
+   * @delegates Tr2DeviceResource#IsGood
+   */
+  IsGood()
+  {
+    return Tr2DeviceResource.prototype.IsGood.call(this);
+  }
+
+  /**
+   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
+   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {void}
+   * @delegates Tr2DeviceResource#KeepAlive
+   */
+  KeepAlive()
+  {
+    return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
 }
 
 meta.decorateField(Tr2PickBuffer, "_size", type.int32);

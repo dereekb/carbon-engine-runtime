@@ -18,6 +18,25 @@ import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js"
 
 const SECOND = 10000000;
 
+/** Checks explicit delegation without registering the resource as a side effect of this assertion. */
+function AssertKeepAliveDelegates(t, object)
+{
+  const result = Symbol("base return");
+  const delegate = t.mock.method(Tr2DeviceResource.prototype, "KeepAlive", function(...args)
+  {
+    assert.equal(this, object);
+    assert.deepEqual(args, []);
+    return result;
+  });
+  try
+  {
+    assert.equal(object.KeepAlive(), result);
+    assert.equal(delegate.mock.callCount(), 1);
+  }
+  finally { delegate.mock.restore(); }
+}
+
+
 /** A device with an empty registry, a settable clock, and the stub backend on the main-thread context. */
 function setup(t)
 {
@@ -70,7 +89,7 @@ test("Tr2RenderTarget takes the device-resource base and registers on creation",
 {
   setup(t);
   const target = new Tr2RenderTarget();
-  assert.equal(target.KeepAlive, Tr2DeviceResource.prototype.KeepAlive);
+  AssertKeepAliveDelegates(t, target);
   assert.equal(registered(target), false, "nothing is registered before a use");
 
   target.Create(16, 16, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM);
@@ -180,7 +199,7 @@ test("Tr2DepthStencil takes the base, expires idle, and is recreated from its ke
 {
   const { device, at } = setup(t);
   const depth = new Tr2DepthStencil();
-  assert.equal(depth.KeepAlive, Tr2DeviceResource.prototype.KeepAlive);
+  AssertKeepAliveDelegates(t, depth);
   assert.equal(depth.GetDepthStencil(), null, "nothing to recreate before Create");
 
   assert.equal(depth.Create(32, 16, DepthStencilFormat.DSFMT_D24S8, 1, 0, 0, Tr2RenderContext_GetMainThreadRenderContext()), true);

@@ -226,6 +226,92 @@ export class Tr2CurveVector3 extends ITriCurveLength
   {
     return out;
   }
+
+  /**
+   * Carbon's Update(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
+   * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
+   * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
+   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   *
+   * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Caller-owned value storage.
+   * @returns {Float32Array} The Update result.
+   * @carbon
+   * @delegates ITriVectorFunction#Update__Ticks
+   */
+  Update__Ticks(time, out)
+  {
+    return ITriVectorFunction.prototype.Update__Ticks.call(this, time, out);
+  }
+
+  /**
+   * Carbon's GetValueAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
+   * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
+   * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
+   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   *
+   * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Caller-owned value storage.
+   * @returns {Float32Array} The GetValueAt result.
+   * @carbon
+   * @delegates ITriVectorFunction#GetValueAt__Ticks
+   */
+  GetValueAt__Ticks(time, out)
+  {
+    return ITriVectorFunction.prototype.GetValueAt__Ticks.call(this, time, out);
+  }
+
+  /**
+   * Carbon's GetValueDotAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
+   * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
+   * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
+   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   *
+   * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Caller-owned value storage.
+   * @returns {Float32Array} The GetValueDotAt result.
+   * @carbon
+   * @delegates ITriVectorFunction#GetValueDotAt__Ticks
+   */
+  GetValueDotAt__Ticks(time, out)
+  {
+    return ITriVectorFunction.prototype.GetValueDotAt__Ticks.call(this, time, out);
+  }
+
+  /**
+   * Carbon's GetValueDoubleDotAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
+   * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
+   * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
+   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   *
+   * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
+   * @param {number} time Scene time in Blue 100ns ticks.
+   * @param {Float32Array} out Caller-owned value storage.
+   * @returns {Float32Array} The GetValueDoubleDotAt result.
+   * @carbon
+   * @delegates ITriVectorFunction#GetValueDoubleDotAt__Ticks
+   */
+  GetValueDoubleDotAt__Ticks(time, out)
+  {
+    return ITriVectorFunction.prototype.GetValueDoubleDotAt__Ticks.call(this, time, out);
+  }
+
+  /**
+   * Retains Carbon's optional, empty reset operation.
+   * Native signature: void Reset() {}.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITriVectorFunction#Reset
+   */
+  Reset()
+  {
+    return ITriVectorFunction.prototype.Reset.call(this);
+  }
 }
 
 // Native exposure ends at this concrete table (Tr2CurveVector3_Blue.cpp).

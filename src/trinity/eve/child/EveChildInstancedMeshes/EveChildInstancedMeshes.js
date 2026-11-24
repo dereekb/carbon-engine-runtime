@@ -24,6 +24,9 @@ import { EveDamageOverlayOwnerInfo } from "../../overlays/EveDamageOverlayOwnerI
 import { EveGetLocatorPose } from "../../locator/EveLocatorSets.js";
 import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderer2 } from "#interfaces/ITr2DebugRenderer2";
+import { Tr2DebugObjectReference } from "#interfaces/Tr2DebugObjectReference";
+import { Tr2DebugColor } from "#interfaces/Tr2DebugColor";
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { EveChildInstancedMeshArea } from "./EveChildInstancedMeshArea.js";
 import { EveChildInstancedMeshInstance } from "./EveChildInstancedMeshInstance.js";
@@ -2062,6 +2065,198 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   static Mesh = EveChildInstancedMesh;
 
+
+  /**
+   * Carbon's bare IsCastingShadow, for literal ports: routes on the second
+   * argument, a Vector3 position selecting IsCastingShadow__PositionRadius and
+   * anything else the shadow-frustum form IsCastingShadow__ShadowFrustum
+   * (IEveShadowCaster.h:144-145). Engine code calls the specific names; this inspects its
+   * argument only because JavaScript cannot overload.
+   *
+   * @adapted JavaScript overload dispatch selects the existing named shadow-frustum or position/radius implementation.
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} cameraFrustum Camera frustum.
+   * @param {vec3|IEveShadowFrustum} second Position or shadow frustum selecting the overload.
+   * @param {number} third Radius or render reason for the selected overload.
+   * @param {number|Array<number>|null} fourth Render reason or shadow-size output for the selected overload.
+   * @delegates IEveShadowCaster#IsCastingShadow
+   */
+  IsCastingShadow(cameraFrustum, second, third, fourth)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
+  }
+
+  /**
+   * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason )
+   * (IEveShadowCaster.h:145): false unless a caster overrides it.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} _cameraFrustum Camera frustum.
+   * @param {vec3} _position Light position.
+   * @param {number} _radius Light radius.
+   * @param {number} _renderReason Tr2RenderReason.
+   * @delegates IEveShadowCaster#IsCastingShadow__PositionRadius
+   */
+  IsCastingShadow__PositionRadius(_cameraFrustum, _position, _radius, _renderReason)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow__PositionRadius.call(this, _cameraFrustum, _position, _radius, _renderReason);
+  }
+
+  /**
+   * Carbon's MarkRtDirty (IEveShadowCaster.h:155): empty by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates IEveShadowCaster#MarkRtDirty
+   */
+  MarkRtDirty()
+  {
+    return IEveShadowCaster.prototype.MarkRtDirty.call(this);
+  }
+
+  /**
+   * Carbon's IsShadowCastingDirty (IEveShadowCaster.h:158): false by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} False for the base implementation.
+   * @delegates IEveShadowCaster#IsShadowCastingDirty
+   */
+  IsShadowCastingDirty()
+  {
+    return IEveShadowCaster.prototype.IsShadowCastingDirty.call(this);
+  }
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
+
+  /**
+   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
+   * for device diagnostics.
+   *
+   * @adapted returned rather than written to an output string, as the other
+   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
+   * @returns {string} "<Unknown>" unless a resource says otherwise.
+   * @delegates Tr2DeviceResource#GetDescription
+   */
+  GetDescription()
+  {
+    return Tr2DeviceResource.prototype.GetDescription.call(this);
+  }
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
+
+  /**
+   * Renews use and answers readiness, without preparing device objects.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {boolean} Whether device resources are prepared.
+   * @delegates Tr2DeviceResource#IsGood
+   */
+  IsGood()
+  {
+    return Tr2DeviceResource.prototype.IsGood.call(this);
+  }
+
+  /**
+   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
+   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {void}
+   * @delegates Tr2DeviceResource#KeepAlive
+   */
+  KeepAlive()
+  {
+    return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
+
+  /**
+   * Offers the shared instanced-mesh bounds diagnostic.
+   *
+   * Carbon: EveChildInstancedMeshes::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:831-834).
+   *
+   * @adapted Options use the existing JavaScript Set.
+   * @param {Set<string>} options Caller-owned options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    options.add("Shared Instanced Mesh Bounds");
+  }
+
+  /**
+   * Draws each nonempty mesh sphere followed by its instance spheres when the option is enabled.
+   *
+   * Carbon: EveChildInstancedMeshes::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:836-853).
+   *
+   * @adapted Named factories replace implicit debug-reference/color constructors; the sphere overload is explicit.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    if (!renderer.HasOption(this, "Shared Instanced Mesh Bounds")) return;
+    for (const mesh of this.meshes)
+    {
+      if (!mesh.instanceSpheres.length) continue;
+      renderer.DrawSphere__CenterRadius(Tr2DebugObjectReference.create__Object(this),
+        mesh.worldBoundingSphere.center, mesh.worldBoundingSphere.radius, 20,
+        ITr2DebugRenderer2.Effect.Wireframe, Tr2DebugColor.create__Uint32ZFail(0xffaa8800, 0x22aa8800));
+      for (const sphere of mesh.instanceSpheres)
+      {
+        renderer.DrawSphere__CenterRadius(Tr2DebugObjectReference.create__Object(this),
+          sphere.center, sphere.radius, 10, ITr2DebugRenderer2.Effect.Wireframe,
+          Tr2DebugColor.create__Uint32ZFail(0xff008800, 0x22008800));
+      }
+    }
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: EveChildInstancedMeshes::PushRtGeometry (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:110).
+   *
+   * @notImplemented Native ray-tracing LOD records, per-object data and geometry submission are not ported.
+   * @param {Tr2RaytracingManager} raytracingManager Geometry destination.
+   * @returns {void}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  PushRtGeometry(raytracingManager)
+  {
+    throw new Error("EveChildInstancedMeshes.PushRtGeometry is not implemented: Native ray-tracing LOD records, per-object data and geometry submission are not ported.");
+  }
 }
 
 // EveChildInstancedMeshes_Blue.cpp: native exposure.

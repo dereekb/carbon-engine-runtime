@@ -2078,4 +2078,21 @@ export class AudManager extends IRoot
     this.soundPrioritization.ResetCullingSettings();
   }
 
+
+  /**
+   * Processes audio for this callback tick.
+   *
+   * Carbon: AudManager::OnTick (audio/src/AudManager.cpp:221-224).
+   *
+   * @implemented
+   * @param {number} _realTime Real time in Blue ticks; unused.
+   * @param {number} _simTime Simulation time in Blue ticks; unused.
+   * @param {*} _cookie Registration cookie; unused.
+   * @returns {void}
+   * @carbon
+   */
+  OnTick(_realTime, _simTime, _cookie)
+  {
+    this.Process();
+  }
 }

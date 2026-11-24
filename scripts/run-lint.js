@@ -27,6 +27,7 @@ const STEPS = [
     "lint:exposure-bags",
     "lint:exposure-chains",
     "lint:class-shape",
+    "lint:base-methods",
     "lint:destruct-hooks",
     "lint:class-file-naming",
     "lint:donor-comments",

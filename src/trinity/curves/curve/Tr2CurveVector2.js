@@ -151,6 +151,20 @@ export class Tr2CurveVector2 extends ITriCurveLength
     out[1] = this.y.GetValue(time);
     return out;
   }
+
+  /**
+   * Retains Carbon's optional, empty reset operation.
+   * Native signature: void Reset() {}.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates ITriFunction#Reset
+   */
+  Reset()
+  {
+    return ITriFunction.prototype.Reset.call(this);
+  }
 }
 
 // Native exposure ends at this concrete table (Tr2CurveVector2_Blue.cpp).

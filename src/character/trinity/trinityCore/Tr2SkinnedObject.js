@@ -858,6 +858,65 @@ export class Tr2SkinnedObject extends IRoot
     throw new Error("Tr2SkinnedObject.PrintAllBones is not implemented in CarbonEngineJS.");
   }
 
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
+
+  /**
+   * Reports whether the visual model has transparent geometry.
+   *
+   * Carbon: Tr2SkinnedObject::HasTransparentBatches (trinity/trinity/Tr2SkinnedObject.cpp:603-610).
+   *
+   * @implemented
+   * @returns {boolean} False without a visual model.
+   * @carbon
+   */
+  HasTransparentBatches()
+  {
+    if (this.visualModel) return this.visualModel.HasTransparency();
+    return false;
+  }
+
+  /**
+   * Returns the transform's translation storage.
+   *
+   * Carbon: Tr2SkinnedObject::GetPosition (trinity/trinity/Tr2SkinnedObject.h:62-65).
+   *
+   * @adapted A typed-array view represents the Vector3 reference into the matrix.
+   * @returns {Float32Array} A view of the transform's translation.
+   * @carbon
+   */
+  GetPosition()
+  {
+    return this.transform.subarray(12, 15);
+  }
+
+  /**
+   * Returns the rotation from the transform's native decomposition.
+   *
+   * Carbon: Tr2SkinnedObject::GetRotation (trinity/trinity/Tr2SkinnedObject.cpp:431-440).
+   *
+   * @adapted A fresh quaternion array represents Carbon's by-value result; the other outputs use scratch storage.
+   * @returns {quat} The decomposed rotation, independent of later calls.
+   * @carbon
+   */
+  GetRotation()
+  {
+    const result = quat.create(); // alloc: the caller owns Carbon's by-value rotation result.
+    mat4.decomposeCarbon(this.transform, result, Tr2SkinnedObject.scratch.vec3_3, Tr2SkinnedObject.scratch.vec3_2);
+    return result;
+  }
 }
 
 function ReadRenderJoints(skeleton)

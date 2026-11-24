@@ -3033,6 +3033,184 @@ export class EveTurretSet extends EveEntity
    */
   static AnimationRequest = EveTurretSetAnimationRequest;
 
+
+  /**
+   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
+   * for device diagnostics.
+   *
+   * @adapted returned rather than written to an output string, as the other
+   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
+   * @returns {string} "<Unknown>" unless a resource says otherwise.
+   * @delegates Tr2DeviceResource#GetDescription
+   */
+  GetDescription()
+  {
+    return Tr2DeviceResource.prototype.GetDescription.call(this);
+  }
+
+  /**
+   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
+   * objects through OnPrepareResources, but only while resource creation is
+   * allowed - nothing is created in the middle of an attempted reset, and
+   * that counts as success.
+   *
+   * @implemented
+   * @returns {boolean} False when OnPrepareResources fails.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
+  PrepareResources()
+  {
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
+  }
+
+  /**
+   * Renews use and answers readiness, without preparing device objects.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {boolean} Whether device resources are prepared.
+   * @delegates Tr2DeviceResource#IsGood
+   */
+  IsGood()
+  {
+    return Tr2DeviceResource.prototype.IsGood.call(this);
+  }
+
+  /**
+   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
+   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
+   * @returns {void}
+   * @delegates Tr2DeviceResource#KeepAlive
+   */
+  KeepAlive()
+  {
+    return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
+
+  /**
+   * Reads one named controller variable.
+   *
+   * @adapted Returns a value or null in place of Carbon's boolean plus float output.
+   * @param {string} _name The variable's name.
+   * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetControllerValueByName
+   */
+  GetControllerValueByName(_name)
+  {
+    return ITr2ControllerOwner.prototype.GetControllerValueByName.call(this, _name);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
+
+  /**
+   * Adopts a controller, however it arrived - SOF, a resource, or code.
+   *
+   * @implemented
+   * @param {object} _controller An `ITr2Controller`.
+   * @carbon
+   * @returns {void}
+   * @delegates ITr2ControllerOwner#AddController
+   */
+  AddController(_controller)
+  {
+    return ITr2ControllerOwner.prototype.AddController.call(this, _controller);
+  }
+
+  /**
+   * Carbon's bare IsCastingShadow, for literal ports: routes on the second
+   * argument, a Vector3 position selecting IsCastingShadow__PositionRadius and
+   * anything else the shadow-frustum form IsCastingShadow__ShadowFrustum
+   * (IEveShadowCaster.h:144-145). Engine code calls the specific names; this inspects its
+   * argument only because JavaScript cannot overload.
+   *
+   * @adapted JavaScript overload dispatch selects the existing named shadow-frustum or position/radius implementation.
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} cameraFrustum Camera frustum.
+   * @param {vec3|IEveShadowFrustum} second Position or shadow frustum selecting the overload.
+   * @param {number} third Radius or render reason for the selected overload.
+   * @param {number|Array<number>|null} fourth Render reason or shadow-size output for the selected overload.
+   * @delegates IEveShadowCaster#IsCastingShadow
+   */
+  IsCastingShadow(cameraFrustum, second, third, fourth)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
+  }
+
+  /**
+   * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason )
+   * (IEveShadowCaster.h:145): false unless a caster overrides it.
+   *
+   * @implemented
+   * @returns {boolean}
+   * @carbon
+   * @param {TriFrustum} _cameraFrustum Camera frustum.
+   * @param {vec3} _position Light position.
+   * @param {number} _radius Light radius.
+   * @param {number} _renderReason Tr2RenderReason.
+   * @delegates IEveShadowCaster#IsCastingShadow__PositionRadius
+   */
+  IsCastingShadow__PositionRadius(_cameraFrustum, _position, _radius, _renderReason)
+  {
+    return IEveShadowCaster.prototype.IsCastingShadow__PositionRadius.call(this, _cameraFrustum, _position, _radius, _renderReason);
+  }
+
+  /**
+   * Carbon's MarkRtDirty (IEveShadowCaster.h:155): empty by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates IEveShadowCaster#MarkRtDirty
+   */
+  MarkRtDirty()
+  {
+    return IEveShadowCaster.prototype.MarkRtDirty.call(this);
+  }
+
+  /**
+   * Carbon's IsShadowCastingDirty (IEveShadowCaster.h:158): false by default.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} False for the base implementation.
+   * @delegates IEveShadowCaster#IsShadowCastingDirty
+   */
+  IsShadowCastingDirty()
+  {
+    return IEveShadowCaster.prototype.IsShadowCastingDirty.call(this);
+  }
 }
 
 // Registered as Carbon registers it (trinity/trinity/Eve/Turret/EveTurretSet_Blue.cpp:27).

@@ -432,6 +432,19 @@ export class EveSmartLightColorShareGroup extends EveEntity
 
   static _sharedColor = vec4.create();
 
+
+  /**
+   * Reads the group color through this class's GetGroupColor implementation.
+   *
+   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
+   *
+   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
+   * @returns {Float32Array} The active color.
+   */
+  get activeColor()
+  {
+    return this.GetGroupColor();
+  }
 }
 
 // EveSmartLightColorShareGroup_Blue.cpp: native exposure.

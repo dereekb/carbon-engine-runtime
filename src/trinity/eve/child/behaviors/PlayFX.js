@@ -446,4 +446,60 @@ export class PlayFX extends EveEntity
     }
   }
 
+
+  /**
+   * Clears behavior state; used by Formation (IBehavior.h:49-51).
+   *
+   * @implemented
+   * @carbon
+   * @returns {void}
+   * @delegates IBehavior#Reset
+   */
+  Reset()
+  {
+    return IBehavior.prototype.Reset.call(this);
+  }
+
+  /**
+   * Debug-renderer options; none by default (IBehavior.h:57-59).
+   *
+   * @implemented
+   * @carbon
+   * @param {Set<string>} _options Caller-owned debug options.
+   * @returns {void}
+   * @delegates IBehavior#GetDebugOptions
+   */
+  GetDebugOptions(_options)
+  {
+    return IBehavior.prototype.GetDebugOptions.call(this, _options);
+  }
+
+  /**
+   * Debug drawing; nothing by default (IBehavior.h:60-62).
+   *
+   * @implemented
+   * @carbon
+   * @param {ITr2DebugRenderer2} _renderer Debug renderer.
+   * @param {Array<DroneAgent>} _agents Behavior agents.
+   * @param {mat4} _parentWorldLocation Parent world transform.
+   * @returns {void}
+   * @delegates IBehavior#RenderDebugInfo
+   */
+  RenderDebugInfo(_renderer, _agents, _parentWorldLocation)
+  {
+    return IBehavior.prototype.RenderDebugInfo.call(this, _renderer, _agents, _parentWorldLocation);
+  }
+
+  /**
+   * The neighbour search radius the group gathers for this behavior; -1 when it ignores other agents (IBehavior.h:64-69).
+   *
+   * @implemented
+   * @returns {number}
+   * @carbon
+   * @delegates IBehavior#GetBehaviorSearchRadius
+   */
+  GetBehaviorSearchRadius()
+  {
+    return IBehavior.prototype.GetBehaviorSearchRadius.call(this);
+  }
 }

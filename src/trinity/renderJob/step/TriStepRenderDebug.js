@@ -170,4 +170,20 @@ export class TriStepRenderDebug extends TriRenderStep
     throw new Error("TriStepRenderDebug.Execute is not ported yet; it needs the debug resource helper and fonts.");
   }
 
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: TriStepRenderDebug::SubmitGeometry (trinity/trinity/RenderJob/TriStepRenderDebug.cpp:46).
+   *
+   * @notImplemented The native point buffer and primitive-count submission path are not ported.
+   * @param {Tr2RenderContext} renderContext Draw destination.
+   * @returns {void}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  SubmitGeometry(renderContext)
+  {
+    throw new Error("TriStepRenderDebug.SubmitGeometry is not implemented: The native point buffer and primitive-count submission path are not ported.");
+  }
 }

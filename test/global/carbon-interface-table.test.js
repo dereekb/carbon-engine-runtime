@@ -54,8 +54,11 @@ test("without its own table a class answers with its JS parent's; its own table 
   class Inheriting extends Parent {}
   assert.deepEqual([...exposedInterfaces(Inheriting)], [ExposureRoot, Parent, IInitialize]);
 
-  class Child extends Parent {}
-  // Its define reads its base list into its record, which cast answers from.
+  class Child extends Parent
+  {
+    Ping() { return AdditionalBase.prototype.Ping.call(this); }
+  }
+  // The explicit method supplies behavior; the bag supplies cast facts.
   meta.define({ name: "OwnTableChild", interfaces: [ Parent ], inherit: [ AdditionalBase ] })(Child);
   const child = new Child();
   assert.deepEqual([...exposedInterfaces(Child)], [ExposureRoot, Child, Parent]);

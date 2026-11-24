@@ -1109,12 +1109,404 @@ export class DictReader extends IRoot
     if (Declared === null) return null;
     return typeof Declared === "string" ? Declared : ClassInfo.exposeToBlue(Declared).classId;
   }
+
+  /**
+   * The value that replaces a non-finite number read from a file, logged once per file.
+   * `value - value` is 0 for every finite number and NaN otherwise, so callers test it before calling this.
+   *
+   * Not Carbon: these are authoring errors, 19 values in 4 client files
+   *
+   * @param {string} memberName The member that held it.
+   * @returns {number} 0.
+   * @delegates IRootReaderBase#_ReplaceNonFinite
+   */
+  _ReplaceNonFinite(memberName)
+  {
+    return IRootReaderBase.prototype._ReplaceNonFinite.call(this, memberName);
+  }
+
+  /**
+   * Replaces any non-finite number in a member's array.
+   *
+   * Not Carbon: see `_ReplaceNonFinite`
+   *
+   * @param {Float32Array|number[]} value The array.
+   * @param {number} count Elements to check.
+   * @param {string} memberName The member.
+   * @delegates IRootReaderBase#_ReplaceNonFiniteElements
+   * @returns {void}
+   */
+  _ReplaceNonFiniteElements(value, count, memberName)
+  {
+    return IRootReaderBase.prototype._ReplaceNonFiniteElements.call(this, value, count, memberName);
+  }
+
+  /**
+   * Handles one attribute of an object: finds its member, reads its value, and notifies.
+   *
+   * @adapted `definition` stands in for `instance->ClassType()`, which the reader already holds; a persisted
+   * property is written through its setter, which Fixes CE-179
+   * @param {string} attributeName The attribute's name.
+   * @param {object} instance The object being read.
+   * @param {object} definition The object's compiled class.
+   * @param {object|null} notify The object as INotify, or null to send no notification.
+   * @throws {InvalidAttributeException} When the class has no PERSIST member of that name.
+   * @throws {IRootReaderException} When the member has no handler, or its value cannot be read.
+   * @delegates IRootReaderBase#HandleAttribute
+   * @returns {void}
+   */
+  HandleAttribute(attributeName, instance, definition, notify)
+  {
+    return IRootReaderBase.prototype.HandleAttribute.call(this, attributeName, instance, definition, notify);
+  }
+
+  /**
+   * Reads a signed 32-bit member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyLong
+   * @returns {void}
+   */
+  HandlePropertyLong(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyLong.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads an unsigned 32-bit member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyULong
+   * @returns {void}
+   */
+  HandlePropertyULong(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyULong.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads an 8-bit member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; Carbon reads the bits into a member whose C++ type gives
+   * the sign, and JavaScript takes the sign from the entry
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyByte
+   * @returns {void}
+   */
+  HandlePropertyByte(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyByte.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a 16-bit member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; Carbon reads the bits into a member whose C++ type gives
+   * the sign, and JavaScript takes the sign from the entry
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyShort
+   * @returns {void}
+   */
+  HandlePropertyShort(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyShort.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a float member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; a non-finite number reads as 0, because those in client files are authoring errors
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyFloat
+   * @returns {void}
+   */
+  HandlePropertyFloat(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyFloat.call(this, holder, key, entry);
+  }
+
+  /**
+   * Fills a float array member in place.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; the member's array is its storage, and a property gets it
+   * back through its setter; a non-finite number reads as 0, because those in client files are authoring errors; the
+   * count is `entry.length`, not `GetFloatArraySize()`, because struct field records reach here as plain objects
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyFloatArray
+   * @returns {void}
+   */
+  HandlePropertyFloatArray(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyFloatArray.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a double member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; a non-finite number reads as 0, because those in client files are authoring errors
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyDouble
+   * @returns {void}
+   */
+  HandlePropertyDouble(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyDouble.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a boolean member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyBool
+   * @returns {void}
+   */
+  HandlePropertyBool(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyBool.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a member stored inside its owner: a list, a dictionary, a structure list or an embedded object.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; the entry says what the member is, because a member may hold
+   * plain JavaScript storage that cannot be cast, and every reader's IROOT handling lands here
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @throws {IRootReaderException} When an embedded object has no existing storage.
+   * @delegates IRootReaderBase#HandlePropertyIRoot
+   * @returns {void}
+   */
+  HandlePropertyIRoot(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyIRoot.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a ported std::vector, a member Carbon does not expose, so only a reader told to read our rows reaches it:
+   * a vector of objects as a list, a vector of values as one value (`ReadVariable`).
+   *
+   * VARTYPE.STD_VECTOR is ours.
+   *
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyStdVector
+   * @returns {void}
+   */
+  HandlePropertyStdVector(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyStdVector.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a member of a VARTYPE Carbon's readers have no handler for: DOUBLEARRAY, INTARRAY and ours (the typed
+   * arrays, the value containers, PYOBJECTPTR). Only values carry them, on our rows.
+   *
+   * Ours: Carbon's table holds no handler for these (IRootReader.cpp:22-43), so its HandleAttribute throws.
+   *
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyVariable
+   * @returns {void}
+   */
+  HandlePropertyVariable(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyVariable.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a reference member, checked against the class it declares.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`, and there is no reference count to release
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @throws {IRootReaderException} When the object is not of the declared class.
+   * @delegates IRootReaderBase#HandlePropertyIRootPtr
+   * @returns {void}
+   */
+  HandlePropertyIRootPtr(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyIRootPtr.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a weak reference member, checked against the class it declares.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`, and a weak member is a plain reference
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @throws {IRootReaderException} When the object is not of the declared class.
+   * @delegates IRootReaderBase#HandlePropertyIRootWeakRef
+   * @returns {void}
+   */
+  HandlePropertyIRootWeakRef(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyIRootWeakRef.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a string member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyCString
+   * @returns {void}
+   */
+  HandlePropertyCString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyCString.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a string member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyStdString
+   * @returns {void}
+   */
+  HandlePropertyStdString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyStdString.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a wide string member; a null string leaves the member as it was.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyStdWString
+   * @returns {void}
+   */
+  HandlePropertyStdWString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyStdWString.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a wide string member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyWCString
+   * @returns {void}
+   */
+  HandlePropertyWCString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyWCString.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a signed 64-bit member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; JavaScript stores it as a number while it is exact
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyInt64
+   * @returns {void}
+   */
+  HandlePropertyInt64(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyInt64.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads an unsigned 64-bit member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; JavaScript stores it as a number while it is exact
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyUInt64
+   * @returns {void}
+   */
+  HandlePropertyUInt64(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyUInt64.call(this, holder, key, entry);
+  }
+
+  /**
+   * Empty in Carbon too (IRootReader.cpp:285-288): HandleAttribute handles a binary block itself.
+   *
+   * @implemented
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertyBinaryBlock
+   * @returns {void}
+   */
+  HandlePropertyBinaryBlock(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertyBinaryBlock.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a shared string member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; JavaScript strings are already shared
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertySharedString
+   * @returns {void}
+   */
+  HandlePropertySharedString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertySharedString.call(this, holder, key, entry);
+  }
+
+  /**
+   * Reads a shared wide string member.
+   *
+   * @adapted a holder and key stand in for `Be::Var*`; JavaScript strings are already shared
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
+   * @delegates IRootReaderBase#HandlePropertySharedStringW
+   * @returns {void}
+   */
+  HandlePropertySharedStringW(holder, key, entry)
+  {
+    return IRootReaderBase.prototype.HandlePropertySharedStringW.call(this, holder, key, entry);
+  }
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
 meta.decorateField(DictReader, "_doInitialize", type.boolean);
 meta.decorateField(DictReader, "_persistedAttributesOnly", type.boolean);
-// IRoot, Carbon's first base, is the extends (graph plan § 2.2); IRootReaderBase's methods are copied by the define,
+// IRoot, Carbon's first base, is the extends (graph plan § 2.2); IRootReaderBase's methods delegate explicitly,
 // and its fields are declared here.
 be.define({
   name: "DictReader",

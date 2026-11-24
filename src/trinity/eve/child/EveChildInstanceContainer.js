@@ -918,6 +918,89 @@ export class EveChildInstanceContainer extends EveChildTransform
 
   static Origin = Origin;
 
+
+  /**
+   * Reads one named controller variable.
+   *
+   * @adapted Returns a value or null in place of Carbon's boolean plus float output.
+   * @param {string} _name The variable's name.
+   * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetControllerValueByName
+   */
+  GetControllerValueByName(_name)
+  {
+    return ITr2ControllerOwner.prototype.GetControllerValueByName.call(this, _name);
+  }
+
+  /**
+   * Names the roots a dynamic binding path may start from.
+   *
+   * Carbon's default contributes the owner itself, and so does this one: an
+   * object with no other roots to offer is still a binding root.
+   *
+   * @adapted Writes the receiver into a JavaScript object map and returns that map.
+   * @param {object} out Caller-owned map, mutated in place.
+   * @returns {object} The same map.
+   * @carbon
+   * @delegates ITr2ControllerOwner#GetBindingRoots
+   */
+  GetBindingRoots(out)
+  {
+    return ITr2ControllerOwner.prototype.GetBindingRoots.call(this, out);
+  }
+
+  /**
+   * Adopts a controller, however it arrived - SOF, a resource, or code.
+   *
+   * @implemented
+   * @param {object} _controller An `ITr2Controller`.
+   * @carbon
+   * @returns {void}
+   * @delegates ITr2ControllerOwner#AddController
+   */
+  AddController(_controller)
+  {
+    return ITr2ControllerOwner.prototype.AddController.call(this, _controller);
+  }
+
+  /**
+   * Forwards debug option collection to each instance selected by RunOnInstances.
+   *
+   * Carbon: EveChildInstanceContainer::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.cpp:659-667).
+   *
+   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast; the existing _RunOnInstances keeps edit-mode source selection.
+   * @param {Set<string>} options Caller-owned debug options.
+   * @returns {void}
+   * @carbon
+   */
+  GetDebugOptions(options)
+  {
+    this._RunOnInstances(child =>
+    {
+      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      if (renderable) renderable.GetDebugOptions(options);
+    });
+  }
+
+  /**
+   * Forwards debug rendering to each instance selected by RunOnInstances.
+   *
+   * Carbon: EveChildInstanceContainer::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.cpp:669-677).
+   *
+   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast; the existing _RunOnInstances keeps edit-mode source selection.
+   * @param {ITr2DebugRenderer2} renderer Debug renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RenderDebugInfo(renderer)
+  {
+    this._RunOnInstances(child =>
+    {
+      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      if (renderable) renderable.RenderDebugInfo(renderer);
+    });
+  }
 }
 
 // EveChildInstanceContainer_Blue.cpp: native exposure; unported contracts: IShaderConfigurer.

@@ -17,6 +17,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
+import { TriBatchType, Tr2PickType } from "#consts/graphics";
 
 /** Interior placeable with typed resource loading and native uniqueness notifications. */
 @be.define({
@@ -386,5 +387,219 @@ export class Tr2InteriorPlaceable extends IRoot
     throw new Error("Tr2InteriorPlaceable.BoundingBoxReset is not implemented in CarbonEngineJS.");
   }
 
+
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   * @implemented
+   * @param {EveUpdateContext} _updateContext Frame update context.
+   * @returns {boolean} True for the base implementation.
+   * @delegates ITr2Renderable#IsVisible
+   */
+  IsVisible(_updateContext)
+  {
+    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
+  }
+
+  /**
+   * Returns this placeable as the picking identity for every area.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetID (trinity/trinity/Interior/Tr2InteriorPlaceable.h:109-112).
+   *
+   * @adapted The JavaScript object is its own raw root.
+   * @param {number} _areaId Area index; unused.
+   * @returns {Tr2InteriorPlaceable}
+   * @carbon
+   */
+  GetID(_areaId)
+  {
+    return this;
+  }
+
+  /**
+   * Preserves the native empty scene-removal hook.
+   *
+   * Carbon: Tr2InteriorPlaceable::RemoveFromScene (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:77-79).
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  RemoveFromScene()
+  {
+
+  }
+
+  /**
+   * Preserves the native empty LOD-selection hook.
+   *
+   * Carbon: Tr2InteriorPlaceable::SetLOD (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:242-245).
+   *
+   * @implemented
+   * @param {TriFrustum} _frustum View frustum; unused.
+   * @returns {void}
+   * @carbon
+   */
+  SetLOD(_frustum)
+  {
+
+  }
+
+  /**
+   * Requests picking, opaque, transparent and additive batches in Carbon's order.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetPickingBatches (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:647-662).
+   *
+   * @implemented
+   * @param {ITriRenderBatchAccumulator} batches Batch destination.
+   * @param {number} pickTypes Tr2PickType mask.
+   * @param {Tr2PerObjectData} perObjectData Per-object data.
+   * @returns {void}
+   * @carbon
+   */
+  GetPickingBatches(batches, pickTypes, perObjectData)
+  {
+    if (pickTypes & Tr2PickType.PICK_TYPE_PICKING) this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_PICKING, perObjectData);
+    if (pickTypes & Tr2PickType.PICK_TYPE_OPAQUE) this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, perObjectData);
+    if (pickTypes & Tr2PickType.PICK_TYPE_TRANSPARENT)
+    {
+      this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
+      this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_ADDITIVE, perObjectData);
+    }
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetBatches (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:302).
+   *
+   * @notImplemented The native per-mesh allocation, material and sorted batch path is not ported.
+   * @param {ITriRenderBatchAccumulator} batches Batch destination.
+   * @param {number} batchType TriBatchType.
+   * @param {Tr2PerObjectData} perObjectData Per-object data.
+   * @param {number} reason Tr2RenderReason.
+   * @returns {void}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  GetBatches(batches, batchType, perObjectData, reason)
+  {
+    throw new Error("Tr2InteriorPlaceable.GetBatches is not implemented: The native per-mesh allocation, material and sorted batch path is not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetSortValue (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:389).
+   *
+   * @notImplemented The native CalculateCameraDistance helper is not ported.
+   * @returns {number}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  GetSortValue()
+  {
+    throw new Error("Tr2InteriorPlaceable.GetSortValue is not implemented: The native CalculateCameraDistance helper is not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetPerObjectData (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:394).
+   *
+   * @notImplemented The native GetPerObjectDataWithLightSet helper and interior light-set state are not ported.
+   * @param {ITriRenderBatchAccumulator} accumulator Batch allocator.
+   * @returns {Tr2PerObjectData}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  GetPerObjectData(accumulator)
+  {
+    throw new Error("Tr2InteriorPlaceable.GetPerObjectData is not implemented: The native GetPerObjectDataWithLightSet helper and interior light-set state are not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetWorldBoundingBox (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:126).
+   *
+   * @notImplemented The native local-bounds query and override storage are not ported.
+   * @param {vec3} min Minimum output.
+   * @param {vec3} max Maximum output.
+   * @returns {boolean}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  GetWorldBoundingBox(min, max)
+  {
+    throw new Error("Tr2InteriorPlaceable.GetWorldBoundingBox is not implemented: The native local-bounds query and override storage are not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::IsBoundingBoxReady (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:149).
+   *
+   * @notImplemented The native bounding-box override state is not ported.
+   * @returns {boolean}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  IsBoundingBoxReady()
+  {
+    throw new Error("Tr2InteriorPlaceable.IsBoundingBoxReady is not implemented: The native bounding-box override state is not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::AddToScene (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:65).
+   *
+   * @notImplemented The native bounding readiness and RebuildVolume path are not ported.
+   * @param {Tr2ApexScene} apexScene Physics scene.
+   * @returns {boolean}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  AddToScene(apexScene)
+  {
+    throw new Error("Tr2InteriorPlaceable.AddToScene is not implemented: The native bounding readiness and RebuildVolume path are not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::GetPerObjectDataWithPerInstanceLighting (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:538).
+   *
+   * @notImplemented The native GetPerObjectDataWithLightSet helper is not ported.
+   * @param {ITriRenderBatchAccumulator} accumulator Batch allocator.
+   * @param {Tr2InteriorLightSet} lightSet Per-instance lighting.
+   * @param {mat4} objectToWorld Instance transform.
+   * @returns {Tr2PerObjectData}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  GetPerObjectDataWithPerInstanceLighting(accumulator, lightSet, objectToWorld)
+  {
+    throw new Error("Tr2InteriorPlaceable.GetPerObjectDataWithPerInstanceLighting is not implemented: The native GetPerObjectDataWithLightSet helper is not ported.");
+  }
+
+  /**
+   * Declares the unported concrete Carbon override.
+   *
+   * Carbon: Tr2InteriorPlaceable::IsInFrustum (trinity/trinity/Interior/Tr2InteriorPlaceable.cpp:636).
+   *
+   * @notImplemented The native world-bounds query is not ported.
+   * @param {TriFrustum} frustum Visibility query.
+   * @param {mat4} objectToWorld Transform output.
+   * @returns {boolean}
+   * @throws {Error} Until the concrete override is ported.
+   * @carbon
+   */
+  IsInFrustum(frustum, objectToWorld)
+  {
+    throw new Error("Tr2InteriorPlaceable.IsInFrustum is not implemented: The native world-bounds query is not ported.");
+  }
 }
 

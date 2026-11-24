@@ -171,7 +171,7 @@ test("ITr2DebugRenderer2 declares every unique native operation as an abstract o
 test("renderer composition preserves query booleans and caller-owned color output", () =>
 {
   const calls = [];
-  class Renderer
+  class Renderer extends ITr2DebugRenderer2
   {
     HasOption(owner, option)
     {
