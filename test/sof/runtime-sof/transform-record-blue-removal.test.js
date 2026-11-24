@@ -7,7 +7,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataTransform as Transform } from "../../../npm/dist/sof/shared/EveSOFDataTransform.js";
 import { EveSofDataMeshInstance as Instance } from "../../../npm/dist/sof/shared/EveSofDataMeshInstance.js";
@@ -128,7 +128,7 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
 {
   for (const record of Object.values(records()))
   {
-    const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
+    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
     for (const field of memberRows(record.constructor)) assert.ok(Object.hasOwn(values, field.name), field.name);
     for (const copy of [new DictReader().CreateObject(values), Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(record)])
     {

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -178,7 +178,7 @@ test("unrestricted values carry the stored declarations but not the unpersisted 
   transition.name = "values";
   transition.condition = "1";
   assert.equal(transition._program, null);
-  const values = new DictWriter().WriteObject(transition, {});
+  const values = CjsGraph.get(transition, { full: true, persistOnly: false });
   // Only a persisted property is written (decision 2026-10-18; BlueMemberIterator.cpp:150-177).
   assert.equal(Object.hasOwn(values, "isConditionValid"), false);
   assert.equal(values.name, "values");
@@ -200,7 +200,7 @@ test("persistOnly and roundTrip values omit the computed property before reading
   });
   for (const options of [{ persistOnly: true }, { roundTrip: true }])
   {
-    const values = new DictWriter().WriteObject(transition, {}, options);
+    const values = CjsGraph.get(transition, { full: true, persistOnly: false, ...options });
     assert.equal(values.name, "persisted");
     assert.equal(values.condition, "1");
     assert.equal(Object.hasOwn(values, "isConditionValid"), false);

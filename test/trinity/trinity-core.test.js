@@ -26,7 +26,7 @@ import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/reg
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { DictWriter } from "../../npm/dist/blue/index.js";
+
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { GrannyBoneOffset, Tr2DepthStencil, Tr2DirectInstanceData, Tr2ExpressionTermInfo, Tr2GpuBuffer, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2MeshBase, Tr2PrimaryRenderContext, Tr2RenderContext, Tr2RenderTarget, Tr2RuntimeGpuBuffer, Tr2RuntimeInstanceData, Tr2SwapChain, Tr2VariableStore, Tr2VisibilityResults, TriDevice, TriObserverLocal, TriProjection, TriRect, TriSettings, TriVariable, TriView, TriViewport } from "../../npm/dist/trinity/core/index.js";
@@ -789,7 +789,7 @@ test("TriProjection keeps explicit exposure order and its cached transform adapt
   assertMatrixValues(out, cached);
   out[0] = 9;
   assertAlmostEquals(cached[0], 0.25);
-  const written = new DictWriter().WriteObject(projection, {}, {persistOnly: true});
+  const written = CjsGraph.get(projection, { full: true, persistOnly: true });
   for (const key of ["transform", "projectionType", "fov", "aspect", "left", "right", "bottom", "top", "zn", "zf", "customTransform"])
   {
     assert.equal(Object.hasOwn(written, key), false, key + " is not persisted");

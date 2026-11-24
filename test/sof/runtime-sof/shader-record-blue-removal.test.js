@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericShader as Shader } from "../../../npm/dist/sof/generic/EveSOFDataGenericShader.js";
 import { EveSOFDataGenericDecalShader as Decal } from "../../../npm/dist/sof/generic/EveSOFDataGenericDecalShader.js";
@@ -155,7 +155,7 @@ test("Blue roundtrip and clone retain shader helper behavior and detached declar
 {
   for (const record of Object.values(records()))
   {
-    const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
+    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
     const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     for (const copy of [roundtrip, clone])

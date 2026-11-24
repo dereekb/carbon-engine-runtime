@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { DictReader, DictWriter, YamlWriter } from "../../npm/dist/blue/index.js";
+import { DictReader, YamlWriter } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import "../../npm/dist/trinity/index.js";
 import { Tr2FloatParameter } from "../../npm/dist/trinity/shader/parameter/Tr2FloatParameter.js";
@@ -27,7 +27,7 @@ test("the value row writes a scalar to values and to red text and reads back", (
   const parameter = new Tr2FloatParameter();
   parameter.name = "Glow";
   parameter.SetValue(0.75);
-  const values = new DictWriter().WriteObject(parameter, {}, { persistOnly: true });
+  const values = CjsGraph.get(parameter, { full: true, persistOnly: true });
   assert.equal(values.value, 0.75);
   assert.equal(typeof values.value, "number");
 

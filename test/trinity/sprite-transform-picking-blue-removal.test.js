@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +10,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2Sprite2dPickingMask } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPickingMask.js";
 import { Tr2Sprite2dTransform } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dTransform.js";
@@ -50,7 +51,7 @@ test("direct writes run the live resource acquisition property, which the dictio
  // maskPath is a MAP_PROPERTY, not PERSIST (DictReader.cpp:706).
  assert.throws(()=>DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(mask, {maskPath:"res:/test/other-mask.png"}),/Invalid attribute/);
  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(mask, {channel:2,leftEdge:1});mask.maskPath="res:/test/other-mask.png";assert.equal(mask.maskPath,"res:/test/other-mask.png");assert.equal(stub.requests.length,count+2);assert.equal(mask.mask,image);
- const result=new DictWriter().WriteObject(mask, {});assert.equal("maskPath" in result,false);assert.equal("mask" in result,false);assert.equal("_maskPath" in result,false);
+ const result=CjsGraph.get(mask, { full: true, persistOnly: false });assert.equal("maskPath" in result,false);assert.equal("mask" in result,false);assert.equal("_maskPath" in result,false);
  mask.maskPath="";assert.equal(mask.mask,null);assert.equal(stub.requests.length,count+2);
 });
 

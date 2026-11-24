@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js"
 import { classRows } from "../../support/classRows.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataMaterial as Material } from "../../../npm/dist/sof/shared/EveSOFDataMaterial.js";
 import { EveSOFDataArea as Area } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
@@ -111,7 +111,7 @@ test("Blue copy and persisted roundtrip preserve material parameter types and ar
 {
   for (const record of Object.values(records()))
   {
-    const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
+    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
     for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(record)])
     {
       assert.equal(copy.constructor, record.constructor);

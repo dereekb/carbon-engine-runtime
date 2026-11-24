@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -6,7 +7,7 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { EveSOFDataHullSoundEmitter } from "../../npm/dist/sof/hull/EveSOFDataHullSoundEmitter.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
@@ -89,7 +90,7 @@ function assertPlainEmitter(emitter)
 {
   // Its stored members are what the persistent writer writes. Own keys are not the measure: an IRoot also
   // holds the graph's runtime state field, which is no member.
-  assert.deepEqual(Object.keys(new DictWriter().WriteObject(emitter, {}, { persistOnly: true })), members);
+  assert.deepEqual(Object.keys(CjsGraph.get(emitter, { full: true, persistOnly: true })), members);
   // And no stray own field: apart from the graph's, the object holds its members and nothing else.
   assert.deepEqual(Object.keys(emitter).filter(key => key !== "__cjs"), members);
   assert.equal(Object.getPrototypeOf(EveSOFDataHullSoundEmitter.prototype), ExposureRoot.prototype);

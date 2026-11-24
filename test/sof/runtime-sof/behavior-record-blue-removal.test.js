@@ -6,7 +6,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericSwarm as Swarm } from "../../../npm/dist/sof/generic/EveSOFDataGenericSwarm.js";
 import { EveSOFDataGenericVariant as Variant } from "../../../npm/dist/sof/generic/EveSOFDataGenericVariant.js";
@@ -116,7 +116,7 @@ test("Blue persisted roundtrip and copier preserve nested area and independent v
 {
   for (const record of Object.values(records()))
   {
-    const values = new DictWriter().WriteObject(record, {}, {persistOnly: true, forceTypeTags: true});
+    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
     const roundtrip = new DictReader().CreateObject(values);
     const clone = new Copier().CloneTo(record);
     for (const copy of [roundtrip, clone])

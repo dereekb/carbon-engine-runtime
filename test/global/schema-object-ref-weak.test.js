@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
+
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -92,7 +92,7 @@ test("values, reading and YAML writing match ref", () =>
 {
   const [ owned, unowned ] = holders();
 
-  assert.deepEqual(unnamed(new DictWriter().WriteObject(unowned, {}, {})), unnamed(new DictWriter().WriteObject(owned, {}, {})));
+  assert.deepEqual(unnamed(CjsGraph.get(unowned, { full: true, persistOnly: false })), unnamed(CjsGraph.get(owned, { full: true, persistOnly: false })));
   assert.deepEqual(
     unnamed(CjsGraph.get(unowned, { full: true, persistOnly: false })),
     unnamed(CjsGraph.get(owned, { full: true, persistOnly: false }))

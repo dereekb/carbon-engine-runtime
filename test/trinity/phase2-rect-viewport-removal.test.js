@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -5,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
+import { DictReader, Copier } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { TriRect } from "../../npm/dist/trinity/core/view/TriRect.js";
 import { TriViewport, Vec3TransformByViewport } from "../../npm/dist/trinity/core/view/TriViewport.js";
@@ -45,7 +46,7 @@ for (const [Type, className, values, query] of [
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   assert.notEqual(clone, created);
-  const written = new DictWriter().WriteObject(clone, {}, {persistOnly: true, forceTypeTags: true});
+  const written = CjsGraph.get(clone, { full: true, persistOnly: true, forceTypeTags: true });
   assert.equal(written._type, className);
   assert.deepEqual(Object.keys(written).filter(key => Object.hasOwn(values, key)), Object.keys(values));
   const restored = new DictReader().CreateObject(written);

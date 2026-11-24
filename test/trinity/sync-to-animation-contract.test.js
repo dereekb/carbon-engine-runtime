@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
@@ -257,7 +257,7 @@ test("State scalar-reference transports retain a real Sync finalizer and its mas
   });
   assert.equal(source.finalizer.constructor, Type);
   assert.equal(source.finalizer.mask, "nested-mask");
-  assert.equal(new DictWriter().WriteObject(source, {}, { persistOnly: true }).finalizer.mask, "nested-mask");
+  assert.equal(CjsGraph.get(source, { full: true, persistOnly: true }).finalizer.mask, "nested-mask");
   const live = new Type();
   live.mask = "live-mask";
   new DictReader().ReadIRoot(source, { finalizer: live });

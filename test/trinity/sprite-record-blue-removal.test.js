@@ -9,7 +9,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { Tr2Sprite2dClipRect } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dClipRect.js";
 import { Tr2Sprite2dLineTraceVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dLineTraceVertex.js";
 import { Tr2Sprite2dLineTrace } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dLineTrace.js";
@@ -34,7 +34,7 @@ test("line trace vertex has independent native defaults and persistent typed rec
  const first=new Tr2Sprite2dLineTraceVertex(),second=new Tr2Sprite2dLineTraceVertex();assert.equal(first.name,"");assert.deepEqual([...first.position],[0,0]);assert.deepEqual([...first.color],[1,1,1,1]);assert.notEqual(first.position,second.position);assert.notEqual(first.color,second.color);
  const list=new BlueList(Tr2Sprite2dLineTraceVertex);assert.equal(list.Append(first),true);assert.equal(list.Append({}),false);
  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(first, {name:"point",position:[2,3],color:[0,1,0,1]});blue.classes.CopyTo(first,second);assert.equal(second.name,"point");assert.deepEqual([...second.position],[2,3]);assert.deepEqual([...second.color],[0,1,0,1]);assert.notEqual(first.position,second.position);
- const written=new DictWriter().WriteObject(second,{}, {persistOnly:true});assert.deepEqual(Object.keys(written),["name","position","color"]);assert.equal(written.name,"point");
+ const written=CjsGraph.get(second, { full: true, persistOnly:true });assert.deepEqual(Object.keys(written),["name","position","color"]);assert.equal(written.name,"point");
 });
 
 test("actual line trace append and update retain records, transform values and dirty state",()=>{

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { be } from "../../src/blue/schema/index.js";
@@ -6,7 +7,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../src/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
+
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
 const { propertyRows } = classRows(ClassInfo, carbonTypeOfEntry);
@@ -17,7 +18,7 @@ const identity = () => `DictionaryDeclarations${++sequence}`;
 const int32 = (Constructor, ...keys) => { for (const key of keys) meta.decorateField(Constructor, key, type.int32); };
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
 const read = (target, values) => new DictReader().ReadIRoot(target, values);
-const write = (target, options = {}) => new DictWriter().WriteObject(target, {}, options);
+const write = (target, options = {}) => CjsGraph.get(target, { full: true, persistOnly: false, ...options });
 // The reader tells a notify target only through a cast to INotify (Carbon DictReader.cpp:162-168).
 const notifier = calls =>
 {

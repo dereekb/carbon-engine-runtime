@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -5,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
+import { DictReader, Copier } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Range } from "../../npm/dist/trinity/utilities/Range.js";
 import { Obb } from "../../npm/dist/trinity/utilities/Obb.js";
@@ -40,12 +41,12 @@ test("Range exposes native readonly property order without persisting runtime ca
   value.SetMaxRangePoint(15);
   value.SetIsUniform(true);
   assert.deepEqual([value.centerPoint, value.minRangePoint, value.maxRangePoint], [10, 5, 13]);
-  const bag = new DictWriter().WriteObject(value, {}, { persistOnly: false });
+  const bag = CjsGraph.get(value, { full: true, persistOnly: false });
   // The two range points are properties over Carbon's getters, which a values bag does not carry.
   assert.deepEqual([bag.centerPoint, bag.minRangePoint, bag.maxRangePoint, bag.isUniform], [10, undefined, undefined, true]);
   const copy = new Copier().CloneTo(value);
   assert.deepEqual([copy.centerPoint, copy.minRangePoint, copy.maxRangePoint, copy.isUniform], [0, 0, 0, true]);
-  const persisted = new DictWriter().WriteObject(value, {}, { persistOnly: true });
+  const persisted = CjsGraph.get(value, { full: true, persistOnly: true });
   for (const name of ["centerPoint", "minRangePoint", "maxRangePoint", "isUniform", "_minRange", "_maxRange"])
     assert.equal(Object.hasOwn(persisted, name), false);
 });

@@ -8,7 +8,7 @@ import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2CurveVector3Lerp } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector3Lerp.js";
@@ -59,7 +59,7 @@ test("vector lerp declarations preserve native order, signed enum, and persisten
     DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).ReadIRoot(curve, {name:"blend", initialValue:[1,2,3], startInterpolation:1, curveStartTime:4});
     assert.equal(curve.name, "blend");
     assert.deepEqual([...curve.initialValue], [1,2,3]);
-    const persisted = new DictWriter().WriteObject(curve, {}, {persistOnly:true});
+    const persisted = CjsGraph.get(curve, { full: true, persistOnly:true });
     assert.equal(persisted.name, "blend");
     assert.equal(persisted.curveStartTime, 4);
     for (const key of ["initialValue", "startInterpolation", "currentValue"])
@@ -91,7 +91,7 @@ test("SOF hydration and shared graph operations retain live lerp child reference
             assert.deepEqual([...copy[key].value], [...child.value]);
         }
         if (keys.length === 2) assert.equal(copy.startCurve, copy.endCurve);
-        const serialized = new DictWriter().WriteObject(curve, {}, {persistOnly:true});
+        const serialized = CjsGraph.get(curve, { full: true, persistOnly:true });
         assert.ok(Object.hasOwn(serialized, keys[0]));
         assert.deepEqual(GetResources(curve, []), []);
     }
@@ -212,7 +212,7 @@ test("fader dictionary reads exposed state while Copier and persistence omit tra
     assert.equal(copy.fadeTime, 0.5);
     assert.equal(copy.kickInLength, 5);
     assert.equal(fieldRow(Tr2ScalarFader,"kickInLength"), null);
-    const persisted = new DictWriter().WriteObject(fader, {}, {persistOnly:true});
+    const persisted = CjsGraph.get(fader, { full: true, persistOnly:true });
     for (const key of ["value","fading","fadeTime","kickInLength"])
         assert.equal(Object.hasOwn(persisted,key), false);
 });

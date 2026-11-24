@@ -11,7 +11,7 @@ import { classRows } from "../support/classRows.js";
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
+
 import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
 
 /** A file's root through BlackReader; throws its message when the read fails. */
@@ -105,7 +105,7 @@ test("values read and write a persisted property through its accessors and skip 
   const probe = new PropertyProbe();
   probe._target = new PropertyLeaf();
   probe._target.value = 4;
-  assert.deepEqual(new DictWriter().WriteObject(probe, {}), { target: { value: 4 } });
+  assert.deepEqual(CjsGraph.get(probe, { full: true, persistOnly: false }), { target: { value: 4 } });
   assert.ok(probe.calls.includes("GetTarget"));
   assert.ok(!probe.calls.includes("GetScale") && !probe.calls.includes("GetCount"));
 
@@ -204,7 +204,7 @@ test("an attribute over an accessor path keeps its flags and is read and written
   const owner = new AttributeOwner();
   owner.highDetailModel = new PropertyLeaf();
   owner.highDetailModel.value = 2;
-  assert.deepEqual(new DictWriter().WriteObject(owner, {}, { persistOnly: true }), { highDetailModel: { value: 2 } });
+  assert.deepEqual(CjsGraph.get(owner, { full: true, persistOnly: true }), { highDetailModel: { value: 2 } });
   const read = new AttributeOwner();
   new DictReader().ReadIRoot(read, { highDetailModel: { _type: "SchemaPropertyLeaf", value: 3 } });
   assert.equal(read.lod.highDetailProxy.value, 3);

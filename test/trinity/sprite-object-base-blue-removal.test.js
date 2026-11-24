@@ -9,7 +9,7 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { ITr2SpriteObject } from "../../npm/dist/trinity/sprite2d/ITr2SpriteObject.js";
 import { Tr2SpriteObjectBase } from "../../npm/dist/trinity/sprite2d/Tr2SpriteObjectBase.js";
 import { Tr2Sprite2dContainerBase } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dContainerBase.js";
@@ -100,5 +100,5 @@ test("actual RenderJob gathers and picks using inherited display state without m
 test("dictionary copy persists only pickState and declared traversal excludes the parent link",()=>{
  const parent=new Tr2Sprite2dContainerBase(),value=new Tr2Sprite2dRenderJob();value.SetParent(parent);value.auxMouseover=parent;value.name="authored";value.pickState=2;value.display=false;
  const clone=new Tr2Sprite2dRenderJob();blue.classes.CopyTo(value,clone);assert.equal(clone.pickState,2);assert.equal(clone.name,"");assert.equal(clone.display,true);
- const written=new DictWriter().WriteObject(value,{}, {persistOnly:true});assert.deepEqual(written,{pickState:2});assert.equal(fieldType(Tr2SpriteObjectBase,"auxMouseover").kind,"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
+ const written=CjsGraph.get(value, { full: true, persistOnly:true });assert.deepEqual(written,{pickState:2});assert.equal(fieldType(Tr2SpriteObjectBase,"auxMouseover").kind,"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
 });

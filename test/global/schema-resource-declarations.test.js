@@ -7,7 +7,7 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
-import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
+
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
 import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
 import { exportCarbonValue } from "../../src/blue/schema/types/carbonTypes.js";
@@ -21,7 +21,7 @@ let sequence = 0;
 const name = () => `ResourceDeclaration${++sequence}`;
 const poison = () => { throw new Error("resource evaluated"); };
 const incoming = key => Object.defineProperty({}, key, { enumerable: true, get: poison });
-const write = (target, options = {}) => new DictWriter().WriteObject(target, {}, options);
+const write = (target, options = {}) => CjsGraph.get(target, { full: true, persistOnly: false, ...options });
 /** A default instance's values, in full and type-tagged, as SofValuesBuilder.populateDefaults writes them. */
 const defaults = Constructor => CjsGraph.get(new Constructor(), { full: true, persistOnly: false, forceTypeTags: true });
 const runtimeOnly = row => (row.flags & GraphMemberFlags.RUNTIMEONLY) !== 0;

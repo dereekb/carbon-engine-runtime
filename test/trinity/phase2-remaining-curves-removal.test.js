@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
@@ -5,7 +6,7 @@ import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import { blue, DictReader, DictWriter, Copier, BlueList, ITriFunction, ITriScalarFunction, ITriCurveLength, IInitialize, INotify } from "../../npm/dist/blue/index.js";
+import { blue, DictReader, Copier, BlueList, ITriFunction, ITriScalarFunction, ITriCurveLength, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { TriPerlinCurve } from "../../npm/dist/trinity/curves/curve/TriPerlinCurve.js";
@@ -30,7 +31,7 @@ for (const [Type, values, query] of [
   const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
-  const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
+  const written = CjsGraph.get(clone, { full: true, persistOnly: true });
   for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
   const list = new BlueList(ITriFunction, { className: null, listOps: 0 });
   assert.equal(list.Append(clone), true);
@@ -52,7 +53,7 @@ test("Perlin canonical N roundtrips through n storage while phase and cache rema
   const clone = new Copier().CloneTo(curve);
   assert.equal(clone.n, 5);
   assert.equal(clone._lastUpdated, -1);
-  const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
+  const written = CjsGraph.get(clone, { full: true, persistOnly: true });
   assert.equal(written.N, 5);
   for (const key of ["n", "_startOffset", "_lastUpdated"]) assert.equal(Object.hasOwn(written, key), false);
   const speed = curve.speed;
@@ -80,7 +81,7 @@ test("Distance native notification uses frame seconds and required vector calls"
   curve.direction.set([-1, 0, 0]);
   curve.UpdateValue(6);
   assert.equal(curve.value, -3);
-  const output = new DictWriter().WriteObject(curve, {}, { persistOnly: true });
+  const output = CjsGraph.get(curve, { full: true, persistOnly: true });
   assert.equal(Object.hasOwn(output, "value"), false);
   assert.equal(fieldType(Tr2DistanceTracker, "name").kind, "wstring");
 });
@@ -124,7 +125,7 @@ test("Bone native time gates precede Carbon's Interpolate on a skinned object", 
   curve.GetValueAt(0.5, out);
   assert.equal(out[12], 1);
   assert.equal(samples, 4);
-  const written = new DictWriter().WriteObject(curve, {}, { persistOnly: true });
+  const written = CjsGraph.get(curve, { full: true, persistOnly: true });
   for (const key of ["bone", "currentValue", "skinnedObject"]) assert.equal(Object.hasOwn(written, key), false);
 });
 

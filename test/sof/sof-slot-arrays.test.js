@@ -5,7 +5,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { DictReader, DictWriter } from "../../npm/dist/blue/index.js";
+import { DictReader } from "../../npm/dist/blue/index.js";
 import { EveSOFDataArea } from "../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataAreaMaterial } from "../../npm/dist/sof/shared/EveSOFDataAreaMaterial.js";
 import { EveSOFDataLogoSet } from "../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
@@ -56,7 +56,7 @@ const memberKeys = record => Object.keys(record).filter(key => !key.startsWith("
 /** The three exports: values, persisted Blue dictionary and persisted graph values. */
 const exports = instance => ({
   values: CjsGraph.get(instance, { full: true, persistOnly: false }),
-  dict: new DictWriter().WriteObject(instance, {}, { persistOnly: true }),
+  dict: CjsGraph.get(instance, { full: true, persistOnly: true }),
   graph: CjsGraph.get(instance)
 });
 

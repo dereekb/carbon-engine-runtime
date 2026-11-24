@@ -12,7 +12,7 @@ import { Tr2CurveScalarExpression as Scalar } from "../../npm/dist/trinity/curve
 import { Tr2CurveVector3Expression as Vector } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector3Expression.js";
 import { CjsControllerExpressionProgram as Program } from "../../npm/dist/trinity/controllers/expression/CjsControllerExpressionProgram.js";
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
@@ -193,7 +193,7 @@ test("warm SOF scalar hydration recompiles changed nonempty source without initi
   CjsGraph.set(curve, {expression:"time + 5"});
     assert.equal(initialized,0);
   assert.equal(curve.GetExpression(),"time + 5");
-  assert.equal(new DictWriter().WriteObject(curve,{}, {persistOnly:true}).expression,"time + 5");
+  assert.equal(CjsGraph.get(curve, { full: true, persistOnly:true }).expression,"time + 5");
   assert.equal(curve._program,initialProgram,"stored hydration bypasses the live setter");
   assert.equal(curve.GetValue(2),7);
   assert.notEqual(curve._program,initialProgram);
@@ -221,7 +221,7 @@ test("warm SOF vector hydration tracks each successful source while empty and in
   CjsGraph.set(curve, {expressionX:"time + 5",expressionY:"",expressionZ:"("});
     assert.equal(initialized,0);
   assert.deepEqual(curve._programs,oldPrograms,"stored hydration bypasses live setters");
-  const written=new DictWriter().WriteObject(curve,{}, {persistOnly:true});
+  const written=CjsGraph.get(curve, { full: true, persistOnly:true });
   assert.deepEqual([written.expressionX,written.expressionY,written.expressionZ],["time + 5","","("]);
   assert.deepEqual(Array.from(curve.GetValue(2,new Float32Array(3))),[7,2,3]);
   assert.notEqual(curve._programs[0],oldPrograms[0]);

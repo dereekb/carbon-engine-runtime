@@ -10,7 +10,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriQuaternionFunction, ITriScalarFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { ITriDuration } from "../../npm/dist/trinity/curves/ITriDuration.js";
 import { TriVectorSequencer } from "../../npm/dist/trinity/curves/curve/TriVectorSequencer.js";
 import { TriColorSequencer } from "../../npm/dist/trinity/curves/curve/TriColorSequencer.js";
@@ -68,7 +68,7 @@ for(const [Class,field,Child]of [[TriVectorSequencer,"functions",Tr2CurveVector3
  const curve=new Class(),list=curve[field];assert.equal(list instanceof BlueList,true);assert.equal(list.Append({}),false);
  new DictReader().ReadIRoot(curve, {[field]:[{_type:getRegisteredClassName(Child),name:"child"}]});assert.equal(curve[field],list);assert.equal(list[0].constructor,Child);
  const copy=new Class(),copyList=copy[field];blue.classes.CopyTo(curve,copy);assert.equal(copy[field],copyList);assert.notEqual(copyList[0],list[0]);assert.equal(copyList[0].name,"child");
- assert.equal(new DictWriter().WriteObject(curve,{}, {persistOnly:true})[field][0].name,"child");
+ assert.equal(CjsGraph.get(curve, { full: true, persistOnly:true })[field][0].name,"child");
  if(Class!==Tr2CurveEulerRotationExpression){assert.equal(fieldType(Class,"name").kind,"wstring");assert.equal(fieldType(Class,"start").kind,"int64");}
 });
 
@@ -91,7 +91,7 @@ test("Euler stored hydration bypasses live setter then factory Initialize compil
   curve.expressionYaw="1";assert.equal(liveCalls,1);
   const factory=new DictReader().CreateObject({_type:"Tr2CurveEulerRotationExpression",expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
   assert.ok(factory._programs.every(program=>program.IsValid()));assert.deepEqual(factory._programs.map(program=>program.source),["0.25","0.5","0.75"]);
-  const saved=new DictWriter().WriteObject(factory,{}, {persistOnly:true});assert.equal(saved.expressionYaw,"0.25");assert.equal(Object.hasOwn(saved,"_expressionYaw"),false);
+  const saved=CjsGraph.get(factory, { full: true, persistOnly:true });assert.equal(saved.expressionYaw,"0.25");assert.equal(Object.hasOwn(saved,"_expressionYaw"),false);
  }finally{Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw=original;}
 });
 

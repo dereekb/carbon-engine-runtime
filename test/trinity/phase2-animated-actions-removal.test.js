@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
-import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -38,7 +38,7 @@ for (const [Type, values, extra] of cases)
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, created);
-    const output = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
+    const output = CjsGraph.get(clone, { full: true, persistOnly: true });
     for (const [key, value] of Object.entries(values)) assert.equal(output[key], value);
     for (const key of ["isExpressionValid", "isBindingValid", "destinationIsValid", "_runtime", "_controller"])
       assert.equal(Object.hasOwn(output, key), false);

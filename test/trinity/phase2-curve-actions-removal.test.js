@@ -4,7 +4,7 @@ import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwn
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -32,7 +32,7 @@ for (const [Type, values, interfaces] of [
     const clone = new Copier().CloneTo(object);
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, object);
-    const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
+    const written = CjsGraph.get(clone, { full: true, persistOnly: true });
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_controller", "_bindingPoint", "_startTime", "isBindingValid", "isExpressionValid"])
       assert.equal(Object.hasOwn(written, key), false, key);

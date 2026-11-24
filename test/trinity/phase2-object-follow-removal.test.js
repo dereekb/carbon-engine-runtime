@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -6,7 +7,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { BlueList, DictReader, DictWriter, Copier, IInitialize, INotify } from "../../npm/dist/blue/index.js";
+import { BlueList, DictReader, Copier, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { IWorldPosition } from "../../npm/dist/trinity/core/IWorldPosition.js";
@@ -71,7 +72,7 @@ test("ObjectFollow exposes only native contracts and separates authored from run
   assert.equal(copy.object, null);
   assert.notEqual(copy.offset, created.offset);
   Near(copy.offset, [1, 2, 3]);
-  const written = new DictWriter().WriteObject(copy, {}, { persistOnly: true });
+  const written = CjsGraph.get(copy, { full: true, persistOnly: true });
   assert.equal(written.name, "follow");
   assert.equal(written.time, 2);
   for (const name of ["object", "rotatedLeftTangent", "rotatedRightTangent", "_locator"]) assert.equal(Object.hasOwn(written, name), false);

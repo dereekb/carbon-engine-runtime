@@ -8,7 +8,7 @@ import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { Tr2Sprite2dVertexBase } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dVertexBase.js";
 import { Tr2Sprite2dVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dVertex.js";
 import { Tr2Sprite2dD3DVertex } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dD3DVertex.js";

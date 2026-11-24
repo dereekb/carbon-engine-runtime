@@ -7,7 +7,7 @@ import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -55,7 +55,7 @@ for (const [Type, values] of cases)
     assert.notEqual(clone, action);
     for (const [key, value] of Object.entries(values)) assert.equal(clone[key], value);
     new DictReader().ReadIRoot(clone, values);
-    const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
+    const written = CjsGraph.get(clone, { full: true, persistOnly: true });
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     assert.equal(Object.hasOwn(written, "finalScalingFactor"), false);
     assert.equal(Object.hasOwn(written, "_controller"), false);

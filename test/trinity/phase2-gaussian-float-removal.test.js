@@ -3,7 +3,7 @@ import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import { DictReader, DictWriter, Copier } from "../../npm/dist/blue/index.js";
+import { DictReader, Copier } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { GaussianData } from "../../npm/dist/trinity/postProcess/GaussianData.js";
 import { Float4x3 } from "../../npm/dist/trinity/utilities/Float4x3.js";

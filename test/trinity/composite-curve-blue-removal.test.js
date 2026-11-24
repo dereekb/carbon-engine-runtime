@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { Tr2CurveVector2 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector2.js";
@@ -74,7 +74,7 @@ for(const [Class,components,Base,interfaces] of cases)
         });
         copy.UpdateValue(1);
         assert.deepEqual(Array.from(copy.currentValue),components.map(()=>4));
-        const persisted=new DictWriter().WriteObject(copy,{}, {persistOnly:true});
+        const persisted=CjsGraph.get(copy, { full: true, persistOnly:true });
         assert.equal(Object.hasOwn(persisted,"currentValue"),false);
         assert.equal(persisted.name,"shared");
         for(const key of components)

@@ -5,7 +5,7 @@ import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import { BlueList, DictReader, DictWriter, Copier, ITriFunction, ITriVectorFunction, IListNotify } from "../../npm/dist/blue/index.js";
+import { BlueList, DictReader, Copier, ITriFunction, ITriVectorFunction, IListNotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { ITr2FollowCurveKey } from "../../npm/dist/trinity/curves/ITr2FollowCurveKey.js";
@@ -85,7 +85,7 @@ test("reader and copier preserve owned list observer, shared key aliases and aut
   assert.equal(copy.keys[0], copy.keys[1]);
   assert.notEqual(copy.keys[0], curve.keys[0]);
   assert.deepEqual(Array.from(copy.keys, key => key.time), [3, 3, 1]);
-  const written = new DictWriter().WriteObject(copy, {}, { persistOnly: true });
+  const written = CjsGraph.get(copy, { full: true, persistOnly: true });
   assert.equal(written.name, "follow");
   assert.equal(Object.hasOwn(written, "currentValue"), false);
   new DictReader().ReadIRoot(copy, { keys: [] });

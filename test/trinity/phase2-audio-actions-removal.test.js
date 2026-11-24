@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -5,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
+import { blue, DictReader, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
@@ -33,7 +34,7 @@ for (const [Type, values, extra] of [
     const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
-    const written = new DictWriter().WriteObject(clone, {}, { persistOnly: true });
+    const written = CjsGraph.get(clone, { full: true, persistOnly: true });
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_runtime", "_emitter", "isExpressionValid"]) assert.equal(Object.hasOwn(written, key), false);
     const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });

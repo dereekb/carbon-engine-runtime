@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { blue, INotify, IListNotify, BlueList } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { ITr2Scene } from "../../npm/dist/trinity/core/ITr2Scene.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { ITr2SpriteObject } from "../../npm/dist/trinity/sprite2d/ITr2SpriteObject.js";
@@ -72,7 +72,7 @@ test("required updateable and curve calls fail rather than skip malformed object
 
 test("declared persisted hydration preserves aliases and actual owner scene identity",()=>{
  const scene=new DictReader().CreateObject({_type:"Tr2Sprite2dScene",name:"ui",translation:[1,2,3],displayX:7,children:[{_type:"Tr2Sprite2dRenderJob"}],curveSets:[]});assert.equal(scene.displayX,7);assert.deepEqual([...scene.translation],[7,2,3]);assert.equal(scene.children[0].constructor,Tr2Sprite2dRenderJob);
- scene.displayY=9;const data=new DictWriter().WriteObject(scene,{}, {persistOnly:true,forceTypeTags:true});assert.equal(data.displayX,7);assert.equal(data.displayY,9);assert.equal("maxSpriteCount" in data,false);const copy=new DictReader().CreateObject({...data,_type:"Tr2Sprite2dScene"});assert.equal(copy.name,"ui");assert.equal(copy.displayX,7);assert.equal(copy.displayY,9);
+ scene.displayY=9;const data=CjsGraph.get(scene, { full: true, persistOnly:true,forceTypeTags:true });assert.equal(data.displayX,7);assert.equal(data.displayY,9);assert.equal("maxSpriteCount" in data,false);const copy=new DictReader().CreateObject({...data,_type:"Tr2Sprite2dScene"});assert.equal(copy.name,"ui");assert.equal(copy.displayX,7);assert.equal(copy.displayY,9);
  const owner=new Tr2RenderNodeSprite2dScene();owner.scene=copy;assert.equal(owner.Validate([[32,32]],[],0,0),true);
 });
 

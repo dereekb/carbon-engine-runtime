@@ -1,10 +1,11 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { classRows } from "../support/classRows.js";
-import { BlueList, DictReader, DictWriter, Copier, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
+import { BlueList, DictReader, Copier, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2ScalarExprKeyCurve } from "../../npm/dist/trinity/curves/curve/Tr2ScalarExprKeyCurve.js";
 import { Tr2ScalarExprKey } from "../../npm/dist/trinity/curves/key/Tr2ScalarExprKey.js";
@@ -64,7 +65,7 @@ test("declared hydration resolves ref-first keys and copy retains configured des
   assert.equal(destination.keys[0], destination.keys[1]);
   assert.notEqual(destination.keys[0], curve.keys[0]);
   assert.deepEqual(Info(destination.keys), Info(curve.keys));
-  const written = new DictWriter().WriteObject(destination, {}, { persistOnly: true });
+  const written = CjsGraph.get(destination, { full: true, persistOnly: true });
   assert.equal(written.name, "authored");
   assert.equal(Object.hasOwn(written, "length"), false);
   assert.equal(Object.hasOwn(written, "currentValue"), false);

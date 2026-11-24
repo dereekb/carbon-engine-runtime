@@ -10,7 +10,7 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction } from "../../npm/dist/blue/index.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2TranslationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2TranslationAdapter.js";
 import { Tr2RotationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2RotationAdapter.js";
@@ -104,7 +104,7 @@ test("declared and values-door hydration use live adapter pointers while Copier 
         assert.notEqual(copy.curve,child);
         assert.equal(copy.curve.constructor,Tr2CurveConstant);
         assert.deepEqual([...copy.curve.value],[1,2,3,4]);
-        const persisted=new DictWriter().WriteObject(adapter,{}, {persistOnly:true});
+        const persisted=CjsGraph.get(adapter, { full: true, persistOnly:true });
         assert.equal(Object.hasOwn(persisted,"currentValue"),false);
         assert.deepEqual([...persisted.value],value);
         const read=new Class();
@@ -171,6 +171,6 @@ test("modifier fields use native order and remain transient through shared copy 
     assert.equal(blue.classes.CopyTo(source,destination),destination);
     assert.equal(destination.clientBall,null);assert.equal(destination.scaleModifier,9);assert.equal(destination.offsetPosition,offset);assert.deepEqual([...offset],[7,8,9]);
     assert.equal(destination.useViewSpace,false);assert.equal(destination.useSystemCoordinates,false);
-    const persisted=new DictWriter().WriteObject(source,{}, {persistOnly:true});
+    const persisted=CjsGraph.get(source, { full: true, persistOnly:true });
     for(const name of names)assert.equal(Object.hasOwn(persisted,name),false);
 });

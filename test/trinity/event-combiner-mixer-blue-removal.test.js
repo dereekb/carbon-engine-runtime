@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +9,7 @@ import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
+
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { TriEventCurve } from "../../npm/dist/trinity/curves/curve/TriEventCurve.js";
 import { Tr2CurveCombiner } from "../../npm/dist/trinity/curves/curve/Tr2CurveCombiner.js";
@@ -51,7 +52,7 @@ test("event factory hydration initializes owned typed keys while borrowed reads 
     const destination=new TriEventCurve(),destinationKeys=destination.keys;
     assert.equal(blue.classes.CopyTo(curve,destination),destination);assert.equal(destination.keys,destinationKeys);
     assert.equal(destination.length,2);assert.notEqual(destination.keys[0],curve.keys[0]);assert.equal(destination.keys[0].value,"始");
-    const serialized=new DictWriter().WriteObject(curve,{}, {persistOnly:true});
+    const serialized=CjsGraph.get(curve, { full: true, persistOnly:true });
     assert.equal(serialized.keys.length,2);assert.equal(serialized.keys[0].value,"始");assert.equal(Object.hasOwn(serialized,"length"),false);
     assert.equal(fieldType(TriEventCurve,"value").kind,"wstring");
 });

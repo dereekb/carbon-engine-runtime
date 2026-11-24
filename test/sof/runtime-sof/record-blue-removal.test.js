@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, ICustomPersist, IInitialize, INotify, DictReader, DictWriter, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, ICustomPersist, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericString as StringRecord } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataTexture as Texture } from "../../../npm/dist/sof/shared/EveSOFDataTexture.js";
@@ -61,7 +61,7 @@ test("the values door reads all three model-free record declarations", () =>
   for(const index of [0,1,70000,4294967295])indices.AddIndex(index);
   assert.equal(string.str,"Material1");assert.deepEqual(texture.Assign(),{AlbedoMap:"res:/hull.dds"});
   assert.ok(indices.indexBuffer instanceof Uint32Array);assert.deepEqual(indices.GetIndices(),[0,1,70000,4294967295]);
-  const values=new DictWriter().WriteObject(indices,{}, {persistOnly:true});
+  const values=CjsGraph.get(indices, { full: true, persistOnly:true });
   assert.equal(Object.hasOwn(values,"indexBuffer"),false,"a values bag carries no binary block");
 });
 
@@ -89,7 +89,7 @@ test("Blue shader copy and values preserve model-free string and texture childre
   const copy=new EveSOFDataGenericShader();new Copier().CopyTo(shader,copy);
   assert.equal(copy.parameters[0].constructor,StringRecord);assert.notEqual(copy.parameters[0],string);
   assert.equal(copy.defaultTextures[0].constructor,Texture);assert.notEqual(copy.defaultTextures[0],texture);
-  const values=new DictWriter().WriteObject(copy,{}, {refs:true,forceTypeTags:true});
+  const values=CjsGraph.get(copy, { full: true, persistOnly: false, refs:true,forceTypeTags:true });
   assert.equal(values.parameters[0].str,"Paint");assert.equal(values.defaultTextures[0].resFilePath,"res:/a.dds");
 });
 

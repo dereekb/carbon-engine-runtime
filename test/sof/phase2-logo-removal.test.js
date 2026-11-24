@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -5,7 +6,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { carbonTypeOfEntry } from "../../npm/dist/blue/schema/types/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { DictReader, DictWriter, Copier, blue } from "../../npm/dist/blue/index.js";
+import { DictReader, Copier, blue } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { EveSOFDataLogo } from "../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataLogoSet } from "../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
@@ -78,7 +79,7 @@ test("actual Faction parent hydrates shared logo children and copies their named
   assert.equal(copy.logoSet.logos[0], copy.logoSet.logos[1]);
   assert.equal(copy.logoSet.logos[2], null);
   assert.deepEqual(copy.logoSet.logos[0].AssignTextures({}), { LogoMap: "res:/test/logo.dds" });
-  const bag = new DictWriter().WriteObject(faction, {}, { persistOnly: true, refs: true });
+  const bag = CjsGraph.get(faction, { full: true, persistOnly: true, refs: true });
   // Exported keys are the slot names; empty slots are not written.
   assert.deepEqual(Object.keys(bag.logoSet).filter(key => !key.startsWith("_")), [ "Primary", "Secondary" ]);
   const restored = new DictReader().CreateObject({ _type: "EveSOFDataFaction", ...bag });
