@@ -10,7 +10,7 @@ import { IRoot } from "#blue";
  * Area lookup remains resource metadata; engines decide how the selected
  * material becomes backend draw state.
  */
-export class Tr2MaterialMesh
+export class Tr2MaterialMesh extends IRoot
 {
 
   /** `m_areas` (Tr2MaterialRes.h): persisted dictionary of material areas. */

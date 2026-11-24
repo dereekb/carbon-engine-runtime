@@ -33,7 +33,7 @@ import { BlueList } from "#blue";
     [ be.METHOD, "GetCameraByName", be.WRAP ]
   ]
 })
-export class EveVirtualCameraSystem
+export class EveVirtualCameraSystem extends IInitialize
 {
   @type.object.ref("EveVirtualCamera")
   externalCamera = null;
@@ -56,6 +56,7 @@ export class EveVirtualCameraSystem
    */
   constructor()
   {
+    super();
     this.externalCamera = new EveVirtualCamera();
     this.externalCamera.SetName("externalCamera");
     this.externalCamera.SetAnimationTimelineLength(0);

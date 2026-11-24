@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.h:141-171
 //   trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.cpp:394-441
@@ -26,7 +26,7 @@ import { FNV1_INITIAL, hashFnv1Identity } from "#utils/hash";
     [ be.ATTR, "isUsedByEffect", be.READ ]
   ]
 })
-export class EveCloudVolumeTextureParameter extends IRoot
+export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
 {
 
   /** m_volume (EveCloudEditableVolumePtr) [READWRITE, PERSIST] */

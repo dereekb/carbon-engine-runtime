@@ -205,7 +205,7 @@ const DYNAMIC_PREFIX_LENGTH = 9;
  *
  * Carbon: BlueResMan (blue/src/BlueResMan.h:21)
  */
-export class BlueResMan
+export class BlueResMan extends IBlueResMan
 {
   /**
    * `resManGetResourceCalls` (BlueResMan.cpp:40, incremented at :176): every
@@ -514,6 +514,7 @@ export class BlueResMan
    * @throws {TypeError} If registration, queue, source, or format options are invalid.
    */
   constructor(options = {}) {
+    super();
     this.loadObjectCache = BlueResMan._createLoadObjectCache(this.loadObjectCacheSize, () => this.motherLode.GetActivityTime());
     this.workerLoader = new CjsResManWorkerLoader({ fallback: this.mainThreadLoader });
     this.resourceLoader = this.workerLoader;

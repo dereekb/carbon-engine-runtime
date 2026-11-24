@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2TextureProvider } from "../ITr2TextureProvider.js";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
@@ -30,7 +30,7 @@ import "#consts/renderContext/resources";
   inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
   interfaces: [ ITr2TextureProvider ]
 })
-export class Tr2TextureArray extends IRoot
+export class Tr2TextureArray extends ITr2TextureProvider
 {
 
     /**

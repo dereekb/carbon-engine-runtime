@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 // Source: trinity/trinity/Particle/Tr2StaticEmitter.h
 // Source: trinity/trinity/Particle/Tr2StaticEmitter.cpp
 import { blue, IsMatch, INotify } from "#blue";
@@ -65,7 +65,7 @@ function HalfToFloat(h)
     [ be.METHOD, "ForceSpawn", be.WRAP, "DoSpawn" ]
   ]
 })
-export class Tr2StaticEmitter extends IRoot
+export class Tr2StaticEmitter extends ITr2GenericEmitter
 {
 
   /** @carbon */

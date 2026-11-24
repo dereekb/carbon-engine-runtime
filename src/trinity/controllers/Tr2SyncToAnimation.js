@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Finalizers/Tr2SyncToAnimation.h
 // Source: trinity/trinity/Controllers/Finalizers/Tr2SyncToAnimation.cpp
@@ -23,7 +23,7 @@ import { ITr2StateMachineStateFinalizer } from "./state/ITr2StateMachineStateFin
     [ be.ATTR, "mask", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Tr2SyncToAnimation extends IRoot
+export class Tr2SyncToAnimation extends ITr2StateMachineStateFinalizer
 {
   /**
    * Animation mask/layer whose completion permits leaving the state.

@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/UI/EveEllipseDefinition.h
 import { type } from "#schema";
@@ -26,7 +26,7 @@ import { vec3 } from "#math/vec3";
     [ be.ATTR, "rotationDegrees", be.READWRITE | be.NOTIFY | be.PERSIST ]
   ]
 })
-export class EveEllipseDefinition extends IRoot
+export class EveEllipseDefinition extends INotify
 {
   /** @carbon */
   _dirtyFlag = null;

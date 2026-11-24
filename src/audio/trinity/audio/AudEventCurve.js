@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: audio/src/AudEventCurve.h + AudEventCurve.cpp
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
@@ -42,7 +42,7 @@ import "#consts/graphics/trinityEnums";
     [ be.METHOD, "SetKeyValue", be.WRAP ]
   ]
 })
-export class AudEventCurve extends IRoot
+export class AudEventCurve extends ITriFunction
 {
 
   /**

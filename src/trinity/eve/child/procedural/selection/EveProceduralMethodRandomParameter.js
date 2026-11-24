@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodRandomParameter.h
 import { IsMatch, INotify } from "#blue";
@@ -20,7 +20,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
     [ be.ATTR, "child", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
 })
-export class EveProceduralMethodRandomParameter extends IRoot
+export class EveProceduralMethodRandomParameter extends INotify
 {
 
   /** @carbon */

@@ -37,7 +37,7 @@ import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveStarfield
+export class EveStarfield extends INotify
 {
 
   /** m_seed (int32_t) [READWRITE, NOTIFY, PERSIST] */

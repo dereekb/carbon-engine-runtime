@@ -30,7 +30,7 @@ import { Tr2StateMachineTransition } from "./Tr2StateMachineTransition.js";
     [ be.METHOD, "GetStateMachine", be.WRAP, "GetStateMachinePtr" ]
   ]
 })
-export class Tr2StateMachineState
+export class Tr2StateMachineState extends IListNotify
 {
   /**
    * Owned, ordered list of ITr2ControllerAction references started on entry
@@ -90,6 +90,7 @@ export class Tr2StateMachineState
    */
   constructor()
   {
+    super();
     this.actions.SetNotify(this);
     this.transitions.SetNotify(this);
   }

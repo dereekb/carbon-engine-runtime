@@ -60,7 +60,7 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
     [ be.METHOD, "StartControllers", be.WRAP ]
   ]
 })
-export class EveLensflare
+export class EveLensflare extends ITr2Renderable
 {
 
   /** @carbon */
@@ -69,6 +69,7 @@ export class EveLensflare
   /** Subscribes to controller list changes (EveLensflare.cpp:75). */
   constructor()
   {
+    super();
     this.controllers.SetNotify(this);
   }
 

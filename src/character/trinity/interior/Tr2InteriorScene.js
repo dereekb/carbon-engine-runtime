@@ -121,7 +121,7 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
     [ meta.ATTR, "backgroundCubemapVariableNames", meta.READWRITE | meta.NOTIFY ]
   ]
 })
-export class Tr2InteriorScene extends ITr2PickableScene
+export class Tr2InteriorScene extends IInitialize
 {
   /**
    * Carbon: Tr2InteriorScene::ReleaseResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:287-294).
@@ -474,7 +474,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
   async PickObject(x, y, projection, view, viewport, _pickTypes = 0)
   {
     const results = { components: ITr2PickableScene.PickComponent.PICK_OBJECT, object: null };
-    await super.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
     return results.object;
   }
 
@@ -548,7 +548,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
   {
     const { PICK_OBJECT, PICK_AREA, PICK_POSITION, PICK_UV } = ITr2PickableScene.PickComponent;
     const results = { components, object: null, area: 0, position: null, uv: [ 0, 0 ] };
-    await super.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
     const out = new Map();
     if (results.components & PICK_OBJECT) out.set(PICK_OBJECT, results.object ?? null);
     if (results.components & PICK_AREA)
@@ -597,7 +597,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
   async PickObjectUV(x, y, projection, view, viewport)
   {
     const results = { components: ITr2PickableScene.PickComponent.PICK_UV, object: null, uv: [ 0, 0 ] };
-    await super.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, results);
     return results.uv;
   }
 

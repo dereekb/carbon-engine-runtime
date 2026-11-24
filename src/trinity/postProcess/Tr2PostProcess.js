@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { IInitialize } from "../../blue/exposure/IInitialize.js";
 // Source: trinity/trinity/Tr2PostProcess.h
@@ -21,7 +21,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
     [ be.ATTR, "stages", be.READ | be.PERSIST ]
   ]
 })
-export class Tr2PostProcess extends IRoot
+export class Tr2PostProcess extends IInitialize
 {
   @type.list("Tr2Effect")
   stages = new BlueList(Tr2Effect, { className: "Tr2Effect" });

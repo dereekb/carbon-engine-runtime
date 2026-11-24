@@ -40,7 +40,7 @@ import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
  * `RemoteFileCache` - a build's file index, and the downloads and local cache
  * it drives. One instance per build.
  */
-export class RemoteFileCache
+export class RemoteFileCache extends IRoot
 {
   /** Server, and optionally port, to get files from. */
   server = "http://127.0.0.1:5000";
@@ -115,6 +115,7 @@ export class RemoteFileCache
    */
   constructor(options = {})
   {
+    super();
     this._localFileSystem = options.localFileSystem ?? null;
     this._fetch = options.fetch ?? null;
     this._md5 = options.md5 ?? null;

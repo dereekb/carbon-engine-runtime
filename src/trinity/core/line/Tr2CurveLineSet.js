@@ -144,7 +144,7 @@ function sphericalToCartesian(value, center)
     [ be.METHOD, "SubmitChanges", be.WRAP ]
   ]
 })
-export class Tr2CurveLineSet
+export class Tr2CurveLineSet extends ITr2Renderable
 {
 
   /**
@@ -263,6 +263,7 @@ export class Tr2CurveLineSet
    */
   constructor()
   {
+    super();
   }
 
   /**

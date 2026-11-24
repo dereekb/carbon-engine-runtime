@@ -37,7 +37,7 @@ const CLAMP_MIN = vec4.create();
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
 })
-export class Tr2CurveColor extends ITriColorFunction
+export class Tr2CurveColor extends ITriCurveLength
 {
   /**
    * Name identifying this composite color curve (native std::string m_name).

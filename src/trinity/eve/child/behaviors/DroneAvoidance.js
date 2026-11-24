@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/DroneAvoidance.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/DroneAvoidance.cpp
@@ -37,7 +37,7 @@ const DEBUG_COLOR = color.create();
     [ be.ATTR, "framesBetweenUpdates", be.READWRITE | be.PERSIST ]
   ]
 })
-export class DroneAvoidance extends IRoot
+export class DroneAvoidance extends IBehavior
 {
 
   /**

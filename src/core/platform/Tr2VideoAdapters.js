@@ -16,7 +16,7 @@ import { Tr2VideoAdapter } from "./Tr2VideoAdapter.js";
  * current display mode's format (the configured or browser-preferred canvas
  * format) is a supported back buffer, and no render-target format is.
  */
-export class Tr2VideoAdapters
+export class Tr2VideoAdapters extends IRoot
 {
     /**
      * Index of the default video adapter (Carbon const DEFAULT_ADAPTER,
@@ -57,6 +57,7 @@ export class Tr2VideoAdapters
     /** Creates an adapter and display-mode facade with optional injected hosts. */
     constructor(options = {})
     {
+      super();
         this._options = { ...options };
     }
 

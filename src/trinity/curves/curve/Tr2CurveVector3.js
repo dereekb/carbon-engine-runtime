@@ -30,7 +30,7 @@ import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
 })
-export class Tr2CurveVector3 extends ITriVectorFunction
+export class Tr2CurveVector3 extends ITriCurveLength
 {
   /**
    * Authored curve label stored as native std::string.

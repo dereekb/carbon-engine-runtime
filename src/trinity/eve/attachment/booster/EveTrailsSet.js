@@ -41,7 +41,7 @@ const INSTANCE_VERTEX_SIZE = 16;
     [ meta.ATTR, "trailData", meta.PERSISTONLY ]
   ]
 })
-export class EveTrailsSet
+export class EveTrailsSet extends IInitialize
 {
 
   /**

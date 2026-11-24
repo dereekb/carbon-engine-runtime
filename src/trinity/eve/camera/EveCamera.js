@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/EveCamera.h
@@ -170,7 +170,7 @@ const CAMERA_YAW_PITCH_ROLL = new Float64Array(3);
     [ be.METHOD, "ResetStartTime", be.WRAP ]
   ]
 })
-export class EveCamera extends IRoot
+export class EveCamera extends INotify
 {
 
   /** @carbon */

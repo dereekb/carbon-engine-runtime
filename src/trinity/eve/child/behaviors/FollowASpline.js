@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { BlueList, IListNotify } from "#blue";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/FollowASpline.h
 import { INotify } from "../../../../blue/exposure/INotify.js";
@@ -50,7 +50,7 @@ const DEBUG_TRANSFORM = mat4.create();
     [ be.METHOD, "remapTunnels", be.WRAP, "UpdateTunnelRegistry" ]
   ]
 })
-export class FollowASpline extends IRoot
+export class FollowASpline extends IBehavior
 {
 
   /**

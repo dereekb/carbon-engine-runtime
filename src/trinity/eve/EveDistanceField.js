@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../global/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/EveDistanceField.h
@@ -46,7 +46,7 @@ import { ITriVectorFunction } from "../../blue/interfaces/ITriVectorFunction.js"
     [ be.METHOD, "SetupStaticDistanceField", be.WRAP ]
   ]
 })
-export class EveDistanceField extends IRoot
+export class EveDistanceField extends IListNotify
 {
   @type.vec3
   dimensions = vec3.create();

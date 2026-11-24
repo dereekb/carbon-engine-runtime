@@ -30,7 +30,7 @@ import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
     [ be.METHOD, "SetExtrapolation", be.WRAP ]
   ]
 })
-export class Tr2CurveEulerRotation extends ITriQuaternionFunction
+export class Tr2CurveEulerRotation extends ITriCurveLength
 {
   /** Authored narrow-string name. */
 

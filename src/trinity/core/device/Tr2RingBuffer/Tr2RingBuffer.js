@@ -81,7 +81,7 @@ const INVALID_OFFSET = 0xffffffff;
   ]
 })
 
-export class Tr2RingBuffer
+export class Tr2RingBuffer extends ITr2GpuBuffer
 {
   /** One arena per data type, as Carbon's typed `GetInstance` gives. */
   static _instances = new Map();
@@ -194,6 +194,7 @@ export class Tr2RingBuffer
   /** Registers the arena as Carbon's Tr2DeviceResource constructor does. */
   constructor()
   {
+    super();
     getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 

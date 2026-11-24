@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITr2AnimationUpdater } from "./ITr2AnimationUpdater.js";
 // Source: trinity/trinity/Tr2GrannyAnimation.h
@@ -165,7 +165,7 @@ function isSlotPrepared(value)
     [ be.METHOD, "GetAnimationNames", be.WRAP ]
   ]
 })
-export class Tr2GrannyAnimation extends IRoot
+export class Tr2GrannyAnimation extends IInitialize
 {
 
   /** Last path resolved by Initialize; empty for explicitly attached resources. */

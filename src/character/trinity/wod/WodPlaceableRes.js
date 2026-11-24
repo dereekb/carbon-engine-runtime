@@ -22,7 +22,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
   ]
 })
 
-export class WodPlaceableRes
+export class WodPlaceableRes extends IRoot
 {
   /** Native visual model. */
 

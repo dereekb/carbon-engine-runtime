@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/Inertia.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/Inertia.cpp
@@ -41,7 +41,7 @@ function ClampLength(value, maxLength)
     [ be.ATTR, "maxAcceleration", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Inertia extends IRoot
+export class Inertia extends IBehavior
 {
 
   /**

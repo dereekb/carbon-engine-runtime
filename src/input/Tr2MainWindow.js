@@ -33,7 +33,7 @@ const EMPTY_CALLBACK = new BlueScriptCallback();
  * through `Call`. A `beforeunload` whose close callback returns literal
  * `false` is cancelled (`preventDefault` plus `returnValue`).
  */
-export class Tr2MainWindow
+export class Tr2MainWindow extends IRoot
 {
     /**
      * macOS IME state (Carbon m_imeState_MacOS, Tr2MainWindow.h:253, default
@@ -312,6 +312,7 @@ export class Tr2MainWindow
     /** Creates a browser main-window adapter and optionally attaches host listeners. */
     constructor(options = {})
     {
+      super();
         for (const field of CALLBACK_FIELDS) this[field] = null;
         if (options.state) this._state = options.state.Clone();
         this._backBufferFormat = options.backBufferFormat ?? null;

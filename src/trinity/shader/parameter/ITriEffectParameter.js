@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { ITr2EffectValue } from "./ITr2EffectValue.js";
 // Source: trinity/trinity/Include/ITriEffectParameter.h:10-23
 //
@@ -25,7 +25,7 @@ import { exposure as be } from "#be";
 
 
 /** Contract for a shader parameter: its name, its effect handles and its content hash. */
-export class ITriEffectParameter extends IRoot
+export class ITriEffectParameter extends ITr2EffectValue
 {
 
   /**

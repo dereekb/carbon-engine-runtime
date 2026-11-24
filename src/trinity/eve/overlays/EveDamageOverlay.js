@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/EveDamageOverlay.h
@@ -57,7 +57,7 @@ export const IMPACT_ARMOR_SIZE_MAX = 10;
   ]
 })
 
-export class EveDamageOverlay extends IRoot
+export class EveDamageOverlay extends IInitialize
 {
   @type.int32
   impactDataNextIdx = 1;

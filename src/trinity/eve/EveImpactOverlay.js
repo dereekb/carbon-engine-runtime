@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { IInitialize } from "../../blue/exposure/IInitialize.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/EveImpactOverlay.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/EveImpactOverlay.cpp
@@ -69,7 +69,7 @@ const IMPACT_ARMOR_PARTICLE_LOD_FACTOR = 400;
     [ be.METHOD, "GetLastDamageState", be.WRAP ]
   ]
 })
-export class EveImpactOverlay extends IRoot
+export class EveImpactOverlay extends IInitialize
 {
   @type.string
   name = "";

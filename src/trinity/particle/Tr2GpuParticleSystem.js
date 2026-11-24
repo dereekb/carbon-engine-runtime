@@ -128,7 +128,7 @@ function CheckEffect(effect)
     [ be.METHOD, "Clear", be.WRAP ]
   ]
 })
-export class Tr2GpuParticleSystem
+export class Tr2GpuParticleSystem extends IInitialize
 {
   /** m_enableEmit (bool) [READWRITE] */
   @type.boolean
@@ -431,6 +431,7 @@ export class Tr2GpuParticleSystem
    */
   constructor()
   {
+    super();
     getRegisteredConstructor("TriDevice").RegisterResource(this);
     this.InitializeBuffers();
     this.RegisterVariables();

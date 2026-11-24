@@ -118,7 +118,7 @@ function NowMs()
     [ be.METHOD, "HasUsableWorldPosition", be.WRAP ]
   ]
 })
-export class AudGameObjResource
+export class AudGameObjResource extends IInitialize
 {
 
   /** m_eventPrefix (std::wstring) [READWRITE, PERSIST] */
@@ -267,6 +267,7 @@ export class AudGameObjResource
   /** Creates a generated-id game object or Carbon's fixed-id protected variant. */
   constructor(gameObjID)
   {
+    super();
     this.parameters.SetNotify(this);
     this.ID = gameObjID ?? GenerateEntityID();
     this._waitingOneShotTime = NowMs();

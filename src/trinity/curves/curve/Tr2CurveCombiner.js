@@ -23,7 +23,7 @@ import { type } from "#schema";
     [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
   ]
 })
-export class Tr2CurveCombiner extends ITriVectorFunction
+export class Tr2CurveCombiner extends ITriCurveLength
 {
   /**
    * Name identifying this vector-function combiner (native std::string m_name).

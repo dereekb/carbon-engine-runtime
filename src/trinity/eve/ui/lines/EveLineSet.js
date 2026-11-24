@@ -62,7 +62,7 @@ const EVE_LINE_DATA_SIZE = EVE_LINE_DATA_FLOATS * 4;
     [ be.METHOD, "SubmitChanges", be.WRAP ]
   ]
 })
-export class EveLineSet
+export class EveLineSet extends IInitialize
 {
 
   /**

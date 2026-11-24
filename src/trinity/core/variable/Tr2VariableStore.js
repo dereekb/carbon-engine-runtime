@@ -37,7 +37,7 @@ import { trinity } from "../../CjsTrinity.js";
     [ be.METHOD, "GetLocalNames", be.WRAP ]
   ]
 })
-export class Tr2VariableStore
+export class Tr2VariableStore extends IRoot
 {
   /**
    * Native parent pointer backing the live parentStore property; not persisted.
@@ -82,6 +82,7 @@ export class Tr2VariableStore
    */
   constructor()
   {
+    super();
     if (!Tr2VariableStore._creatingGlobalStore)
     {
       this.parentVariableStore = Tr2VariableStore.globalStore();

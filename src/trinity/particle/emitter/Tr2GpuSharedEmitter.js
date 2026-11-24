@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Particle/Tr2GpuSharedEmitter.h
 // Source: trinity/trinity/Particle/Tr2GpuSharedEmitter.cpp
@@ -57,7 +57,7 @@ const MAXIMUM_FRAME_TIME = Math.fround(1 / 15);
     [ be.ATTR, "gravity", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
 })
-export class Tr2GpuSharedEmitter extends IRoot
+export class Tr2GpuSharedEmitter extends IInitialize
 {
 
   @type.string

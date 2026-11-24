@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodCyclingParameter.h
 import { IsMatch, INotify } from "#blue";
@@ -22,7 +22,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
     [ be.ATTR, "reloadRequired", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveProceduralMethodCyclingParameter extends IRoot
+export class EveProceduralMethodCyclingParameter extends INotify
 {
 
   /** @carbon */

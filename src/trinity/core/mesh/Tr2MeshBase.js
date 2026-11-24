@@ -52,7 +52,7 @@ import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#int
   ]
 })
 
-export class Tr2MeshBase
+export class Tr2MeshBase extends IListNotify
 {
   @type.string
   name = "";
@@ -154,6 +154,7 @@ export class Tr2MeshBase
   /** Installs the twelve native area-list observers (Tr2MeshBase.cpp:31-42). */
   constructor()
   {
+    super();
     for (const property of Tr2MeshBase._observedAreaProperties) this[property].SetNotify(this);
   }
 

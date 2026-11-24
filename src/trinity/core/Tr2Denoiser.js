@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2Denoiser.h
 import { Tr2Renderer } from "./Tr2Renderer.js";
@@ -83,7 +83,7 @@ function effectAt(path)
     [ be.ATTR, "bypass", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
 })
-export class Tr2Denoiser extends IRoot
+export class Tr2Denoiser extends INotify
 {
 
   /** m_bypass (bool) [READWRITE, PERSIST, NOTIFY] */

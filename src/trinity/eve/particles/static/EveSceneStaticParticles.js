@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { ITr2DebugRenderable } from "../../../../global/interfaces/ITr2DebugRenderable.js";
@@ -53,7 +53,7 @@ const OFFSET_SCRATCH = vec3.create();
     [ be.METHOD, "Rebuild", be.WRAP ]
   ]
 })
-export class EveSceneStaticParticles extends IRoot
+export class EveSceneStaticParticles extends IInitialize
 {
 
   /**

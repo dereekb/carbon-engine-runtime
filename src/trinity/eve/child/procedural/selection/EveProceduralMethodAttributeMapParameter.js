@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodAttributeMapParameter.h
 import { IsMatch, INotify } from "#blue";
@@ -19,7 +19,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
     [ be.ATTR, "child", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
 })
-export class EveProceduralMethodAttributeMapParameter extends IRoot
+export class EveProceduralMethodAttributeMapParameter extends INotify
 {
 
   /** @carbon */

@@ -78,7 +78,7 @@ const COPY_MIP_EFFECT = "res:/graphics/effect/managed/space/System/Reflection/Co
     [ be.METHOD, "RunFilter", be.WRAP ]
   ]
 })
-export class Tr2ReflectionProbe
+export class Tr2ReflectionProbe extends INotify
 {
 
   /**
@@ -231,6 +231,7 @@ export class Tr2ReflectionProbe
    */
   constructor(values)
   {
+    super();
     this.unfilteredTexture = new Tr2RenderTarget();
     this.reflectionTexture = new Tr2RenderTarget();
   }

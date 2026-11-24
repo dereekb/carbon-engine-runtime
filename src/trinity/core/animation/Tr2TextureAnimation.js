@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { INotify } from "../../../blue/exposure/INotify.js";
 // Source: trinity/trinity/Tr2TextureAnimation.h
 // Source: trinity/trinity/Tr2TextureAnimation.cpp
@@ -33,7 +33,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
     [ be.METHOD, "GetChannelNames", be.WRAP ]
   ]
 })
-export class Tr2TextureAnimation extends IRoot
+export class Tr2TextureAnimation extends IInitialize
 {
   _channels = new Map();
 

@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
@@ -47,7 +47,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
     [ meta.ATTR, "shadowCasterTypes", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
   ]
 })
-export class Tr2InteriorLightSource extends IRoot
+export class Tr2InteriorLightSource extends INotify
 {
   /**
    * Native public m_viewProjection (h:83, cpp:40), already packed by the scene.

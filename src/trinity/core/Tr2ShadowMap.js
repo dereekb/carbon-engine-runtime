@@ -138,7 +138,7 @@ function writeOrthoOffCenter(out, left, right, bottom, top, near, far)
     [ be.ATTR, "size", be.READWRITE ]
   ]
 })
-export class Tr2ShadowMap
+export class Tr2ShadowMap extends INotify
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2ShadowMap_Blue.cpp:59); chooser ShadowSplitModeChooser (trinity/trinity/Tr2ShadowMap_Blue.cpp:8). */
   @type.int32
@@ -252,6 +252,7 @@ export class Tr2ShadowMap
    */
   constructor()
   {
+    super();
     const store = Tr2VariableStore.globalStore();
     store.RegisterVariableInternal("EveSpaceSceneShadowMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
     store.RegisterVariableInternal("EveSpaceSceneCascadedShadowMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);

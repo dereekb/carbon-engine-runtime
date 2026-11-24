@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/EveSmartLightBaseAttributeModifier.h
 import { IsMatch } from "#blue";
@@ -33,7 +33,7 @@ import { LifeTimeFormulas } from "./enums.js";
     [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveSmartLightBaseAttributeModifier extends IRoot
+export class EveSmartLightBaseAttributeModifier extends IInitialize
 {
 
   /**

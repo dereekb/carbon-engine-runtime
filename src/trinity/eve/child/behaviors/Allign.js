@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/Allign.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/Allign.cpp
@@ -36,7 +36,7 @@ const DEBUG_COLOR = color.create();
     [ be.ATTR, "framesBetweenUpdates", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Allign extends IRoot
+export class Allign extends IBehavior
 {
 
   /**

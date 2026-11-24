@@ -46,7 +46,7 @@ const VEC4_BYTES = 16;
   ]
 })
 
-export class Tr2DataTextureManager
+export class Tr2DataTextureManager extends IInitialize
 {
   /** m_textureWidth (uint32_t) [READ] */
   @type.uint32
@@ -132,6 +132,7 @@ export class Tr2DataTextureManager
    */
   constructor()
   {
+    super();
     getRegisteredConstructor("TriDevice").RegisterResource(this);
     Tr2VariableStore.globalStore().RegisterVariableInternal(IMPACT_SHIELD_DATA_MAP, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._dataTexture);
     this.PrepareResources();

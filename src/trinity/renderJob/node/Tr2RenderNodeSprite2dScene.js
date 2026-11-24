@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2RenderNodeSprite2dScene.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
@@ -17,7 +17,7 @@ import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
     [ be.ATTR, "scene", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Tr2RenderNodeSprite2dScene extends IRoot
+export class Tr2RenderNodeSprite2dScene extends ITr2RenderNode
 {
 
   /** m_scene (Tr2Sprite2dScenePtr) [READWRITE, PERSIST] */

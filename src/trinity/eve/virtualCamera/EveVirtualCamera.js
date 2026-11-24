@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCamera.h
@@ -62,7 +62,7 @@ const SCRUB_MAX_ITERATIONS = 20;
     [ be.ATTR, "pointOfInterestAnchors", be.READ ]
   ]
 })
-export class EveVirtualCamera extends IRoot
+export class EveVirtualCamera extends ITr2DebugRenderable
 {
   @type.vec3
   position = vec3.create();

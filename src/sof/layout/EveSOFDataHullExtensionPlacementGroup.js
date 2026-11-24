@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { IEveSOFDataHullExtensionPlacement } from "./IEveSOFDataHullExtensionPlacement.js";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
@@ -23,7 +23,7 @@ import { IEveSOFDataHullExtensionPlacementDistribution } from "./IEveSOFDataHull
     [ be.ATTR, "depletionCounters", be.READ | be.PERSIST ]
   ]
 })
-export class EveSOFDataHullExtensionPlacementGroup extends IRoot
+export class EveSOFDataHullExtensionPlacementGroup extends IEveSOFDataHullExtensionPlacement
 {
 
   /** m_placements (PIEveSOFDataHullExtensionPlacementVector) [READ, PERSIST] */

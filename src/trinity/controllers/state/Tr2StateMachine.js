@@ -28,7 +28,7 @@ import { Tr2StateMachineState } from "./Tr2StateMachineState.js";
     [ be.ATTR, "currentState", be.READ ]
   ]
 })
-export class Tr2StateMachine
+export class Tr2StateMachine extends IListNotify
 {
   /**
    * Detaches this state machine's owned state-list observer.
@@ -92,6 +92,7 @@ export class Tr2StateMachine
    */
   constructor()
   {
+    super();
     this.states.SetNotify(this);
   }
 

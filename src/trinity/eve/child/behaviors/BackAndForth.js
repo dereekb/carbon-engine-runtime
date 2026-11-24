@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/BackAndForth.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/BackAndForth.cpp
@@ -55,7 +55,7 @@ const DEBUG_POSITION = vec3.create();
     [ be.METHOD, "AddLocatorSet", be.WRAP ]
   ]
 })
-export class BackAndForth extends IRoot
+export class BackAndForth extends IBehavior
 {
 
   /**

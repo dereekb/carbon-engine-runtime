@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { exposure as be } from "#be";
@@ -27,7 +27,7 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
     [ be.METHOD, "DebugGetData" ]
   ]
 })
-export class Tr2GpuStructuredBuffer extends IRoot
+export class Tr2GpuStructuredBuffer extends ITr2GpuBuffer
 {
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2GpuStructuredBuffer.h:18-22).

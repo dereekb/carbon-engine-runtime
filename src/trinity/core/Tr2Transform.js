@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 // Source: trinity/trinity/Tr2Transform.h
 // Source: trinity/trinity/Tr2Transform.cpp
 // Source: trinity/trinity/Tr2Transform_Blue.cpp
@@ -99,7 +99,7 @@ function setViewBasis(out, inverseView, scale)
     [ be.ATTR, "sortValueMultiplier", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Tr2Transform extends IRoot
+export class Tr2Transform extends ITr2Renderable
 {
 
   /**

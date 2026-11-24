@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/Wander.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/Wander.cpp
@@ -33,7 +33,7 @@ const NO_FORCES = [];
     [ be.ATTR, "freq", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Wander extends IRoot
+export class Wander extends IBehavior
 {
 
   static ProcessPriority = ProcessPriority;

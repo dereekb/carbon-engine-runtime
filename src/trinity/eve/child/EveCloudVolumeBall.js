@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.cpp
@@ -24,7 +24,7 @@ import { vec4 } from "#math/vec4";
     [ be.ATTR, "falloff", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
 })
-export class EveCloudVolumeBall extends IRoot
+export class EveCloudVolumeBall extends INotify
 {
 
   /** m_ballData.m_position (Vector3) [READWRITE, PERSIST, NOTIFY] */

@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";
 // Source: trinity/trinity/Tr2ProjectBoundingBoxBracket.h
@@ -240,7 +240,7 @@ function clampProjectedSize(size, minSize, maxSize)
     [ be.ATTR, "coversViewport", be.READ ]
   ]
 })
-export class Tr2ProjectBoundingBoxBracket extends IRoot
+export class Tr2ProjectBoundingBoxBracket extends ITriFunction
 {
   /**
    * Carbon UpdateValue (Tr2ProjectBoundingBoxBracket.cpp:319-358): projects

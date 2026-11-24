@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITr2Scene } from "../../../trinity/core/ITr2Scene.js";
 // Source: trinity/trinity/Wod/WodBakingScene.h
@@ -74,7 +74,7 @@ blueEnums.Create("trinity.WodBakingScene.VisualizerChooser", VisualizeMethod, {
     [ be.ATTR, "Avatar", be.READWRITE ]
   ]
 })
-export class WodBakingScene extends IRoot
+export class WodBakingScene extends ITr2Scene
 {
 
   /**

@@ -104,7 +104,7 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   AssertOwned(machine);
   AssertOwned(other);
   assert.equal("GetValues" in machine, false);
-  assert.equal(Object.getPrototypeOf(Tr2StateMachine.prototype), Object.prototype);
+  assert.equal(Object.getPrototypeOf(Tr2StateMachine.prototype), IListNotify.prototype);
   assert.equal(machine.GetValues, undefined);
   assert.equal(machine.SetValues, undefined);
   assert.equal(Tr2StateMachine.from, undefined);

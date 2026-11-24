@@ -17,7 +17,7 @@ const CSS_CURSOR_KEYWORDS = new Set([
 /**
  * Browser adaptation of CarbonEngine's mouse cursor using CSS cursor values.
  */
-export class Tr2MouseCursor
+export class Tr2MouseCursor extends IRoot
 {
     /**
      * The browser CSS cursor value, or null when no representation resolved.
@@ -59,6 +59,7 @@ export class Tr2MouseCursor
     /** Creates an optional browser CSS cursor from one or more representations. */
     constructor(bitmap = null, hotspotX = 0, hotspotY = 0, representations = [])
     {
+      super();
         if (bitmap !== null) this.Create(bitmap, hotspotX, hotspotY, representations);
     }
 

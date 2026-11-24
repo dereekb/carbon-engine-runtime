@@ -40,7 +40,7 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
     [ be.METHOD, "PickPointAndObject" ]
   ]
 })
-export class Tr2PrimitiveScene extends ITr2PickableScene
+export class Tr2PrimitiveScene extends ITr2Scene
 {
   @type.list("Tr2PrimitiveSet")
   primitives = new BlueList(Tr2PrimitiveSet, { className: "Tr2PrimitiveSet" });
@@ -106,7 +106,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
   async PickObject(x, y, projection, view, viewport, _flags = 0)
   {
     const result = { components: 1, object: null };
-    await super.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, result);
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, result);
     return result.object;
   }
 
@@ -118,7 +118,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
   async PickPointAndObject(x, y, projection, view, viewport)
   {
     const result = { components: 5, object: null };
-    await super.PickObject(Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, result);
+    await ITr2PickableScene.prototype.PickObject.call(this, Tr2RenderContext_GetMainThreadRenderContext(), x, y, projection, view, viewport, result);
     return result.object ? [result.object, result.position] : null;
   }
 

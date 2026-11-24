@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Tr2StateMachineTransition.h
 // Source: trinity/trinity/Controllers/Tr2StateMachineTransition.cpp
@@ -29,7 +29,7 @@ import { CjsControllerExpressionProgram } from "../expression/CjsControllerExpre
     [ be.METHOD, "EvaluateExpression", be.WRAP ]
   ]
 })
-export class Tr2StateMachineTransition extends IRoot
+export class Tr2StateMachineTransition extends INotify
 {
   /**
    * Destination state name resolved within the source state's machine.

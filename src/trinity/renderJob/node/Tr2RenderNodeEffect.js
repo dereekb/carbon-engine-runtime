@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2RenderNodeEffect.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
@@ -23,7 +23,7 @@ import "#consts/graphics/trinityEnums";
     [ be.ATTR, "inputNodes", be.READ | be.PERSIST ]
   ]
 })
-export class Tr2RenderNodeEffect extends IRoot
+export class Tr2RenderNodeEffect extends ITr2RenderNode
 {
 
   /**

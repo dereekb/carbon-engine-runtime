@@ -78,7 +78,7 @@ const LINE_VERTEX_BYTES = TRAIL_VERTEX_DEFINITION.nextOffset[0];
     [ be.METHOD, "UnregisterObject", be.WRAP ]
   ]
 })
-export class EveTacticalTrails
+export class EveTacticalTrails extends IEveSpaceObject2
 {
   /**
    * m_vertexDeclHandle, interned on first need.

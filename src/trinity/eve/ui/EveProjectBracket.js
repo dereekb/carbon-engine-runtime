@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { ITriFunction } from "../../../blue/interfaces/ITriFunction.js";
 // Source: trinity/trinity/Eve/UI/EveProjectBracket.h
 // Source: trinity/trinity/Eve/UI/EveProjectBracket.cpp
@@ -85,7 +85,7 @@ function bicylindricProjection(out, source, projection, viewport, scratch)
     [ be.ATTR, "isInFront", be.READ ]
   ]
 })
-export class EveProjectBracket extends IRoot
+export class EveProjectBracket extends ITriFunction
 {
   /**
    * Carbon UpdateValue (EveProjectBracket.cpp:67-239): projects the tracked

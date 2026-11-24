@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { INotify } from "../../blue/exposure/INotify.js";
 import { ITr2DebugRenderable } from "../../global/interfaces/ITr2DebugRenderable.js";
@@ -45,7 +45,7 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
     [ be.METHOD, "PlayAudioEvent", be.WRAP ]
   ]
 })
-export class AudioGameObject extends IRoot
+export class AudioGameObject extends IWorldPosition
 {
   /** @carbon */
   _worldTransform = mat4.create();

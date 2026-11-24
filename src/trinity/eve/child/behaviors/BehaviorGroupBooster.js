@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroupBooster.h
 import { IsMatch, INotify, blue, CcpTime } from "#blue";
 import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
@@ -77,7 +77,7 @@ const DEBUG_COLOR = color.create();
     [ be.METHOD, "InitializeEffects", be.WRAP ]
   ]
 })
-export class BehaviorGroupBooster extends IRoot
+export class BehaviorGroupBooster extends IInitialize
 {
 
   /** @carbon */

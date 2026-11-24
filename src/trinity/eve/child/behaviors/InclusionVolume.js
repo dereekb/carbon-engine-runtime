@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/InclusionVolume.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/InclusionVolume.cpp
@@ -33,7 +33,7 @@ const NO_FORCES = [];
     [ be.ATTR, "framesBetweenUpdates", be.READWRITE | be.PERSIST ]
   ]
 })
-export class InclusionVolume extends IRoot
+export class InclusionVolume extends IBehavior
 {
 
   static ProcessPriority = ProcessPriority;

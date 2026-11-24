@@ -10,7 +10,7 @@ import { IRoot } from "#blue";
  * The record describes resource data and does not own shader bindings or
  * backend material realization.
  */
-export class Tr2MaterialArea
+export class Tr2MaterialArea extends IRoot
 {
 
   /** Persisted material parameter-store reference. */

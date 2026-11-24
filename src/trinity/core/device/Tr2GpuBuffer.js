@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { exposure as be } from "#be";
@@ -44,7 +44,7 @@ blueEnums.Create("trinity.Tr2GpuBufferFlags", CreationFlags, {
     [ be.METHOD, "DebugGetData" ]
   ]
 })
-export class Tr2GpuBuffer extends IRoot
+export class Tr2GpuBuffer extends ITr2GpuBuffer
 {
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2GpuBuffer.h:17-21).

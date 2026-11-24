@@ -1,5 +1,5 @@
 import { BlueList, IListNotify } from "#blue";
-import { IRoot } from "../../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/SplineTunnelGroup.h
 import { INotify } from "../../../../../blue/exposure/INotify.js";
@@ -35,7 +35,7 @@ const DEBUG_END = vec3.create();
     [ be.METHOD, "createSplineTunnels", be.WRAP ]
   ]
 })
-export class SplineTunnelGroup extends IRoot
+export class SplineTunnelGroup extends IListNotify
 {
   /** @carbon */
   static TunnelGroupType = TunnelGroupType;

@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2RuntimeGpuBuffer.h
 // Source: trinity/trinity/Tr2RuntimeGpuBuffer.cpp
@@ -18,7 +18,7 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
   interfaces: [ ITr2GpuBuffer ],
   members: []
 })
-export class Tr2RuntimeGpuBuffer extends IRoot
+export class Tr2RuntimeGpuBuffer extends ITr2GpuBuffer
 {
   /**
    * m_buffer: the AL buffer, or null for Carbon's default-constructed one.

@@ -1,5 +1,5 @@
 import { BlueList } from "#blue";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightBaseGroup.h
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
@@ -46,7 +46,7 @@ export function resolveGroupColor(customColor, useFactionColor, factionColor, pa
     [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST ]
   ]
 })
-export class EveSmartLightBaseGroup extends IRoot
+export class EveSmartLightBaseGroup extends IEveSmartLightGroup
 {
 
   /**

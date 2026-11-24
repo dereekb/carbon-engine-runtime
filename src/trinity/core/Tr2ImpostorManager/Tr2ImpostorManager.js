@@ -58,7 +58,7 @@ function copyHash(out, value)
     [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4, "Create" ]
   ]
 })
-export class Tr2ImpostorManager
+export class Tr2ImpostorManager extends IInitialize
 {
   /** m_height (uint32_t) [READWRITE, PERSIST, NOTIFY] */
 
@@ -150,6 +150,7 @@ export class Tr2ImpostorManager
    */
   constructor()
   {
+    super();
     this.atlas = new Tr2RenderTarget();
     // The manager is never purged and frees its targets itself. The atlas keeps tiles drawn once per impostor, so
     // the idle sweep must not release it under the manager; the two capture targets follow the same owner.

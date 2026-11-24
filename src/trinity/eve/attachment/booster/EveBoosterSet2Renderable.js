@@ -46,7 +46,7 @@ import { EveBoosterSet2 } from "./EveBoosterSet2.js";
     [ be.ATTR, "boosterHighLod", be.READ ]
   ]
 })
-export class EveBoosterSet2Renderable
+export class EveBoosterSet2Renderable extends ITr2Renderable
 {
 
   /** m_trailIntensity (float) [READ] */
@@ -163,6 +163,7 @@ export class EveBoosterSet2Renderable
    */
   constructor()
   {
+    super();
     Tr2Renderer.ReserveQuadListIndexBuffer(EveBoosterSet2Renderable._planesCount[EveBoosterSet2Renderable._Shape()]);
   }
 

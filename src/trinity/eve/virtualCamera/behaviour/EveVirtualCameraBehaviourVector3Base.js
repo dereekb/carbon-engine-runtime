@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp
@@ -30,7 +30,7 @@ import { Tr2CurveExtrapolation } from "../../../curves/enums.js";
     [ be.ATTR, "active", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveVirtualCameraBehaviourVector3Base extends IRoot
+export class EveVirtualCameraBehaviourVector3Base extends INotify
 {
   @type.boolean
   active = true;

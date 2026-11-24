@@ -11,7 +11,7 @@ import { IRoot } from "#blue";
  * It owns the serializable material description, not device shaders,
  * descriptor bindings, or pipelines.
  */
-export class Tr2MaterialRes
+export class Tr2MaterialRes extends IRoot
 {
 
   /** `m_meshes` (Tr2MaterialRes.h:72): persisted dictionary of material meshes. */

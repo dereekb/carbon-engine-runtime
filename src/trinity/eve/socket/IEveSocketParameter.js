@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SocketParameters/IEveSocketParameter.h
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
@@ -9,7 +9,7 @@ import { IInitialize } from "../../../blue/exposure/IInitialize.js";
   name: "IEveSocketParameter",
   inherit: [ IInitialize ]
 })
-export class IEveSocketParameter extends IRoot
+export class IEveSocketParameter extends IInitialize
 {
 
   /**

@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { ITr2TextureProvider } from "../ITr2TextureProvider.js";
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
@@ -88,7 +88,7 @@ function GetUsage(msaaType, flags)
     [ be.PROP_RO, "isReadable" ]
   ]
 })
-export class Tr2RenderTarget extends IRoot
+export class Tr2RenderTarget extends ITr2TextureProvider
 {
 
   /**

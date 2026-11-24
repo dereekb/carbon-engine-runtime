@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.cpp
@@ -57,7 +57,7 @@ const DEBUG_DIRECTION = vec3.create();
     [ be.METHOD, "SetTotalRepairTime", be.WRAP ]
   ]
 })
-export class SeekTarget extends IRoot
+export class SeekTarget extends IBehavior
 {
 
   /** @carbon */

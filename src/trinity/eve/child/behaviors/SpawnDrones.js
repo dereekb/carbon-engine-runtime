@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/SpawnDrones.h
@@ -34,7 +34,7 @@ const NO_FORCES = [];
     [ be.METHOD, "gridToggleReset", be.WRAP ]
   ]
 })
-export class SpawnDrones extends IRoot
+export class SpawnDrones extends IBehavior
 {
 
   /** m_gridSpacing (Vector3) [READWRITE, PERSIST] */

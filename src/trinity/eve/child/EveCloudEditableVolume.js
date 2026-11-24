@@ -39,7 +39,7 @@ const Status = Object.freeze({ Working: 0, StopRequested: 1, DataReady: 2, Abort
     [ be.METHOD, "Rasterize", be.WRAP ]
   ]
 })
-export class EveCloudEditableVolume
+export class EveCloudEditableVolume extends IInitialize
 {
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
@@ -106,6 +106,7 @@ export class EveCloudEditableVolume
   /** Installs the native single observer on the owned ball list (cpp:35-51). */
   constructor()
   {
+    super();
     this.balls.SetNotify(this);
   }
 

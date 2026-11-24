@@ -23,7 +23,7 @@ import { IBlueResource } from "../interfaces/IBlueResource.js";
  *
  * @abstract
  */
-export class BlueAsyncRes
+export class BlueAsyncRes extends IBlueResource
 {
   /**
    * `LoadingResult` - what `_DoLoad` reports (BlueAsyncRes.h:106-109).

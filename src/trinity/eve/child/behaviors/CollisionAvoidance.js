@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/CollisionAvoidance.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/CollisionAvoidance.cpp
@@ -30,7 +30,7 @@ const NO_FORCES = [];
     [ be.ATTR, "avoidanceScalar", be.READWRITE | be.PERSIST ]
   ]
 })
-export class CollisionAvoidance extends IRoot
+export class CollisionAvoidance extends IBehavior
 {
 
   static ProcessPriority = ProcessPriority;

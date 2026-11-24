@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2InteriorScene } from "../../../npm/dist/character/index.js";
@@ -14,7 +15,7 @@ function Pixel(b, g, r, a)
 test("the interior scene is a pickable scene with its own float pick target", () =>
 {
     const scene = new Tr2InteriorScene();
-    assert.ok(scene instanceof ITr2PickableScene);
+    assert.equal(CjsGraph.cast(scene, ITr2PickableScene), scene);
     assert.equal(scene.RenderPickingAreasForComponents(PICK_OBJECT), true);
     assert.ok(scene.GetPickBuffer());
     assert.notEqual(scene.GetOpaquePickingBatchAccumulator(), scene.GetPickingBatchAccumulator());

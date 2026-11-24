@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp
@@ -25,7 +25,7 @@ import { type } from "#schema";
     [ be.ATTR, "active", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveVirtualCameraBehaviourFloatBase extends IRoot
+export class EveVirtualCameraBehaviourFloatBase extends INotify
 {
   @type.boolean
   active = true;

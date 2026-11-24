@@ -1,4 +1,4 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../global/interfaces/ITr2DebugRenderable.js";
 import { IWorldPosition } from "../core/IWorldPosition.js";
@@ -60,7 +60,7 @@ const SPHERE_RADIUS_EPSILON = 1e-4;
     [ be.METHOD, "SetCallback", be.WRAP ]
   ]
 })
-export class EveTriggerVolume extends IRoot
+export class EveTriggerVolume extends IWorldPosition
 {
 
   /** Name identifier, passed to the callback so one handler can serve many trigger volumes. */

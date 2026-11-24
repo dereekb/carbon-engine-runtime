@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/EveMultiEffect.h
 // Source: trinity/trinity/Eve/EveMultiEffect.cpp
@@ -43,7 +43,7 @@ import { TriCurveSet } from "../../../curves/TriCurveSet.js";
     [ be.METHOD, "Rebind", be.WRAP_OPTIONAL_ARGS, 1 ]
   ]
 })
-export class EveMultiEffect extends IRoot
+export class EveMultiEffect extends IListNotify
 {
 
   /** m_bindings (PTr2DynamicBindingVector) [READ, PERSIST] */

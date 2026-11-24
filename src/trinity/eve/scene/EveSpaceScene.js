@@ -329,7 +329,7 @@ function EmptyShadowResources()
     [ be.METHOD, "UpdateScene", be.WRAP ]
   ]
 })
-export class EveSpaceScene
+export class EveSpaceScene extends ITr2Scene
 {
   /**
    * m_visualizeMethod (EveVisualizeMethod - enum EveVisualizeMethod) [READWRITE, ENUM]
@@ -2198,6 +2198,7 @@ export class EveSpaceScene
    */
   constructor()
   {
+    super();
     getRegisteredConstructor("TriDevice").RegisterResource(this);
 
     // cpp:285.

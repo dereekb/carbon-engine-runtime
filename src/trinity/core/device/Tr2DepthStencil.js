@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { ITr2TextureProvider } from "../ITr2TextureProvider.js";
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
@@ -62,7 +62,7 @@ import "#consts/renderContext/formats";
     [ be.METHOD, "sharedHandle", be.WRAP ]
   ]
 })
-export class Tr2DepthStencil extends IRoot
+export class Tr2DepthStencil extends ITr2TextureProvider
 {
 
   /**

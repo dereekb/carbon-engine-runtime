@@ -115,7 +115,7 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
     [ be.ATTR, "reflectionCorrectionEnabled", be.READWRITE ]
   ]
 })
-export class EveSpaceSceneRenderDriver
+export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceSceneRenderDriver.h:27-29).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
@@ -148,6 +148,7 @@ export class EveSpaceSceneRenderDriver
    */
   constructor()
   {
+    super();
     getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 

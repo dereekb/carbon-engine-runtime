@@ -96,7 +96,7 @@ const CAPABILITY_NAMES = Object.freeze(Object.fromEntries(
     [ be.METHOD, "GetStaticCap", be.WRAP ]
   ]
 })
-export class Tr2PlatformInfo
+export class Tr2PlatformInfo extends IRoot
 {
     /**
      * Which backend this report describes (Tr2PlatformInfo.Backend).
@@ -320,6 +320,7 @@ export class Tr2PlatformInfo
     /** Creates a browser platform capability report. */
     constructor(values = {})
     {
+      super();
         this.backend = values.backend ?? Tr2PlatformInfo.Backend.NONE;
         this._platformName = values.platformName ?? Tr2PlatformInfo.PlatformName[this.backend] ?? null;
         // Carbon's TRINITY_PLATFORM is a per-backend build constant (dx11 = 2,

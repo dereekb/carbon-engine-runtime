@@ -24,7 +24,7 @@ import { StretchAudio } from "../audio/StretchAudio.js";
     [ be.ATTR, "stretchEmitter", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Tr2AudioStretchBase
+export class Tr2AudioStretchBase extends IInitialize
 {
 
   /** m_stretchEmitter (ITr2AudEmitterPtr) [READWRITE, PERSIST] */
@@ -49,6 +49,7 @@ export class Tr2AudioStretchBase
   /** Creates and initializes Carbon's three-emitter stretch-audio bridge. */
   constructor()
   {
+    super();
     this.Initialize();
   }
 

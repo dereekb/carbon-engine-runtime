@@ -29,7 +29,7 @@ import { LightFeatures } from "./LightFeatures.js";
   // Tr2Light_Blue.cpp:25-26, in Carbon's order.
   members: []
 })
-export class Tr2Light
+export class Tr2Light extends IInitialize
 {
   static LightType = {
     UNDEFINED_LIGHT: 0,
@@ -93,6 +93,7 @@ export class Tr2Light
    */
   constructor()
   {
+    super();
     this.startTime = blue.os.GetCurrentFrameTime();
   }
 

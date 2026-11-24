@@ -18,7 +18,7 @@ import { EveSOFDataPatternTransform } from "./EveSOFDataPatternTransform.js";
   ]
 })
 
-export class EveSOFDataPatternPerHull
+export class EveSOFDataPatternPerHull extends IRoot
 {
 
   /** m_transformLayer1 (EveSOFDataPatternTransformPtr) [READWRITE, PERSIST] */
@@ -42,6 +42,7 @@ export class EveSOFDataPatternPerHull
    */
   constructor(name = "")
   {
+    super();
     this.name = name;
   }
 

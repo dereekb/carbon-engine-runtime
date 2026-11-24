@@ -67,7 +67,7 @@ const treeMap = new WeakMap();
     [ be.ATTR, "primitiveCount", be.READ ]
   ]
 })
-export class EveSpherePin
+export class EveSpherePin extends IInitialize
 {
 
   /** m_primitiveCount (int) [READ] */
@@ -234,6 +234,7 @@ export class EveSpherePin
    */
   constructor()
   {
+    super();
     this.pinEffect = new Tr2Effect();
     this.pickEffect = new Tr2Effect();
     this.pickEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Space/UI/SpherePinPicking.fx");

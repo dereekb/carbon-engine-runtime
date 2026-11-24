@@ -121,11 +121,12 @@ function getSubdivisionCount(pixelSize, low, medium, high, updateContext)
     [ be.ATTR, "worldPosition", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveTacticalOverlay
+export class EveTacticalOverlay extends IEveSpaceObject2
 {
   /** Initializes the effect-local variable-store records. */
   constructor()
   {
+    super();
     this._RegisterVariables();
   }
 

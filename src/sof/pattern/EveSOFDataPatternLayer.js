@@ -24,7 +24,7 @@ import { blue, EnumRegistrationType } from "#blue";
   ]
 })
 
-export class EveSOFDataPatternLayer
+export class EveSOFDataPatternLayer extends IRoot
 {
 
   /** @carbon */
@@ -103,6 +103,7 @@ export class EveSOFDataPatternLayer
   /** Creates a pattern layer associated with the supplied texture parameter name. */
   constructor(textureName = "")
   {
+    super();
     this.textureName = textureName;
   }
 

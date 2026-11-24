@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 // Source: trinity/trinity/Eve/EveMultiEffectParameter.h
 // Source: trinity/trinity/Eve/EveMultiEffectParameter.cpp
 // Source: trinity/trinity/Eve/EveMultiEffectParameter_Blue.cpp
@@ -28,7 +28,7 @@ import { IsMatch, blue } from "#blue";
     [ be.PROP_RO, "isValid" ]
   ]
 })
-export class EveMultiEffectParameter extends IRoot
+export class EveMultiEffectParameter extends INotify
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveMultiEffectParameter_Blue.cpp:25); chooser EveMultiEffectParameterTypeChooser (trinity/trinity/Eve/EveMultiEffectParameter_Blue.cpp:8). */
   @type.int32

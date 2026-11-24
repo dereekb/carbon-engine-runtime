@@ -68,7 +68,7 @@ const DEBUG_AABB = box3.create();
     [ be.METHOD, "UpdateSimulation", be.WRAP ]
   ]
 })
-export class Tr2ParticleSystem
+export class Tr2ParticleSystem extends IInitialize
 {
 
   /**
@@ -122,6 +122,7 @@ export class Tr2ParticleSystem
    */
   constructor()
   {
+    super();
     this.constraints.SetNotify(this);
   }
 

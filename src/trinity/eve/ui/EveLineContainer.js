@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/UI/EveLineContainer.h
 // Source: trinity/trinity/Eve/UI/EveLineContainer.cpp
@@ -24,7 +24,7 @@ import { EveConnector } from "./EveConnector.js";
     [ be.ATTR, "lineSet", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveLineContainer extends IRoot
+export class EveLineContainer extends IEveSpaceObject2
 {
 
   /** m_connectors (PEveConnectorVector) [READ, PERSIST] */

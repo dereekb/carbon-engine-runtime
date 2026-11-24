@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/ApproachGroup.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/ApproachGroup.cpp
@@ -36,7 +36,7 @@ const DEBUG_COLOR = color.create();
     [ be.ATTR, "framesBetweenUpdates", be.READWRITE | be.PERSIST ]
   ]
 })
-export class ApproachGroup extends IRoot
+export class ApproachGroup extends IBehavior
 {
 
   /**

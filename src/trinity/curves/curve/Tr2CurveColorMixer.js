@@ -32,7 +32,7 @@ import { type } from "#schema";
     [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
   ]
 })
-export class Tr2CurveColorMixer extends ITriColorFunction
+export class Tr2CurveColorMixer extends ITriCurveLength
 {
   /**
    * Name identifying this color-mixing function (native std::string m_name).

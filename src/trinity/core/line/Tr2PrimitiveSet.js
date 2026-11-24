@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2PrimitiveSet.h
 // Source: trinity/trinity/Tr2PrimitiveSet.cpp
@@ -42,7 +42,7 @@ import { ITr2Pickable } from "../ITr2Pickable.js";
     [ be.METHOD, "SetCurrentColor", be.WRAP ]
   ]
 })
-export class Tr2PrimitiveSet extends IRoot
+export class Tr2PrimitiveSet extends ITr2Renderable
 {
 
   /**

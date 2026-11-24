@@ -15,7 +15,7 @@ import { UpdateVideoTexture, ClearVideoTexture } from "../../trinity/core/Tr2Ima
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 
 /** Carbon VideoPlayer using browser-decoded frames and ordinary texture bindings. */
-export class VideoPlayer
+export class VideoPlayer extends INotify
 {
   /** @carbon */
   _bgraTexture = null;
@@ -123,6 +123,7 @@ export class VideoPlayer
   constructor({ host = globalThis, sampleInterval = 125, stallTimeout = 15000,
     getRenderContext = Tr2RenderContext_GetMainThreadRenderContext, withSound = false } = {})
   {
+    super();
     if (!Number.isFinite(sampleInterval) || sampleInterval < 1
       || !Number.isFinite(stallTimeout) || stallTimeout < 1) throw new RangeError("Invalid video sampling or timeout options");
     this._host = host;

@@ -80,7 +80,7 @@ const FOG_LIGHT_BITS = new Uint32Array(FOG_LIGHTS.buffer); // alloc: uint32 view
     [ be.ATTR, "mieEnvironmentMap", be.READ ]
   ]
 })
-export class Tr2VolumetricsRenderer
+export class Tr2VolumetricsRenderer extends IRoot
 {
   /**
    * Releases the native by-value constant-buffer member.
@@ -282,6 +282,7 @@ export class Tr2VolumetricsRenderer
    */
   constructor()
   {
+    super();
     const store = Tr2VariableStore.globalStore();
     store.RegisterVariable__TextureAL("EveSceneFogVolumeMap", new Tr2TextureAL());
     store.RegisterVariable__TextureAL("VolumetricDepthMap", new Tr2TextureAL());

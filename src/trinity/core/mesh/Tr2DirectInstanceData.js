@@ -34,7 +34,7 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
   ]
 })
 // Carbon: MAP_INTERFACE( ITr2InstanceData ) (Tr2DirectInstanceData_Blue.cpp:12).
-export class Tr2DirectInstanceData
+export class Tr2DirectInstanceData extends ITr2InstanceData
 {
 
   /** m_aabb.m_max (Vector3) [READ] */

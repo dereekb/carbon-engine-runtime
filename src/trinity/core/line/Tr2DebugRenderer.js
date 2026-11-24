@@ -238,7 +238,7 @@ export function GetDebugRenderOptions(object)
   ]
 })
 
-export class Tr2DebugRenderer
+export class Tr2DebugRenderer extends ITr2DebugRenderer2
 {
 
   /** m_effect (Tr2EffectPtr): DebugPrimitive.fx, created with the renderer (cpp:141-142). */
@@ -330,6 +330,7 @@ export class Tr2DebugRenderer
    */
   constructor()
   {
+    super();
     // cpp:139-145.
     this._effect = new Tr2Effect();
     this._effect.SetEffectPathName("res:/Graphics/Effect/Managed/Utility/DebugPrimitive.fx");

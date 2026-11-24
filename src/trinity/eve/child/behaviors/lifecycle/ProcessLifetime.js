@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
 import { BlueList, IListNotify } from "#blue";
-import { IRoot } from "../../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/ProcessLifetime.h
@@ -49,7 +49,7 @@ const SPAWN_POSITION = vec3.create();
     [ be.ATTR, "firstSpawnAtRandomPlaces", be.READWRITE | be.PERSIST | be.NOTIFY ]
   ]
 })
-export class ProcessLifetime extends IRoot
+export class ProcessLifetime extends IBehavior
 {
   static ProcessPriority = ProcessPriority;
 

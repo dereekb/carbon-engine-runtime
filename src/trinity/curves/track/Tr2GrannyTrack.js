@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Curves/Tr2GrannyTrack.h
 // Source: trinity/trinity/Curves/Tr2GrannyTrack.cpp
@@ -36,7 +36,7 @@ import { IBlueAsyncResNotifyTarget } from "../../../blue/interfaces/IBlueAsyncRe
     [ be.ATTR, "cycle", be.READWRITE | be.PERSIST ]
   ]
 })
-export class Tr2GrannyTrack extends IRoot
+export class Tr2GrannyTrack extends ITriFunction
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Curves/Tr2GrannyTrack_Blue.cpp:16); chooser TriGR2Chooser (trinity/trinity/TriConstants.cpp:87). */
   @type.path

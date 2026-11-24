@@ -56,7 +56,7 @@ import { trinity } from "../../../CjsTrinity.js";
     [ meta.ATTR, "staticIndexBuffers", meta.PERSIST ]
   ]
 })
-export class EveSpaceObjectDecal
+export class EveSpaceObjectDecal extends IInitialize
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceObjectDecal.h:79-84).
   // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
@@ -92,6 +92,7 @@ export class EveSpaceObjectDecal
    */
   constructor()
   {
+    super();
     // The schema's legacy TriBatchType default is 0. Carbon's decal default is
     // the opaque batch (1), so establish it after model/schema initialization.
     this.batchType = 1;

@@ -1,4 +1,4 @@
-import { IRoot } from "../../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/Formation.h
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/Formation.cpp
@@ -53,7 +53,7 @@ function ClampLength(value, maxLength)
     [ be.ATTR, "inFormation", be.READ ]
   ]
 })
-export class Formation extends IRoot
+export class Formation extends IBehavior
 {
 
   /**

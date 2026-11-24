@@ -1,5 +1,5 @@
 import { BlueList } from "#blue";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+
 import { exposure as be } from "#be";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
@@ -42,7 +42,7 @@ import { Tr2Effect } from "../../shader/Tr2Effect.js";
     [ be.ATTR, "controllers", be.READ | be.PERSIST ]
   ]
 })
-export class EveMeshOverlayEffect extends IRoot
+export class EveMeshOverlayEffect extends IInitialize
 {
   @type.string
   name = "";
