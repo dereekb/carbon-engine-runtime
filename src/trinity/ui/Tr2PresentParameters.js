@@ -187,10 +187,8 @@ export class Tr2PresentParameters extends Tr2PresentParametersAL
    * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
    *
    * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime,
-   *   so there is no reference count to add to.
-   * @returns {never}
-   * @throws {Error} Always.
+   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @returns {void}
    * @delegates IRoot#Lock
    */
   Lock()
@@ -203,10 +201,8 @@ export class Tr2PresentParameters extends Tr2PresentParametersAL
    * zero (BlueClass.h:91-98).
    *
    * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime,
-   *   so there is no reference count to release.
-   * @returns {never}
-   * @throws {Error} Always.
+   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @returns {void}
    * @delegates IRoot#Unlock
    */
   Unlock()

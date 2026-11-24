@@ -9,8 +9,8 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
  * Carbon's `IRoot`: the interface every Blue object implements. Carbon's is
  * pure virtual and the `RootQIImpl` and `RootRefLock` templates supply the
  * bodies; JavaScript has one class, so the bodies live here. `QueryInterface`
- * forwards to `BeClasses`, as `RootQIImpl` does, and the reference-counting
- * half is not supported: garbage collection decides lifetimes.
+ * forwards to `BeClasses`, as `RootQIImpl` does. Lock and Unlock are deferred
+ * no-ops; reference-count introspection remains unsupported.
  *
  * Carbon: IRoot (blueexposure/include/BlueTypes.h:483-510)
  */
@@ -102,14 +102,11 @@ export class IRoot
    * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
    *
    * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime,
-   *   so there is no reference count to add to.
-   * @returns {never}
-   * @throws {Error} Always.
+   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @returns {void}
    */
   Lock()
   {
-    throw new Error("IRoot.Lock: JavaScript garbage collection decides object lifetimes, so there is no reference count.");
   }
 
   /**
@@ -117,14 +114,11 @@ export class IRoot
    * zero (BlueClass.h:91-98).
    *
    * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime,
-   *   so there is no reference count to release.
-   * @returns {never}
-   * @throws {Error} Always.
+   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @returns {void}
    */
   Unlock()
   {
-    throw new Error("IRoot.Unlock: JavaScript garbage collection decides object lifetimes, so there is no reference count.");
   }
 
   /**

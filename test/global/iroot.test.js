@@ -65,13 +65,20 @@ test("instance and service queries honor explicit exposure instead of method inh
     "EXPOSURE_BEGIN_IMP adds IRoot even when the JS class has no IRoot method inheritance");
 });
 
-test("IRoot's reference-counting half is present and refused, and adds no serialized state", () =>
+test("IRoot lock operations are deferred no-ops and introspection stays refused without serialized state", () =>
 {
   // Carbon's IRoot declares Lock, Unlock, GetFlags, GetRefCount and FinalDelete (BlueTypes.h:483-510); garbage
-  // collection replaces the count, so each is not supported and throws rather than pretending (decorator-upgrade § 000).
+  // collection does not reproduce native counts. Lock/Unlock remain no-ops until lifetime policy is implemented.
   const value = new RootTestObject();
   const before = CjsGraph.get(value, { full: true, persistOnly: false });
-  for (const name of ["Lock", "Unlock", "GetRefCount", "GetFlags", "_FinalDelete"])
+  const state = value.__cjs;
+  for (const name of ["Lock", "Unlock"])
+  {
+    for (let repeat = 0; repeat < 3; repeat++) assert.equal(value[name](), undefined, name);
+    assert.equal(value.__cjs, state, "no lifetime bookkeeping is created by a deferred operation");
+    assert.equal(value.IsDestructed(), false);
+  }
+  for (const name of ["GetRefCount", "GetFlags", "_FinalDelete"])
   {
     assert.equal(typeof value[name], "function", name);
     assert.throws(() => value[name](), /garbage collection/, name);
