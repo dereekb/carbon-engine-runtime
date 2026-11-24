@@ -253,7 +253,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Carbon's GetValueAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
    * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
-   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
    * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
    * @param {number} time Scene time in Blue 100ns ticks.
@@ -271,7 +271,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Carbon's GetValueDotAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
    * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
-   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
    * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
    * @param {number} time Scene time in Blue 100ns ticks.
@@ -289,7 +289,7 @@ export class Tr2CurveCombiner extends ITriCurveLength
    * Carbon's GetValueDoubleDotAt(Be::Time) overload. The shared body converts the ticks with TimeAsDouble and calls the
    * seconds overload, as Carbon's curves do; a class whose Be::Time body differs overrides it.
    * JavaScript cannot overload on argument type: Be::Time and double are both Numbers here
-   * (blue/include/ITriFunction.ITriVectorFunction.h:65-124), so Carbon's Be::Time overload has its own name.
+   * (blue/include/ITriFunction.h:65-124), so Carbon's Be::Time overload has its own name.
    *
    * @adapted The named tick overload converts Blue time to seconds before calling the existing value overload.
    * @param {number} time Scene time in Blue 100ns ticks.

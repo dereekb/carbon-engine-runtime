@@ -42,10 +42,7 @@ import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 const { fieldRow, fieldType, memberRows } = classRows(ClassInfo, carbonTypeOfEntry);
 
-// Test fixture standing in for `@carbon.inherit(X)` as a base-class
-// expression, because these files are plain scripts and carry no decorators.
-// Identical semantics: the interface's members install if-absent onto an
-// intermediate class, so a subclass's own always win.
+// Records nominal secondary-base identities; implementations come from Base or the fixture itself.
 function WithInterfaces(Base, ...Interfaces)
 {
   // Named for the record its declaration makes.
@@ -53,10 +50,6 @@ function WithInterfaces(Base, ...Interfaces)
   meta.define({ name: Composed.className, inherit: [ ...Interfaces ] })(Composed);
   return Composed;
 }
-
-// Test fixture standing in for `@carbon.inherit(X)` as a base-class
-// expression, because these files are plain scripts and carry no decorators.
-// Identical semantics: the interface's members install if-absent onto an
 
 
 const assertVecNear = (actual, expected, epsilon = 1e-6) =>
@@ -741,7 +734,7 @@ test("EveSpaceObject2 drives observers, controller frequency, mute, and emitter 
   // every call site read `controller?.SetVariable?.()`. The contract supplies
   // Carbon's empty bodies for the verbs this fake does not care about, which is
   // exactly what those hedges were emulating one call site at a time.
-  class FrequencyController extends WithInterfaces(Object, ITr2Controller)
+  class FrequencyController extends ITr2Controller
   {
     IsLinked()
     {

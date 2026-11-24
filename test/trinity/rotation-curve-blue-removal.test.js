@@ -25,17 +25,20 @@ const close = (actual, expected) => {
   for (let i = 0; i < actual.length; i++) assert.ok(Math.abs(actual[i] - expected[i]) < 1e-6, `component ${i}: ${actual[i]} != ${expected[i]}`);
 };
 
-test("both rotation curves construct through Blue without model conveniences", () =>
+test("both rotation curves construct through Blue without model conveniences", t =>
 {
-  for (const Class of [Tr2CurveEulerRotation, Tr2CurveRandomAxisRotation])
+  const reset = t.mock.method(ITriFunction.prototype, "Reset");
+  for (const [Class, Base] of [[Tr2CurveEulerRotation, ITriCurveLength], [Tr2CurveRandomAxisRotation, ITriQuaternionFunction]])
   {
     const curve = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(curve.constructor, Class);
-    assert.equal(Object.getPrototypeOf(Class.prototype), ITriQuaternionFunction.prototype);
+    assert.equal(Object.getPrototypeOf(Class.prototype), Base.prototype);
     for (const name of ["SetValues", "UpdateValues", "GetValues", "OnEvent", "Clone", "__state"]) assert.equal(name in curve, false, name);
     assert.equal("from" in Class, false);
-    assert.equal(curve.Reset, ITriFunction.prototype.Reset);
+    reset.mock.resetCalls();
     assert.equal(curve.Reset(), undefined);
+    assert.equal(reset.mock.calls.length, 1);
+    assert.equal(reset.mock.calls[0].this, curve);
   }
 });
 

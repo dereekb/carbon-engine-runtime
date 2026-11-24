@@ -16,11 +16,10 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 // (unregister, ReleaseResources(ALL)); the next use must prepare again with the same live AL object count.
 await ImportAllDistModules();
 
-const prepare = Tr2DeviceResource.prototype.PrepareResources;
-
 /** Sweepable classes that cannot be prepared bare, with the reason. */
 const SKIP = new Map([
   [ "Tr2DeviceResource", "the base itself; its _OnPrepareResources is abstract" ],
+  [ "Tr2ReflectionProbe", "the stub has no compute stage; refusal and target rebuild are covered in swapchain-probe-device-resource.test.js" ],
   [ "EveLineSet", "bare set has no line effect, so it never prepares (before or after release)" ],
   [ "Tr2LineGraph", "_OnPrepareResources is @notImplemented (line-graph vertex buffer unported)" ]
 ]);
@@ -44,7 +43,7 @@ function onStub(t, body)
 }
 
 const candidates = getClassRegistrations().filter(({ type }) =>
-  (type.prototype instanceof Tr2DeviceResource || type.prototype.PrepareResources === prepare) &&
+  (type === Tr2DeviceResource || CjsGraph.cast(type.prototype, Tr2DeviceResource) !== null) &&
   !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
 
 test("discovery finds sweepable device resources, and every skip names one", () =>

@@ -13,20 +13,7 @@ import {
   EveSpaceScene,
   Tr2RenderContext
 } from "../../npm/dist/trinity/index.js";
-import { meta } from "../../npm/dist/blue/schema/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
-
-// Test fixture standing in for a define bag's `inherit` as a base-class
-// expression, because these files are plain scripts and carry no decorators.
-// Identical semantics: the interface's members install if-absent onto an
-// intermediate class, so a subclass's own always win.
-let composedSerial = 0;
-function WithInterfaces(Base, ...Interfaces)
-{
-  const Composed = class extends Base {};
-  meta.define(Composed, { name: "EveSpaceSceneTestComposed" + ++composedSerial, inherit: Interfaces });
-  return Composed;
-}
 
 const EPSILON = 1e-4;
 
@@ -272,7 +259,7 @@ test("object-level curve sets and overlays receive the context time as both cloc
   // implements ITr2ControllerOwner, and EveSpaceObject2.SetControllerVariable
   // calls straight through to every overlay (cpp:4263). This was a bare literal
   // with Update alone, which only worked while the call site was hedged.
-  class OverlayFake extends WithInterfaces(Object, ITr2ControllerOwner)
+  class OverlayFake extends ITr2ControllerOwner
   {
     Update(realTime, simTime)
     {

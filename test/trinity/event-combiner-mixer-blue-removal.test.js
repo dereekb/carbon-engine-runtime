@@ -23,14 +23,16 @@ const { fieldType } = classRows(ClassInfo, carbonTypeOfEntry);
 
 for(const [name,Class,Base,table] of [
     ["TriEventCurve",TriEventCurve,ITriFunction,[TriEventCurve,ITriFunction,IInitialize,ITriCurveLength]],
-    ["Tr2CurveCombiner",Tr2CurveCombiner,ITriVectorFunction,[Tr2CurveCombiner,ITriFunction,ITriVectorFunction,ITriCurveLength]],
-    ["Tr2CurveColorMixer",Tr2CurveColorMixer,ITriColorFunction,[Tr2CurveColorMixer,ITriColorFunction,ITriFunction,ITriCurveLength]]
-])test(`${name} exposes the exact native table without model conveniences`,()=>{
+    ["Tr2CurveCombiner",Tr2CurveCombiner,ITriCurveLength,[Tr2CurveCombiner,ITriFunction,ITriVectorFunction,ITriCurveLength]],
+    ["Tr2CurveColorMixer",Tr2CurveColorMixer,ITriCurveLength,[Tr2CurveColorMixer,ITriColorFunction,ITriFunction,ITriCurveLength]]
+])test(`${name} exposes the exact native table without model conveniences`,t=>{
     const value=blue.classes.CreateInstanceFromName(name);
     assert.equal(value.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
     assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
     for(const method of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(method in value,false);
-    assert.equal("from" in Class,false);assert.equal(value.Reset,ITriFunction.prototype.Reset);assert.equal(value.Reset(),undefined);
+    const reset=t.mock.method(ITriFunction.prototype,"Reset");
+    assert.equal("from" in Class,false);assert.equal(value.Reset(),undefined);
+    assert.equal(reset.mock.calls.length,1);assert.equal(reset.mock.calls[0].this,value);
     const list=new BlueList(ITriFunction);assert.equal(list.Append(value),true);assert.equal(list[0],value);
     assert.deepEqual(GetResources(value, []),[]);
 });

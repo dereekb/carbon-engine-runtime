@@ -311,11 +311,11 @@ test("class registration hands the graph a class's own _Destructor; OnDestruct i
     assert.deepEqual(calls, ["Base.OnDestruct", "~Owner", "~Base"]);
 });
 
-test("an inherit row copies neither teardown function, so a base's _Destructor runs once", () =>
+test("an explicit secondary-base method does not copy teardown, so its _Destructor runs once", () =>
 {
     const calls = [];
     class Second { OnDestruct() { calls.push("Second.OnDestruct"); return true; } _Destructor() { calls.push("~Second"); } Shared() {} }
-    class Owner {}
+    class Owner { Shared() { return Second.prototype.Shared.call(this); } }
     meta.define("LifetimeInheritSecond")(Second);
     meta.define({ name: "LifetimeInheritOwner", capabilities: [ "destruct" ], inherit: [ Second ] })(Owner);
     assert.equal(Object.hasOwn(Owner.prototype, "Shared"), true);

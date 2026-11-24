@@ -24,7 +24,7 @@ test("store classes retain exact native nominal and query contracts", () =>
   assert.equal(Object.getPrototypeOf(Tr2MaterialParameterStore.prototype), IInitialize.prototype);
   assert.equal(CjsGraph.cast(material, INotify), material);
   assert.deepEqual([...exposedInterfaces(Tr2MaterialParameterStore)], [ExposureRoot, Tr2MaterialParameterStore, INotify, IInitialize]);
-  assert.equal(Object.getPrototypeOf(Tr2VariableStore.prototype), Object.prototype);
+  assert.equal(Object.getPrototypeOf(Tr2VariableStore.prototype), ExposureRoot.prototype);
   assert.deepEqual([...exposedInterfaces(Tr2VariableStore)], [ExposureRoot, Tr2VariableStore]);
   assert.equal(CjsGraph.cast(variable, IInitialize), null);
   assert.equal(CjsGraph.cast(variable, INotify), null);

@@ -123,17 +123,18 @@ test("Babel Stage-3 declarations record before instances exist, including class 
     assert.throws(() => new Sample().Abstract(1),/Abstract/);
 });
 
-test("both target inheritance namespaces retain composition and native method metadata", () =>
+test("both target inheritance namespaces retain explicit base delegations", () =>
 {
     class Base { Call() { return 7; } }
     meta.decorateMethod(Base, "Call", meta.noop);
     meta.define("TargetNativeBase")(Base);
-    class Exposed {}
-    class Native {}
+    class Exposed { Call() { return Base.prototype.Call.call(this); } }
+    class Native { Call() { return Base.prototype.Call.call(this); } }
     exposure.define({ name: "TargetInheritedExposed", inherit: [ Base ] })(Exposed);
     meta.define({ name: "TargetInheritedNative", inherit: [ Base ] })(Native);
     for (const Constructor of [Exposed, Native])
     {
+        assert.equal(Object.hasOwn(Constructor.prototype, "Call"), true);
         assert.equal(new Constructor().Call(), 7);
     }
 });

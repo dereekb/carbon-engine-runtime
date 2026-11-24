@@ -45,9 +45,10 @@ for (const entry of promoted)
   if (!classes.has(entry.className) && interfaceClasses.has(entry.className)) classes.set(entry.className, interfaceClasses.get(entry.className));
   if (!classes.has(entry.className) && characterClasses.has(entry.className)) classes.set(entry.className, characterClasses.get(entry.className));
 }
-// Promoted classes remain Trinity-owned; their native bases may live in Blue.
-// Use the real shared declarations for both primary and composed-base lookup.
+// Promoted classes remain Trinity-owned; their actual extends bases may live in Blue or global/interfaces.
+// Shared abstract declarations establish ancestry, but do not supply implementations to derived classes.
 const baseClasses = new Map([
+  ...interfaceClasses,
   ...await ReadJavaScriptClasses(path.join(root, "src", "blue")),
   ...await ReadJavaScriptClasses(path.join(root, "src", "trinityal")),
   ...classes
@@ -328,7 +329,7 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
         const name = GetMemberName(member);
         if (!name) continue;
         // `blue.abstract` stamps a Carbon pure virtual as Carbon's, as `blue.method` does.
-        const metadata = { hasCarbon: HasCarbonDecorator(member, "method") || HasCarbonDecorator(member, "abstract") || HasMethodMacro(member) || (!member.static && bagMethodKeys.has(name)), isStatic: member.static === true };
+        const metadata = { hasCarbon: HasCarbonDecorator(member, "method") || HasCarbonDecorator(member, "abstract") || HasMethodMacro(member) || (!member.static && bagMethodKeys.has(name)), isStatic: member.static === true, isAbstract: HasCarbonDecorator(member, "abstract") || (member.leadingComments ?? []).some(comment => /@abstract\b/.test(comment.value)) };
         methods.set(name, metadata);
         // An overload variant `Name__Variant` credits Carbon's `Name`: C++
         // reserves `__`, so everything before it is the donor's name. Like a
@@ -594,7 +595,7 @@ function CollectMethods(record, classes, unresolvedBases, visiting = new Set())
     else
     {
       for (const [method, metadata] of CollectMethods(base, classes, unresolvedBases, visiting))
-        if (!methods.has(method)) methods.set(method, metadata);
+        if (!methods.has(method) && !metadata.isAbstract) methods.set(method, metadata);
     }
   }
   for (const row of record.methodRows)

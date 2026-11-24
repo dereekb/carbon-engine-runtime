@@ -99,14 +99,15 @@ function expectStatus(probe, status)
 
 const nativeMethods = [ "Inherited", "FromDecorator", "FromDefinition", "FromImperative" ];
 
-function nativeFixture({ inherit, renamed, definition, imperative })
+function nativeFixture({ inherit, renamed, definition, imperative, base = "", implementation = "" })
 {
   return {
     "src/trinity/ScannerProbe.js": `
 class Owner { Inherited() {} }
 @${inherit}
-export class ScannerProbe
+export class ScannerProbe${base}
 {
+  ${implementation}
   @${renamed}
   Decorated() {}
   Defined() {}
@@ -122,10 +123,11 @@ meta.decorateMethod(ScannerProbe, "Imperative", ${imperative});
   };
 }
 
-test("native-method CLI credits the bag's inheritance and every renamed path", () =>
+test("native-method CLI credits actual inheritance and every renamed path", () =>
 {
   const probe = runScanner("scripts/trinity/lint-native-method-parity.js", nativeFixture({
     inherit: `be.define({ name: "ScannerProbe", inherit: [ Owner ] })`,
+    base: " extends Owner",
     renamed: `meta.renamed("FromDecorator")`,
     definition: `meta.renamed("FromDefinition")`,
     imperative: `meta.renamed("FromImperative")`
@@ -133,6 +135,25 @@ test("native-method CLI credits the bag's inheritance and every renamed path", (
   expectStatus(probe, 0);
   assert.match(probe.stdout, /1 ported classes checked, 0 with gaps, 0 missing methods/);
   assert.doesNotMatch(probe.stdout, /skipping/i);
+});
+
+test("native-method CLI requires an explicit method for a secondary-base obligation", () =>
+{
+  const options = {
+    inherit: `be.define({ name: "ScannerProbe", inherit: [ Owner ] })`,
+    renamed: `meta.renamed("FromDecorator")`,
+    definition: `meta.renamed("FromDefinition")`,
+    imperative: `meta.renamed("FromImperative")`
+  };
+  const missing = runScanner("scripts/trinity/lint-native-method-parity.js", nativeFixture(options));
+  expectStatus(missing, 1);
+  assert.match(missing.stdout, /1 ported classes checked, 1 with gaps, 1 missing methods/);
+  assert.match(missing.stderr, /ScannerProbe: Inherited/);
+  const explicit = runScanner("scripts/trinity/lint-native-method-parity.js", nativeFixture({
+    ...options, implementation: "Inherited() { return Owner.prototype.Inherited.call(this); }"
+  }));
+  expectStatus(explicit, 0);
+  assert.match(explicit.stdout, /1 ported classes checked, 0 with gaps, 0 missing methods/);
 });
 
 test("native-method CLI rejects unrelated, computed and nonliteral declaration controls", () =>

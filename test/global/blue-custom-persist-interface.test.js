@@ -54,7 +54,7 @@ test("all ICustomPersist operations remain required, including release", () =>
   }
 });
 
-test("ICustomPersist composition installs missing obligations without inventing lifecycle methods", () =>
+test("ICustomPersist composition records identity without installing methods", () =>
 {
   class MissingPersist {}
   meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing", inherit: [ ICustomPersist ] });
@@ -63,8 +63,8 @@ test("ICustomPersist composition installs missing obligations without inventing 
   assert.equal(exposedInterfaces(MissingPersist).has(ICustomPersist), false);
   for (const method of methods)
   {
-    assert.equal(isAbstractMethod(MissingPersist.prototype[method]), true);
-    assert.throws(() => instance[method](), /must be implemented|does not implement/u);
+    assert.equal(method in instance, false);
+    assert.equal(isAbstractMethod(MissingPersist.prototype[method]), false);
   }
   for (const method of [ "Initialize", "OnModified", "AssignTo", "SetValues" ])
   {

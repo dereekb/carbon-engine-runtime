@@ -26,11 +26,15 @@ function effectWithBuffers()
   return { effect, buffers };
 }
 
-test("Tr2Effect takes Carbon's device-resource base (Tr2Effect.h:53-59)", () =>
+test("Tr2Effect delegates its device-resource methods (Tr2Effect.h:53-59)", t =>
 {
   // Its own KeepAlive calls the base's and then renews its own link to its effect resource.
   assert.notEqual(Tr2Effect.prototype.KeepAlive, Tr2DeviceResource.prototype.KeepAlive);
-  assert.equal(Tr2Effect.prototype.PrepareResources, Tr2DeviceResource.prototype.PrepareResources);
+  const prepare = t.mock.method(Tr2DeviceResource.prototype, "PrepareResources", () => false);
+  const effect = new Tr2Effect();
+  assert.equal(effect.PrepareResources(), false);
+  assert.equal(prepare.mock.calls.length, 1);
+  assert.equal(prepare.mock.calls[0].this, effect);
   assert.equal(new Tr2Effect()._OnPrepareResources(), true, "Tr2Effect.cpp:304-307");
 });
 

@@ -16,22 +16,25 @@ import { Tr2CurveColor } from "../../npm/dist/trinity/curves/curve/Tr2CurveColor
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
 
 const cases=[
-    [Tr2CurveVector2,["x","y"],ITriFunction,[ITriFunction,ITriCurveLength]],
-    [Tr2CurveVector3,["x","y","z"],ITriVectorFunction,[ITriFunction,ITriVectorFunction,ITriCurveLength]],
-    [Tr2CurveColor,["r","g","b","a"],ITriColorFunction,[ITriColorFunction,ITriFunction,ITriCurveLength]]
+    [Tr2CurveVector2,["x","y"],ITriCurveLength,[ITriFunction,ITriCurveLength]],
+    [Tr2CurveVector3,["x","y","z"],ITriCurveLength,[ITriFunction,ITriVectorFunction,ITriCurveLength]],
+    [Tr2CurveColor,["r","g","b","a"],ITriCurveLength,[ITriColorFunction,ITriFunction,ITriCurveLength]]
 ];
 for(const [Class,components,Base,interfaces] of cases)
 {
     const name=getRegisteredClassName(Class);
-    test(`${name} is a model-free native function with independent scalar storage`,()=>
+    test(`${name} is a model-free native function with independent scalar storage`,t=>
     {
         const curve=blue.classes.CreateInstanceFromName(name);
         assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
         assert.deepEqual([...exposedInterfaces(Class)],[ExposureRoot, Class, ...interfaces]);
         for(const Interface of interfaces) assert.equal(CjsGraph.cast(curve,Interface),curve);
         if(Class===Tr2CurveVector2) assert.equal(CjsGraph.cast(curve,ITriVectorFunction),null);
-        assert.equal(curve.Reset,ITriFunction.prototype.Reset);
+        const reset=t.mock.method(ITriFunction.prototype,"Reset");
+        assert.equal(Object.hasOwn(Class.prototype,"Reset"),true);
         assert.equal(curve.Reset(),undefined);
+        assert.equal(reset.mock.calls.length,1);
+        assert.equal(reset.mock.calls[0].this,curve);
         for(const method of ["SetValues","GetValues","OnEvent","Clone"])
             assert.equal(method in curve,false);
         assert.equal("from" in Class,false);

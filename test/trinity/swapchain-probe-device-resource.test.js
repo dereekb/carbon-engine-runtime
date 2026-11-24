@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2DeviceResource, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2SwapChain } from "../../npm/dist/trinity/core/index.js";
 import { Tr2ReflectionProbe } from "../../npm/dist/trinity/core/Tr2ReflectionProbe.js";
@@ -24,7 +25,7 @@ test("Tr2SwapChain is infrastructure Tr2DeviceResource, created on the main cont
 {
   mainContext(t);
   const chain = new Tr2SwapChain();
-  assert.equal(chain.KeepAlive, Tr2DeviceResource.prototype.KeepAlive);
+  assert.equal(CjsGraph.cast(chain, Tr2DeviceResource), chain);
   assert.equal(registered(chain), false);
 
   chain.CreateForWindow(1);
@@ -39,10 +40,10 @@ test("Tr2ReflectionProbe is a scene Tr2DeviceResource whose IsValid prepares (Tr
 {
   mainContext(t);
   const probe = new Tr2ReflectionProbe();
-  assert.equal(probe.KeepAlive, Tr2DeviceResource.prototype.KeepAlive);
+  assert.equal(CjsGraph.cast(probe, Tr2DeviceResource), probe);
   assert.equal(registered(probe), false);
 
-  probe.IsValid();
+  assert.equal(probe.IsValid(), false, "Carbon refuses probe preparation without compute support (cpp:167-173)");
   assert.equal(registered(probe), true, "IsValid is its use");
   assert.notEqual(probe._neverPurge, true, "scene content may expire");
 

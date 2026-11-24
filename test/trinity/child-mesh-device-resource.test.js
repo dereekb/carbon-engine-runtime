@@ -15,13 +15,19 @@ test("EveChildMesh takes the device-resource base; its hooks hold nothing until 
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
 
   const mesh = new EveChildMesh();
-  assert.equal(mesh.KeepAlive, Tr2DeviceResource.prototype.KeepAlive);
-  assert.equal(mesh.PrepareResources, Tr2DeviceResource.prototype.PrepareResources);
+  const keepAlive = t.mock.method(Tr2DeviceResource.prototype, "KeepAlive");
+  const prepareResources = t.mock.method(Tr2DeviceResource.prototype, "PrepareResources");
+  assert.equal(Object.hasOwn(EveChildMesh.prototype, "KeepAlive"), true);
+  assert.equal(Object.hasOwn(EveChildMesh.prototype, "PrepareResources"), true);
   assert.equal(TriDevice.GetResourcesRegistered().includes(mesh), false, "nothing is registered before a use");
 
   mesh.KeepAlive();
+  assert.equal(keepAlive.mock.calls.length, 1);
+  assert.equal(keepAlive.mock.calls[0].this, mesh);
   assert.equal(TriDevice.GetResourcesRegistered().includes(mesh), true);
   assert.equal(mesh.PrepareResources(), true, "not baked, so there is nothing to bake again (cpp:1851-1854)");
+  assert.equal(prepareResources.mock.calls.length, 1);
+  assert.equal(prepareResources.mock.calls[0].this, mesh);
   mesh.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
   assert.equal(mesh.PrepareResources(), true);
 

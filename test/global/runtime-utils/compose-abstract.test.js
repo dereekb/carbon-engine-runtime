@@ -42,10 +42,13 @@ test("an implementer that misses one is named as the one that failed", () =>
   assert.throws(() => new RealProbe().Run(), /^Error: RealProbe does not implement IProbe\.Run\(count, out\)\.$/u);
 });
 
-test("a contract copied in by a bag's inherit still names the contract", () =>
+test("an explicit secondary-base delegation preserves the abstract contract diagnostic", () =>
 {
   const IProbe = probeInterface();
-  class InheritingProbe {}
+  class InheritingProbe
+  {
+    Run(count, out = null) { return IProbe.prototype.Run.call(this, count, out); }
+  }
   be.define({ name: "InheritingProbe", inherit: [ IProbe ] })(InheritingProbe);
 
   assert.throws(() => new InheritingProbe().Run(), /^Error: InheritingProbe does not implement IProbe\.Run\(count, out\)\.$/u);

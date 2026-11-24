@@ -61,10 +61,14 @@ test("Tr2DeviceResource's two obligations are abstract", () =>
   resource.Destruct();
 });
 
-test("the classes Carbon derives from Tr2DeviceResource take its PrepareResources", () =>
+test("the classes Carbon derives from Tr2DeviceResource delegate PrepareResources", t =>
 {
+  const result = Symbol("prepared");
+  const prepare = t.mock.method(Tr2DeviceResource.prototype, "PrepareResources", () => result);
   for (const Class of [ EveBannerSet, EveTrailsSet, EveChildCloud, EveChildCloud2, EveChildLineSet ])
   {
-    assert.equal(Class.prototype.PrepareResources, Tr2DeviceResource.prototype.PrepareResources, getRegisteredClassName(Class));
+    const receiver = Object.create(Class.prototype);
+    assert.equal(receiver.PrepareResources(), result, getRegisteredClassName(Class));
+    assert.equal(prepare.mock.calls.at(-1).this, receiver);
   }
 });

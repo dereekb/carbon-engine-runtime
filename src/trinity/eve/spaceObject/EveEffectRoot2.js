@@ -1664,7 +1664,7 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /**
-   * Carbon's default (ITriTargetable.ITriTargetable.h:23-26): no impact configuration.
+   * Carbon's default (ITriTargetable.h:23-26): no impact configuration.
    * @returns {number}
    *
    * @implemented
@@ -1677,7 +1677,7 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /**
-   * Carbon's default (ITriTargetable.ITriTargetable.h:32-34) ignores the locator.
+   * Carbon's default (ITriTargetable.h:32-34) ignores the locator.
    * @param {number} _locator
    *
    * @implemented

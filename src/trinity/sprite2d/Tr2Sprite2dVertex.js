@@ -151,7 +151,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
   /**
    * `QueryInterface( riid, ppv, options )`: `RootQIImpl` forwards to
    * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )`
-   * (BlueClass.IRoot.h:38-40), and so does this.
+   * (BlueClass.h:38-40), and so does this.
    *
    * @carbon
    * @adapted the object or null is the return value in place of Carbon's
@@ -168,7 +168,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
   }
 
   /**
-   * `Lock()`: `RootRefLock` adds a reference (BlueClass.IRoot.h:85-89).
+   * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
    *
    * @carbon
    * @notSupported JavaScript garbage collection decides an object's lifetime,
@@ -184,7 +184,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
 
   /**
    * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
-   * zero (BlueClass.IRoot.h:91-98).
+   * zero (BlueClass.h:91-98).
    *
    * @carbon
    * @notSupported JavaScript garbage collection decides an object's lifetime,
@@ -199,7 +199,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
   }
 
   /**
-   * `GetFlags()`: the reference-lock flags (BlueClass.IRoot.h:100-103).
+   * `GetFlags()`: the reference-lock flags (BlueClass.h:100-103).
    *
    * @carbon
    * @notSupported the flags belong to the reference count, which garbage
@@ -214,7 +214,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
   }
 
   /**
-   * `GetRefCount()` (BlueClass.IRoot.h:105-108).
+   * `GetRefCount()` (BlueClass.h:105-108).
    *
    * @carbon
    * @notSupported JavaScript garbage collection decides an object's lifetime
@@ -229,7 +229,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
   }
 
   /**
-   * `GetRootObject()`: the object's base pointer (BlueClass.IRoot.h:42-45).
+   * `GetRootObject()`: the object's base pointer (BlueClass.h:42-45).
    *
    * @carbon
    * @adapted JavaScript has one object identity, without base-pointer offsets.
@@ -243,7 +243,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
 
   /**
    * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a
-   * reference count reaches zero (BlueClass.IRoot.h:146-161).
+   * reference count reaches zero (BlueClass.h:146-161).
    *
    * @carbon
    * @notSupported JavaScript garbage collection frees objects; nothing reaches

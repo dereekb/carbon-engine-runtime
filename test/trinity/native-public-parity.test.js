@@ -18,6 +18,11 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
       methods:[{blueName:"CreateBuffer",target:"CreateBuffer",macro:"MAP_METHOD"}],
       nativeMethods:[{cppName:"CreateBuffer"},{cppName:"GetName"},{cppName:"MissingRegressionMethod"}]
     }));
+    await mkdir(join(schema,"eve"));
+    await writeFile(join(schema,"eve","EveVirtualCamera.json"), JSON.stringify({
+      blueClass:"EveVirtualCamera", family:"eve", methods:[],
+      nativeMethods:[{cppName:"ClassType"}]
+    }));
     const result = spawnSync(process.execPath, [
       fileURLToPath(new URL("../../scripts/trinity/audit_public_method_parity.js", import.meta.url)),
       "--schema-root", schema, "--json"
@@ -28,6 +33,10 @@ test("parity audit distinguishes native obligations from Blue exposure", async (
     assert.equal(rows.some(row=>row.method === "GetName"), false, "implemented native-only callback needs no Blue exposure decorator");
     assert.ok(report.unexposed.some(row=>row.className === "Tr2GpuBuffer" && row.method === "CreateBuffer"), "an explicit Blue declaration still requires exposure");
     assert.ok(report.omissions.some(row=>row.className === "Tr2GpuBuffer" && row.method === "MissingRegressionMethod"), "missing native obligations still fail");
+    assert.equal(report.unresolvedBases.some(row=>row.className === "EveVirtualCamera"), false,
+      "the actual shared-interface superclass must resolve");
+    assert.equal(report.omissions.some(row=>row.className === "EveVirtualCamera" && row.method === "ClassType"), false,
+      "a concrete IRoot method is reachable through the shared interface");
     assert.equal(result.status, 1);
   }
   finally { await rm(schema,{recursive:true,force:true}); }
