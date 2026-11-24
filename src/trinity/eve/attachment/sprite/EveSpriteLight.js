@@ -1,6 +1,5 @@
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpriteSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpriteSet.cpp
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { mat4 } from "#math/mat4";
 import { meta, type } from "#schema";
 import { LightData } from "../../lights/LightData.js";
@@ -64,20 +63,25 @@ export class EveSpriteLight
   lightProfilePath = "";
 
   /**
-   * Builds a sprite light from a SOF-authored description, taking the light
-   * profile path from the description or, failing that, from the light data's
-   * texture path.
+   * Copies a light record by value, retaining its shared light-profile resource.
+   * Carbon: implicit EveSpriteLight::operator= (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpriteSet.h:23-39).
    *
-   * @adapted Carbon's field constructor (EveSpriteSet.cpp:46-54); ours takes the SOF bag and writes it through the graph.
+   * @renamed operator=
+   * @adapted Explicitly copies embedded storage and retains our SOF profile-path field.
+   * @param {EveSpriteLight} other The typed record to copy.
+   * @returns {EveSpriteLight} This record.
    */
-  static FromSOF(value)
+  Copy(other)
   {
-    const values = value ?? {};
-    const light = new EveSpriteLight();
-    CjsGraph.set(light, {
-      ...values,
-      lightProfilePath: String(values.lightProfilePath ?? values.lightData?.texturePath ?? "")
-    });
-    return light;
+    this.lightData.Copy(other.lightData);
+    mat4.copy(this.boneMatrix, other.boneMatrix);
+    this.blinkPhase = other.blinkPhase;
+    this.blinkRate = other.blinkRate;
+    this.minScale = other.minScale;
+    this.maxScale = other.maxScale;
+    this.lightProfile = other.lightProfile;
+    this.index = other.index;
+    this.lightProfilePath = other.lightProfilePath;
+    return this;
   }
 }

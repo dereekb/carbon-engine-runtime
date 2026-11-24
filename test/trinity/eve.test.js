@@ -431,7 +431,7 @@ test("EveSpriteSet builds the authored SOF sprite graph without renderer buffers
   assertEquals(set.GetEffect(), effect);
   assertEquals(set.skinned, true);
   assertEquals(set.Initialize(), true);
-  set.AddLightFromSOF({ index: 1, boneMatrix: mat4.create() });
+  set.AddLightFromSOF(CjsGraph.from(EveSpriteLight, { index: 1, boneMatrix: mat4.create() }));
   assertEquals(set.lights.length, 1);
   assertEquals(set.lights[0].index, 1);
   set.Clear();
@@ -474,9 +474,9 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   set.SetKey(-102);
   assertEquals(set.GetPickingID(), 0xffffffff);
   set.SetPrimaryTextureParameter({ resourcePath: "res:/banner.dds" });
-  set.AddLightFromSOF({ index: 0, boneMatrix: mat4.create() });
+  set.AddLightFromSOF(CjsGraph.from(EveBannerLight, { index: 0, boneMatrix: mat4.create() }));
   assert(set.lights[0] instanceof EveBannerLight);
-  const bannerLight = EveBannerLight.FromSOF({ lightData: { flags: 1 }, saturation: 0.5 });
+  const bannerLight = CjsGraph.from(EveBannerLight, { lightData: { flags: 1 }, saturation: 0.5 });
   assert(bannerLight.lightData instanceof LightData);
   assertEquals(bannerLight.saturation, 0.5);
   assertEquals(new EveBannerLight().saturation, 1);
@@ -517,9 +517,9 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   set.SetLayerMap1Parameter({ name: "LayerMap1" });
   set.SetLayerMap2Parameter({ name: "LayerMap2" });
   set.SetMaskMapParameter({ name: "MaskMap" });
-  set.AddLightFromSOF({ index: 0, boneMatrix: mat4.create() });
+  set.AddLightFromSOF(CjsGraph.from(EvePlaneLight, { index: 0, boneMatrix: mat4.create() }));
   assert(set.lights[0] instanceof EvePlaneLight);
-  const planeLight = EvePlaneLight.FromSOF({ lightData: { flags: 1 }, fadeType: EvePlaneLight.FT_FADEINOUT });
+  const planeLight = CjsGraph.from(EvePlaneLight, { lightData: { flags: 1 }, fadeType: EvePlaneLight.FT_FADEINOUT });
   assert(planeLight.lightData instanceof LightData);
   assertEquals(planeLight.saturation, 1);
   assertEquals(planeLight.fadeType, 4);
@@ -564,14 +564,14 @@ test("EveSpotlightSet preserves authored cone, glow, and SOF-light intent", () =
     lightProfilePath: "res:/profile.lp",
     boosterGainInfluence: true
   };
-  const light = EveSpotlightLight.FromSOF(rawLight);
+  const light = CjsGraph.from(EveSpotlightLight, rawLight);
   assert(light.lightData instanceof LightData);
   assertVec3(light.lightData.position, [1, 2, 3]);
   assertEquals(light.index, 7);
   assertEquals(light.lightProfilePath, "res:/profile.lp");
   assertEquals(light.boosterGainInfluence, true);
   assertEquals(fieldType(EveSpotlightLight, "lightProfilePath")?.kind, "wpath");
-  set.AddLightFromSOF(rawLight);
+  set.AddLightFromSOF(CjsGraph.from(EveSpotlightLight, rawLight));
   assert(set.lights[0] instanceof EveSpotlightLight);
   assertEquals(fieldType(EveSpotlightSet, "lights")?.kind, "array");
   assertEquals(fieldType(EveSpotlightSet, "spotlightItems")?.kind, "list");
@@ -627,13 +627,13 @@ test("EveSpriteLineSet expands Carbon line and circle positions and packs them a
     index: 2,
     lightProfilePath: "res:/sprite-profile.lp"
   };
-  const light = EveSpriteLight.FromSOF(rawLight);
+  const light = CjsGraph.from(EveSpriteLight, rawLight);
   assert(light.lightData instanceof LightData);
   assertVec3(light.lightData.position, [4, 5, 6]);
   assertEquals(light.index, 2);
   assertEquals(light.lightProfilePath, "res:/sprite-profile.lp");
   assertEquals(fieldType(EveSpriteLight, "lightProfilePath")?.kind, "wpath");
-  set.AddLightFromSOF(rawLight);
+  set.AddLightFromSOF(CjsGraph.from(EveSpriteLight, rawLight));
   assert(set.lights[0] instanceof EveSpriteLight);
   assertEquals(fieldType(EveSpriteLineSet, "lights")?.kind, "array");
   assertEquals(set.display, true);
@@ -652,11 +652,11 @@ test("EveSpriteLineSet expands Carbon line and circle positions and packs them a
 test("EveHazeSet exposes authored SOF lights through its public graph", () =>
 {
   const set = new EveHazeSet();
-  set.AddLightFromSOF({
+  set.AddLightFromSOF(CjsGraph.from(EveHazeSetLight, {
     lightData: { position: [7, 8, 9], flags: 1 },
     index: 3,
     lightProfilePath: "res:/haze-profile.lp"
-  });
+  }));
   assert(set.lights[0] instanceof EveHazeSetLight);
   assertVec3(set.lights[0].lightData.position, [7, 8, 9]);
   assertEquals(set.lights[0].lightProfilePath, "res:/haze-profile.lp");

@@ -1,7 +1,8 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { LightData, EveBannerLight, EveHazeSetLight, EvePlaneLight, EveSpotlightLight, EveSpriteLight } from "../../npm/dist/trinity/index.js";
+import { LightData, EveBannerLight, EveHazeSetLight, EvePlaneLight, EveSpotlightLight, EveSpriteLight, EveBannerSet, EveHazeSet, EvePlaneSet, EveSpotlightSet, EveSpriteSet, EveSpriteLineSet, Tr2LightProfileRes } from "../../npm/dist/trinity/index.js";
 import { clientResources } from "../support/clientResources.js";
 import { readBlack } from "../support/blackReader.js";
 import { installSofResMan } from "../support/sofResMan.js";
@@ -11,25 +12,47 @@ const client = await clientResources();
 
 const types = { EveBannerLight, EveHazeSetLight, EvePlaneLight, EveSpotlightLight, EveSpriteLight };
 
-test("attachment light factories copy typed embedded storage without inherited model helpers", () =>
+test("attachment sets copy typed light storage but share the profile resource", () =>
 {
-  const source = new LightData();
-  source.position.set([1, 2, 3]);
-  source.texturePath = "res:/lights/profile.lp";
-  for (const Type of Object.values(types))
+  const profile = new Tr2LightProfileRes();
+  for (const [Type, SetType] of [
+    [EveBannerLight, EveBannerSet], [EveHazeSetLight, EveHazeSet],
+    [EvePlaneLight, EvePlaneSet], [EveSpotlightLight, EveSpotlightSet],
+    [EveSpriteLight, EveSpriteSet], [EveSpriteLight, EveSpriteLineSet]
+  ])
   {
-    const light = Type.FromSOF({ lightData: source });
+    const source = new Type();
+    source.lightData.position.set([1, 2, 3]);
+    source.lightData.texturePath = "res:/lights/embedded.lp";
+    source.boneMatrix[12] = 17;
+    source.lightProfile = profile;
+    source.lightProfilePath = "res:/lights/profile.lp";
+    source.index = 7;
+    const set = new SetType();
+    set.AddLightFromSOF(source);
+    const light = set.lights[0];
+    assert.equal(light.constructor, Type);
+    assert.notEqual(light, source);
     assert.equal(light.lightData.constructor, LightData);
-    assert.notEqual(light.lightData, source);
-    assert.notEqual(light.lightData.position, source.position);
+    assert.notEqual(light.lightData, source.lightData);
+    assert.notEqual(light.lightData.position, source.lightData.position);
+    assert.notEqual(light.boneMatrix, source.boneMatrix);
+    assert.equal(light.lightProfile, profile);
+    assert.equal(light.lightProfilePath, source.lightProfilePath);
+    assert.equal(light.index, 7);
+    source.lightData.position[0] = 99;
+    source.boneMatrix[12] = 99;
+    source.index = 99;
     assert.deepEqual(Array.from(light.lightData.position), [1, 2, 3]);
-    assert.equal(light.lightProfilePath, source.texturePath);
+    assert.equal(light.lightData.texturePath, "res:/lights/embedded.lp");
+    assert.equal(light.boneMatrix[12], 17);
+    assert.equal(light.index, 7);
     assert.equal("GetValues" in light, false);
     assert.equal("__state" in light, false);
   }
 });
 
-test("real gc3_t1 SOF attachment lights retain authored values through their factories", {
+test("real gc3_t1 SOF attachment lights retain authored values through graph hydration", {
   skip: client.skip ?? false
 }, async t =>
 {
@@ -53,7 +76,7 @@ test("real gc3_t1 SOF attachment lights retain authored values through their fac
     const Type = types[value._type];
     if (Type)
     {
-      const light = Type.FromSOF(value);
+      const light = CjsGraph.from(Type, value);
       assert.equal(light.lightData.constructor, LightData);
       assert.equal(light.index, value.index ?? 0);
       // LightData::radius is float storage (Tr2Light.h:34).

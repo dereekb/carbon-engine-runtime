@@ -665,16 +665,16 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   }
 
   /**
-   * Converts a SOF-authored light description into an EveSpotlightLight and
-   * appends it to the set.
+   * Appends a value copy of an already constructed attachment light.
+   * Carbon: EveSpotlightSet::AddLightFromSOF (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpotlightSet.cpp:522-525).
    *
-   * @adapted
-   * @carbon
+   * @adapted Explicit Copy replaces std::vector's implicit struct copy.
+   * @param {EveSpotlightLight} light The typed light to append.
+   * @returns {void}
    */
-
   AddLightFromSOF(light)
   {
-    this.lights.push(EveSpotlightLight.FromSOF(light));
+    this.lights.push(new EveSpotlightLight().Copy(light));
   }
 
   /**

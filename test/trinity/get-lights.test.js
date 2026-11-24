@@ -282,8 +282,8 @@ test("Saturate: passthrough, extrapolation above 1, low-side clamp (Color_inline
 test("Packed-set UpdateLights: bone 0 drives its light (CE-27, adapted), bone*parent swap, black-until-updated (EveSpriteSet.cpp:142-161)", () =>
 {
   const set = new EveSpriteSet();
-  set.AddLightFromSOF({ lightData: { boneIndex: 0, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } });
-  set.AddLightFromSOF({ lightData: { boneIndex: 1, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } });
+  set.AddLightFromSOF(CjsGraph.from("EveSpriteLight", { lightData: { boneIndex: 0, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } }));
+  set.AddLightFromSOF(CjsGraph.from("EveSpriteLight", { lightData: { boneIndex: 1, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } }));
 
   // Two packed bones (stride 12): bone 0 translation (9,9,9), bone 1 (1, 2, 3).
   const bones = new Float32Array([

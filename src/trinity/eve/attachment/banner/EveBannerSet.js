@@ -976,16 +976,16 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   }
 
   /**
-   * Converts a SOF-authored light description into an EveBannerLight and appends
-   * it to the set.
+   * Appends a value copy of an already constructed attachment light.
+   * Carbon: EveBannerSet::AddLightFromSOF (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp:337-340).
    *
-   * @adapted
-   * @carbon
+   * @adapted Explicit Copy replaces std::vector's implicit struct copy.
+   * @param {EveBannerLight} light The typed light to append.
+   * @returns {void}
    */
-
   AddLightFromSOF(light)
   {
-    this.lights.push(EveBannerLight.FromSOF(light));
+    this.lights.push(new EveBannerLight().Copy(light));
   }
 
   /**

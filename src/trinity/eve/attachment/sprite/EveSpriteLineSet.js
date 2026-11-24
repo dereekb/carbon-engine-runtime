@@ -466,16 +466,16 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   }
 
   /**
-   * Converts a SOF-authored light description into an EveSpriteLight and appends
-   * it to the set.
+   * Appends a value copy of an already constructed attachment light.
+   * Carbon: EveSpriteLineSet::AddLightFromSOF (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveSpriteLineSet.cpp:344-347).
    *
-   * @adapted
-   * @carbon
+   * @adapted Explicit Copy replaces std::vector's implicit struct copy.
+   * @param {EveSpriteLight} light The typed light to append.
+   * @returns {void}
    */
-
   AddLightFromSOF(light)
   {
-    this.lights.push(EveSpriteLight.FromSOF(light));
+    this.lights.push(new EveSpriteLight().Copy(light));
   }
 
   /**

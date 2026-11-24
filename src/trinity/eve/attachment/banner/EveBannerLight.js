@@ -1,6 +1,5 @@
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { mat4 } from "#math/mat4";
 import { meta, type } from "#schema";
 import { LightData } from "../../lights/LightData.js";
@@ -48,20 +47,22 @@ export class EveBannerLight
   lightProfilePath = "";
 
   /**
-   * Builds a banner light from a SOF-authored description, taking the light
-   * profile path from the description or, failing that, from the light data's
-   * texture path.
+   * Copies a light record by value, retaining its shared light-profile resource.
+   * Carbon: implicit EveBannerLight::operator= (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.h:29-40).
    *
-   * @adapted Carbon's field constructor (EveBannerSet.cpp:55-61); ours takes the SOF bag and writes it through the graph.
+   * @renamed operator=
+   * @adapted Explicitly copies embedded storage and retains our SOF profile-path field.
+   * @param {EveBannerLight} other The typed record to copy.
+   * @returns {EveBannerLight} This record.
    */
-  static FromSOF(value)
+  Copy(other)
   {
-    const values = value ?? {};
-    const light = new EveBannerLight();
-    CjsGraph.set(light, {
-      ...values,
-      lightProfilePath: String(values.lightProfilePath ?? values.lightData?.texturePath ?? "")
-    });
-    return light;
+    this.lightData.Copy(other.lightData);
+    mat4.copy(this.boneMatrix, other.boneMatrix);
+    this.saturation = other.saturation;
+    this.lightProfile = other.lightProfile;
+    this.index = other.index;
+    this.lightProfilePath = other.lightProfilePath;
+    return this;
   }
 }

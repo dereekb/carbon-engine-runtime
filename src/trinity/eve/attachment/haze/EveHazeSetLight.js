@@ -1,6 +1,5 @@
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveHazeSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveHazeSet.cpp
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { mat4 } from "#math/mat4";
 import { meta, type } from "#schema";
 import { LightData } from "../../lights/LightData.js";
@@ -48,20 +47,22 @@ export class EveHazeSetLight
   lightProfilePath = "";
 
   /**
-   * Builds a haze light from a SOF-authored description, taking the light
-   * profile path from the description or, failing that, from the light data's
-   * texture path.
+   * Copies a light record by value, retaining its shared light-profile resource.
+   * Carbon: implicit EveHazeSetLight::operator= (trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveHazeSet.h:21-34).
    *
-   * @adapted Carbon's field constructor (EveHazeSet.cpp:44-50); ours takes the SOF bag and writes it through the graph.
+   * @renamed operator=
+   * @adapted Explicitly copies embedded storage and retains our SOF profile-path field.
+   * @param {EveHazeSetLight} other The typed record to copy.
+   * @returns {EveHazeSetLight} This record.
    */
-  static FromSOF(value)
+  Copy(other)
   {
-    const values = value ?? {};
-    const light = new EveHazeSetLight();
-    CjsGraph.set(light, {
-      ...values,
-      lightProfilePath: String(values.lightProfilePath ?? values.lightData?.texturePath ?? "")
-    });
-    return light;
+    this.lightData.Copy(other.lightData);
+    mat4.copy(this.boneMatrix, other.boneMatrix);
+    this.lightProfile = other.lightProfile;
+    this.index = other.index;
+    this.boosterGainInfluence = other.boosterGainInfluence;
+    this.lightProfilePath = other.lightProfilePath;
+    return this;
   }
 }
