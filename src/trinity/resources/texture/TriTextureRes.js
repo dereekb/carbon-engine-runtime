@@ -267,7 +267,7 @@ export class TriTextureRes extends BlueAsyncRes
   _onTextureChange = new Tr2Event();
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriTextureRes.h:27-34).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */

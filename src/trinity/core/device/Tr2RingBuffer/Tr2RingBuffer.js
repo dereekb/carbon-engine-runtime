@@ -170,7 +170,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   _bufferBackend = null;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2RingBuffer.h:28-30).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */

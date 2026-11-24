@@ -118,7 +118,7 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceSceneRenderDriver.h:27-29).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */

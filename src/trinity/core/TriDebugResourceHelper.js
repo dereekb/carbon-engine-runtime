@@ -42,7 +42,7 @@ export class TriDebugResourceHelper
   _lineEffect = null;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriDebugResourceHelper.h:12).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */

@@ -82,7 +82,7 @@ export class TriDebugTextRenderer
   _texture = new Tr2TextureAL();
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriDebugTextRenderer.h:18).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */

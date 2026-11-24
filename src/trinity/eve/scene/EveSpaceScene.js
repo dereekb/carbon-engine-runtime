@@ -2071,7 +2071,7 @@ export class EveSpaceScene extends ITr2Scene
   _perFramePS = RawData.create("EveSpaceScenePerFramePSData");
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSpaceScene.h:101-106).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */

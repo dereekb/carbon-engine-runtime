@@ -36,7 +36,7 @@ import { EveSprite2dBracket } from "./EveSprite2dBracket.js";
 export class EveSprite2dBracketRenderer extends Tr2SpriteObject
 {
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveSprite2dBracketRenderer.h:15-16).
-  // The bag's inherit copies its methods, not its fields. Ours: Carbon's Tr2DeviceResource has no data
+  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
