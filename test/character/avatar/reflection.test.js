@@ -113,6 +113,7 @@ test("the scene publishes its one map under each data name, republishes on a cha
 
     const scene = new Tr2InteriorScene();
     scene.Initialize();
+    const notified = t.mock.method(scene, "OnModified");
     controller.SetReflection(scene, controller.GetDefaultLightData().reflectionMap);
     const first = scene.backgroundCubemapRes;
     assert.ok(first !== null && first === blue.resMan.resources.get(generic.stageReflectionMap), "the scene holds the default map");
@@ -121,6 +122,11 @@ test("the scene publishes its one map under each data name, republishes on a cha
     // One frame publishes it under every name, EnvMap1 (Carbon's) included.
     Publish(t, scene, context);
     assert.ok(AllHold(published, first), "every name holds the map");
+    notified.mock.resetCalls();
+    controller.SetReflection(scene, controller.GetDefaultLightData().reflectionMap);
+    assert.deepEqual(notified.mock.calls.map(call => call.arguments[0]), [ "backgroundCubemapVariableNames", "backgroundCubemapPath" ], "repeated values still notify the owning scene");
+    Publish(t, scene, context);
+    assert.ok(AllHold(published, first), "the scene republishes the requested map");
 
     // A change lets go of the old map and clears the names until the next frame publishes the new one.
     const other = generic.stageReflectionMaps[1].name;

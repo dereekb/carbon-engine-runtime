@@ -2061,21 +2061,18 @@ export class CjsAvatarController
     SetReflection(scene, path)
     {
         const names = this._factory.ListReflectionVariableNames();
-        const namesChanged = names.length !== scene.backgroundCubemapVariableNames.length
-            || names.some((name, i) => name !== scene.backgroundCubemapVariableNames[i]);
-        const pathChanged = scene.backgroundCubemapPath !== path;
-        if (namesChanged) scene.backgroundCubemapVariableNames.splice(0, scene.backgroundCubemapVariableNames.length, ...names);
-        if (pathChanged) scene.backgroundCubemapPath = path;
-        if (namesChanged) scene.OnModified("backgroundCubemapVariableNames");
-        if (pathChanged) scene.OnModified("backgroundCubemapPath");
+        scene.backgroundCubemapVariableNames.splice(0, scene.backgroundCubemapVariableNames.length, ...names);
+        scene.OnModified("backgroundCubemapVariableNames");
+        scene.backgroundCubemapPath = path;
+        scene.OnModified("backgroundCubemapPath");
     }
 
     /**
      * Gives a stage's scene the shadows of the `characterShadowQuality` setting: its `shadowSize` the generic's size for
      * the quality (`CjsAvatarFactory.GetShadowSizeData`), or, for a size of 0 (Off), no shadow-casting lights
      * (`shadowCount` 0, the size kept). Shadows coming on again take back the light count the scene had at the first
-     * call. A size or count change marks the scene's maps dirty (`Tr2InteriorScene.OnModified`), and its next shadow
-     * pass rebuilds them once; a call that changes neither leaves them. Call it once the scene is made and again after
+     * call. Each assignment notifies the scene (`Tr2InteriorScene.OnModified`), which marks its maps dirty; the next
+     * shadow pass rebuilds them once. Repeated values still notify. Call it once the scene is made and again after
      * the setting changes. Needs no avatar.
      * @param {Tr2InteriorScene} scene The stage's scene.
      * @returns {void}
@@ -2089,18 +2086,11 @@ export class CjsAvatarController
         // Off is no shadow-casting lights, not renderShadows false: Tr2InteriorScene::RenderShadows binds white to the
         // shadow inputs only after its renderShadows gate (Tr2InteriorScene.cpp:711-750), so a stopped pass would leave
         // the last maps sampled, and switching off mid-session would freeze the old shadows.
-        if (!scene.renderShadows)
-        {
-            scene.renderShadows = true;
-            scene.OnModified("renderShadows");
-        }
-        const count = size > 0 ? this._shadowCount : 0;
-        if (scene.shadowCount !== count)
-        {
-            scene.shadowCount = count;
-            scene.OnModified("shadowCount");
-        }
-        if (size > 0 && scene.shadowSize !== size)
+        scene.renderShadows = true;
+        scene.OnModified("renderShadows");
+        scene.shadowCount = size > 0 ? this._shadowCount : 0;
+        scene.OnModified("shadowCount");
+        if (size > 0)
         {
             scene.shadowSize = size;
             scene.OnModified("shadowSize");

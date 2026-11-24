@@ -2,7 +2,7 @@
 // by default; its choices (`CjsAvatarShadowQuality`) map to the generic's sizes (`stageShadowSizes`), Low being the size
 // Carbon's scene starts with (`Tr2InteriorScene.cpp:119`); and `ApplyShadowQuality` gives a stage's scene the chosen
 // size, Off as no shadow-casting lights with the size kept, the scene's own light count coming back, and the maps
-// marked dirty only when the size or count changes (`Tr2InteriorScene.OnModified`), then rebuilt once by the scene's
+// marked dirty on assignment (`Tr2InteriorScene.OnModified`), even for repeated values, then rebuilt once by the scene's
 // next shadow pass (`Tr2InteriorScene.cpp:716-719`).
 //
 // Headless and content-free: the shipped catalogue data only; the shadow pass runs on the stub render context.
@@ -95,34 +95,36 @@ test("each choice maps to the generic's size, Low to the size Carbon's scene sta
     assert.throws(() => factory.GetShadowSizeData("EXTREME"), /no shadow size for EXTREME/);
 });
 
-test("the stage's scene takes the chosen size, and a call that changes nothing rebuilds nothing", t =>
+test("the stage notifies repeated assignments and the scene batches rebuilds until its shadow pass", t =>
 {
     const { controller } = Stage();
     const { scene, pass, rebuilds } = Scene(t);
 
     controller.ApplyShadowQuality(scene);
+    controller.ApplyShadowQuality(scene);
+    assert.equal(rebuilds(), 0, "assignments mark dirty without rebuilding immediately");
     pass();
     assert.equal(scene.shadowSize, SIZES.LOW);
     assert.equal(scene.shadowCount, 4, "Carbon's default count");
     assert.equal(scene.renderShadows, true);
-    assert.equal(rebuilds(), 0, "Low is the size the scene already has");
+    assert.equal(rebuilds(), 1, "repeated assignments before a pass share one rebuild");
 
     Choose(t, CjsAvatarShadowQuality.ULTRA);
     controller.ApplyShadowQuality(scene);
-    assert.equal(rebuilds(), 0, "the change waits for the next shadow pass");
+    assert.equal(rebuilds(), 1, "the change waits for the next shadow pass");
     pass();
     assert.equal(scene.shadowSize, SIZES.ULTRA);
-    assert.equal(rebuilds(), 1);
+    assert.equal(rebuilds(), 2);
     controller.ApplyShadowQuality(scene);
     pass();
-    assert.equal(rebuilds(), 1, "the same quality again rebuilds nothing");
+    assert.equal(rebuilds(), 3, "the same quality still notifies after the previous rebuild");
 
     Choose(t, CjsAvatarShadowQuality.MEDIUM);
     controller.ApplyShadowQuality(scene);
     pass();
     assert.equal(scene.shadowSize, SIZES.MEDIUM);
     assert.equal(scene.shadowCount, 4);
-    assert.equal(rebuilds(), 2);
+    assert.equal(rebuilds(), 4);
 });
 
 test("Off is no shadow-casting lights, the size kept and the pass still run, and the count comes back", t =>
