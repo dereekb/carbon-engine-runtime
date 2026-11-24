@@ -1,5 +1,4 @@
-// CjsBlackFormat's public surface: every read goes through BlackReader into the registered classes; the payload and
-// json outputs are the read objects' values, and inspect reports the header and string tables.
+// CjsBlackFormat builds runtime classes or reads authored records; inspect reports header tables.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
@@ -11,14 +10,15 @@ import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackRea
 import { Fixture, f32 } from "../../../../support/blackFixture.js";
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
 
-class Child { name = ""; weight = 0; }
+let constructed = 0;
+class Child { name = ""; weight = 0; constructor() { constructed++; } }
 meta.decorateField(Child, "name", type.string);
 meta.decorateField(Child, "weight", type.float32);
 meta.define(Child, { name: "BlackFormatApiChild", members: [
     [ be.ATTR, "name", be.PERSIST ],
     [ be.ATTR, "weight", be.PERSIST ]
 ] });
-class Parent { first = null; second = null; }
+class Parent { first = null; second = null; constructor() { constructed++; } }
 meta.decorateField(Parent, "first", type.rootRef());
 meta.decorateField(Parent, "second", type.rootRef());
 meta.define(Parent, { name: "BlackFormatApiParent", members: [
@@ -89,9 +89,11 @@ test("a runtime read builds the registered classes, sharing what the file shares
     assert.notEqual(builder.CreateObject(0), builder.CreateObject(0));
 });
 
-test("the payload is the read objects' values, with each object's class and shared objects as _id/_ref", () =>
+test("the payload reads authored records without constructing runtime objects", () =>
 {
+    const before = constructed;
     const { object } = CjsBlackFormat.readPayload(parentBytes());
+    assert.equal(constructed, before);
     assert.equal(object._type, "BlackFormatApiParent");
     assert.equal(object.first._type, "BlackFormatApiChild");
     assert.equal(object.first.name, "child");
@@ -107,6 +109,7 @@ test("a failed read carries BlackReader's message", () =>
     const f = new Fixture();
     const bytes = f.Finish(f.Object(1, "BlackFormatApiChild", [ [ "unknown", f32(1) ] ]));
     assert.throws(() => CjsBlackFormat.readRuntime(bytes), /Invalid attribute: unknown/);
+    assert.throws(() => CjsBlackFormat.readPayload(bytes), /Invalid attribute: unknown/);
     assert.throws(() => CjsBlackFormat.createObjectBuilder(new Uint8Array(8)), /Invalid file/);
 });
 

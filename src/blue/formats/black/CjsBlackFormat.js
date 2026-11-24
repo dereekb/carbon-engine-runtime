@@ -1,6 +1,6 @@
 import { CjsFormat } from "../../../resource/format/CjsFormat.js";
 import { toJsonAcyclic } from "../../../resource/format/jsonPolicies.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { CjsBlackRecordReader } from "./CjsBlackRecordReader.js";
 import { YamlReader } from "../yaml/YamlReader.js";
 import { BlackReader } from "./BlackReader.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
@@ -17,19 +17,12 @@ const OUTPUT_RUNTIME = "runtime";
 const OUTPUTS = new Set([ OUTPUT_JSON, OUTPUT_PAYLOAD, OUTPUT_RUNTIME ]);
 
 /**
- * What GetValues writes for the payload and json outputs: the persisted members, every object's class, and shared
- * objects as `_id`/`_ref`. A values consumer (SOF's values fragments) needs the class on every identified object.
- */
-const VALUES_OPTIONS = Object.freeze({ refs: true, forceTypeTags: true, persistOnly: true, full: true });
-
-/**
- * CarbonEngineJS's Black format profile. Every read goes through BlackReader,
- * Carbon's reader, which builds the registered Blue classes the file names and
- * asks only Blue's class registry for them, so a class Blue lacks fails the read.
- * The payload and json outputs are those objects' values (GetValues), for callers
- * that want plain data; `inspect` reports the header and string tables.
- *
- * The older reader that decoded plain data without building objects is deleted.
+ * CarbonEngineJS's Black format profile. Runtime reads use BlackReader to
+ * build registered Blue classes. Payload/json reads use CjsBlackRecordReader
+ * for the file's authored fields, without graph export or constructor defaults.
+ * Its custom binary blocks still use the registered owner's ICustomPersist
+ * decoder. Both routes use the same class records; inspect reports the header
+ * and string tables.
  */
 export class CjsBlackFormat extends CjsFormat
 {
@@ -82,7 +75,7 @@ export class CjsBlackFormat extends CjsFormat
         return CjsBlackFormat.readRuntime(input, this.GetConfiguration(options));
     }
 
-    /** Reads the payload: the objects' values. */
+    /** Reads the payload: the file's authored records. */
     ReadPayload(input, options = {})
     {
         return CjsBlackFormat.readPayload(input, this.GetConfiguration(options));
@@ -160,7 +153,7 @@ export class CjsBlackFormat extends CjsFormat
     }
 
     /**
-     * One-shot payload read: the root object's values, with each object's class
+     * One-shot payload read: the file's records, with each object's class
      * and shared objects as `_id`/`_ref`.
      *
      * @param {ArrayBuffer|ArrayBufferView} input Black bytes.
@@ -170,8 +163,7 @@ export class CjsBlackFormat extends CjsFormat
     static readPayload(input, options = {})
     {
         CjsBlackFormat._normalizeOptions(options, OUTPUT_PAYLOAD);
-        const { root } = CjsBlackFormat.readRuntime(input);
-        return { comments: [], object: CjsGraph.get(root, VALUES_OPTIONS) };
+        return new CjsBlackRecordReader().ReadRecord(CjsBlackFormat._view(input));
     }
 
     /**

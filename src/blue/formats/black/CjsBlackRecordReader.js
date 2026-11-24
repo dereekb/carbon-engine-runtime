@@ -4,7 +4,8 @@
 // assumes an instance is replaced, here, so BlackReader has no branch for it:
 //
 // - a member is written under its name, not its key;
-// - nothing is constructed, and neither Initialize nor notification runs;
+// - ordinary records construct no objects and run no Initialize or notification;
+//   custom binary blocks use a temporary registered owner to decode their bytes;
 // - a member holds no storage yet, so arrays and nested records are created;
 // - an object met again is a `{ _ref }` marker, and the object it means gets `_id`.
 import { VARTYPE } from "../../../global/blueexposure/graphTypes.js";

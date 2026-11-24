@@ -374,6 +374,7 @@ maps ICustomPersist; define refuses it otherwise. Readers only move the bytes:
 Black reads a signed byte length and the raw bytes, Red a base64 `!!binary`
 scalar, and both hand them to the instance's AllocateReadBuffer and
 SetBufferAndSize, which decode them. A payload read carries the value the
-owner's class decodes; a document read keeps the raw `black.binaryBlock` record.
+owner's class decodes. Ordinary Black payload records contain only authored fields;
+no constructor defaults or graph export are involved.
 As in Carbon, DictReader refuses a binary block and the Copier never copies one,
 so values bags carry none.

@@ -48,9 +48,9 @@ test("a decal index buffer reads through its ICustomPersist from Black", () =>
 
   // The snapshot schema names the block binaryBlock; the class still decodes it.
   assert.deepEqual([ ...CjsBlackFormat.readRuntime(DecalBlack()).root.indexBuffer ], INDICES);
-  // The payload is the object's values, and DictWriter omits a persist-only binary block, as for Red below.
+  // A file-record payload retains the owner's decoded custom binary block.
   const payload = CjsBlackFormat.readPayload(DecalBlack()).object;
-  assert.equal(Object.hasOwn(payload, "indexBuffer"), false);
+  assert.deepEqual([ ...payload.indexBuffer ], INDICES);
 });
 
 test("a decal index buffer reads through its ICustomPersist from Red's !!binary scalar", () =>
