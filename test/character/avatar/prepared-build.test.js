@@ -1,0 +1,96 @@
+// Shared factory execution keeps the original ordering and failure publication contract.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CjsAvatarFactory, CjsAvatarBuildBody, CjsAvatarBuildLayer } from "../../../npm/dist/character/index.js";
+import { CjsAvatarModelData } from "../../../npm/dist/character/avatar/CjsAvatarModelData.js";
+import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
+import { Tr2FloatParameter } from "../../../npm/dist/trinity/shader/parameter/Tr2FloatParameter.js";
+
+test("prepared execution retains phase order, exact failures/options and the old entry's reads", t =>
+{
+    const factory = new CjsAvatarFactory(), events = [], definition = {};
+    const rules = { parts: ["skin"] }, failures = [{ name: "hair", path: "failed", read: false }];
+    const options = new Map([["skin", { path: "skin/test" }]]), reads = { foundation: "same" };
+    const data = { rules, failures, consumers: new Map(), sex: { root: "res:/test/" },
+        generic: { buildOrder: [{ buildClass: "CjsAvatarBuildBody" }, { buildClass: "CjsAvatarBuildLayer" }] } };
+    const doll = { AddConsumers(value) { assert.equal(value, data.consumers); events.push("consumers"); },
+        SetDebugData(value) { assert.equal(value, data.generic); events.push("debug"); } };
+    for (const [owner, name, event] of [[CjsAvatarBuildBody, "setup", "body"], [CjsAvatarBuildLayer, "setup", "layer"],
+        [CjsAvatarBuildLayer, "compose", "compose"], [CjsAvatarBuildLayer, "bind", "bind"]])
+        t.mock.method(owner, name, handed => { assert.equal(handed, data); events.push(event); });
+    t.mock.method(factory, "_GetReads", (def, handed, opts) => {
+        assert.equal(def, definition); assert.equal(handed, data); assert.equal(opts, options); events.push("reads"); return reads;
+    });
+    factory.BuildPrepared(definition, doll, data, options, "res:/test/archetypes/aashape");
+    assert.deepEqual(events, ["body", "layer", "consumers", "compose", "bind", "debug", "reads"]);
+    assert.deepEqual(doll.build, { rules, failures, options, archetype: "res:/test/archetypes/aashape", reads });
+    assert.equal(doll.build.failures, failures);
+    assert.equal(doll.build.options, options);
+    events.length = 0;
+    t.mock.method(factory, "GetArchetypeName", () => "archetype");
+    t.mock.method(factory, "_ApplyBuildRules", (def, failed, select) => {
+        assert.equal(def, definition); assert.deepEqual(failed, []);
+        assert.deepEqual(select({ parts: ["archetype", "skin"] }), ["skin"]);
+        events.push("rules"); return { rules, failures };
+    });
+    t.mock.method(factory, "ReadBuildData", (def, result, failed) => {
+        assert.equal(result, rules); assert.equal(failed, failures); events.push("data"); return data;
+    });
+    t.mock.method(factory, "_GetOptionFolders", () => options);
+    t.mock.method(factory, "_GetArchetypePath", () => "res:/test/archetypes/aashape");
+    factory.BuildFromDefinition(definition, doll);
+    assert.deepEqual(events, ["rules", "data", "body", "layer", "consumers", "compose", "bind", "debug", "reads"]);
+    assert.equal(doll.build.failures, failures);
+});
+
+test("a failed prepared step prevents composition and publication of build state", t =>
+{
+    const factory = new CjsAvatarFactory(), failure = new Error("step failed"), doll = {};
+    t.mock.method(CjsAvatarBuildBody, "setup", () => { throw failure; });
+    t.mock.method(CjsAvatarBuildLayer, "compose", () => assert.fail("must not compose"));
+    assert.throws(() => factory.BuildPrepared({}, doll,
+        { rules: {}, failures: [], generic: { buildOrder: [{ buildClass: "CjsAvatarBuildBody" }] } }, new Map(), "res:/test"), error => error === failure);
+    assert.equal(Object.hasOwn(doll, "build"), false);
+});
+
+test("area values retain authored textures and apply matching rules in declaration order", () =>
+{
+    const rules = [
+        { categories: ["body"], batches: [], regions: [], parameters: { Tint: [2, 2, 2, 2] } },
+        { categories: ["hair"], batches: [], regions: [], parameters: { Tint: [3, 3, 3, 3] } },
+        { categories: ["body"], batches: ["TRIBATCHTYPE_OPAQUE"], regions: [], parameters: { Tint: [4, 4, 4, 4] } }
+    ];
+    const shaders = new Map([["test.fx", { defaultTextures: { A: "res:/default", B: "res:/kept" },
+        defaultParameters: { Tint: [1, 1, 1, 1] }, rules }]]);
+    const provided = { textures: { A: "res:/authored", B: "" }, parameters: {} };
+    const answer = CjsAvatarModelData.resolveAreaValues("test.fx", "body", TriBatchType.TRIBATCHTYPE_OPAQUE,
+        provided, { textureAtlasParameter: "Atlas" }, shaders, { atlas: {} });
+    assert.deepEqual(answer, { region: null, textures: { A: "res:/authored", B: "res:/kept" }, parameters: { Tint: [4, 4, 4, 4] } });
+    answer.parameters.Tint[0] = 99;
+    assert.equal(rules[2].parameters.Tint[0], 4);
+    assert.throws(() => CjsAvatarModelData.resolveAreaValues("missing.fx", "body", 0, provided,
+        { textureAtlasParameter: "Atlas" }, shaders, { atlas: {} }), /No generic area shader data/);
+});
+
+test("an unchanged authored float needs no Vector4 write, but a changed float is refused", () =>
+{
+    const effect = new Tr2Effect(), scalar = new Tr2FloatParameter();
+    effect.effectFilePath = "res:/test.fx"; scalar.name = "Amount"; scalar.SetValue(0.25); effect.parameters.push(scalar);
+    const record = { defaultTextures: {}, defaultParameters: {}, rules: [] }, shaders = new Map([["test.fx", record]]);
+    const read = () => CjsAvatarModelData.getEffectSetup(effect, "body", TriBatchType.TRIBATCHTYPE_OPAQUE,
+        "synthetic area", { textureAtlasParameter: "Atlas" }, shaders, { atlas: {} });
+    assert.deepEqual(read(), { region: null, setup: { textures: {}, parameters: {} } });
+    record.rules.push({ categories: [], batches: [], regions: [], parameters: { Amount: [0.5, 0.5, 0.5, 0.5] } });
+    assert.throws(read, /authors Amount as other than a Vector4/);
+    assert.equal(scalar.GetValue(), 0.25);
+});
+
+test("shader declarations reject unknown batch and region names", () =>
+{
+    const rule = { categories: [], batches: [{ str: "invalid" }], regions: [], parameters: [] };
+    const generic = { areaShaders: [{ shader: "test.fx", defaultTextures: [], defaultParameters: [], rules: [rule] }] };
+    assert.throws(() => CjsAvatarModelData.areaShaderData(generic, { atlas: {} }), /unknown batch invalid/);
+    rule.batches = []; rule.regions = [{ str: "invalid" }];
+    assert.throws(() => CjsAvatarModelData.areaShaderData(generic, { atlas: {} }), /unknown region invalid/);
+});

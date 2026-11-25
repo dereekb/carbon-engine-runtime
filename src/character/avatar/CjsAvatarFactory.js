@@ -1812,12 +1812,29 @@ export class CjsAvatarFactory
         const archetype = this.GetArchetypeName();
         const { rules, failures } = this._ApplyBuildRules(definition, [], worn => worn.parts.filter(name => name !== archetype));
         const data = this.ReadBuildData(definition, rules, failures), options = this._GetOptionFolders(definition);
+        this.BuildPrepared(definition, doll, data, options, this._GetArchetypePath(definition, data.sex.root));
+    }
+
+    /**
+     * Runs the declared build steps over prepared catalogue reads, then composes and binds the handed doll.
+     * Both catalogue paths supply the same rules, failures and option records; this entry does no catalogue reads.
+     * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-308).
+     * @param {CjsAvatarDefinition} definition The character's definition.
+     * @param {CjsAvatarDoll} doll The doll to fill.
+     * @param {CjsAvatarBuildData} data The prepared rules, parts, models and composition inputs.
+     * @param {Map<string, ?CjsAvatarOptionFolder>} options The resolved option folders.
+     * @param {string} archetypeResPath The selected archetype's resource folder.
+     * @returns {void}
+     */
+    BuildPrepared(definition, doll, data, options, archetypeResPath)
+    {
+        const { rules, failures } = data;
         for (const step of data.generic.buildOrder) getRegisteredConstructor(step.buildClass).setup(data, step, doll);
         doll.AddConsumers(data.consumers);
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
         doll.SetDebugData(data.generic);
-        doll.build = { rules, failures, options, archetype: this._GetArchetypePath(definition, data.sex.root), reads: this._GetReads(definition, data, options) };
+        doll.build = { rules, failures, options, archetype: archetypeResPath, reads: this._GetReads(definition, data, options) };
     }
 
     /**
@@ -2685,6 +2702,19 @@ export class CjsAvatarFactory
         if (source === null) return null;
 
         const records = this._dataMgr.GetModelAreaData(path, source, category).meshes;
+        return CjsAvatarFactory.createModel(path, source, records);
+    }
+
+    /**
+     * Realizes a detached native model using prepared area records, shared by both catalogue paths.
+     * Modelled on: EveSOF::FillMeshAreaVector (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:816-883).
+     * @param {string} path The model resource path.
+     * @param {object} source The caller's detached, uninitialized model.
+     * @param {CjsAvatarModelMesh[]} records The prepared records for its meshes.
+     * @returns {CjsAvatarBuildModel} Initialized meshes and their area records.
+     */
+    static createModel(path, source, records)
+    {
         for (let i = 0; i < records.length; i++)
         {
             for (const { area, record } of CjsAvatarFactory.pairAreas(source.meshes[i], records[i])) if (record.shader !== "") CjsAvatarFactory.setupEffect(area.effect, record.setup);
