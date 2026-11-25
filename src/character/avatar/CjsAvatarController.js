@@ -410,6 +410,25 @@ export class CjsAvatarController
     }
 
     /**
+     * Randomizes the current body's supported whole-body controls within their sculpt ranges, as one sculpt edit.
+     * Paired morphs split at zero as in SetSculptControl; the sex, archetype, outfit and other sculpt weights stay as is.
+     * Ours: a body variation command over the existing control metadata and SetSculpt edit path.
+     * @param {function(): number} [random=Math.random] The source of numbers in [0, 1).
+     * @returns {void}
+     */
+    RandomizeBody(random = Math.random)
+    {
+        const weights = {};
+        for (const control of this.GetSculptControlData())
+        {
+            const value = control.min + random() * (control.max - control.min);
+            weights[control.morph] = control.negativeMorph === "" ? value : Math.max(0, value);
+            if (control.negativeMorph !== "") weights[control.negativeMorph] = Math.max(0, -value);
+        }
+        this.SetSculpt(weights);
+    }
+
+    /**
      * Dresses the character in a random outfit, as one part change: for each part type the generic's `outfitParts`
      * name, in order, whose options the sex is offered (`LoadOptionData`, `ListOptionNames`), whether it is worn by its
      * chance and, when worn, a random option and a random palette of those offered (`GetPaletteListData`); its own
@@ -1578,6 +1597,22 @@ export class CjsAvatarController
     GetAnimationListData()
     {
         return this._factory.GetAnimationListData(this._GetLoadedDefinition().sex);
+    }
+
+    /**
+     * Plays one available idle or fidget on the current sex's base layer through SetAnimationLayerClip.
+     * Ours: this convenience command recognizes complete Idle (optionally numbered) or Fidget name tokens;
+     * movement transitions such as idletowalk are not idle choices. Named additive layers are unchanged.
+     * @param {function(): number} [random=Math.random] The source of numbers in [0, 1).
+     * @returns {Promise<boolean>} Whether playback accepted the choice; false when none is available or it cannot load.
+     */
+    async RandomizeIdle(random = Math.random)
+    {
+        const layer = this.GetAnimationListData().find(row => row.layer === "");
+        if (layer === undefined) return false;
+        const choices = layer.clips.filter(clip => /(?:^|_)(?:idle\d*|fidget)(?:_|$)/iu.test(clip.name));
+        if (choices.length === 0) return false;
+        return this.SetAnimationLayerClip("", choices[Math.floor(random() * choices.length)].name);
     }
 
     /**
