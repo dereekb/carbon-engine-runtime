@@ -204,6 +204,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "sexLabels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "recipeLabelPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "outfitParts", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bodyParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabelSeparator", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "neutralPaletteLabel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteShadeLabels", meta.READWRITE | meta.PERSIST ],
@@ -1061,6 +1062,10 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsAvatarDataOutfitPart")
     outfitParts = [];
+
+    /** Body categories and independent chances, sampled by RandomizeBody in this order. */
+    @type.list("CjsAvatarDataOutfitPart")
+    bodyParts = [];
 
     /** What joins the two halves of a palette's label where its rule labels it by two names (`folder`, `shade`). */
     @type.string

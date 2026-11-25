@@ -1,8 +1,8 @@
 import { meta, type } from "#schema";
 
 /**
- * One part type a random outfit dresses, as data: its name and the chance it is worn. The generic holds them in the
- * order they are picked (`CjsAvatarDataGeneric.outfitParts`); a part type it does not name is left as it is.
+ * One part type's random selection chance. The generic's outfitParts and bodyParts hold these rows in sampling
+ * order; a part type the chosen list does not name is left as it is.
  *
  * Ours (extensions register): the paper doll is ours; the client's is Python.
  */
@@ -20,7 +20,7 @@ export class CjsAvatarDataOutfitPart
     @type.string
     name = "";
 
-    /** The chance, 0 to 1, that the outfit wears it. */
+    /** The chance, 0 to 1, that the selected part is enabled. */
     @type.float32
     chance = 1;
 

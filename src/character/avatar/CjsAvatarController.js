@@ -410,14 +410,28 @@ export class CjsAvatarController
     }
 
     /**
-     * Randomizes the current body's supported whole-body controls within their sculpt ranges, as one sculpt edit.
-     * Paired morphs split at zero as in SetSculptControl; the sex, archetype, outfit and other sculpt weights stay as is.
-     * Ours: a body variation command over the existing control metadata and SetSculpt edit path.
+     * Randomizes the generic's body categories, then samples the selected archetype's supported whole-body controls.
+     * An archetype change is applied first and waits for its doll; remaining parts and sculpt form one edit.
+     * Sex, clothing and other sculpt weights stay as is. A later failure leaves the new archetype installed.
+     * Ours: attachment chances are catalogue data; a missed choice disables that part.
+     * Height varies by up to five percent around the catalogue's default uniform scale, never the previous roll.
+     * @adapted attachment records load asynchronously before the combined edit is applied
      * @param {function(): number} [random=Math.random] The source of numbers in [0, 1).
-     * @returns {void}
+     * @param {AbortSignal|null} [signal=null] The host's retirement signal; cancels a wait for scene updates.
+     * @returns {Promise<void>}
      */
-    RandomizeBody(random = Math.random)
+    async RandomizeBody(random = Math.random, signal = null)
     {
+        signal?.throwIfAborted();
+        const changes = await this._ReadRandomPartChanges(this._factory.GetBodyData(), random);
+        signal?.throwIfAborted();
+        const archetype = this._factory.GetArchetypeName(), foundation = changes.get(archetype);
+        changes.delete(archetype);
+        if (foundation !== undefined && foundation.option !== this._definition.GetPart(archetype).option)
+            await this.SetOption(archetype, foundation.option);
+        await this._WaitForDollReady(signal);
+        signal?.throwIfAborted();
+
         const weights = {};
         for (const control of this.GetSculptControlData())
         {
@@ -425,7 +439,53 @@ export class CjsAvatarController
             weights[control.morph] = control.negativeMorph === "" ? value : Math.max(0, value);
             if (control.negativeMorph !== "") weights[control.negativeMorph] = Math.max(0, -value);
         }
-        this.SetSculpt(weights);
+        const scale = this._factory.GetDefaultScaleData() * (0.95 + random() * 0.1);
+        for (const [name, values] of changes)
+        {
+            const part = this._definition.GetPart(name);
+            if (part === null ? values.enabled === false : Object.entries(values).every(([key, value]) => part[key] === value))
+                changes.delete(name);
+        }
+        if (changes.size === 0)
+        {
+            this.SetSculpt(weights);
+        }
+        else
+        {
+            const sculpt = this._GetSculptValues(weights);
+            if (sculpt !== null) changes.set(this._factory.GetArchetypeName(), { sculpt });
+            await this._ApplyPartChanges(changes, []);
+        }
+        this.SetScale(scale);
+    }
+
+    /**
+     * Waits for the scene-driven doll to finish its pending update (composition and slot commit included)
+     * before reading its baked morph support from the installed slots.
+     * Ours: a one-shot observer of existing readiness; the caller must keep the avatar in an updating scene.
+     * @param {AbortSignal|null} signal The host's retirement signal.
+     * @returns {Promise<void>} Resolves after the current doll is good and no update remains pending.
+     */
+    async _WaitForDollReady(signal)
+    {
+        signal?.throwIfAborted();
+        const avatar = this._GetLoadedAvatar(), doll = avatar.GetFrontDoll();
+        if (doll.good && !doll.IsUpdatePending()) return;
+        let ready, abort;
+        const pending = new Promise((resolve, reject) =>
+        {
+            ready = resolve;
+            abort = () => reject(signal.reason);
+        });
+        const observer = { Update: () => { if (doll.good && !doll.IsUpdatePending()) ready(); } };
+        avatar.RegisterUpdateable(observer);
+        signal?.addEventListener("abort", abort, { once: true });
+        try { await pending; }
+        finally
+        {
+            signal?.removeEventListener("abort", abort);
+            avatar.UnRegisterUpdateable(observer);
+        }
     }
 
     /**
@@ -442,8 +502,21 @@ export class CjsAvatarController
      */
     async RandomizeOutfit(random = Math.random)
     {
+        const changes = await this._ReadRandomPartChanges(this._factory.GetOutfitData(), random);
+        await this._ApplyPartChanges(changes, []);
+    }
+
+    /**
+     * Selects options and palettes for the handed catalogue chance rows, without changing the definition.
+     * Ours: shared body/outfit selection; unavailable categories consume no random sample.
+     * @param {Array<{name: string, chance: number}>} parts The category probabilities in sampling order.
+     * @param {function(): number} random The source of numbers in [0, 1).
+     * @returns {Promise<Map<string, Object<string, *>>>} One set of part edits.
+     */
+    async _ReadRandomPartChanges(parts, random)
+    {
         const pick = list => list[Math.floor(random() * list.length)], changes = new Map();
-        for (const { name, chance } of this._factory.GetOutfitData())
+        for (const { name, chance } of parts)
         {
             await this.LoadOptionData(name);
             const options = this.ListOptionNames(name);
@@ -458,7 +531,7 @@ export class CjsAvatarController
             const option = pick(options), palettes = this.GetPaletteListData(name, option);
             changes.set(name, { enabled: true, option, palette: palettes.length === 0 ? "" : pick(palettes).path, colorVariation: "", customColors: false });
         }
-        await this._ApplyPartChanges(changes, []);
+        return changes;
     }
 
     /**
@@ -900,6 +973,18 @@ export class CjsAvatarController
      */
     SetSculpt(weights)
     {
+        const sculpt = this._GetSculptValues(weights);
+        if (sculpt !== null) this._SetPartValues(this._factory.GetArchetypeName(), { sculpt });
+    }
+
+    /**
+     * Overlays clamped morph weights on the current sculpt without applying an edit.
+     * Ours: shared calculation for immediate sculpt edits and combined body/attachment edits.
+     * @param {Object<string, number>} weights Morph weights in any case.
+     * @returns {Object<string, number>|null} The complete sculpt, or null when no weight changes.
+     */
+    _GetSculptValues(weights)
+    {
         const archetype = this._factory.GetArchetypeName(), part = this._definition.GetPart(archetype);
         // The limits and default morphs name each morph in the bake's spelling already.
         const limits = this._GetSculptLimits(), defaults = this._GetDefaultMorphs();
@@ -917,9 +1002,7 @@ export class CjsAvatarController
             else sculpt.set(key, weight);
             changed = true;
         }
-        if (!changed) return;
-
-        this._SetPartValues(archetype, { sculpt: Object.fromEntries(sculpt) });
+        return changed ? Object.fromEntries(sculpt) : null;
     }
 
     /**
@@ -1597,6 +1680,17 @@ export class CjsAvatarController
     GetAnimationListData()
     {
         return this._factory.GetAnimationListData(this._GetLoadedDefinition().sex);
+    }
+
+    /**
+     * Reads the avatar's live selected layer clip, rather than the catalogue's initial choice.
+     * Ours: UI restoration of an idle/fidget pick; movement state is read separately.
+     * @param {string} [layerName=""] The layer name, empty for the base layer.
+     * @returns {string} The selected clip name.
+     */
+    GetAnimationLayerClip(layerName = "")
+    {
+        return this._GetLoadedAvatar().GetAnimationLayerClip(layerName);
     }
 
     /**

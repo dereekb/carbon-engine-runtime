@@ -437,6 +437,20 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * Reads the live selected clip kept for a layer, including picks made through the controller.
+     * Ours: selection state for UI restoration; movement state-machine transitions are separate.
+     * @param {string} layerName The layer name, empty for the base layer.
+     * @returns {string} The selected catalogue clip name.
+     * @throws {Error} For a layer the avatar does not have.
+     */
+    GetAnimationLayerClip(layerName)
+    {
+        const layer = this._animationLayers.find(value => value.layer === layerName);
+        if (layer === undefined) throw new Error("Avatar animation: no layer '" + layerName + "'");
+        return layer.clip;
+    }
+
+    /**
      * Adds a pose producer to the pose modifier's list, once, at its pose order (`CjsAvatarPoseModifier.AddProducer`),
      * and hooks the pose modifier into the avatar's updater (`CjsAvatarPoseModifier.InitializeAnimation`, nothing when
      * it is hooked already). The producer runs on the sampled pose each update, after the producers of a lower order and
