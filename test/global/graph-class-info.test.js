@@ -28,10 +28,10 @@ test("graph cast compiles secondary bases on use", () =>
   assert.equal(info.lifetime, null);
   assert.deepEqual(info.compiled.bases, [ Intermediate, Parent, First ]);
   assert.ok(info.compiled.interfaces.has("CastInheritedInterface"));
-  const bases = info.compiled.bases, revision = CjsGraph._revision;
+  const bases = info.compiled.bases, revision = ClassInfo._revision;
   assert.equal(CjsGraph.cast(child, First), child);
   assert.equal(info.compiled.bases, bases);
-  assert.equal(CjsGraph._revision, revision);
+  assert.equal(ClassInfo._revision, revision);
 });
 
 test("unwired graph cast preserves null, native/unregistered and invalid-contract behavior", () =>

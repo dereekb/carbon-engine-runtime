@@ -1,3 +1,4 @@
+import { CjsGraphTraversal } from "../../src/global/graph/CjsGraphTraversal.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -386,7 +387,7 @@ test("typed edges are validated even after the same identity was visited through
   assert.throws(() => CjsGraph.select(root, selection, object => { output.push(object); }), /not assignable/);
   sameIdentities(output, [root.dynamic]); // The visitor saw what came before the failure.
   assert.throws(() => Full(root, selection), /not assignable/);
-  assert.equal(CjsGraph._traversalDepth, 0);
+  assert.equal(CjsGraphTraversal._traversalDepth, 0);
 });
 
 test("full traversal rejects a shared plain struct declared as two different classes", () =>
@@ -435,7 +436,7 @@ test("selection compilation rejects mutation and retries a failed revision rebui
   meta.define({ name: "SelectMutationLater" })(class Later {});
   mutate = true;
   assert.throws(() => Select(new Root(), selection), /changed during selection compilation/);
-  assert.equal(CjsGraph._traversalDepth, 0);
+  assert.equal(CjsGraphTraversal._traversalDepth, 0);
   const root = new Root();
   sameIdentities(Select(root, selection), [root]);
 });

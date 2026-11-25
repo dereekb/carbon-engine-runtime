@@ -148,6 +148,9 @@ declarations; a define during a walk throws. Each call depth keeps its own stack
 walk's pass number in a WeakMap, overwritten in place, so a repeat walk allocates nothing and keeps nothing alive. Only
 a plain struct also records its declared class. A finished or failed walk holds no graph object.
 
+`CjsGraphTraversal` owns walk state and compiled selections; `CjsGraph` forwards these public calls.
+The shared class-lookup leaf keeps traversal and value operations on the same admission rules.
+
 `CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` defaults to embed and ref, what an
 object holds strongly; weak and refWeak are added by asking (refWeak keeps its target alive without owning it).
 `options.acceptMember(member, classInfo)` filters members before inherited names resolve, per class, and must answer

@@ -1,3 +1,4 @@
+import { CjsGraphTraversal } from "../../src/global/graph/CjsGraphTraversal.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -181,7 +182,7 @@ test("nested walks revisit finished outer nodes without overwriting outer pass m
   });
   assert.deepEqual(outer, [root, a, b]);
   assert.deepEqual(inner, [root, a, b]);
-  assert.equal(CjsGraph._traversalDepth, 0);
+  assert.equal(CjsGraphTraversal._traversalDepth, 0);
 });
 
 test("failure and pruning release reusable state and subsequent calls remain independent", () =>
@@ -203,9 +204,9 @@ test("failure and pruning release reusable state and subsequent calls remain ind
   }), error => error === failure);
   assert.equal(CjsGraph.traverse(root, () => false), 1);
   assert.equal(CjsGraph.traverse(root, () => {}), 2);
-  assert.equal(CjsGraph._traversalDepth, 0);
+  assert.equal(CjsGraphTraversal._traversalDepth, 0);
   // An idle depth keeps its member lists, which hold class records, and no graph object.
-  for (const state of CjsGraph._traversals)
+  for (const state of CjsGraphTraversal._traversals)
   {
     for (const info of state.classes.keys()) assert.equal(info, CjsGraph.getClassInfo(info.ctor));
     for (const frame of state.frames)
@@ -255,7 +256,7 @@ test("traversal is iterative for a deep chain and reuses the same frames on a wa
   let node = root;
   for (let i = 1; i < 20000; i++) node = node.child = new Node();
   assert.equal(CjsGraph.traverse(root, () => {}), 20000);
-  const state = CjsGraph._traversals[0], frames = state.frames.slice();
+  const state = CjsGraphTraversal._traversals[0], frames = state.frames.slice();
   assert.equal(CjsGraph.traverse(root, () => {}), 20000);
   assert.equal(state.frames.length, frames.length);
   for (let i = 0; i < frames.length; i++) assert.equal(state.frames[i], frames[i]);
@@ -280,7 +281,7 @@ test("a failed nested visitor can be caught without changing the outer walk", ()
     if (object === root) assert.throws(() => CjsGraph.traverse(root, () => { throw new Error("nested"); }), /nested/);
   });
   assert.deepEqual(visited, [root, root.child]);
-  assert.equal(CjsGraph._traversalDepth, 0);
+  assert.equal(CjsGraphTraversal._traversalDepth, 0);
 });
 
 test("a define from a visitor fails the walk before it reads more edges, and the next walk is usable", () =>
@@ -317,8 +318,8 @@ test("getter errors clear state, and eligibility is selected once per encountere
   root.children = [child];
   Object.defineProperty(child, "children", { configurable: true, get() { throw new Error("read failed"); } });
   assert.throws(() => CjsGraph.traverse(root, () => {}), /read failed/);
-  assert.equal(CjsGraph._traversals[0].frames[0].object, null);
-  assert.equal(CjsGraph._traversals[0].frames[1].object, null);
+  assert.equal(CjsGraphTraversal._traversals[0].frames[0].object, null);
+  assert.equal(CjsGraphTraversal._traversals[0].frames[1].object, null);
   Object.defineProperty(child, "children", { value: [], configurable: true });
 
   let selections = 0;

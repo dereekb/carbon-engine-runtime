@@ -46,12 +46,12 @@ test("QI discovers inherited tables without changing an active traversal and obs
   meta.define(Explicit, { name: "QIDiscoveryExplicit", interfaces: [ Explicit ] });
   meta.define({ name: "QIDiscoveryTraversalRoot" })(Root);
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
-  const revision = CjsGraph._revision;
+  const revision = ClassInfo._revision;
   assert.equal(CjsGraph.traverse(new Root(), () => {
     assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   }), 1);
   const info = ClassInfo.getData(Parent), interfaces = info.compiled.interfaces;
-  assert.equal(CjsGraph._revision, revision);
+  assert.equal(ClassInfo._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "the undeclared subclass answers with its parent's record and gets none of its own");
   assert.equal(classes.QueryThisInterface(value, Child, Child, silent), null, "an inherited name is not its own IID");
   assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);

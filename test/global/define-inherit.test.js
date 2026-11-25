@@ -34,14 +34,14 @@ test("casting during a walk preserves its revision, but a definition invalidates
   class Other {}
   meta.define({ name: "LiveCastTraversalRoot" })(Root);
   meta.define({ name: "LiveCastTraversalParent", inherit: [ First ] })(Parent);
-  const child = new Child(), root = new Root(), revision = CjsGraph._revision;
+  const child = new Child(), root = new Root(), revision = ClassInfo._revision;
   assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsGraph.cast(child, First), child); }), 1);
-  assert.equal(CjsGraph._revision, revision);
+  assert.equal(ClassInfo._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "a lookup never makes a record for the undeclared subclass");
   assert.throws(() => CjsGraph.traverse(root, () => {
     meta.define({ name: "LiveCastTraversalOther" })(Other);
   }), /Graph declarations changed during traversal/);
-  assert.ok(CjsGraph._revision > revision);
+  assert.ok(ClassInfo._revision > revision);
 });
 
 class Contract
