@@ -13,6 +13,7 @@ import { SelectBackend } from "./platform/backendSelection.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { TriSettingsRegistrar } from "../trinity/core/TriSettingsRegistrar.js";
+import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
@@ -362,6 +363,9 @@ export class CjsLibrary
   /** Detached selection/realization report, or null before preparation. */
   _backendDecision = null;
 
+  /** Releases only this library's texture LOAD evidence, without changing cache policy. */
+  _releaseLoadCompression = null;
+
   /** Returns evidence and the realization result without exposing owned GPU resources. */
   GetBackendDecision()
   {
@@ -405,10 +409,16 @@ export class CjsLibrary
         prepared.report.realized.limits = snapshotWebIdl(device.limits);
         device.lost.then(() =>
         {
+          prepared.report.committed = false;
           if (this.backend === backend)
           {
             this._backendProbeCache.clear();
             this._backendDecision.committed = false;
+            if (this._releaseLoadCompression !== null)
+            {
+              this._releaseLoadCompression();
+              this._releaseLoadCompression = null;
+            }
           }
         });
       }
@@ -422,9 +432,17 @@ export class CjsLibrary
     }
   }
 
-  /** Releases the owned backend. */
+  /**
+   * Releases the owned backend and its texture LOAD evidence.
+   * @adapted Browser startup owns device evidence separately from retained resource preferences.
+   */
   _ReleaseBackend()
   {
+    if (this._releaseLoadCompression !== null)
+    {
+      this._releaseLoadCompression();
+      this._releaseLoadCompression = null;
+    }
     if (!this.backend) return;
     const backend = this.backend;
     this.backend = null;
@@ -672,6 +690,29 @@ export class CjsLibrary
             .filter(name => settings.GetSettingInfo(name).applies === SettingApplies.LOAD)
             .map(name => [name, settings.GetValue(name)]));
           installedResourcePolicies.set(blue.resMan, CopyConfiguration(installed));
+        }
+        const decision = this._backendDecision;
+        const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
+        if (decision.committed) this._releaseLoadCompression = TriTextureRes.configureLoadCompression(blue.resMan, {
+          backend: decision.effective,
+          features: decision.realized.enabledFeatures ?? [],
+          formatProofs: evidence?.formatProofs ?? {}
+        });
+        if (decision.committed && decision.effective === Backend.WEBGL2)
+        {
+          const { canvas, _gl: gl } = this.backend;
+          const release = this._releaseLoadCompression;
+          const lost = () => {
+            release();
+            decision.committed = false;
+            this._backendProbeCache.clear();
+          };
+          canvas.addEventListener("webglcontextlost", lost);
+          this._releaseLoadCompression = () => {
+            canvas.removeEventListener("webglcontextlost", lost);
+            release();
+          };
+          if (gl.isContextLost()) lost();
         }
         return this;
       }

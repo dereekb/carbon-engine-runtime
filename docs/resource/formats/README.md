@@ -207,17 +207,18 @@ a format is, without the engine.
 |---|---|---|
 | BC1-BC7 block compression and decompression | `compressBitmap`, `compressBitmapAsync`, `compressSurface`, `compressSurfaceAsync`, `compressionPixelFormat`, `getRawDataSize`, `selectCompression`, `decodeBlockSlice`, `canDecodeBlockSlice`, `bcDecompress` | `@carbonenginejs/runtime/resource/codecs/bcn` |
 
-The BC encoder is our port of libsquish 1.15 behind Carbon's
-`Tr2DxtCompressor` modes. `decodeBlockSlice` decodes to the BC specification.
-`bcDecompress` is Carbon's Metal-only `BcDecompress`, kept with its defects.
-The asynchronous encoders queue on `BeCallbackMan` as the callback
-`dds.compress`, as Carbon's `Tr2DxtCompressor` queues its encodes on
-`BeCallbackMan`; it runs them on a worker, or on the main thread when the host
-has none. The composition registers `BCN_CALLBACK_MODULES` before it starts
-`BeCallbackMan` (`CjsLibrary`'s default configuration does). Without that they
-reject, and the synchronous `compressBitmap` and `compressSurface` remain.
-`@carbonenginejs/runtime/resource/codecs/bcn/compression-worker` is that
-callback module.
+BC encoding ports libsquish 1.15 behind Carbon's `Tr2DxtCompressor` modes.
+`decodeBlockSlice` follows BC; `bcDecompress` retains Carbon Metal's defects.
+Async encoding queues `dds.compress` on `BeCallbackMan`, using workers or Update
+mode. CjsLibrary registers `BCN_CALLBACK_MODULES`; the module is exported as
+`@carbonenginejs/runtime/resource/codecs/bcn/compression-worker`.
+
+Optional texture-load encoding defaults on. Supply `textureRole` through resource
+load options; missing roles skip. `selectCompression` requires the selected
+backend's exact format/usage proofs and enabled features. LOAD preferences stay
+with reused caches; released/lost backend evidence cannot authorize encoding.
+Failed jobs retain original bytes; cancellation publishes nothing. Authored
+compressed assets keep their existing policy. Packs remain separate.
 
 Byte-level specifications that span several modules:
 [Carbon effect container](carbon-effect-container.md),

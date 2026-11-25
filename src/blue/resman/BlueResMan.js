@@ -55,7 +55,8 @@ const RESOURCE_REQUEST_OPTION_KEYS = [
   "emit",
   "outputStreams",
   "format",
-  "formatOptions"
+  "formatOptions",
+  "textureRole"
 ];
 
 /** Requested-output fields pinned by a bound resource handle. */
@@ -63,7 +64,8 @@ const RESOURCE_OUTPUT_OPTION_KEYS = [
   "ex",
   "outputStreams",
   "variant",
-  "emit"
+  "emit",
+  "textureRole"
 ];
 
 /** Source provenance retained by a bound resource handle when present. */

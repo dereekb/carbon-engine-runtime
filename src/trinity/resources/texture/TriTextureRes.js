@@ -44,6 +44,9 @@ const INVALID_LOD = 0xffffffff;
 /** Stable DDS reader identity preserves ReadFormatOnce sharing. */
 const DDS_BITMAP_DESCRIPTOR = { Format: CjsDdsFormat, defaults: { emit: "bitmap" } };
 
+/** Texture LOAD evidence belongs here, not on the resource manager or worker. */
+const loadCompressionPolicies = new WeakMap();
+
 /**
  * Resource record that owns Carbon-style texture identity and validated
  * HostBitmap data with mirrored dimension/format
@@ -87,6 +90,28 @@ export class TriTextureRes extends BlueAsyncRes
   };
 
   /**
+   * Installs detached selected-device evidence for this manager's subsequent texture loads.
+   * Preferences remain LOAD settings; changing device evidence does not reboot the cache.
+   *
+   * @adapted Internal browser startup delivery for optional encoding; no native device query is needed.
+   * @internal
+   * @param {object} resMan Resource manager whose texture loads use this evidence.
+   * @param {object} policy Selected backend, actual features and per-format usage proofs.
+   * @returns {Function} Release this installation when its backend is released.
+   */
+  static configureLoadCompression(resMan, policy)
+  {
+    const previous = loadCompressionPolicies.get(resMan);
+    if (previous) previous.active = false;
+    const record = { ...structuredClone(policy), active: true };
+    loadCompressionPolicies.set(resMan, record);
+    return () => {
+      record.active = false;
+      if (loadCompressionPolicies.get(resMan) === record) loadCompressionPolicies.delete(resMan);
+    };
+  }
+
+  /**
    * Our asynchronous ImageIO decode bridge uses Carbon's BeCallbackMan worker owner.
    *
    * @adapted
@@ -115,17 +140,17 @@ export class TriTextureRes extends BlueAsyncRes
    * @adapted PNG/VTA and worker decoding may await; finish the bitmap in LOADING
    *   before synchronous publication. Shared by textures, raw images and light profiles.
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
-   * @param {object} context Resource manager's load context.
-   * @param {object} [compression] Optional backend compression policy.
+   * @param {object} context Resource manager's load context; textureRole is an explicit caller semantic, never inferred.
    * @returns {Promise<HostBitmap>} Completed CPU bitmap.
    */
-  static async readImageResource(bytes, context, compression = {})
+  static async readImageResource(bytes, context)
   {
     // Snapshot before decoding: LOAD changes affect later loads, never this one.
     const texture = CjsGraph.cast(context.resource, TriTextureRes);
+    const policy = loadCompressionPolicies.get(context.resMan);
     const request = texture ? { enabled: TriTextureRes.compressUncompressedTextures,
-      backend: compression.backend, features: Array.from(compression.features ?? []),
-      role: compression.resolveRole ? compression.resolveRole(context.path) : null } : null;
+      backend: policy?.backend ?? null, features: Array.from(policy?.features ?? []),
+      formatProofs: policy?.formatProofs ?? {}, role: context.textureRole ?? null, policy } : null;
     let bitmap;
     if (getResourceExtension(context.resource.GetPath()) === "dds")
     {
@@ -186,7 +211,7 @@ export class TriTextureRes extends BlueAsyncRes
    * A compression, or a failed one, is also logged on trinity's Main channel,
    * where texture loading logs (a skip is only recorded in the diagnostic).
    *
-   * @adapted
+   * @adapted Optional browser encoding finishes through the existing callback owner before publication.
    */
   static async _compressLoadedBitmap(bitmap, request, path, signal)
   {
@@ -195,7 +220,9 @@ export class TriTextureRes extends BlueAsyncRes
       height: bitmap.GetHeight(), depth: bitmap.GetDepth(), mipCount: bitmap.GetMipCount(),
       arraySize: bitmap.GetArraySize()
     }, data: bitmap.GetRawData(), metadata: bitmap.metadata };
-    const choice = selectCompression(packet, request);
+    const choice = request.policy && !request.policy.active
+      ? { mode: null, reason: "selected-backend-changed-during-load" }
+      : selectCompression(packet, request);
     const diagnostic = { requested: request.enabled, backend: request.backend ?? null,
       activeFeatures: request.features, role: request.role, outcome: "skipped", reason: choice.reason,
       originalFormat: bitmap.GetFormat(), outputFormat: bitmap.GetFormat(),
@@ -205,12 +232,17 @@ export class TriTextureRes extends BlueAsyncRes
       try
       {
         const encoded = await compressBitmapAsync(packet, choice.mode, { signal });
-        bitmap = createDdsBitmap(encoded);
-        diagnostic.outcome = "compressed";
-        diagnostic.outputFormat = bitmap.GetFormat(); diagnostic.outputBytes = encoded.data.length;
-        diagnostic.encodeTimeMs = encoded.encodeTimeMs;
-        CcpLog.CCP_LOG_CH(CcpLog.GetModuleChannel("trinity"), "Compressed '%S' on load: mode %d, format %d to %d, %d to %d bytes in %g ms",
-          path, choice.mode, diagnostic.originalFormat, diagnostic.outputFormat, diagnostic.originalBytes, diagnostic.outputBytes, diagnostic.encodeTimeMs);
+        // A borrowed manager can outlive this backend; keep its decoded bitmap if the job outlives the evidence.
+        if (!request.policy.active) diagnostic.reason = "selected-backend-changed-during-load";
+        else
+        {
+          bitmap = createDdsBitmap(encoded);
+          diagnostic.outcome = "compressed";
+          diagnostic.outputFormat = bitmap.GetFormat(); diagnostic.outputBytes = encoded.data.length;
+          diagnostic.encodeTimeMs = encoded.encodeTimeMs;
+          CcpLog.CCP_LOG_CH(CcpLog.GetModuleChannel("trinity"), "Compressed '%S' on load: mode %d, format %d to %d, %d to %d bytes in %g ms",
+            path, choice.mode, diagnostic.originalFormat, diagnostic.outputFormat, diagnostic.originalBytes, diagnostic.outputBytes, diagnostic.encodeTimeMs);
+        }
       }
       catch (error)
       {
@@ -228,7 +260,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Optional DDS worker encoding for subsequent immutable sampled texture loads: the
    * "compressUncompressedTextures" setting, registered after the class (a resource class carries no decorators).
    */
-  static compressUncompressedTextures = false;
+  static compressUncompressedTextures = true;
 
   /** Diagnostic for the currently published bitmap's optional load compression. */
   compression = null;

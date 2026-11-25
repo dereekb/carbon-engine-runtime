@@ -4,7 +4,9 @@
 // Scalars used as lookup coordinates (including cloud temperature) are lookup/data.
 // BC4 eligibility permits lossy mask encoding; it does not establish visual quality.
 import { PixelFormat as P, TextureType as T, IsCompressedFormat } from "#consts/render-context";
-import { isCompressionSourceSupported } from "../carbon/dxtCompression.js";
+import { PixelFormatFromCanonical } from "../../../../global/consts/renderContext/formats.js";
+import { Backend } from "../../../../global/blueexposure/meta.js";
+import { compressionPixelFormat, isCompressionSourceSupported } from "../carbon/dxtCompression.js";
 
 /**
  * Caller input to `selectCompression`.
@@ -13,7 +15,8 @@ import { isCompressionSourceSupported } from "../carbon/dxtCompression.js";
  * @property {boolean} enabled Whether on-load compression is wanted at all.
  * @property {string} backend Selected backend.
  * @property {string} role Texture role from the caller's asset semantics.
- * @property {Iterable<string>} features Active device feature names.
+ * @property {Iterable<string>} features Actual enabled device features, not adapter claims.
+ * @property {object} formatProofs Selected backend proofs keyed by canonical format and usage.
  */
 
 /**
@@ -25,12 +28,12 @@ import { isCompressionSourceSupported } from "../carbon/dxtCompression.js";
  */
 
 /**
- * Choose a Carbon encoder only when role, storage and active WebGPU features permit it.
+ * Choose a Carbon encoder only when role, storage, enabled features and exact usage proofs permit it.
  *
  * @param {import("../../../formats/dds/core/helpers.js").DdsBitmapPacket} packet Uncompressed bitmap packet.
  * @param {DdsCompressionRequest} request Caller's role, backend and active features.
  * @param {boolean} request.enabled Whether on-load compression is wanted at all.
- * @param {string} request.backend Selected backend; only "webgpu" has a policy.
+ * @param {string} request.backend Selected graphics backend.
  * @param {string} request.role Texture role from the caller's asset semantics.
  * @param {Iterable<string>} request.features Active device feature names.
  * @returns {DdsCompressionChoice} The chosen Carbon compression mode, or null with the reason.
@@ -40,7 +43,7 @@ export function selectCompression(packet, request)
     const { format, type, width, height } = packet.description;
     const skip = reason => ({ mode: null, reason });
     if (!request.enabled) return skip("disabled");
-    if (request.backend !== "webgpu") return skip("selected-backend-has-no-BC-compression-policy");
+    if (![Backend.WEBGPU, Backend.WEBGL2].includes(request.backend)) return skip("selected-backend-has-no-BC-compression-policy");
     if (IsCompressedFormat(format)) return skip("already-compressed");
     if (!isCompressionSourceSupported(format)) return skip("source-is-not-supported-8-bit-UNORM");
     const role = request.role;
@@ -71,11 +74,23 @@ export function selectCompression(packet, request)
     }
     else return skip("unknown-texture-role");
     const features = new Set(request.features);
-    if (!features.has("texture-compression-bc")) return skip("missing-active-texture-compression-bc");
-    if (type === T.TEX_TYPE_1D) return skip("WebGPU-does-not-support-compressed-1D-textures");
-    if (type === T.TEX_TYPE_3D && !features.has("texture-compression-bc-sliced-3d"))
+    if (request.backend === Backend.WEBGPU && !features.has("texture-compression-bc"))
+        return skip("missing-active-texture-compression-bc");
+    if (type === T.TEX_TYPE_1D) return skip("compressed-1D-textures-unsupported");
+    if (request.backend === Backend.WEBGPU && type === T.TEX_TYPE_3D && !features.has("texture-compression-bc-sliced-3d"))
         return skip("missing-active-texture-compression-bc-sliced-3d");
-    if ((width % 4 || height % 4) && !features.has("texture-compression-unaligned"))
-        return skip("missing-active-texture-compression-unaligned");
-    return { mode, reason: "role-and-active-capabilities-supported" };
+    // The existing 32x32 probes do not exercise partial edge blocks, even if a feature is enabled.
+    if (width % 4 || height % 4) return skip("unaligned-compression-unproven");
+    const srgb = [P.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB, P.PIXEL_FORMAT_B8G8R8A8_UNORM_SRGB,
+        P.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB].includes(format);
+    const output = compressionPixelFormat(mode, srgb);
+    const canonical = Object.keys(PixelFormatFromCanonical).find(name => PixelFormatFromCanonical[name] === output);
+    const proofs = request.formatProofs?.[canonical];
+    // These are immutable sampled textures; filtering is required, never inferred from sampling.
+    for (const usage of type === T.TEX_TYPE_3D ? ["sample", "filter", "texture3D"] : ["sample", "filter"])
+    {
+        const status = proofs?.[usage]?.status ?? "unproven";
+        if (status !== "proven") return skip(`${canonical}:${usage}:${status}`);
+    }
+    return { mode, reason: "role-storage-and-format-usage-proven" };
 }
