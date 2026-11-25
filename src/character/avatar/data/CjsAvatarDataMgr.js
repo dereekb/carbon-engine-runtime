@@ -2298,24 +2298,8 @@ export class CjsAvatarDataMgr
             const key = model + "\n" + carrier;
             if (this._meshCopyData.has(key)) continue;
 
-            // The garment meshes named as a carrier mesh, each with that carrier mesh.
-            const carrierMeshes = this.GetModelData(carrier).meshes, named = [];
-            for (const mesh of this.GetModelData(model).meshes)
-            {
-                const original = carrierMeshes.find(value => value.name === mesh.name);
-                if (original !== undefined) named.push({ mesh, original });
-            }
-
-            let share = 0;
-            for (const { mesh, original } of named)
-            {
-                const [ copy, source ] = await Promise.all([ mesh.geometryResPath, original.geometryResPath ].map(path => CjsAvatarDataMgr.readGranny(path)));
-                if (copy === null || source === null) continue;
-                const copyMesh = copy.GetGrannyMesh(mesh.meshIndex), sourceMesh = source.GetGrannyMesh(original.meshIndex);
-                if (copyMesh === null || sourceMesh === null) continue;
-                const measured = CjsAvatarDataMgr.meshCopyShare(copyMesh.vertex.position, sourceMesh.vertex.position, scale);
-                share = Math.max(share, measured);
-            }
+            const share = await CjsAvatarModelData.measureMeshCopy(this.GetModelData(model), this.GetModelData(carrier),
+                CjsAvatarDataMgr.readGranny, scale);
             this._meshCopyData.set(key, share);
         }
     }
@@ -2356,14 +2340,7 @@ export class CjsAvatarDataMgr
      */
     static meshCopyShare(copy, source, scale)
     {
-        const key = (positions, i) => Math.round(positions[i] * scale) + "," + Math.round(positions[i + 1] * scale) + "," + Math.round(positions[i + 2] * scale);
-        const keys = new Set(), own = new Set();
-        for (let i = 0; i < source.length; i += 3) keys.add(key(source, i));
-        for (let i = 0; i < copy.length; i += 3) own.add(key(copy, i));
-
-        let on = 0;
-        for (const value of own) if (keys.has(value)) on++;
-        return own.size === 0 ? 0 : on / own.size;
+        return CjsAvatarModelData.meshCopyShare(copy, source, scale);
     }
 
     /**

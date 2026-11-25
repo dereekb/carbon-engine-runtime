@@ -245,4 +245,48 @@ export class CjsAvatarModelData
         }
         return corrections;
     }
+    /**
+     * Measures the largest named-mesh overlap using the caller's raw geometry acquisition.
+     * Unreadable resources and absent mesh indices contribute zero, preserving the existing avatar calculation.
+     * @param {object} model The garment's uninitialized model.
+     * @param {object} carrier The body carrier's uninitialized model.
+     * @param {function(string): Promise<object|null>} readGranny The owning manager's raw resource read.
+     * @param {number} scale Bind-position quantization scale.
+     * @returns {Promise<number>} The maximum shared-position fraction.
+     */
+    static async measureMeshCopy(model, carrier, readGranny, scale)
+    {
+        let share = 0;
+        for (const mesh of model.meshes)
+        {
+            const original = carrier.meshes.find(value => value.name === mesh.name);
+            if (original === undefined) continue;
+            const [ copy, source ] = await Promise.all([mesh.geometryResPath, original.geometryResPath].map(path => readGranny(path)));
+            if (copy === null || source === null) continue;
+            const copyMesh = copy.GetGrannyMesh(mesh.meshIndex), sourceMesh = source.GetGrannyMesh(original.meshIndex);
+            if (copyMesh === null || sourceMesh === null) continue;
+            share = Math.max(share, CjsAvatarModelData.meshCopyShare(copyMesh.vertex.position, sourceMesh.vertex.position, scale));
+        }
+        return share;
+    }
+
+    /**
+     * Computes overlap among distinct quantized bind-pose positions.
+     * @param {ArrayLike<number>} copy Garment xyz positions.
+     * @param {ArrayLike<number>} source Carrier xyz positions.
+     * @param {number} scale Position quantization scale.
+     * @returns {number} Shared fraction, or zero for an empty garment mesh.
+     */
+    static meshCopyShare(copy, source, scale)
+    {
+        const key = (positions, i) => Math.round(positions[i] * scale) + "," + Math.round(positions[i + 1] * scale) + "," + Math.round(positions[i + 2] * scale);
+        const keys = new Set(), own = new Set();
+        for (let i = 0; i < source.length; i += 3) keys.add(key(source, i));
+        for (let i = 0; i < copy.length; i += 3) own.add(key(copy, i));
+
+        let on = 0;
+        for (const value of own) if (keys.has(value)) on++;
+        return own.size === 0 ? 0 : on / own.size;
+    }
+
 }

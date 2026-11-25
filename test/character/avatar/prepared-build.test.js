@@ -1,7 +1,8 @@
+import { CjsAvatarDataMgr } from "../../../npm/dist/character/avatar/data/CjsAvatarDataMgr.js";
 // Shared factory execution keeps the original ordering and failure publication contract.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsAvatarFactory, CjsAvatarBuildBody, CjsAvatarBuildLayer } from "../../../npm/dist/character/index.js";
+import { CjsAvatarFactory, CjsAvatarBuildBody, CjsAvatarBuildLayer, CjsAvatarBuildGarment } from "../../../npm/dist/character/index.js";
 import { CjsAvatarModelData } from "../../../npm/dist/character/avatar/CjsAvatarModelData.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
@@ -93,4 +94,47 @@ test("shader declarations reject unknown batch and region names", () =>
     assert.throws(() => CjsAvatarModelData.areaShaderData(generic, { atlas: {} }), /unknown batch invalid/);
     rule.batches = []; rule.regions = [{ str: "invalid" }];
     assert.throws(() => CjsAvatarModelData.areaShaderData(generic, { atlas: {} }), /unknown region invalid/);
+});
+
+test("shared copy measurement preserves named-mesh matching, maximum overlap and failed raw mesh handling", async t =>
+{
+    assert.equal(typeof CjsAvatarModelData.measureMeshCopy, "function");
+    const mesh=(name,path,index=0)=>({name,geometryResPath:path,meshIndex:index});
+    const model={meshes:[mesh("unmatched","must-not-read"),mesh("half","copy-half"),mesh("full","copy-full"),mesh("missing","missing",7)]};
+    const carrier={meshes:[mesh("half","source"),mesh("full","source"),mesh("missing","source")]};
+    const positions=new Map([["copy-half",[0,0,0,1,1,1]],["copy-full",[0,0,0,0,0,0]],["source",[0,0,0]]]);
+    const calls=[];
+    const read=async path=>{calls.push(path);return {GetGrannyMesh:()=>positions.has(path)?{vertex:{position:positions.get(path)}}:null};};
+    assert.equal(await CjsAvatarModelData.measureMeshCopy(model,carrier,read,10000),1);
+    assert.equal(calls.includes("must-not-read"),false);
+    assert.equal(await CjsAvatarModelData.measureMeshCopy({meshes:[mesh("half","failed")]},carrier,async()=>null,10000),0);
+    assert.equal(CjsAvatarModelData.meshCopyShare([0,0,0,0,0,0,1,1,1],[0,0,0],10000),0.5);
+    assert.equal(CjsAvatarModelData.meshCopyShare([],[0,0,0],10000),0);
+    const manager=new CjsAvatarDataMgr();
+    t.mock.method(manager,"GetModelData",path=>path==="model"?model:carrier);
+    t.mock.method(CjsAvatarDataMgr,"readGranny",read);
+    manager._genericData={meshCopyPositionScale:10000};
+    await manager.LoadMeshCopyData([{model:"model",carrier:"carrier"}]);
+    assert.equal(manager.GetMeshCopyData("model","carrier"),1);
+    const count=calls.length;
+    await manager.LoadMeshCopyData([{model:"model",carrier:"carrier"}]);
+    assert.equal(calls.length,count,"old manager keeps its existing per-pair cache");
+});
+
+test("old preparation forwards its exact effect list; garment setup uses the prepared part's list", t =>
+{
+    const factory=new CjsAvatarFactory(), effects=[{name:"old",value:"replacement"}];
+    factory.SetDataMgr({GetPartTypeData:()=>({archetype:true})});
+    const read=factory._ReadPartSource({sex:"female",GetPart:()=>({})},"archetype",{sexes:[{name:"female",root:"res:/"}],garmentEffects:effects},new Map(),null);
+    assert.equal(read.effects,effects);
+    const own=[{name:"typed-owner",value:"typed-replacement"}];
+    read.effects=own;read.model={areas:[],meshes:[]};read.partType={consumer:"garment",areaConsumers:[]};
+    t.mock.method(CjsAvatarBuildLayer,"drawAreas",()=>{});
+    t.mock.method(CjsAvatarBuildLayer,"effectsOf",()=>[]);
+    let swaps=0;
+    t.mock.method(CjsAvatarBuildLayer,"swapEffects",(_data,_slot,_effects,rows)=>{swaps++;assert.equal(rows,own);});
+    t.mock.method(CjsAvatarBuildLayer,"addModel",()=>{});
+    let installed;
+    const slot=CjsAvatarBuildGarment.setupPart({generic:{garmentEffects:effects}},read,{SetSlot:(_name,value)=>{installed=value;}});
+    assert.equal(installed,slot);assert.equal(swaps,1);
 });

@@ -159,7 +159,8 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  * are the body build's, and for a failed part); its model and effect where its step draws them
  * (null otherwise, and for an item with none); and its failure, or null.
  * @typedef {{ name: string, partType: CjsAvatarDataPartType, part: CjsAvatarPartSettings, partName: string, option: string,
- *   variation: string, source: CjsAvatarSourceData, layers: CjsAvatarLayer[], model: ?CjsAvatarBuildModel, effect: ?Tr2Effect,
+ *   variation: string, source: CjsAvatarSourceData, layers: CjsAvatarLayer[], effects: Array<{name:string,value:string}>,
+ *   model: ?CjsAvatarBuildModel, effect: ?Tr2Effect,
  *   failure: ?CjsAvatarBuildFailure }} CjsAvatarBuildPart
  */
 
@@ -2552,6 +2553,7 @@ export class CjsAvatarFactory
         const partType = this._dataMgr.GetPartTypeData(name), part = definition.GetPart(name);
         const read = {
             name, partType, part, partName: "", option: "", variation: "", model: null, effect: null, layers: [],
+            effects: generic.garmentEffects,
             source: {
                 maps: null, palettes: null, targets: generic.targetOrder, coverageClears: generic.coverageClears,
                 coverageClearOperation: generic.coverageClearOperation, coverageChannel: generic.coverageChannel,
