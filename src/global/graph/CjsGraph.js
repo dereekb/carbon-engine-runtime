@@ -1,5 +1,6 @@
 import { CjsGraphTraversal } from "./CjsGraphTraversal.js";
-import { getGraphClassInfo, getGraphObjectInfo } from "./graphClassInfo.js";
+import { findGraphMember, getGraphClassInfo, getGraphObjectInfo } from "./graphClassInfo.js";
+import { commitGraphValues, notifyGraphMembers } from "./graphNotifications.js";
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
@@ -601,18 +602,7 @@ export class CjsGraph
    */
   static commitValues(object, names = null, options = {})
   {
-    const info = this._getObjectInfo(object, this._noTypes);
-    const list = typeof names === "string" ? [ names ] : names;
-
-    if (list !== null && !options.skipValidation)
-    {
-      for (let i = 0; i < list.length; i++)
-      {
-        if (!this._FindEntry(info, list[i])) throw new TypeError(`Unknown graph member: ${info.classId}.${list[i]}`);
-      }
-    }
-
-    this._notify(object, info, list);
+    return commitGraphValues(object, names, options);
   }
 
   /**
@@ -1463,31 +1453,6 @@ export class CjsGraph
   static scratch = { value: null };
 
   /**
-   * Fires OnModified in member-table order for the NOTIFY members among names (every NOTIFY
-   * member when names is null). Names that are not members are skipped; commitValues validates them first.
-   * One scan of the rows per row told: a class has few NOTIFY rows.
-   *
-   * Carbon's per-member INotify, found as DictReader finds it: a cast to the INotify base (BlueCastPtr, DictReader.cpp:164). A class that maps INotify has that base too, as MAP_INTERFACE needs its offset.
-   */
-  static _notify(object, info, names)
-  {
-    const INotify = this._names.get("INotify")?.ctor;
-    const notify = info.compiled.interfaces.has("INotify") || (INotify !== undefined && info.compiled.bases.includes(INotify));
-    if (!notify) return;
-
-    const { members } = info.compiled;
-
-    for (let i = 0; i < members.length; i++)
-    {
-      const member = members[i];
-      if ((member.flags & EDITFLAGS.NOTIFY) === 0) continue;
-      if (names !== null && names.indexOf(member.name) === -1) continue;
-      // The nearest class's row answers for its name, as lookups do: one it shadows tells nothing.
-      if (this._FindEntry(info, member.name) === member) object.OnModified(member.name);
-    }
-  }
-
-  /**
    * The row a name finds: the class's own, else the nearest along its exposure chain; undefined for no member.
    * Modelled on: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-320), without its PERSIST test.
    *
@@ -1499,14 +1464,7 @@ export class CjsGraph
    */
   static _FindEntry(info, name)
   {
-    const { members } = info.compiled;
-
-    for (let i = 0; i < members.length; i++)
-    {
-      if (members[i].name === name) return members[i];
-    }
-
-    return undefined;
+    return findGraphMember(info, name);
   }
 
   /** Notes where a record holds live objects, for _recordReferences. idMap only. */
@@ -1836,7 +1794,7 @@ export class CjsGraph
     if (entry.declined && initialize) return;
 
     const changes = entry.values ?? this._getOwnChanges(entry.changes, entry.nested);
-    if (changes !== false) this._notify(object, info, this._getMemberNames(changes));
+    if (changes !== false) notifyGraphMembers(object, info, this._getMemberNames(changes));
   }
 
   /** The member names in a bag, without _type, _id and _ref. */

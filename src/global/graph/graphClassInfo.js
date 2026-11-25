@@ -49,3 +49,25 @@ export function getGraphObjectInfo(object, types)
   if (plain) throw new TypeError("Graph edge has no declared type for a plain object.");
   return getGraphClassInfo(prototype.constructor);
 }
+
+/**
+ * The row a name finds: the class's own, else the nearest along its exposure chain; undefined for no member.
+ * Modelled on: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-320), without its PERSIST test.
+ *
+ * A scan of the rows, as Carbon's is. A map by name was measured against it and bought nothing: the value operations read the per-operation tables.
+ *
+ * @param {ClassInfo} info The class.
+ * @param {string} name A member name.
+ * @returns {VarEntry|undefined} The row.
+ */
+export function findGraphMember(info, name)
+{
+  const { members } = info.compiled;
+
+  for (let i = 0; i < members.length; i++)
+  {
+    if (members[i].name === name) return members[i];
+  }
+
+  return undefined;
+}

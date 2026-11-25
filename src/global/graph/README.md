@@ -97,12 +97,12 @@ nothing and rolls nothing back.
 
 A define lists its class's own members; the rest come along `chainTo`.
 
-`CjsGraph.commitValues(object, names, options)` commits changes to its own object. It is ours: the one method
-that carries what follows a change, OnModified per NOTIFY member in member-table order (those named, or with no
-names all) and any event handling or similar work added later. It is what a caller uses after mutating an object
-by hand. Set calls it only when it is not initializing and something changed, with exactly the names it changed
-(they are its return). An OnModified or event that writes back through set or commitValues must not loop. Unknown
-names throw unless `skipValidation`. It keeps no baseline and compares nothing.
+`CjsGraph.commitValues(object, names, options)` forwards to `graphNotifications.js`, which validates names
+and dispatches OnModified for the object's NOTIFY members in member-table order. Null names selects all;
+unknown names throw unless `skipValidation`. It keeps no baseline, compares nothing and visits no children.
+Value-operation completion uses the same dispatcher; reference settlement, Initialize and list-event ordering
+remain in CjsGraph. `graphClassInfo.js` supplies their shared first-row lookup. A notification that writes back
+through set or commitValues must not loop.
 
 ICjsGraphRoot is the optional base class: thin forwards and `__cjs`, which is null until
 `CjsGraph.getState(object)` creates its CjsGraphState (`state`, `prepared`, `guid`). The state
