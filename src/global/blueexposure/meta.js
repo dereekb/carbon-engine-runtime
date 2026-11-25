@@ -250,11 +250,15 @@ export const SettingCategory = Object.freeze({
     VIDEO: "video"
 });
 
-/** Ours: the render backend a setting applies to; a setting with none applies to every backend. */
-export const SettingBackend = Object.freeze({
+/** Browser backend identities; GPU_FREE selects the live stub without graphics APIs. */
+export const Backend = Object.freeze({
     WEBGPU: "webgpu",
-    WEBGL2: "webgl2"
+    WEBGL2: "webgl2",
+    GPU_FREE: "stub"
 });
+
+/** Settings and startup share backend identities; null still means every backend. */
+export const SettingBackend = Backend;
 
 /**
  * Ours: when a change to a setting takes effect. `ALWAYS`: the owner reads it every time it uses it. `CREATE`: it is

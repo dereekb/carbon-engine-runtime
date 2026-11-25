@@ -144,8 +144,8 @@ test("Tr2PlatformInfo separates 'no WebGPU' from 'WebGL is available'", async ()
     assert.equal(withGL.GetCapabilities().webgl2, true);
     assert.equal(without.GetCapabilities().webgl2, false);
 
-    assert.equal(withGL.backend, Tr2PlatformInfo.Backend.WEBGL);
-    assert.equal(without.backend, Tr2PlatformInfo.Backend.NONE);
+    assert.equal(withGL.backend, Tr2PlatformInfo.Backend.WEBGL2);
+    assert.equal(without.backend, Tr2PlatformInfo.Backend.GPU_FREE);
     // platformName is the resource-path discriminator, so it is the backend
     // name: it is what turns `effect/` into `effect.webgl/`.
     assert.equal(withGL.platformName, "webgl");
@@ -264,7 +264,7 @@ test("Tr2PlatformInfo lets configuration override the derived platform name", as
         platformName: "gles2.mali400"
     });
     assert.equal(configured.platformName, "gles2.mali400");
-    assert.equal(configured.backend, Tr2PlatformInfo.Backend.WEBGL, "a different tree is not a different backend");
+    assert.equal(configured.backend, Tr2PlatformInfo.Backend.WEBGL2, "a different tree is not a different backend");
 });
 
 

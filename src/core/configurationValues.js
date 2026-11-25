@@ -1,0 +1,103 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
+import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
+import { IBlueDynamicResourceConstructor } from "../blue/interfaces/IBlueDynamicResourceConstructor.js";
+import { DefaultConfiguration } from "./configuration.js";
+import { ValidateBackendOptions } from "./platform/backendOptions.js";
+
+/** Copies configuration containers, preserving borrowed providers and executable identities. */
+export function CopyConfiguration(configuration)
+{
+  return Object.fromEntries(Object.entries(configuration).map(([section, entries]) => [section,
+    Object.fromEntries(Object.entries(entries).map(([key, value]) => [key,
+      ["paths", "resourceConstructors", "imageHandlers", "objectLoaders", "objectBuilders"].includes(section)
+        || (section === "resMan" && ["motherLode", "source", "mainThreadLoader", "workerLoader"].includes(key))
+        || (section === "effects" && key === "translator")
+        ? value : CopyConfigurationData(value)]))]));
+}
+
+/** Detaches plain option data; classes, functions and class instances remain references. */
+function CopyConfigurationData(value)
+{
+  if (Array.isArray(value)) return value.map(CopyConfigurationData);
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype)
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, CopyConfigurationData(item)]));
+  return value;
+}
+
+/** Validates this bounded configuration vocabulary before invoking any owner. */
+export function ValidateConfiguration(configuration)
+{
+  const plain = value => value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
+  const options = new Set(["motherLode", "cacheSize", "autoPurgePolicy", "source", "mainThreadLoader",
+    "workerLoader", "useWorkerLoading", "maxConcurrentLoads", "maxPrepareTime", "maxAllowedInPrepareQueue",
+    "urgentResourceLoads"]);
+  if (!plain(configuration)) throw new TypeError("Configuration must contain named sections.");
+  for (const [section, entries] of Object.entries(configuration))
+  {
+    if (!Object.hasOwn(DefaultConfiguration, section)) throw new TypeError(`Unsupported configuration section: ${section}`);
+    if (!plain(entries)) throw new TypeError(`Configuration ${section} must contain named entries; reset is not supported.`);
+    if (section === "backends") { ValidateBackendOptions(entries); continue; }
+    for (const [key, value] of Object.entries(entries))
+    {
+      if (!key || ["__proto__", "prototype", "constructor"].includes(key)) throw new TypeError("Invalid configuration entry name.");
+      let valid = true;
+      if (["objectLoaders", "objectBuilders"].includes(section)) valid = typeof value === "function";
+      else if (section === "formats")
+      {
+        const Format = typeof value === "function" ? value : value?.Format;
+        valid = typeof Format === "function" && Array.isArray(Format.extensions) && Format.extensions.length > 0;
+        if (valid && value.routes !== undefined)
+          valid = Array.isArray(value.routes) && value.routes.length > 0
+            && value.routes.every(route =>
+            {
+              if (!plain(route)) return false;
+              const { Res, extension, ex } = route;
+              return typeof extension === "string" && extension.trim().replace(/^\./u, "") !== ""
+                && typeof Res === "function" && Res.resourceHandlerMode === ResourceHandlerMode.RESOURCE
+                && (ex === undefined || typeof ex === "string");
+            })
+            && (value.options === undefined || plain(value.options))
+            && (value.workers === undefined || typeof value.workers === "boolean");
+      }
+
+      else if (section === "extensions")
+      {
+        const Handler = typeof value === "function" ? value : value?.Handler;
+        valid = typeof Handler === "function" && !!Handler.resourceHandlerMode;
+      }
+      else if (section === "imageHandlers") valid = typeof value === "function";
+      else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsGraph.cast(value, IBlueDynamicResourceConstructor);
+      else if (section === "paths") valid = !!CjsGraph.cast(value, IBlueResFileSystem);
+      else if (section === "settings") valid = ["string", "boolean", "number"].includes(typeof value)
+        && (typeof value !== "number" || Number.isFinite(value));
+      else if (section === "callbackModules") valid = typeof value === "string" && value !== "";
+      else if (section === "effects")
+      {
+        if (key === "source" || key === "target") valid = typeof value === "string" && /^[a-z0-9_]+$/u.test(value);
+        else if (key === "translator") valid = value === null || typeof value?.buildEffect === "function";
+        else if (key === "permutations") valid = value === "onDemand" || value === "all";
+        else if (key === "shaderModel") valid = typeof value === "string" && value !== "";
+        else valid = false;
+      }
+      else if (section === "callbackMan")
+      {
+        if (key === "useWorkers") valid = typeof value === "boolean";
+        else if (key === "threadCount") valid = Number.isInteger(value) && value >= 1 && value <= 32;
+        else if (key === "workerModule") valid = typeof value === "string" || value instanceof URL;
+        else if (key === "mainThreadTimeSlice") valid = typeof value === "number" && Number.isFinite(value) && value > 0;
+        else valid = false;
+      }
+      else if (section === "deviceResources")
+        valid = (key === "idleRule" || key === "sweepInterval") && typeof value === "number" && Number.isFinite(value) && value > 0;
+      else if (section === "resMan")
+      {
+        valid = options.has(key) && value !== undefined;
+        if (["cacheSize", "maxConcurrentLoads", "maxPrepareTime", "maxAllowedInPrepareQueue"].includes(key))
+          valid = typeof value === "number" && Number.isFinite(value) && value >= 0 && (key !== "maxConcurrentLoads" || value > 0);
+        if (["useWorkerLoading", "urgentResourceLoads"].includes(key)) valid = typeof value === "boolean";
+      }
+      if (!valid) throw new TypeError(`Invalid configuration entry: ${section}.${key}`);
+    }
+  }
+}

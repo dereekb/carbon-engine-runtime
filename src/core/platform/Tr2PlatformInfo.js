@@ -1,6 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
-import { meta, type, SettingCategory, SettingBackend, SettingApplies } from "#schema";
+import { meta, type, SettingCategory, Backend, SettingBackend, SettingApplies } from "#schema";
 import { CjsWebGLProbe } from "./CjsWebGLProbe.js";
 import { ResolveDeviceRequirements } from "./deviceLimits.js";
 import { ResolveEffectPath } from "#utils/effectPath";
@@ -102,7 +102,7 @@ export class Tr2PlatformInfo extends IRoot
      * Which backend this report describes (Tr2PlatformInfo.Backend).
      * @type {string}
      */
-    backend = Tr2PlatformInfo.Backend.NONE;
+    backend = Tr2PlatformInfo.Backend.GPU_FREE;
 
     /**
      * The value `GetPlatformName` answers: the platform name for the described backend, or null for none.
@@ -296,11 +296,7 @@ export class Tr2PlatformInfo extends IRoot
     // library still chooses its own engine and may choose the lesser one.
 
     /** Which backend a capability report describes. */
-    static Backend = Object.freeze({
-        NONE: "none",
-        WEBGPU: "webgpu",
-        WEBGL: "webgl"
-    });
+    static Backend = Backend;
 
     /**
      * The platform name each backend reports by default, which is the path
@@ -312,16 +308,16 @@ export class Tr2PlatformInfo extends IRoot
      * platform specific res files as our own" (TrinityALForward.h:68).
      */
     static PlatformName = Object.freeze({
-        none: null,
+        stub: null,
         webgpu: "webgpu",
-        webgl: "webgl"
+        webgl2: "webgl"
     });
 
     /** Creates a browser platform capability report. */
     constructor(values = {})
     {
       super();
-        this.backend = values.backend ?? Tr2PlatformInfo.Backend.NONE;
+        this.backend = values.backend ?? Tr2PlatformInfo.Backend.GPU_FREE;
         this._platformName = values.platformName ?? Tr2PlatformInfo.PlatformName[this.backend] ?? null;
         // Carbon's TRINITY_PLATFORM is a per-backend build constant (dx11 = 2,
         // stub = 5, dx12 = 6, metal = 10) naming targets that do not exist
@@ -589,13 +585,13 @@ export class Tr2PlatformInfo extends IRoot
 
         const backend = hasWebGPU
             ? Tr2PlatformInfo.Backend.WEBGPU
-            : (webgl.available ? Tr2PlatformInfo.Backend.WEBGL : Tr2PlatformInfo.Backend.NONE);
+            : (webgl.available ? Tr2PlatformInfo.Backend.WEBGL2 : Tr2PlatformInfo.Backend.GPU_FREE);
 
         // A WebGL2 machine gets WebGL2's answers, which are not WebGPU's with
         // the flags cleared: texture arrays and multisampling are genuinely
         // present, while compute, storage buffers and image load/store are
         // genuinely absent from the API.
-        if (backend === Tr2PlatformInfo.Backend.WEBGL)
+        if (backend === Tr2PlatformInfo.Backend.WEBGL2)
         {
             return new Tr2PlatformInfo({
                 // Configuration wins over derivation; see the note above.

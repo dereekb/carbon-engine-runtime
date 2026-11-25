@@ -1,257 +1,272 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-    CjsBackendPreference,
-    CjsBackendRejection,
-    SelectBackend,
-    Tr2PlatformInfo
-} from "../../../npm/dist/core/index.js";
-import { CjsBackendCandidate } from "../../../npm/dist/global/interfaces/index.js";
+import { Backend, CjsLibrary, SelectBackend, Tr2PlatformInfo } from "../../../npm/dist/core/index.js";
+import { SettingBackend } from "../../../npm/dist/global/blueexposure/index.js";
 
-
-class TestBackendCandidate extends CjsBackendCandidate
+function evidence()
 {
-    #prove;
+    return { capabilities: {}, limits: { maxTextureDimension2D: 8192 },
+        enabledFeatures: ["texture-compression-bc"], enabledExtensions: [],
+        formatClaims: { rgba8unorm: { sample: true, texture3D: true } },
+        formatProofs: { rgba8unorm: { sample: { status: "proven" }, texture3D: { status: "unproven" } } } };
+}
 
-    constructor(name, prove = () => true, requirements = {})
+function fixture(backends = {})
+{
+    const calls = [];
+    return { calls, options: { canvas: {}, configuration: { backends }, probe: async name => { calls.push(name); return evidence(); } } };
+}
+
+test("one backend enum serves settings and platform reports; effect path stays webgl", () =>
+{
+    assert.equal(Backend, SettingBackend);
+    assert.equal(Backend, Tr2PlatformInfo.Backend);
+    assert.equal(Backend.GPU_FREE, "stub");
+    assert.equal(new Tr2PlatformInfo({ backend: Backend.WEBGL2 }).GetPlatformName(), "webgl");
+    assert.equal(new Tr2PlatformInfo().backend, Backend.GPU_FREE);
+});
+
+test("default selection proves only the first eligible given backend", async () =>
+{
+    const { calls, options } = fixture();
+    const result = await SelectBackend(options);
+    assert.deepEqual(calls, [Backend.WEBGPU]);
+    assert.equal(result.report.effective, Backend.WEBGPU);
+    assert.equal(result.report.committed, false);
+    assert.equal(result.report.candidates[1].rejected, "not-reached");
+    assert.equal(result.report.candidates[0].evidence.formatProofs.rgba8unorm.texture3D.status, "unproven");
+});
+
+test("request ranks first; fallback stays inside given and retains the failure", async () =>
+{
+    const { calls, options } = fixture({ request: Backend.WEBGL2 });
+    options.probe = async name => { calls.push(name); if (name === Backend.WEBGL2) throw new Error("context unavailable"); return evidence(); };
+    const { report } = await SelectBackend(options);
+    assert.deepEqual(calls, [Backend.WEBGL2, Backend.WEBGPU]);
+    assert.equal(report.effective, Backend.WEBGPU);
+    assert.equal(report.candidates[0].error, "context unavailable");
+    const only = fixture({ given: [Backend.WEBGL2] });
+    await SelectBackend(only.options);
+    assert.deepEqual(only.calls, [Backend.WEBGL2]);
+});
+
+test("exhausted graphics and empty given never fall back to GPU_FREE", async () =>
+{
+    const { calls, options } = fixture();
+    options.probe = async name => { calls.push(name); throw new Error(`${name} failed`); };
+    await assert.rejects(SelectBackend(options), error =>
     {
-        super();
-        this.name = name;
-        this.#prove = prove;
-        this.limits = requirements.limits ?? null;
-        this.features = requirements.features ?? null;
-    }
-
-    Prove(context)
-    {
-        return this.#prove(context);
-    }
-}
-
-function candidate(name, prove, requirements)
-{
-    return new TestBackendCandidate(name, prove, requirements);
-}
-
-function candidates()
-{
-    return [ candidate("webgpu"), candidate("webgl") ];
-}
-
-function capabilities(values = {})
-{
-    return { webgpu: false, webgl2: false, ...values };
-}
-
-test("SelectBackend commits to one backend and says why the rest lost", async () =>
-{
-    const selection = await SelectBackend({
-        capabilities: capabilities({ webgpu: true, webgl2: true }),
-        candidates: candidates()
-    });
-
-    assert.equal(selection.effective, "webgpu");
-    assert.equal(selection.requested, null);
-    assert.deepEqual(selection.candidates, [
-        { name: "webgpu", committed: true },
-        { name: "webgl", rejected: CjsBackendRejection.NOT_REACHED }
-    ]);
-    assert.deepEqual([ ...CjsBackendPreference ], [ "webgpu", "webgl" ]);
-});
-
-test("SelectBackend falls back to the next supported candidate", async () =>
-{
-    const selection = await SelectBackend({
-        capabilities: capabilities({ webgl2: true }),
-        candidates: candidates()
-    });
-
-    assert.equal(selection.effective, "webgl");
-    assert.equal(selection.candidates[0].rejected, CjsBackendRejection.UNSUPPORTED);
-});
-
-test("SelectBackend lets application policy outrank the default order", async () =>
-{
-    const selection = await SelectBackend({
-        capabilities: capabilities({ webgpu: true, webgl2: true }),
-        candidates: candidates(),
-        preference: [ "webgl", "webgpu" ]
-    });
-
-    assert.equal(selection.effective, "webgl");
-    assert.deepEqual(selection.requested, [ "webgl", "webgpu" ]);
-});
-
-test("SelectBackend awaits required proof and falls through a failure", async () =>
-{
-    const seen = [];
-    const selection = await SelectBackend({
-        capabilities: capabilities({ webgpu: true, webgl2: true }),
-        candidates: [
-            candidate("webgpu", async context =>
-            {
-                seen.push(context.name);
-                throw new Error("device request rejected");
-            }),
-            candidate("webgl", async () => ({ context: "gl" }))
-        ]
-    });
-
-    assert.deepEqual(seen, [ "webgpu" ], "the proof runs, and runtime core never creates the device itself");
-    assert.equal(selection.effective, "webgl");
-    assert.deepEqual(selection.backend.proof, { context: "gl" });
-    assert.equal(selection.backend.proven, true);
-    assert.equal(selection.candidates[0].rejected, CjsBackendRejection.UNPROVEN);
-    assert.equal(selection.candidates[0].error, "device request rejected");
-});
-
-test("SelectBackend requires exact nominal candidates", async () =>
-{
-    await assert.rejects(
-        () => SelectBackend({ capabilities: capabilities({ webgpu: true }) }),
-        /candidates are required/u
-    );
-    await assert.rejects(
-        () => SelectBackend({ capabilities: capabilities({ webgpu: true }), candidates: [ "webgpu" ] }),
-        /extend CjsBackendCandidate/u
-    );
-    await assert.rejects(
-        () => SelectBackend({
-            capabilities: capabilities({ webgpu: true }),
-            candidates: [ { name: "webgpu", Prove: () => true } ]
-        }),
-        /extend CjsBackendCandidate/u
-    );
-});
-
-test("SelectBackend hands a candidate the resolved device descriptor", async () =>
-{
-    const platform = await Tr2PlatformInfo.Detect({
-        webgl: false,
-        adapter: {
-            info: {},
-            features: new Set([ "texture-compression-bc" ]),
-            limits: { maxSampledTexturesPerShaderStage: 32 },
-            async requestDevice({ requiredFeatures })
-            {
-                return { features: new Set(requiredFeatures), limits: this.limits, destroy() {} };
-            }
-        }
-    });
-
-    let handed = null;
-    const selection = await SelectBackend({
-        platform,
-        candidates: [ candidate("webgpu", context =>
-        {
-            handed = context;
-            return true;
-        }, {
-            limits: { maxSampledTexturesPerShaderStage: 20 },
-            features: [ "texture-compression-bc" ]
-        }) ]
-    });
-
-    assert.deepEqual(handed.descriptor, {
-        requiredLimits: { maxSampledTexturesPerShaderStage: 20 },
-        requiredFeatures: [ "texture-compression-bc" ]
-    });
-    assert.deepEqual(handed.unavailableFeatures, []);
-    assert.deepEqual(handed.unsupportedPreferences.features, [ "float32-filterable", "texture-formats-tier2", "texture-compression-unaligned", "texture-compression-bc-sliced-3d" ]);
-    assert.deepEqual(selection.backend.descriptor, handed.descriptor);
-});
-
-test("SelectBackend fails closed", async () =>
-{
-    await assert.rejects(
-        () => SelectBackend({ capabilities: capabilities(), candidates: candidates() }),
-        error =>
-        {
-            assert.equal(error.code, "CJS_LIBRARY_BACKEND_UNAVAILABLE");
-            assert.deepEqual(error.candidates.map(entry => entry.rejected), [
-                CjsBackendRejection.UNSUPPORTED,
-                CjsBackendRejection.UNSUPPORTED
-            ]);
-            return true;
-        }
-    );
-
-    await assert.rejects(
-        () => SelectBackend({
-            capabilities: capabilities({ webgpu: true }),
-            candidates: [ candidate("webgpu") ],
-            preference: [ "metal" ]
-        }),
-        error => error.code === "CJS_LIBRARY_BACKEND_UNKNOWN"
-    );
-
-    await assert.rejects(
-        () => SelectBackend({
-            capabilities: capabilities({ webgpu: true }),
-            candidates: [ candidate("webgpu"), candidate("webgpu") ]
-        }),
-        /duplicate backend candidate/u
-    );
-
-    await assert.rejects(
-        () => SelectBackend({ candidates: [ candidate("stub") ], platform: {} }),
-        /Tr2PlatformInfo/u
-    );
-});
-
-test("SelectBackend trusts an unprobed backend only after its nominal proof", async () =>
-{
-    const selection = await SelectBackend({
-        capabilities: capabilities(),
-        candidates: [ candidate("stub") ],
-        preference: [ "stub" ]
-    });
-    assert.equal(selection.effective, "stub");
-    assert.equal(selection.backend.proven, true);
-
-    const unimplemented = new CjsBackendCandidate();
-    unimplemented.name = "stub";
-    await assert.rejects(
-        () => SelectBackend({
-            capabilities: capabilities(),
-            candidates: [ unimplemented ],
-            preference: [ "stub" ]
-        }),
-        error => error.code === "CJS_LIBRARY_BACKEND_UNAVAILABLE"
-            && /CjsBackendCandidate\.Prove\(context\) must be implemented/u.test(error.candidates[0].error)
-    );
-});
-
-// Three tests stood here covering CjsLibrary's wiring of backend selection -
-// capability recording, commit, and clearing on shutdown. CjsLibrary was
-// emptied on 2026-09-17 and that wiring is being rebuilt, so they went with it.
-// SelectBackend itself is unaffected and keeps its coverage above.
-
-function fakeWebGL2()
-{
-    return {
-        MAX_ARRAY_TEXTURE_LAYERS: 0x9001,
-        MAX_SAMPLES: 0x9002,
-        getParameter: query => (query === 0x9001 ? 256 : 4),
-        getSupportedExtensions: () => [],
-        getExtension: () => null
-    };
-}
-
-
-test("selection refuses unsupported required content but accepts unsupported optional preferences", async () =>
-{
-    const platform = new Tr2PlatformInfo({ backend: "webgpu", adapter: { limits: { maxBufferSize: 268435456 }, features: [] } });
-    let calls = 0;
-    const optional = await SelectBackend({ platform, candidates: [ candidate("webgpu", () => ++calls) ] });
-    assert.equal(calls, 1);
-    assert.equal(optional.backend.unsupportedPreferences.limits[0].requested, 536870912);
-    await assert.rejects(SelectBackend({ platform, candidates: [ candidate("webgpu", () => ++calls, { features: [ "texture-compression-bc" ] }) ] }), error =>
-    {
-        assert.match(error.candidates[0].error, /Required webgpu content capabilities unavailable: texture-compression-bc/);
+        assert.equal(error.code, "CJS_LIBRARY_BACKEND_UNAVAILABLE");
+        assert.deepEqual(error.candidates.map(entry => entry.error), ["webgpu failed", "webgl2 failed"]);
+        assert.equal(error.report.effective, null);
         return true;
     });
-    assert.equal(calls, 1, "unsupported content never acquires a device");
-    await assert.rejects(SelectBackend({ platform, candidates: [ candidate("webgpu", () => ++calls, { limits: { maxBufferSize: 370442240 } }) ] }), /no backend/);
+    assert.deepEqual(calls, [Backend.WEBGPU, Backend.WEBGL2]);
+    await assert.rejects(SelectBackend(fixture({ given: [] }).options), /no backend/);
+});
+
+test("full probing is independent of the handler and preserves every success", async () =>
+{
+    const { calls, options } = fixture({ skipEarlyExit: true });
+    const { report } = await SelectBackend(options);
+    assert.deepEqual(calls, [Backend.WEBGPU, Backend.WEBGL2]);
+    assert.equal(report.effective, Backend.WEBGPU);
+    assert.ok(report.candidates.every(entry => entry.rejected === null && entry.evidence));
+});
+
+test("awaits a handler once and returns its unpublished named-entry patch", async () =>
+{
+    let release;
+    const ready = new Promise(resolve => { release = resolve; });
+    let handlers = 0;
+    const { calls, options } = fixture({ skipEarlyExit: true, decisionHandler: async ({ report, configuration }) =>
+    {
+        handlers++;
+        assert.equal(report.committed, false);
+        assert.equal(report.candidates.length, 2);
+        configuration.resMan.cacheSize = 999;
+        report.candidates[1].evidence.limits.maxTextureDimension2D = 0;
+        await ready;
+        return { backend: Backend.WEBGL2, configuration: { resMan: { cacheSize: 8 } } };
+    } });
+    options.configuration.resMan = { cacheSize: 4, useWorkerLoading: false };
+    let completed = false;
+    const pending = SelectBackend(options).then(value => { completed = true; return value; });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(completed, false);
+    release();
+    const result = await pending;
+    assert.equal(handlers, 1);
+    assert.equal(calls.length, 2);
+    assert.equal(result.report.effective, Backend.WEBGL2);
+    assert.equal(result.report.candidates[1].evidence.limits.maxTextureDimension2D, 8192);
+    assert.deepEqual(result.configuration.resMan, { cacheSize: 8, useWorkerLoading: false });
+    assert.equal(options.configuration.resMan.cacheSize, 4);
+});
+
+test("handler rejection propagates unchanged with no further probes", async () =>
+{
+    const failure = new Error("user declined");
+    const { calls, options } = fixture({ decisionHandler: async () => { throw failure; } });
+    await assert.rejects(SelectBackend(options), error => error === failure);
+    assert.deepEqual(calls, [Backend.WEBGPU]);
+});
+
+test("handler cannot select an unvisited, failed or non-given backend", async () =>
+{
+    for (const skipEarlyExit of [false, true])
+    {
+        const { calls, options } = fixture({ skipEarlyExit, decisionHandler: () => ({ backend: Backend.WEBGL2 }) });
+        if (skipEarlyExit) options.probe = async name => { calls.push(name); if (name === Backend.WEBGL2) throw new Error("failed"); return evidence(); };
+        await assert.rejects(SelectBackend(options), /no backend/);
+        assert.equal(calls.length, skipEarlyExit ? 2 : 1);
+    }
+    await assert.rejects(SelectBackend(fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGL2 }) }).options), /no backend/);
+    await assert.rejects(SelectBackend(fixture({ decisionHandler: () => undefined }).options), /must return/);
+});
+
+test("requirement relaxation reuses successful evidence; it cannot revive failed probes", async () =>
+{
+    const patch = { backend: Backend.WEBGPU, configuration: { backends: { require: { limits: { maxTextureDimension2D: 4096 } } } } };
+    const { calls, options } = fixture({ given: [Backend.WEBGPU], require: { limits: { maxTextureDimension2D: 16384 } },
+        decisionHandler: ({ report }) => { assert.equal(report.candidates[0].rejected, "requirements"); return patch; } });
+    const result = await SelectBackend(options);
+    assert.equal(result.report.candidates[0].rejected, null);
+    assert.equal(result.report.effective, Backend.WEBGPU);
+    assert.equal(calls.length, 1);
+    options.probe = async () => { throw new Error("probe failed"); };
+    options.configuration.backends.decisionHandler = () => patch;
+    await assert.rejects(SelectBackend(options), error => error.candidates[0].probeStatus === "failed");
+});
+
+test("raised requirements and unenabled features reject without a hidden reprobe", async () =>
+{
+    for (const require of [{ limits: { maxTextureDimension2D: 16384 } }, { features: ["texture-formats-tier2"] }])
+    {
+        const { calls, options } = fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { backends: { require } } }) });
+        await assert.rejects(SelectBackend(options), error => error.candidates[0].rejected === "requirements");
+        assert.deepEqual(calls, [Backend.WEBGPU]);
+    }
+});
+
+test("handler control and pending device-policy changes fail before publication", async () =>
+{
+    for (const configuration of [{ backends: { given: [Backend.WEBGL2] } }, { settings: { webgpuMaxBufferSize: 1 } }, { effects: { target: "webgl" } }])
+        await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration }) }).options), /startup integration/);
+    await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { unknown: {} } }) }).options), /Unsupported configuration/);
+});
+
+test("GPU_FREE and absent canvas never invoke graphics, even with full probing", async () =>
+{
+    for (const explicit of [false, true])
+    {
+        let handled = 0;
+        const { calls, options } = fixture({ skipEarlyExit: true, request: explicit ? Backend.GPU_FREE : null,
+            decisionHandler: ({ report }) => { handled++; assert.equal(report.suggested, Backend.GPU_FREE); return { backend: Backend.GPU_FREE }; } });
+        if (!explicit) options.canvas = null;
+        const { report } = await SelectBackend(options);
+        assert.equal(report.effective, Backend.GPU_FREE);
+        assert.equal(handled, 1);
+        assert.deepEqual(calls, []);
+    }
+    assert.equal((await SelectBackend()).report.effective, Backend.GPU_FREE);
+    const bad = fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU }) }); bad.options.canvas = null;
+    await assert.rejects(SelectBackend(bad.options), /no backend/);
+    assert.deepEqual(bad.calls, []);
+});
+
+test("handler can deliberately choose GPU_FREE after inspecting graphics", async () =>
+{
+    const { report } = await SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.GPU_FREE }) }).options);
+    assert.equal(report.effective, Backend.GPU_FREE);
+});
+
+test("session cache keeps evidence detached, reevaluates requirements and never caches handlers", async () =>
+{
+    let handlers = 0;
+    const { calls, options } = fixture({ decisionHandler: () => { handlers++; return { backend: Backend.WEBGPU }; } });
+    options.cache = new Map();
+    const first = await SelectBackend(options);
+    first.report.candidates[0].evidence.enabledFeatures.length = 0;
+    options.configuration.backends.require = { features: ["texture-compression-bc"] };
+    await SelectBackend(options);
+    assert.equal(calls.length, 1);
+    assert.equal(handlers, 2);
+    options.configuration.backends.cacheProbe = false;
+    await SelectBackend(options);
+    assert.equal(calls.length, 2);
+});
+
+test("failed probes are not cached", async () =>
+{
+    let calls = 0;
+    const options = { ...fixture({ given: [Backend.WEBGPU] }).options, cache: new Map(), probe: async () =>
+    { if (++calls === 1) throw new Error("temporarily unavailable"); return evidence(); } };
+    await assert.rejects(SelectBackend(options), /no backend/);
+    await SelectBackend(options);
+    assert.equal(calls, 2);
+});
+
+test("invalid backend vocabulary fails before probing", async () =>
+{
+    for (const backends of [{ given: [Backend.WEBGPU, Backend.WEBGPU] }, { given: ["webgl"] }, { skipEarlyExit: 1 },
+        { report: true }, { require: { limits: { minUniformBufferOffsetAlignment: 4 } } }, { decisionHandler: true }])
+    {
+        const { calls, options } = fixture(backends);
+        await assert.rejects(SelectBackend(options), /Invalid configuration/);
+        assert.deepEqual(calls, []);
+    }
+    await assert.rejects(SelectBackend(fixture({ given: [Backend.WEBGPU], request: Backend.WEBGL2 }).options), /not in/);
+});
+
+test("library preparation preserves public configuration and shutdown clears its cache", async () =>
+{
+    const library = new CjsLibrary({ backends: { decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { resMan: { cacheSize: 9 } } }) } });
+    let calls = 0;
+    const options = { canvas: {}, probe: async () => { calls++; return evidence(); } };
+    const before = library.GetConfiguration();
+    const prepared = await library._SelectBackend(options);
+    assert.equal(prepared.configuration.resMan.cacheSize, 9);
+    assert.deepEqual(library.GetConfiguration(), before);
+    assert.equal(library.backend, null);
+    await library._SelectBackend(options);
     assert.equal(calls, 1);
+    await library.Shutdown();
+    await library._SelectBackend(options);
+    assert.equal(calls, 2);
+});
+
+test("default probes isolate the requested API and report absent APIs separately", async t =>
+{
+    const optionsSeen = [];
+    t.mock.method(Tr2PlatformInfo, "Detect", async options =>
+    {
+        optionsSeen.push(options);
+        return new Tr2PlatformInfo();
+    });
+    await assert.rejects(SelectBackend({ canvas: {} }), error =>
+    {
+        assert.deepEqual(error.candidates.map(entry => entry.rejected), ["unsupported", "unsupported"]);
+        return true;
+    });
+    assert.deepEqual(optionsSeen, [{ webgl: false, prove: true }, { gpu: null, prove: true }]);
+});
+
+test("GPU_FREE setting metadata is explicit; unspecified settings still mean every backend", async () =>
+{
+    const { registerSetting, SettingCategory } = await import("../../../npm/dist/global/blueexposure/meta.js");
+    const gpuFree = registerSetting({ enabled: true }, "enabled", { name: "backendSliceGpuFree", category: SettingCategory.DEVICE, backend: Backend.GPU_FREE }, false);
+    const all = registerSetting({ enabled: true }, "enabled", { name: "backendSliceAll", category: SettingCategory.DEVICE }, false);
+    assert.equal(gpuFree.backend, Backend.GPU_FREE);
+    assert.equal(all.backend, null);
+});
+
+test("device overrides remain explicitly gated on startup integration", async () =>
+{
+    for (const backends of [{ webgpu: { device: {} } }, { webgl2: { textureUnits: 16 } }])
+    {
+        const { calls, options } = fixture(backends);
+        await assert.rejects(SelectBackend(options), /startup integration/);
+        assert.deepEqual(calls, []);
+    }
 });

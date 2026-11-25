@@ -49,10 +49,10 @@ test("construction is inert and entry overrides preserve classes without deep me
 {
   const before = ImageIO._imageHandlers.slice();
   const register = t.mock.method(blue.resMan, "Register", () => assert.fail("construction must not register"));
-  const library = new CjsLibrary({ backends: { webgpu: { requiredFeatures: ["a"], limits: { x: 1 } } } });
-  library.SetConfiguration({ backends: { webgpu: { limits: { y: 2 } }, webgl: {} } });
+  const library = new CjsLibrary({ backends: { webgpu: { device: { requiredFeatures: ["a"], requiredLimits: { x: 1 } } } } });
+  library.SetConfiguration({ backends: { webgpu: { device: { requiredLimits: { y: 2 } } }, webgl2: {} } });
   const state = library.GetConfiguration();
-  assert.deepEqual(state.requested.backends.webgpu, { limits: { y: 2 } });
+  assert.deepEqual(state.requested.backends.webgpu, { device: { requiredLimits: { y: 2 } } });
   assert.equal(state.requested.formats.png, CjsPngFormat);
   assert.equal(state.requested.objectLoaders.dds, TriTextureRes.readImageResource);
   assert.deepEqual(state.configured, {});
@@ -60,8 +60,8 @@ test("construction is inert and entry overrides preserve classes without deep me
   assert.equal(state.owners, null);
   assert.equal(register.mock.callCount(), 0);
   assert.deepEqual(ImageIO._imageHandlers, before);
-  state.requested.backends.webgpu.limits.y = 99;
-  assert.equal(library.GetConfiguration().requested.backends.webgpu.limits.y, 2);
+  state.requested.backends.webgpu.device.requiredLimits.y = 99;
+  assert.equal(library.GetConfiguration().requested.backends.webgpu.device.requiredLimits.y, 2);
   assert.throws(() => library.SetConfiguration({ imageHandlers: null }), /reset/);
   assert.throws(() => library.SetConfiguration({ unexpected: {} }), /Unsupported/);
 });
@@ -71,7 +71,7 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   const owners = services(), original = blue.resMan;
   const library = new CjsLibrary({ resMan: { maxConcurrentLoads: 3 }, paths: {
     content: new CjsBlueResFileSystemCallback(() => new Uint8Array())
-  }, backends: { webgpu: { requiredFeatures: [] } } });
+  }, backends: { webgpu: { device: { requiredFeatures: [] } } } });
   t.after(() => library.Shutdown());
   const oldRegister = t.mock.method(original, "Register", () => assert.fail("wrong resource manager"));
   await library.Initialize(owners);

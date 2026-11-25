@@ -1,282 +1,164 @@
-// Which backend a library commits to, decided in one place.
-//
-// STANDALONE ON PURPOSE. The runtime core is the default composition and is
-// expected to be what almost everyone uses, but a caller must be able to reach
-// the same answer without it. So the policy is a plain function over injected
-// values: it constructs nothing, imports no engine, holds no state, and a
-// caller with its own composition root calls it directly and gets the identical
-// decision. No caller in the runtime uses it today: the host builds the
-// abstraction layer it chose and hands it to `CjsLibrary.AttachTrinity`.
-//
-// This implements the four-stage flow accepted in the core roadmap:
-//
-//   1. cheap support reports          <- Tr2PlatformInfo / CjsWebGLProbe
-//   2. an engine-owned asynchronous proof of the required device or context
-//   3. application policy ranking the proven candidates
-//   4. commitment of one backend
-//
-// Stage 2 is the one that must NOT move here. "Runtime core records and applies
-// the result. It does not create a GPU device, test format-specific bytes, or
-// implement WebGL/WebGPU realization itself." A candidate therefore supplies
-// its own `Prove`, and this awaits it. Constructing a device here would also
-// require importing an engine, which would break the no-dependency rule in both
-// directions.
-//
-// It commits to exactly ONE backend, per the divergence decision: a library has
-// one active renderer, and there is no registry of simultaneously active
-// backends. Candidates are an ARGUMENT rather than a stored registration for
-// the same reason - nothing here outlives the decision except the answer.
-import { CjsBackendCandidate } from "#interfaces";
+// Browser selection is ours: native d3dinfo probes linked platforms, while the
+// browser library must rank supplied APIs and keep probe and device lifetimes apart.
+import { Backend } from "../../global/blueexposure/meta.js";
+import { CopyConfiguration, ValidateConfiguration } from "../configurationValues.js";
+import { CjsBackendPreference } from "./backendOptions.js";
 import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
+export { CjsBackendPreference } from "./backendOptions.js";
+export { Backend } from "../../global/blueexposure/meta.js";
 
-
-/**
- * The order backends are preferred in when a caller states no preference.
- *
- * WebGPU first because it needs no lowering: it binds Carbon's structured
- * buffers natively and keeps the light-profile array as a real texture array,
- * where WebGL2 must fold both to fit inside sixteen texture units. See the
- * organization's WebGL2 texture-budget contract.
- */
-export const CjsBackendPreference = Object.freeze([ "webgpu", "webgl" ]);
-
-
-/** Why a candidate was not committed to. */
+/** Why a graphics candidate could not be selected. */
 export const CjsBackendRejection = Object.freeze({
-    /** The platform report says the API is absent.  */
-    UNSUPPORTED: "unsupported",
-    /** The candidate's own proof declined or threw. */
-    UNPROVEN: "unproven",
-    /** Supported and proven, but another candidate ranked higher. */
-    NOT_PREFERRED: "not-preferred",
-    /** Ranked below a committed candidate and never evaluated. */
-    NOT_REACHED: "not-reached"
+    UNSUPPORTED: "unsupported", UNPROVEN: "unproven", REQUIREMENTS: "requirements", NOT_REACHED: "not-reached"
 });
-
-
-/** The capability key stating that a backend's API is present. */
-const SUPPORT_KEY = Object.freeze({
-    webgpu: "webgpu",
-    webgl: "webgl2"
-});
-
 
 /**
- * Chooses one backend from the candidates a caller offers, given a platform
- * report, and returns what was chosen and why every other option was not.
+ * Selects a built-in backend without acquiring a live renderer or publishing settings.
+ * Configuration uses backends.given/request, skipEarlyExit, decisionHandler and
+ * cacheProbe. The awaited handler receives detached report/configuration containers
+ * and returns {backend, configuration?}; named entries replace, never deep-merge.
+ * Required native features/extensions and maximum limits are checked separately
+ * from probe failure, so a handler may relax requirements using existing evidence.
+ * Device/effect/settings patches await startup integration and are rejected here.
  *
- * Every candidate must extend `CjsBackendCandidate` and supply:
- *
- * - `name` — the backend it is a candidate for;
- * - `Prove(context)` — the asynchronous proof that it can really
- *   acquire its device or context. It receives `{name, capabilities, platform,
- *   descriptor, unsatisfiedLimits}` and returns a truthy value, or `false`/a
- *   throw to decline;
- * - `limits` / `features` — what its content needs, resolved against the probed
- *   adapter into the `deviceDescriptor` it is handed.
- *
- * A `preference` list is application policy and outranks the default order. It
- * is also the fallback chain: the first supported, proven candidate wins.
- *
- * FAILS CLOSED, matching resource-behavior selection: an unknown explicit name
- * throws rather than silently falling back to something the caller did not ask
- * for, and exhausting every candidate throws rather than returning a library
- * with no renderer. The error carries the per-candidate reasons, because "no
- * backend" and "WebGPU was present but its device proof failed" need different
- * responses from a caller.
+ * @param {object} [options] Configuration and host inputs.
+ * @param {object} [options.configuration] Standard CjsLibrary configuration.
+ * @param {object|null} [options.canvas=null] Presence allows graphics selection; never probed itself.
+ * @param {Function} [options.probe] Per-backend detached evidence producer; defaults to disposable probes.
+ * @param {Map|null} [options.cache=null] Caller-owned session cache; clear at shutdown or device loss.
+ * @returns {Promise<{report: object, configuration: object}>} Selection and unpublished configuration.
+ * @throws {Error} Selection failures carry report and per-candidate reasons. Handler errors propagate unchanged.
  */
-export async function SelectBackend(options = {})
+export async function SelectBackend({ configuration = {}, canvas = null, probe = ProbeBackend, cache = null } = {})
 {
-    const platform = options.platform ?? null;
-    if (platform !== null && !(platform instanceof Tr2PlatformInfo))
+    ValidateConfiguration(configuration);
+    let staged = CopyConfiguration(configuration);
+    const options = staged.backends ?? {};
+    if ((options.webgpu?.device ?? null) !== null || (options.webgl2?.textureUnits ?? null) !== null)
+        throw new Error("Device overrides require startup integration before backend selection.");
+    const given = options.given ?? CjsBackendPreference;
+    const request = options.request ?? null;
+    const handler = options.decisionHandler ?? null;
+    const gpuFree = canvas === null || request === Backend.GPU_FREE;
+    if (!gpuFree && request !== null && !given.includes(request))
+        throw new TypeError("Requested backend is not in backends.given.");
+    const order = request === null || request === Backend.GPU_FREE ? CjsBackendPreference
+        : [request, ...CjsBackendPreference.filter(name => name !== request)];
+    const ranked = order.filter(name => given.includes(name));
+    const report = { requested: request, suggested: gpuFree ? Backend.GPU_FREE : null,
+        effective: null, committed: false, candidates: [] };
+    if (gpuFree) report.candidates.push({ name: Backend.GPU_FREE, probeStatus: "available", rejected: null, error: null, evidence: null });
+    for (const name of ranked)
     {
-        throw new TypeError("CjsLibrary backend platform must be a Tr2PlatformInfo.");
-    }
-    const capabilities = platform ? platform.GetCapabilities() : options.capabilities ?? {};
-    const candidates = NormalizeCandidates(options.candidates);
-    const preference = options.preference ?? null;
-
-    // An explicit request is a statement, not a hint. Asking for a backend
-    // nothing offers is a composition mistake and says so here rather than
-    // quietly rendering through something else.
-    if (preference)
-    {
-        for (const name of preference)
+        const entry = { name, probeStatus: "not-reached", rejected: CjsBackendRejection.NOT_REACHED, error: null, evidence: null };
+        report.candidates.push(entry);
+        if (gpuFree || (report.suggested !== null && options.skipEarlyExit !== true)) continue;
+        try
         {
-            if (!candidates.some(candidate => candidate.name === name))
+            let evidence = null;
+            const cached = options.cacheProbe !== false && cache !== null ? cache.get(probe)?.get(name) : null;
+            if (cached) evidence = structuredClone(cached);
+            else
             {
-                const error = new TypeError(`CjsLibrary backend preference ${JSON.stringify(name)} has no candidate.`);
-                error.code = "CJS_LIBRARY_BACKEND_UNKNOWN";
-                throw error;
+                evidence = await probe(name);
+                if (options.cacheProbe !== false && cache !== null)
+                {
+                    if (!cache.has(probe)) cache.set(probe, new Map());
+                    cache.get(probe).set(name, structuredClone(evidence));
+                }
             }
+            entry.evidence = structuredClone(evidence);
+            entry.probeStatus = "available";
+        }
+        catch (error)
+        {
+            entry.probeStatus = error.code === "CJS_BACKEND_UNSUPPORTED" ? "unsupported" : "failed";
+            entry.rejected = entry.probeStatus === "unsupported" ? CjsBackendRejection.UNSUPPORTED : CjsBackendRejection.UNPROVEN;
+            entry.error = String(error.message ?? error);
+            continue;
+        }
+        CheckRequirements(entry, options.require ?? {});
+        if (entry.rejected === null && report.suggested === null) report.suggested = name;
+    }
+
+    let selected = report.suggested;
+    if (handler !== null)
+    {
+        const decision = await handler({ report: structuredClone(report), configuration: CopyConfiguration(staged) });
+        if (!decision || typeof decision !== "object" || !Object.values(Backend).includes(decision.backend))
+            throw DecisionError("Backend handler must return { backend, configuration? }.", report);
+        selected = decision.backend;
+        if (Object.hasOwn(decision, "configuration"))
+        {
+            const patch = decision.configuration;
+            ValidateConfiguration(patch);
+            if (Object.hasOwn(patch, "settings") || Object.hasOwn(patch, "effects")
+                || Object.keys(patch.backends ?? {}).some(key => key !== "require"))
+                throw DecisionError("Handler device/settings/effect or selection-control changes require startup integration.", report);
+            const copy = CopyConfiguration(patch);
+            for (const [section, entries] of Object.entries(copy)) staged[section] = { ...staged[section], ...entries };
         }
     }
 
-    const ranked = RankCandidates(candidates, preference);
-    const evaluated = [];
-    let committed = null;
-
-    for (const candidate of ranked)
+    // The handler cannot revive a failed/missing probe by relaxing requirements.
+    for (const entry of report.candidates)
+        if (entry.name !== Backend.GPU_FREE && entry.probeStatus === "available") CheckRequirements(entry, staged.backends?.require ?? {});
+    if (selected === Backend.GPU_FREE)
     {
-        if (committed)
-        {
-            evaluated.push({ name: candidate.name, rejected: CjsBackendRejection.NOT_REACHED });
-            continue;
-        }
-
-        const supportKey = SUPPORT_KEY[candidate.name];
-        const supported = supportKey === undefined
-            // A backend this package does not probe for is the caller's to
-            // vouch for; its proof is the only evidence there is.
-            ? true
-            : capabilities[supportKey] === true;
-
-        if (!supported)
-        {
-            evaluated.push({ name: candidate.name, rejected: CjsBackendRejection.UNSUPPORTED });
-            continue;
-        }
-
-        const requirement = ResolveCandidateRequirement(candidate, platform);
-        const proof = await ProveCandidate(candidate, {
-            name: candidate.name,
-            capabilities,
-            platform,
-            ...requirement
-        });
-
-        if (!proof.proven)
-        {
-            evaluated.push({
-                name: candidate.name,
-                rejected: CjsBackendRejection.UNPROVEN,
-                error: proof.error
-            });
-            continue;
-        }
-
-        committed = {
-            name: candidate.name,
-            proof: proof.value,
-            proven: true,
-            ...requirement
-        };
-        evaluated.push({ name: candidate.name, committed: true });
+        if (!gpuFree) report.candidates.push({ name: Backend.GPU_FREE, probeStatus: "available", rejected: null, error: null, evidence: null });
     }
-
-    if (!committed)
+    else
     {
-        const error = new Error("CjsLibrary found no backend it could commit to.");
-        error.code = "CJS_LIBRARY_BACKEND_UNAVAILABLE";
-        error.candidates = evaluated.map(entry => ({ ...entry }));
+        const entry = report.candidates.find(candidate => candidate.name === selected);
+        if (gpuFree || !entry || entry.probeStatus !== "available" || entry.rejected !== null)
+            throw DecisionError("CjsLibrary found no backend it could select for the requested configuration.", report);
+    }
+    report.effective = selected;
+    return { report, configuration: staged };
+}
+
+/** Re-evaluates requirements without changing the retained probe evidence. */
+function CheckRequirements(entry, requirement)
+{
+    const evidence = entry.evidence;
+    const enabled = entry.name === Backend.WEBGPU ? evidence.enabledFeatures : evidence.enabledExtensions;
+    const unavailableFeatures = (requirement.features ?? []).filter(name => !enabled.includes(name));
+    const unsatisfiedLimits = Object.entries(requirement.limits ?? {}).filter(([name, value]) =>
+        !Object.hasOwn(evidence.limits, name) || evidence.limits[name] < value).map(([name, requested]) => ({ name, requested, supported: evidence.limits[name] ?? null }));
+    entry.requirements = { unavailableFeatures, unsatisfiedLimits };
+    entry.rejected = unavailableFeatures.length || unsatisfiedLimits.length ? CjsBackendRejection.REQUIREMENTS : null;
+    entry.error = entry.rejected === null ? null : "Required support is absent from the probe evidence.";
+}
+
+/** Creates an exhaustion/decision failure without throwing away candidate reasons. */
+function DecisionError(message, report)
+{
+    const error = new Error(message);
+    error.code = "CJS_LIBRARY_BACKEND_UNAVAILABLE";
+    error.report = structuredClone(report);
+    error.candidates = error.report.candidates;
+    return error;
+}
+
+/** Runs one stage-3 probe on disposable resources and returns no device handles. */
+async function ProbeBackend(name)
+{
+    const report = await Tr2PlatformInfo.Detect(name === Backend.WEBGPU
+        ? { webgl: false, prove: true } : { gpu: null, prove: true });
+    const source = name === Backend.WEBGPU ? report.adapter : report.webgl;
+    if (report.probeError) throw new Error(report.probeError);
+    if (source === null || (name === Backend.WEBGL2 && !source.available))
+    {
+        const error = new Error(`${name} unavailable`);
+        error.code = "CJS_BACKEND_UNSUPPORTED";
         throw error;
     }
-
-    // Requested and effective stay separately inspectable, so a preference that
-    // is temporarily unavailable can become effective again when capabilities
-    // change rather than being overwritten by discovery.
     return {
-        requested: preference ? [ ...preference ] : null,
-        effective: committed.name,
-        backend: committed,
-        candidates: evaluated.map(entry => ({ ...entry }))
+        capabilities: structuredClone(report.GetCapabilities()),
+        limits: { ...source.limits },
+        enabledFeatures: name === Backend.WEBGPU ? [...source.enabledFeatures] : [],
+        enabledExtensions: name === Backend.WEBGL2 ? [...source.enabledExtensions] : [],
+        formatClaims: structuredClone(source.formatClaims),
+        formatProofs: structuredClone(source.formatProofs)
     };
-}
-
-
-/** Requires exact nominal candidates and rejects duplicate backend names. */
-function NormalizeCandidates(candidates)
-{
-    if (candidates === undefined)
-    {
-        throw new TypeError("CjsLibrary backend candidates are required.");
-    }
-    const list = Array.isArray(candidates) ? candidates : [ candidates ];
-    const seen = new Set();
-
-    return list.map(entry =>
-    {
-        const candidate = entry;
-        if (!(candidate instanceof CjsBackendCandidate) || typeof candidate.name !== "string" || !candidate.name)
-        {
-            throw new TypeError("CjsLibrary backend candidate must extend CjsBackendCandidate and have a name.");
-        }
-
-        if (seen.has(candidate.name))
-        {
-            throw new TypeError(`CjsLibrary duplicate backend candidate ${JSON.stringify(candidate.name)}.`);
-        }
-
-        seen.add(candidate.name);
-        return candidate;
-    });
-}
-
-
-/** Orders candidates by application policy, then by the default preference. */
-function RankCandidates(candidates, preference)
-{
-    const order = preference ?? CjsBackendPreference;
-    const rank = name =>
-    {
-        const index = order.indexOf(name);
-        return index < 0 ? Number.MAX_SAFE_INTEGER : index;
-    };
-
-    return candidates
-        .map((candidate, index) => ({ candidate, index }))
-        .sort((first, second) =>
-            rank(first.candidate.name) - rank(second.candidate.name) || first.index - second.index)
-        .map(entry => entry.candidate);
-}
-
-
-/** The device requirement a candidate is handed, resolved against the adapter. */
-function ResolveCandidateRequirement(candidate, platform)
-{
-    if (candidate.name !== "webgpu")
-    {
-        return { descriptor: null, unsatisfiedLimits: [], unavailableFeatures: [] };
-    }
-
-    const info = platform instanceof Tr2PlatformInfo ? platform : new Tr2PlatformInfo({ backend: "webgpu" });
-    const resolved = info.ResolveDeviceRequirements(candidate, candidate.name);
-
-    return {
-        descriptor: resolved.descriptor,
-        unsatisfiedLimits: resolved.unsatisfiedLimits,
-        unavailableFeatures: resolved.unavailableFeatures,
-        requestedSettings: resolved.requestedSettings,
-        unsupportedPreferences: resolved.unsupportedPreferences
-    };
-}
-
-
-/**
- * Runs a candidate's own proof. A throw is a declined candidate, not a failed
- * selection: the whole point of a fallback chain is that the next candidate
- * gets its turn, and the reason is carried so a caller can report it.
- */
-async function ProveCandidate(candidate, context)
-{
-    try
-    {
-        if (context.unsatisfiedLimits.length || context.unavailableFeatures.length)
-        {
-            const limits = context.unsatisfiedLimits.map(entry => `${entry.name}=${entry.requested} (supported ${entry.supported})`);
-            throw new Error(`Required ${candidate.name} content capabilities unavailable: ${limits.concat(context.unavailableFeatures).join(", ")}`);
-        }
-        const value = await candidate.Prove(context);
-        return value === false || value === null || value === undefined
-            ? { proven: false, value: null, error: null }
-            : { proven: true, value, error: null };
-    }
-    catch (error)
-    {
-        return {
-            proven: false,
-            value: null,
-            error: error instanceof Error ? error.message : String(error)
-        };
-    }
 }

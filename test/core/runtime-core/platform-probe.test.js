@@ -44,7 +44,7 @@ function gpuAdapter(features = [])
 test("plain Node remains GPU-free when format proofs are requested", async () =>
 {
     const report = await Tr2PlatformInfo.Detect({ prove: true });
-    assert.equal(report.backend, "none");
+    assert.equal(report.backend, Tr2PlatformInfo.Backend.GPU_FREE);
     assert.equal(report.adapter, null);
     assert.deepEqual(report.webgl.formatClaims, {});
 });
@@ -56,7 +56,7 @@ test("an explicit null canvas never contacts either GPU API", async () =>
         gpu: { requestAdapter() { assert.fail("GPU-free path requested an adapter"); } },
         OffscreenCanvas: class { constructor() { assert.fail("GPU-free path created a canvas"); } }
     });
-    assert.equal(report.backend, "none");
+    assert.equal(report.backend, Tr2PlatformInfo.Backend.GPU_FREE);
     assert.equal(report.adapter, null);
     assert.equal(report.webgl, null);
 });
