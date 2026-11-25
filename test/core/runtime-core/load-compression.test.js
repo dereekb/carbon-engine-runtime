@@ -272,3 +272,73 @@ test(`MAIN preparation ${revoke ? "declines revoked" : "publishes current"} enco
         assert.equal(copy.GetBitmap(),published,"successful publication consumes the temporary fallback record");
     }
 });
+
+test("registered texture packs encode R8/RG8 after mip generation and preserve wider storage", async t => {
+    const { owners } = await startup(t);
+    const jobs = t.mock.method(BeCallbackMan,"Add__Name");
+    for (const [channels,format] of [["r",80],["rg",83],["rgb",87],["rgba",87]]) {
+        const path=`dynamic:/texturepack/res:/pack.dds:${channels}`;
+        const texture=await owners.resMan.FetchResource(path);
+        assert.equal(texture.GetBitmap().GetFormat(),format);
+        assert.equal(texture.GetBitmap().GetTrueMipCount(),4);
+        assert.equal(texture.compression.role,"pack");
+        if (channels.length<3) assert.equal(texture.compression.outcome,"compressed");
+        else assert.equal(texture.compression.reason,"pack-output-is-not-R8-or-RG8");
+        if (channels==="rg") {
+            const reloaded=await owners.resMan.FetchResource(path,{reload:true});
+            assert.equal(reloaded,texture);
+            assert.equal(reloaded.GetBitmap().GetFormat(),83,"the recipe retains its explicit pack role on reload");
+        }
+    }
+    assert.deepEqual(jobs.mock.calls.filter(call=>call.arguments[0]==="dds.compress").map(call=>[call.arguments[0],call.arguments[1].format]),
+        [["dds.compress",8],["dds.compress",9],["dds.compress",9]]);
+});
+
+test("pack encoding isolates failed format proof and retains original output on worker failure", async t => {
+    const formatProofs=proofs(); formatProofs["bc4-r-unorm"].sample.status="failed";
+    const { owners } = await startup(t,{formatProofs});
+    const scalar=await owners.resMan.FetchResource("dynamic:/texturepack/res:/pack.dds:r");
+    assert.equal(scalar.GetBitmap().GetFormat(),61);
+    assert.equal(scalar.compression.reason,"bc4-r-unorm:sample:failed");
+    const pair=await owners.resMan.FetchResource("dynamic:/texturepack/res:/pack.dds:rg");
+    assert.equal(pair.GetBitmap().GetFormat(),83,"failed BC4 proof does not remove BC5 support");
+    const add=BeCallbackMan.Add__Name;
+    t.mock.method(BeCallbackMan,"Add__Name",function(name,payload,...rest){
+        return add.call(this,name,name==="dds.compress" ? {...payload,format:99} : payload,...rest);
+    });
+    const failed=await owners.resMan.FetchResource("dynamic:/texturepack/res:/other.dds:rg");
+    assert.equal(failed.GetBitmap().GetFormat(),49);
+    assert.match(failed.compression.reason,/^worker-failed:/);
+});
+
+for (const cancel of [false,true])
+test(`pack worker completion ${cancel ? "cannot publish after cancellation" : "declines changed-backend encoding"}`, async t => {
+    const { owners,library }=await startup(t);
+    const reached=deferred(),resume=deferred(),add=BeCallbackMan.Add__Name;
+    t.mock.method(BeCallbackMan,"Add__Name",async function(...args){
+        const result=await add.apply(this,args);
+        if(args[0]==="dds.compress") { assert.equal(result.description.format,80); reached.resolve(); await resume.promise; }
+        return result;
+    });
+    const load=TriTextureRes.prototype.LoadPipeline;
+    let execution;
+    t.mock.method(TriTextureRes.prototype,"LoadPipeline",function(...args){
+        execution=load.apply(this,args); return execution;
+    });
+    const path="dynamic:/texturepack/res:/delayed.dds:r";
+    const texture=owners.resMan.GetResource(path),ready=owners.resMan.FetchResource(path);
+    await reached.promise;
+    if(cancel) {
+        const rejected=assert.rejects(ready,/cancel/i);
+        texture.CancelPendingLoad(); resume.resolve(); await rejected;
+        assert.equal(await execution,false);
+        assert.equal(texture.GetBitmap(),null);
+        assert.equal(texture.IsPrepared(),false);
+    } else {
+        await library.Shutdown(); await library.Initialize(owners); resume.resolve();
+        await ready; assert.equal(await execution,true);
+        assert.equal(texture.GetBitmap().GetFormat(),61);
+        assert.equal(texture.compression.reason,"selected-backend-changed-during-load");
+    }
+    assert.equal(terminated,0,"late jobs never terminate the shared encoder worker");
+});

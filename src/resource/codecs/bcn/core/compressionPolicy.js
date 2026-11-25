@@ -49,7 +49,13 @@ export function selectCompression(packet, request)
     const role = request.role;
     if (["lookup", "ramp", "ui", "flow", "data"].includes(role)) return skip(`excluded-role:${role}`);
     let mode;
-    if (["roughness", "material", "paint", "emissive", "mask", "density"].includes(role))
+    if (role === "pack")
+    {
+        if (format === P.PIXEL_FORMAT_R8_UNORM) mode = 8;
+        else if (format === P.PIXEL_FORMAT_R8G8_UNORM) mode = 9;
+        else return skip("pack-output-is-not-R8-or-RG8");
+    }
+    else if (["roughness", "material", "paint", "emissive", "mask", "density"].includes(role))
     {
         if (format !== P.PIXEL_FORMAT_R8_UNORM) return skip("mask-is-not-single-channel");
         mode = 8;

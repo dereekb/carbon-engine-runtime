@@ -218,7 +218,9 @@ load options; missing roles skip. `selectCompression` requires the selected
 backend's exact format/usage proofs and enabled features. LOAD preferences stay
 with reused caches; released/lost backend evidence cannot authorize encoding.
 Failed jobs retain original bytes; cancellation publishes nothing. Authored
-compressed assets keep their existing policy. Packs remain separate.
+compressed assets keep their existing policy. Dynamic texture packs supply an
+explicit pack role: R8/RG8 outputs may use BC4/BC5 after mip generation; wider
+packs retain their uncompressed storage. The same evidence and lifetime gates apply.
 
 Byte-level specifications that span several modules:
 [Carbon effect container](carbon-effect-container.md),

@@ -51,7 +51,7 @@ export class CjsTexturePackConstructor extends IBlueDynamicResourceConstructor
   /**
    * Build the native texture handle, retaining its recipe for same-handle reload.
    *
-   * @implemented
+   * @adapted The browser pack constructor supplies its explicit optional-encoding role with the retained recipe.
    * @param {string} query Authored dynamic texture recipe after its registered prefix.
    * @returns {TriTextureRes} Initialized texture with a recipe retained for same-handle reload.
    */
@@ -70,6 +70,7 @@ export class CjsTexturePackConstructor extends IBlueDynamicResourceConstructor
     }
     texture._pipeline = pipeline;
     texture._pipelineEx = "raw";
+    texture._pipelineTextureRole = "pack";
     texture.Initialize(path, "");
     return texture;
   }

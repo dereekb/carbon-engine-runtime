@@ -50,6 +50,15 @@ const loadCompressionPolicies = new WeakMap();
 /** Encoded candidates retain their decoded source only until texture publication or shutdown. */
 const pendingLoadCompression = new WeakMap();
 
+/** Snapshots the configured LOAD preference, explicit role and this manager's current device evidence. */
+function snapshotLoadCompression(resMan, role)
+{
+  const policy = loadCompressionPolicies.get(resMan);
+  return { enabled: TriTextureRes.compressUncompressedTextures,
+    backend: policy?.backend ?? null, features: Array.from(policy?.features ?? []),
+    formatProofs: policy?.formatProofs ?? {}, role, policy };
+}
+
 /**
  * Resource record that owns Carbon-style texture identity and validated
  * HostBitmap data with mirrored dimension/format
@@ -150,10 +159,7 @@ export class TriTextureRes extends BlueAsyncRes
   {
     // Snapshot before decoding: LOAD changes affect later loads, never this one.
     const texture = CjsGraph.cast(context.resource, TriTextureRes);
-    const policy = loadCompressionPolicies.get(context.resMan);
-    const request = texture ? { enabled: TriTextureRes.compressUncompressedTextures,
-      backend: policy?.backend ?? null, features: Array.from(policy?.features ?? []),
-      formatProofs: policy?.formatProofs ?? {}, role: context.textureRole ?? null, policy } : null;
+    const request = texture ? snapshotLoadCompression(context.resMan, context.textureRole ?? null) : null;
     let bitmap;
     if (getResourceExtension(context.resource.GetPath()) === "dds")
     {
@@ -222,7 +228,7 @@ export class TriTextureRes extends BlueAsyncRes
       type: bitmap.GetType(), format: bitmap.GetFormat(), width: bitmap.GetWidth(),
       height: bitmap.GetHeight(), depth: bitmap.GetDepth(), mipCount: bitmap.GetMipCount(),
       arraySize: bitmap.GetArraySize()
-    }, data: bitmap.GetRawData(), metadata: bitmap.metadata };
+    }, data: bitmap.GetRawData(), metadata: bitmap.metadata ?? new Metadata() };
     const choice = request.policy && !request.policy.active
       ? { mode: null, reason: "selected-backend-changed-during-load" }
       : selectCompression(packet, request);
@@ -489,7 +495,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon's pipeline completion, adapted to await browser inputs. Preserve the
    * native quirk: a failed Execute still prepares a good, empty texture.
    *
-   * @adapted
+   * @adapted Browser inputs and optional, explicitly tagged pack encoding await before guarded publication.
    * @param {Tr2TexturePipeline} pipeline Recipe supplied by a dynamic constructor.
    * @param {BlueResMan} resourceManager Global manager used by existing callers.
    * @param {string} [ex="raw"] Input image factory suffix.
@@ -499,6 +505,8 @@ export class TriTextureRes extends BlueAsyncRes
   {
     this._pipeline = pipeline;
     this._pipelineEx = ex;
+    const compression = this._pipelineTextureRole === null ? null
+      : snapshotLoadCompression(resourceManager, this._pipelineTextureRole);
     this._isLoading = true;
     this._isGood = this._isPrepared = false;
     const attempt = blueService.resMan._StartResourceLoad(this);
@@ -521,10 +529,15 @@ export class TriTextureRes extends BlueAsyncRes
       inputs.set(path, image?.IsGood() ? image.GetBitmap() : null);
     }
 
-    const result = new HostBitmap();
+    let result = new HostBitmap();
     const executed = await pipeline.Execute(result, inputs);
 
     blueService.resMan._AssertResourceLoad(this, attempt);
+    if (executed && compression)
+    {
+      result = await TriTextureRes._compressLoadedBitmap(result, compression, this.GetPath());
+      blueService.resMan._AssertResourceLoad(this, attempt);
+    }
     if (executed) this.CreateFromHostBitmap(result);
 
     this._isLoading = false;
@@ -1205,6 +1218,9 @@ export class TriTextureRes extends BlueAsyncRes
 
   /** Native raw-image inputs, except the existing texture-array shared route. */
   _pipelineEx = "raw";
+
+  /** Explicit dynamic-constructor semantic, retained with the recipe across same-handle reload. */
+  _pipelineTextureRole = null;
 
 
   /**
