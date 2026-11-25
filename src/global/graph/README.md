@@ -84,8 +84,10 @@ are compared by canonical row, not exposed name, so a filtered shadow cannot hid
   are silent. `skipEvents` writes everything raw.
 `get` writes PERSIST members by default; `persistOnly: false` includes other readable members.
 It leaves out what a new instance holds, by Carbon's `AreEqual` tolerance; `full: true` includes defaults among
-those members. Defaults come from the first object a door creates, straight after its constructor,
-or from one spare instance. `diff(object, values)` returns what `set` would change and writes
+those members. `graphDefaults.js` captures member-row defaults from the first object a door creates,
+straight after construction, or from one spare instance. Graph still chooses that instance, held defaults and
+comparison policy; capture preserves collection sizes, object-cycle markers and copied value storage.
+`diff(object, values)` returns what `set` would change and writes
 nothing; a list is one whole value. Object metadata travels as `__bluemetadata__` through the store
 given to `setMetadataStore`. A class's presentation is on its records (`ClassInfo.ui`,
 each row's `VarEntry.ui`), read and written through `ClassInfoUI`; no value operation reads it.

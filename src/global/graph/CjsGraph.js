@@ -1,10 +1,10 @@
 import { CjsGraphTraversal } from "./CjsGraphTraversal.js";
-import { findGraphMember, getGraphClassInfo, getGraphObjectInfo } from "./graphClassInfo.js";
+import { findGraphMember, getGraphClassInfo, getGraphObjectInfo, readGraphMember } from "./graphClassInfo.js";
 import { commitGraphValues, notifyGraphMembers } from "./graphNotifications.js";
+import { captureGraphDefaults, captureGraphDefaultValues } from "./graphDefaults.js";
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
-import { beMapMemberOffset } from "../blueexposure/blueUtil.js";
 import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
@@ -823,8 +823,7 @@ export class CjsGraph
    */
   static captureDefaults(object)
   {
-    const info = this._getObjectInfo(object, this._noTypes);
-    info.compiled.defaults = this._captureValues(object, info);
+    return captureGraphDefaults(object);
   }
 
   /**
@@ -992,71 +991,12 @@ export class CjsGraph
       ? held.values : this._getDefaults(info);
   }
 
-  /** What each member row of a new instance holds; shadowed names retain their own defaults. */
-  static _captureValues(object, info, seen = new Set())
-  {
-    const values = new Map(); // alloc: once per class, keyed by the canonical member rows.
-    seen.add(object);
-
-    for (const member of info.compiled.members)
-    {
-      const stored = this._readMember(object, member);
-      values.set(member, this._captureValue(stored, member, seen));
-    }
-
-    return values;
-  }
-
-  /**
-   * One member's default. A list is only compared with nothing, as AreEqual does
-   * (BlueVariable.cpp:274-349), so it keeps its size.
-   *
-   * A held object keeps its values and class: _isDefault recurses into an embedded one, and _getWriteDefaults writes a referenced one against them.
-   */
-  static _captureValue(stored, member, seen)
-  {
-    if (stored === null || stored === undefined) return null;
-
-    if (member.edgeKind === null) return this._copyDefault(stored);
-
-    if (member.collection === "map") return stored.size;
-    if (member.collection !== null) return stored.length;
-    if ((member.flags & EDITFLAGS.PERSIST) === 0 || typeof stored !== "object" || seen.has(stored)) return true;
-
-    const info = this._getObjectInfo(stored, member.edgeType);
-    return { info, compiled: info.compiled, values: this._captureValues(stored, info, seen) };
-  }
-
-  /**
-   * A copy of a value member's default, down to its elements: a write fills the storage an object holds, so a
-   * default that shared it would change with the object it was captured from.
-   *
-   * Once per class, at capture.
-   */
-  static _copyDefault(stored)
-  {
-    if (ArrayBuffer.isView(stored)) return stored.slice(); // alloc: the class's default.
-    if (Array.isArray(stored))
-    {
-      const copy = new Array(stored.length); // alloc: the class's default.
-      for (let i = 0; i < stored.length; i++) copy[i] = stored[i] === null ? null : this._copyDefault(stored[i]);
-      return copy;
-    }
-    if (stored instanceof Map)
-    {
-      const copy = new Map(); // alloc: the class's default; a load refills the Map it finds.
-      for (const [ key, value ] of stored) copy.set(key, value === null ? null : this._copyDefault(value));
-      return copy;
-    }
-    return stored;
-  }
-
   /** The defaults of a class, from one spare instance if nothing has been built yet. */
   static _getDefaults(info)
   {
     const { compiled } = info;
 
-    if (compiled.defaults === null) compiled.defaults = this._captureValues(this._create(info.classId), info);
+    if (compiled.defaults === null) compiled.defaults = captureGraphDefaultValues(this._create(info.classId), info);
 
     return compiled.defaults;
   }
@@ -1064,7 +1004,7 @@ export class CjsGraph
   /** Reads a member's storage: its slot in the holder BLUEMAPMEMBEROFFSET gives (blueUtil.js). */
   static _readMember(object, member)
   {
-    return beMapMemberOffset(object, member)[member.slot];
+    return readGraphMember(object, member);
   }
 
   /**

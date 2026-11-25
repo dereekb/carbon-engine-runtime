@@ -1,3 +1,4 @@
+import { beMapMemberOffset } from "../blueexposure/blueUtil.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
 
 /**
@@ -70,4 +71,15 @@ export function findGraphMember(info, name)
   }
 
   return undefined;
+}
+
+/**
+ * Reads a member's storage: its slot in the holder BLUEMAPMEMBEROFFSET gives (blueUtil.js).
+ * @param {object} object The storage owner.
+ * @param {VarEntry} member The declared row.
+ * @returns {*} The stored value.
+ */
+export function readGraphMember(object, member)
+{
+  return beMapMemberOffset(object, member)[member.slot];
 }
