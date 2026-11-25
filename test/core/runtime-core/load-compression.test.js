@@ -3,11 +3,12 @@ import test, { after } from "node:test";
 import { Worker } from "node:worker_threads";
 import { Backend, CjsLibrary, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
 import { CjsBrowserBackend } from "../../../npm/dist/core/platform/CjsBrowserBackend.js";
+import { BlueResManQueue } from "../../../npm/dist/blue/interfaces/IBlueResMan.js";
 import { BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { selectCompression } from "../../../npm/dist/resource/codecs/bcn/core/compressionPolicy.js";
-import "../../support/frameLoop.js";
+import { HoldFrameLoop } from "../../support/frameLoop.js";
 
 const proof = () => ({ sample: { status: "proven" }, filter: { status: "proven" }, texture3D: { status: "unproven" } });
 const proofs = () => Object.fromEntries(["bc1-rgba-unorm", "bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"].map(name => [name, proof()]));
@@ -231,4 +232,43 @@ test(`WebGL context loss ${before ? "during startup" : "after startup"} revokes 
     await library.Shutdown();
     assert.equal(add.mock.callCount(),1);
     assert.deepEqual(remove.mock.calls[0].arguments,add.mock.calls[0].arguments);
+});
+
+for (const revoke of [false, true])
+test(`MAIN preparation ${revoke ? "declines revoked" : "publishes current"} encoded output`, async t => {
+    const { library, owners } = await startup(t);
+    const queued = deferred();
+    const add = owners.resMan.AddToQueue;
+    let texture;
+    t.mock.method(owners.resMan, "AddToQueue", function (queue, callback, context, ...rest) {
+        // The texture has completed its real encoder job when native _LoadAsync queues preparation.
+        if (queue === BlueResManQueue.BRMQ_MAIN && context === texture && texture.loadedBitmap !== null) {
+            HoldFrameLoop(t);
+            queued.resolve();
+        }
+        return add.call(this, queue, callback, context, ...rest);
+    });
+    texture = owners.resMan.GetResource("res:/queued.dds", { textureRole:"colour" });
+    const ready = owners.resMan.FetchResource("res:/queued.dds");
+    await queued.promise;
+    assert.equal(texture.loadedBitmap.GetFormat(),71,"encoding has completed before MAIN runs");
+    assert.equal(texture.IsPrepared(),false);
+    if (revoke) { await library.Shutdown(); await library.Initialize(owners); }
+    owners.resMan.Update();
+    await ready;
+    assert.equal(texture.GetBitmap().GetFormat(),revoke ? 28 : 71);
+    assert.equal(texture.compression.outcome,revoke ? "skipped" : "compressed");
+    assert.equal(texture.compression.outputBytes,revoke ? 256 : 32);
+    if (revoke) {
+        assert.equal(texture.compression.reason,"selected-backend-changed-during-load");
+        assert.deepEqual(texture.GetBitmap().GetRawData(),packet().data,"revoked publication keeps the original decoded bytes");
+    } else {
+        const published=texture.GetBitmap();
+        await library.Shutdown(); await library.Initialize(owners);
+        const cached=await owners.resMan.FetchResource("res:/queued.dds");
+        assert.equal(cached.GetBitmap(),published,"completed cached resources are outside pending-publication policy");
+        const copy = new TriTextureRes();
+        assert.equal(copy.CreateFromHostBitmap(published),true);
+        assert.equal(copy.GetBitmap(),published,"successful publication consumes the temporary fallback record");
+    }
 });

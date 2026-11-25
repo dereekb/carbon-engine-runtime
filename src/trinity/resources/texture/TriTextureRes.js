@@ -47,6 +47,9 @@ const DDS_BITMAP_DESCRIPTOR = { Format: CjsDdsFormat, defaults: { emit: "bitmap"
 /** Texture LOAD evidence belongs here, not on the resource manager or worker. */
 const loadCompressionPolicies = new WeakMap();
 
+/** Encoded candidates retain their decoded source only until texture publication or shutdown. */
+const pendingLoadCompression = new WeakMap();
+
 /**
  * Resource record that owns Carbon-style texture identity and validated
  * HostBitmap data with mirrored dimension/format
@@ -236,7 +239,9 @@ export class TriTextureRes extends BlueAsyncRes
         if (!request.policy.active) diagnostic.reason = "selected-backend-changed-during-load";
         else
         {
+          const original = bitmap;
           bitmap = createDdsBitmap(encoded);
+          pendingLoadCompression.set(bitmap, { original, policy: request.policy });
           diagnostic.outcome = "compressed";
           diagnostic.outputFormat = bitmap.GetFormat(); diagnostic.outputBytes = encoded.data.length;
           diagnostic.encodeTimeMs = encoded.encodeTimeMs;
@@ -646,13 +651,26 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon CreateFromHostBitmap (TriTextureRes.cpp:960-978). Browser GPU creation
    * is deferred until bind; the resource owns the bitmap and native ready flags.
    *
-   * @adapted
+   * @adapted Deferred browser creation adopts CPU storage; optional encoding is rechecked at publication.
    * @param {HostBitmap|null} bitmap Decoded image.
    * @returns {boolean} Whether a valid bitmap was adopted.
    */
   CreateFromHostBitmap(bitmap)
   {
     this.ReleaseResources();
+    const pending = pendingLoadCompression.get(bitmap);
+    if (pending)
+    {
+      pendingLoadCompression.delete(bitmap);
+      if (!pending.policy.active)
+      {
+        const diagnostic = { ...bitmap.compression, outcome: "skipped",
+          reason: "selected-backend-changed-during-load", outputFormat: pending.original.GetFormat(),
+          outputBytes: pending.original.GetRawData().length, encodeTimeMs: 0 };
+        bitmap = pending.original;
+        bitmap.compression = diagnostic;
+      }
+    }
     this.loadedBitmap = bitmap;
     if (!bitmap || !bitmap.IsValid())
     {
@@ -1119,6 +1137,7 @@ export class TriTextureRes extends BlueAsyncRes
   {
     if (this.videoController) this.videoController.Destruct();
     this.videoController = null;
+    pendingLoadCompression.delete(this.loadedBitmap);
     this.ReleaseResources();
     this.loadedBitmap = null;
     this._memoryUse = 0;
