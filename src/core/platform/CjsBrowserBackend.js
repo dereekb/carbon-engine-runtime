@@ -16,10 +16,11 @@ import { CjsWebgpuFormat } from "../../resource/formats/webgpu/CjsWebgpuFormat.j
 import { CjsWebglFormat } from "../../resource/formats/webgl/CjsWebglFormat.js";
 import { Tr2RenderTarget } from "../../trinity/core/device/Tr2RenderTarget.js";
 import { Tr2StepExecuteRenderNode } from "../../trinity/renderJob/step/Tr2StepExecuteRenderNode.js";
-import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
+import { Tr2VideoAdapter } from "./Tr2VideoAdapter.js";
+import { Backend } from "../../global/blueexposure/meta.js";
+import { Tr2RenderContextALStub } from "../../trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 
-/** The order backends are tried in when the caller states none. */
-export const CjsBrowserBackendPreference = Object.freeze([ "webgpu", "webgl2" ]);
+export { CjsBackendPreference as CjsBrowserBackendPreference } from "./backendOptions.js";
 
 /**
  * Dx11 effects lowered to GLSL with packed lights, within the texture units the
@@ -52,7 +53,7 @@ export class CjsBrowserBackend
 {
   static className = "CjsBrowserBackend";
 
-  /** "webgpu" or "webgl2", as CjsLibrary.AttachTrinity names it. */
+  /** The selected Backend constant, including GPU_FREE. */
   name = null;
 
   /** The abstraction layer to attach. */
@@ -79,89 +80,116 @@ export class CjsBrowserBackend
   /** Set by Destroy. */
   _destroyed = false;
 
+  /** The owned WebGL context, released on failed creation and shutdown. */
+  _gl = null;
+
   /**
-   * Acquires the first backend in `preference` the browser can provide.
-   * Each WebGPU attempt acquires its device before it touches the canvas, so a
-   * refused adapter or device still leaves the canvas free for WebGL2. Once a
-   * canvas context is taken, failure rejects; it is never retried elsewhere.
-   *
-   * @param {object} options Start-up options.
-   * @param {HTMLCanvasElement} options.canvas The canvas to draw to.
-   * @param {string[]} [options.preference] Backends to try, in order.
-   * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
-   * @param {object} [options.webgpuDevice] A device request replacing the default one.
-   * @returns {Promise<CjsBrowserBackend>} The acquired backend.
-   * @throws {AggregateError} When no backend could be acquired, with each reason.
+   * Realizes exactly the selected backend; this boundary never probes or falls back.
+   * @adapted Browser API acquisition consumes the library's prior decision.
+   * @param {object} options Canvas, selected report and staged configuration.
+   * @returns {Promise<CjsBrowserBackend>} One owned backend, including the live stub.
    */
-  static async create({ canvas, preference = CjsBrowserBackendPreference, alphaMode = "opaque", webgpuDevice = null } = {})
+  static async create({ canvas = null, report, alphaMode = "opaque" } = {})
   {
-    if (!canvas) throw new TypeError("CjsBrowserBackend requires a canvas.");
-
-    const reasons = [];
-
-    for (const name of preference)
+    const name = report.effective;
+    const entry = report.candidates.find(candidate => candidate.name === name);
+    if (name === Backend.GPU_FREE) return CjsBrowserBackend._createRaster(canvas, null, null);
+    if (!canvas) throw new TypeError("A graphics backend requires a canvas.");
+    if (name === Backend.WEBGPU)
     {
-      if (name === "webgpu")
-      {
-        const device = await RequestWebgpuDevice(webgpuDevice).catch(error => { reasons.push(error); return null; });
-        if (device) return CjsBrowserBackend._createWebgpu(canvas, device, alphaMode);
-      }
-      else if (name === "webgl2")
-      {
-        const gl = canvas.getContext("webgl2", { alpha: alphaMode !== "opaque", antialias: false, depth: false, stencil: false });
-        if (gl) return CjsBrowserBackend._createWebgl2(canvas, gl);
-        reasons.push(new Error("WebGL2 unavailable"));
-      }
-      else throw new RangeError(`Unknown backend ${JSON.stringify(name)}; expected webgpu or webgl2.`);
+      const adapter = await globalThis.navigator.gpu.requestAdapter();
+      if (!adapter) throw new Error("The selected WebGPU adapter is no longer available.");
+      const actual = await Tr2VideoAdapter.FromGPUAdapter(adapter);
+      const expected = entry.evidence.adapter;
+      // Browsers can hide identity. Compare every exposed field and capability;
+      // equality cannot establish a unique physical GPU where identity is withheld.
+      if (actual.deviceIdentifier !== expected.deviceIdentifier || actual.description !== expected.description
+          || actual.isFallbackAdapter !== expected.isFallbackAdapter
+          || actual.features.length !== expected.features.length
+          || actual.features.some((feature, index) => feature !== expected.features[index])
+          || Object.keys(actual.limits).length !== Object.keys(expected.limits).length
+          || Object.entries(expected.limits).some(([key, value]) => actual.limits[key] !== value))
+        throw new Error("The fresh WebGPU adapter does not match the probe evidence.");
+      const device = await adapter.requestDevice(entry.configuration.deviceDescriptor);
+      return CjsBrowserBackend._createWebgpu(canvas, device, alphaMode);
     }
-
-    throw new AggregateError(reasons, "No browser graphics backend could be acquired.");
+    if (name !== Backend.WEBGL2) throw new RangeError(`Unknown selected backend ${name}.`);
+    const gl = canvas.getContext("webgl2", entry.evidence.contextAttributes);
+    if (!gl) throw new Error("The selected WebGL2 context is no longer available.");
+    try
+    {
+      for (const extension of entry.evidence.enabledExtensions)
+        if (!gl.getExtension(extension)) throw new Error(`WebGL2 lost probed extension ${extension}.`);
+      for (const [key, value] of Object.entries(entry.evidence.limits))
+        if (gl.getParameter(gl[key]) !== value) throw new Error(`WebGL2 limit ${key} no longer matches the probe.`);
+    }
+    catch (error)
+    {
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      throw error;
+    }
+    return CjsBrowserBackend._createRaster(canvas, gl, entry.configuration.textureUnitBudget);
   }
 
-  /** Composes WebGPU on the canvas around an acquired device. */
-  static _createWebgpu(canvas, { device, compressed }, alphaMode)
+  /** Composes WebGPU and unwinds partially acquired device/canvas resources on failure. */
+  static _createWebgpu(canvas, device, alphaMode)
   {
     const backend = new CjsBrowserBackend();
-    const context = canvas.getContext("webgpu");
-    if (!context) throw new Error("The canvas has no WebGPU context.");
-
-    backend.name = "webgpu";
+    backend.name = Backend.WEBGPU;
     backend.canvas = canvas;
-    backend.compressed = compressed;
-    backend.webgpu = new CjsWebgpuDevice({ device, shaderStage: globalThis.GPUShaderStage });
-    // Single-sampled: the space scene draws offscreen with its own anti-aliasing.
-    backend.renderTarget = new CjsWebgpuRenderTarget(backend.webgpu, {
-      canvas, context, format: globalThis.navigator.gpu.getPreferredCanvasFormat(),
-      depthFormat: "depth24plus", sampleCount: 1, alphaMode
-    }).Configure({ width: canvas.width, height: canvas.height });
-    backend.al = new CjsWebgpuRenderContextAL({ webgpu: backend.webgpu, renderTarget: backend.renderTarget });
-    backend.al.CreateDevice();
-    return backend;
+    try
+    {
+      backend.webgpu = new CjsWebgpuDevice({ device, shaderStage: globalThis.GPUShaderStage });
+      const context = canvas.getContext("webgpu");
+      if (!context) throw new Error("The canvas has no WebGPU context.");
+      backend.compressed = device.features.has("texture-compression-bc");
+      backend.renderTarget = new CjsWebgpuRenderTarget(backend.webgpu, {
+        canvas, context, format: globalThis.navigator.gpu.getPreferredCanvasFormat(),
+        depthFormat: "depth24plus", sampleCount: 1, alphaMode
+      });
+      backend.renderTarget.Configure({ width: canvas.width, height: canvas.height });
+      backend.al = new CjsWebgpuRenderContextAL({ webgpu: backend.webgpu, renderTarget: backend.renderTarget });
+      if (Failed(backend.al.CreateDevice())) throw new Error("WebGPU device creation failed");
+      return backend;
+    }
+    catch (error)
+    {
+      try { backend.Destroy(); }
+      finally { if (!backend.webgpu) device.destroy(); }
+      throw error;
+    }
   }
 
-  /** Composes WebGL2 on the canvas's context; its AL owns the default back buffer. */
-  static _createWebgl2(canvas, gl)
+  /** Composes WebGL2 or Carbon's existing stub around its data-bearing back buffer. */
+  static _createRaster(canvas, gl, textureUnitBudget)
   {
-    if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Content HDR targets require EXT_color_buffer_float");
-    gl.getExtension("OES_texture_float_linear");
-
     const backend = new CjsBrowserBackend();
-    backend.name = "webgl2";
+    backend.name = gl ? Backend.WEBGL2 : Backend.GPU_FREE;
     backend.canvas = canvas;
-    backend.compressed = gl.getSupportedExtensions().includes("EXT_texture_compression_bptc");
-    backend._webgl2Translator = Webgl2Translator({
-      vertex: gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS),
-      pixel: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)
-    });
-    backend.al = new Tr2RenderContextALWebgl2({ gl });
-    backend.renderTarget = new Tr2RenderTarget();
-    backend._step = new Tr2StepExecuteRenderNode();
-    backend._step.destinationTarget = backend.renderTarget;
-    backend._step.clearTargetOnFailure = false;
-    if (Failed(backend.al.CreateDevice({ mode: { width: canvas.width, height: canvas.height } })))
-      throw new Error("WebGL2 device creation failed");
-    backend.renderTarget.Attach(backend.al.GetDefaultBackBuffer(), backend.al);
-    return backend;
+    backend._gl = gl;
+    try
+    {
+      if (gl)
+      {
+        if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Content HDR targets require EXT_color_buffer_float");
+        backend.compressed = gl.getSupportedExtensions().includes("EXT_texture_compression_bptc");
+        backend._webgl2Translator = Webgl2Translator(textureUnitBudget);
+      }
+      backend.al = gl ? new Tr2RenderContextALWebgl2({ gl }) : new Tr2RenderContextALStub();
+      backend.renderTarget = new Tr2RenderTarget();
+      backend._step = new Tr2StepExecuteRenderNode();
+      backend._step.destinationTarget = backend.renderTarget;
+      backend._step.clearTargetOnFailure = false;
+      if (Failed(backend.al.CreateDevice({ mode: { width: canvas?.width ?? 1, height: canvas?.height ?? 1 } })))
+        throw new Error(`${backend.name} device creation failed`);
+      backend.renderTarget.Attach(backend.al.GetDefaultBackBuffer(), backend.al);
+      return backend;
+    }
+    catch (error)
+    {
+      backend.Destroy();
+      throw error;
+    }
   }
 
   /**
@@ -173,6 +201,7 @@ export class CjsBrowserBackend
    */
   GetEffectConfiguration(shaderModel = "depth")
   {
+    if (this.name === Backend.GPU_FREE) return {};
     return this.name === "webgpu"
       ? { source: "dx11", target: "webgpu", translator: CjsWebgpuFormat, shaderModel }
       : { source: "dx11", target: "webgl", translator: this._webgl2Translator, shaderModel, permutations: "onDemand" };
@@ -186,8 +215,11 @@ export class CjsBrowserBackend
    */
   Resize(width, height)
   {
-    this.canvas.width = width;
-    this.canvas.height = height;
+    if (this.canvas)
+    {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
     if (this.name === "webgpu")
     {
       this.renderTarget.Configure({ width, height });
@@ -226,48 +258,18 @@ export class CjsBrowserBackend
   {
     if (this._destroyed) return;
     this._destroyed = true;
-    this.al.Destroy();
-    if (this.name === "webgpu")
+    try
     {
-      this.renderTarget.Destruct();
-      this.webgpu.Destruct();
+      if (this.al) this.al.Destroy();
+    }
+    finally
+    {
+      try { if (this.renderTarget) this.renderTarget.Destruct(); }
+      finally
+      {
+        if (this.webgpu) this.webgpu.Destruct();
+        if (this._gl) this._gl.getExtension("WEBGL_lose_context")?.loseContext();
+      }
     }
   }
-}
-
-/**
- * Requests a WebGPU device with what EVE content uses where the adapter has it:
- * BC textures (2D and sliced 3D), filterable and blendable 32-bit float,
- * unclipped depth for shadow cascades (EveSpaceScene.cpp:748), read-write float
- * storage, every sampled texture per stage the adapter offers (a stage over the
- * default 16 then still binds), sixteen storage textures per stage,
- * 16384-wide textures for the shadow atlas (Tr2ShadowMap.h:14) and buffers up
- * to `webgpuMaxBufferSize`.
- *
- * @param {object|null} request A device request replacing this default.
- * @returns {Promise<{device: GPUDevice, compressed: boolean}>} The device.
- */
-async function RequestWebgpuDevice(request)
-{
-  const adapter = await globalThis.navigator?.gpu?.requestAdapter();
-  if (!adapter) throw new Error("no WebGPU adapter");
-
-  const compressed = adapter.features.has("texture-compression-bc");
-  const wanted = [
-    compressed && "texture-compression-bc",
-    compressed && "texture-compression-bc-sliced-3d",
-    "float32-filterable", "float32-blendable", "depth-clip-control", "texture-formats-tier2"
-  ];
-  const requiredFeatures = wanted.filter(feature => feature && adapter.features.has(feature));
-  const descriptor = request ?? {
-    requiredFeatures,
-    requiredLimits: {
-      maxSampledTexturesPerShaderStage: adapter.limits.maxSampledTexturesPerShaderStage,
-      maxStorageTexturesPerShaderStage: Math.min(16, adapter.limits.maxStorageTexturesPerShaderStage),
-      maxTextureDimension2D: Math.min(16384, adapter.limits.maxTextureDimension2D),
-      maxBufferSize: Math.min(Tr2PlatformInfo.webgpuMaxBufferSize, adapter.limits.maxBufferSize)
-    }
-  };
-
-  return { device: await adapter.requestDevice(descriptor), compressed };
 }

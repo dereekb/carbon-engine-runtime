@@ -7,6 +7,8 @@ import { meta, SettingApplies, SettingCategory } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
+import { snapshotWebIdl } from "./platform/browserHelpers.js";
+import { Backend } from "../global/blueexposure/meta.js";
 import { SelectBackend } from "./platform/backendSelection.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
@@ -33,7 +35,7 @@ const FORCED_SETTINGS = new Map([
 ]);
 
 /** The device backends, as AttachTrinity's `backend` and a setting's `backend` name them, with their labels. */
-const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2" });
+const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
 
 
 /** Reader/factory policy is installed at startup; changing it requires reboot. */
@@ -49,11 +51,10 @@ let callbackManStarted = false;
 const installedResourcePolicies = new WeakMap();
 
 /**
- * Application composition root. This service-installation boundary implements
- * Blue startup; rendering/device and user-facing wrappers remain separate work.
- * Construction is inert. Providers supplied to Initialize are preconfigured,
- * borrowed references. Explicit configuration is applied to the selected owners;
- * initialization does not start playback, load SOF data, create a device or pump a host loop.
+ * Application composition root: selects and realizes a backend before applying
+ * startup configuration to Blue's named providers. Construction is inert.
+ * Providers supplied to Initialize are borrowed. Initialization does not attach
+ * Trinity, start playback, load SOF data or pump a host loop.
  */
 export class CjsLibrary
 {
@@ -111,7 +112,7 @@ export class CjsLibrary
   SetConfiguration(configuration)
   {
     ValidateConfiguration(configuration);
-    if (this._initialization) throw new Error("Configuration cannot change during initialization.");
+    if (this._initialization || this._acquisition) throw new Error("Configuration cannot change during initialization or backend acquisition.");
     const patch = CopyConfiguration(configuration);
     const immediate = this._previousServices
       ? LiveConfiguration(patch, this._configurationOwners.settings)
@@ -130,8 +131,8 @@ export class CjsLibrary
    * the policy installed at startup. Applying those changes requires reboot;
    * this API never purges or reloads resources implicitly.
    * LOAD settings also wait for reboot. Configured CREATE settings affect later
-   * device creation. Backend data is requested only; the host consumes it at its
-   * existing setup boundary. Shutdown does not undo global registry mutations.
+   * device creation. Backend decisions and realized support are read separately
+   * through GetBackendDecision; changing requests does not recreate a live device. Shutdown does not undo global registry mutations.
    */
   GetConfiguration()
   {
@@ -281,7 +282,7 @@ export class CjsLibrary
    *
    * @param {object} options Start-up options.
    * @param {object} options.renderContextAL The host's abstraction layer.
-   * @param {"webgpu"|"webgl2"|null} [options.backend] Which backend that layer is; settings
+   * @param {"webgpu"|"webgl2"|"stub"|null} [options.backend] Which backend that layer is; settings
    *   categorised for the other one become unavailable. Null (a stub or tool) marks none.
    * @returns {TriDevice} The device, now `trinity.device`.
    * @throws {Error} When no abstraction layer is given, or Trinity is already initialized.
@@ -311,13 +312,14 @@ export class CjsLibrary
   backend = null;
 
   /**
-   * Acquires the browser's device backend on a canvas, WebGPU else WebGL2, and,
-   * unless `effects` were configured, configures the effect policy it draws.
+   * Selects and acquires one backend using the same preparation as Initialize,
+   * and stages its effect policy. Initialize reuses this acquired backend.
    * Runs before Initialize, because effects are committed at startup. Attach
    * its abstraction layer with AttachTrinity after Initialize. Ours: Carbon's
    * client builds its device itself.
    *
-   * @param {object} options CjsBrowserBackend.create options: `canvas`, `preference`, `alphaMode`.
+   * @param {object} options Canvas and alphaMode; legacy preference maps to given/request.
+   * @adapted Browser backend preparation replaces native client device creation.
    * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @returns {Promise<CjsBrowserBackend>} The backend, also `this.backend`.
    * @throws {Error} After Initialize, or when a backend is already held.
@@ -326,19 +328,29 @@ export class CjsLibrary
   {
     if (this._previousServices || this._initialization) throw new Error("AcquireBackend runs before Initialize.");
     if (this.backend) throw new Error("This library already holds a backend.");
-    const { CjsBrowserBackend } = await import("./platform/CjsBrowserBackend.js");
-    this.backend = await CjsBrowserBackend.create(options);
-    if (!Object.keys(this._configuration.effects).length)
-      this.SetConfiguration({ effects: this.backend.GetEffectConfiguration(shaderModel) });
-    return this.backend;
+    if (this._acquisition) throw new Error("Backend acquisition is already in progress.");
+    this._acquisition = Promise.resolve().then(async () =>
+    {
+      const prepared = await this._PrepareBackend({ ...options, shaderModel });
+      this.backend = prepared.backend;
+      this._backend = prepared.backend.name;
+      this._configuration = prepared.configuration;
+      this._backendDecision = prepared.report;
+      return this.backend;
+    });
+    try { return await this._acquisition; }
+    finally { this._acquisition = null; }
   }
+
+  /** A pre-initialization acquisition that Initialize and Shutdown must join. */
+  _acquisition = null;
 
   /** Disposable-probe evidence for this library session, cleared by Shutdown. */
   _backendProbeCache = new Map();
 
   /**
    * Prepares selection and a handler's configuration patch without publishing it.
-   * Startup activation awaits device/effect configuration and caller migration.
+   * Initialize uses the same selector before realizing the selected backend.
    * @param {object} options Canvas presence and optional per-backend probe.
    * @returns {Promise<object>} Decision and staged configuration; no acquired renderer.
    */
@@ -347,19 +359,83 @@ export class CjsLibrary
     return SelectBackend({ ...options, configuration: this._configuration, cache: this._backendProbeCache });
   }
 
-  /** Releases the backend AcquireBackend acquired. */
+  /** Detached selection/realization report, or null before preparation. */
+  _backendDecision = null;
+
+  /** Returns evidence and the realization result without exposing owned GPU resources. */
+  GetBackendDecision()
+  {
+    return this._backendDecision === null ? null : structuredClone(this._backendDecision);
+  }
+
+  /**
+   * Selects and realizes unpublished startup state without entering public mutation methods.
+   * @adapted The browser composition root replaces the native client's platform/device startup.
+   */
+  async _PrepareBackend({ canvas = null, alphaMode = "opaque", shaderModel = "depth", preference } = {})
+  {
+    // Compatibility input for existing AcquireBackend/Tny callers; configuration
+    // is canonical and cannot silently conflict with a second requested order.
+    if (preference !== undefined && Object.keys(this._configuration.backends).length)
+      throw new TypeError("Use backends configuration instead of combining it with preference.");
+    const configuration = CopyConfiguration(this._configuration);
+    if (preference !== undefined) configuration.backends = { given: preference, request: preference[0] ?? null };
+    const prepared = await SelectBackend({ configuration, canvas, alphaMode, cache: this._backendProbeCache });
+    const settings = TriSettingsRegistrar.getSettings();
+    for (const [name, value] of Object.entries(prepared.configuration.settings))
+    {
+      const entry = settings.FindSetting(name);
+      if (!entry) throw new RangeError(`Setting '${name}' is not registered`);
+      if (typeof value !== entry.valueType) throw new TypeError(`Setting '${name}' requires ${entry.valueType}`);
+    }
+    const { CjsBrowserBackend } = await import("./platform/CjsBrowserBackend.js");
+    const backend = await CjsBrowserBackend.create({ canvas, alphaMode, report: prepared.report });
+    try
+    {
+      const defaults = backend.GetEffectConfiguration(shaderModel);
+      const effects = { ...defaults, ...prepared.configuration.effects };
+      if (backend.name !== Backend.GPU_FREE && effects.target !== defaults.target)
+        throw new Error("Effect target does not match the selected backend.");
+      prepared.configuration.effects = effects;
+      prepared.report.realized = { backend: backend.name };
+      if (backend.name === Backend.WEBGPU)
+      {
+        const device = backend.webgpu.GetDevice();
+        prepared.report.realized.enabledFeatures = [...device.features].sort();
+        prepared.report.realized.limits = snapshotWebIdl(device.limits);
+        device.lost.then(() =>
+        {
+          if (this.backend === backend)
+          {
+            this._backendProbeCache.clear();
+            this._backendDecision.committed = false;
+          }
+        });
+      }
+      prepared.report.committed = true;
+      return { ...prepared, backend };
+    }
+    catch (error)
+    {
+      backend.Destroy();
+      throw error;
+    }
+  }
+
+  /** Releases the owned backend. */
   _ReleaseBackend()
   {
     if (!this.backend) return;
     const backend = this.backend;
     this.backend = null;
+    this._backend = null;
     backend.Destroy();
   }
 
   /** Whether AttachTrinity started Trinity, so Shutdown stops it. */
   _startedTrinity = false;
 
-  /** The backend AttachTrinity started, "webgpu" or "webgl2"; null before, or for a stub. */
+  /** The acquired or explicitly attached backend; null before selection. */
   _backend = null;
 
   /** The audio manager AttachAudio received, or null. */
@@ -510,11 +586,14 @@ export class CjsLibrary
    * chooses its providers. All provider validation precedes publication.
    *
    * @implemented
-   * @param {object} [options={}] Preconfigured resMan, paths, os, sof, characterLibrary and audio providers.
+   * @param {object} [options={}] Borrowed named providers plus canvas, alphaMode and shaderModel.
+   * A missing canvas selects GPU_FREE without probing; Trinity attachment remains explicit.
+   * @adapted Browser selection and device realization precede Blue service publication.
    * @returns {Promise<CjsLibrary>} The initialized root.
    */
   async Initialize(options = {})
   {
+    if (this._acquisition) await this._acquisition;
     if (this._initialization) return this._initialization;
     if (this._previousServices) return this;
     if (!options || typeof options !== "object" || Array.isArray(options))
@@ -525,9 +604,24 @@ export class CjsLibrary
     // Publish the in-flight operation before provider hooks can reenter startup.
     this._initialization = Promise.resolve().then(async () =>
     {
+      const requested = this._configuration;
+      let acquired = false;
       try
       {
-        const services = { ...options };
+        const { canvas = null, alphaMode = "opaque", shaderModel = "depth", preference, ...services } = options;
+        // Register startup settings before validating the unpublished handler patch.
+        await import("../character/avatar/CjsAvatarDollPublisher.js");
+        if (!this.backend)
+        {
+          const prepared = await this._PrepareBackend({ canvas, alphaMode, shaderModel, preference });
+          this.backend = prepared.backend;
+          this._backend = prepared.backend.name;
+          this._configuration = prepared.configuration;
+          this._backendDecision = prepared.report;
+          acquired = true;
+        }
+        else if (canvas !== null && this.backend.canvas !== canvas)
+          throw new Error("Initialize cannot replace an already acquired backend canvas.");
         let createdSof = null;
         if (!Object.hasOwn(services, "sof"))
         {
@@ -538,8 +632,6 @@ export class CjsLibrary
         // The character factory registers its recipe format on the installed resMan; this root lists none.
         const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
         CjsAvatarFactory.registerObjectBuilders(blue.resMan);
-        // The avatar's publisher registers characterPublishSrgb on import; AttachTrinity sets it by name.
-        await import("../character/avatar/CjsAvatarDollPublisher.js");
         const installedPolicy = installedResourcePolicies.get(blue.resMan) || null;
         if (this._configurationOwners?.resMan !== blue.resMan)
         {
@@ -586,13 +678,34 @@ export class CjsLibrary
       catch (error)
       {
         if (activeLibrary === this) activeLibrary = null;
+        this._configuration = requested;
+        const failures = [error];
+        if (this._callbackManTickOs)
+        {
+          try { this._callbackManTickOs.UnregisterForTicks(this._callbackManTicker, "BeCallbackMan"); }
+          catch (cleanupError) { failures.push(cleanupError); }
+          this._callbackManTickOs = null;
+        }
+        if (this._settingsTickOs)
+        {
+          try { this._settingsTickOs.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings"); }
+          catch (cleanupError) { failures.push(cleanupError); }
+          this._settingsTickOs = null;
+        }
+        if (acquired)
+        {
+          this._backendDecision.committed = false;
+          try { this._ReleaseBackend(); }
+          catch (cleanupError) { failures.push(cleanupError); }
+        }
         if (this._previousServices)
         {
           const previous = this._previousServices;
           this._previousServices = null;
           try { installBlueServices(previous, previous.running); }
-          catch (restoreError) { throw new AggregateError([error, restoreError], "Configuration failed and service restoration failed.", { cause: error }); }
+          catch (restoreError) { failures.push(restoreError); }
         }
+        if (failures.length > 1) throw new AggregateError(failures, "Initialization and its cleanup failed.", { cause: error });
         throw error;
       }
     });
@@ -606,8 +719,10 @@ export class CjsLibrary
    */
   async Shutdown()
   {
+    if (this._acquisition) await this._acquisition;
     if (this._initialization) await this._initialization;
     this._backendProbeCache.clear();
+    if (this._backendDecision) this._backendDecision.committed = false;
     if (!this._previousServices)
     {
       this._ReleaseBackend();

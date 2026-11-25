@@ -177,6 +177,7 @@ export class Tny
      * the scene. Success means the backend and scene are ready and the loop is
      * running. A failure unwinds what started and rejects.
      *
+     * @adapted Browser host startup awaits library selection before attaching Trinity.
      * @param {object} options Start-up options.
      * @param {HTMLCanvasElement} options.canvas The canvas to draw to.
      * @param {object} [options.resources] `CjsBlueResFileSystemFetch` options (`paths`, `pathResolver`) for `res:`.
@@ -202,12 +203,13 @@ export class Tny
         try
         {
             const library = this.library = new engine.CjsLibrary(configuration);
-            this.backend = await library.AcquireBackend({ canvas, preference, alphaMode, shaderModel });
             if (resources) library.SetConfiguration({ paths: { tny: new engine.CjsBlueResFileSystemFetch(resources) } });
-            await library.Initialize(services);
+            await library.Initialize({ ...services, canvas, preference, alphaMode, shaderModel });
+            this.backend = library.backend;
 
             library.AttachTrinity({ renderContextAL: this.backend.al, backend: this.backend.name });
-            engine.Tr2Renderer.SetShaderModel(engine.TR2SHADERMODEL[SHADER_MODELS[shaderModel]]);
+            const selectedShaderModel = library.GetConfiguration().configured.effects?.shaderModel ?? shaderModel;
+            engine.Tr2Renderer.SetShaderModel(engine.TR2SHADERMODEL[SHADER_MODELS[selectedShaderModel]]);
 
             this.driver = engine.createSpaceSceneDriver();
             this.camera = this.driver.camera = new engine.EveCamera();

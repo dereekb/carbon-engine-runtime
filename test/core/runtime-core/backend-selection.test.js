@@ -5,7 +5,7 @@ import { SettingBackend } from "../../../npm/dist/global/blueexposure/index.js";
 
 function evidence()
 {
-    return { capabilities: {}, limits: { maxTextureDimension2D: 8192 },
+    return { capabilities: {}, limits: { maxTextureDimension2D: 8192, MAX_VERTEX_TEXTURE_IMAGE_UNITS: 32, MAX_TEXTURE_IMAGE_UNITS: 32 },
         enabledFeatures: ["texture-compression-bc"], enabledExtensions: [],
         formatClaims: { rgba8unorm: { sample: true, texture3D: true } },
         formatProofs: { rgba8unorm: { sample: { status: "proven" }, texture3D: { status: "unproven" } } } };
@@ -149,10 +149,10 @@ test("raised requirements and unenabled features reject without a hidden reprobe
     }
 });
 
-test("handler control and pending device-policy changes fail before publication", async () =>
+test("handler cannot revise selection controls after probing", async () =>
 {
-    for (const configuration of [{ backends: { given: [Backend.WEBGL2] } }, { settings: { webgpuMaxBufferSize: 1 } }, { effects: { target: "webgl" } }])
-        await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration }) }).options), /startup integration/);
+    for (const configuration of [{ backends: { given: [Backend.WEBGL2] } }, { backends: { skipEarlyExit: true } }])
+        await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration }) }).options), /selection controls/);
     await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { unknown: {} } }) }).options), /Unsupported configuration/);
 });
 
@@ -249,7 +249,8 @@ test("default probes isolate the requested API and report absent APIs separately
         assert.deepEqual(error.candidates.map(entry => entry.rejected), ["unsupported", "unsupported"]);
         return true;
     });
-    assert.deepEqual(optionsSeen, [{ webgl: false, prove: true }, { gpu: null, prove: true }]);
+    assert.deepEqual(optionsSeen, [{ webgl: false, prove: true }, { gpu: null, prove: true,
+        contextAttributes: { alpha: false, antialias: false, depth: false, stencil: false } }]);
 });
 
 test("GPU_FREE setting metadata is explicit; unspecified settings still mean every backend", async () =>
@@ -261,14 +262,45 @@ test("GPU_FREE setting metadata is explicit; unspecified settings still mean eve
     assert.equal(all.backend, null);
 });
 
-test("device overrides remain explicitly gated on startup integration", async () =>
+test("device overrides and callback settings are resolved without publication or reprobe", async () =>
 {
-    for (const backends of [{ webgpu: { device: {} } }, { webgl2: { textureUnits: 16 } }])
+    const { calls, options } = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
+        configuration: { settings: { webgpuTextureCompressionBC: false }, effects: { shaderModel: "hi" },
+            backends: { webgpu: { device: { requiredFeatures: [], requiredLimits: { maxTextureDimension2D: 8192 } } } } } }) });
+    const { report, configuration } = await SelectBackend(options);
+    assert.deepEqual(report.candidates[0].configuration.deviceDescriptor, {});
+    assert.equal(configuration.settings.webgpuTextureCompressionBC, false);
+    assert.equal(configuration.effects.shaderModel, "hi");
+    assert.deepEqual(calls, [Backend.WEBGPU]);
+    assert.equal(options.configuration.settings, undefined);
+});
+
+test("WebGL texture budget lowers each stage independently", async () =>
+{
+    const { options } = fixture({ given: [Backend.WEBGL2], webgl2: { textureUnits: 16 } });
+    const { report } = await SelectBackend(options);
+    assert.deepEqual(report.candidates[0].configuration.textureUnitBudget, { vertex: 16, pixel: 16 });
+});
+
+test("handler cannot demand an unenabled device feature or excessive limit", async () =>
+{
+    for (const device of [{ requiredFeatures: ["depth-clip-control"] }, { requiredLimits: { maxTextureDimension2D: 16384 } }])
     {
-        const { calls, options } = fixture(backends);
-        await assert.rejects(SelectBackend(options), /startup integration/);
-        assert.deepEqual(calls, []);
+        const { calls, options } = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
+            configuration: { backends: { webgpu: { device } } } }) });
+        await assert.rejects(SelectBackend(options), error => error.report.candidates[0].rejected === "requirements");
+        assert.equal(calls.length, 1);
     }
+});
+
+test("canvas attributes partition the disposable probe cache", async () =>
+{
+    const { calls, options } = fixture();
+    options.cache = new Map();
+    await SelectBackend(options);
+    await SelectBackend({ ...options, alphaMode: "premultiplied" });
+    await SelectBackend(options);
+    assert.equal(calls.length, 2);
 });
 
 test("real WebGL aggregation preserves setup exceptions through selection", async t =>

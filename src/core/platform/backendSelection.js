@@ -3,6 +3,7 @@
 import { Backend } from "../../global/blueexposure/meta.js";
 import { CopyConfiguration, ValidateConfiguration } from "../configurationValues.js";
 import { CjsBackendPreference } from "./backendOptions.js";
+import { ResolveBackendConfiguration } from "./backendConfiguration.js";
 import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
 export { CjsBackendPreference } from "./backendOptions.js";
 export { Backend } from "../../global/blueexposure/meta.js";
@@ -19,23 +20,24 @@ export const CjsBackendRejection = Object.freeze({
  * and returns {backend, configuration?}; named entries replace, never deep-merge.
  * Required native features/extensions and maximum limits are checked separately
  * from probe failure, so a handler may relax requirements using existing evidence.
- * Device/effect/settings patches await startup integration and are rejected here.
+ * Device and settings patches are resolved against the same evidence before realization;
+ * selection controls cannot change inside the handler.
  *
  * @param {object} [options] Configuration and host inputs.
  * @param {object} [options.configuration] Standard CjsLibrary configuration.
  * @param {object|null} [options.canvas=null] Presence allows graphics selection; never probed itself.
+ * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Probe and live canvas compositing.
  * @param {Function} [options.probe] Per-backend detached evidence producer; defaults to disposable probes.
  * @param {Map|null} [options.cache=null] Caller-owned session cache; clear at shutdown or device loss.
  * @returns {Promise<{report: object, configuration: object}>} Selection and unpublished configuration.
  * @throws {Error} Selection failures carry report and per-candidate reasons. Handler errors propagate unchanged.
  */
-export async function SelectBackend({ configuration = {}, canvas = null, probe = ProbeBackend, cache = null } = {})
+export async function SelectBackend({ configuration = {}, canvas = null, probe = ProbeBackend, cache = null, alphaMode = "opaque" } = {})
 {
     ValidateConfiguration(configuration);
     let staged = CopyConfiguration(configuration);
     const options = staged.backends ?? {};
-    if ((options.webgpu?.device ?? null) !== null || (options.webgl2?.textureUnits ?? null) !== null)
-        throw new Error("Device overrides require startup integration before backend selection.");
+    if (!["opaque", "premultiplied"].includes(alphaMode)) throw new TypeError("Invalid canvas alphaMode.");
     const given = options.given ?? CjsBackendPreference;
     const request = options.request ?? null;
     const handler = options.decisionHandler ?? null;
@@ -56,15 +58,15 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
         try
         {
             let evidence = null;
-            const cached = options.cacheProbe !== false && cache !== null ? cache.get(probe)?.get(name) : null;
+            const cached = options.cacheProbe !== false && cache !== null ? cache.get(probe)?.get(`${name}:${alphaMode}`) : null;
             if (cached) evidence = structuredClone(cached);
             else
             {
-                evidence = await probe(name);
+                evidence = await probe(name, { alphaMode });
                 if (options.cacheProbe !== false && cache !== null)
                 {
                     if (!cache.has(probe)) cache.set(probe, new Map());
-                    cache.get(probe).set(name, structuredClone(evidence));
+                    cache.get(probe).set(`${name}:${alphaMode}`, structuredClone(evidence));
                 }
             }
             entry.evidence = structuredClone(evidence);
@@ -77,7 +79,7 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
             entry.error = String(error.message ?? error);
             continue;
         }
-        CheckRequirements(entry, options.require ?? {});
+        CheckRequirements(entry, staged);
         if (entry.rejected === null && report.suggested === null) report.suggested = name;
     }
 
@@ -92,9 +94,8 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
         {
             const patch = decision.configuration;
             ValidateConfiguration(patch);
-            if (Object.hasOwn(patch, "settings") || Object.hasOwn(patch, "effects")
-                || Object.keys(patch.backends ?? {}).some(key => key !== "require"))
-                throw DecisionError("Handler device/settings/effect or selection-control changes require startup integration.", report);
+            if (Object.keys(patch.backends ?? {}).some(key => !["require", Backend.WEBGPU, Backend.WEBGL2].includes(key)))
+                throw DecisionError("Handler cannot change selection controls after probing.", report);
             const copy = CopyConfiguration(patch);
             for (const [section, entries] of Object.entries(copy)) staged[section] = { ...staged[section], ...entries };
         }
@@ -102,7 +103,7 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
 
     // The handler cannot revive a failed/missing probe by relaxing requirements.
     for (const entry of report.candidates)
-        if (entry.name !== Backend.GPU_FREE && entry.probeStatus === "available") CheckRequirements(entry, staged.backends?.require ?? {});
+        if (entry.name !== Backend.GPU_FREE && entry.probeStatus === "available") CheckRequirements(entry, staged);
     if (selected === Backend.GPU_FREE)
     {
         if (!gpuFree) report.candidates.push({ name: Backend.GPU_FREE, probeStatus: "available", rejected: null, error: null, evidence: null });
@@ -118,14 +119,19 @@ export async function SelectBackend({ configuration = {}, canvas = null, probe =
 }
 
 /** Re-evaluates requirements without changing the retained probe evidence. */
-function CheckRequirements(entry, requirement)
+function CheckRequirements(entry, configuration)
 {
+    const requirement = configuration.backends?.require ?? {};
     const evidence = entry.evidence;
     const enabled = entry.name === Backend.WEBGPU ? evidence.enabledFeatures : evidence.enabledExtensions;
     const unavailableFeatures = (requirement.features ?? []).filter(name => !enabled.includes(name));
     const unsatisfiedLimits = Object.entries(requirement.limits ?? {}).filter(([name, value]) =>
         !Object.hasOwn(evidence.limits, name) || evidence.limits[name] < value).map(([name, requested]) => ({ name, requested, supported: evidence.limits[name] ?? null }));
-    entry.requirements = { unavailableFeatures, unsatisfiedLimits };
+    const resolved = ResolveBackendConfiguration(entry.name, evidence, configuration);
+    unavailableFeatures.push(...resolved.unavailableFeatures);
+    unsatisfiedLimits.push(...resolved.unsatisfiedLimits);
+    entry.configuration = resolved.configuration;
+    entry.requirements = { unavailableFeatures: [...new Set(unavailableFeatures)], unsatisfiedLimits };
     entry.rejected = unavailableFeatures.length || unsatisfiedLimits.length ? CjsBackendRejection.REQUIREMENTS : null;
     entry.error = entry.rejected === null ? null : "Required support is absent from the probe evidence.";
 }
@@ -141,10 +147,11 @@ function DecisionError(message, report)
 }
 
 /** Runs one stage-3 probe on disposable resources and returns no device handles. */
-async function ProbeBackend(name)
+async function ProbeBackend(name, { alphaMode })
 {
     const report = await Tr2PlatformInfo.Detect(name === Backend.WEBGPU
-        ? { webgl: false, prove: true } : { gpu: null, prove: true });
+        ? { webgl: false, prove: true } : { gpu: null, prove: true,
+            contextAttributes: { alpha: alphaMode !== "opaque", antialias: false, depth: false, stencil: false } });
     const source = name === Backend.WEBGPU ? report.adapter : report.webgl;
     if (report.probeError) throw new Error(report.probeError);
     if (source === null || (name === Backend.WEBGL2 && !source.available))
@@ -155,6 +162,12 @@ async function ProbeBackend(name)
     }
     return {
         capabilities: structuredClone(report.GetCapabilities()),
+        adapter: name === Backend.WEBGPU ? {
+            deviceIdentifier: source.deviceIdentifier, description: source.description,
+            isFallbackAdapter: source.isFallbackAdapter, features: [...source.features], limits: { ...source.limits }
+        } : null,
+        contextAttributes: name === Backend.WEBGL2
+            ? { alpha: alphaMode !== "opaque", antialias: false, depth: false, stencil: false } : null,
         limits: { ...source.limits },
         enabledFeatures: name === Backend.WEBGPU ? [...source.enabledFeatures] : [],
         enabledExtensions: name === Backend.WEBGL2 ? [...source.enabledExtensions] : [],

@@ -183,7 +183,8 @@ export class Tr2VideoAdapter extends IRoot
         {
             if (layout.feature && result.features.includes(layout.feature)) requested.add(layout.feature);
         }
-        for (const name of [ "float32-filterable", "texture-compression-bc-sliced-3d" ])
+        for (const name of [ "float32-filterable", "texture-compression-bc-sliced-3d", "float32-blendable",
+            "depth-clip-control", "texture-formats-tier2", "texture-compression-unaligned" ])
         {
             if (result.features.includes(name)) requested.add(name);
         }

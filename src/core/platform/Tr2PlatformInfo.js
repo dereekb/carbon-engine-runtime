@@ -471,9 +471,11 @@ export class Tr2PlatformInfo extends IRoot
      * demand remains the caller's required content capabilities. Unmet content
      * requirements are returned separately so selection can refuse that content.
      * Requested settings are a snapshot; active values must come from GPUDevice.
-     * CREATE settings never mutate an already-created device.
+     * CREATE settings never mutate an already-created device. An unpublished
+     * settings patch can be resolved without changing the registered owners.
+     * @adapted Browser device negotiation uses explicit pending settings before publication.
      */
-    ResolveDeviceRequirements(demand = {}, backend = this.backend)
+    ResolveDeviceRequirements(demand = {}, backend = this.backend, settings = {})
     {
         // Selection can prefer WebGL on a machine whose detected default is
         // WebGPU. Use the candidate's backend, never the effect-path override.
@@ -482,12 +484,12 @@ export class Tr2PlatformInfo extends IRoot
             return { descriptor: {}, unsatisfiedLimits: [], unavailableFeatures: [] };
         }
         const requestedSettings = {
-            webgpuMaxBufferSize: Tr2PlatformInfo.webgpuMaxBufferSize,
-            webgpuTextureCompressionBC: Tr2PlatformInfo.webgpuTextureCompressionBC,
-            webgpuTextureCompressionBCSliced3D: Tr2PlatformInfo.webgpuTextureCompressionBCSliced3D,
-            webgpuTextureCompressionUnaligned: Tr2PlatformInfo.webgpuTextureCompressionUnaligned,
-            webgpuFloat32Filterable: Tr2PlatformInfo.webgpuFloat32Filterable,
-            webgpuTextureFormatsTier2: Tr2PlatformInfo.webgpuTextureFormatsTier2
+            webgpuMaxBufferSize: settings.webgpuMaxBufferSize ?? Tr2PlatformInfo.webgpuMaxBufferSize,
+            webgpuTextureCompressionBC: settings.webgpuTextureCompressionBC ?? Tr2PlatformInfo.webgpuTextureCompressionBC,
+            webgpuTextureCompressionBCSliced3D: settings.webgpuTextureCompressionBCSliced3D ?? Tr2PlatformInfo.webgpuTextureCompressionBCSliced3D,
+            webgpuTextureCompressionUnaligned: settings.webgpuTextureCompressionUnaligned ?? Tr2PlatformInfo.webgpuTextureCompressionUnaligned,
+            webgpuFloat32Filterable: settings.webgpuFloat32Filterable ?? Tr2PlatformInfo.webgpuFloat32Filterable,
+            webgpuTextureFormatsTier2: settings.webgpuTextureFormatsTier2 ?? Tr2PlatformInfo.webgpuTextureFormatsTier2
         };
         const features = [];
         if (requestedSettings.webgpuFloat32Filterable) features.push("float32-filterable");
