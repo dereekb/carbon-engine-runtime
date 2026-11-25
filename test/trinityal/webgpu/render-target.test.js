@@ -331,7 +331,7 @@ test("canvas colour and implicit depth clear on consecutive frames and after an 
   for (const pass of passes)
   {
     assert.equal(pass.colorAttachments[0].loadOp, "clear");
-    assert.deepEqual(pass.colorAttachments[0].clearValue, color);
+    assert.deepEqual(pass.colorAttachments[0].clearValue, { r: color[0], g: color[1], b: color[2], a: color[3] });
     assert.equal(pass.depthStencilAttachment.depthLoadOp, "clear");
     assert.equal(pass.depthStencilAttachment.depthClearValue, 0);
   }
@@ -394,4 +394,42 @@ for (const submit of [true, false]) test(submit
   al.Destroy();
   assert.equal(storage.destroyed, 1);
   target.Destruct();
+});
+
+test("canvas Clear converts packed ARGB and preserves component inputs at the GPU descriptor", () =>
+{
+  const { device, target } = fakeSetup();
+  target.Configure({ width: 4, height: 4 });
+  const passes = [];
+  device.queue = { submit() {} };
+  device.createCommandEncoder = () => ({
+    beginRenderPass(descriptor) { passes.push(descriptor); return { end() {} }; },
+    finish: () => "command-buffer"
+  });
+  const al = new CjsWebgpuRenderContextAL({ webgpu: target._webgpu, renderTarget: target });
+  al.CreateDevice();
+  try
+  {
+    const color = { r: 0.2, g: 0.4, b: 0.8, a: 128 / 255 };
+    for (const [input, expected] of [
+      [0x803366cc, color],
+      [0, { r: 0, g: 0, b: 0, a: 0 }],
+      [[0.2, 0.4, 0.8, 128 / 255], color],
+      [color, color]
+    ])
+    {
+      al.BeginScene();
+      al.SetRenderTarget(0, target);
+      assert.equal(al.Clear({ clearColor: true, clearDepth: false, color: input }), ALResult.S_OK);
+      al.EndScene();
+      const attachment = passes.at(-1).colorAttachments[0];
+      assert.equal(attachment.loadOp, "clear", "packed zero must still clear, not load");
+      assert.deepEqual(attachment.clearValue, expected);
+    }
+  }
+  finally
+  {
+    al.Destroy();
+    target.Destruct();
+  }
 });

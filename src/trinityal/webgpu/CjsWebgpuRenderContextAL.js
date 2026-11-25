@@ -970,6 +970,7 @@ export class CjsWebgpuRenderContextAL
    * `attachments` IS NULL FOR AN UNHINTED PASS, which is most of them: Carbon
    * applies load and store actions only when a hint is pending and otherwise
    * leaves the backend's own defaults alone. Ours are the render target's.
+   * @adapted Converts Carbon packed ARGB (Tr2RenderContextDx11.cpp Clear) to GPUColor at the canvas boundary.
    */
   _Descriptor(attachments)
   {
@@ -982,7 +983,7 @@ export class CjsWebgpuRenderContextAL
 
     return this._renderTarget.CreateRenderPassDescriptor(this._frame, {
       label: `pass ${this._workQueue.GetPassCount()}`,
-      clearColor: clear?.loadOp === "clear" ? clear.clearValue : undefined,
+      clearColor: clear?.loadOp === "clear" ? gpuColor(clear.clearValue) : undefined,
       clearDepth: attachments?.depth?.loadOp === "clear" ? attachments.depth.clearValue : undefined
     });
   }
