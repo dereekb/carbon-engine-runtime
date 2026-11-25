@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Backend, CjsLibrary, SelectBackend, Tr2PlatformInfo } from "../../../npm/dist/core/index.js";
+import { Backend, CjsLibrary, CjsWebGLProbe, SelectBackend, Tr2PlatformInfo } from "../../../npm/dist/core/index.js";
 import { SettingBackend } from "../../../npm/dist/global/blueexposure/index.js";
 
 function evidence()
@@ -269,4 +269,40 @@ test("device overrides remain explicitly gated on startup integration", async ()
         await assert.rejects(SelectBackend(options), /startup integration/);
         assert.deepEqual(calls, []);
     }
+});
+
+test("real WebGL aggregation preserves setup exceptions through selection", async t =>
+{
+    const reason = "WebGL probe setup refused";
+    const canvas = t.mock.method(CjsWebGLProbe, "_createCanvas", () => ({ getContext() { throw new Error(reason); } }));
+    const platform = await Tr2PlatformInfo.Detect({ gpu: null, prove: true });
+    assert.equal(platform.webgl.available, false);
+    assert.equal(platform.webgl.probeError, reason);
+    assert.equal(platform.probeError, reason);
+    await assert.rejects(SelectBackend({ canvas: {}, configuration: { backends: { given: [Backend.WEBGL2] } } }), error =>
+    {
+        assert.equal(error.candidates[0].probeStatus, "failed");
+        assert.equal(error.candidates[0].rejected, "unproven");
+        assert.equal(error.candidates[0].error, reason);
+        return true;
+    });
+    assert.equal(canvas.mock.callCount(), 2);
+    assert.equal((await SelectBackend()).report.effective, Backend.GPU_FREE);
+    assert.equal(canvas.mock.callCount(), 2, "GPU-free selection never creates a probe canvas");
+});
+
+test("real WebGL aggregation keeps absent contexts distinct from probe exceptions", async t =>
+{
+    t.mock.method(CjsWebGLProbe, "_createCanvas", () => ({ getContext() { return null; } }));
+    const platform = await Tr2PlatformInfo.Detect({ gpu: null, prove: true });
+    assert.equal(platform.webgl.available, false);
+    assert.equal(platform.webgl.probeError, null);
+    assert.equal(platform.probeError, null);
+    await assert.rejects(SelectBackend({ canvas: {}, configuration: { backends: { given: [Backend.WEBGL2] } } }), error =>
+    {
+        assert.equal(error.candidates[0].probeStatus, "unsupported");
+        assert.equal(error.candidates[0].rejected, "unsupported");
+        assert.equal(error.candidates[0].error, "webgl2 unavailable");
+        return true;
+    });
 });

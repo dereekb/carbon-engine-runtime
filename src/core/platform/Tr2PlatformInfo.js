@@ -636,7 +636,7 @@ export class Tr2PlatformInfo extends IRoot
             adapter,
             webgl,
             backend,
-            probeError,
+            probeError: probeError ?? webgl.probeError,
             webCodecs: Tr2PlatformInfo.detectWebCodecs(options.host),
             staticCaps
         });
