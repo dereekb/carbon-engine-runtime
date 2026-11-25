@@ -2,7 +2,7 @@
 // edits, asked of the controller, which asks the avatar factory, which reads the catalogue. Each list door's answer is
 // what Graphene's panel shows today, computed here from the same records the way Graphene's code computes it (as the
 // 10a edit-door tests do): the option dropdowns, the palette menus with their labels and merges, a part's colours, the
-// sculpt morph groups and the fitting weights, the sections, outfit, ranges and sexes now data. A part reset restores
+// sculpt morph groups and the fitting weights, the sections, ranges and sexes now data. A part reset restores
 // the sex's default; a foundation change builds a new avatar; and the sculpt range setting is free within the data's
 // range by default and holds a morph to the archetype's limits when set.
 //
@@ -305,13 +305,13 @@ test("the sculpt range setting over each sex's real limits", { skip: resources.s
     }
 });
 
-test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equal Graphene's literals; the sculpt range is the data's", () =>
+test("the sections, ranges, shape controls, sculpt groups and sexes equal Graphene's literals; the sculpt range is the data's", () =>
 {
     const { controller, factory, mgr } = Controller();
     assert.deepEqual(factory.ListSexNames(), [ "female", "male" ]);
     controller._definition = factory.ReadDefault("female");
 
-    // Graphene's SECTIONS, OUTFIT and RANGES, as data. The titles of the entries the game's creator shows are its names
+    // Graphene's SECTIONS and RANGES, as data. The titles of the entries the game's creator shows are its names
     // since the section map (the character creator reference § Sections, entries and controls), on purpose.
     const creatorTitles = {
         beard: "Facial Hair", glasses: "Eyewear", earsLow: "Ears – Low", earsHigh: "Ears – High", nose: "Nose", lips: "Lips",
@@ -321,7 +321,6 @@ test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equa
     assert.deepEqual(mgr.GetGenericData().sections.map(section => ({
         name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
     })), LITERALS.sections.map(section => ({ ...section, title: creatorTitles[section.name] ?? section.title })));
-    assert.deepEqual(factory.GetOutfitData(), LITERALS.outfit);
     // Graphene's strength range was 0 to 2; the data's is 0 to 1 (cppctamber ruling, runtime 4d49b5a18), so it is compared
     // apart, as the sculpt range is below.
     const ranges = LITERALS.ranges.filter(range => range.name !== "strength").map(range => ({ ...range, step: Math.fround(range.step) }));

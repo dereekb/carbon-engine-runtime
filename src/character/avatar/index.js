@@ -30,7 +30,6 @@ export { CjsAvatarDataMovementStep } from "./data/CjsAvatarDataMovementStep.js";
 export { CjsAvatarDataMovementEmote } from "./data/CjsAvatarDataMovementEmote.js";
 export { CjsAvatarDataSculptZone } from "./data/CjsAvatarDataSculptZone.js";
 export { CjsAvatarDataSculptZoneMap } from "./data/CjsAvatarDataSculptZoneMap.js";
-export { CjsAvatarDataOutfitPart } from "./data/CjsAvatarDataOutfitPart.js";
 export { CjsAvatarDataSculptControl } from "./data/CjsAvatarDataSculptControl.js";
 export { CjsAvatarDataSculptGroup } from "./data/CjsAvatarDataSculptGroup.js";
 export { CjsAvatarDataSculptDragAxis } from "./data/CjsAvatarDataSculptDragAxis.js";

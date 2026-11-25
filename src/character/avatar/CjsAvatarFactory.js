@@ -1076,25 +1076,6 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The part types a random outfit dresses, with the chance each is worn (the generic's `outfitParts`). New objects.
-     * @returns {Array<{ name: string, chance: number }>}
-     */
-    GetOutfitData()
-    {
-        return this._dataMgr.GetGenericData().outfitParts.map(part => ({ name: part.name, chance: part.chance }));
-    }
-
-    /**
-     * The body categories and their selection chances, copied from the generic's bodyParts.
-     * Ours: the body randomization command's catalogue policy.
-     * @returns {Array<{ name: string, chance: number }>}
-     */
-    GetBodyData()
-    {
-        return this._dataMgr.GetGenericData().bodyParts.map(part => ({ name: part.name, chance: part.chance }));
-    }
-
-    /**
      * The uniform scale a new definition takes (the generic's `defaultScale`; `CjsAvatarDefinition.scale`).
      * @returns {number}
      */

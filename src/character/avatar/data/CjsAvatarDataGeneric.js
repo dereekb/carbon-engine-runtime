@@ -31,7 +31,6 @@ import "./CjsAvatarDataValueRange.js";
 import "./CjsAvatarDataSection.js";
 import "./CjsAvatarDataSectionNode.js";
 import "./CjsAvatarDataSectionField.js";
-import "./CjsAvatarDataOutfitPart.js";
 import "./CjsAvatarDataEffectSetup.js";
 
 /**
@@ -58,7 +57,6 @@ import "./CjsAvatarDataEffectSetup.js";
  * @typedef {import("./CjsAvatarDataValueRange.js").CjsAvatarDataValueRange} CjsAvatarDataValueRange
  * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
  * @typedef {import("./CjsAvatarDataSectionNode.js").CjsAvatarDataSectionNode} CjsAvatarDataSectionNode
- * @typedef {import("./CjsAvatarDataOutfitPart.js").CjsAvatarDataOutfitPart} CjsAvatarDataOutfitPart
  * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
  */
@@ -203,8 +201,6 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "defaultSectionFields", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sexLabels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "recipeLabelPattern", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "outfitParts", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "bodyParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabelSeparator", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "neutralPaletteLabel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteShadeLabels", meta.READWRITE | meta.PERSIST ],
@@ -1054,18 +1050,6 @@ export class CjsAvatarDataGeneric
      */
     @type.string
     recipeLabelPattern = "";
-
-    /**
-     * The part types a random outfit dresses, in the order they are picked, each with the chance it is worn
-     * (`CjsAvatarController.RandomizeOutfit`).
-     * @type {CjsAvatarDataOutfitPart[]}
-     */
-    @type.list("CjsAvatarDataOutfitPart")
-    outfitParts = [];
-
-    /** Body categories and independent chances, sampled by RandomizeBody in this order. */
-    @type.list("CjsAvatarDataOutfitPart")
-    bodyParts = [];
 
     /** What joins the two halves of a palette's label where its rule labels it by two names (`folder`, `shade`). */
     @type.string
