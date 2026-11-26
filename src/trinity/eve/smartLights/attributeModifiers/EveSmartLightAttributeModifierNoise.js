@@ -21,7 +21,7 @@ import { perlin1DCarbon } from "#math/noise";
   ],
   chainTo: EveSmartLightBaseAttributeModifier
 })
-export class EveSmartLightAttributeModifierNoise extends IEveSmartLightGroupAttributeModifier
+export class EveSmartLightAttributeModifierNoise extends EveSmartLightBaseAttributeModifier
 {
 
   /** m_noiseAmplitude (float) [READWRITE, PERSIST] */
@@ -38,6 +38,37 @@ export class EveSmartLightAttributeModifierNoise extends IEveSmartLightGroupAttr
 
   @type.uint32
   noiseOctaves = 1;
+
+  /**
+   * Keeps the optional controller-variable hook from Carbon's secondary interface.
+   * Carbon: IEveSmartLightGroupAttributeModifier::SetControllerVariable (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/IEveSmartLightGroupAttributeModifier.h:15).
+   *
+   * @implemented
+   * @carbon
+   * @delegates IEveSmartLightGroupAttributeModifier#SetControllerVariable
+   * @param {string} name
+   * @param {number} value
+   * @returns {void}
+   */
+  SetControllerVariable(name, value)
+  {
+    return IEveSmartLightGroupAttributeModifier.prototype.SetControllerVariable.call(this, name, value);
+  }
+
+  /**
+   * Keeps the optional inherited-colour hook from Carbon's secondary interface.
+   * Carbon: IEveSmartLightGroupAttributeModifier::SetInheritProperties (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/IEveSmartLightGroupAttributeModifier.h:16).
+   *
+   * @implemented
+   * @carbon
+   * @delegates IEveSmartLightGroupAttributeModifier#SetInheritProperties
+   * @param {Array<Float32Array>|null} colorSet
+   * @returns {void}
+   */
+  SetInheritProperties(colorSet)
+  {
+    return IEveSmartLightGroupAttributeModifier.prototype.SetInheritProperties.call(this, colorSet);
+  }
 
   /**
    * Advances the crossfade state machine by the frame delta

@@ -1,11 +1,14 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/IEveSmartLightGroupAttributeModifier.h
 import { exposure as be } from "#be";
-import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
+import { IRoot } from "#blue";
 
 
-/** Required smart-light group attribute-modifier contract. */
-@be.interface("IEveSmartLightGroupAttributeModifier")
-export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttributeModifier
+/** Stateless smart-light modifier contract (IEveSmartLightGroupAttributeModifier.h:8-17). */
+@be.interface({
+  name: "IEveSmartLightGroupAttributeModifier",
+  inherit: [ IRoot ]
+})
+export class IEveSmartLightGroupAttributeModifier extends IRoot
 {
 
   /**
@@ -31,9 +34,9 @@ export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttri
   }
 
   /**
-   * Accepts an optional controller variable.
+   * Accepts an optional controller variable; Carbon leaves this hook empty (IEveSmartLightGroupAttributeModifier.h:15).
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
 
@@ -42,9 +45,9 @@ export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttri
   }
 
   /**
-   * Accepts optional inherited colour properties.
+   * Accepts optional inherited colour properties; Carbon leaves this hook empty (IEveSmartLightGroupAttributeModifier.h:16).
    *
-   * @adapted
+   * @implemented
    * @carbon
    */
 

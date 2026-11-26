@@ -2,6 +2,7 @@
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { IInitialize, INotify, BlueList } from "#blue";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
 import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttributeModifier.js";
@@ -25,7 +26,7 @@ import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttri
     [ be.ATTR, "finalAttributeMultiplier", be.READ ]
   ]
 })
-export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAttributeModifier
+export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttributeModifier
 {
 
   /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST, NOTIFY] */
@@ -38,6 +39,21 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
 
   @type.string
   name = "bucket";
+
+  /**
+   * Keeps the interface's empty optional controller hook (IEveSmartLightGroupAttributeModifier.h:15).
+   *
+   * @delegates IEveSmartLightGroupAttributeModifier#SetControllerVariable
+   * @adapted JavaScript has one superclass; delegates the secondary Carbon base explicitly.
+   * @carbon
+   * @param {string} name
+   * @param {number} value
+   * @returns {void}
+   */
+  SetControllerVariable(name, value)
+  {
+    return IEveSmartLightGroupAttributeModifier.prototype.SetControllerVariable.call(this, name, value);
+  }
 
   /**
    * Toggles the bucket, resetting the children only on an actual state change
@@ -124,10 +140,9 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
   }
 
   /**
-   * Resets every child's play time; a child only becomes active when both the
-   * parent request and the bucket state agree
-   * (EveSmartLightAttributeModifierBucket.cpp:57-67). Carbon BlueCasts to
-   * EveSmartLightBaseAttributeModifier; the JS children share that nominal base.
+   * Resets children that cast to EveSmartLightBaseAttributeModifier; a child becomes
+   * active only when the parent request and bucket state agree
+   * (EveSmartLightAttributeModifierBucket.cpp:57-67).
    *
    * @implemented
    * @carbon
@@ -135,10 +150,14 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
 
   ResetChildren(parentActive = true)
   {
-    const isActive = parentActive && this.active;
     for (const attributeModifier of this.attributeModifiers)
     {
-      attributeModifier.ResetPlayTime(isActive);
+      const attributeMod = CjsGraph.cast(attributeModifier, EveSmartLightBaseAttributeModifier);
+      if (attributeMod)
+      {
+        const isActive = parentActive && this.active;
+        attributeMod.ResetPlayTime(isActive);
+      }
     }
   }
 

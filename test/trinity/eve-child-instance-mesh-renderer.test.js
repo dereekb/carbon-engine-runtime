@@ -438,8 +438,8 @@ test("SOF faction colors resolve across groups, modifiers, and faction lights", 
 test("smart-light list notifications preserve exact Carbon insertion and registry events", () =>
 {
   const interfaceModifier = new IEveSmartLightGroupAttributeModifier();
-  assert.ok(interfaceModifier instanceof EveSmartLightBaseAttributeModifier);
-  assert.ok(new EveSmartLightAttributeModifierColor() instanceof IEveSmartLightGroupAttributeModifier);
+  assert.equal(CjsGraph.cast(interfaceModifier, EveSmartLightBaseAttributeModifier), null);
+  assert.equal(Object.getPrototypeOf(EveSmartLightAttributeModifierColor.prototype), EveSmartLightBaseAttributeModifier.prototype);
   assert.doesNotThrow(() => interfaceModifier.SetControllerVariable("Intensity", 1));
   assert.doesNotThrow(() => interfaceModifier.SetInheritProperties([]));
   assert.throws(() => interfaceModifier.UpdateSyncronous({}, {}, 1), /must be implemented/);

@@ -26,7 +26,7 @@ import { resolveFactionColor } from "../../resolveFactionColor.js";
   ],
   chainTo: EveSmartLightBaseAttributeModifier
 })
-export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttributeModifier
+export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttributeModifier
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -75,6 +75,22 @@ export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttr
 
   /** Caller-owned faction-colour result; never aliases the SOF model. */
   _resolvedGroupColor = color.createLinear();
+
+  /**
+   * Keeps the optional controller-variable hook from Carbon's secondary interface.
+   * Carbon: IEveSmartLightGroupAttributeModifier::SetControllerVariable (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/attributeModifiers/IEveSmartLightGroupAttributeModifier.h:15).
+   *
+   * @implemented
+   * @carbon
+   * @delegates IEveSmartLightGroupAttributeModifier#SetControllerVariable
+   * @param {string} name
+   * @param {number} value
+   * @returns {void}
+   */
+  SetControllerVariable(name, value)
+  {
+    return IEveSmartLightGroupAttributeModifier.prototype.SetControllerVariable.call(this, name, value);
+  }
 
   /**
    * Stores the inherited faction color set (EveSmartLightAttributeModifierColor.cpp:18-24).
