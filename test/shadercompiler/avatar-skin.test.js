@@ -91,7 +91,7 @@ test("the avatar skin effect compiles for WebGPU and WebGL2 at every shader mode
         {
             assert.ok(compiled.written.includes(`graphics/${tree}/cjs/${BASE}.${model}`));
             // The shipped effect holds the same shaders at its three shader models.
-            assert.deepEqual(compiled.files[`${tree}.${model}`], compiled.files[`${tree}.sm_hi`]);
+            assert.deepEqual(new CjsCarbonEffectReader(compiled.files[`${tree}.${model}`]).readDescription(0), compiled.bodies[tree]);
         }
         assert.deepEqual(compiled.bodies[tree].techniques.map(item => item.name.value), [ "Main", "Picking", "Shadow" ]);
         assert.ok(code(technique(tree, "Main").ps).length > 0);
@@ -219,7 +219,7 @@ test("the space entry compiles for WebGPU and WebGL2 with a Depth technique besi
         for (const model of MODELS)
         {
             assert.ok(space.written.includes(`graphics/${tree}/cjs/${SPACE_BASE}.${model}`));
-            assert.deepEqual(space.files[`${tree}.${model}`], space.files[`${tree}.sm_hi`]);
+            assert.deepEqual(new CjsCarbonEffectReader(space.files[`${tree}.${model}`]).readDescription(0), space.bodies[tree]);
         }
         assert.deepEqual(space.bodies[tree].techniques.map(item => item.name.value), [ "Main", "Depth", "Picking", "Shadow" ]);
     }

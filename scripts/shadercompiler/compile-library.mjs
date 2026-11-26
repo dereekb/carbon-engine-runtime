@@ -7,8 +7,9 @@
 // in the `webgpu` and `webgl` trees (Tr2Effect.convertEffectPath looks in
 // `effect.<backend.target>`), for each of `.sm_hi`, `.sm_lo` and `.sm_depth`.
 // Trinity picks the suffix from
-// one renderer-wide shader model (Tr2Effect.cpp:353-363); the library's
-// effects do not vary by it, so the three files hold the same container. An
+// one renderer-wide shader model (Tr2Effect.cpp:353-363). Carbon's build.py
+// supplies SHADERMODEL 3/4/5 for lo/hi/depth; compile each tier with that value
+// so authored quality branches retain their resources and behavior. An
 // effect is referenced as `res:/graphics/effect/cjs/<dir>/<name>.fx`, which
 // ResolveEffectPath (global/utils/effectPath.js) maps to these files. The
 // output folder is what a tools-core overlay imports to serve them.
@@ -28,7 +29,7 @@ import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/Ef
 import { LIBRARY_ROOT } from "./cbuffer-headers.mjs";
 
 /** The containers each effect is written as. */
-const SHADER_MODELS = ["sm_hi", "sm_lo", "sm_depth"];
+const SHADER_MODELS = [["sm_hi", 4], ["sm_lo", 3], ["sm_depth", 5]];
 
 /**
  * Whether an effect stands in for shipped compute on a backend without it, so
@@ -104,35 +105,35 @@ export function compileLibrary(outDirectory, effects = effectFiles(LIBRARY_ROOT)
             {
                 continue;
             }
-            let bytes;
-            let reason;
-            try
+            for (const [model, shaderModel] of SHADER_MODELS)
             {
-                const compiled = CompileEffectFile(`/${effect}`, { read, compilers, defines });
-                bytes = compiled.bytes;
-                reason = compiled.messages.join("\n");
-            }
-            catch (error)
-            {
-                // A printer refuses what it cannot print by throwing.
-                if (required)
+                let bytes;
+                let reason;
+                try
                 {
-                    throw error;
+                    const compiled = CompileEffectFile(`/${effect}`, { read, compilers, defines: [...defines, new Macro("SHADERMODEL", String(shaderModel))] });
+                    bytes = compiled.bytes;
+                    reason = compiled.messages.join("\n");
                 }
-                reason = error.message;
-            }
-            if (!bytes)
-            {
-                if (required)
+                catch (error)
                 {
-                    throw new Error(`${effect} did not compile:\n${reason}`);
+                    // A printer refuses what it cannot print by throwing.
+                    if (required)
+                    {
+                        throw error;
+                    }
+                    reason = error.message;
                 }
-                onSkipped(tree, effect, reason);
-                continue;
-            }
-            const base = effect.replace(/\.fx$/u, "");
-            for (const model of SHADER_MODELS)
-            {
+                if (!bytes)
+                {
+                    if (required)
+                    {
+                        throw new Error(`${effect} did not compile:\n${reason}`);
+                    }
+                    onSkipped(tree, effect, `${model}: ${reason}`);
+                    continue;
+                }
+                const base = effect.replace(/\.fx$/u, "");
                 const path = `graphics/${tree}/cjs/${base}.${model}`;
                 const file = join(outDirectory, path);
                 mkdirSync(dirname(file), { recursive: true });
