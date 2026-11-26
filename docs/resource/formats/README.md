@@ -106,6 +106,51 @@ JavaScript member or an indexed storage slot. A wire field known to the decoder
 but absent from the registered class is an error, rather than a silently skipped
 value. Custom runtime adapters remain responsible for their own value handling.
 
+## Writing Black objects
+
+`BlackWriter` writes live registered objects directly to Carbon version 1
+`.black` bytes. It is exported from `@carbonenginejs/runtime/blue/formats/black`
+and `@carbonenginejs/runtime/blue`. It shares `IRootWriter`'s persisted-member
+walk with the native YAML writer; it does not accept a values bag or require
+Graph extraction. Objects loaded from Red and objects constructed by the
+values reader use the same writer.
+
+```js
+import { BlackWriter } from "@carbonenginejs/runtime/blue/formats/black";
+import { CjsByteWriter } from "@carbonenginejs/runtime/resource/format";
+
+// Register the classes held by root before constructing or loading it.
+const output = new CjsByteWriter();
+const writer = new BlackWriter();
+writer.WriteObjectToStream(root, {
+    Write(bytes, size)
+    {
+        output.bytes(bytes.subarray(0, size));
+        return size;
+    }
+});
+const bytes = output.toBytes();
+```
+
+The sink is synchronous and receives byte chunks. File output through
+`WriteObjectToFile` remains unported. `CjsBlackFormat` remains the read facade;
+this native writer is a separate class, not an added facade write capability.
+
+Members follow declared persisted order and omit factory defaults. Shared
+object references retain their identity. `GetStrings()` and `GetWStrings()`
+return copies of the most recent tables; `currentVersion` is `1`. Packed
+records use their declared offsets and stride. JavaScript has no native
+padding or pointer storage, so bytes outside declared fields are zeroed.
+Re-emission need not match an original asset byte for byte: compare class,
+value and reference topology after reading it.
+
+Native limitations remain: string indices and table counts are 16-bit, false
+sink-write results are not checked, and a reference to an object still being
+read cannot be resolved by BlackReader. Emitting a root self-reference is
+therefore not a supported round trip. This writer does not extend Black with
+Graph-only value types or a new binary schema.
+
+
 ## BMP images
 
 [The BMP format](bmp.md) provides Carbon-compatible uncompressed 24/32-bit reads,

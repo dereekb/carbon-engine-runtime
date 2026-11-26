@@ -5,3 +5,5 @@
 // and tools read as plain data, still come from the older reader in core/ until
 // SOF ingests runtime objects.
 export { CjsBlackFormat } from "./CjsBlackFormat.js";
+
+export { BlackWriter } from "./BlackWriter.js";
