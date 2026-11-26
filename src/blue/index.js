@@ -135,6 +135,8 @@ export * from "./format/IRootReaderException.js";
 export * from "./format/InvalidAttributeException.js";
 export { IRootReaderBase } from "./format/IRootReaderBase.js";
 export * from "./formats/graph/DictReader.js";
+export * from "./formats/graph/GraphReader.js";
+export * from "./formats/graph/GraphWriter.js";
 export * from "./format/IRootWriter.js";
 export * from "./formats/yaml/YamlWriter.js";
 export * from "./formats/black/BlackWriter.js";

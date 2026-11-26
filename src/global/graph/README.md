@@ -3,6 +3,12 @@
 This subtree uses shared constants and the Carbon records in `../blueexposure`. Blue may use it; it does not load Blue,
 the define (`../blueexposure/define.js`), formats, Trinity or the legacy model barrel.
 
+`CjsGraph.fromValues` and `getValues` are thin doors to Blue's registered `GraphReader` and `GraphWriter`.
+Compose those Blue format modules before using the doors; missing composition throws. Their native recursive
+persistence contract is documented in [the values format](../../blue/formats/graph/README.md).
+The older `from`, `get` and live-update implementation below remain unchanged during caller migration;
+their default filtering, options and cyclic-reference behavior do not describe the new reader/writer.
+
 The graph walks the classes a `be.define({ ... })` or `meta.define({ ... })` bag defines (`ClassInfo.define`), from
 their `ClassInfo` records: the interface table, `parentClassInfo` (the class its exposure continues into) and
 `baseList` (its C++ bases beside its JavaScript parent). `compiled` (`ClassInfoCompile`) holds the class's own rows
