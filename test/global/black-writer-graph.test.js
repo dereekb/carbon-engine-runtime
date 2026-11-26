@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
+
+function write(object)
+{
+  const output=new CjsByteWriter();
+  new BlackWriter().WriteObjectToStream(object,{Write(bytes){output.bytes(bytes);return true;}});
+  return output.toBytes();
+}
+
+function compare(red,values,check)
+{
+  const redReader=new YamlReader();redReader.SetDoInitialize(false);
+  const native=redReader.CreateObjectFromString(red);
+  const graph=new GraphReader().CreateObject(values,null,{skipInitialize:true});
+  check(native);check(graph);
+  const bytes=write(native);assert.deepEqual(write(graph),bytes);
+  const blackReader=new BlackReader();blackReader.SetDoInitialize(false);
+  const restored=blackReader.ReadFromStream(bytes);
+  assert.notEqual(restored,null,blackReader.GetErrorMessage());check(restored);
+}
+
+test("independent Red and Graph inputs become the same Black scalar/reference bytes",()=>
+{
+  class BlackInputLeaf extends IRoot { name=""; value=0; }
+  meta.decorateField(BlackInputLeaf,"name",type.string);meta.decorateField(BlackInputLeaf,"value",type.uint32);
+  be.define({name:"BlackInputLeaf",inherit:[IRoot],members:[[be.ATTR,"name",be.PERSIST],[be.ATTR,"value",be.PERSIST]]})(BlackInputLeaf);
+  class BlackInputRoot extends IRoot { left=null; right=null; weight=0; items=[]; }
+  for(const [name,declaration] of Object.entries({left:type.rootRef(),right:type.rootRef(),weight:type.float32,items:type.list("BlackInputLeaf")}))meta.decorateField(BlackInputRoot,name,declaration);
+  be.define({name:"BlackInputRoot",inherit:[IRoot],members:["left","right","weight","items"].map(name=>[be.ATTR,name,be.PERSIST])})(BlackInputRoot);
+  compare("type: BlackInputRoot\nleft: &leaf\n  type: BlackInputLeaf\n  name: shared\n  value: 4294967295\nright: *leaf\nweight: 0.25\nitems: [*leaf]\n",
+    {_type:"BlackInputRoot",weight:.25,right:{_ref:"leaf"},left:{_type:"BlackInputLeaf",_id:"leaf",name:"shared",value:4294967295},items:[{_ref:"leaf"}]},
+    value=>{assert.equal(value.constructor,BlackInputRoot);assert.equal(value.left,value.right);assert.equal(value.items[0],value.left);assert.equal(value.left.name,"shared");assert.equal(value.left.value,4294967295);assert.equal(value.weight,.25);});
+});
+
+test("independent Red and Graph packed records become the same native Black layout",()=>
+{
+  class BlackInputRow { name=""; number=0; vector=new Float32Array(4); }
+  for(const [name,declaration] of Object.entries({name:meta.struct.SHAREDSTRING_1(0),number:meta.struct.UINT32_1(8),vector:meta.struct.FLOAT32_4(12)}))meta.decorateField(BlackInputRow,name,declaration);
+  meta.struct.define({size:32})(BlackInputRow);meta.define(BlackInputRow,{name:"BlackInputRow"});
+  class BlackInputPacked extends IRoot { rows=[]; }
+  meta.decorateField(BlackInputPacked,"rows",type.structList("BlackInputRow"));
+  be.define({name:"BlackInputPacked",inherit:[IRoot],members:[[be.ATTR,"rows",be.PERSIST]]})(BlackInputPacked);
+  compare('type: BlackInputPacked\nrows:\n  structure: [[name, 5, 0], [number, 10, 8], [vector, 100, 12]]\n  items: [["record", 4294967295, [1, 2, 3, 4]]]\n',
+    {_type:"BlackInputPacked",rows:[{name:"record",number:4294967295,vector:[1,2,3,4]}]},
+    value=>{assert.equal(value.rows.length,1);assert.equal(value.rows[0].constructor,BlackInputRow);assert.equal(value.rows[0].name,"record");assert.equal(value.rows[0].number,4294967295);assert.deepEqual(Array.from(value.rows[0].vector),[1,2,3,4]);});
+});
+
+test("Red base64 and Graph uint32 elements reach one native decal binary writer",()=>
+{
+  const values=[0,65536,4294967295],buffer=Buffer.alloc(values.length*4);
+  values.forEach((value,index)=>buffer.writeUInt32LE(value,index*4));
+  compare(`type: EveSOFDataDecalIndexBuffer\nindexBuffer: !!binary ${buffer.toString("base64")}\n`,
+    {_type:"EveSOFDataDecalIndexBuffer",indexBuffer:values},
+    value=>{assert.equal(value.constructor,EveSOFDataDecalIndexBuffer);assert.deepEqual(Array.from(value.indexBuffer),values);});
+});
