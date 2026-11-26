@@ -1161,3 +1161,50 @@ test("constant arrays at a dynamic index: two dimensions, a struct member at a n
     // lane 3, nested[1].inner[1].b register 18 lane 3 and nested[1].c.z register 19 lane 2.
     assert.deepEqual(await drawWithConstants(source, data), [25, 40, 51, 75 + 78 * 1000]);
 });
+
+test("implicit samples after a varying return retain HLSL control flow and sampling", async () =>
+{
+    // Sculpting overlays return early by surface position before their implicit samples.
+    // The quad here takes one path; this does not assert defined derivatives across a divergent quad.
+    const result = compile(`Texture2D T; SamplerState S;
+        float4 ps(float4 position:SV_Position):SV_Target {
+            if(position.x < 0.0) return 0;
+            return T.Sample(S,position.xy);
+        }`);
+    const source = pixel(result);
+    assert.match(source, /^diagnostic\(off, derivative_uniformity\);/u);
+    assert.match(source, /textureSample\(/u);
+    assert.doesNotMatch(source, /textureSample(?:Level|Grad)\(/u);
+    assert.ok((await wgslErrors(source.replace("diagnostic(off, derivative_uniformity);\n", ""))).some(error => error.includes("uniform control flow")));
+    const bindings = readBackendBlock(result.pass.backendBlock).bindGroups[0].bindings;
+    const device = await getDevice();
+    const texture = device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    try
+    {
+        device.queue.writeTexture({ texture }, new Uint8Array([64, 128, 192, 255]), { bytesPerRow: 4 }, [1, 1]);
+        const sampler = device.createSampler();
+        const entries = bindings.map(binding => ({ binding: binding.binding, resource: binding.generatedSymbol === "T" ? texture.createView() : sampler }));
+        const values = await draw(source, entries);
+        for (let i = 0; i < 4; ++i) assert.ok(Math.abs(values[i] - [64 / 255, 128 / 255, 192 / 255, 1][i]) < 1e-6);
+    }
+    finally
+    {
+        texture.destroy();
+    }
+});
+
+test("derivative adaptation covers explicit derivatives and leaves explicit-LOD modules alone", async () =>
+{
+    const derivative = pixel(compile(`float4 ps(float4 position:SV_Position):SV_Target {
+        if(position.x < 0.0) return 0;
+        return float4(ddx_coarse(position.x),ddy_coarse(position.y),0,1);
+    }`));
+    assert.deepEqual(await draw(derivative), [1, 1, 0, 1]);
+    const explicit = pixel(compile(`Texture2D T; SamplerState S;
+        float4 ps(float4 position:SV_Position):SV_Target {
+            if(position.x < 0.0) return 0;
+            return T.SampleLevel(S,position.xy,0);
+        }`));
+    assert.doesNotMatch(explicit, /derivative_uniformity/u);
+    assert.deepEqual(await wgslErrors(explicit), []);
+});

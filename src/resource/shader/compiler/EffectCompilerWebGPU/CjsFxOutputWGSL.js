@@ -105,6 +105,9 @@ export class CjsFxOutputWGSL
     /** Const symbols being expanded in a texture offset, or null outside it. @type {Set<object>|null} */
     _constantOffset = null;
 
+    /** Whether emitted calls use screen-space derivatives, including implicit texture LOD. @type {boolean} */
+    _usesDerivatives = false;
+
     /** Counter for temporaries. */
     _temps = 0;
 
@@ -183,7 +186,13 @@ export class CjsFxOutputWGSL
                     break;
             }
         }
-        return [...bindings, ...this._helpers.values(), ...body].filter(text => text !== "").join("\n") + "\n";
+        // @adapted WGSL rejects derivative calls it cannot prove uniform; HLSL permits them.
+        // Keep samples/derivatives at their authored control-flow point rather than
+        // substituting an explicit LOD or hoisted gradient. A diverging quad can still
+        // produce indeterminate derivatives; this directive is not a parity guarantee.
+        const diagnostics = this._stage === "fragment" && this._usesDerivatives
+            ? ["diagnostic(off, derivative_uniformity);"] : [];
+        return [...diagnostics, ...bindings, ...this._helpers.values(), ...body].filter(text => text !== "").join("\n") + "\n";
     }
 
     // ---------------------------------------------------------------------
@@ -1482,12 +1491,14 @@ export class CjsFxOutputWGSL
             switch (method)
             {
                 case "Sample":
+                    this._usesDerivatives = true;
                     sampled = `textureSample(${target}, ${this._expression(args[0])}, ${coords(args[1])}${offset})`;
                     break;
                 case "SampleLevel":
                     sampled = `textureSampleLevel(${target}, ${this._expression(args[0])}, ${coords(args[1])}, ${this._coerced(args[2], float)}${offset})`;
                     break;
                 case "SampleBias":
+                    this._usesDerivatives = true;
                     sampled = `textureSampleBias(${target}, ${this._expression(args[0])}, ${coords(args[1])}, ${this._coerced(args[2], float)}${offset})`;
                     break;
                 case "SampleGrad":
@@ -1648,6 +1659,10 @@ export class CjsFxOutputWGSL
      */
     _intrinsic(name, node, args)
     {
+        if (["ddx", "ddy", "ddx_coarse", "ddy_coarse", "ddx_fine", "ddy_fine", "fwidth"].includes(name))
+        {
+            this._usesDerivatives = true;
+        }
         const type = typeOf(node);
         const sameAs = arg => this._coerced(arg, type);
         switch (name)
