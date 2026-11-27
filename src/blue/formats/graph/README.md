@@ -35,8 +35,17 @@ that document readable; active aliases are unsupported by the reader.
 Values use named packed-record fields and ordinary numeric sequences for declared math/typed storage.
 Custom binary members use their owner's declared unsigned typed-array element width and ICustomPersist buffer
 methods; unsupported declarations fail, never disappear. Native zero-size binary output is omitted without
-releasing its buffer (CE-200); a null result means zero size. Dynamic structure lists without an item layout are
-not implemented. This is not a new binary format.
+releasing its buffer (CE-200); a null result means zero size. Declared item-class structure lists remain arrays
+of named records. An embedded `IBlueStructureList`/`BlueStructureList` supplies its own layout and uses
+`{ structure: [[name, dataType, offset], ...], items: [namedRecord, ...] }`. The reader compares every layout
+name, type and offset before appending; a mismatch warns and skips appends while still validating input rows.
+It preserves constructor-held rows and suppresses the list observer during matching appends, restoring it even
+after failure. Already appended rows survive failure. This is not a new binary format.
+
+Structure components use the existing Graph variable conversions, including integer width coercion and boolean
+integer inputs; the stricter list script converter is not used. Half storage uses Carbon's existing half helpers.
+The native Red writer handles actual lists; the current Red reader still requires declared item-class arrays.
+Thus Red comparisons cover matching layout/value output and declared-row reads, not an actual-list Red round trip.
 
 `CreateObjectFromString` and `WriteObjectToString` handle JSON at the boundary. Exact 64-bit integers become
 decimal strings in JSON and return through their declared integer converter. Non-finite values use text and

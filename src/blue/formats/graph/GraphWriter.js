@@ -1,12 +1,13 @@
 // Source: blue/src/YamlWriter.h
-// Source: blue/src/YamlWriter.cpp:322-382
+// Source: blue/src/YamlWriter.cpp:322-382,442-635
 import { IRootWriter } from "../../format/IRootWriter.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { getGraphObjectInfo } from "../../../global/graph/graphClassInfo.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { VARTYPE } from "../../../global/consts/blue.js";
+import { VARTYPE, BlueStructureDataType } from "../../../global/consts/blue.js";
+import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 
 /** The native YAML port's public-safe metadata keys, retained by its values adaptation. */
 const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHullName", "sof_source_id"]);
@@ -261,7 +262,24 @@ export class GraphWriter extends IRootWriter
    */
   _WriteStructureList(list, entry)
   {
-    if (!Array.isArray(list)) throw new TypeError("GraphWriter: dynamic structure-list values require a declared item layout");
+    if (!Array.isArray(list))
+    {
+      const definition = list.GetStructureDefinition();
+      const output = this._AddEvent({ structure: definition.map(member => [member.name, member.dataType, member.offset]), items: [] });
+      for (let i = 0; i < list.GetSize(); i++)
+      {
+        const item = list.GetAt(i), record = {};
+        output.items.push(record);
+        this._events.push({ value: record, key: null });
+        for (const member of definition)
+        {
+          this._WriteMemberName(member.name);
+          this._WriteStructureMember(item[member.name], member.dataType);
+        }
+        this._events.pop();
+      }
+      return;
+    }
     const fields = entry.structure.fields;
     const values = [];
     for (const item of list)
@@ -276,6 +294,44 @@ export class GraphWriter extends IRootWriter
       values.push(record);
     }
     this._AddEvent(values);
+  }
+
+  /**
+   * Writes the layout's scalar widths and component counts (YamlWriter.cpp:442-635).
+   * @adapted Named values records replace positional YAML items; existing format primitives emit each component.
+   * @param {*} value Stored member, including half bits and arrays of Vector4 values.
+   * @param {number} dataType BlueStructureDataType bits from the list's definition.
+   * @returns {void}
+   */
+  _WriteStructureMember(value, dataType)
+  {
+    const T = BlueStructureDataType;
+    const kind = dataType & T.DT_TYPE_MASK;
+    const count = ((dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
+    const unsigned = (dataType & T.DT_UNSIGNED_BIT) !== 0;
+    if (count > 1) this._WriteVectorBegin(count);
+    for (let i = 0; i < count; i++)
+    {
+      const component = count === 1 ? value : value[i];
+      switch (kind)
+      {
+        case T.DT_INT8:
+          if (unsigned) this._WriteInt32(Number(component) & 0xff);
+          else this._WriteInt8(component);
+          break;
+        case T.DT_INT16: this._WriteInt32(unsigned ? Number(component) & 0xffff : (Number(component) << 16) >> 16); break;
+        case T.DT_INT32:
+          if (unsigned) this._WriteInt64(Number(component) >>> 0);
+          else this._WriteInt32(component);
+          break;
+        case T.DT_FLOAT32: this._WriteFloat(component); break;
+        case T.DT_FLOAT16: this._WriteFloat(BlueStructureList.blueFloat16To32(component)); break;
+        case T.DT_SHAREDSTRING: this._WriteChar(component); break;
+        case T.DT_FLOAT32x4: this._WriteFloatArray(component, 4); break;
+        case T.DT_BOOL8: this._WriteInt8(component ? 1 : 0); break;
+      }
+    }
+    if (count > 1) this._WriteVectorEnd(count);
   }
 
   /**
