@@ -1,9 +1,11 @@
 /**
  * Packed tangent-frame helpers for CarbonEngineJS/GR2-style mesh data.
  *
- * Carbon's own codecs, both packings (`TangentCompression`), are ported below from
- * mesh/src/cmf/tangents.cpp (CarbonEngine `mesh`, MIT, Fenris Creations; see
- * THIRD-PARTY-NOTICES.md).
+ * Carbon's quaternion codecs (`packTangentsQuaternionCarbon`,
+ * `unpackTangentsQuaternionCarbon`) are ported from mesh/src/cmf/tangents.cpp
+ * (CarbonEngine `mesh`, MIT, Fenris Creations; see THIRD-PARTY-NOTICES.md). The
+ * legacy-angle decode and the older encoder were written earlier from observed
+ * behaviour and decode to the same results as Carbon's.
  */
 
 import {

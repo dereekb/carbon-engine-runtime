@@ -86,9 +86,11 @@ attributing conversions to Three.js authors.
 
 ## CarbonEngine mesh tangent packing
 
-`src/global/math/tangent.js` ports Carbon's packed tangent-frame codecs, both the
-quaternion `PackedTangent` and the angle-based `PackedTangentLegacy` packings,
-from `src/cmf/tangents.cpp` in CarbonEngine's `mesh` repository.
+`src/global/math/tangent.js` ports Carbon's quaternion `PackedTangent` codecs
+(`packTangentsQuaternionCarbon`, `unpackTangentsQuaternionCarbon`) from
+`src/cmf/tangents.cpp` in CarbonEngine's `mesh` repository. Its angle-based
+`PackedTangentLegacy` decode and older encoder were written earlier from observed
+behaviour; they decode to the same results as Carbon's.
 
 - Project: <https://github.com/carbonengine/mesh>
 - Copyright (c) 2026 Fenris Creations
