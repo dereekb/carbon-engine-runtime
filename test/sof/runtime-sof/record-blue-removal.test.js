@@ -17,7 +17,7 @@ import { EveSOFDataHullDecalSetItem } from "../../../npm/dist/sof/hull/EveSOFDat
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
-import { GraphMemberFlags } from "../../../npm/dist/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../../npm/dist/global/blueexposure/graphTraits.js";
 import { classRows } from "../../support/classRows.js";
 const { memberRows } = classRows(ClassInfo);
 

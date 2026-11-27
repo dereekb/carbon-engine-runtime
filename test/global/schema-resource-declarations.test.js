@@ -13,7 +13,7 @@ import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { GraphMemberFlags } from "../../src/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../src/global/blueexposure/graphTraits.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 let sequence = 0;

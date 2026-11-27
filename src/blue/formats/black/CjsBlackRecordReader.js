@@ -8,7 +8,7 @@
 //   custom binary blocks use a temporary registered owner to decode their bytes;
 // - a member holds no storage yet, so arrays and nested records are created;
 // - an object met again is a `{ _ref }` marker, and the object it means gets `_id`.
-import { VARTYPE } from "../../../global/blueexposure/graphTypes.js";
+import { VARTYPE } from "../../../global/blueexposure/graphTraits.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";

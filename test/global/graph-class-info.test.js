@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { GraphOperation, VARTYPE } from "../../src/global/blueexposure/graphTypes.js";
+import { GraphOperation, VARTYPE } from "../../src/global/blueexposure/graphTraits.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 

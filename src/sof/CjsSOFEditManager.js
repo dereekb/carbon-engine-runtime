@@ -2,7 +2,7 @@ import { meta } from "#schema";
 import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-import { GraphMemberFlags } from "../global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../global/blueexposure/graphTraits.js";
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 
 /**

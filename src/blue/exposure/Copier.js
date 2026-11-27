@@ -4,7 +4,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { ICopier } from "./ICopier.js";
 import { IInitialize } from "./IInitialize.js";

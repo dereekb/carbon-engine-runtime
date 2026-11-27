@@ -22,7 +22,7 @@ not cloned or instantiated, and must not later be assigned as shared mutable ins
 A member is a `VarEntry` row, listed in every table and never copied, filled once by `VarEntry.create__Member` from
 its declaration: `name`, `key` (a field), `index` (-1 for none), `role`, `type` (the VARTYPE; the row has no type-name
 field), `iid`, `variable` (its BlueVariable), `direct`, `length`, `bits`, `signed`, `ctor`, `item`, `flags`,
-`options`, `edgeKind`, `edgeType`, `collection` and `owner`, from the graph type table (`../blueexposure/graphTypes.js`). `flags` is one integer: Carbon's `EDITFLAGS` from
+`options`, `edgeKind`, `edgeType`, `collection` and `owner`, from the graph type table (`../blueexposure/graphTraits.js`). `flags` is one integer: Carbon's `EDITFLAGS` from
 `global/consts`, and above `EDMASK` our `GraphMemberFlags.BINARY` and `RUNTIMEONLY`, which no value
 operation reads, and `NULLABLE`, a value member that may hold null. A member takes a value through WRITE, PERSIST or RPERSIST, or when it has no
 access flags; READ alone refuses one.
@@ -190,6 +190,6 @@ reads storage as Carbon reads a member at its offset, never through an accessor,
 through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene holding six ships, and a doll.
 `GetResources` and two other plans must equal what a full traversal over the same edges matches, in order.
 
-`../blueexposure/graphTypes.js` holds the type table and re-exports Carbon's VARTYPE enum with unchanged names and values.
+`../blueexposure/graphTraits.js` holds the type table and re-exports Carbon's VARTYPE enum with unchanged names and values.
 A leaf value goes through its row's BlueVariable (`CjsGraph.value*`); objects and containers of values through the handlers
 under types/, found by the row's type (`CjsGraph._handlerOf`). ICjsGraphRoot provides operation forwards.

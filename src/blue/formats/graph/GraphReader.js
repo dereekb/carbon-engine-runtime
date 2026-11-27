@@ -9,7 +9,7 @@ import { isPlainObject, memberFacts } from "../../../global/blueexposure/type.js
 import { meta } from "../../../global/blueexposure/meta.js";
 import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType } from "../../../global/consts/blue.js";
-import { GraphMemberFlags } from "../../../global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { BlueStructureDefinition } from "../../../global/blueexposure/BlueStructureDefinition.js";

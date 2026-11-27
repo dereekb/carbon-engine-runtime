@@ -5,7 +5,7 @@ import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { BLUE_MATH_WRAPPERS } from "../../global/blueexposure/blueMathWrappers.js";
-import { GraphMemberFlags } from "../../global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
 import { exposure as be } from "#be";
 import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";

@@ -1,6 +1,6 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
-import { GraphMemberFlags } from "./graphTypes.js";
+import { GraphMemberFlags } from "./graphTraits.js";
 import { getRegisteredConstructor, registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";

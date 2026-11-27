@@ -4,7 +4,7 @@ import { requireWrapperHolds } from "./blueMathWrappers.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { getOwnClassName } from "./className.js";
-import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
+import { GRAPH_TRAITS, GraphMemberFlags } from "./graphTraits.js";
 import { VarEntry } from "./VarEntry.js";
 
 // The type vocabulary (graph plan step 5d): how a member is stored. Each decorator works out its member's VarEntry
@@ -533,7 +533,7 @@ const OBJECT_ITEMS = new Set([ "root", "rootRef", "rootWeak" ]);
  */
 function isTypeName(name)
 {
-  return Object.hasOwn(GRAPH_TYPES, name);
+  return Object.hasOwn(GRAPH_TRAITS, name);
 }
 
 /**
@@ -669,7 +669,7 @@ function graphMemberOf(type, key)
 function isValueItem(itemType)
 {
   const kind = typeof itemType === "string" ? itemType : typeof itemType === "object" && itemType !== null ? itemType.kind : undefined;
-  return typeof kind === "string" && isTypeName(kind) && !OBJECT_STORAGE.has(GRAPH_TYPES[kind].storage);
+  return typeof kind === "string" && isTypeName(kind) && !OBJECT_STORAGE.has(GRAPH_TRAITS[kind].storage);
 }
 
 /**
@@ -686,7 +686,7 @@ function isValueItem(itemType)
  */
 function setGraphType(entry, graph)
 {
-  const trait = GRAPH_TYPES[graph.type ?? "invalid"];
+  const trait = GRAPH_TRAITS[graph.type ?? "invalid"];
   // A value Carbon persists through a Blue math wrapper (an IROOT row whose type stores a value) is held as that value:
   // its variable is the value's type's.
   entry.variable = BlueVariable.getBlueVariableFromVarType(entry.type === VARTYPE.IROOT && trait.storage !== VARTYPE.IROOT ? trait.storage : entry.type);
@@ -716,7 +716,7 @@ function setGraphType(entry, graph)
 function createItem(name, item)
 {
   const spec = typeof item === "string" ? { type: item } : item;
-  const trait = GRAPH_TYPES[spec.type];
+  const trait = GRAPH_TRAITS[spec.type];
   const entry = new VarEntry();
   entry.origin = ClassInfo.Origin.CJS;
   entry.name = name;
@@ -798,7 +798,7 @@ function declaredMemberType(declared, key = undefined)
     // Carbon's member is a P-class of the wrapper, whose IID is the wrapper's (GetBlueIID, BlueTypeTraits.h:391-411).
     result.iid = type.wrapped;
     // The count of the value the member holds, which the graph writes too.
-    result.length = isTypeName(type.kind) ? GRAPH_TYPES[type.kind].length ?? 0 : 0;
+    result.length = isTypeName(type.kind) ? GRAPH_TRAITS[type.kind].length ?? 0 : 0;
     return result;
   }
 
@@ -806,7 +806,7 @@ function declaredMemberType(declared, key = undefined)
   // `array` (STD_VECTOR) whatever it holds. Object members are worked out below.
   // A typed array's trait is named for its constructor (`Float32Array` is `float32Array`), as the graph names it.
   const kind = type.kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : type.kind;
-  const trait = isTypeName(kind) ? GRAPH_TYPES[kind] : undefined;
+  const trait = isTypeName(kind) ? GRAPH_TRAITS[kind] : undefined;
   if (trait !== undefined && !OBJECT_STORAGE.has(trait.storage))
   {
     result.type = trait.storage;
@@ -833,7 +833,7 @@ function declaredMemberType(declared, key = undefined)
     // container of values. A set of values has none.
     if (isValueItem(itemType))
     {
-      if (graph.type === "values" || graph.type === "valuesMap") result.type = GRAPH_TYPES[graph.type].storage;
+      if (graph.type === "values" || graph.type === "valuesMap") result.type = GRAPH_TRAITS[graph.type].storage;
       result.length = type.length ?? 0;
       return result;
     }

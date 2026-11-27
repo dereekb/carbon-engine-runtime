@@ -9,7 +9,7 @@ import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphState } from "./CjsGraphState.js";
-import { GRAPH_METADATA_KEY, GraphMemberFlags, GraphOperation, VARTYPE } from "../blueexposure/graphTypes.js";
+import { GRAPH_METADATA_KEY, GraphMemberFlags, GraphOperation, VARTYPE } from "../blueexposure/graphTraits.js";
 import { getGraphHandler } from "./types/index.js";
 
 /**

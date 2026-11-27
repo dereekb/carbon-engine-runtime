@@ -27,7 +27,7 @@ import { StubResMan } from "../support/stubResMan.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";

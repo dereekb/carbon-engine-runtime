@@ -6,7 +6,7 @@ import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
-import { GRAPH_TYPES, GraphMemberFlags } from "./graphTypes.js";
+import { GRAPH_TRAITS, GraphMemberFlags } from "./graphTraits.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { OURS_ROW_PREFIX, PROPERTY_MACROS, ROW, STRUCT_TYPES, exposureName } from "./meta.js";
 import { memberFacts, normalizeEnumDefinition } from "./type.js";
@@ -486,7 +486,7 @@ export class VarEntry
    * any other iid and a count) by the float type of that count, and a value member by the first type name whose
    * VARTYPE, sign and count agree, the one whose iid is the row's first. A row whose iid no name holds (a
    * reference's class) takes a name that holds none. Where two names agree on all four, the first is returned
-   * (the type table's order, graphTypes.js).
+   * (the type table's order, graphTraits.js).
    *
    * Carbon switches on mType and needs no name. The sign is ours: Carbon reads it from the C++ member type.
    *
@@ -526,9 +526,9 @@ export class VarEntry
   static _firstTypeName(type, length, iid, signed)
   {
     let found = "invalid", rank = 4;
-    for (const name in GRAPH_TYPES)
+    for (const name in GRAPH_TRAITS)
     {
-      const trait = GRAPH_TYPES[name];
+      const trait = GRAPH_TRAITS[name];
       if (trait.storage !== type || (trait.signed === true) !== signed) continue;
 
       const traitIid = trait.iid ?? null, fixed = trait.length ?? 0;

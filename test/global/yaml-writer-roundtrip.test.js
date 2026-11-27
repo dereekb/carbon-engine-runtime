@@ -7,7 +7,7 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { CjsYamlFormat } from "../../npm/dist/resource/formats/yaml/index.js";

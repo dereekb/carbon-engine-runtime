@@ -3,7 +3,7 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
-import { GraphMemberFlags } from "./graphTypes.js";
+import { GraphMemberFlags } from "./graphTraits.js";
 import { STRUCT_TYPES } from "./meta.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { memberFacts } from "./type.js";

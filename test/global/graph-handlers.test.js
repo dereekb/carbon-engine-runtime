@@ -3,7 +3,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags } from "../../src/global/graph/index.js";
+import { CjsGraph, GRAPH_TRAITS, VARTYPE, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
@@ -22,7 +22,7 @@ function write(type, value, stored = null)
 
 test("the table is data: every name has a storage kind, and the math names are lengths", () =>
 {
-  for (const [ name, entry ] of Object.entries(GRAPH_TYPES))
+  for (const [ name, entry ] of Object.entries(GRAPH_TRAITS))
   {
     assert.ok(Object.values(VARTYPE).includes(entry.storage), `${name} storage`);
   }

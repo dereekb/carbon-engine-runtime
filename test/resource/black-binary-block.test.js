@@ -14,7 +14,7 @@ import { clientResources } from "../support/clientResources.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 const { fieldRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */

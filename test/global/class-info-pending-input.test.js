@@ -5,7 +5,7 @@ import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
-import { GraphMemberFlags } from "../../src/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../src/global/blueexposure/graphTraits.js";
 import { getOwnClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { classRows } from "../support/classRows.js";

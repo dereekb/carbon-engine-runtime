@@ -1,5 +1,6 @@
-// The graph's type table and member flags, as data. VarEntry.create__Member fills a row's graph facts from it, so it
-// sits here below the graph, as Carbon's type traits are blueexposure's (blueexposure/include/BlueTypeTraits.h).
+// The trait table and member flags, as data: Carbon's type traits (BLUE_DEFINE_TYPE_TRAIT), so the `@type` names hold
+// traits, not only types. VarEntry.create__Member fills a row's graph facts from it, so it sits here below the graph,
+// as Carbon's type traits are blueexposure's (blueexposure/include/BlueTypeTraits.h).
 // VARTYPE lives with Blue's other shared enums (global/consts/blue.js); re-exported here for the graph's importers.
 export { VARTYPE } from "../consts/blue.js";
 import { VARTYPE } from "../consts/blue.js";
@@ -19,14 +20,14 @@ function isPathLike(value)
   return true;
 }
 
-const scalar = (storage, handler, fields) => ({ storage, handler, ...fields });
-const integer = (storage, bits, signed) => ({ storage, handler: "long", direct: true, bits, signed });
-const floats = (length, iid) => ({ storage: VARTYPE.FLOATARRAY, handler: "floatArray", length, ...(iid === undefined ? {} : { iid }) });
-const doubles = length => ({ storage: VARTYPE.DOUBLEARRAY, handler: "doubleArray", length });
-const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, handler: "intArray", length, ctor, bits, signed });
+const scalar = (storage, fields) => ({ storage, ...fields });
+const integer = (storage, bits, signed) => ({ storage, direct: true, bits, signed });
+const floats = (length, iid) => ({ storage: VARTYPE.FLOATARRAY, length, ...(iid === undefined ? {} : { iid }) });
+const doubles = length => ({ storage: VARTYPE.DOUBLEARRAY, length });
+const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, length, ctor, bits, signed });
 
 /**
- * Every type name, as data: its storage kind, its handler, and what differs from others of that
+ * Every type name, as data: its storage kind and what differs from others of that
  * kind. These are the `@type.*` names. A new name exists only if it changes a default, a widget
  * or a meaning.
  *
@@ -38,32 +39,32 @@ const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, handle
  *
  * Modelled on: BLUE_DEFINE_TYPE_TRAIT (blueexposure/include/BlueTypeTraits.h:64-74,432).
  */
-export const GRAPH_TYPES = {
-  invalid: scalar(VARTYPE.INVALID, "invalid"),
-  float32: scalar(VARTYPE.FLOAT, "float", { direct: false }),
-  float64: scalar(VARTYPE.DOUBLE, "double", { direct: false }),
-  boolean: scalar(VARTYPE.BOOL, "bool", { direct: true }),
+export const GRAPH_TRAITS = {
+  invalid: scalar(VARTYPE.INVALID),
+  float32: scalar(VARTYPE.FLOAT, { direct: false }),
+  float64: scalar(VARTYPE.DOUBLE, { direct: false }),
+  boolean: scalar(VARTYPE.BOOL, { direct: true }),
   int8: integer(VARTYPE.BYTE, 8, true),
   uint8: integer(VARTYPE.BYTE, 8, false),
   int16: integer(VARTYPE.SHORT, 16, true),
   uint16: integer(VARTYPE.SHORT, 16, false),
   int32: integer(VARTYPE.LONG, 32, true),
   uint32: integer(VARTYPE.ULONG, 32, false),
-  int64: { storage: VARTYPE.INT64, handler: "int64", bits: 64, signed: true },
-  uint64: { storage: VARTYPE.UINT64, handler: "int64", bits: 64, signed: false },
-  string: scalar(VARTYPE.STDSTRING, "string", { direct: true }),
-  wstring: scalar(VARTYPE.STDWSTRING, "string", { direct: true }),
-  path: scalar(VARTYPE.STDSTRING, "string", { direct: true, check: isPathLike, iid: "Path" }),
-  wpath: scalar(VARTYPE.STDWSTRING, "string", { direct: true, check: isPathLike, iid: "Path" }),
-  expression: scalar(VARTYPE.STDSTRING, "string", { direct: true, iid: "Expression" }),
-  cstring: scalar(VARTYPE.CSTRING, "cstring"),
-  wcstring: scalar(VARTYPE.WCSTRING, "cstring"),
-  reference: scalar(VARTYPE.REFERENCE, "cstring"),
-  wreference: scalar(VARTYPE.WREFERENCE, "cstring"),
-  sharedString: scalar(VARTYPE.SHAREDSTRING, "cstring"),
-  sharedStringW: scalar(VARTYPE.SHAREDSTRINGW, "cstring"),
-  pyObject: scalar(VARTYPE.PYOBJECTPTR, "pyObject"),
-  scriptCallback: scalar(VARTYPE.SCRIPTCALLBACK, "pyObject"),
+  int64: { storage: VARTYPE.INT64, bits: 64, signed: true },
+  uint64: { storage: VARTYPE.UINT64, bits: 64, signed: false },
+  string: scalar(VARTYPE.STDSTRING, { direct: true }),
+  wstring: scalar(VARTYPE.STDWSTRING, { direct: true }),
+  path: scalar(VARTYPE.STDSTRING, { direct: true, check: isPathLike, iid: "Path" }),
+  wpath: scalar(VARTYPE.STDWSTRING, { direct: true, check: isPathLike, iid: "Path" }),
+  expression: scalar(VARTYPE.STDSTRING, { direct: true, iid: "Expression" }),
+  cstring: scalar(VARTYPE.CSTRING),
+  wcstring: scalar(VARTYPE.WCSTRING),
+  reference: scalar(VARTYPE.REFERENCE),
+  wreference: scalar(VARTYPE.WREFERENCE),
+  sharedString: scalar(VARTYPE.SHAREDSTRING),
+  sharedStringW: scalar(VARTYPE.SHAREDSTRINGW),
+  pyObject: scalar(VARTYPE.PYOBJECTPTR),
+  scriptCallback: scalar(VARTYPE.SCRIPTCALLBACK),
   vec2: floats(2),
   vec3: floats(3),
   vec4: floats(4),
@@ -84,16 +85,16 @@ export const GRAPH_TYPES = {
   uint16Array: integers(VARTYPE.UINT16ARRAY, Uint16Array, 16, false),
   int32Array: integers(VARTYPE.INTARRAY, Int32Array, 32, true),
   uint32Array: integers(VARTYPE.UINT32ARRAY, Uint32Array, 32, false),
-  rootRef: scalar(VARTYPE.IROOTPTR, "object"),
-  rootWeak: scalar(VARTYPE.IROOTWEAKREF, "object"),
-  root: scalar(VARTYPE.IROOT, "iroot"),
-  rawStruct: scalar(VARTYPE.RAWSTRUCT, "iroot"),
-  list: scalar(VARTYPE.IROOT, "list"),
-  structList: scalar(VARTYPE.IROOT, "list"),
-  map: scalar(VARTYPE.IROOT, "map"),
-  values: scalar(VARTYPE.VALUES, "values"),
-  array: scalar(VARTYPE.STD_VECTOR, "array"),
-  valuesMap: scalar(VARTYPE.VALUESMAP, "valuesMap")
+  rootRef: scalar(VARTYPE.IROOTPTR),
+  rootWeak: scalar(VARTYPE.IROOTWEAKREF),
+  root: scalar(VARTYPE.IROOT),
+  rawStruct: scalar(VARTYPE.RAWSTRUCT),
+  list: scalar(VARTYPE.IROOT),
+  structList: scalar(VARTYPE.IROOT),
+  map: scalar(VARTYPE.IROOT),
+  values: scalar(VARTYPE.VALUES),
+  array: scalar(VARTYPE.STD_VECTOR),
+  valuesMap: scalar(VARTYPE.VALUESMAP)
 };
 
 /** The bag key that holds an object's metadata, as Carbon's readers name it (DictReader.cpp:186). */

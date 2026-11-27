@@ -9,7 +9,7 @@ import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTypes.js";
+import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { StubResMan } from "../support/stubResMan.js";
 
