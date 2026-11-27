@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { CjsFxLemon } from "../../src/resource/shader/compiler/lemon/index.js";
-import { HLSLParser, Preprocessor } from "../../src/resource/shader/compiler/index.js";
+import { CjsFxLemon } from "../../src/resource/shader/compiler/core/lemon/index.js";
+import { core } from "../../src/resource/shader/compiler/index.js";
 import { buildCanonicalLalr } from "./support/lr1Canonical.js";
+
+const { HLSLParser, Preprocessor } = core;
 
 // CjsFxLemon builds LALR(1) tables as lemon.c does: LR(0) states, then follow
 // sets propagated along links. These tests rebuild Carbon's two grammars by an

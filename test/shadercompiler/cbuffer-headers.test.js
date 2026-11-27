@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ParserUtils, ASTNode } from "../../src/resource/shader/compiler/index.js";
-import { CjsFxCBufferHeader } from "../../src/resource/shader/compiler/library/CjsFxCBufferHeader.js";
+import { core } from "../../src/resource/shader/compiler/index.js";
+import { CjsFxCBufferHeader } from "../../src/resource/shader/compiler/core/CjsFxCBufferHeader.js";
 import { buildHeaders, runtimeRoot, LIBRARY_ROOT } from "../../scripts/shadercompiler/cbuffer-headers.mjs";
 import { parse } from "./support/parse.js";
+
+const { ParserUtils, ASTNode } = core;
 
 const RUNTIME = runtimeRoot();
 const runtimeSkip = existsSync(join(RUNTIME, "src", "trinity", "core", "rawData", "CjsPerFrameLayouts.js"))
@@ -57,7 +59,7 @@ test("the committed headers match the runtime's catalog", { skip: runtimeSkip },
     for (const [path, text] of headers)
     {
         // A checkout may turn the committed LF line ends into CRLF.
-        assert.equal(readFileSync(join(LIBRARY_ROOT, path), "utf8").replace(/\r\n/gu, "\n"), text, `library/${path} is stale; run node scripts/cbuffer-headers.mjs`);
+        assert.equal(readFileSync(join(LIBRARY_ROOT, path), "utf8").replace(/\r\n/gu, "\n"), text, `shaders/custom/${path} is stale; run node scripts/cbuffer-headers.mjs`);
     }
 });
 

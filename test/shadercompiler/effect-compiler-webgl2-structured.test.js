@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/platforms.js";
-import { Macro } from "../../src/resource/shader/compiler/Macro.js";
-import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/EffectCompilerWebGL2/index.js";
+import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
+import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/core/EffectCompilerWebGL2/index.js";
 import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { readGlslBackendBlock } from "../../src/resource/formats/webgl/core/glslBackendBlock.js";
 import { Tr2BufferALWebgl2, DATA_TEXTURE_WIDTH } from "../../npm/dist/trinityal/webgl2/index.js";

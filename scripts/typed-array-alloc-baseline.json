@@ -343,13 +343,13 @@
     "src/trinityal/webgpu/CjsWebgpuTextureAL.js": 1,
     "src/trinityal/webgpu/core/CjsWebgpuUtils.js": 1,
     "src/trinityal/webgpu/core/materialConstants.js": 3,
-    "src/resource/shader/compiler/lemon/CjsFxLemon.js": 7,
-    "src/resource/shader/compiler/MD5.js": 4,
-    "src/resource/shader/compiler/EffectCompilerWebGPU/CjsFxEffectCompilerWebGPU.js": 2,
-    "src/resource/shader/compiler/EffectData/toDescriptionRecord.js": 2,
-    "src/resource/shader/compiler/EffectCompilerMetal/EffectCompilerMetal.js": 1,
-    "src/resource/shader/compiler/EffectData/StageData.js": 1,
-    "src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js": 1
+    "src/resource/shader/compiler/core/lemon/CjsFxLemon.js": 7,
+    "src/resource/shader/compiler/core/MD5.js": 4,
+    "src/resource/shader/compiler/core/EffectCompilerWebGPU/CjsFxEffectCompilerWebGPU.js": 2,
+    "src/resource/shader/compiler/core/EffectData/toDescriptionRecord.js": 2,
+    "src/resource/shader/compiler/core/EffectCompilerMetal/EffectCompilerMetal.js": 1,
+    "src/resource/shader/compiler/core/EffectData/StageData.js": 1,
+    "src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js": 1
   },
   "scratch": {
     "src/trinity/eve/child/modifiers/EveChildModifierBooster.js": 6,

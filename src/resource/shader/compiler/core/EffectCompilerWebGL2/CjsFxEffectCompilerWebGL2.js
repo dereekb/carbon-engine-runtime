@@ -7,7 +7,7 @@
 // text in each stage and `glslBackendBlock.js`'s block on each pass. WebGL2 has
 // no compute stage, so a compute pass is refused here, not at draw time.
 
-import { writeGlslBackendBlock } from "../../../formats/webgl/core/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "../../../../formats/webgl/core/glslBackendBlock.js";
 import { CjsFxEffectCompilerWebGPU } from "../EffectCompilerWebGPU/CjsFxEffectCompilerWebGPU.js";
 import { CjsFxOutputGLSL } from "./CjsFxOutputGLSL.js";
 

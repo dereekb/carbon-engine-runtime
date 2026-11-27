@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HLSLParser, Preprocessor, HLSLParserTokens, PreprocessorTokens } from "../../src/resource/shader/compiler/index.js";
+import { core } from "../../src/resource/shader/compiler/index.js";
 import { carbonTestShaders, carbonTestsSkipReason } from "./support/carbonTestShaders.js";
 import { parse } from "./support/parse.js";
+
+const { HLSLParser, Preprocessor, HLSLParserTokens, PreprocessorTokens } = core;
 
 // The tables were compared state by state with lemon's reports for Carbon's
 // grammars (scripts/compare-lemon.mjs): no differences. These tests keep the

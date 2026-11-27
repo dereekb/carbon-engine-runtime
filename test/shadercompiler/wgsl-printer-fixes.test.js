@@ -1,8 +1,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { Platform } from "../../src/resource/shader/compiler/platforms.js";
-import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/EffectCompilerWebGPU/index.js";
+import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { Platform } from "../../src/resource/shader/compiler/core/platforms.js";
+import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
 import { readBackendBlock } from "../../src/resource/format/index.js";
 import { CarbonSamplerDescriptor } from "../../src/trinityal/webgpu/core/samplerDescriptor.js";
 import { parse } from "./support/parse.js";

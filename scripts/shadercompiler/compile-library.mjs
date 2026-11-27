@@ -3,7 +3,7 @@
 //
 //   node scripts/shadercompiler/compile-library.mjs <out directory>
 //
-// `library/<dir>/<name>.fx` becomes `<out>/graphics/effect.<tree>/cjs/<dir>/<name>.<sm>`
+// `shaders/custom/<dir>/<name>.fx` becomes `<out>/graphics/effect.<tree>/cjs/<dir>/<name>.<sm>`
 // in the `webgpu` and `webgl` trees (Tr2Effect.convertEffectPath looks in
 // `effect.<backend.target>`), for each of `.sm_hi`, `.sm_lo` and `.sm_depth`.
 // Trinity picks the suffix from
@@ -21,11 +21,11 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/platforms.js";
-import { Macro } from "../../src/resource/shader/compiler/Macro.js";
-import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/EffectCompilerWebGPU/index.js";
-import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/EffectCompilerWebGL2/index.js";
+import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
+import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/core/EffectCompilerWebGL2/index.js";
 import { LIBRARY_ROOT } from "./cbuffer-headers.mjs";
 
 /** The containers each effect is written as. */
