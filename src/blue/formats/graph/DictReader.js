@@ -4,7 +4,7 @@
 //
 // Carbon's DictReader on Carbon's reader base (IRootReaderBase, blue/format): it reads a values bag as Carbon's reads
 // a Python dict. The base finds each member and calls the handler for its VARTYPE; the reader converts nothing itself:
-// each value goes to the row's values handler (`entry.variable.ConvertFromValues`) with `{ extractArgument: true }`,
+// each value goes to the row's variable in values form (`_Assign`, `BLUE_FORMAT.VALUES`) with `{ extractArgument: true }`,
 // the option that gives Carbon's dict path where it differs from setattr (BlueExtractArgument). `CjsGraph.from` is to
 // become CreateObject (graph plan step 6b).
 //
@@ -21,7 +21,7 @@ import { exposure as be } from "../../../global/blueexposure/be.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { type, isPlainObject } from "../../../global/blueexposure/type.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, BLUELISTEVENT, VARTYPE } from "../../../global/consts/blue.js";
+import { EDITFLAGS, BLUELISTEVENT, VARTYPE, BLUE_FORMAT } from "../../../global/consts/blue.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
@@ -115,6 +115,21 @@ export class DictReader extends IRoot
   _loggedNonFinite = false;
 
   /**
+   * IRootReaderBase's: the Read functions return the values-form source, which the member's variable converts and
+   * stores (`_Assign`).
+   *
+   * @type {number}
+   */
+  _format = BLUE_FORMAT.VALUES;
+
+  /**
+   * IRootReaderBase's: a stream reader's reusable float arrays; a values reader returns its source instead.
+   *
+   * @type {Float32Array[]}
+   */
+  _floatArrays = [];
+
+  /**
    * Ours: the references waiting for an `_id` not read yet, four slots each: holder, key, the member's row to check
    * the object against (null for an item of a list or a dict) and the id.
    *
@@ -136,13 +151,6 @@ export class DictReader extends IRoot
    * @type {Array<*>}
    */
   _completions = [];
-
-  /**
-   * The holder a value is converted into before the base writes it.
-   *
-   * @type {{value: *}}
-   */
-  static _scratch = { value: null };
 
   /** The option every conversion of this reader passes: Carbon's dict path, which extracts through BlueExtractArgument. */
   static _extractArgument = { extractArgument: true };
@@ -394,147 +402,179 @@ export class DictReader extends IRoot
   }
 
   /**
-   * The current source as the row's type holds it: the row's values handler, with Carbon's dict path
-   * (`extractArgument`).
+   * IRootReaderBase's: stores a value read into a member through the member's variable, in values form, with Carbon's
+   * dict path (`extractArgument`); a value the type refuses fails with the message Carbon's `ReadValue` for the
+   * member's C++ type throws (`_expected`).
    *
+   * @adapted Carbon's ReadValue checks and writes the member itself (DictReader.cpp:228-318); here the variable converts
+   *   and stores, and this reader throws Carbon's message for the type
    * @param {object} entry The member's row.
-   * @param {string} message The error for a value the row refuses.
-   * @returns {*} The value.
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {*} value The values-form source.
+   * @throws {IRootReaderException} When the member's type does not take the value.
    */
-  _ReadVariable(entry, message)
+  _Assign(entry, holder, key, value)
   {
-    const scratch = DictReader._scratch;
-    scratch.value = null;
-    if (!entry.variable.ConvertFromValues(entry, scratch, "value", this._currentSource, DictReader._extractArgument))
+    if (!entry.variable.ConvertFrom(this._format, entry, holder, key, value, DictReader._extractArgument))
     {
-      this.ThrowError(message);
+      this.ThrowError(DictReader._expected.get(entry.type) ?? `Invalid value for ${entry.name}`);
     }
-    const value = scratch.value;
-    scratch.value = null;
-    return value;
   }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
-   * @param {object} entry The member's row.
-   * @returns {number|bigint} The value.
-   * @carbon
+   * The message Carbon's dict `ReadValue` throws for a value of the wrong Python type, by the member's VARTYPE
+   * (DictReader.cpp:228-318, 370-393). A VARTYPE with none fails with `Invalid value for <name>`.
+   *
+   * Ours: a string has none in Carbon, whose ReadString returns nullptr (DictReader.cpp:346-368); ours fails the read
+   * (graph plan § 2.7). IROOT is a wrapped member, whose values form is its storage's float array (ReadFloatArray).
+   *
+   * @type {Map<number, string>}
    */
-  ReadValue__UInt64(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  static _expected = new Map([
+    [ VARTYPE.LONG, "Expected an int" ],
+    [ VARTYPE.ULONG, "Expected an int" ],
+    [ VARTYPE.BYTE, "Expected an int" ],
+    [ VARTYPE.SHORT, "Expected an int" ],
+    [ VARTYPE.INT64, "Expected an int" ],
+    [ VARTYPE.UINT64, "Expected an int" ],
+    [ VARTYPE.FLOAT, "Expected a float" ],
+    [ VARTYPE.FLOATARRAY, "Expected a float" ],
+    [ VARTYPE.IROOT, "Expected a float" ],
+    [ VARTYPE.DOUBLE, "Expected a double" ],
+    [ VARTYPE.BOOL, "Expected a bool" ],
+    [ VARTYPE.CSTRING, "Expected a string" ],
+    [ VARTYPE.REFERENCE, "Expected a string" ],
+    [ VARTYPE.WCSTRING, "Expected a string" ],
+    [ VARTYPE.WREFERENCE, "Expected a string" ],
+    [ VARTYPE.STDSTRING, "Expected a string" ],
+    [ VARTYPE.STDWSTRING, "Expected a string" ],
+    [ VARTYPE.SHAREDSTRING, "Expected a string" ],
+    [ VARTYPE.SHAREDSTRINGW, "Expected a string" ]
+  ]);
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {number|bigint} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Int64(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__UInt64(entry) { return this._currentSource; }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Int32(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__Int64(entry) { return this._currentSource; }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__UInt32(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__Int32(entry) { return this._currentSource; }
+
+  /**
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
+   * @param {object} entry The member's row.
+   * @returns {*} The values-form source.
+   * @carbon
+   */
+  ReadValue__UInt32(entry) { return this._currentSource; }
 
   /**
    * Bug (BlueExtractArgument.cpp:382-400; Carbon known defect CE-257): Carbon's dict path keeps only a uint16's low
-   * byte; the row's handler reproduces it under `extractArgument` (BlueVariable.convertFromValues__truncated).
+   * byte; the row's variable reproduces it under `extractArgument` (BlueVariable.convertFromValues__truncated).
    *
-   * @adapted through the row's values handler (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__UInt16(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__UInt16(entry) { return this._currentSource; }
 
   /**
    * Carbon extracts an int and casts it (DictReader.cpp:300-308).
    *
-   * @adapted through the row's variable (`_ReadVariable`), which casts to the row's width
+   * @adapted the source as it is; the row's variable converts it (`_Assign`), casting to the row's width
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Int16(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__Int16(entry) { return this._currentSource; }
 
   /**
-   * @adapted through the row's values handler (`_ReadVariable`), which under `extractArgument` refuses a value above 255,
-   *   as Carbon's dict path does (BlueExtractArgument.cpp:361-380)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`), and under `extractArgument` refuses a
+   *   value above 255, as Carbon's dict path does (BlueExtractArgument.cpp:361-380)
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__UInt8(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__UInt8(entry) { return this._currentSource; }
 
   /**
    * Carbon extracts an int and casts it (DictReader.cpp:310-318).
    *
-   * @adapted through the row's variable (`_ReadVariable`), which casts to the row's width
+   * @adapted the source as it is; the row's variable converts it (`_Assign`), casting to the row's width
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Int8(entry) { return this._ReadVariable(entry, "Expected an int"); }
+  ReadValue__Int8(entry) { return this._currentSource; }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Float(entry) { return this._ReadVariable(entry, "Expected a float"); }
+  ReadValue__Float(entry) { return this._currentSource; }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {number} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Double(entry) { return this._ReadVariable(entry, "Expected a double"); }
+  ReadValue__Double(entry) { return this._currentSource; }
 
   /**
-   * @adapted through the row's variable (`_ReadVariable`)
+   * @adapted the source as it is; the row's variable converts it (`_Assign`)
    * @param {object} entry The member's row.
-   * @returns {boolean} The value.
+   * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Bool(entry) { return this._ReadVariable(entry, "Expected a bool"); }
+  ReadValue__Bool(entry) { return this._currentSource; }
 
   /**
-   * The current source as a string.
+   * The current source, for a string member.
    *
-   * @adapted a value that is not a string fails the read in the row's values handler, as values fail on a mistyped
-   *   attribute (graph plan § 2.7), where Carbon returns nullptr (DictReader.cpp:346-355); a string is cut at a NUL
-   *   as `strdup` does and passes the row's own check
+   * @adapted the row's variable converts it (`_Assign`): a value that is not a string fails the read, as values fail
+   *   on a mistyped attribute (graph plan § 2.7), where Carbon returns nullptr (DictReader.cpp:346-355); a string is
+   *   cut at a NUL as `strdup` does and passes the row's own check
    * @param {object} entry The member's row.
-   * @returns {string} The string.
+   * @returns {*} The values-form source.
    * @carbon
    */
   ReadString(entry)
   {
-    return this._ReadVariable(entry, "Expected a string");
+    return this._currentSource;
   }
 
   /**
-   * Reads through the wide row's variable, retaining the current JavaScript string behavior.
+   * The current source, for a wide string member, retaining the current JavaScript string behavior.
    * Not implemented: Carbon's PyUnicode_AsWideCharString(source, NULL) rejects embedded NUL in Python 3.12
    * (DictReader.cpp:357-368), unlike ReadString's UTF8 path. The STDWSTRING handler leaves its prior value
    * on that null result (IRootReader.cpp:260-268); this path currently keeps the input string instead.
    *
-   * @adapted a value that is not a string fails the read, as in ReadString (graph plan § 2.7), where Carbon returns
-   *   nullptr (DictReader.cpp:357-368) and its STDWSTRING handler then skips the member (IRootReader.cpp:260-268)
+   * @adapted a value that is not a string fails the read in the row's variable, as in ReadString (graph plan § 2.7),
+   *   where Carbon returns nullptr (DictReader.cpp:357-368) and its STDWSTRING handler then skips the member
+   *   (IRootReader.cpp:260-268)
    * @param {object} entry The member's row.
-   * @returns {string} The string.
+   * @returns {*} The values-form source.
    * @carbon
    */
   ReadWString(entry)
@@ -543,12 +583,14 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Fills a float array member from a sequence of exactly its count.
+   * The current source, a sequence of exactly the member's count, for the member's variable to fill the member's
+   * storage in place (`_Assign`).
    *
-   * @adapted the elements go through the row's variable, which writes the member's storage in place
+   * @adapted returns the sequence; the elements go through the row's variable, which writes the member's storage
    * @param {Float32Array} values The member's array.
    * @param {number} numValues The member's count.
    * @param {object} entry The member's row.
+   * @returns {ArrayLike<*>} The values-form source.
    * @carbon
    */
   ReadFloatArray(values, numValues, entry)
@@ -566,13 +608,7 @@ export class DictReader extends IRoot
       this.ThrowError(`List/tuple does not match float array - expected ${numValues} floats, got ${numEntries}`);
     }
 
-    const scratch = DictReader._scratch;
-    scratch.value = values;
-    if (!entry.variable.ConvertFromValues(entry, scratch, "value", source, DictReader._extractArgument))
-    {
-      this.ThrowError("Expected a float");
-    }
-    scratch.value = null;
+    return source;
   }
 
   /**
@@ -926,10 +962,7 @@ export class DictReader extends IRoot
    */
   ReadVariable(holder, key, entry)
   {
-    if (!entry.variable.ConvertFromValues(entry, holder, key, this._currentSource, DictReader._extractArgument))
-    {
-      this.ThrowError(`Invalid value for ${entry.name}`);
-    }
+    this._Assign(entry, holder, key, this._currentSource);
   }
 
   /**
@@ -1126,6 +1159,33 @@ export class DictReader extends IRoot
   _ReplaceNonFinite(memberName)
   {
     return IRootReaderBase.prototype._ReplaceNonFinite.call(this, memberName);
+  }
+
+  /**
+   * A float value read, with a non-finite number (or its values text) replaced before it is stored.
+   *
+   * Not Carbon: see `_ReplaceNonFinite`
+   *
+   * @param {*} value The value read.
+   * @param {object} entry The member's row.
+   * @returns {*} The value, or 0 for a non-finite number.
+   * @delegates IRootReaderBase#_FiniteValue
+   */
+  _FiniteValue(value, entry)
+  {
+    return IRootReaderBase.prototype._FiniteValue.call(this, value, entry);
+  }
+
+  /**
+   * Ours: the reader's reusable float array of a count. Not reached: ReadFloatArray returns its source.
+   *
+   * @param {number} count Number of floats.
+   * @returns {Float32Array} The array.
+   * @delegates IRootReaderBase#_FloatArray
+   */
+  _FloatArray(count)
+  {
+    return IRootReaderBase.prototype._FloatArray.call(this, count);
   }
 
   /**

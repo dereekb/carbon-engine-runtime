@@ -12,7 +12,7 @@
 // `value`), and a holder and key where Carbon writes (`holder`, `key`; `dst`, `src`, `key` for Copy): the holder
 // beMapMemberOffset gives and the row's slot (blueUtil.js).
 import * as CcpLog from "../logging/ccpLog.js";
-import { VARTYPE } from "../consts/blue.js";
+import { VARTYPE, BLUE_FORMAT } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { getRegisteredConstructor } from "./registry.js";
 
@@ -22,14 +22,22 @@ const FLOAT_PRECISION_ERROR = Math.fround(1e-6);
 /** AreEqual<DOUBLE>'s tolerance (BlueVariable.cpp:228). */
 const DOUBLE_PRECISION_ERROR = 1e-12;
 
+/** The widest integer a number holds exactly, as a bigint. */
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** The most negative integer a number holds exactly, as a bigint. */
+const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
+
 /**
  * A VARTYPE's operations: Carbon's `BlueVariable`, a struct of four function pointers that `INIT_BLUE_VAR` fills from
  * the type's template specialisations.
  *
  * Carbon: BlueVariable (blueexposure/include/BlueVariable.h:20-31)
  *
- * @adapted `ConvertFromPython` and `ConvertToPython` are `ConvertFromValues` and `ConvertToValues`: values are plain
- *   JavaScript data, the form Python objects take in Carbon. Each takes the row first, as Carbon's do.
+ * @adapted `ConvertFromPython` and `ConvertToPython` are `ConvertFrom` and `ConvertTo`, one pair per `BLUE_FORMAT`:
+ *   values (Carbon's Python form, as plain JavaScript data) and Carbon's native form, which Carbon's readers write
+ *   directly (IRootReader.cpp:121-149). `ConvertFromValues` and `ConvertToValues` name the values pair. Each takes the
+ *   row first, as Carbon's do.
  */
 export class BlueVariable
 {
@@ -41,19 +49,18 @@ export class BlueVariable
   AreEqual = BlueVariable.areEqual;
 
   /**
-   * `ConvertFromPython(var, value, v)`: writes a values-form value into `holder[key]`; false for a value the type
-   * does not take, which the caller throws.
+   * `ConvertFromPython(var, value, v)` for each `BLUE_FORMAT`, indexed by it. Ours: one function per format.
    *
-   * @type {function(object, object, (string|number), *): boolean}
+   * @type {Array<function(object, object, (string|number), *, *=): boolean>}
    */
-  ConvertFromValues = BlueVariable.convertFromValues;
+  _convertFrom = [ BlueVariable.convertFromValues, BlueVariable.convertFromValues ];
 
   /**
-   * `ConvertToPython(entry, value, ret)`: a stored value in values form.
+   * `ConvertToPython(entry, value, ret)` for each `BLUE_FORMAT`, indexed by it. Ours: one function per format.
    *
-   * @type {function(object, *): *}
+   * @type {Array<function(object, *, *=): *>}
    */
-  ConvertToValues = BlueVariable.convertToValues;
+  _convertTo = [ BlueVariable.convertToValues, BlueVariable.convertToValues ];
 
   /**
    * `Copy(entry, dst, src, copier)`: copies `src[key]` into `dst[key]`; false fails the copy.
@@ -61,6 +68,69 @@ export class BlueVariable
    * @type {function(object, object, object, (string|number), object): boolean}
    */
   Copy = BlueVariable.copy;
+
+  /**
+   * Writes a value of the given format into `holder[key]`, as the row stores it: Carbon's `ConvertFromPython`, for
+   * any format.
+   *
+   * @adapted one conversion per format (`BLUE_FORMAT`): the type system is the one place values enter JavaScript
+   *   storage; Carbon's readers write the member themselves (IRootReader.cpp:121-149)
+   * @param {number} format A `BLUE_FORMAT`.
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The value, in that format.
+   * @param {*} [options] The conversion's options: `extractArgument` for Carbon's dict path, the Copier for IROOT.
+   * @returns {boolean} False for a value the type does not take, which the caller throws.
+   */
+  ConvertFrom(format, entry, holder, key, value, options)
+  {
+    return this._convertFrom[format](entry, holder, key, value, options);
+  }
+
+  /**
+   * A stored value in the given format: Carbon's `ConvertToPython`, for any format.
+   *
+   * @adapted one conversion per format (`BLUE_FORMAT`); Carbon's writers read the member themselves
+   * @param {number} format A `BLUE_FORMAT`.
+   * @param {object} entry The row.
+   * @param {*} value The stored value.
+   * @param {*} [options] The conversion's options.
+   * @returns {*} The value, in that format.
+   */
+  ConvertTo(format, entry, value, options)
+  {
+    return this._convertTo[format](entry, value, options);
+  }
+
+  /**
+   * `ConvertFromPython(var, value, v)`: `ConvertFrom` with values.
+   *
+   * @adapted values are plain JavaScript data, the form Python objects take in Carbon
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The value.
+   * @param {*} [options] The conversion's options.
+   * @returns {boolean} False for a value the type does not take.
+   */
+  ConvertFromValues(entry, holder, key, value, options)
+  {
+    return this.ConvertFrom(BLUE_FORMAT.VALUES, entry, holder, key, value, options);
+  }
+
+  /**
+   * `ConvertToPython(entry, value, ret)`: `ConvertTo` with values.
+   *
+   * @adapted values are plain JavaScript data, the form Python objects take in Carbon
+   * @param {object} entry The row.
+   * @param {*} value The stored value.
+   * @returns {*} The value in values form.
+   */
+  ConvertToValues(entry, value)
+  {
+    return this.ConvertTo(BLUE_FORMAT.VALUES, entry, value);
+  }
 
   // ---- The default templates (BlueVariable.cpp:111-133).
 
@@ -158,6 +228,22 @@ export class BlueVariable
   static convertToValues__value(entry, value)
   {
     return value;
+  }
+
+  /**
+   * A Carbon-typed value stored as it is: what Carbon's handler does for a string member (IRootReader.cpp:248-258,
+   * 270-273, 290-302), whose Black or Red decoder already gave the stored text. Ours: the native-form conversion.
+   *
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The decoded value; Red gives null for a block scalar (YamlReader.ReadString).
+   * @returns {boolean} True.
+   */
+  static convertFromCarbon__value(entry, holder, key, value)
+  {
+    holder[key] = value;
+    return true;
   }
 
   // ---- INVALID.
@@ -317,6 +403,23 @@ export class BlueVariable
     if ((entry.signed ? BigInt.asIntN(64, bits) : BigInt.asUintN(64, bits)) !== bits) return false;
     // A safe-integer number stays a number; any other form is stored as a bigint.
     holder[key] = typeof value === "number" ? value : bits;
+    return true;
+  }
+
+  /**
+   * A 64-bit integer a Black or Red decoder read, stored as a 64-bit member holds one: Carbon's
+   * `ReadValue( int64_t& )` into the member (IRootReader.cpp:275-283).
+   *
+   * @adapted JavaScript has no 64-bit number: a safe integer is stored as a number, anything wider as the bigint read
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {bigint} value The integer read, already of the row's sign and width.
+   * @returns {boolean} True.
+   */
+  static convertFromCarbon__INT64(entry, holder, key, value)
+  {
+    holder[key] = value >= MIN_SAFE_BIGINT && value <= MAX_SAFE_BIGINT ? Number(value) : value;
     return true;
   }
 
@@ -527,6 +630,23 @@ export class BlueVariable
       if (end >= 0) value = value.slice(0, end);
     }
     holder[key] = value;
+    return true;
+  }
+
+  /**
+   * Carbon: HandlePropertyStdWString (blue/src/IRootReader.cpp:260-268): a null wide string leaves the member as it
+   * was; any other is assigned.
+   *
+   * @adapted the null rule sits in the variable, the one place a read value is stored
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {?string} value The decoded string, or null.
+   * @returns {boolean} True.
+   */
+  static convertFromCarbon__STDWSTRING(entry, holder, key, value)
+  {
+    if (value !== null) holder[key] = value;
     return true;
   }
 
@@ -1203,18 +1323,24 @@ export class BlueVariable
   /**
    * INIT_BLUE_VAR (BlueVariable.cpp:1087-1102): a variable from four functions.
    *
+   * @adapted the native-form pair is ours, and is the values pair unless the type gives its own: only where a values
+   *   value differs from a Carbon-typed one (non-finite text, integer text forms, null strings)
    * @param {Function} areEqual AreEqual.
    * @param {Function} convertFromValues ConvertFromPython.
    * @param {Function} convertToValues ConvertToPython.
    * @param {Function} copy Copy.
+   * @param {Function} [convertFromCarbon] ConvertFrom for `BLUE_FORMAT.CARBON`.
+   * @param {Function} [convertToCarbon] ConvertTo for `BLUE_FORMAT.CARBON`.
    * @returns {BlueVariable} The variable.
    */
-  static _define(areEqual, convertFromValues, convertToValues, copy)
+  static _define(areEqual, convertFromValues, convertToValues, copy, convertFromCarbon = convertFromValues, convertToCarbon = convertToValues)
   {
     const variable = new BlueVariable();
     variable.AreEqual = areEqual;
-    variable.ConvertFromValues = convertFromValues;
-    variable.ConvertToValues = convertToValues;
+    variable._convertFrom[BLUE_FORMAT.CARBON] = convertFromCarbon;
+    variable._convertFrom[BLUE_FORMAT.VALUES] = convertFromValues;
+    variable._convertTo[BLUE_FORMAT.CARBON] = convertToCarbon;
+    variable._convertTo[BLUE_FORMAT.VALUES] = convertToValues;
     variable.Copy = copy;
     return variable;
   }
@@ -1229,23 +1355,31 @@ export class BlueVariable
   static initializeBlueVariables()
   {
     const B = BlueVariable, table = new Map();
-    const value = (convertFromValues, areEqual = B.areEqual__value) => B._define(areEqual, convertFromValues, B.convertToValues__value, B.copy__value);
-    const cstring = B._define(B.areEqual__CSTRING, B.convertFromValues__CSTRING, B.convertToValues__CSTRING, B.copy__value);
-    const stdstring = value(B.convertFromValues__STDSTRING);
-    const floatArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY);
+    const value = (convertFromValues, areEqual = B.areEqual__value, convertFromCarbon = convertFromValues) =>
+      B._define(areEqual, convertFromValues, B.convertToValues__value, B.copy__value, convertFromCarbon);
+    // Native form: a decoded string is stored as read, null included; values take only a string.
+    const cstring = B._define(B.areEqual__CSTRING, B.convertFromValues__CSTRING, B.convertToValues__CSTRING, B.copy__value, B.convertFromCarbon__value);
+    const stdstring = value(B.convertFromValues__STDSTRING, B.areEqual__value, B.convertFromCarbon__value);
+    // Native form: a stored float array is the native value; values write a non-finite element as text.
+    const floatArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
+      B.convertFromValues__FLOATARRAY, B.convertToValues__value);
 
     table.set(VARTYPE.INVALID, B._define(B.areEqual, B.convertFromValues__INVALID, B.convertToValues__INVALID, B.copy));
     table.set(VARTYPE.LONG, value(B.convertFromValues__LONG));
     table.set(VARTYPE.ULONG, value(B.convertFromValues__ULONG));
-    table.set(VARTYPE.FLOAT, B._define(B.areEqual__FLOAT, B.convertFromValues__FLOAT, B.convertToValues__FLOAT, B.copy__value));
-    table.set(VARTYPE.DOUBLE, B._define(B.areEqual__DOUBLE, B.convertFromValues__DOUBLE, B.convertToValues__FLOAT, B.copy__value));
+    // Native form: a non-finite float is the number itself; values write it as text.
+    table.set(VARTYPE.FLOAT, B._define(B.areEqual__FLOAT, B.convertFromValues__FLOAT, B.convertToValues__FLOAT, B.copy__value,
+      B.convertFromValues__FLOAT, B.convertToValues__value));
+    table.set(VARTYPE.DOUBLE, B._define(B.areEqual__DOUBLE, B.convertFromValues__DOUBLE, B.convertToValues__FLOAT, B.copy__value,
+      B.convertFromValues__DOUBLE, B.convertToValues__value));
     table.set(VARTYPE.BOOL, value(B.convertFromValues__BOOL));
     table.set(VARTYPE.IROOT, B._define(B.areEqual__IROOT, B.convertFromValues__IROOT, B.convertToValues__IROOT, B.copy__IROOT));
     table.set(VARTYPE.IROOTPTR, B._define(B.areEqual__IROOTPTR, B.convertFromValues__IROOTPTR, B.convertToValues__IROOTPTR, B.copy__IROOTPTR));
     table.set(VARTYPE.CHARARRAY, cstring);
     table.set(VARTYPE.CSTRING, cstring);
-    table.set(VARTYPE.INT64, value(B.convertFromValues__INT64, B.areEqual__INT64));
-    table.set(VARTYPE.UINT64, value(B.convertFromValues__INT64, B.areEqual__INT64));
+    // Native form: the bigint read, a number when safe; values also carry text and [high, low] pairs.
+    table.set(VARTYPE.INT64, value(B.convertFromValues__INT64, B.areEqual__INT64, B.convertFromCarbon__INT64));
+    table.set(VARTYPE.UINT64, value(B.convertFromValues__INT64, B.areEqual__INT64, B.convertFromCarbon__INT64));
     table.set(VARTYPE.PYOBJECT, B._define(B.areEqual__IROOTPTR, B.convertFromValues__PYOBJECT, B.convertToValues__value, B.copy));
     table.set(VARTYPE.PYOBJECTPTR, B._define(B.areEqual__identity, B.convertFromValues__PYOBJECTPTR, B.convertToValues__PYOBJECTPTR, B.copy__value));
     table.set(VARTYPE.REFERENCE, cstring);
@@ -1258,7 +1392,7 @@ export class BlueVariable
     table.set(VARTYPE.IROOTWEAKREF, B._define(B.areEqual__identity, B.convertFromValues__IROOTWEAKREF, B.convertToValues__IROOTPTR, B.copy__IROOTWEAKREF));
     table.set(VARTYPE._PYPROPERTY, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     table.set(VARTYPE.STDSTRING, stdstring);
-    table.set(VARTYPE.STDWSTRING, stdstring);
+    table.set(VARTYPE.STDWSTRING, value(B.convertFromValues__STDSTRING, B.areEqual__value, B.convertFromCarbon__STDWSTRING));
     table.set(VARTYPE.BINARYBLOCK, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     table.set(VARTYPE.BYTE, value(B.convertFromValues__truncated));
     table.set(VARTYPE.SHORT, value(B.convertFromValues__truncated));

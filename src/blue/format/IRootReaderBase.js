@@ -4,14 +4,16 @@
 // The half of Blue's persistence every reader shares. HandleAttribute finds a
 // member of an object and calls the handler for the member's VARTYPE. The
 // handler reads one typed value through the Read functions a subclass provides,
-// and writes it. BlackReader supplies those functions from bytes, YamlReader
-// from YAML events and DictReader from a values bag.
+// and stores it. BlackReader supplies those functions from bytes, YamlReader
+// from YAML events, GraphReader and DictReader from a values bag.
 //
 // WHERE A VALUE GOES. Carbon's handler takes a `Be::Var*`, the address of the
-// member. JavaScript has no addresses, so a handler takes a holder and a key
-// instead. That is the only change to the handler's job. A handler also hands
-// its entry to the Read function, as Carbon's handler holds it: BlackReader and
-// YamlReader ignore it, and DictReader converts through the row's BlueVariable.
+// member, and writes it (IRootReader.cpp:121-149). JavaScript has no addresses,
+// so a handler takes a holder and a key instead, and stores through the row's
+// BlueVariable (`_Assign`): the type system is the one place a value enters
+// JavaScript storage, and each format only decodes. A Read function returns the
+// value in its reader's format (`_format`): Black and Red a Carbon-typed one,
+// GraphReader and DictReader the values-form source itself.
 //
 // WHAT A MEMBER IS. Carbon casts the destination to choose list, dict or
 // structure list (IRootReader.cpp:161-188). Ours mostly can too, but a member
@@ -19,6 +21,7 @@
 // Carbon would cast to) and collection (how JavaScript stores it) say what it is,
 // and the cast decides only between a mapped IList and a plain array.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../global/blueexposure/graphTraits.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
@@ -27,21 +30,6 @@ import { BlueClasses } from "../exposure/BlueClasses.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
 import { IRootReaderException } from "./IRootReaderException.js";
-
-const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
-
-const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
-
-/**
- * Runtime storage of a 64-bit integer: a number within the safe range, a BigInt beyond it.
- *
- * @param {bigint} value The value read.
- * @returns {number|bigint} The stored form.
- */
-function storedInt64(value)
-{
-    return value >= MIN_SAFE_BIGINT && value <= MAX_SAFE_BIGINT ? Number(value) : value;
-}
 
 /**
  * Carbon's QueryInterface against `mIID`, for a member that accepts several classes.
@@ -121,6 +109,46 @@ export class IRootReaderBase
      * Whether this file has already logged a non-finite number.
      */
     _loggedNonFinite = false;
+
+    /**
+     * Ours: the float arrays a stream reader decodes a float array member into before the member's variable stores
+     * it, one per count, reused for every member of that count.
+     *
+     * @type {Float32Array[]}
+     */
+    _floatArrays = [];
+
+    /**
+     * Ours: this reader's reusable float array of a count (`_floatArrays`).
+     *
+     * @param {number} count Number of floats.
+     * @returns {Float32Array} The array, holding what was last decoded into it.
+     */
+    _FloatArray(count)
+    {
+        return this._floatArrays[count] ??= new Float32Array(count); // alloc: once per count per reader.
+    }
+
+    /**
+     * Stores a value read into a member through the member's variable, in this reader's format: `_format`, a
+     * `BLUE_FORMAT` each reader sets (Black and Red `CARBON`, GraphReader and DictReader `VALUES`).
+     *
+     * Ours: Carbon's handler writes the member itself (IRootReader.cpp:121-149); here the type system stores it, so
+     * no reader assigns member storage.
+     *
+     * @param {object} entry The member's compiled entry.
+     * @param {object} holder The object or array holding the member.
+     * @param {string|number} key The member's place in the holder.
+     * @param {*} value The value, as this reader's Read functions return it.
+     * @throws {IRootReaderException} When the member's type does not take the value.
+     */
+    _Assign(entry, holder, key, value)
+    {
+        if (!entry.variable.ConvertFrom(this._format, entry, holder, key, value))
+        {
+            throw new IRootReaderException(`Invalid value for ${entry.name}`);
+        }
+    }
 
     /**
      * The value that replaces a non-finite number read from a file, logged once per file.
@@ -252,7 +280,7 @@ export class IRootReaderBase
      */
     HandlePropertyLong(holder, key, entry)
     {
-        holder[key] = this.ReadValue__Int32(entry);
+        this._Assign(entry, holder, key, this.ReadValue__Int32(entry));
     }
 
     /**
@@ -265,7 +293,7 @@ export class IRootReaderBase
      */
     HandlePropertyULong(holder, key, entry)
     {
-        holder[key] = this.ReadValue__UInt32(entry);
+        this._Assign(entry, holder, key, this.ReadValue__UInt32(entry));
     }
 
     /**
@@ -279,7 +307,7 @@ export class IRootReaderBase
      */
     HandlePropertyByte(holder, key, entry)
     {
-        holder[key] = entry.signed ? this.ReadValue__Int8(entry) : this.ReadValue__UInt8(entry);
+        this._Assign(entry, holder, key, entry.signed ? this.ReadValue__Int8(entry) : this.ReadValue__UInt8(entry));
     }
 
     /**
@@ -293,7 +321,7 @@ export class IRootReaderBase
      */
     HandlePropertyShort(holder, key, entry)
     {
-        holder[key] = entry.signed ? this.ReadValue__Int16(entry) : this.ReadValue__UInt16(entry);
+        this._Assign(entry, holder, key, entry.signed ? this.ReadValue__Int16(entry) : this.ReadValue__UInt16(entry));
     }
 
     /**
@@ -306,24 +334,41 @@ export class IRootReaderBase
      */
     HandlePropertyFloat(holder, key, entry)
     {
-        const value = this.ReadValue__Float(entry);
-        holder[key] = value - value === 0 ? value : this._ReplaceNonFinite(entry.name);
+        this._Assign(entry, holder, key, this._FiniteValue(this.ReadValue__Float(entry), entry));
+    }
+
+    /**
+     * A float value read, with a non-finite number (or its values text) replaced before it is stored, so the member
+     * and any setter are written once.
+     *
+     * Not Carbon: see `_ReplaceNonFinite`
+     *
+     * @param {*} value The value read, in this reader's format.
+     * @param {object} entry The member's compiled entry.
+     * @returns {*} The value, or 0 for a non-finite number.
+     */
+    _FiniteValue(value, entry)
+    {
+        return BlueVariable.isNumber(value) && value - value !== 0 ? this._ReplaceNonFinite(entry.name) : value;
     }
 
     /**
      * Fills a float array member in place.
      *
-     * @adapted a holder and key stand in for `Be::Var*`; the member's array is its storage, and a property gets it
-     * back through its setter; a non-finite number reads as 0, because those in client files are authoring errors; the
-     * count is `entry.length`, not `GetFloatArraySize()`, because struct field records reach here as plain objects
+     * @adapted a holder and key stand in for `Be::Var*`; the format's float list is stored by the member's variable,
+     * which fills the member's array in place, and a property gets it back through its setter; a non-finite number
+     * reads as 0, because those in client files are authoring errors; the count is `entry.length`, not
+     * `GetFloatArraySize()`, because struct field records reach here as plain objects
      * @param {object} holder The object or array holding the member.
      * @param {string|number} key The member's place in the holder.
      * @param {object} entry The member's compiled entry.
      */
     HandlePropertyFloatArray(holder, key, entry)
     {
+        this._Assign(entry, holder, key, this.ReadFloatArray(holder[key], entry.length, entry));
+        // Black and Red replaced their array's non-finite floats before the store; a values source's text only becomes a
+        // number in the variable, so it is replaced in the storage, before the one setter call below.
         const value = holder[key];
-        this.ReadFloatArray(value, entry.length, entry);
         this._ReplaceNonFiniteElements(value, entry.length, entry.name);
         if (entry.isProperty) holder[key] = value;
     }
@@ -338,8 +383,7 @@ export class IRootReaderBase
      */
     HandlePropertyDouble(holder, key, entry)
     {
-        const value = this.ReadValue__Double(entry);
-        holder[key] = value - value === 0 ? value : this._ReplaceNonFinite(entry.name);
+        this._Assign(entry, holder, key, this._FiniteValue(this.ReadValue__Double(entry), entry));
     }
 
     /**
@@ -352,7 +396,7 @@ export class IRootReaderBase
      */
     HandlePropertyBool(holder, key, entry)
     {
-        holder[key] = this.ReadValue__Bool(entry);
+        this._Assign(entry, holder, key, this.ReadValue__Bool(entry));
     }
 
     /**
@@ -499,7 +543,7 @@ export class IRootReaderBase
      */
     HandlePropertyCString(holder, key, entry)
     {
-        holder[key] = this.ReadString(entry);
+        this._Assign(entry, holder, key, this.ReadString(entry));
     }
 
     /**
@@ -512,24 +556,21 @@ export class IRootReaderBase
      */
     HandlePropertyStdString(holder, key, entry)
     {
-        holder[key] = this.ReadString(entry);
+        this._Assign(entry, holder, key, this.ReadString(entry));
     }
 
     /**
      * Reads a wide string member; a null string leaves the member as it was.
      *
-     * @adapted a holder and key stand in for `Be::Var*`
+     * @adapted a holder and key stand in for `Be::Var*`; the null test is the member's variable's, where the value is
+     *   stored (BlueVariable.convertFromCarbon__STDWSTRING)
      * @param {object} holder The object or array holding the member.
      * @param {string|number} key The member's place in the holder.
      * @param {object} entry The member's compiled entry.
      */
     HandlePropertyStdWString(holder, key, entry)
     {
-        const wcharPtr = this.ReadWString(entry);
-        if (wcharPtr !== null)
-        {
-            holder[key] = wcharPtr;
-        }
+        this._Assign(entry, holder, key, this.ReadWString(entry));
     }
 
     /**
@@ -542,7 +583,7 @@ export class IRootReaderBase
      */
     HandlePropertyWCString(holder, key, entry)
     {
-        holder[key] = this.ReadWString(entry);
+        this._Assign(entry, holder, key, this.ReadWString(entry));
     }
 
     /**
@@ -555,7 +596,7 @@ export class IRootReaderBase
      */
     HandlePropertyInt64(holder, key, entry)
     {
-        holder[key] = storedInt64(this.ReadValue__Int64(entry));
+        this._Assign(entry, holder, key, this.ReadValue__Int64(entry));
     }
 
     /**
@@ -568,7 +609,7 @@ export class IRootReaderBase
      */
     HandlePropertyUInt64(holder, key, entry)
     {
-        holder[key] = storedInt64(this.ReadValue__UInt64(entry));
+        this._Assign(entry, holder, key, this.ReadValue__UInt64(entry));
     }
 
     /**
@@ -593,7 +634,7 @@ export class IRootReaderBase
      */
     HandlePropertySharedString(holder, key, entry)
     {
-        holder[key] = this.ReadString(entry);
+        this._Assign(entry, holder, key, this.ReadString(entry));
     }
 
     /**
@@ -606,7 +647,7 @@ export class IRootReaderBase
      */
     HandlePropertySharedStringW(holder, key, entry)
     {
-        holder[key] = this.ReadWString(entry);
+        this._Assign(entry, holder, key, this.ReadWString(entry));
     }
 
     /**
@@ -627,7 +668,7 @@ export class IRootReaderBase
      * `ReadValue( int64_t& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {bigint} The value.
      */
     ReadValue__Int64(entry) {}
@@ -636,7 +677,7 @@ export class IRootReaderBase
      * `ReadValue( uint64_t& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {bigint} The value.
      */
     ReadValue__UInt64(entry) {}
@@ -645,7 +686,7 @@ export class IRootReaderBase
      * `ReadValue( uint32_t& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__UInt32(entry) {}
@@ -654,7 +695,7 @@ export class IRootReaderBase
      * `ReadValue( int32_t& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__Int32(entry) {}
@@ -663,7 +704,7 @@ export class IRootReaderBase
      * `ReadValue( uint16_t& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__UInt16(entry) {}
@@ -672,7 +713,7 @@ export class IRootReaderBase
      * A uint16 read as signed: Carbon's member type gives the sign.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__Int16(entry) {}
@@ -681,7 +722,7 @@ export class IRootReaderBase
      * `ReadValue( uint8_t& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__UInt8(entry) {}
@@ -690,7 +731,7 @@ export class IRootReaderBase
      * A uint8 read as signed: Carbon's member type gives the sign.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__Int8(entry) {}
@@ -699,7 +740,7 @@ export class IRootReaderBase
      * `ReadValue( bool& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {boolean} The value.
      */
     ReadValue__Bool(entry) {}
@@ -708,7 +749,7 @@ export class IRootReaderBase
      * `ReadValue( float& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__Float(entry) {}
@@ -717,7 +758,7 @@ export class IRootReaderBase
      * `ReadValue( double& )`.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {number} The value.
      */
     ReadValue__Double(entry) {}
@@ -726,7 +767,7 @@ export class IRootReaderBase
      * The next string.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {string} The value.
      */
     ReadString(entry) {}
@@ -735,7 +776,7 @@ export class IRootReaderBase
      * The next wide string.
      *
      * @abstract
-     * @param {object} entry The member's compiled entry: DictReader converts through its variable.
+     * @param {object} entry The member's compiled entry.
      * @returns {string} The value.
      */
     ReadWString(entry) {}
@@ -748,12 +789,18 @@ export class IRootReaderBase
     ReadBinaryBlock(customPersist, propertyName) {}
 
     /**
+     * `ReadFloatArray( float* values, size_t numValues )`: the next float array, in this reader's format, for the
+     * handler to store (`_Assign`).
+     *
+     * @adapted returns the array read instead of filling `values`, the member's current storage: a stream reader
+     *   decodes into its own array (`_FloatArray`), a values reader returns its source
      * @abstract
-     * @param {Float32Array} value The array to fill.
+     * @param {Float32Array} values The member's current array.
      * @param {number} count Number of floats.
      * @param {object} entry The member's compiled entry.
+     * @returns {*} The float array read.
      */
-    ReadFloatArray(value, count, entry) {}
+    ReadFloatArray(values, count, entry) {}
 
     /**
      * @abstract

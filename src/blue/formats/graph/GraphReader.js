@@ -7,7 +7,7 @@ import { getClassRegistration } from "../../../global/blueexposure/registry.js";
 import { getGraphClassInfo, getGraphObjectInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
 import { isPlainObject, memberFacts } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
-import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType } from "../../../global/consts/blue.js";
+import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType, BLUE_FORMAT } from "../../../global/consts/blue.js";
 import { GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
@@ -29,8 +29,13 @@ export class GraphReader extends IRootReaderBase
   allowedOrigins = ClassInfo.valuesOrigins;
   /** @override */
   _propertyHandlers = HANDLERS;
-  /** Reused scalar conversion holder; native handlers own the final storage assignment. */
-  _value = { value: null };
+  /**
+   * IRootReaderBase's: the Read functions return the values-form source, which the member's variable converts and
+   * stores.
+   *
+   * @type {number}
+   */
+  _format = BLUE_FORMAT.VALUES;
   /** Current member's input, replacing the current YAML event. */
   _currentSource = null;
   /** Operation-local IDs, including caller-supplied external references. */
@@ -325,110 +330,99 @@ export class GraphReader extends IRootReaderBase
   FindEntry(name, info) { return this._GetMembers(info).byName.get(name) ?? null; }
 
   /**
-   * Converts a format value; inherited handlers assign storage and send native notifications.
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Int64(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__UInt64(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Int32(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__UInt32(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Int16(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__UInt16(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Int8(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__UInt8(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Float(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Double(entry) { return this._currentSource; }
+  /**
+   * @adapted Values bags replace YAML scalar parsing; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadValue__Bool(entry) { return this._currentSource; }
+
+  /**
+   * @adapted Values strings replace YAML scalar events; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadString(entry) { return this._currentSource; }
+  /**
+   * @adapted JavaScript represents wide strings as ordinary strings; the variable converts (`_Assign`).
+   * @param {object} entry Declared row.
+   * @returns {*} The values-form source.
+   */
+  ReadWString(entry) { return this._currentSource; }
+
+  /**
+   * The current member's float sequence, checked against its count; the member's variable converts it and fills
+   * the member's storage in place (`_Assign`).
    * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
-   */
-  _ReadValue(entry)
-  {
-    this._value.value = null;
-    if (!entry.variable.ConvertFromValues(entry, this._value, "value", this._currentSource))
-      throw new IRootReaderException(`Invalid value for ${entry.name}`);
-    const value = this._value.value;
-    this._value.value = null;
-    return value;
-  }
-
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
+   * @param {ArrayLike<number>} values The member's current storage.
+   * @param {number} count The member's count.
    * @param {object} entry Declared row.
-   * @returns {bigint} Converted value.
-   */
-  ReadValue__Int64(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {bigint} Converted value.
-   */
-  ReadValue__UInt64(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__Int32(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__UInt32(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__Int16(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__UInt16(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__Int8(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__UInt8(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__Float(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {number} Converted value.
-   */
-  ReadValue__Double(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted Values conversion replaces YAML scalar parsing.
-   * @param {object} entry Declared row.
-   * @returns {boolean} Converted value.
-   */
-  ReadValue__Bool(entry) { return this._ReadValue(entry); }
-
-  /**
-   * @adapted Values strings replace YAML scalar events.
-   * @param {object} entry Declared row.
-   * @returns {string} Converted text.
-   */
-  ReadString(entry) { return this._ReadValue(entry); }
-  /**
-   * @adapted JavaScript represents wide strings as ordinary strings.
-   * @param {object} entry Declared row.
-   * @returns {string} Converted text.
-   */
-  ReadWString(entry) { return this._ReadValue(entry); }
-
-  /**
-   * Fills existing float storage through the shared variable converter, as the current dictionary adapter does.
-   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
+   * @returns {ArrayLike<number|string>} The values-form source.
    */
   ReadFloatArray(values, count, entry)
   {
     const source = this._currentSource;
     if ((!Array.isArray(source) && !ArrayBuffer.isView(source)) || source.length !== count) throw new IRootReaderException(`Expected ${count} float elements`);
-    this._value.value = values;
-    if (!entry.variable.ConvertFromValues(entry, this._value, "value", source)) throw new IRootReaderException(`Invalid value for ${entry.name}`);
-    this._value.value = null;
+    return source;
   }
 
   /**
@@ -727,7 +721,11 @@ export class GraphReader extends IRootReaderBase
       {
         this._currentSource = count === 1 ? source : source[i];
         if (kind === T.DT_FLOAT16)
-          components[i] = BlueStructureList.blueFloat32To16(this.ReadValue__Float(field));
+        {
+          // The variable stores the float; the list holds its half bits.
+          this._Assign(field, components, i, this.ReadValue__Float(field));
+          components[i] = BlueStructureList.blueFloat32To16(components[i]);
+        }
         else if (kind === T.DT_FLOAT32x4)
         {
           const vector = this._currentSource;
@@ -756,14 +754,14 @@ export class GraphReader extends IRootReaderBase
     {
       const source = this._currentSource;
       if (!isPlainObject(source)) throw new IRootReaderException(`Expected a values map: ${entry.name}`);
-      const map = holder[key] ?? new Map();
+      const map = holder[key] ?? new Map(), names = Object.keys(source);
+      const values = new Array(names.length); // alloc: owned result staging, as the values list's.
       map.clear();
-      for (const name of Object.keys(source))
+      for (let i = 0; i < names.length; i++)
       {
-        const slot = { value: null };
-        this._currentSource = source[name];
-        this._ReadEntry(slot, "value", entry.item);
-        map.set(name, slot.value);
+        this._currentSource = source[names[i]];
+        this._ReadEntry(values, i, entry.item);
+        map.set(names[i], values[i]);
       }
       holder[key] = map;
       this._currentSource = source;
@@ -784,8 +782,7 @@ export class GraphReader extends IRootReaderBase
       this._currentSource = source;
       return;
     }
-    if (!entry.variable.ConvertFromValues(entry, holder, key, this._currentSource))
-      throw new IRootReaderException(`Invalid value for ${entry.name}`);
+    this._Assign(entry, holder, key, this._currentSource);
   }
 
   /**

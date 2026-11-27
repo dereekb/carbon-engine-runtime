@@ -206,3 +206,20 @@ export const LOADOBJECT_INIT_FLAG = Object.freeze({
   LDOBJ_INITIALIZE: 0,
   LDOBJ_DONT_INITIALIZE: 1
 });
+
+
+/**
+ * Which form a value crosses the type system in: the argument to `BlueVariable.ConvertFrom` and `ConvertTo`.
+ *
+ * `CARBON` is a Carbon-typed native value, what the Black and Red readers decode: a number (non-finite included), an
+ * integer already decoded by its width and sign (a bigint for 64 bits), a string or null, a float list. `VALUES` is
+ * a JSON-safe value, what Graph and DictReader carry: Carbon's Python form (ConvertFromPython, ConvertToPython).
+ *
+ * Ours: Carbon's readers write members directly (IRootReader.cpp:121-149) and its variables convert Python only
+ * (BlueVariable.h:20-31); routing every format through the variable is ours (graph plan, Values reader/writer
+ * implementation, step 2).
+ */
+export const BLUE_FORMAT = Object.freeze({
+  CARBON: 0,
+  VALUES: 1
+});

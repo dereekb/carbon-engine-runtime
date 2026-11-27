@@ -19,7 +19,7 @@ import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
 import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
-import { BLUELISTEVENT } from "#consts/blue";
+import { BLUELISTEVENT, BLUE_FORMAT } from "#consts/blue";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
@@ -58,6 +58,13 @@ export class BlackReader extends IRootReaderBase
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "BlackReader";
+
+    /**
+     * IRootReaderBase's: the Read functions return Carbon-typed values, which the member's variable stores.
+     *
+     * @type {number}
+     */
+    _format = BLUE_FORMAT.CARBON;
 
     /**
      * `m_errorMessage`: the last error.
@@ -576,27 +583,32 @@ export class BlackReader extends IRootReaderBase
     }
 
     /**
-     * Fills a member's array in place.
+     * Reads a float array for a member, which the member's variable then stores.
      *
-     * @adapted Carbon copies bytes over the member; the member's array is its storage, and is checked because nothing
-     * guarantees what a JavaScript member holds
-     * @param {Float32Array} dest The array.
+     * @adapted Carbon copies bytes over the member; ours decodes into the reader's array (`_FloatArray`) and replaces a
+     * non-finite float with 0 (authoring errors) and returns it. The member's array is checked because nothing guarantees what a JavaScript member holds
+     * @param {Float32Array} dest The member's array.
      * @param {number} count Number of floats.
+     * @param {object} entry The member's compiled entry, named when a non-finite float is replaced.
+     * @returns {Float32Array} The floats read.
      * @throws {IRootReaderException} When the member does not hold a typed array of that length.
      * @carbon
      */
-    ReadFloatArray(dest, count)
+    ReadFloatArray(dest, count, entry)
     {
         if (!ArrayBuffer.isView(dest) || dest.length !== count)
         {
             throw new IRootReaderException(`Member does not hold ${count} floats`);
         }
 
+        const values = this._FloatArray(count);
         for (let i = 0; i < count; i++)
         {
-            dest[i] = this._data.getFloat32(this._curData, true);
+            values[i] = this._data.getFloat32(this._curData, true);
             this._curData += 4;
         }
+        this._ReplaceNonFiniteElements(values, count, entry.name);
+        return values;
     }
 
     /**

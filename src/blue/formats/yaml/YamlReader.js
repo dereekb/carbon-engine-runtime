@@ -23,7 +23,7 @@ import { IList } from "../../exposure/IList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
-import { BLUELISTEVENT } from "#consts/blue";
+import { BLUELISTEVENT, BLUE_FORMAT } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 /**
@@ -35,6 +35,13 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 export class YamlReader extends IRootReaderBase
 {
+  /**
+   * IRootReaderBase's: the Read functions return Carbon-typed values, which the member's variable stores.
+   *
+   * @type {number}
+   */
+  _format = BLUE_FORMAT.CARBON;
+
   /** @carbon */
   _event = null;
 
@@ -841,13 +848,13 @@ export class YamlReader extends IRootReaderBase
   _ReadValue__BlueSharedString() { return this.ReadString(); }
 
   /**
-   * Native output storage is supplied by the caller.
+   * Native output storage is supplied by the caller; `member` names the structure member when a non-finite float is replaced.
    *
    * @adapted Native output storage is supplied by the caller
    * @carbon
    */
 
-  _ReadValue__Vector4(value) { this.ReadFloatArray(value, 4); }
+  _ReadValue__Vector4(value, member) { value.set(this.ReadFloatArray(value, 4, member)); }
 
   /**
    * Returns native half bits. BlueStructureList.cpp:559-651's conversion is
@@ -912,14 +919,20 @@ export class YamlReader extends IRootReaderBase
   ReadWString() { return this.ReadString(); }
 
   /**
-   * CE-212: fills existing float storage; shorter sequences leave the tail unchanged.
+   * CE-212: reads over the member's current floats; shorter sequences leave the tail unchanged.
    *
-   * @adapted CE-212: fills existing float storage; shorter sequences leave the tail unchanged
+   * @adapted CE-212: decodes into the reader's array (`_FloatArray`), first given the member's current floats, so a shorter sequence leaves the tail unchanged; replaces a non-finite float with 0 (authoring errors) and returns it for the member's variable to store
+   * @param {Float32Array} current The member's current floats.
+   * @param {number} count Number of floats.
+   * @param {{name: string}} entry The member's row (or structure member), named when a non-finite float is replaced.
+   * @returns {Float32Array} The floats read.
    * @carbon
    */
 
-  ReadFloatArray(values, count)
+  ReadFloatArray(current, count, entry)
   {
+    const values = this._FloatArray(count);
+    values.set(current);
     this._GetNextEvent();
     if (this._event.type === "SEQUENCE_START")
     {
@@ -931,7 +944,8 @@ export class YamlReader extends IRootReaderBase
         this._GetNextEvent();
       }
       this._VerifyEvent("SEQUENCE_END");
-      return;
+      this._ReplaceNonFiniteElements(values, count, entry.name);
+      return values;
     }
     if (count === 3 || count === 4)
     {
@@ -950,6 +964,8 @@ export class YamlReader extends IRootReaderBase
       }
     }
     // CE-212: other lengths consume the event and do nothing (YamlReader.cpp:671-797).
+    this._ReplaceNonFiniteElements(values, count, entry.name);
+    return values;
   }
 
   /**
@@ -1221,8 +1237,7 @@ export class YamlReader extends IRootReaderBase
           : item ? new Float32Array(count * 4) // alloc: a row field of another shape gets its own.
             : YamlReader.scratch.float32array_0;
         if (count > 1) { this._ReadVectorBegin(); this._ReadVectorNext(); }
-        for (let i = 0; i < count; ++i) this._ReadValue__Vector4(vectors.subarray(i * 4, i * 4 + 4)); // alloc: a Vector4 view.
-        this._ReplaceNonFiniteElements(vectors, count * 4, member.name);
+        for (let i = 0; i < count; ++i) this._ReadValue__Vector4(vectors.subarray(i * 4, i * 4 + 4), member); // alloc: a Vector4 view.
         if (count > 1) { this._ReadVectorNext(); this._ReadVectorEnd(); }
         if (item && vectors !== held) item[member.name] = vectors;
         continue;
