@@ -271,16 +271,48 @@ a legal notice, here is a blessing:
 
 ## FreeType CFF hinting and font metrics
 
-`src/resource/formats/opentype/core/hintCff.js` ports the hinting parts of
+`src/resource/formats/opentype/core/HintMap.js` ports the hinting parts of
 FreeType's Adobe CFF engine (`src/psaux/psblues.c`, `pshints.c`, `psintrp.c`,
-`psft.c`; copyright 2007-2014 Adobe Systems Incorporated), and
+`psft.c`; Copyright 2007-2014 Adobe Systems Incorporated), and
 `src/resource/formats/opentype/core/freetypeMetrics.js` ports FreeType's
 size metrics, kerning and bitmap box (`ftobjs.c`, `sfobjs.c`, `ttkern.c`).
-Each file records its changes from the original.
+Each file records its changes from the original. Both match FreeType 2.13.2.
 
-Portions of this software are copyright © The FreeType Project
+Portions of this software are copyright © 1996-2023 The FreeType Project
 (https://freetype.org). All rights reserved.
 
 - Project: <https://freetype.org>
 - License: FreeType Project License (SPDX `FTL`)
-- Local license copy: `src/resource/formats/opentype/FTL.TXT`
+- License copy: `format-notices/opentype/FTL.TXT`
+
+The Adobe CFF engine files carry these additional terms, reproduced from their
+headers:
+
+```text
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+```
