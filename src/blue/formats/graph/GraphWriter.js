@@ -6,7 +6,8 @@ import { meta } from "../../../global/blueexposure/meta.js";
 import { getGraphObjectInfo } from "../../../global/graph/graphClassInfo.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { VARTYPE, BlueStructureDataType } from "../../../global/consts/blue.js";
+import { VARTYPE, BlueStructureDataType, BLUE_FORMAT } from "../../../global/consts/blue.js";
+import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
 import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 
 /** The native YAML port's public-safe metadata keys, retained by its values adaptation. */
@@ -19,6 +20,13 @@ const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHul
  */
 export class GraphWriter extends IRootWriter
 {
+  /**
+   * IRootWriter's: the primitives take values-form values (JSON-safe), which the member's variable gives.
+   *
+   * @type {number}
+   */
+  _format = BLUE_FORMAT.VALUES;
+
   /** Source identities to their first output mappings, as YamlWriter's m_classEventMap. */
   _classEventMap = new Map();
 
@@ -144,15 +152,15 @@ export class GraphWriter extends IRootWriter
    */
   _WriteUInt64(value) { this._AddEvent(value); }
   /**
-   * Retains floating-point storage without decimal rounding.
+   * Retains the values-form float without decimal rounding: a number, or the text of a non-finite one.
    * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
    */
-  _WriteFloat(value) { this._AddEvent(Number.isFinite(value) ? value : String(value)); }
+  _WriteFloat(value) { this._AddEvent(value); }
   /**
-   * Retains floating-point storage without decimal rounding.
+   * Retains the values-form double without decimal rounding: a number, or the text of a non-finite one.
    * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
    */
-  _WriteDouble(value) { this._WriteFloat(value); }
+  _WriteDouble(value) { this._AddEvent(value); }
   /**
    * Retains a values string, including embedded NUL characters.
    * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
@@ -181,10 +189,13 @@ export class GraphWriter extends IRootWriter
   _WriteVectorEnd(_size) { this._events.pop(); }
 
   /**
-   * Copies numeric storage to a caller-owned values sequence.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
+   * Adds the values-form sequence the variable gave, which is already the caller's own array.
+   * @adapted Values mappings and sequences replace YAML output events; the sequence carries its own length.
+   * @param {Array<number|string>} values The elements, a non-finite one as its text.
+   * @param {number} _numValues Carbon's count, which the sequence already has.
+   * @returns {void}
    */
-  _WriteFloatArray(values, count) { this._AddEvent(Array.from({ length: count }, (_, i) => Number.isFinite(values[i]) ? values[i] : String(values[i]))); }
+  _WriteFloatArray(values, _numValues) { this._AddEvent(values); }
 
   /**
    * Records a definition before its members, as YamlWriter::WriteIRoot (YamlWriter.cpp:322-345).
@@ -283,7 +294,7 @@ export class GraphWriter extends IRootWriter
       {
         const stored = item[field.key];
         const value = field.index < 0 ? stored : stored[field.index];
-        record[field.name] = field.variable.ConvertToValues(field, value);
+        record[field.name] = field.variable.ConvertTo(this._format, field, value);
       }
       values.push(record);
     }
@@ -303,6 +314,8 @@ export class GraphWriter extends IRootWriter
     const kind = dataType & T.DT_TYPE_MASK;
     const count = ((dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
     const unsigned = (dataType & T.DT_UNSIGNED_BIT) !== 0;
+    // A float field is fetched in values form through its type's variable, as a member is.
+    const float = BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOAT), floats = BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY);
     if (count > 1) this._WriteVectorBegin(count);
     for (let i = 0; i < count; i++)
     {
@@ -318,10 +331,10 @@ export class GraphWriter extends IRootWriter
           if (unsigned) this._WriteInt64(Number(component) >>> 0);
           else this._WriteInt32(component);
           break;
-        case T.DT_FLOAT32: this._WriteFloat(component); break;
-        case T.DT_FLOAT16: this._WriteFloat(BlueStructureList.blueFloat16To32(component)); break;
+        case T.DT_FLOAT32: this._WriteFloat(float.ConvertTo(this._format, null, component)); break;
+        case T.DT_FLOAT16: this._WriteFloat(float.ConvertTo(this._format, null, BlueStructureList.blueFloat16To32(component))); break;
         case T.DT_SHAREDSTRING: this._WriteChar(component); break;
-        case T.DT_FLOAT32x4: this._WriteFloatArray(component, 4); break;
+        case T.DT_FLOAT32x4: this._WriteFloatArray(floats.ConvertTo(this._format, null, component), 4); break;
         case T.DT_BOOL8: this._WriteInt8(component ? 1 : 0); break;
       }
     }
@@ -356,17 +369,16 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
-   * Values keep booleans as booleans; other rows use the native writer's dispatch.
+   * Writes null as null, then the native writer's dispatch, which fetches each plain value in values form.
    * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {*} value Stored value.
+   * @param {*} defaults Comparison storage for an embedded object.
+   * @returns {boolean} False for a native unsupported type.
    */
   _WriteMember(entry, value, defaults)
   {
     if (value === null) { this._AddEvent(null); return true; }
-    if (entry.edgeKind === null && entry.type !== VARTYPE.VALUES && entry.type !== VARTYPE.VALUESMAP && entry.type !== VARTYPE.STD_VECTOR)
-    {
-      this._AddEvent(entry.variable.ConvertToValues(entry, value));
-      return true;
-    }
     const types = this._types;
     this._types = entry.edgeType ?? [];
     try
@@ -382,6 +394,21 @@ export class GraphWriter extends IRootWriter
       return super._WriteMember(entry, value, defaults);
     }
     finally { this._types = types; }
+  }
+
+  /**
+   * Writes a wrapped member as the value its storage holds, a flat sequence, as GraphReader reads it; any other
+   * embedded member as the native writer does.
+   * @adapted Values hold a wrapped member's storage form, never the wrapper's record (graph-plan, values rulings).
+   * @param {object} value The embedded storage.
+   * @param {?object} defaults Its comparison instance.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @returns {void}
+   */
+  _WriteEmbedded(value, defaults, entry)
+  {
+    if (entry.wrappedClass !== null) return this._WriteFloatArray(entry.variable.ConvertTo(this._format, entry, value), entry.length);
+    super._WriteEmbedded(value, defaults, entry);
   }
 
   /**

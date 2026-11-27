@@ -1,7 +1,7 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType } from "../../../global/consts/blue.js";
+import { BlueStructureDataType, BLUE_FORMAT } from "../../../global/consts/blue.js";
 import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { exposure as be } from "#be";
@@ -24,6 +24,13 @@ const YAML_WRITER_METADATA_KEYS = new Set([
 
 export class YamlWriter extends IRootWriter
 {
+  /**
+   * IRootWriter's: the primitives take Carbon-typed values, which the member's variable gives.
+   *
+   * @type {number}
+   */
+  _format = BLUE_FORMAT.CARBON;
+
   /** m_classEventMap: source identities to their first mapping events. @carbon */
   _classEventMap = new Map();
 

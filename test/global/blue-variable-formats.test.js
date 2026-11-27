@@ -62,3 +62,14 @@ test("ConvertFromValues and ConvertToValues are the values pair", () =>
   assert.equal(holder.value, Infinity);
   assert.equal(entry.variable.ConvertToValues(entry, NaN), "NaN");
 });
+
+test("a bool is written natively as its byte and kept a boolean in values; a C string is written natively as stored", () =>
+{
+  const entry = row("boolean");
+  assert.equal(entry.variable.ConvertTo(CARBON, entry, true), 1);
+  assert.equal(entry.variable.ConvertTo(CARBON, entry, false), 0);
+  assert.equal(entry.variable.ConvertTo(VALUES, entry, true), true);
+
+  const text = row("cstring");
+  assert.equal(text.variable.ConvertTo(CARBON, text, "a\0b"), "a\0b", "each writer reads the char* up to its NUL");
+});

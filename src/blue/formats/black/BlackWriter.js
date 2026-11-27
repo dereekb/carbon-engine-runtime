@@ -5,13 +5,20 @@ import { exposure as be } from "#be";
 import { type } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType as T } from "../../../global/consts/blue.js";
+import { BlueStructureDataType as T, BLUE_FORMAT } from "../../../global/consts/blue.js";
 import { CjsByteWriter } from "../../../resource/format/CjsByteWriter.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 
 /** Carbon's live-object writer for version 1 Black files. */
 export class BlackWriter extends IRootWriter
 {
+  /**
+   * IRootWriter's: the primitives take Carbon-typed values, which the member's variable gives.
+   *
+   * @type {number}
+   */
+  _format = BLUE_FORMAT.CARBON;
+
   /** Native MemStream replaced by the existing little-endian memory cursor. */
   _outputStream = null;
   /** @carbon */

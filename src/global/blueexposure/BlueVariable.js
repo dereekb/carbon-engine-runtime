@@ -548,6 +548,20 @@ export class BlueVariable
     return true;
   }
 
+  /**
+   * A stored bool as Carbon's writers take it: `WriteInt8(var->mBool)` (IRootWriter.cpp:104-106), a bool's byte.
+   * Ours: the native-form conversion.
+   *
+   * @adapted a JavaScript boolean stands for the C++ bool; its byte is 1 or 0
+   * @param {object} entry The row.
+   * @param {boolean} value The stored value.
+   * @returns {number} 1 or 0.
+   */
+  static convertToCarbon__BOOL(entry, value)
+  {
+    return value ? 1 : 0;
+  }
+
   // ---- Strings.
 
   /**
@@ -1357,8 +1371,10 @@ export class BlueVariable
     const B = BlueVariable, table = new Map();
     const value = (convertFromValues, areEqual = B.areEqual__value, convertFromCarbon = convertFromValues) =>
       B._define(areEqual, convertFromValues, B.convertToValues__value, B.copy__value, convertFromCarbon);
-    // Native form: a decoded string is stored as read, null included; values take only a string.
-    const cstring = B._define(B.areEqual__CSTRING, B.convertFromValues__CSTRING, B.convertToValues__CSTRING, B.copy__value, B.convertFromCarbon__value);
+    // Native form: a decoded string is stored as read, null included, and written as stored (each writer reads its
+    // char* up to the first NUL); values take only a string, and give "" for null.
+    const cstring = B._define(B.areEqual__CSTRING, B.convertFromValues__CSTRING, B.convertToValues__CSTRING, B.copy__value,
+      B.convertFromCarbon__value, B.convertToValues__value);
     const stdstring = value(B.convertFromValues__STDSTRING, B.areEqual__value, B.convertFromCarbon__value);
     // Native form: a stored float array is the native value; values write a non-finite element as text.
     const floatArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
@@ -1372,7 +1388,9 @@ export class BlueVariable
       B.convertFromValues__FLOAT, B.convertToValues__value));
     table.set(VARTYPE.DOUBLE, B._define(B.areEqual__DOUBLE, B.convertFromValues__DOUBLE, B.convertToValues__FLOAT, B.copy__value,
       B.convertFromValues__DOUBLE, B.convertToValues__value));
-    table.set(VARTYPE.BOOL, value(B.convertFromValues__BOOL));
+    // Native form: the bool's byte, 1 or 0; values keep the boolean.
+    table.set(VARTYPE.BOOL, B._define(B.areEqual__value, B.convertFromValues__BOOL, B.convertToValues__value, B.copy__value,
+      B.convertFromValues__BOOL, B.convertToCarbon__BOOL));
     table.set(VARTYPE.IROOT, B._define(B.areEqual__IROOT, B.convertFromValues__IROOT, B.convertToValues__IROOT, B.copy__IROOT));
     table.set(VARTYPE.IROOTPTR, B._define(B.areEqual__IROOTPTR, B.convertFromValues__IROOTPTR, B.convertToValues__IROOTPTR, B.copy__IROOTPTR));
     table.set(VARTYPE.CHARARRAY, cstring);
