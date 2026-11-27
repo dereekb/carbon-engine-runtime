@@ -12,6 +12,22 @@ import { meta } from "../../src/global/blueexposure/meta.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BlueStructureDataType as T, VARTYPE } from "../../src/global/consts/blue.js";
 
+// A test-local TriMatrix (the real one is decorated, so src cannot load it): its sixteen FLOAT members and the statics
+// a wrapped member forwards to.
+const MATRIX_ELEMENTS=["_11","_12","_13","_14","_21","_22","_23","_24","_31","_32","_33","_34","_41","_42","_43","_44"];
+class TriMatrix
+{
+  static readWrapped(record,storage) { MATRIX_ELEMENTS.forEach((name,i)=>{ if(name in record) storage[i]=record[name]; }); }
+  static writeWrapped(storage,defaults,skipDefaults)
+  {
+    const record={};
+    MATRIX_ELEMENTS.forEach((name,i)=>{ if(!skipDefaults||storage[i]!==defaults[i]) record[name]=storage[i]; });
+    return record;
+  }
+}
+for(const name of MATRIX_ELEMENTS) meta.decorateField(TriMatrix,name,type.float32);
+be.define({name:"TriMatrix",members:MATRIX_ELEMENTS.map(name=>[be.ATTR,name,be.PERSIST])})(TriMatrix);
+
 test("native writer creates and releases defaults even with comparison disabled, without Initialize", () =>
 {
   const calls = [];

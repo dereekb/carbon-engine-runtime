@@ -19,6 +19,8 @@ import { Obb } from "../../../trinity/utilities/Obb.js";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 import { BlueList } from "#blue";
 import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
+// The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
+import "./TriMatrix.js";
 
 /**
  * Skinned character object managing whole-model LOD selection and an immediate

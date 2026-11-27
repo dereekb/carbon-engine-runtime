@@ -22,7 +22,6 @@ import { ICacheable } from "../../interfaces/ICacheable.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 
 /** The file's magic value (BlackReader.cpp:54). */
@@ -862,38 +861,17 @@ export class BlackReader extends IRootReaderBase
     }
 
     /**
-     * Reads an embedded math object into its member's array.
+     * Reads a wrapped member's embedded class record (its byte size, class name, then name and value pairs) into a
+     * plain record, each value by the wrapper class's row for it.
      *
-     * Carbon's member is a TriMatrix, TriVector or similar object; ours is its typed array
+     * Ours: Carbon reads the record into the wrapper object itself (ReadIRoot, above); ours holds the wrapper's storage.
      *
-     * @param {Float32Array} value The member's array.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
-     * @throws {IRootReaderException} When the member does not hold an array of the right length.
+     * @returns {object} The record, member name to value.
+     * @throws {IRootReaderException} When the file holds another class, or a member the class does not have.
      */
-    ReadWrapper(value, entry)
+    ReadEmbeddedRecord(entry)
     {
-        const elements = getWrapperLayout(entry.iid).elements;
-        if (!ArrayBuffer.isView(value) || value.length !== elements.length)
-        {
-            throw new IRootReaderException(`Member does not hold ${elements.length} floats`);
-        }
-
-        this._ReadWrapperElements(value, entry);
-    }
-
-    /**
-     * Reads an embedded math object's elements into an array.
-     *
-     * Carbon's are the members of a TriMatrix, TriVector or similar object
-     *
-     * @param {Float32Array|number[]} value The array.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
-     * @throws {IRootReaderException} When the file holds another class, or a member it does not have.
-     */
-    _ReadWrapperElements(value, entry)
-    {
-        const elements = getWrapperLayout(entry.iid).elements;
-
         const dataSize = this.ReadValue__UInt32();
         const streamEnd = this._curData + dataSize;
 
@@ -903,16 +881,13 @@ export class BlackReader extends IRootReaderBase
             throw new IRootReaderException(`Member declares ${entry.iid} but holds ${typeName}`);
         }
 
+        const definition = ClassInfo.exposeToBlue(entry.wrapped);
+        const record = {};
         while (this._curData < streamEnd)
         {
-            const attributeName = this.ReadString();
-            const index = elements.indexOf(attributeName);
-            if (index < 0)
-            {
-                throw new IRootReaderException(`Invalid attribute: ${attributeName}`);
-            }
-            value[index] = this.ReadValue__Float();
+            this.HandleAttribute(this.ReadString(), record, definition, null);
         }
+        return record;
     }
 
     /**

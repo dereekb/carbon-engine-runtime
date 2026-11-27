@@ -27,7 +27,6 @@ import { BlueClasses } from "../exposure/BlueClasses.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
 import { IRootReaderException } from "./IRootReaderException.js";
-import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../global/blueexposure/blueMathWrappers.js";
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -397,10 +396,12 @@ export class IRootReaderBase
             this.ReadSet(holder, key, entry);
             return;
         }
-        else if (Object.hasOwn(BLUE_MATH_WRAPPERS, entry.iid))
+        else if (entry.wrapped !== null)
         {
-            this.ReadWrapper(value, entry);
-            this._ReplaceNonFiniteElements(value, getWrapperLayout(entry.iid).elements.length, entry.name);
+            // A wrapped member: the file holds an embedded object of the wrapper class, which translates the record
+            // read into the member's storage.
+            entry.wrapped.readWrapped(this.ReadEmbeddedRecord(entry), value);
+            this._ReplaceNonFiniteElements(value, entry.length, entry.name);
         }
         else
         {
@@ -800,13 +801,17 @@ export class IRootReaderBase
     ReadStructureList(holder, key, entry) {}
 
     /**
-     * A math member: Carbon embeds a TriMatrix or TriVector object, and ours is a typed array.
+     * Reads a wrapped member's embedded object as a plain record of the members the file holds, by the wrapper
+     * class's rows, each format by its own encoding; members the file omits are absent.
+     *
+     * Ours: Carbon reads the embedded object into the wrapper object it holds (ReadIRoot); ours holds the wrapper's
+     * storage, so the record is handed to the wrapper class's `readWrapped`.
      *
      * @abstract
-     * @param {Float32Array} value The member's array.
-     * @param {object} entry The member's compiled entry.
+     * @param {object} entry The member's compiled entry; `entry.wrapped` is the wrapper class.
+     * @returns {object} The record, member name to value.
      */
-    ReadWrapper(value, entry) {}
+    ReadEmbeddedRecord(entry) {}
 
     /**
      * @abstract

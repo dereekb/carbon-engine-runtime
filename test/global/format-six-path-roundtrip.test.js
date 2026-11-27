@@ -43,9 +43,8 @@ const sinks = { Black: toBlack, Red: toRed };
  * @param {string} title
  * @param {Function} make builds a fresh original object
  * @param {Function} same asserts the member values of (original, readBack)
- * @param {Object<string, string>} [todo] known failures: path name to the plan step that fixes it
  */
-function sixPaths(title, make, same, todo = {})
+function sixPaths(title, make, same)
 {
   describe(title, () =>
   {
@@ -56,7 +55,7 @@ function sixPaths(title, make, same, todo = {})
       for (const source of ["Black", "Graph", "Red"])
       {
         const path = `${source}->Object->${sink}`;
-        test(path, { todo: todo[path] }, () =>
+        test(path, () =>
         {
           const copy = readers[source](sources[source](original));
           same(original, copy);
@@ -84,10 +83,6 @@ sixPaths("wrapped matrix Tr2InteriorPlaceable.transform", () =>
 }, (a, b) =>
 {
   for (let i = 0; i < 16; ++i) assert.equal(b.transform[i], a.transform[i], `element ${i}`);
-}, {
-  // YamlReader drops the TriMatrix mapping YamlWriter writes; the type system owns this (graph-plan steps 2-4).
-  "Red->Object->Black": "Red reads a wrapped matrix only as a sequence",
-  "Red->Object->Red": "Red reads a wrapped matrix only as a sequence"
 });
 
 sixPaths("structure list Tr2CurveScalar.keys", () =>

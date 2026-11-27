@@ -11,6 +11,8 @@ import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BlueStructureDataType as T } from "../../npm/dist/global/consts/blue.js";
 import { Fixture, concat, i32, u16 } from "../support/blackFixture.js";
+// Registers TriMatrix, whose statics translate a wrapped TriMatrix member.
+import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
 
 function register(Constructor, fields, extra = {})
 {
@@ -167,9 +169,9 @@ test("native BlueStructureList preserves raw half bits and grouped matrix storag
 
 test("flat typed matrix and embedded math wrapper use their respective native layouts", () =>
 {
-  class BlackWriterMath extends IRoot { flat=new Float32Array(3); wrapped=new Float32Array([0,0,0]); }
-  register(BlackWriterMath,{flat:type.vec3,wrapped:type.vec3.wrapped("TriVector")});
-  const root=new BlackWriterMath();root.flat.set([1,2,3]);root.wrapped.set([4,5,6]);
+  class BlackWriterMath extends IRoot { flat=new Float32Array(3); wrapped=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]); }
+  register(BlackWriterMath,{flat:type.vec3,wrapped:type.mat4.wrapped("TriMatrix")});
+  const root=new BlackWriterMath();root.flat.set([1,2,3]);root.wrapped.set([4,5,6],12);
   const copy=read(write(root));
   assert.deepEqual(copy.flat,root.flat);assert.deepEqual(copy.wrapped,root.wrapped);
 });

@@ -7,7 +7,6 @@ import { getClassRegistration } from "../../../global/blueexposure/registry.js";
 import { getGraphClassInfo, getGraphObjectInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
 import { isPlainObject, memberFacts } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
-import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType } from "../../../global/consts/blue.js";
 import { GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
@@ -15,6 +14,9 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.j
 import { BlueStructureDefinition } from "../../../global/blueexposure/BlueStructureDefinition.js";
 import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+
+/** The table of a values reader: the shared one, with the embedded-object handler replaced. */
+const HANDLERS = IRootReaderBase.propertyHandlers.slice();
 
 /**
  * Creates objects from declared values, retaining Red's recursive member dispatch.
@@ -25,6 +27,8 @@ export class GraphReader extends IRootReaderBase
 {
   /** Values explicitly include authored rows. */
   allowedOrigins = ClassInfo.valuesOrigins;
+  /** @override */
+  _propertyHandlers = HANDLERS;
   /** Reused scalar conversion holder; native handlers own the final storage assignment. */
   _value = { value: null };
   /** Current member's input, replacing the current YAML event. */
@@ -428,15 +432,18 @@ export class GraphReader extends IRootReaderBase
   }
 
   /**
-   * Fills the existing typed storage of a declared Blue math wrapper.
-   * @adapted The existing YAML port represents embedded math wrappers as flat numeric sequences.
-   * @param {Float32Array} value Existing member storage.
-   * @param {object} entry Declared wrapper row.
+   * Reads a member stored inside its owner, as Red does, except a wrapped member: its Values form is its storage's
+   * flat float array, which fills the storage in place.
+   * @adapted Values hold a wrapped member as its storage, not as the wrapper's embedded record.
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
+   * @param {object} entry The member's compiled entry.
    * @returns {void}
    */
-  ReadWrapper(value, entry)
+  HandlePropertyIRoot(holder, key, entry)
   {
-    this.ReadFloatArray(value, getWrapperLayout(entry.iid).elements.length, entry);
+    if (entry.wrappedClass !== null) this.HandlePropertyFloatArray(holder, key, entry);
+    else super.HandlePropertyIRoot(holder, key, entry);
   }
 
   /**
@@ -802,5 +809,7 @@ export class GraphReader extends IRootReaderBase
   }
 
 }
+
+HANDLERS[VARTYPE.IROOT] = GraphReader.prototype.HandlePropertyIRoot;
 
 meta.define({ name: "GraphReader" })(GraphReader);

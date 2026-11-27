@@ -43,6 +43,21 @@ function persisted(Constructor, fields, notified = [])
     return members;
 }
 
+// A test-local TriMatrix (the real one is decorated, so src cannot load it): its sixteen FLOAT members and the statics
+// a wrapped member forwards to.
+const MATRIX_ELEMENTS = [ "_11", "_12", "_13", "_14", "_21", "_22", "_23", "_24", "_31", "_32", "_33", "_34", "_41", "_42", "_43", "_44" ];
+class TriMatrix
+{
+    static readWrapped(record, storage) { MATRIX_ELEMENTS.forEach((name, i) => { if (name in record) storage[i] = record[name]; }); }
+    static writeWrapped(storage, defaults, skipDefaults)
+    {
+        const record = {};
+        MATRIX_ELEMENTS.forEach((name, i) => { if (!skipDefaults || storage[i] !== defaults[i]) record[name] = storage[i]; });
+        return record;
+    }
+}
+be.define({ name: "TriMatrix", members: persisted(TriMatrix, Object.fromEntries(MATRIX_ELEMENTS.map(name => [ name, type.float32 ]))) })(TriMatrix);
+
 class Leaf
 {
     value = 0;

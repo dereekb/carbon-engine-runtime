@@ -1,6 +1,5 @@
 import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
-import { requireWrapperHolds } from "./blueMathWrappers.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { getOwnClassName } from "./className.js";
@@ -367,22 +366,18 @@ function requireCount(length)
 /**
  * A value-type decorator that also offers `.wrapped(className)`: the same value
  * held by a Carbon Blue math wrapper member (`PTriMatrix`, `PTriVector`,
- * `PTriQuaternion`, `PTriColor`). On the wire that member is an embedded
- * TriMatrix/TriVector/TriQuaternion/TriColor object; readers decode its elements
- * into the plain value, e.g. `@type.mat4.wrapped("TriMatrix")`.
+ * `PTriQuaternion`, `PTriColor`). The value type is the JavaScript storage and the
+ * class is Carbon's type: on the wire the member is an embedded object of that class,
+ * which its static `readWrapped` and `writeWrapped` translate to and from the storage,
+ * e.g. `@type.mat4.wrapped("TriMatrix")`.
  *
  * @param {string} kind The value type.
- * @returns {Function} The decorator, with `array(length)` and `wrapped(className)`, which throws when the class is
- *   not a Blue math wrapper or does not hold this value type.
+ * @returns {Function} The decorator, with `array(length)` and `wrapped(className)`.
  */
 function wrappableTypeDecorator(kind)
 {
     const decorator = valueTypeDecorator(kind);
-    decorator.wrapped = className =>
-    {
-        requireWrapperHolds(className, kind);
-        return fieldDecorator("type", { kind, wrapped: className });
-    };
+    decorator.wrapped = className => fieldDecorator("type", { kind, wrapped: className });
     return decorator;
 }
 
@@ -761,7 +756,7 @@ function declaredTypes(type)
  *
  * `collection` is how JavaScript stores a container member ("list", "array", "set", "map"), and `edgeType` the
  * classes an object member may hold, both as the graph holds them; `iid` is the interface Carbon's member has, or
- * the wrapper class of a wrapped member.
+ * the wrapper class of a wrapped member, which `wrappedClass` names too.
  *
  * Carbon: VarTypeForVariable and GetBlueIID of the C++ member type (blueexposure/include/BlueTypeTraits.h:64-74,
  *   376-411), which MAP_ATTRIBUTE passes to MAP_MEMBER (BlueExposureMacros.h:153).
@@ -769,7 +764,7 @@ function declaredTypes(type)
  * @adapted the type is the field's `type.*` declaration, not a C++ type.
  * @param {object|string|Function|undefined} declared The member's declared type.
  * @param {string|symbol} [key] The member's key: a private field holds no graph edge.
- * @returns {{type: number, signed: boolean, length: number, collection: (string|null), edgeType: string[], iid: (string|null), structClass: (string|Function|null), graph: object}} The member type.
+ * @returns {{type: number, signed: boolean, length: number, collection: (string|null), edgeType: string[], iid: (string|null), structClass: (string|Function|null), wrappedClass: (string|null), graph: object}} The member type.
  */
 function declaredMemberType(declared, key = undefined)
 {
@@ -781,7 +776,7 @@ function declaredMemberType(declared, key = undefined)
     type: VARTYPE.INVALID, signed: false, length: 0,
     collection: graph.edge !== null ? graph.edge.collection : graph.collection ?? null,
     edgeType: graph.edge !== null ? graph.edge.type : [],
-    iid: null, structClass: null, graph
+    iid: null, structClass: null, wrappedClass: null, graph
   };
   if (!type || type.runtimeOnly === true) return result;
 
@@ -791,12 +786,14 @@ function declaredMemberType(declared, key = undefined)
     result.type = VARTYPE.BINARYBLOCK;
     return result;
   }
-  // type.mat4.wrapped("TriMatrix") etc.: an embedded Blue math wrapper read into the declared value.
+  // type.mat4.wrapped("TriMatrix") etc.: Carbon's member is an embedded object of the wrapper class, whose statics
+  // translate it to and from the declared value.
   if (type.wrapped)
   {
     result.type = VARTYPE.IROOT;
     // Carbon's member is a P-class of the wrapper, whose IID is the wrapper's (GetBlueIID, BlueTypeTraits.h:391-411).
     result.iid = type.wrapped;
+    result.wrappedClass = type.wrapped;
     // The count of the value the member holds, which the graph writes too.
     result.length = isTypeName(type.kind) ? GRAPH_TRAITS[type.kind].length ?? 0 : 0;
     return result;
@@ -888,7 +885,7 @@ export function memberFacts(declared, key)
     if (typeof type === "string") type = { kind: type };
     const member = declaredMemberType(type, key);
     const facts = { type: member.type, signed: member.signed, keepsNulls: type?.kind === "array", structClass: member.structClass,
-        iid: rowIid(type, member), name: key };
+        wrappedClass: member.wrappedClass, iid: rowIid(type, member), name: key };
     setGraphType(facts, member.graph);
     delete facts.name;
     const flags = (type?.flags === true ? EDITFLAGS.FLAGS : 0) | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)

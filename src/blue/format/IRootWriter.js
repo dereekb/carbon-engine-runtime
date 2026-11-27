@@ -4,7 +4,6 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { VARTYPE } from "../../global/consts/blue.js";
-import { BLUE_MATH_WRAPPERS } from "../../global/blueexposure/blueMathWrappers.js";
 import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
 import { exposure as be } from "#be";
 import { meta } from "#schema";
@@ -139,7 +138,8 @@ export class IRootWriter extends IRoot
 
   /**
    * Selects native list/dictionary/structure interfaces before the embedded-object overload (IRootWriter.cpp:103-134).
-   * @adapted A declared collection's plain array/Map is the existing JavaScript equivalent of native member storage.
+   * @adapted A declared collection's plain array/Map is the existing JavaScript equivalent of native member storage;
+   *   a wrapped member holds its wrapper's storage, so its wrapper class gives the record to write.
    * @param {object} value The embedded storage.
    * @param {?object} defaults Its comparison instance.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
@@ -147,7 +147,9 @@ export class IRootWriter extends IRoot
    */
   _WriteEmbedded(value, defaults, entry)
   {
-    if (Object.hasOwn(BLUE_MATH_WRAPPERS, entry.iid)) return this._WriteMathWrapper(value, defaults, entry.iid);
+    // A wrapped member: the wrapper class gives the record its storage holds, written as an embedded object of it.
+    if (entry.wrapped !== null)
+      return this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(value, defaults, this._skipDefaults), ClassInfo.exposeToBlue(entry.wrapped));
     if (Array.isArray(value))
     {
       if (entry.iid === "IBlueStructureList") this._WriteStructureList(value, entry);
@@ -461,14 +463,34 @@ export class IRootWriter extends IRoot
    */
   _WriteRawValue(value) {}
   /**
-   * Emits the native wrapper representation for an embedded math value stored as a typed array.
+   * Writes a wrapped member's record as an embedded object of its class, in the format's own framing; its members
+   * go through _WriteRecordMembers.
+   *
+   * Ours: Carbon writes the wrapper object itself (_WriteIRoot__Reference); ours holds the wrapper's storage.
    * @abstract
-   * @param {ArrayLike<number>} value Math storage.
-   * @param {ArrayLike<number>} defaults Parent-provided math defaults.
-   * @param {string} className Native wrapper name.
+   * @param {string} className The wrapper class's registered name.
+   * @param {object} record Member name to value, in write order.
+   * @param {object} definition The wrapper class's compiled class.
    * @returns {void}
    */
-  _WriteMathWrapper(value, defaults, className) {}
+  _WriteEmbeddedRecord(className, record, definition) {}
+
+  /**
+   * Writes each member of a record, its name then its value by the class's row for it, as _WriteMembers does.
+   *
+   * Ours: see _WriteEmbeddedRecord.
+   * @param {object} record Member name to value, in write order.
+   * @param {object} definition The record's compiled class.
+   * @returns {void}
+   */
+  _WriteRecordMembers(record, definition)
+  {
+    for (const name of Object.keys(record))
+    {
+      this._WriteMemberName(name);
+      this._WriteMember(definition.entries.get(name), record[name], null);
+    }
+  }
 }
 
 be.define({ name: "IRootWriter", abstract: true, inherit: [ IRoot ] })(IRootWriter);
@@ -495,4 +517,4 @@ meta.decorateMethod(IRootWriter, "_WriteStructureList", meta.abstract);
 meta.decorateMethod(IRootWriter, "_WriteValuesMap", meta.abstract);
 meta.decorateMethod(IRootWriter, "_WriteRawValue", meta.abstract);
 
-meta.decorateMethod(IRootWriter, "_WriteMathWrapper", meta.abstract);
+meta.decorateMethod(IRootWriter, "_WriteEmbeddedRecord", meta.abstract);

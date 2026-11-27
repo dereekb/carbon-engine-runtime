@@ -187,12 +187,6 @@ export class GraphWriter extends IRootWriter
   _WriteFloatArray(values, count) { this._AddEvent(Array.from({ length: count }, (_, i) => Number.isFinite(values[i]) ? values[i] : String(values[i]))); }
 
   /**
-   * Math wrappers retain their established flat values representation.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteMathWrapper(value, _defaults, _className) { this._WriteFloatArray(value, value.length); }
-
-  /**
    * Records a definition before its members, as YamlWriter::WriteIRoot (YamlWriter.cpp:322-345).
    * @adapted _type and ordinary mapping keys replace YAML type/scalar events.
    * @param {object} instance Source object.

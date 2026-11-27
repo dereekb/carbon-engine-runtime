@@ -7,6 +7,7 @@ import { ITriMatrix } from "./ITriMatrix.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
+import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
 
 /**
  * Carbon's Blue wrapper over a Matrix. Carbon's TriMatrix inherits Matrix, and its
@@ -14,6 +15,9 @@ import { vec3 } from "#math/vec3";
  * port stores one mat4, and each element member is an accessor over its index: Carbon's row-major
  * Matrix has gl-matrix's byte layout, so `_41.._43` is the translation at [12..14].
  * Compositions swap operands, since Carbon is row-vector and gl-matrix column-vector.
+ *
+ * A member declared `type.mat4.wrapped("TriMatrix")` is Carbon's PTriMatrix held as a bare mat4: the readers and
+ * writers forward its embedded TriMatrix record to `readWrapped` and `writeWrapped`.
  */
 @be.define({
   name: "TriMatrix",
@@ -656,6 +660,51 @@ export class TriMatrix extends IRoot
   {
     mat4.transpose(this._matrix, this._matrix);
   }
+
+  /**
+   * Fills a wrapped member's mat4 in place from the embedded TriMatrix record a file held: `_11 .. _44` are
+   * elements 0..15, with no transpose, as Carbon's row-major Matrix and gl-matrix share a byte layout. Elements the
+   * record lacks keep their value.
+   *
+   * Ours: Carbon's member is a TriMatrix, which the reader fills directly (TriMatrix_Blue.cpp:18-33).
+   *
+   * @param {Object<string, number>} record The members the file held.
+   * @param {mat4} storage The member's matrix.
+   */
+  static readWrapped(record, storage)
+  {
+    const elements = TriMatrix._elements;
+    for (let i = 0; i < 16; i++)
+    {
+      if (elements[i] in record) storage[i] = record[elements[i]];
+    }
+  }
+
+  /**
+   * The embedded TriMatrix record to write for a wrapped member's mat4: `_11 .. _44` from elements 0..15, less any
+   * element equal to the default's when defaults are skipped, as _WriteMembers skips an equal FLOAT member.
+   *
+   * Ours: Carbon writes the member's TriMatrix as an embedded object (IRootWriter.cpp:108-134).
+   *
+   * @param {mat4} storage The member's matrix.
+   * @param {mat4} defaults The default instance's matrix.
+   * @param {boolean} skipDefaults Whether elements equal to the default's are left out.
+   * @returns {Object<string, number>} The record, in member order.
+   */
+  static writeWrapped(storage, defaults, skipDefaults)
+  {
+    const elements = TriMatrix._elements;
+    const record = {};
+    for (let i = 0; i < 16; i++)
+    {
+      if (skipDefaults && BlueVariable.areEqual__FLOAT(null, storage[i], defaults[i])) continue;
+      record[elements[i]] = storage[i];
+    }
+    return record;
+  }
+
+  /** The persisted element members, in storage order (TriMatrix_Blue.cpp:18-33). */
+  static _elements = [ "_11", "_12", "_13", "_14", "_21", "_22", "_23", "_24", "_31", "_32", "_33", "_34", "_41", "_42", "_43", "_44" ];
 
   /** Scratch for RotationYawPitchRoll. */
   static _rotation = quat.create();

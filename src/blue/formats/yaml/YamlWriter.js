@@ -1,8 +1,6 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
-import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
 import { BlueStructureDataType } from "../../../global/consts/blue.js";
 import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
@@ -706,26 +704,21 @@ export class YamlWriter extends IRootWriter
   }
 
   /**
-   * Writes the native math wrapper's FLOAT members, retaining the embedded parent's defaults.
-   * @adapted Typed-array indices replace the wrapped object's fields; the shared native layout is also used by
-   *   the reader (TriMatrix_Blue.cpp:18-33 and the other wrappers named by blueMathWrappers).
-   * @param {ArrayLike<number>} value Math storage.
-   * @param {ArrayLike<number>} defaults Parent-provided defaults.
-   * @param {string} className Wrapper class ID.
+   * Writes a wrapped member's record as an embedded object's mapping: its `type`, then its members, as
+   * _WriteIRoot__Reference writes an object.
+   *
+   * Ours: see IRootWriter#_WriteEmbeddedRecord.
+   * @param {string} className The wrapper class's registered name.
+   * @param {object} record Member name to value, in write order.
+   * @param {object} definition The wrapper class's compiled class.
    * @returns {void}
    */
-  _WriteMathWrapper(value, defaults, className)
+  _WriteEmbeddedRecord(className, record, definition)
   {
-    const layout = getWrapperLayout(className);
     this._AddMappingStartEvent();
     this._WriteMemberName("type");
     this._AddScalarEvent(className);
-    for (let i = 0; i < layout.elements.length; ++i)
-    {
-      if (this._skipDefaults && BlueVariable.areEqual__FLOAT(null, value[i], defaults[i])) continue;
-      this._WriteMemberName(layout.elements[i]);
-      this._WriteFloat(value[i]);
-    }
+    this._WriteRecordMembers(record, definition);
     this._AddMappingEndEvent();
   }
 

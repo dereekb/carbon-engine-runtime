@@ -170,6 +170,16 @@ export class VarEntry
   structClass = null;
 
   /**
+   * Ours: a wrapped member's wrapper class by registered name (`type.mat4.wrapped("TriMatrix")`), or null. Its
+   * `readWrapped` and `writeWrapped` statics translate the embedded record to and from the member's storage.
+   *
+   * Carbon's member is the wrapper object itself, so it needs no translation.
+   *
+   * @type {string|null}
+   */
+  wrappedClass = null;
+
+  /**
    * Whether the row is an attribute or a property.
    *
    * Carbon tells them apart by mGetProperty and mSetProperty; the graph's tables ask before either is set.
@@ -302,6 +312,9 @@ export class VarEntry
   /** The structure layout, once asked for. */
   _structure = undefined;
 
+  /** The wrapper class, once asked for. */
+  _wrapped = undefined;
+
   /**
    * Whether `mEditFlags` has NOTIFY.
    *
@@ -386,6 +399,22 @@ export class VarEntry
     if (this._structure !== undefined) return this._structure;
     this._structure = this.structClass ? ClassInfoCompile.structureLayout(this.structClass) : null;
     return this._structure;
+  }
+
+  /**
+   * Ours: a wrapped member's wrapper class, resolved from `wrappedClass` on first read (the class may register after
+   * the member is declared), or null for a member that is not wrapped.
+   *
+   * @returns {Function|null} The wrapper class.
+   * @throws {TypeError} When the wrapper class is not registered.
+   */
+  get wrapped()
+  {
+    if (this._wrapped !== undefined) return this._wrapped;
+    if (this.wrappedClass === null) return (this._wrapped = null);
+    const Class = getRegisteredConstructor(this.wrappedClass);
+    if (!Class) throw new TypeError(`Wrapper class '${this.wrappedClass}' is not registered.`);
+    return (this._wrapped = Class);
   }
 
   /**
@@ -806,7 +835,7 @@ export class VarEntry
   }
 
   /** Ours: the fields a row takes from its member's type, which two rows on one member share. */
-  static _memberFacts = [ "type", "signed", "keepsNulls", "structClass", "iid", "variable", "direct", "length", "bits", "ctor",
+  static _memberFacts = [ "type", "signed", "keepsNulls", "structClass", "wrappedClass", "iid", "variable", "direct", "length", "bits", "ctor",
     "check", "item", "options", "edgeKind", "edgeType", "collection", "enumType" ];
 
   /**

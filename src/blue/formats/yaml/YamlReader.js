@@ -12,7 +12,6 @@ import { IRootReader } from "../../format/IRootReader.js";
 import { IBlueObjectBuilder } from "../../interfaces/IBlueObjectBuilder.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
@@ -1086,14 +1085,40 @@ export class YamlReader extends IRootReaderBase
   }
 
   /**
-   * A math member's array; the file holds a sequence.
+   * Reads a wrapped member's embedded object, a mapping of its `type` then its members, into a plain record, each
+   * value by the wrapper class's row for it. A mapping of another type is skipped with a warning, as ReadIRoot does,
+   * and so is a member the class does not have, as _ReadMembers does.
    *
-   * Carbon's member is a TriMatrix or similar object
+   * Ours: Carbon reads the mapping into the wrapper object itself (ReadIRoot, above); ours holds the wrapper's storage.
+   *
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+   * @returns {object} The record, member name to value.
    */
-
-  ReadWrapper(value, entry)
+  ReadEmbeddedRecord(entry)
   {
-    this.ReadFloatArray(value, getWrapperLayout(entry.iid).elements.length);
+    const record = {};
+    this._GetNextEvent();
+    this._VerifyEvent("MAPPING_START");
+    const registration = this._ReadClsid();
+    if (!registration) { this._ParseUntilMatchingMappingEnd(); return record; }
+    if (registration.type !== entry.wrapped)
+    {
+      this._ReportWarning(`Expected type '${entry.iid}' but got '${registration.name}' - skipping it`);
+      this._ParseUntilMatchingMappingEnd();
+      return record;
+    }
+
+    const definition = ClassInfo.exposeToBlue(entry.wrapped);
+    for (let name = this._ReadMemberName(); name !== null; name = this._ReadMemberName())
+    {
+      try { this.HandleAttribute(name, record, definition, null); }
+      catch (error)
+      {
+        if (!(error instanceof InvalidAttributeException)) throw error;
+        this._ReportWarning(`Error handling attribute '${name}' - skipping it`);
+      }
+    }
+    return record;
   }
 
   /**

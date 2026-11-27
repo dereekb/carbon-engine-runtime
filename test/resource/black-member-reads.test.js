@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
@@ -14,6 +15,8 @@ import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { BLUELISTEVENT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
+// Registers TriMatrix, whose statics translate a wrapped TriMatrix member.
+import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 
@@ -178,12 +181,8 @@ test("a wrapped TriMatrix member fills the instance's own mat4 from the matrix's
   assert.equal(entry.type, VARTYPE.IROOT);
   assert.equal(entry.iid, "TriMatrix");
   assert.equal(entry.length, 16);
-  // The wrapper's value type is checked where it is declared, before any class registers.
-  assert.throws(() => type.vec3.wrapped("TriMatrix"), /TriMatrix does not hold vec3/);
-  assert.throws(() => type.mat4.wrapped("TriNothing"), /TriNothing is not a Blue math wrapper/);
-  // The same check meets a member declared on a class.
-  class WrongOwner { transform = new Float32Array(3); }
-  assert.throws(() => meta.decorateField(WrongOwner, "transform", type.vec3.wrapped("TriMatrix")), /TriMatrix does not hold vec3/);
+  assert.equal(entry.wrappedClass, "TriMatrix");
+  assert.equal(entry.wrapped, getRegisteredConstructor("TriMatrix"), "the row resolves its wrapper class");
   const file = kind =>
   {
     const f = new Fixture();
@@ -195,7 +194,8 @@ test("a wrapped TriMatrix member fills the instance's own mat4 from the matrix's
   assert.equal(owner.transform, storage);
   assert.deepEqual(Array.from(owner.transform), [ -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 5, 0, 0, 1 ]);
   assert.equal(owner.after, 7);
-  readFails(file("BlackReadsMatrixNullOwner"), /does not hold 16 floats/);
+  // No storage to fill: the wrapper class's readWrapped throws where it writes.
+  assert.throws(() => readBlack(file("BlackReadsMatrixNullOwner")), TypeError);
 });
 
 test("an embedded member is read into the object its owner holds, before that object initializes", () =>

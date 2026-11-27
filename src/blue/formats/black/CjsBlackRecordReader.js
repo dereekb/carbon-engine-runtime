@@ -14,7 +14,7 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
+import { mat4 } from "../../../global/math/mat4.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 
 /** The record field that names the class. */
@@ -255,11 +255,11 @@ export class CjsBlackRecordReader extends BlackReader
             // A list, a std::vector or a set: a record holds each as an array.
             this.ReadArray(holder, key, entry);
         }
-        else if (Object.hasOwn(BLUE_MATH_WRAPPERS, entry.iid))
+        else if (entry.wrapped !== null)
         {
-            const value = getWrapperLayout(entry.iid).defaults.slice();
-            this._ReadWrapperElements(value, entry);
-            this._ReplaceNonFiniteElements(value, value.length, entry.name);
+            // New storage at the wrapper's construction value, Carbon's identity (TriMatrix.cpp:72-90), as an array.
+            const value = Array.from(mat4.create());
+            entry.wrapped.readWrapped(this.ReadEmbeddedRecord(entry), value);
             holder[key] = value;
         }
         else

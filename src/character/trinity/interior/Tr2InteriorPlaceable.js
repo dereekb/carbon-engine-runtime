@@ -17,6 +17,8 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
+// The transform member is Carbon's PTriMatrix, whose class translates it on read and write.
+import "../trinityCore/TriMatrix.js";
 import { TriBatchType, Tr2PickType } from "#consts/graphics";
 
 /** Interior placeable with typed resource loading and native uniqueness notifications. */

@@ -5,8 +5,6 @@ import { exposure as be } from "#be";
 import { type } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
-import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { BlueStructureDataType as T } from "../../../global/consts/blue.js";
 import { CjsByteWriter } from "../../../resource/format/CjsByteWriter.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
@@ -478,25 +476,21 @@ export class BlackWriter extends IRootWriter
   }
 
   /**
-   * Emits the same embedded class record as Carbon's typed math wrapper.
-   * @adapted Typed-array components stand in for the wrapper's native FLOAT members.
-   * @param {ArrayLike<number>} value Math storage.
-   * @param {ArrayLike<number>} defaults Parent-provided defaults.
-   * @param {string} className Native wrapper ID.
+   * Writes a wrapped member's record as an embedded class record: its byte size before its class name and members,
+   * as _WriteIRoot__Reference frames an object.
+   *
+   * Ours: see IRootWriter#_WriteEmbeddedRecord.
+   * @param {string} className The wrapper class's registered name.
+   * @param {object} record Member name to value, in write order.
+   * @param {object} definition The wrapper class's compiled class.
    * @returns {void}
    */
-  _WriteMathWrapper(value, defaults, className)
+  _WriteEmbeddedRecord(className, record, definition)
   {
-    const layout = getWrapperLayout(className);
     const previous = this._outputStream;
     this._outputStream = new CjsByteWriter();
     this._WriteInt16(this._GetStringIndex(className));
-    for (let i = 0; i < layout.elements.length; ++i)
-    {
-      if (this._skipDefaults && BlueVariable.areEqual__FLOAT(null, value[i], defaults[i])) continue;
-      this._WriteMemberName(layout.elements[i]);
-      this._WriteFloat(value[i]);
-    }
+    this._WriteRecordMembers(record, definition);
     const data = this._outputStream.toBytes();
     this._outputStream = previous;
     this._WriteInt32(data.byteLength);

@@ -21,8 +21,7 @@ import { exposure as be } from "../../../global/blueexposure/be.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { type, isPlainObject } from "../../../global/blueexposure/type.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
-import { EDITFLAGS, BLUELISTEVENT } from "../../../global/consts/blue.js";
+import { EDITFLAGS, BLUELISTEVENT, VARTYPE } from "../../../global/consts/blue.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
@@ -41,6 +40,9 @@ const ON_MODIFIED = 1;
 
 /** A queued LOADFINISHED. */
 const LOAD_FINISHED = 2;
+
+/** The table of a values reader: the shared one, with the embedded-object handler replaced. */
+const HANDLERS = IRootReaderBase.propertyHandlers.slice();
 
 /**
  * Builds Blue objects from values bags, and reads a bag into an object.
@@ -99,11 +101,12 @@ export class DictReader extends IRoot
   allowedOrigins = ClassInfo.valuesOrigins;
 
   /**
-   * IRootReaderBase's: the handler table, `s_propertyHandlers` (IRootReader.cpp:14-45).
+   * IRootReaderBase's: the handler table, `s_propertyHandlers` (IRootReader.cpp:14-45), with HandlePropertyIRoot
+   * replaced by this class's.
    *
    * @type {Array<Function|null>}
    */
-  _propertyHandlers = IRootReaderBase.propertyHandlers;
+  _propertyHandlers = HANDLERS;
 
   /** IRootReaderBase's: the file named in messages; a dict has none. */
   _filename = "";
@@ -900,16 +903,16 @@ export class DictReader extends IRoot
   }
 
   /**
-   * A math member's array, from a flat sequence of its elements.
+   * Reads a wrapped member's embedded object as a record. Not reached: HandlePropertyIRoot reads a wrapped member's
+   * Values form, its storage's flat float array.
    *
-   * Carbon's member is a TriMatrix or similar object, which its dict holds as a nested dict
-   *
-   * @param {Float32Array} value The member's array.
-   * @param {object} entry The member's row.
+   * @param {object} entry The member's compiled entry.
+   * @returns {object} The record.
+   * @delegates IRootReaderBase#ReadEmbeddedRecord
    */
-  ReadWrapper(value, entry)
+  ReadEmbeddedRecord(entry)
   {
-    this.ReadFloatArray(value, getWrapperLayout(entry.iid).elements.length, entry);
+    return IRootReaderBase.prototype.ReadEmbeddedRecord.call(this, entry);
   }
 
   /**
@@ -1293,11 +1296,13 @@ export class DictReader extends IRoot
    * @param {string|number} key The member's place in the holder.
    * @param {object} entry The member's compiled entry.
    * @throws {IRootReaderException} When an embedded object has no existing storage.
-   * @delegates IRootReaderBase#HandlePropertyIRoot
+   * @adapted Values hold a wrapped member as its storage's flat float array, which fills the storage in place; every
+   *   other member delegates to IRootReaderBase#HandlePropertyIRoot
    * @returns {void}
    */
   HandlePropertyIRoot(holder, key, entry)
   {
+    if (entry.wrappedClass !== null) return this.HandlePropertyFloatArray(holder, key, entry);
     return IRootReaderBase.prototype.HandlePropertyIRoot.call(this, holder, key, entry);
   }
 
@@ -1502,6 +1507,8 @@ export class DictReader extends IRoot
     return IRootReaderBase.prototype.HandlePropertySharedStringW.call(this, holder, key, entry);
   }
 }
+
+HANDLERS[VARTYPE.IROOT] = DictReader.prototype.HandlePropertyIRoot;
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
 meta.decorateField(DictReader, "_doInitialize", type.boolean);
