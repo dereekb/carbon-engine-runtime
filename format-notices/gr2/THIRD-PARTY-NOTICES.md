@@ -102,17 +102,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Tangent-frame shader math - `src/global/math/tangent.js`
+## Tangent-frame math - `src/global/math/tangent.js`
 
-The packed tangent-frame decode/encode math is derived from Fenris Creations
-(formerly CCP / CCP Games) EVE/Carbon shader behavior for packed tangent frames.
-This package contains a JavaScript implementation of the tangent-frame math and
-does not include copied shader source.
-
-If shader source is later copied, ported, or translated directly, update this
-notice with the exact upstream repository, file path, revision, copyright
-holders, license text or required notice location, and redistribution
-obligations before committing that work.
+The quaternion `PackedTangent` codecs are ported from `src/cmf/tangents.cpp` in
+CarbonEngine's `mesh` repository (<https://github.com/carbonengine/mesh>, MIT,
+Copyright (c) 2026 Fenris Creations; terms in the package's
+`THIRD-PARTY-NOTICES.md`). The legacy-angle decode and older encoder were written
+earlier from observed behaviour and decode to the same results as Carbon's.
 
 ## Container, relocation, type-tree reflection, emitter
 
