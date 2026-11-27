@@ -219,7 +219,7 @@ SOFTWARE.
 
 ## MD5 by Stephan Brumme
 
-`src/resource/shader/compiler/MD5.js` is an altered source version: a JavaScript
+`src/resource/shader/compiler/core/MD5.js` is an altered source version: a JavaScript
 translation of CarbonEngine's modified copy of Stephan Brumme's MD5
 (`trinity/shadercompiler/md5.cpp`, `md5.h`). It is not the original software.
 
@@ -241,7 +241,7 @@ and to alter it and redistribute it freely, subject to the following restriction
 
 ## LEMON parser generator by D. Richard Hipp
 
-`src/resource/shader/compiler/lemon` rebuilds LEMON's LALR(1) parse tables (`CjsFxLemon.js`, after
+`src/resource/shader/compiler/core/lemon` rebuilds LEMON's LALR(1) parse tables (`CjsFxLemon.js`, after
 `tool/lemon.c`) and runs LEMON's parse loop (`CjsFxLemonParser.js`, after the
 driver template `lempar.c`), so Carbon's grammars parse as Carbon's
 LEMON-generated parsers do. LEMON was written by D. Richard Hipp and is

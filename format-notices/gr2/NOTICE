@@ -44,8 +44,10 @@ Third-party algorithm provenance
 --------------------------------
 
 Oodle1 / Oodle0 section decompressor (src/resource/formats/gr2/core/oodle1.js)
-  Ported from the open Granny2 decompressors:
-    - nwn2mdk  "gr2_decompress"        (Boost Software License 1.0)
+  Ported from the open Granny2 decompressor:
+    - nwn2mdk  "gr2_decompress"        (Boost Software License 1.0), derived from
+      berenm's xoreos-tools granny decoder
+  Cross-checked against, with thanks (verification reference only; no code copied):
     - arves100/opengr2  "oodle1.c"     (MPL-2.0)   https://github.com/arves100/opengr2
   This is Granny's own legacy codec, not RAD's modern Oodle (Kraken/BitKnit families).
 
