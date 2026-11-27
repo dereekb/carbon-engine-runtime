@@ -1,10 +1,9 @@
 /**
  * Packed tangent-frame helpers for CarbonEngineJS/GR2-style mesh data.
  *
- * The packed-frame constants and decode/encode behavior are based on observed
- * Fenris Creations (CCP Games) shader behavior for EVE/Carbon packed tangent
- * frames. No shader source is included here. Carbon's own codecs, both packings
- * (`TangentCompression`), are ported below from mesh/src/cmf/tangents.cpp.
+ * Carbon's own codecs, both packings (`TangentCompression`), are ported below from
+ * mesh/src/cmf/tangents.cpp (CarbonEngine `mesh`, MIT, Fenris Creations; see
+ * THIRD-PARTY-NOTICES.md).
  */
 
 import {

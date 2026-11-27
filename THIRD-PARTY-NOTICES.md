@@ -84,11 +84,16 @@ attributing conversions to Three.js authors.
 - Copyright: 2010-2026 three.js authors
 - License: MIT; terms reproduced below
 
-## Fenris Creations / CCP Games tangent behavior
+## CarbonEngine mesh tangent packing
 
-`src/global/math/tangent.js` implements CarbonEngineJS/GR2 packed tangent-frame behavior
-derived from observed EVE/Carbon shader behavior and generated test vectors.
-No Fenris Creations (CCP Games) shader source, tools, or assets are included.
+`src/global/math/tangent.js` ports Carbon's packed tangent-frame codecs, both the
+quaternion `PackedTangent` and the angle-based `PackedTangentLegacy` packings,
+from `src/cmf/tangents.cpp` in CarbonEngine's `mesh` repository.
+
+- Project: <https://github.com/carbonengine/mesh>
+- Copyright (c) 2026 Fenris Creations
+- License: MIT; the terms are reproduced under "CarbonEngine Trinity shader
+  compiler" below
 
 ## MIT terms for ccpwgl, Three.js and DirectXMath material
 
