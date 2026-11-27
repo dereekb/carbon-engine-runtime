@@ -48,6 +48,10 @@ const INTEGER_RANGES = {
  * registered under the C++ template's name. `operator[]` has no JavaScript form; `GetAt` reads the same record.
  *
  * Carbon: BlueStructureList (blueexposure/include/BlueStructureList.h:48-442)
+ *
+ * @adapted Carbon's list is an object that holds its records in an array inside it, as this class still is. The direction is to extend
+ *   Array like `BlueList` for now, so structure members can hold this list instead of a plain array without owners
+ *   growing a level deeper; whether lists become objects is undecided (cppctamber, 2026-11-27; graph-plan).
  */
 export class BlueStructureList extends IBlueStructureList
 {

@@ -28,6 +28,9 @@ import { exposure as be } from "#be";
  * invariant itself. This template is not registered as a concrete native List or an
  * automatically constructible specialization. Callers must supply the element type and
  * copy destination.
+ *
+ * @adapted Carbon's list is an object that holds its items in an array inside it; ours extends Array for now, so owners do not grow a
+ *   level deeper. Whether lists become objects is undecided (cppctamber, 2026-11-27; graph-plan).
  */
 export class BlueList extends Array
 {
