@@ -157,7 +157,7 @@ function FloatToHalf(value)
  * projection `CjsGr2Format` emits (`models`, `meshes`, `animations`) and plays the part of
  * `granny_file_info`; `ValidateFileInfo` answers it. That projection is lossy, so a query it cannot
  * answer is marked `notImplemented` or `notSupported` at its own site. `Tr2CmfContents` is not ported
- * (resource/dropped), so `m_cmfContents` is always empty: the CMF branch of each query is its
+ * (trinity/dropped), so `m_cmfContents` is always empty: the CMF branch of each query is its
  * empty-contents outcome and a `.cmf` cannot be loaded.
  */
 export class TriGrannyRes extends BlueAsyncRes
@@ -1370,7 +1370,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * Carbon: TriGrannyRes::GetCMFData (trinity/trinity/Resources/TriGrannyRes.cpp:1809-1812;
    * TriGrannyRes.h:114). Not supported: `cmf::Data` is the native CMF library's structure and
-   * `Tr2CmfContents` is not ported (resource/dropped).
+   * `Tr2CmfContents` is not ported (trinity/dropped).
    *
    * @notSupported
    * @throws {Error} Always.

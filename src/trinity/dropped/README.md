@@ -203,6 +203,35 @@ stride against its Carbon header cite, which is what the retired
   generated surface: delete the file here, remove it from this README, and
   include it during the next reviewed tools-core output copy.
 
+## Resource helpers (moved from `src/resource/dropped`)
+
+### Tr2AsyncSave
+
+Carbon coordinates main-thread preparation and worker-thread saving through an
+abstract callback base. JavaScript uses promises and format-owned `Write` /
+`WriteAsync` operations instead. Resource-specific compatibility status methods
+remain on the applicable maintained resource class; the standalone Carbon base
+is not needed. Replacements: the format writers (CMF, STL) and
+`src/trinity/resources/texture/TriTextureRes.js` save/status methods.
+
+### Tr2LoadPrepareFence
+
+Carbon's helper inserts callbacks into separate load and prepare queues. The
+general resource-layer prepare graph was removed. `BlueResMan.Wait()` waits
+as Carbon's does without Stackless, until both resMan queues are empty, so the
+Carbon helper must not be exported as a second fence model. Replacement:
+`src/blue/resman/BlueResMan.js` (`Wait`, and the `_threadQueues` it counts).
+
+### Tr2CmfContents and CmfVertexReader
+
+These native helpers own CMF section lifetime/decompression and vertex-element
+pointer lookup. The JavaScript CMF format already parses, bounds section access,
+decompresses meshoptimizer data, decodes channels and writes with plain
+typed-array data; separate pointer-shaped classes would duplicate it and expose
+native lifetime concepts that do not apply in JavaScript. Replacement:
+`src/resource/formats/cmf` (`CjsCmfFormat.js`, `core/schema.js`,
+`core/buffers.js`, `core/writer.js`).
+
 ## Do not
 
 - Do not export anything from this folder or add an `index.js`.

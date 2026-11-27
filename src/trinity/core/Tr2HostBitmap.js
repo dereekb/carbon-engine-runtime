@@ -61,7 +61,7 @@ function parseIntTuple(tuple, count)
 @be.define({
   name: "Tr2HostBitmap",
   // Tr2HostBitmap.h:21-22: the C++ base list, in Carbon's order, less Tr2AsyncSave (h:22). Tr2AsyncSave is dropped
-  // (resource/dropped), not ported.
+  // (trinity/dropped), not ported.
   inherit: [ IRoot, HostBitmap ],
   capabilities: [ "destruct" ],
   // Tr2HostBitmap_Blue.cpp:438-660, in Carbon's order; MAP_INTERFACE( IRoot ) and ( Tr2HostBitmap ) are the implicit entries.
@@ -872,7 +872,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * Carbon: Tr2HostBitmap::DoExecuteAsyncSave (trinity/trinity/Tr2HostBitmap.cpp:477-480;
    * Tr2HostBitmap.h:82). It is `Save( m_saveFilename )`; neither `Save` nor the `Tr2AsyncSave`
-   * base that holds `m_saveFilename` (see resource/dropped/README.md) is ported.
+   * base that holds `m_saveFilename` (see trinity/dropped/README.md) is ported.
    *
    * @notImplemented
    * @throws {Error} Always.
