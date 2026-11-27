@@ -34,9 +34,9 @@ export function asUint8Array(input)
  * Bounds-checked little-endian offset reader over CMF file bytes, including
  * 64-bit integer reads guarded against unsafe values.
  */
-export class BinaryReader
+export class CmfBinaryReader
 {
-    static className = "BinaryReader";
+    static className = "CmfBinaryReader";
 
     /**
      * CMF file bytes; set by the constructor.
@@ -51,7 +51,7 @@ export class BinaryReader
     view = null;
 
     /**
-     * Creates a BinaryReader over caller-provided CMF bytes.
+     * Creates a CmfBinaryReader over caller-provided CMF bytes.
      *
      * @param {Uint8Array|ArrayBuffer|ArrayBufferView} bytes CMF file bytes.
      */
@@ -230,7 +230,7 @@ export function enumName(names, value)
 /**
  * Reads a three-component vector from the CMF input for the CMF binary reader.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Byte offset.
  * @returns {Array<number>} The three components.
  */
@@ -247,7 +247,7 @@ export function readVector3(reader, offset)
  * Reads a four-component quaternion from the CMF input for the CMF binary
  * reader.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Byte offset.
  * @returns {Array<number>} The four components.
  */
@@ -264,7 +264,7 @@ export function readQuaternion(reader, offset)
 /**
  * Reads a 4-by-4 matrix from the CMF input for the CMF binary reader.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Byte offset.
  * @returns {Array<number>} The sixteen matrix values in file order.
  */
@@ -281,7 +281,7 @@ export function readMatrix(reader, offset)
 /**
  * Reads minimum and maximum bounds from the CMF input for the CMF binary reader.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Byte offset.
  * @returns {import("./helpers.js").CmfBounds} The bounds.
  */

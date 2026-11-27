@@ -11,7 +11,7 @@ import {
     Usage
 } from "./constants.js";
 import {
-    BinaryReader,
+    CmfBinaryReader,
     crc32,
     enumName,
     readBounds,
@@ -33,7 +33,7 @@ import { validateCmfGraph, validateCmfSections } from "./validate.js";
  */
 export function readCmf(input, options = {})
 {
-    const reader = new BinaryReader(input);
+    const reader = new CmfBinaryReader(input);
     reader.require(0, STRUCT_SIZE.Header, "header");
     const header = readHeader(reader);
     validateHeader(reader, header, options);
@@ -81,7 +81,7 @@ export function readCmf(input, options = {})
  */
 export async function readCmfAsync(input, options = {})
 {
-    const reader = new BinaryReader(input);
+    const reader = new CmfBinaryReader(input);
     reader.require(0, STRUCT_SIZE.Header, "header");
     const header = readHeader(reader);
     validateHeader(reader, header, options);
@@ -122,7 +122,7 @@ export async function readCmfAsync(input, options = {})
  * Checks that a section is large enough for its root structure and that the
  * root lies inside the file.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfSection} section Section record.
  * @param {number} size Root structure byte size.
  * @param {string} label Section label for errors.
@@ -140,7 +140,7 @@ function requireSectionRoot(reader, section, size, label)
 /**
  * Reads header from the current CMF format reader.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @returns {import("./helpers.js").CmfHeader} The header and section table.
  * @throws {Error} When headerSize lies outside the file.
  */
@@ -220,7 +220,7 @@ export function inspectCmf(result)
  * Checks the signature, version, section table and, unless disabled, the
  * file checksum.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfHeader} header Parsed header.
  * @param {object} options Reader options.
  * @param {boolean} [options.validateCrc] False skips the checksum check.
@@ -253,7 +253,7 @@ function validateHeader(reader, header, options)
 /**
  * Reads one section record.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Record offset.
  * @returns {import("./helpers.js").CmfSection} The section.
  */
@@ -272,7 +272,7 @@ function readSection(reader, offset)
 /**
  * Reads the Data section root.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Root offset.
  * @returns {{ meshes: Array<import("./helpers.js").CmfMesh>, skeletons: Array<import("./helpers.js").CmfSkeleton>, animations: Array<import("./helpers.js").CmfAnimation> }} The root arrays.
  */
@@ -288,7 +288,7 @@ function readData(reader, offset)
 /**
  * Reads the Metadata section root.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Root offset.
  * @returns {import("./helpers.js").CmfMetadata} The metadata.
  */
@@ -302,7 +302,7 @@ function readMetadata(reader, offset)
 /**
  * Reads one metadata entry.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfMetadataEntry} The entry.
  */
@@ -317,7 +317,7 @@ function readMetadataEntry(reader, offset)
 /**
  * Reads one mesh struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfMesh} The mesh.
  */
@@ -341,7 +341,7 @@ function readMesh(reader, offset)
 /**
  * Reads one vertex element struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfVertexElement} The element.
  */
@@ -359,7 +359,7 @@ function readVertexElement(reader, offset)
 /**
  * Reads one mesh area struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfMeshArea} The area.
  */
@@ -377,7 +377,7 @@ function readMeshArea(reader, offset)
 /**
  * Reads one LOD mesh area struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfLodMeshArea} The LOD area range.
  */
@@ -392,7 +392,7 @@ function readLodMeshArea(reader, offset)
 /**
  * Reads one bone binding struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfBoneBinding} The binding.
  */
@@ -407,7 +407,7 @@ function readBoneBinding(reader, offset)
 /**
  * Reads a mesh's morph target set.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfMorphTargets} The morph target set.
  */
@@ -422,7 +422,7 @@ function readMorphTargets(reader, offset)
 /**
  * Reads one morph target struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfMorphTarget} The target.
  */
@@ -437,7 +437,7 @@ function readMorphTarget(reader, offset)
 /**
  * Reads one mesh LOD struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfMeshLod} The LOD.
  */
@@ -455,7 +455,7 @@ function readMeshLod(reader, offset)
 /**
  * Reads one LOD morph target struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfLodMorphTarget} The LOD morph target.
  */
@@ -469,7 +469,7 @@ function readLodMorphTarget(reader, offset)
 /**
  * Reads a mesh's audio occlusion mesh.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfAudioOcclusionMesh} The occlusion mesh.
  */
@@ -486,7 +486,7 @@ function readAudioOcclusionMesh(reader, offset)
 /**
  * Reads one skeleton struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfSkeleton} The skeleton.
  */
@@ -505,7 +505,7 @@ function readSkeleton(reader, offset)
 /**
  * Reads one transform struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfTransform} The transform.
  */
@@ -521,7 +521,7 @@ function readTransform(reader, offset)
 /**
  * Reads one bone mask struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfBoneMask} The mask.
  */
@@ -536,7 +536,7 @@ function readBoneMask(reader, offset)
 /**
  * Reads one bone weight struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfBoneWeight} The weight.
  */
@@ -551,7 +551,7 @@ function readBoneWeight(reader, offset)
 /**
  * Reads one animation struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfAnimation} The animation.
  */
@@ -568,7 +568,7 @@ function readAnimation(reader, offset)
 /**
  * Reads one animation channel struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfAnimationChannel} The channel.
  */
@@ -584,7 +584,7 @@ function readAnimationChannel(reader, offset)
 /**
  * Reads one animation curve struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfAnimationCurve} The curve.
  */
@@ -604,7 +604,7 @@ function readAnimationCurve(reader, offset)
 /**
  * Reads one buffer view struct.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Struct offset.
  * @returns {import("./helpers.js").CmfBufferView} The view.
  */
@@ -622,7 +622,7 @@ function readBufferView(reader, offset)
  * Reads a tagged self-relative span field and checks its size, alignment and
  * section range.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Span field offset.
  * @param {number} elementSize Element byte size.
  * @param {number} [alignment] Required data alignment; defaults to min(elementSize, 8).
@@ -681,7 +681,7 @@ function readSpan(reader, offset, elementSize, alignment = Math.min(elementSize,
  * restoring the previous range afterwards.
  *
  * @template T
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} start Section start offset.
  * @param {number} size Section byte size.
  * @param {string} label Section label for errors.
@@ -706,9 +706,9 @@ function withSpanRange(reader, start, size, label, callback)
  * Reads every element of a span.
  *
  * @template T
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfSpan} span Resolved span.
- * @param {(reader: BinaryReader, offset: number) => T} readElement Reads one element.
+ * @param {(reader: CmfBinaryReader, offset: number) => T} readElement Reads one element.
  * @returns {Array<T>} The elements.
  */
 function readArray(reader, span, readElement)
@@ -729,7 +729,7 @@ function readArray(reader, span, readElement)
 /**
  * Reads a UTF-8 string span field.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {number} offset Span field offset.
  * @returns {string} The string, empty for an empty span.
  */
@@ -742,7 +742,7 @@ function readString(reader, offset)
 /**
  * Copies a byte span into a plain array.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfSpan} span Resolved span.
  * @returns {Array<number>} The bytes.
  */
@@ -754,7 +754,7 @@ function readByteArray(reader, span)
 /**
  * Reads a span of unsigned 16-bit integers.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfSpan} span Resolved span.
  * @returns {Array<number>} The values.
  */
@@ -771,7 +771,7 @@ function readUint16Array(reader, span)
 /**
  * Reads a span of unsigned 32-bit integers.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfSpan} span Resolved span.
  * @returns {Array<number>} The values.
  */
@@ -788,7 +788,7 @@ function readUint32Array(reader, span)
 /**
  * Reads a span of 32-bit floats.
  *
- * @param {BinaryReader} reader Source reader.
+ * @param {CmfBinaryReader} reader Source reader.
  * @param {import("./helpers.js").CmfSpan} span Resolved span.
  * @returns {Array<number>} The values.
  */

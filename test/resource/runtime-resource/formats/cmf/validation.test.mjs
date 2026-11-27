@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BinaryReader } from "../../../../../src/resource/formats/cmf/core/binary.js";
+import { CmfBinaryReader } from "../../../../../src/resource/formats/cmf/core/binary.js";
 import { readCmf, readHeader } from "../../../../../src/resource/formats/cmf/core/schema.js";
 import { validateCmfGraph, validateCmfSections } from "../../../../../src/resource/formats/cmf/core/validate.js";
 import { writeCmf } from "../../../../../src/resource/formats/cmf/core/writer.js";
@@ -177,7 +177,7 @@ test("shared CMF validator checks morph layout before reading float contents", (
 test("CMF reader validates views before geometry decoding", () =>
 {
     const bytes = writeCmf(validGraph());
-    const reader = new BinaryReader(bytes);
+    const reader = new CmfBinaryReader(bytes);
     const header = readHeader(reader);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const dataOffset = header.sections[0].offset;
@@ -193,7 +193,7 @@ test("CMF reader validates views before geometry decoding", () =>
 test("CMF reader rejects undersized Data and Metadata roots", () =>
 {
     const dataBytes = writeCmf({ meshes: [], skeletons: [], animations: [] });
-    const dataReader = new BinaryReader(dataBytes);
+    const dataReader = new CmfBinaryReader(dataBytes);
     const dataHeader = readHeader(dataReader);
     const dataView = new DataView(dataBytes.buffer, dataBytes.byteOffset, dataBytes.byteLength);
     const dataEntry = sectionEntryOffset(dataHeader, 0);
@@ -205,7 +205,7 @@ test("CMF reader rejects undersized Data and Metadata roots", () =>
     );
 
     const metadataBytes = writeCmf(validGraph());
-    const metadataReader = new BinaryReader(metadataBytes);
+    const metadataReader = new CmfBinaryReader(metadataBytes);
     const metadataHeader = readHeader(metadataReader);
     const metadataView = new DataView(metadataBytes.buffer, metadataBytes.byteOffset, metadataBytes.byteLength);
     const metadataIndex = metadataHeader.sections.length - 1;
@@ -221,7 +221,7 @@ test("CMF reader rejects undersized Data and Metadata roots", () =>
 test("CMF reader rejects process-pointer spans in portable files", () =>
 {
     const bytes = writeCmf(validGraph());
-    const reader = new BinaryReader(bytes);
+    const reader = new CmfBinaryReader(bytes);
     const header = readHeader(reader);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const dataOffset = header.sections[0].offset;
@@ -236,7 +236,7 @@ test("CMF reader rejects process-pointer spans in portable files", () =>
 test("CMF reader ignores pointer bits in empty spans like Carbon", () =>
 {
     const bytes = writeCmf({ meshes: [], skeletons: [], animations: [] });
-    const reader = new BinaryReader(bytes);
+    const reader = new CmfBinaryReader(bytes);
     const header = readHeader(reader);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     view.setBigInt64(header.sections[0].offset, 0x7fffffffffffffffn, true);
@@ -261,7 +261,7 @@ test("CMF section validator enforces ordering, compression, and alignment", () =
 
 test("CMF binary bounds checks reject unsafe offsets and sizes", () =>
 {
-    const reader = new BinaryReader(new Uint8Array(16));
+    const reader = new CmfBinaryReader(new Uint8Array(16));
     assert.throws(() => reader.require(Number.MAX_SAFE_INTEGER, 8), /outside file bounds/u);
     assert.throws(() => reader.require(0, -1), /outside file bounds/u);
     assert.throws(() => reader.require(0, Number.MAX_SAFE_INTEGER + 1), /outside file bounds/u);
