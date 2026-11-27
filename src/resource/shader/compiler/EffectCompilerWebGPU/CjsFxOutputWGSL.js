@@ -1276,7 +1276,7 @@ export class CjsFxOutputWGSL
                 }
                 if (objectType.IsMatrix())
                 {
-                    throw new Error(`CjsFxOutputWGSL: matrix member ${field} is not supported yet`);
+                    return scalarMatrixMember(this._expression(object), field);
                 }
                 return `${this._expression(object)}.${this._nameOf(node.GetSymbol())}`;
             }
@@ -1381,6 +1381,12 @@ export class CjsFxOutputWGSL
         for (let i = consumed; i < path.length; ++i)
         {
             const step = path[i];
+            if (step.GetToken().type === T.OP_ID && type.IsMatrix())
+            {
+                text = scalarMatrixMember(text, step.GetToken().stringValue.ToString());
+                type = typeOf(step);
+                continue;
+            }
             if (step.GetToken().type === T.OP_ID && type.IsScalarOrVector())
             {
                 const swizzle = step.GetToken().stringValue.ToString().split("").map(normaliseComponent).join("");
@@ -2721,4 +2727,27 @@ export function nodeName(node)
         }
     }
     return String(node.GetNodeType());
+}
+
+/**
+ * A single HLSL matrix selector as column-then-row target indices. Carbon's
+ * ComputeMemberType accepts zero-based _mRC and one-based _RC selectors
+ * (shadercompiler/ParserUtils.cpp); both targets store logical columns.
+ * Multi-component matrix swizzles remain unsupported.
+ *
+ * @param {string} text The matrix expression, evaluated once.
+ * @param {string} field The HLSL member.
+ * @returns {string} Its scalar element.
+ */
+export function scalarMatrixMember(text, field)
+{
+    const zeroBased = /^_m([0-3])([0-3])$/u.exec(field);
+    const oneBased = /^_([1-4])([1-4])$/u.exec(field);
+    const indices = zeroBased || oneBased;
+    if (indices === null)
+    {
+        throw new Error(`matrix member ${field} is not supported yet`);
+    }
+    const base = zeroBased ? 0 : 1;
+    return `${text}[${Number(indices[2]) - base}][${Number(indices[1]) - base}]`;
 }

@@ -36,7 +36,7 @@ import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
     ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowCall, isMatrixRowRead,
-    isMatrixRowWriteCall, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarOf, shapeOf, sideEffectIndices,
+    isMatrixRowWriteCall, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarMatrixMember, scalarOf, shapeOf, sideEffectIndices,
     structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
@@ -1434,7 +1434,7 @@ export class CjsFxOutputGLSL
                 const field = node.GetToken().stringValue.ToString();
                 if (objectType.IsMatrix())
                 {
-                    throw new Error(`CjsFxOutputGLSL: matrix member ${field} is not supported yet`);
+                    return scalarMatrixMember(this._expression(object), field);
                 }
                 if (objectType.IsScalarOrVector())
                 {
@@ -1547,6 +1547,12 @@ export class CjsFxOutputGLSL
         for (let i = consumed; i < path.length; ++i)
         {
             const step = path[i];
+            if (step.GetToken().type === T.OP_ID && type.IsMatrix())
+            {
+                text = scalarMatrixMember(text, step.GetToken().stringValue.ToString());
+                type = typeOf(step);
+                continue;
+            }
             if (step.GetToken().type === T.OP_ID && type.IsScalarOrVector())
             {
                 text = this._swizzle(text, type, step.GetToken().stringValue.ToString());

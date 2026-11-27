@@ -1208,3 +1208,30 @@ test("derivative adaptation covers explicit derivatives and leaves explicit-LOD 
     assert.doesNotMatch(explicit, /derivative_uniformity/u);
     assert.deepEqual(await wgslErrors(explicit), []);
 });
+
+for (const majorness of ["column_major", "row_major"])
+{
+    test(`scalar matrix selectors read nested ${majorness} buffers by row and column`, async () =>
+    {
+        const source = pixel(compile(`struct Frame { ${majorness} float3x4 transform; };
+            cbuffer C:register(b0) { Frame frame; };
+            float4 ps():SV_Target { return float4(frame.transform._m03, frame.transform._24, frame.transform._m21, frame.transform._11); }`));
+        const data = new Float32Array(16);
+        packMatrix(data, 0, 3, 4, majorness === "row_major", (row, column) => 10 * row + column + 1);
+        assert.deepEqual(await drawWithConstants(source, data), [4, 14, 22, 1]);
+    });
+}
+
+test("scalar matrix selectors read and write local matrices", async () =>
+{
+    const source = pixel(compile(`cbuffer C:register(b0) { float4x4 M; };
+    float4 ps(float4 p:SV_Position):SV_Target {
+        float4x4 m = M;
+        m._m03 = p.x + 30;
+        m._24 += 2;
+        return float4(m._14, m._m13, m._m21, m._11);
+    }`));
+    const data = new Float32Array(16);
+    packMatrix(data, 0, 4, 4, false, (row, column) => 10 * row + column + 1);
+    assert.deepEqual(await drawWithConstants(source, data), [30.5, 16, 22, 1]);
+});

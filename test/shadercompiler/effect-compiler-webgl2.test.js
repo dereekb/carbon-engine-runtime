@@ -554,3 +554,23 @@ test("constant arrays at a dynamic index in GLSL: two dimensions, a struct membe
     assert.ok(pixel.includes("ps_cb0[14 + (i) * 3 + (1) * 1].w"));
     assert.ok(pixel.includes("ps_cb0[16 + (1) * 3].z"));
 });
+
+test("scalar matrix selectors lower both nested buffers and local matrices to GLSL column-row indices", () =>
+{
+    for (const majorness of ["column_major", "row_major"])
+    {
+        const pixel = compilePixelGlsl(`struct Frame { ${majorness} float3x4 transform; };
+            cbuffer C:register(b0) { Frame frame; };
+            float4 ps(float4 p:SV_Position):SV_Target {
+                float3x4 m = frame.transform;
+                m._m03 = p.x;
+                m._24 += 2;
+                return float4(frame.transform._m03, frame.transform._24, m._m21, m._11);
+            }`);
+        assert.ok(!/\._(?:m[0-3][0-3]|[1-4][1-4])/u.test(pixel));
+        assert.ok(pixel.includes("m[3][0] = p.x;"));
+        assert.match(pixel, /m\[3\]\[1\] \+= /u);
+        assert.ok(pixel.includes("m[1][2]"));
+        assert.ok(pixel.includes("m[0][0]"));
+    }
+});
