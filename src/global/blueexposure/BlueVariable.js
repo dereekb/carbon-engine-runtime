@@ -1419,6 +1419,36 @@ export class BlueVariable
     return BlueVariable._table.get(type) ?? null;
   }
 
+  /**
+   * Ours: the variable of a member Carbon persists through a Blue math wrapper (an IROOT row, `type.mat4.wrapped`),
+   * which JavaScript holds as the wrapped value. It converts and copies as the value's type, and compares as Carbon's
+   * embedded object does (AreEqual<IROOT>, BlueVariable.cpp:274-290: never equal unless both are empty lists or dicts),
+   * so a writer skipping defaults always writes it.
+   *
+   * @adapted The wrapper is never instantiated (27 November): the member holds the value its type stores.
+   * @param {number} storage The VARTYPE the value is held as.
+   * @returns {BlueVariable} The variable, one per storage type.
+   */
+  static getWrappedVariable(storage)
+  {
+    BlueVariable._wrapped ??= new Map();
+    let variable = BlueVariable._wrapped.get(storage);
+    if (variable === undefined)
+    {
+      variable = Object.assign(new BlueVariable(), BlueVariable.getBlueVariableFromVarType(storage));
+      variable.AreEqual = BlueVariable.areEqual__IROOT;
+      BlueVariable._wrapped.set(storage, variable);
+    }
+    return variable;
+  }
+
+  /**
+   * Ours: the wrapped members' variables, by storage VARTYPE.
+   *
+   * @type {?Map<number, BlueVariable>}
+   */
+  static _wrapped = null;
+
   /** Stable class identity. */
   static className = "BlueVariable";
 }

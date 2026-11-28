@@ -683,8 +683,10 @@ function setGraphType(entry, graph)
 {
   const trait = GRAPH_TRAITS[graph.type ?? "invalid"];
   // A value Carbon persists through a Blue math wrapper (an IROOT row whose type stores a value) is held as that value:
-  // its variable is the value's type's.
-  entry.variable = BlueVariable.getBlueVariableFromVarType(entry.type === VARTYPE.IROOT && trait.storage !== VARTYPE.IROOT ? trait.storage : entry.type);
+  // it converts and copies as the value's type, and compares as Carbon's embedded object.
+  entry.variable = entry.type === VARTYPE.IROOT && trait.storage !== VARTYPE.IROOT
+    ? BlueVariable.getWrappedVariable(trait.storage)
+    : BlueVariable.getBlueVariableFromVarType(entry.type);
   entry.direct = trait.direct === true;
   entry.length = graph.length ?? trait.length ?? 0;
   entry.bits = trait.bits ?? 0;
