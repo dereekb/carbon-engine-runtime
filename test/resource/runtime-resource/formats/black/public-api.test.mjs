@@ -36,9 +36,9 @@ function parentBytes()
     ]));
 }
 
-test("the package root exports the format", () =>
+test("the package root exports the format and the writer", () =>
 {
-    assert.deepEqual(Object.keys(CjsBlackFormatModule).sort(), [ "CjsBlackFormat" ]);
+    assert.deepEqual(Object.keys(CjsBlackFormatModule).sort(), [ "BlackWriter", "CjsBlackFormat" ]);
     assert.equal("default" in CjsBlackFormatModule, false);
 });
 

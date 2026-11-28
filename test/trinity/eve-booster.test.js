@@ -99,8 +99,8 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   transform[12] = 999;
 
   // Carbon: std::vector<SingleBoosterData> m_singleBoosters (EveBoosterSet2.h:284), held by value.
-  assert.deepEqual(fieldRow(EveBoosterSet2, "_singleBoosters").edgeType[0], { kind: "root", className: "EveBoosterSet2::SingleBoosterData" });
-  assert.deepEqual(fieldRow(EveTrailsSet, "trailData").edgeType[0], { kind: "root", className: "EveTrailsSet::SingleTrailData" });
+  assert.deepEqual(fieldRow(EveBoosterSet2, "_singleBoosters").edgeType[0], "EveBoosterSet2::SingleBoosterData");
+  assert.deepEqual(fieldRow(EveTrailsSet, "trailData").edgeType[0], "EveTrailsSet::SingleTrailData");
   assert.equal(boosters._singleBoosters[0] instanceof EveBoosterSet2SingleBoosterData, true);
   assert.equal(trails.trailData[0] instanceof EveTrailsSetSingleTrailData, true);
 

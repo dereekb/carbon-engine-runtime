@@ -327,7 +327,7 @@ test("EveChildPartData owns persistent modular part state", () =>
   );
   assert.deepEqual(
     fieldRow(EveChildPartData, "parts").edgeType[0],
-    { kind: "root", className: "EveChildPartData::PartData" }
+    "EveChildPartData::PartData"
   );
   assert.equal(data.GetUnusedPartID(), 10);
   assert.deepEqual(CjsGraph.get(data, { full: true, persistOnly: true }), {
@@ -376,7 +376,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   child.SetOrigin(IEveSpaceObjectChild.Origin.SOF);
   assert.equal(child.GetName(), "SharedInstancedMeshes");
   assert.equal(child.IsAlwaysOn(), false);
-  assert.deepEqual(fieldRow(EveChildInstancedMeshes, "meshes").edgeType[0], { kind: "root", className: "EveChildInstancedMeshes::Mesh" });
+  assert.deepEqual(fieldRow(EveChildInstancedMeshes, "meshes").edgeType[0], "EveChildInstancedMeshes::Mesh");
   assert.equal(child.AddMesh("res:/empty.gr2", false, 3, 0, [], [first]), false);
   assert.equal(child.AddMesh(
     "res:/extension.gr2",

@@ -180,8 +180,10 @@ export async function check(carbon)
     const findings = failedImports.map(line => `import failed: ${line}`);
     for (const { type } of getClassRegistrations())
     {
+        // A registered ancestor has a class record. A name alone (`static className`, as IRootReaderBase, which
+        // Carbon never exposes) registers nothing, and getRegisteredClassName also answers for a base's name.
         let parent = Object.getPrototypeOf(type);
-        while (typeof parent === "function" && parent !== Function.prototype && !getRegisteredClassName(parent)) parent = Object.getPrototypeOf(parent);
+        while (typeof parent === "function" && parent !== Function.prototype && !ClassInfo.hasData(parent)) parent = Object.getPrototypeOf(parent);
         const hasParent = typeof parent === "function" && parent !== Function.prototype;
 
         const name = getRegisteredClassName(type);
