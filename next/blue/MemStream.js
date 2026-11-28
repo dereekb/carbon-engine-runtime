@@ -54,6 +54,18 @@ export class MemStream extends IBlueMemStream
   _locked = false;
 
   /**
+   * Frees the buffer the stream owns, which JavaScript does once nothing holds it.
+   *
+   * Carbon: ~MemStream (blue/src/BlueMemStream.cpp:35-39).
+   *
+   * @adapted JavaScript frees the buffer
+   * @returns {void}
+   */
+  _Destructor()
+  {
+  }
+
+  /**
    * `SetBuffer(ptr, size)`.
    *
    * Carbon: MemStream::SetBuffer (blue/src/BlueMemStream.cpp:45-72)

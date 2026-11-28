@@ -63,6 +63,18 @@ export class IRootWriter extends IRoot
   _allowedOrigins = ClassInfo.blueOrigins;
 
   /**
+   * Empty, as Carbon's.
+   *
+   * Carbon: ~IRootWriter (blue/src/IRootWriter.h:25).
+   *
+   * @implemented
+   * @returns {void}
+   */
+  _Destructor()
+  {
+  }
+
+  /**
    * `WriteObjectToFile(root, fileName)`: writes `root` to the file.
    *
    * Carbon: IRootWriter::WriteObjectToFile (blue/src/IRootWriter.cpp:223-235)
