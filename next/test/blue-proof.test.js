@@ -1912,10 +1912,6 @@ const KNOWN = new Map([
   [ "res:/dx9/model/station/air/airs1/effects/fxholobillboards.black", {
     shipped: "registered departure (non-carbon-extensions.md, Non-finite numbers read as 0): the readers zero this file's"
       + " NaN defaultValue, so the writers leave it out as a default value"
-  } ],
-  [ "res:/fisfx/environment/portal/triglavian_portal_01b.black", {
-    red: "library defect: its YamlWriter escapes the name's U+001F as \\u001f, where libyaml (Carbon's"
-      + " emitter, YamlWriter.cpp:57-67) and the fresh YamlWriter write \\x1F"
   } ]
 ]);
 
