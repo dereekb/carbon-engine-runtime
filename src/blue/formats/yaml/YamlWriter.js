@@ -223,8 +223,13 @@ export class YamlWriter extends IRootWriter
 
     // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug allocates
     // two bytes for four base64 characters and emits a key without a value;
-    // ours throws explicitly because yaml's AST cannot emit that broken stream.
-    if (size === 1) throw new Error("YamlWriter: Carbon's one-byte binary block produces malformed YAML.");
+    // ours throws explicitly because yaml's AST cannot emit that broken stream. Carbon still releases the buffer
+    // there (YamlWriter.cpp:181-182), so ours releases it before throwing.
+    if (size === 1)
+    {
+      persist.ReleaseWriteBuffer(buffer);
+      throw new Error("YamlWriter: Carbon's one-byte binary block produces malformed YAML.");
+    }
     // YamlWriter.cpp:176 sets plain_implicit=1: the !!binary tag is omitted
     // when the encoded value can be emitted in plain style.
     this._AddScalarEvent(Base64.ToBase64(buffer), "raw");

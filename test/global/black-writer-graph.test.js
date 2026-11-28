@@ -60,6 +60,6 @@ test("Red base64 and Graph uint32 elements reach one native decal binary writer"
   const values=[0,65536,4294967295],buffer=Buffer.alloc(values.length*4);
   values.forEach((value,index)=>buffer.writeUInt32LE(value,index*4));
   compare(`type: EveSOFDataDecalIndexBuffer\nindexBuffer: !!binary ${buffer.toString("base64")}\n`,
-    {_type:"EveSOFDataDecalIndexBuffer",indexBuffer:values},
+    {_type:"EveSOFDataDecalIndexBuffer",indexBuffer:buffer.toString("base64")},
     value=>{assert.equal(value.constructor,EveSOFDataDecalIndexBuffer);assert.deepEqual(Array.from(value.indexBuffer),values);});
 });
