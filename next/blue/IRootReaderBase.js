@@ -43,11 +43,20 @@ export class IRootReaderBase
   _blueFormat = BLUE_FORMAT.CARBON;
 
   /**
-   * Ours: the rows a reader finds, by `ClassInfo.Origin`. Carbon's member tables hold only its own rows.
+   * Ours: the rows a reader of this class finds, by `ClassInfo.Origin`: Carbon's, as Black and Red have only those;
+   * Graph's reader overrides it. Carbon's member tables hold only its own rows.
    *
    * @type {string[]}
    */
-  _allowedOrigins = ClassInfo.blueOrigins;
+  static origins = ClassInfo.blueOrigins;
+
+  /**
+   * Ours: which of ClassInfo's persisted-row tables `FindEntry` reads, chosen once from the class's `origins`.
+   * A reader that has IRootReaderBase as a second base declares this field itself.
+   *
+   * @type {string}
+   */
+  _entries = ClassInfo.allowsImposters(this.constructor.origins) ? "entriesWithOurs" : "entries";
 
   /**
    * `HandleAttribute(attributeName, instance, notify)`: reads one attribute of `instance`, then tells `notify` when
@@ -106,6 +115,7 @@ export class IRootReaderBase
       }
       catch (exc)
       {
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
         if (!(exc instanceof IRootReaderException)) throw exc;
         throw new IRootReaderException(attributeName + ": " + exc.message);
       }
@@ -525,29 +535,17 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321)
    *
-   * @adapted JavaScript has no member offsets, so `offs` goes (`beMapMemberOffset` finds the holder); a row is found
-   *   only among `_allowedOrigins`
+   * @adapted the class's persisted rows by name are ClassInfo's table, built once from the same walk up the chain
+   *   (`_entries` names which); Carbon walks the chain on each lookup. JavaScript has no member offsets, so `offs` goes
+   *   (`beMapMemberOffset` finds the holder)
    * @param {string} name The member's name.
-   * @param {object|null} type The class's ClassInfo.
+   * @param {object} type The class's ClassInfo.
    * @returns {object|null} The row, or null.
    */
   _FindEntry(name, type)
   {
-    // Loop over all entries - this double loop covers chaining
-    for (; type !== null; type = type.parentClassInfo)
-    {
-      const members = type.memberTable;
-      for (let i = 0; i < members.length; i++)
-      {
-        const entry = members[i];
-        if ((entry.editFlags & EDITFLAGS.PERSIST) && entry.name === name && this._allowedOrigins.includes(entry.origin))
-        {
-          return entry;
-        }
-      }
-    }
-
-    return null;
+    const entry = type[this._entries].get(name);
+    return entry === undefined ? null : entry;
   }
 
   /**

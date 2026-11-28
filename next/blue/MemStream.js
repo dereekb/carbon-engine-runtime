@@ -101,7 +101,7 @@ export class MemStream extends IBlueMemStream
    *
    * Carbon: MemStream::Grow (blue/src/BlueMemStream.cpp:74-108)
    *
-   * Bug (BlueMemStream.cpp:77-80; Carbon known defect CE pending): a provided buffer has `mAllocSize` 0, never -1,
+   * Bug (BlueMemStream.cpp:77-80; Carbon known defect CE-262): a provided buffer has `mAllocSize` 0, never -1,
    * so the check for one never holds and a provided buffer is reallocated like the stream's own. Here it is copied
    * into a new buffer.
    *
@@ -183,7 +183,7 @@ export class MemStream extends IBlueMemStream
    *
    * Carbon: MemStream::Seek (blue/src/BlueMemStream.cpp:148-180)
    *
-   * Quirk (BlueMemStream.cpp:159-160; Carbon known defect CE pending): from the end, the distance is subtracted, the
+   * Bug (BlueMemStream.cpp:159-160; Carbon known defect CE-263): from the end, the distance is subtracted, the
    * opposite of the other origins. The second past-the-end check (:168-172) cannot hold after the first.
    *
    * @adapted Carbon's position is a `size_t`, so a negative one wraps past the end and fails to grow; a negative

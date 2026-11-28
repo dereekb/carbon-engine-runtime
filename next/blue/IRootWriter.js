@@ -56,11 +56,12 @@ export class IRootWriter extends IRoot
   _blueFormat = BLUE_FORMAT.CARBON;
 
   /**
-   * Ours: the rows a writer writes, by `ClassInfo.Origin`. Carbon's member tables hold only its own rows.
+   * Ours: the rows a writer of this class writes, by `ClassInfo.Origin`: Carbon's, as Black and Red have only those;
+   * Graph's writer overrides it. Carbon's member tables hold only its own rows.
    *
    * @type {string[]}
    */
-  _allowedOrigins = ClassInfo.blueOrigins;
+  static origins = ClassInfo.blueOrigins;
 
   /**
    * Empty, as Carbon's.
@@ -310,7 +311,7 @@ export class IRootWriter extends IRoot
       defaultInstance.Lock();
     }
 
-    const it = new BlueMemberIterator(instance, this._allowedOrigins);
+    const it = new BlueMemberIterator(instance, this.constructor.origins);
 
     for (; ; it.Next())
     {

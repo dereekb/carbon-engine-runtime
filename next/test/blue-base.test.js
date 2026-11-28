@@ -10,6 +10,7 @@ import { IBlueStream } from "../blue/IBlueStream.js";
 import "../blue/MemStream.js";
 import { install } from "../blue/install.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
@@ -113,6 +114,16 @@ test("IRootReaderBase refuses an object without the member's interface, naming t
   const notAMesh = BeClasses.CreateInstance("EveTransform");
   assert.throws(() => new QueueReader([ notAMesh ]).read(transform, "meshLod"),
     error => error instanceof IRootReaderException && error.message === "meshLod: Incorrect type for member");
+});
+
+test("IRootReaderBase finds rows in the table its class's origins choose, once", () =>
+{
+  class ValuesReader extends QueueReader
+  {
+    static origins = ClassInfo.valuesOrigins;
+  }
+  assert.equal(new QueueReader([])._entries, "entries");
+  assert.equal(new ValuesReader([])._entries, "entriesWithOurs");
 });
 
 test("IRootReaderBase reads a non-finite number as 0 (registered)", () =>
