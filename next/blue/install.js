@@ -6,6 +6,7 @@ import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IRootWriter } from "./IRootWriter.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { BlackWriter } from "./BlackWriter.js";
+import { BlackReader } from "./BlackReader.js";
 
 /**
  * The fresh classes that replace a library class of the same name.
@@ -15,7 +16,8 @@ import { BlackWriter } from "./BlackWriter.js";
 const replacements = [
   { name: "IRootWriter", type: IRootWriter },
   { name: "BlueStructureList", type: BlueStructureList },
-  { name: "BlackWriter", type: BlackWriter }
+  { name: "BlackWriter", type: BlackWriter },
+  { name: "BlackReader", type: BlackReader }
 ];
 
 /**
@@ -25,7 +27,8 @@ const replacements = [
  */
 export function install()
 {
-  const previous = replacements.map(({ name }) => BeClasses.GetClassRegistration(name));
+  // A library class not yet loaded has no registration to put back.
+  const previous = replacements.map(({ name }) => BeClasses.GetClassRegistration(name)).filter(registration => registration !== null);
   BeClasses.UnregisterClasses(replacements);
   BeClasses.RegisterClasses(replacements);
 
