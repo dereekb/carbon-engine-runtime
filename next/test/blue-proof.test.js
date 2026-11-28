@@ -1,10 +1,14 @@
 // The fresh Blue readers and writers, step 6: the proof, Black and Red legs. Real client files whose roots are Carbon
 // classes, each loaded through resMan (whose CjsBlackFormat creates its BlackReader by name, so the fresh one when the
 // fresh set is installed), then: Black, write, read, write (B1, B2 equal); Red, write, read, write (R1, R2 equal);
-// what R1 reads back to Black, write, read, write (B3, B4 equal). The library's readers and writers do the same as a
-// second opinion (todo: a library failure is reported, not counted against the fresh set), and each file's fresh B1
-// and R1 are compared with the library's: Black must be the same bytes, and Red the same tree, its text differing only
-// where the library folds a line (the comparison says how); any other difference fails with where it is.
+// what R1 reads back to Black, write, read, write (B3, B4 equal, and B3 equal to B1); and, for every fourth file, with
+// Initialize, the load and R1's read, written as Black. The library's readers and writers do the same as a second
+// opinion, and the fresh YamlReader reads the library's R1 to the library's B3. Each fresh output is then compared with
+// the library's (Black byte for byte, Red node by node in order), and fresh B1 with the shipped file, the oracle that
+// is not the library: the same records with references resolved, and the same bytes where the members come in the
+// same order. A known difference (a library defect, or a registered departure) is a todo naming it; the fresh readers
+// must refuse a file the library cannot read with the library's message; and each stage asserts how many files it ran
+// on.
 //
 // Game files are never committed (org rule): resMan reads the files through tools-core's build resources route
 // (`/eve/<build>/resources/`), which fetches what tools-core has not cached; clientResources gives the build, and the
@@ -12,9 +16,12 @@
 // file of each family in sorted order, at most 8 MB (build 3754864).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseDocument } from "yaml";
+import { isAlias, isMap, isSeq, parseDocument, visit } from "yaml";
 import { install } from "../blue/install.js";
 import { BlackReader } from "../blue/BlackReader.js";
+import { BlackWriter } from "../blue/BlackWriter.js";
+import { YamlReader } from "../blue/YamlReader.js";
+import { YamlWriter } from "../blue/YamlWriter.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BlueResMan } from "../../npm/dist/blue/index.js";
@@ -27,11 +34,19 @@ import "../../npm/dist/sof/index.js";
 // Effects hold audio emitters and event curves; interiors are the character layer's Trinity classes.
 import "../../npm/dist/audio/index.js";
 import "../../npm/dist/character/index.js";
+import { Tr2ParticleSystem } from "../../npm/dist/trinity/particle/Tr2ParticleSystem.js";
 import { configureResourceManager } from "../../test/support/configuredResMan.js";
 import "../../test/support/frameLoop.js";
 import { clientResources } from "../../test/support/clientResources.js";
 
 const resources = await clientResources();
+
+// Carbon's cpuMaxParticleCount setting (Tr2ParticleSystem.cpp:21) caps each dynamic particle system's capacity against
+// one count over all systems. Library defect: an object's Destruct does not give back the count its systems claimed on
+// Initialize, where Carbon's ~Tr2ParticleSystem does (Tr2ParticleSystem.cpp:89-99, 355-378), so over the run's
+// Initialize stages the cap is reached and later systems are written with no capacity, the fresh pass's more than the
+// library's. The cap is set beyond reach, so both passes initialize each file alike.
+Tr2ParticleSystem.cpuMaxParticleCount = Number.MAX_SAFE_INTEGER;
 
 /** The tools-core service, as clientResources finds it. */
 const SERVER = process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510";
@@ -1873,6 +1888,41 @@ const PATHS = [
 ];
 
 /**
+ * The files the library cannot read, each with its defect. The library's refusal is a todo naming it; the fresh readers
+ * must refuse the file with the library's message.
+ */
+const UNREADABLE = new Map([
+  [ "res:/dx9/model/ship/gallente/battlecruiser/gbc3/effects/gbc3_fn_fx_01a.black",
+    "library defect: an attributeModifiers item has no crossFadeCurve row; EveSmartLightAttributeModifierCameraDependency and ControllerVariableListener (both in this file) list EveSmartLightBaseAttributeModifier's rows themselves, without the crossFadeCurve row the base adds" ],
+  [ "res:/dx9/model/ship/gallente/battleship/gb2/effects/gca2_t1_pride_gallente_fx.black",
+    "library defect: an attributeModifiers item has no activationDelay row; neither Carbon nor the library declares one; for the coordinator" ]
+]);
+
+/** The files the sample can read. */
+const READABLE = PATHS.length - UNREADABLE.size;
+
+/**
+ * Every fourth file the sample can read, which is also loaded with Initialize: its textures, geometry and effects load
+ * too, which makes it the costliest stage.
+ */
+const INITIALIZED = new Set(PATHS.filter(path => !UNREADABLE.has(path)).filter((path, i) => i % 4 === 0));
+
+/** The comparisons known to differ, by file and comparison, each with its reason: a todo naming it. */
+const KNOWN = new Map([
+  [ "res:/dx9/model/station/air/airs1/effects/fxholobillboards.black", {
+    shipped: "registered departure (non-carbon-extensions.md, Non-finite numbers read as 0): the readers zero this file's"
+      + " NaN defaultValue, so the writers leave it out as a default value"
+  } ],
+  [ "res:/fisfx/environment/portal/triglavian_portal_01b.black", {
+    red: "library defect: its YamlWriter escapes the name's U+001F as \\u001f, where libyaml (Carbon's"
+      + " emitter, YamlWriter.cpp:57-67) and the fresh YamlWriter write \\x1F"
+  } ]
+]);
+
+/** The classes the fresh set puts over the library's, which resMan and the stages create by name. */
+const FRESH = { BlackReader, BlackWriter, YamlReader, YamlWriter };
+
+/**
  * A client file's bytes from tools-core's build resources route, which fetches a file its cache lacks; the
  * `/resfiles/` route clientResources reads serves only what tools-core has cached.
  */
@@ -1928,48 +1978,126 @@ function ReadRed(text)
   return reader.CreateObjectFromString(text);
 }
 
-/**
- * One file's stages with the registered readers and writers, each a subtest: the load through resMan, then Black,
- * Red, and Red to Black, each write, read, write. Answers whether it loaded and what B1 and R1 are, null where they
- * failed; the objects are not kept.
- */
-async function Stages(t, resMan, path, todo)
+/** Runs one stage of one file as a subtest, and counts it, so a stage that did not run shows in the counts. */
+async function Stage(t, counts, stage, path, todo, fn)
 {
-  const out = { read: false, b1: null, r1: null };
-  let root = null;
+  counts.set(stage, (counts.get(stage) ?? 0) + 1);
+  await t.test(stage + " " + path, { todo }, fn);
+}
 
-  await t.test("load " + path, { todo }, async t =>
+/** Each stage ran on as many files as it should. */
+function Counts(t, counts, expected)
+{
+  t.diagnostic("stages run: " + [ ...counts ].map(([ stage, count ]) => stage + " " + count).join(", "));
+  assert.deepEqual(Object.fromEntries(counts), expected);
+}
+
+/**
+ * One file's stages with the registered readers and writers: the load through resMan, then Black, Red, and Red to
+ * Black, each write, read, write, with B3 against B1; in the fresh pass, the fresh YamlReader on the library's R1;
+ * then, for a file of INITIALIZED, with Initialize, the load and R1's read, written as Black. `library` is the library pass's result for the
+ * file in the fresh pass, null in the library pass. A file the library cannot read is refused instead. Answers what
+ * each stage wrote, null where it failed; the objects are not kept.
+ */
+async function Stages(t, counts, resMan, path, library)
+{
+  const out = { error: null, b1: null, r1: null, b3: null, b1i: null, b3i: null };
+
+  if (UNREADABLE.has(path))
+  {
+    await Stage(t, counts, "refuse", path, library === null ? UNREADABLE.get(path) : undefined, async () =>
+    {
+      const reader = BeClasses.CreateInstance("BlackReader");
+      reader.SetDoInitialize(false);
+      const read = reader.ReadFromStream(await ReadResource(path));
+      out.error = reader.GetErrorMessage();
+      if (library === null)
+      {
+        assert.notEqual(read, null, out.error);
+      }
+      else
+      {
+        assert.equal(read, null, "the fresh BlackReader reads it");
+        assert.equal(out.error, library.error);
+        assert.equal(await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
+      }
+    });
+    return out;
+  }
+
+  let root = null;
+  await Stage(t, counts, "load", path, undefined, async t =>
   {
     root = await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
     assert.notEqual(root, null, "resMan answered null");
     t.diagnostic("root " + getRegisteredClassName(root.constructor));
   });
   if (root === null) return out;
-  out.read = true;
 
-  await t.test("black " + path, { todo }, () =>
+  await Stage(t, counts, "black", path, undefined, () =>
   {
     out.b1 = WriteBlack(root);
     assert.deepEqual(WriteBlack(ReadBlack(out.b1)), out.b1);
   });
 
   let red = null;
-  await t.test("red " + path, { todo }, () =>
+  await Stage(t, counts, "red", path, undefined, () =>
   {
     out.r1 = WriteRed(root);
     red = ReadRed(out.r1);
     assert.equal(WriteRed(red), out.r1);
   });
-  if (red !== null) await t.test("red to black " + path, { todo }, () =>
+  if (red !== null) await Stage(t, counts, "red to black", path, undefined, () =>
   {
-    const b3 = WriteBlack(red);
-    assert.deepEqual(WriteBlack(ReadBlack(b3)), b3);
+    out.b3 = WriteBlack(red);
+    assert.deepEqual(WriteBlack(ReadBlack(out.b3)), out.b3);
+    // Red writes a float as Carbon's `%.7f`, its trailing zeroes trimmed (YamlWriter::WriteFloat), which is not exact
+    // for every float; every float in the sample reads back to its own bits, so B3 is B1 byte for byte.
+    assert.deepEqual(out.b3, out.b1, "B3 = B1");
+  });
+  if (library !== null) await Stage(t, counts, "red of the library", path, undefined, () =>
+  {
+    assert.deepEqual(WriteBlack(ReadRed(library.r1)), library.b3);
   });
 
   // node:test keeps each subtest's function, and so this scope: the objects are let go here.
   root = null;
   red = null;
+
+  if (!INITIALIZED.has(path)) return out;
+
+  // With Initialize: the load through resMan (BlackReader doInitialize), and R1 read with YamlReader doInitialize, each
+  // written as Black, which holds all of an object's persisted state.
+  await Stage(t, counts, "initialized", path, undefined, async () =>
+  {
+    const initialized = await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE);
+    assert.notEqual(initialized, null, "resMan answered null");
+    out.b1i = WriteBlack(initialized);
+    const reader = BeClasses.CreateInstance("YamlReader");
+    reader.SetDoInitialize(true);
+    out.b3i = WriteBlack(reader.CreateObjectFromString(out.r1));
+  });
+
+  // Initialize loads the objects' textures, geometry and effects into resMan, which keeps them (no auto purge): they
+  // go with the file, their pending loads cancelled (a controller logs that its load was cancelled).
+  resMan.Clear();
   return out;
+}
+
+/** One pass over the sample; asserts how many files each stage ran on. */
+async function Pass(t, resMan, results, library)
+{
+  const counts = new Map();
+  for (const path of PATHS)
+  {
+    results.set(path, await Stages(t, counts, resMan, path, library === null ? null : library.get(path)));
+  }
+  const stages = [ "load", "black", "red", "red to black", ...(library === null ? [] : [ "red of the library" ]) ];
+  Counts(t, counts, {
+    refuse: UNREADABLE.size,
+    ...Object.fromEntries(stages.map(stage => [ stage, READABLE ])),
+    initialized: INITIALIZED.size
+  });
 }
 
 /** A value, short, for a difference. */
@@ -1979,19 +2107,56 @@ function Show(value)
   return text === undefined ? "undefined" : text.length > 100 ? text.slice(0, 100) + "..." : text;
 }
 
-/** Where two trees differ, as `path: a / b`, at most 20. */
-function Differences(a, b, path = "", out = [], seen = new Set())
+/** A file's records by id. */
+function Ids(record, ids = new Map())
 {
+  if (record !== null && typeof record === "object" && !ArrayBuffer.isView(record))
+  {
+    if (Object.hasOwn(record, "_id")) ids.set(record._id, record);
+    for (const key of Object.keys(record)) Ids(record[key], ids);
+  }
+  return ids;
+}
+
+/**
+ * Where two files' records differ, at most 20: a `_ref` is the record it names, `_id` is left out, a record met again
+ * must meet the same counterpart both ways, and when `ordered` a record's members must come in the same order.
+ */
+function RecordDifferences(a, b, ids, ordered, path, out, pairs)
+{
+  if (a !== null && typeof a === "object" && Object.hasOwn(a, "_ref")) a = ids[0].get(a._ref);
+  if (b !== null && typeof b === "object" && Object.hasOwn(b, "_ref")) b = ids[1].get(b._ref);
   if (out.length >= 20 || Object.is(a, b)) return out;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null)
   {
     out.push(path + ": " + Show(a) + " / " + Show(b));
     return out;
   }
-  if (seen.has(a)) return out;
-  seen.add(a);
-  for (const key of new Set([ ...Object.keys(a), ...Object.keys(b) ])) Differences(a[key], b[key], path + "/" + key, out, seen);
+  if (pairs[0].has(a) || pairs[1].has(b))
+  {
+    if (pairs[0].get(a) !== b) out.push(path + ": shared with another record");
+    return out;
+  }
+  pairs[0].set(a, b);
+  pairs[1].set(b, a);
+  const aKeys = Object.keys(a).filter(key => key !== "_id"), bKeys = Object.keys(b).filter(key => key !== "_id");
+  if (ordered && !ArrayBuffer.isView(a) && aKeys.join() !== bKeys.join())
+  {
+    out.push(a._type + " at " + (path || "/") + ": " + aKeys.join() + " / " + bKeys.join());
+  }
+  for (const key of new Set([ ...aKeys, ...bKeys ]))
+  {
+    RecordDifferences(a[key], b[key], ids, ordered, path + "/" + key, out, pairs);
+  }
   return out;
+}
+
+/** Where two Black files' records differ, each read with the library's CjsBlackRecordReader. */
+function Records(a, b, ordered)
+{
+  const recordsA = CjsBlackFormat.readPayload(a).object, recordsB = CjsBlackFormat.readPayload(b).object;
+  const ids = [ Ids(recordsA), Ids(recordsB) ];
+  return RecordDifferences(recordsA, recordsB, ids, ordered, "", [], [ new Map(), new Map() ]);
 }
 
 /** A Black file's string tables and data (BlackWriter.cpp:72-104). */
@@ -2008,80 +2173,181 @@ function Sections(bytes)
   };
 }
 
-/** How a fresh Black file differs from the library's: nothing, its records, or else which sections. */
+/** How a fresh Black file differs from the library's: nothing, its records in order, or else which sections. */
 function BlackDifferences(fresh, library)
 {
   if (Buffer.compare(fresh, library) === 0) return [];
-  const records = Differences(CjsBlackFormat.readPayload(fresh).object, CjsBlackFormat.readPayload(library).object);
+  const records = Records(fresh, library, true);
   if (records.length) return records;
   const a = Sections(fresh), b = Sections(library);
-  return [ "same records; differing sections: " + [ "strings", "wstrings", "data" ].filter(name => Buffer.compare(a[name], b[name]) !== 0).join(", ") ];
+  const sections = [ "strings", "wstrings", "data" ].filter(name => Buffer.compare(a[name], b[name]) !== 0);
+  return [ "same records; differing sections: " + sections.join(", ") ];
 }
 
-/** A Red text's tree: its scalars as text, aliases as the anchored node. */
-function Tree(text)
+/** A Red text's document, every key unique, keeping each scalar as written. */
+function Document(text)
 {
-  return parseDocument(text, { schema: "failsafe", uniqueKeys: false }).toJS({ maxAliasCount: -1 });
+  return parseDocument(text, { schema: "failsafe", keepSourceTokens: true });
 }
 
-/** The lines of `text` that `other` does not have, each line of `other` matched once. */
-function Unmatched(text, other)
+/** A Red node, as compared: its kind, a scalar's style and text as written, a collection's flow, its anchor. */
+function Shape(node)
 {
-  const counts = new Map();
-  for (const line of other.split("\n")) counts.set(line, (counts.get(line) ?? 0) + 1);
-  return text.split("\n").filter(line =>
+  if (node === null) return "empty";
+  if (isAlias(node)) return "*" + node.source;
+  const kind = isMap(node) ? "map" : isSeq(node) ? "seq" : node.type + " " + node.srcToken.source;
+  return kind + (node.flow ? " flow" : "") + (node.anchor ? " &" + node.anchor : "");
+}
+
+/**
+ * Where two Red nodes differ, in order, at most 20: each node's shape, a mapping's keys in order with `type` (or a
+ * structure list's `structure`) first, and every item. A sequence the library folds across lines is its items, so the
+ * fold is not compared.
+ */
+function Nodes(a, b, path = "", out = [])
+{
+  if (out.length >= 20) return out;
+  if (Shape(a) !== Shape(b))
   {
-    const count = counts.get(line) ?? 0;
-    counts.set(line, count - 1);
-    return count <= 0;
-  });
+    out.push(path + ": " + Shape(a) + " / " + Shape(b));
+    return out;
+  }
+  if (!isMap(a) && !isSeq(a)) return out;
+  // An object's mapping starts with its type, a structure list's with its structure (YamlWriter.cpp:442-616).
+  const first = isMap(a) ? a.items[0].key.value : null;
+  if (isMap(a) && first !== "type" && first !== "structure") out.push(path + ": the first key is " + first);
+  if (a.items.length !== b.items.length) out.push(path + ": " + a.items.length + " items / " + b.items.length);
+  for (let i = 0; i < Math.min(a.items.length, b.items.length); i++)
+  {
+    if (isMap(a))
+    {
+      Nodes(a.items[i].key, b.items[i].key, path + "/" + i, out);
+      Nodes(a.items[i].value, b.items[i].value, path + "/" + a.items[i].key.value, out);
+    }
+    else
+    {
+      Nodes(a.items[i], b.items[i], path + "/" + i, out);
+    }
+  }
+  return out;
 }
+
+/** Two Red documents parse with no error, a repeated key included, and their nodes are the same in order. */
+function SameRed(fresh, library)
+{
+  assert.deepEqual(fresh.errors.map(error => error.message), [], "the fresh text");
+  assert.deepEqual(library.errors.map(error => error.message), [], "the library's text");
+  assert.deepEqual(Nodes(fresh.contents, library.contents), []);
+}
+
+/** How many flow sequences a Red text lays across more than one line. */
+function Folds(document, text)
+{
+  let folds = 0;
+  visit(document, {
+    Seq(key, node)
+    {
+      if (node.flow && text.slice(node.range[0], node.range[1]).includes("\n")) folds++;
+    }
+  });
+  return folds;
+}
+
+/** A line past column 80 that is one double-quoted scalar with no space, after its indent, item dash and key. */
+const UNBREAKABLE = /^ *(?:- )?(?:\w+: )?"[^ ]*"$/u;
 
 const library = new Map();
 const fresh = new Map();
 
-test("the library's readers and writers: Black, Red, and Red to Black, each write, read, write", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("the library's readers and writers: Black, Red, and Red to Black, each write, read, write; with Initialize", { skip: resources.skip ?? false, timeout: 900000 }, async t =>
 {
   const resMan = await ResMan();
-  for (const path of PATHS) library.set(path, await Stages(t, resMan, path, "the second opinion"));
+  for (const [ name, type ] of Object.entries(FRESH))
+  {
+    assert.notEqual(BeClasses.CreateInstance(name).constructor, type, name + " is the library's");
+  }
+  await Pass(t, resMan, library, null);
 });
 
-test("the fresh readers and writers: Black, Red, and Red to Black, each write, read, write", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("the fresh readers and writers: Black, Red, and Red to Black, each write, read, write; with Initialize", { skip: resources.skip ?? false, timeout: 900000 }, async t =>
 {
   const resMan = await ResMan();
   t.after(install());
-  assert.equal(BeClasses.CreateInstance("BlackReader").constructor, BlackReader, "resMan's BlackReader is the fresh one");
-  for (const path of PATHS)
+  for (const [ name, type ] of Object.entries(FRESH))
   {
-    fresh.set(path, await Stages(t, resMan, path, !library.get(path).read ? "the library cannot read it either" : undefined));
+    assert.equal(BeClasses.CreateInstance(name).constructor, type, name + " is the fresh one");
   }
+  await Pass(t, resMan, fresh, library);
 });
 
-// The library's YamlWriter folds a line past column 80 (the yaml package's lineWidth 80); the fresh one folds none, as
-// YamlWriter.js says, and libyaml folds a flow sequence or quoted scalar past column 80. Both write a block-sequence
-// item as `  - `, where libyaml with Carbon's indent of 4 writes `-   `. Those are measured; any other difference fails.
-test("the fresh B1 and R1 against the library's: Black the same, Red the same tree and the same lines but the library's folds", { skip: resources.skip ?? false }, async t =>
+// The library's YamlWriter lets the yaml package fold a flow sequence past column 80 (`lineWidth: 80`); the fresh one
+// folds nothing (`lineWidth: 0`), as YamlWriter.js says. Both write a mapping that is a sequence item as `  - type:`,
+// where libyaml with Carbon's indent of 4 writes `-   type:`. Those are measured; any other difference fails.
+test("the fresh output against the library's and the shipped files", { skip: resources.skip ?? false, timeout: 900000 }, async t =>
 {
-  let lines = 0, long = 0, items = 0, folded = 0;
+  const counts = new Map(), orders = new Map();
+  let identical = 0, lines = 0, long = 0, unbreakable = 0, items = 0, folds = 0;
   for (const path of PATHS)
   {
+    if (UNREADABLE.has(path)) continue;
     const a = fresh.get(path), b = library.get(path);
-    if (a.b1 !== null && b.b1 !== null) await t.test("black " + path, () => assert.deepEqual(BlackDifferences(a.b1, b.b1), []));
-    if (a.r1 === null || b.r1 === null) continue;
+    const known = KNOWN.get(path) ?? {};
 
-    await t.test("red " + path, () =>
+    const black = (x, y) => () => assert.deepEqual(BlackDifferences(x, y), []);
+    await Stage(t, counts, "black", path, undefined, black(a.b1, b.b1));
+    await Stage(t, counts, "red", path, known.red, () =>
     {
-      assert.deepEqual(Differences(Tree(a.r1), Tree(b.r1)), []);
-      const unmatched = Unmatched(a.r1, b.r1);
-      assert.deepEqual(unmatched.filter(line => line.length <= 80), [], "lines within column 80 the library's text lacks");
-      folded += unmatched.length;
+      const document = Document(b.r1);
+      folds += Folds(document, b.r1);
+      SameRed(Document(a.r1), document);
     });
+    await Stage(t, counts, "red to black", path, undefined, black(a.b3, b.b3));
+    if (INITIALIZED.has(path))
+    {
+      await Stage(t, counts, "initialized black", path, undefined, black(a.b1i, b.b1i));
+      await Stage(t, counts, "initialized red to black", path, undefined, black(a.b3i, b.b3i));
+    }
+
+    // The shipped file, the oracle that is not the library: the same records with references resolved, and the same
+    // bytes where the members come in the same order.
+    await Stage(t, counts, "shipped", path, known.shipped, async t =>
+    {
+      const file = await ReadResource(path);
+      if (Buffer.compare(a.b1, file) === 0)
+      {
+        identical++;
+        return;
+      }
+      assert.deepEqual(Records(a.b1, file, false), [], "the records, references resolved");
+      const differences = Records(a.b1, file, true);
+      assert.notDeepEqual(differences, [], "the members come in the shipped order, so the bytes must be the same");
+      const classes = new Set(differences.map(difference => difference.slice(0, difference.indexOf(" "))));
+      for (const name of classes) orders.set(name, (orders.get(name) ?? 0) + 1);
+      t.diagnostic("member order differs: " + [ ...classes ].join(", "));
+    });
+
     const text = a.r1.split("\n");
-    lines += text.length;
-    long += text.filter(line => line.length > 80).length;
-    items += text.filter(line => /^ *- /u.test(line)).length;
+    lines += text.length - 1;
+    for (const line of text)
+    {
+      if (line.length > 80)
+      {
+        long++;
+        if (UNBREAKABLE.test(line)) unbreakable++;
+      }
+      if (/^ *- type: /u.test(line)) items++;
+    }
   }
-  t.diagnostic("fresh Red: " + lines + " lines, " + long + " past column 80 (" + folded + " of them folded by the library), " + items + " block-sequence items");
+  const byClass = [ ...orders ].sort((x, y) => y[1] - x[1]).map(([ name, count ]) => name + " " + count);
+  t.diagnostic("shipped: " + identical + " byte for byte; member order differs, by class (files): " + byClass.join(", "));
+  t.diagnostic("fresh Red: " + lines + " lines, " + long + " past column 80 (" + unbreakable + " of them one quoted scalar"
+    + " with no space), " + items + " mapping items; the library folds " + folds + " flow sequences");
+  const stages = [ "black", "red", "red to black", "shipped" ];
+  Counts(t, counts, {
+    ...Object.fromEntries(stages.map(stage => [ stage, READABLE ])),
+    "initialized black": INITIALIZED.size,
+    "initialized red to black": INITIALIZED.size
+  });
 });
 
 test("Graph legs: Black, Graph, Red, Graph, Black and every order", { todo: "held: our VARTYPEs have no case in Carbon's writer and reader switches, and a float question; both with cppctamber" });
