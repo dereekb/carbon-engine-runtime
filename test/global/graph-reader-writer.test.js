@@ -129,9 +129,9 @@ test("declared binary elements retain unsigned width through values, JSON and na
   {
     indices = new Uint32Array(0);
     releases = 0;
-    AllocateReadBuffer(_name, size) { this.indices = new Uint32Array(size / 4); return this.indices; }
+    AllocateReadBuffer(_name, size) { this.indices = new Uint32Array(size / 4); return new Uint8Array(this.indices.buffer); }
     SetBufferAndSize(_name, _buffer, size) { this.indices = this.indices.slice(0, size / 4); }
-    GetWriteBufferAndSize() { return { buffer: this.indices, byteSize: this.indices.byteLength }; }
+    GetWriteBufferAndSize() { return new Uint8Array(this.indices.buffer); }
     ReleaseWriteBuffer() { this.releases++; }
   }
   meta.decorateField(Indices, "indices", type.uint32Array);
@@ -153,9 +153,11 @@ test("declared binary elements retain unsigned width through values, JSON and na
   assert.equal(empty.releases, 0);
   assert.doesNotMatch(new YamlWriter().WriteObjectToString(empty), /indices:/);
   assert.equal(empty.releases, 0);
-  empty.GetWriteBufferAndSize = () => null;
+  let fetches = 0;
+  empty.GetWriteBufferAndSize = () => { fetches++; return new Uint8Array(0); };
   assert.equal(writer.WriteObject(empty).indices, undefined);
   assert.doesNotMatch(new YamlWriter().WriteObjectToString(empty), /indices:/);
+  assert.equal(fetches, 2, "both writers fetch the empty buffer");
   assert.equal(empty.releases, 0);
   assert.throws(() => reader.CreateObject({ _type: "ValuesBinaryIndicesTest", indices: [-1] }), /Invalid binary element/);
 });

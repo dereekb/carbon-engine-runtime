@@ -8,27 +8,24 @@ import { exposure as be } from "#be";
 /**
  * Supplies storage for a member's custom persisted binary data. Carbon derives
  * this interface from IRoot; JavaScript uses Blue's plain registered interface.
- * Native parameter positions are retained as abstract obligations. Concrete
- * implementations retain their documented JavaScript buffer representations;
- * this contract supplies no pointer or output-argument adapter.
+ * Each `unsigned char*` is a `Uint8Array`, a view over the owner's storage
+ * where Carbon reinterprets it (EveSOFData.cpp:963-984).
  */
 export class ICustomPersist extends IRoot
 {
   /**
-   * Provides the bytes and used byte count for a named member.
+   * Provides the bytes for a named member.
    * Native signature: void GetWriteBufferAndSize(const char* memberName,
    * unsigned char** buffer, size_t* bufferSize) = 0.
-   * The two output arguments describe native pointer outputs; this abstract
-   * declaration does not prescribe a JavaScript output-slot representation.
    *
    * @abstract
+   * @adapted returns the buffer, its byteLength the size, in place of the two output pointers;
+   *   Carbon's none (nullptr and 0, Tr2ActionPython.cpp:185-186) is an empty Uint8Array.
    * @param {string} _memberName The persisted member's name.
-   * @param {*} _buffer Native output argument for the byte pointer.
-   * @param {*} _bufferSize Native output argument for the used byte count.
-   * @returns {void} Native result; concrete JavaScript return adaptations remain class-owned.
+   * @returns {Uint8Array} The bytes to write, empty for none.
    * @carbon
    */
-  GetWriteBufferAndSize(_memberName, _buffer, _bufferSize)
+  GetWriteBufferAndSize(_memberName)
   {
   }
 
@@ -38,7 +35,7 @@ export class ICustomPersist extends IRoot
    * Carbon supplies no default release behavior on this interface.
    *
    * @abstract
-   * @param {*} _buffer The concrete implementation's write-buffer representation.
+   * @param {Uint8Array} _buffer The buffer GetWriteBufferAndSize returned.
    * @returns {void}
    * @carbon
    */
@@ -49,13 +46,12 @@ export class ICustomPersist extends IRoot
   /**
    * Allocates writable storage for the requested byte count.
    * Native signature: unsigned char* AllocateReadBuffer(const char* memberName,
-   * size_t bufferSize) = 0. The concrete implementation owns the JavaScript
-   * representation of the returned writable byte pointer.
+   * size_t bufferSize) = 0.
    *
    * @abstract
    * @param {string} _memberName The persisted member's name.
    * @param {number} _bufferSize Requested storage size in bytes.
-   * @returns {*} The concrete implementation's writable buffer representation.
+   * @returns {Uint8Array} Writable bytes for the reader to fill.
    * @carbon
    */
   AllocateReadBuffer(_memberName, _bufferSize)
@@ -70,7 +66,7 @@ export class ICustomPersist extends IRoot
    *
    * @abstract
    * @param {string} _memberName The persisted member's name.
-   * @param {*} _buffer The concrete implementation's filled buffer representation.
+   * @param {Uint8Array} _buffer The buffer AllocateReadBuffer returned, filled.
    * @param {number} _bufferSize Used byte count.
    * @returns {void}
    * @carbon

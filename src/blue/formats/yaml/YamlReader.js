@@ -979,11 +979,6 @@ export class YamlReader extends IRootReaderBase
   {
     const text = this._ReadScalar();
     const buffer = persist.AllocateReadBuffer(name, text.length);
-    // Native AllocateReadBuffer returns uint8_t*. Owners may expose wider JS
-    // typed storage, so decode through its byte view without replacing it.
-    const bytes = ArrayBuffer.isView(buffer)
-      ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) // alloc: byte view
-      : new Uint8Array(buffer); // alloc: byte view
     // Fixes CE-211: Carbon reads past the end; ours throws (Base64.cpp:92-100).
     if (text.length % 4) this._ReportError("Incomplete Base64 quartet would read outside the native input buffer");
     let size = 0;
@@ -991,11 +986,11 @@ export class YamlReader extends IRootReaderBase
     {
       const a = YamlReader._Base64Digit(text[index]), b = YamlReader._Base64Digit(text[index + 1]);
       const c = YamlReader._Base64Digit(text[index + 2]), d = YamlReader._Base64Digit(text[index + 3]);
-      bytes[size++] = ((a & 63) << 2) | ((b & 48) >> 4);
+      buffer[size++] = ((a & 63) << 2) | ((b & 48) >> 4);
       if (c === 99) break;
-      bytes[size++] = ((b & 15) << 4) | ((c & 60) >> 2);
+      buffer[size++] = ((b & 15) << 4) | ((c & 60) >> 2);
       if (d === 99) break;
-      bytes[size++] = ((c & 3) << 6) | (d & 63);
+      buffer[size++] = ((c & 3) << 6) | (d & 63);
     }
     persist.SetBufferAndSize(name, buffer, size);
   }

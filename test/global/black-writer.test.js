@@ -176,27 +176,28 @@ test("flat typed matrix and embedded math wrapper use their respective native la
   assert.deepEqual(copy.flat,root.flat);assert.deepEqual(copy.wrapped,root.wrapped);
 });
 
-test("custom binary blocks preserve uint32 decal indices and release zero-length/null buffers", () =>
+test("custom binary blocks preserve uint32 decal indices and write and release empty buffers", () =>
 {
   class BlackWriterBinary extends IRoot
   {
     indices=new Uint32Array(0);releases=[];
-    GetWriteBufferAndSize(name) {assert.equal(name,"indices");return {buffer:this.indices,byteSize:this.indices.byteLength};}
+    GetWriteBufferAndSize(name) {assert.equal(name,"indices");return new Uint8Array(this.indices.buffer);}
     ReleaseWriteBuffer(buffer) {this.releases.push(buffer);}
-    AllocateReadBuffer(name,size) {assert.equal(name,"indices");return new Uint32Array(size/4);}
-    SetBufferAndSize(name,buffer,size) {assert.equal(size,buffer.byteLength);this.indices=buffer;}
+    AllocateReadBuffer(name,size) {assert.equal(name,"indices");this.indices=new Uint32Array(size/4);return new Uint8Array(this.indices.buffer);}
+    SetBufferAndSize(name,buffer,size) {assert.equal(size,buffer.byteLength);}
   }
   meta.decorateField(BlackWriterBinary,"indices",type.uint32Array);
   register(BlackWriterBinary,{}, {interfaces:[ICustomPersist],members:[[be.ATTR_BINARY,"indices"]]});
   const root=new BlackWriterBinary();root.indices=new Uint32Array([0,65536,0xffffffff]);
   assert.deepEqual(read(write(root)).indices,root.indices);
-  assert.equal(root.releases[0],root.indices);
+  assert.deepEqual(root.releases[0],new Uint8Array(root.indices.buffer));
   root.indices=new Uint32Array(0);
   const writer=new BlackWriter();writer._skipDefaults=false;
-  assert.equal(read(write(root,writer)).indices.length,0);assert.equal(root.releases[1],root.indices);
-  const nullOwner={GetWriteBufferAndSize(){return null;},ReleaseWriteBuffer(value){assert.equal(value,null);this.released=true;}};
-  writer._outputStream=new CjsByteWriter();writer._WriteBinaryBlock(nullOwner,"empty");
-  assert.equal(nullOwner.released,true);assert.equal(writer._outputStream.length,6);
+  assert.equal(read(write(root,writer)).indices.length,0);
+  assert.equal(root.releases.length,2);assert.equal(root.releases[1].byteLength,0);
+  const emptyOwner={GetWriteBufferAndSize(){return new Uint8Array(0);},ReleaseWriteBuffer(value){assert.equal(value.byteLength,0);this.released=true;}};
+  writer._outputStream=new CjsByteWriter();writer._WriteBinaryBlock(emptyOwner,"empty");
+  assert.equal(emptyOwner.released,true);assert.equal(writer._outputStream.length,6);
 });
 
 test("repeated inherited member names remain independently emitted in Carbon chain order", () =>

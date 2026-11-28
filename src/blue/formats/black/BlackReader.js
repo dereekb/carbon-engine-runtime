@@ -852,7 +852,7 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads a block of bytes and hands it to the object.
      *
-     * @adapted the bytes are copied into whichever typed array AllocateReadBuffer returns
+     * @adapted a typed array cannot overrun, so at most the allocation's bytes are copied
      * @param {object} cPersist The object as ICustomPersist.
      * @param {string} propertyName The block's member name.
      * @carbon
@@ -862,9 +862,7 @@ export class BlackReader extends IRootReaderBase
         const size = this.ReadValue__Int32();
 
         const data = cPersist.AllocateReadBuffer(propertyName, size);
-        const target = new Uint8Array(data.buffer, data.byteOffset, data.byteLength); // alloc: byte view
-        const source = new Uint8Array(this._data.buffer, this._data.byteOffset + this._curData, Math.min(size, target.byteLength)); // alloc: byte view
-        target.set(source);
+        data.set(new Uint8Array(this._data.buffer, this._data.byteOffset + this._curData, Math.min(size, data.byteLength))); // alloc: byte view
 
         // The persist class needs to handles the data from here.
         cPersist.SetBufferAndSize(propertyName, data, size);

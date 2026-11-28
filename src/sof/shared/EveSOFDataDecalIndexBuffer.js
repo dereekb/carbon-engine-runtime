@@ -68,7 +68,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    *   avoids the donor's unguarded element-zero access when the vector is empty.
    * @param {string} _memberName Ignored, as in Carbon.
    * @param {number} byteSize Nonnegative byte count; incomplete uint32 bytes are discarded.
-   * @returns {Uint32Array} The backing storage, reused or new.
+   * @returns {Uint8Array} A byte view of the backing storage, reused or new.
    * @carbon
    */
 
@@ -76,25 +76,24 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
   {
     const length = Math.floor(byteSize / 4);
     if (this.indexBuffer === null || this.indexBuffer.length !== length) this.indexBuffer = new Uint32Array(length);
-    return this.indexBuffer;
+    return new Uint8Array(this.indexBuffer.buffer, this.indexBuffer.byteOffset, this.indexBuffer.byteLength); // alloc: byte view
   }
 
   /**
-   * Returns the retained index storage and its byte size.
+   * Returns a byte view of the index storage.
    *
-   * @adapted Carbon writes a raw pointer and size to output parameters; JavaScript
-   *   returns a record. An empty typed array avoids the donor's unguarded
-   *   element-zero access on an empty vector (EveSOFData.cpp:958-962). The
-   *   returned buffer shares the current storage.
+   * @adapted Carbon writes a raw pointer and size to output parameters
+   *   (EveSOFData.cpp:963-967); JavaScript returns the view. An empty typed array
+   *   avoids the donor's unguarded element-zero access on an empty vector.
    * @param {string} [_propertyName] Ignored, as in Carbon.
-   * @returns {{buffer: Uint32Array, byteSize: number}} Storage and byte count.
+   * @returns {Uint8Array} A byte view of the current storage.
    * @carbon
    */
 
   GetWriteBufferAndSize(_propertyName)
   {
     const buffer = this.indexBuffer;
-    return { buffer, byteSize: buffer.length * 4 };
+    return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength); // alloc: byte view
   }
 
   /**

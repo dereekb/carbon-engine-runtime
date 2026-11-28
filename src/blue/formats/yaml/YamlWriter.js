@@ -203,8 +203,8 @@ export class YamlWriter extends IRootWriter
   }
 
   /**
-   * Uses runtime ICustomPersist's returned view or {buffer, byteSize} in place
-   * of C++ output pointers. Base64 bytes stay one scalar, as Carbon emits them.
+   * Takes the owner's returned Uint8Array in place of C++ output pointers.
+   * Base64 bytes stay one scalar, as Carbon emits them.
    * A one-byte block cannot form a yaml AST: report that native malformed-event
    * bug as an error instead of silently producing a repaired block.
    *
@@ -214,20 +214,18 @@ export class YamlWriter extends IRootWriter
 
   _WriteBinaryBlock(persist, propertyName)
   {
-    const result = persist.GetWriteBufferAndSize(propertyName);
-    const buffer = ArrayBuffer.isView(result) ? result : result?.buffer;
-    const size = ArrayBuffer.isView(result) ? result.byteLength : result?.byteSize ?? 0;
-    // CE-200, YamlWriter.cpp:159-162 quirk: empty buffers are not released.
-    if (!size) return;
+    const buffer = persist.GetWriteBufferAndSize(propertyName);
+    const size = buffer.byteLength;
+    // Bug (YamlWriter.cpp:157-162; Carbon known defect CE-200): an empty buffer is skipped and never released.
+    if (size === 0) return;
     try
     {
       // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug allocates
       // two bytes for four base64 characters and emits a key without a value;
       // ours throws explicitly because yaml's AST cannot emit that broken stream.
       if (size === 1) throw new Error("YamlWriter: Carbon's one-byte binary block produces malformed YAML.");
-      const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, size); // alloc: variable-sized view of the caller-owned binary buffer.
       let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
+      for (const byte of buffer) binary += String.fromCharCode(byte);
       this._WriteMemberName(propertyName);
       // YamlWriter.cpp:176 sets plain_implicit=1: the !!binary tag is omitted
       // when the encoded value can be emitted in plain style.

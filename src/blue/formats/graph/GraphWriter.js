@@ -350,11 +350,10 @@ export class GraphWriter extends IRootWriter
    */
   _WriteBinaryBlock(persist, propertyName)
   {
-    const result = persist.GetWriteBufferAndSize(propertyName);
-    const buffer = ArrayBuffer.isView(result) ? result : result?.buffer;
-    const size = ArrayBuffer.isView(result) ? result.byteLength : result?.byteSize ?? 0;
-    // Quirk (YamlWriter.cpp:159-162; Carbon known defect CE-200): empty buffers are omitted without release.
-    if (!size) return;
+    const buffer = persist.GetWriteBufferAndSize(propertyName);
+    const size = buffer.byteLength;
+    // Bug (YamlWriter.cpp:157-162; Carbon known defect CE-200): an empty buffer is skipped and never released.
+    if (size === 0) return;
     const entry = ClassInfo.exposeToBlue(persist.constructor).compiled.members.find(row => row.name === propertyName);
     const Type = entry.ctor;
     try

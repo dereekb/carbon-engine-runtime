@@ -380,17 +380,16 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   and updates the JS state cache. Optional OnSave is invoked only here;
    *   conversion accepts the documented JS inputs and errors propagate.
    * @param {string} [_memberName="state"] Ignored native member selector.
-   * @returns {Uint8Array|null} Copied host bytes, or null.
+   * @returns {Uint8Array} Copied host bytes, empty for none (Tr2ActionPython.cpp:185-196).
    * @carbon
    */
 
   GetWriteBufferAndSize(_memberName = "state")
   {
     const bytes = this._vtable.onSave ? Tr2ActionPython.stateToBytes(this._vtable.onSave()) : null;
-    if (bytes)
-    {
-      this.state = bytes;
-    }
+    if (bytes === null) return new Uint8Array(0); // alloc: Carbon's none, an empty buffer
+
+    this.state = bytes;
     return bytes;
   }
 

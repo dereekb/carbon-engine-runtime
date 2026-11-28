@@ -1785,6 +1785,8 @@ test("Tr2ActionPython delegates lifecycle to a JS host bridge", () =>
   assertEquals(events.at(-1), "unregister");
   ExecuteMainThreadActions();
   action.Unlink();
+  // No OnSave is Carbon's none (Tr2ActionPython.cpp:185-191): an empty buffer.
+  assertEquals(new Tr2ActionPython().GetWriteBufferAndSize("state").byteLength, 0);
   const saved = action.GetWriteBufferAndSize("state");
   assertEquals(saved?.[0], 7);
   assertEquals(saved?.[1], 8);

@@ -324,20 +324,20 @@ test("explicit scalar tags retain libyaml text before declared conversion", () =
   assert.equal(root.value, 12);
 });
 
-test("binary decoding writes bytes into a bounded wider typed allocation", () => {
+test("binary decoding writes bytes into a bounded byte view of wider storage", () => {
   class Root {
     binary = new Uint32Array(0);
     storage = new Uint32Array(8);
     allocated = null;
     AllocateReadBuffer(_name, size) {
       this.storage.fill(0xdeadbeef);
-      this.allocated = this.storage.subarray(1, 1 + Math.floor(size / 4));
+      this.allocated = new Uint8Array(this.storage.buffer, 4, Math.floor(size / 4) * 4);
       return this.allocated;
     }
     SetBufferAndSize(_name, buffer, size) {
       assert.equal(buffer, this.allocated);
       assert.equal(size, 8);
-      this.binary = buffer.subarray(0, size / 4);
+      this.binary = this.storage.subarray(1, 1 + size / 4);
     }
   }
   const name = register(Root, { binary: type.uint32Array }, { interfaces: [ ICustomPersist ], binary: "binary" });

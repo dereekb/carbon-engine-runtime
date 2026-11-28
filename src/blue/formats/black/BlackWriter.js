@@ -429,8 +429,8 @@ export class BlackWriter extends IRootWriter
   }
 
   /**
-   * Writes and releases even an empty custom buffer, unlike YamlWriter.
-   * @adapted Concrete JS persist owners return a typed view or {buffer, byteSize} instead of two pointer outputs.
+   * Writes and releases even an empty custom buffer, unlike YamlWriter (BlackWriter.cpp:307-315).
+   * @adapted the owner returns a Uint8Array in place of the two pointer outputs.
    * @param {object} persist ICustomPersist owner.
    * @param {string} propertyName Member name.
    * @returns {void}
@@ -438,12 +438,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteBinaryBlock(persist, propertyName)
   {
-    const result = persist.GetWriteBufferAndSize(propertyName);
-    const buffer = result === null ? null : ArrayBuffer.isView(result) ? result : result.buffer;
-    const size = result === null ? 0 : ArrayBuffer.isView(result) ? result.byteLength : result.byteSize;
+    const buffer = persist.GetWriteBufferAndSize(propertyName);
     this._WriteMemberName(propertyName);
-    this._WriteInt32(size);
-    if (size) this._outputStream.bytes(new Uint8Array(buffer.buffer, buffer.byteOffset, size)); // alloc: variable-sized borrowed buffer view.
+    this._WriteInt32(buffer.byteLength);
+    this._outputStream.bytes(buffer);
     persist.ReleaseWriteBuffer(buffer);
   }
 
