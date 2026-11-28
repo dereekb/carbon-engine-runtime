@@ -129,7 +129,7 @@ test("only approved extension names are exempt from Carbon setting-name checks",
   assert.equal(settings.FindSetting("characterAccessoryMapFallback").owner, CjsCharacterTextureRoles);
   assert.equal(settings.GetValue("characterAccessoryMapFallback"), true);
   assert.equal(settings.GetSettingInfo("compressUncompressedTextures").applies, SettingApplies.LOAD, "a resource class registers through TriSettingsRegistrar");
-  assert.equal(settings.GetValue("compressUncompressedTextures"), false);
+  assert.equal(settings.GetValue("compressUncompressedTextures"), true);
   for (const name of approved)
   {
     const info = settings.GetSettingInfo(name);
