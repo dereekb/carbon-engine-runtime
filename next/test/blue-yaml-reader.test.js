@@ -566,3 +566,73 @@ test("YamlReader reads the same objects as the library's YamlReader, from the sa
   const fresh = read(MAIN).object;
   assert.equal(fresh.children[1], fresh.children[0]);
 });
+
+test("YamlReader on a reader that has cached a file reads the cached file again, not the stream given (CE-277)", () =>
+{
+  withFreshReader(reader =>
+  {
+    assert.equal(reader.ReadForCachingFromStream(utf8.encode("type: EveTransform\nname: cached\n")), true);
+    // The cached file's reading was left at its first object, so that is what is read; the stream is never read.
+    assert.equal(reader.ReadFromStream(utf8.encode("type: EveTransform\nname: given\n")).name, "cached");
+    // Now it was left at the cached file's end: Carbon reads past its list, here the stream's end is given again.
+    assert.equal(reader.ReadFromStream(utf8.encode("type: EveTransform\nname: given\n")), null);
+    assert.equal(reader.GetErrorMessage(), "mapping start event not found");
+    // CreateObject starts from its marker, as before.
+    assert.equal(reader.CreateObject(0, null).name, "cached");
+  });
+
+  // A cached empty file is a cached file: Carbon's list holds the stream's start and end.
+  withFreshReader(reader =>
+  {
+    assert.equal(reader.ReadForCachingFromStream(utf8.encode("")), false);
+    assert.equal(reader.GetMemoryUsage(), 128 + 2 * 64);
+    assert.equal(reader.ReadFromStream(utf8.encode("type: EveTransform\nname: given\n")), null);
+  });
+});
+
+test("YamlReader decodes UTF-16 by its byte-order mark, as libyaml, and ignores tags", () =>
+{
+  const text = "type: EveTransform\nname: sé\n";
+  for (const [ bom, littleEndian ] of [ [ [ 0xFF, 0xFE ], true ], [ [ 0xFE, 0xFF ], false ] ])
+  {
+    const bytes = new Uint8Array(2 + text.length * 2);
+    bytes.set(bom);
+    const view = new DataView(bytes.buffer);
+    for (let i = 0; i < text.length; i++) view.setUint16(2 + i * 2, text.charCodeAt(i), littleEndian);
+    const object = withFreshReader(reader => reader.ReadFromStream(bytes));
+    assert.equal(object.name, "sé");
+  }
+  assert.equal(withFreshReader(reader => reader.ReadFromStream(new Uint8Array([ 0xEF, 0xBB, 0xBF, ...utf8.encode(text) ]))).name, "sé");
+
+  // Carbon never looks at a tag: a known tag neither refuses the file nor changes what a node is.
+  const tagged = read("type: EveTransform\nname: !!timestamp nope\nscaling: !!pairs [1, 2, 3]\n");
+  assert.equal(tagged.error, "");
+  assert.equal(tagged.object.name, "nope");
+  assert.deepEqual(Array.from(tagged.object.scaling), [ 1, 2, 3 ]);
+});
+
+test("YamlReader reads a non-finite float in a structure list item as 0 (registered)", () =>
+{
+  let result;
+  const warnings = warningsOf(() =>
+  {
+    result = read(CURVE.replace("[0, 1.5, 0, 0, 1, 2, 3]", "[0, inf, 0, 1e999, 1, 2, 3]"));
+  });
+  assert.equal(result.error, "");
+  assert.equal(result.object.keys[0].value, 0);
+  assert.equal(result.object.keys[0].rightTangent, 0);
+  assert.equal(warnings.length, 2);
+});
+
+test("YamlReader gives a line after the end of a mapping or sequence", () =>
+{
+  // The embedded list's value is a mapping: the error is raised with the mapping's start taken.
+  const result = read("type: EveTransform\nname: a\nchildren: {a: 1}\n");
+  assert.equal(result.object, null);
+  assert.equal(result.error, "children: Line 2: Expected to read list of objects but got an object instead!");
+
+  // After a mapping's end is taken, the line is where the mapping ends.
+  const after = read("type: EveTransform" + String.fromCharCode(10) + "mesh: {}" + String.fromCharCode(10));
+  assert.equal(after.object, null);
+  assert.equal(after.error, "mesh: Line 1: Expected event SCALAR_EVENT but got MAPPING_END_EVENT");
+});
