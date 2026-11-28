@@ -20,7 +20,8 @@ const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHul
 export class GraphWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: the primitives take values-form values (JSON-safe), which the member's variable gives.
+   * IRootWriter's: the primitives take the values the member's variable gives in this format: `VALUES` for a bag,
+   * `JSON` for a Graph file (`WriteObjectToString`) for the write.
    *
    * @type {number}
    */
@@ -73,7 +74,7 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
-   * Serializes at the format boundary; BigInt values use decimal text, read by their declared integer row.
+   * Serializes at the format boundary, its members written in `BLUE_FORMAT.JSON`.
    * @adapted JSON text replaces YamlWriter's libyaml output.
    * @param {object} root Object to write.
    * @param {object} [options={}] Writer options.
@@ -81,7 +82,22 @@ export class GraphWriter extends IRootWriter
    */
   WriteObjectToString(root, options = {})
   {
-    return JSON.stringify(this.WriteObject(root, options), (_key, value) => typeof value === "bigint" ? value.toString() : value);
+    this._format = BLUE_FORMAT.JSON;
+    return GraphWriter.stringifyJSON(this.WriteObject(root, options));
+  }
+
+  /**
+   * The one `JSON.stringify` of Graph files: a bigint is written as its decimal text, which its declared integer row
+   * reads back.
+   *
+   * Ours: Carbon's YamlWriter writes YAML (YamlWriter.cpp).
+   *
+   * @param {*} value The JSON-form value.
+   * @returns {string} JSON text.
+   */
+  static stringifyJSON(value)
+  {
+    return JSON.stringify(value, (_key, item) => typeof item === "bigint" ? item.toString() : item);
   }
 
   /**
@@ -151,12 +167,12 @@ export class GraphWriter extends IRootWriter
    */
   _WriteUInt64(value) { this._AddEvent(value); }
   /**
-   * Retains the values-form float without decimal rounding: a number, or the text of a non-finite one.
+   * Retains the float without decimal rounding: a number, or in JSON the text of a non-finite one.
    * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
    */
   _WriteFloat(value) { this._AddEvent(value); }
   /**
-   * Retains the values-form double without decimal rounding: a number, or the text of a non-finite one.
+   * Retains the double without decimal rounding: a number, or in JSON the text of a non-finite one.
    * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
    */
   _WriteDouble(value) { this._AddEvent(value); }
@@ -188,9 +204,9 @@ export class GraphWriter extends IRootWriter
   _WriteVectorEnd(_size) { this._events.pop(); }
 
   /**
-   * Adds the values-form sequence the variable gave, which is already the caller's own array.
+   * Adds the sequence the variable gave, which is already the caller's own array.
    * @adapted Values mappings and sequences replace YAML output events; the sequence carries its own length.
-   * @param {Array<number|string>} values The elements, a non-finite one as its text.
+   * @param {Array<number|string>} values The elements, in JSON a non-finite one as its text.
    * @param {number} _numValues Carbon's count, which the sequence already has.
    * @returns {void}
    */
@@ -401,6 +417,7 @@ export class GraphWriter extends IRootWriter
     this._anchorNumber = 0;
     this._output = null;
     this._root = null;
+    this._format = BLUE_FORMAT.VALUES;
   }
 }
 

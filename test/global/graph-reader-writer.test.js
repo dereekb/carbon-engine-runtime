@@ -211,16 +211,43 @@ test("authored persisted containers use shared scalar conversion and native non-
   meta.define({ name: "ValuesContainersTest", members: ["numbers", "curves", "selected", "value"].map(name => [meta.ATTR, name, meta.PERSIST]) })(Data);
   const options = { full: true };
   const reader = new GraphReader(), writer = new GraphWriter();
-  const result = reader.CreateObject({ _type: "ValuesContainersTest", numbers: [1, "Infinity"],
-    curves: { a: [2, "NaN"] }, selected: [{ _type: "ValuesReaderTest", first: 4 }], value: "-Infinity" }, null, options);
+  const result = reader.CreateObject({ _type: "ValuesContainersTest", numbers: [1, Infinity],
+    curves: { a: [2, NaN] }, selected: [{ _type: "ValuesReaderTest", first: 4 }], value: -Infinity }, null, options);
   assert.deepEqual(result.numbers, [1, 0]);
   assert.deepEqual(result.curves.get("a"), [2, 0]);
   assert.equal([...result.selected][0].first, 4);
   assert.equal(result.value, 0);
+  assert.throws(() => reader.CreateObject({ _type: "ValuesContainersTest", value: "-Infinity" }), /Invalid value/, "a bag's float takes no text");
   const back = reader.CreateObjectFromString(writer.WriteObjectToString(result, options), null, options);
   assert.deepEqual(back.numbers, result.numbers);
   assert.deepEqual(back.curves, result.curves);
   assert.equal(back.value, result.value);
+
+  // A Graph file is JSON: its non-finite floats are text, read back as numbers, then replaced by the reader's rule.
+  const file = reader.CreateObjectFromString('{"_type":"ValuesContainersTest","numbers":[1,"Infinity"],"curves":{"a":[2,"NaN"]},"value":"-Infinity"}');
+  assert.deepEqual(file.numbers, [1, 0]);
+  assert.deepEqual(file.curves.get("a"), [2, 0]);
+  assert.equal(file.value, 0);
+  assert.throws(() => reader.CreateObjectFromString('{"_type":"ValuesContainersTest","value":"nan"}'), /Invalid value/);
+});
+
+test("a Graph file writes a non-finite float as text; values keep the number", () =>
+{
+  class Stored extends IRoot { single = 0; vector = new Float32Array(3); count = 0; }
+  meta.decorateField(Stored, "single", type.float32);
+  meta.decorateField(Stored, "vector", type.vec3);
+  meta.decorateField(Stored, "count", type.int32);
+  be.define({ name: "ValuesNonFiniteTest", members: ["single", "vector", "count"].map(name => [be.ATTR, name, be.PERSIST]) })(Stored);
+  const source = new Stored();
+  source.single = NaN;
+  source.vector[1] = -Infinity;
+  const writer = new GraphWriter(), options = { full: true, typeTags: false };
+  assert.equal(writer.WriteObjectToString(source, options), '{"single":"NaN","vector":[0,"-Infinity",0],"count":0}');
+  const values = writer.WriteObject(source, options);
+  assert.ok(Number.isNaN(values.single), "the writer is back in values after a JSON write");
+  assert.deepEqual(values.vector, [0, -Infinity, 0]);
+  assert.equal(GraphWriter.stringifyJSON({ wide: 2n ** 60n }), '{"wide":"1152921504606846976"}');
+  assert.deepEqual(GraphReader.parseJSON('{"a":[1]}'), { a: [1] });
 });
 
 test("full output retains native spare construction and refuses legacy selection options", () =>

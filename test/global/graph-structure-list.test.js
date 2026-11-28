@@ -97,7 +97,7 @@ test("records must be bags of the layout's fields", () =>
 test("Graph and Red agree on byte overflow, integer bool and non-finite float", () =>
 {
   const layout = scalarFields.map(([name, kind, offset]) => [name, { UBYTE_1: 8, BOOL8_1: 7, SHAREDSTRING_1: 5, FLOAT32_1: 4, FLOAT32_3: 68 }[kind], offset]);
-  const graph = new GraphReader().CreateObject({ _type: "GraphStructureOwnerTest", list: [{ byte: 256, flag: 1, text: "value", single: "Infinity", vector: [1, 2, 3] }] });
+  const graph = new GraphReader().CreateObject({ _type: "GraphStructureOwnerTest", list: [{ byte: 256, flag: 1, text: "value", single: Infinity, vector: [1, 2, 3] }] });
   const yaml = `type: GraphStructureOwnerTest\nlist:\n  structure: ${JSON.stringify(layout)}\n  items: [[256, 1, value, Infinity, [1, 2, 3]]]\n`;
   const red = new YamlReader().CreateObjectFromString(yaml);
   assert.deepEqual(graph.list.GetAt(0), red.list.GetAt(0));
@@ -123,11 +123,13 @@ test("a structure-list property keeps its storage and reaches the native propert
   assert.equal(held.GetAt(0).byte, 3);
 });
 
-test("non-finite floats survive JSON before the reader sanitizes them", () =>
+test("non-finite floats survive JSON as text before the reader sanitizes them; values keep the number", () =>
 {
   const source = new StructureOwner();
   source.list.Append(row({ single: Infinity }));
   const writer = new GraphWriter();
-  assert.equal(writer.WriteObject(source).list[0].single, "Infinity");
-  assert.equal(new GraphReader().CreateObjectFromString(writer.WriteObjectToString(source)).list.GetAt(0).single, 0);
+  assert.equal(writer.WriteObject(source).list[0].single, Infinity);
+  const text = writer.WriteObjectToString(source);
+  assert.match(text, /"single":"Infinity"/);
+  assert.equal(new GraphReader().CreateObjectFromString(text).list.GetAt(0).single, 0);
 });

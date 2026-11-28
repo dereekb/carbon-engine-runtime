@@ -30,8 +30,8 @@ export class GraphReader extends IRootReaderBase
   /** @override */
   _propertyHandlers = HANDLERS;
   /**
-   * IRootReaderBase's: the Read functions return the values-form source, which the member's variable converts and
-   * stores.
+   * IRootReaderBase's: the Read functions return the source, which the member's variable converts and stores. A bag
+   * is `VALUES`; a Graph file is `JSON` for the read (`CreateObjectFromString`).
    *
    * @type {number}
    */
@@ -90,11 +90,12 @@ export class GraphReader extends IRootReaderBase
       this._records = new WeakMap();
       this._tables.clear();
       this._onCreated = null;
+      this._format = BLUE_FORMAT.VALUES;
     }
   }
 
   /**
-   * Parses JSON only at the format boundary.
+   * Parses JSON only at the format boundary, and reads its members in `BLUE_FORMAT.JSON`.
    * @adapted JSON parsing replaces YAML event parsing.
    * @param {string} text JSON text.
    * @param {Function|string|null} [Declared=null] Optional root type.
@@ -103,7 +104,22 @@ export class GraphReader extends IRootReaderBase
    */
   CreateObjectFromString(text, Declared = null, options = {})
   {
-    return this.CreateObject(JSON.parse(text), Declared, options);
+    const source = GraphReader.parseJSON(text);
+    this._format = BLUE_FORMAT.JSON;
+    return this.CreateObject(source, Declared, options);
+  }
+
+  /**
+   * The one `JSON.parse` of Graph files.
+   *
+   * Ours: Carbon's YamlReader parses YAML (YamlReader.cpp).
+   *
+   * @param {string} text JSON text.
+   * @returns {*} The parsed JSON value.
+   */
+  static parseJSON(text)
+  {
+    return JSON.parse(text);
   }
 
   /**
