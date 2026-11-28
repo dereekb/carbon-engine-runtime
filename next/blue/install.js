@@ -7,6 +7,7 @@ import { IRootWriter } from "./IRootWriter.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { BlackWriter } from "./BlackWriter.js";
 import { BlackReader } from "./BlackReader.js";
+import { YamlWriter } from "./YamlWriter.js";
 
 /**
  * The fresh classes that replace a library class of the same name.
@@ -17,7 +18,8 @@ const replacements = [
   { name: "IRootWriter", type: IRootWriter },
   { name: "BlueStructureList", type: BlueStructureList },
   { name: "BlackWriter", type: BlackWriter },
-  { name: "BlackReader", type: BlackReader }
+  { name: "BlackReader", type: BlackReader },
+  { name: "YamlWriter", type: YamlWriter }
 ];
 
 /**
