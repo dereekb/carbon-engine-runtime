@@ -6,9 +6,8 @@
 // opinion, and the fresh YamlReader reads the library's R1 to the library's B3. Each fresh output is then compared with
 // the library's (Black byte for byte, Red node by node in order), and fresh B1 with the shipped file, the oracle that
 // is not the library: the same records with references resolved, and the same bytes where the members come in the
-// same order. A known difference (a library defect, or a registered departure) is a todo naming it; the fresh readers
-// must refuse a file the library cannot read with the library's message; and each stage asserts how many files it ran
-// on.
+// same order. A known difference (a library defect, or a registered departure) is a todo naming it, and each stage
+// asserts how many files it ran on.
 //
 // Game files are never committed (org rule): resMan reads the files through tools-core's build resources route
 // (`/eve/<build>/resources/`), which fetches what tools-core has not cached; clientResources gives the build, and the
@@ -1888,24 +1887,10 @@ const PATHS = [
 ];
 
 /**
- * The files the library cannot read, each with its defect. The library's refusal is a todo naming it; the fresh readers
- * must refuse the file with the library's message.
+ * Every fourth file of the sample, which is also loaded with Initialize: its textures, geometry and effects load too,
+ * which makes it the costliest stage.
  */
-const UNREADABLE = new Map([
-  [ "res:/dx9/model/ship/gallente/battlecruiser/gbc3/effects/gbc3_fn_fx_01a.black",
-    "library defect: an attributeModifiers item has no crossFadeCurve row; EveSmartLightAttributeModifierCameraDependency and ControllerVariableListener (both in this file) list EveSmartLightBaseAttributeModifier's rows themselves, without the crossFadeCurve row the base adds" ],
-  [ "res:/dx9/model/ship/gallente/battleship/gb2/effects/gca2_t1_pride_gallente_fx.black",
-    "library defect: an attributeModifiers item has no activationDelay row; neither Carbon nor the library declares one; for the coordinator" ]
-]);
-
-/** The files the sample can read. */
-const READABLE = PATHS.length - UNREADABLE.size;
-
-/**
- * Every fourth file the sample can read, which is also loaded with Initialize: its textures, geometry and effects load
- * too, which makes it the costliest stage.
- */
-const INITIALIZED = new Set(PATHS.filter(path => !UNREADABLE.has(path)).filter((path, i) => i % 4 === 0));
+const INITIALIZED = new Set(PATHS.filter((path, i) => i % 4 === 0));
 
 /** The comparisons known to differ, by file and comparison, each with its reason: a todo naming it. */
 const KNOWN = new Map([
@@ -1992,34 +1977,12 @@ function Counts(t, counts, expected)
  * One file's stages with the registered readers and writers: the load through resMan, then Black, Red, and Red to
  * Black, each write, read, write, with B3 against B1; in the fresh pass, the fresh YamlReader on the library's R1;
  * then, for a file of INITIALIZED, with Initialize, the load and R1's read, written as Black. `library` is the library pass's result for the
- * file in the fresh pass, null in the library pass. A file the library cannot read is refused instead. Answers what
- * each stage wrote, null where it failed; the objects are not kept.
+ * file in the fresh pass, null in the library pass. Answers what each stage wrote, null where it failed; the objects
+ * are not kept.
  */
 async function Stages(t, counts, resMan, path, library)
 {
-  const out = { error: null, b1: null, r1: null, b3: null, b1i: null, b3i: null };
-
-  if (UNREADABLE.has(path))
-  {
-    await Stage(t, counts, "refuse", path, library === null ? UNREADABLE.get(path) : undefined, async () =>
-    {
-      const reader = BeClasses.CreateInstance("BlackReader");
-      reader.SetDoInitialize(false);
-      const read = reader.ReadFromStream(await ReadResource(path));
-      out.error = reader.GetErrorMessage();
-      if (library === null)
-      {
-        assert.notEqual(read, null, out.error);
-      }
-      else
-      {
-        assert.equal(read, null, "the fresh BlackReader reads it");
-        assert.equal(out.error, library.error);
-        assert.equal(await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
-      }
-    });
-    return out;
-  }
+  const out = { b1: null, r1: null, b3: null, b1i: null, b3i: null };
 
   let root = null;
   await Stage(t, counts, "load", path, undefined, async t =>
@@ -2090,8 +2053,7 @@ async function Pass(t, resMan, results, library)
   }
   const stages = [ "load", "black", "red", "red to black", ...(library === null ? [] : [ "red of the library" ]) ];
   Counts(t, counts, {
-    refuse: UNREADABLE.size,
-    ...Object.fromEntries(stages.map(stage => [ stage, READABLE ])),
+    ...Object.fromEntries(stages.map(stage => [ stage, PATHS.length ])),
     initialized: INITIALIZED.size
   });
 }
@@ -2285,7 +2247,6 @@ test("the fresh output against the library's and the shipped files", { skip: res
   let identical = 0, lines = 0, long = 0, unbreakable = 0, items = 0, folds = 0;
   for (const path of PATHS)
   {
-    if (UNREADABLE.has(path)) continue;
     const a = fresh.get(path), b = library.get(path);
     const known = KNOWN.get(path) ?? {};
 
@@ -2340,10 +2301,10 @@ test("the fresh output against the library's and the shipped files", { skip: res
     + " with no space), " + items + " mapping items; the library folds " + folds + " flow sequences");
   const stages = [ "black", "red", "red to black", "shipped" ];
   Counts(t, counts, {
-    ...Object.fromEntries(stages.map(stage => [ stage, READABLE ])),
+    ...Object.fromEntries(stages.map(stage => [ stage, PATHS.length ])),
     "initialized black": INITIALIZED.size,
     "initialized red to black": INITIALIZED.size
   });
 });
 
-test("Graph legs: Black, Graph, Red, Graph, Black and every order", { todo: "held: our VARTYPEs have no case in Carbon's writer and reader switches, and a float question; both with cppctamber" });
+test("Graph legs: Black, Graph, Red, Graph, Black and every order", { todo: "held: our STD_VECTOR rows have no case in Carbon's writer and reader switches; dropping their PERSIST is proposed to cppctamber" });
