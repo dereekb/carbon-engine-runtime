@@ -1382,6 +1382,8 @@ export class YamlReader extends IBlueObjectBuilder
           }
           else
           {
+            // Bug (YamlReader.cpp:1001-1002; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
+            // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
             const msg = "Error handling property '" + name + "' - skipping it";
             this._ReportError(msg);
           }
@@ -1832,6 +1834,8 @@ export class YamlReader extends IBlueObjectBuilder
       {
         // @adapted JavaScript catches every error; testing its class is C++'s catch of InvalidAttributeException.
         if (!(e instanceof InvalidAttributeException)) throw e;
+        // Bug (YamlReader.cpp:1374-1375; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
+        // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
         const msg = "Error handling attribute '" + name + "' - skipping it";
         this._ReportWarning(msg);
       }
@@ -2001,6 +2005,8 @@ export class YamlReader extends IBlueObjectBuilder
 
     if (memberName !== "structure")
     {
+      // Bug (YamlReader.cpp:1499-1500; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
+      // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
       const msg = "Expected 'structure' - got '" + memberName + "'";
       this._ReportError(msg);
     }
@@ -2043,6 +2049,8 @@ export class YamlReader extends IBlueObjectBuilder
 
     if (memberName !== "items")
     {
+      // Bug (YamlReader.cpp:1545-1546; Carbon known defect CE-280): Carbon formats into char msg[256] with sprintf_s, which
+      // ends the process past 255 characters; the message is kept whole here, as a process abort is not reproduced.
       const msg = "Expected 'items' - got '" + memberName + "'";
       this._ReportError(msg);
     }
