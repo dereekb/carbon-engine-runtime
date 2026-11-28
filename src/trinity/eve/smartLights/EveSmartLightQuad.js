@@ -37,11 +37,7 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
     [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "softQuad", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "staticOffsetTranslation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "staticQuadScale", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "useFactionColor", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST ],
-    [ be.ATTR, "customColor", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "staticQuadScale", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseGroup
 })

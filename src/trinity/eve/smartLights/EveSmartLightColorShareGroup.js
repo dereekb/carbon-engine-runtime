@@ -26,11 +26,7 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "lightGroups", be.READ | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "useFactionColor", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST ],
-    [ be.ATTR, "customColor", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "lightGroups", be.READ | be.PERSIST | be.NOTIFY ]
   ],
   chainTo: EveSmartLightBaseGroup
 })
