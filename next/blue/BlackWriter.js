@@ -9,7 +9,8 @@ import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { BlueStructureDataType, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
 import { IRootWriter } from "./IRootWriter.js";
 import "./MemStream.js";
 
@@ -629,9 +630,10 @@ export class BlackWriter extends IRootWriter
    *
    * Carbon: BlackWriter::PatchStringsInStructureList (blue/src/BlackWriter.cpp:257-284)
    *
-   * @adapted the string is the record's member under its definition's `key`, where Carbon reads it from the bytes
-   *   copied (`src->c_str()`), which here hold no pointer; the definition's length ends the walk, where Carbon stops
-   *   at the record with no name
+   * @adapted the string is the record's member as its layout field's BlueVariable gives it (`ConvertTo`, native
+   *   form), where Carbon reads it from the bytes copied (`src->c_str()`), which here hold no pointer. The layout
+   *   (ClassInfoCompile.structureLayout) is the item class's, field for field the list's definition, from which both
+   *   lists take it. The definition's length ends the walk, where Carbon stops at the record with no name.
    * @param {object} structureList The list (IBlueStructureList).
    * @param {Uint8Array} listData The records' bytes.
    * @returns {void}
@@ -641,6 +643,7 @@ export class BlackWriter extends IRootWriter
     // Patch all shared string (Be::DT_SHAREDSTRING) occurences in the list
     // data with indexes into file's string table.
     const view = new DataView(listData.buffer, listData.byteOffset, listData.byteLength); // alloc: the records' bytes
+    const fields = ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
     const memberDef = structureList.GetStructureDefinition();
     for (let m = 0; m < memberDef.length; ++m)
     {
@@ -648,13 +651,17 @@ export class BlackWriter extends IRootWriter
       if (type === DT_SHAREDSTRING)
       {
         const size = ((memberDef[m].dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+        const field = fields[m];
         for (let i = 0; i < structureList.GetSize(); ++i)
         {
+          const item = structureList.GetAt(i);
+          const holder = field.index < 0 ? item : item[field.key];
+          const slot = field.index < 0 ? field.key : field.index;
+          const member = field.variable.ConvertTo(BLUE_FORMAT.CARBON, field, holder[slot]);
           for (let j = 0; j < size; ++j)
           {
             const stringAddress =
               structureList.GetStructureSize() * i + memberDef[m].offset + SIZEOF_BLUE_SHARED_STRING * j;
-            const member = structureList.GetAt(i)[memberDef[m].key];
             const src = size > 1 ? member[j] : member;
             const ix = this._GetStringIndex(src);
             // clear memory used by the string so that we don't get garbage in the file
@@ -672,8 +679,9 @@ export class BlackWriter extends IRootWriter
    *
    * Carbon: BlackWriter::WriteStructureList (blue/src/BlackWriter.cpp:286-304)
    *
-   * @adapted a record is an item-class instance, so its bytes are laid out from its members (CopyStructures), where
-   *   Carbon copies the records' memory; bytes no member covers are zero, where Carbon copies what its memory holds
+   * @adapted a record is an item-class instance, so its bytes are laid out from its members, each as its layout
+   *   field's BlueVariable gives it (CopyStructures), where Carbon copies the records' memory; bytes no member covers
+   *   are zero, where Carbon copies what its memory holds
    * @param {object} structureList The list (IBlueStructureList).
    * @returns {void}
    */
@@ -821,17 +829,20 @@ be.define({
 
 /**
  * Ours: `memcpy( data.get(), structureList->GetAt( 0 ), dataSize )` (BlackWriter.cpp:299): each record's members laid
- * out at their offsets, by their data types, little-endian. A member of one component holds its value, one of more an
- * array of them; a FLOAT32x4 component is four floats of the member's array. A shared string is left zero for
- * PatchStringsInStructureList, which writes its index where Carbon's copy holds its pointer.
+ * out at their offsets, by their data types, little-endian. A member's value is what its field of the item class's
+ * layout (ClassInfoCompile.structureLayout, field for field the list's definition) gives through its BlueVariable, in
+ * native form: of one component the value, of more an array of them; a FLOAT32x4 component is four floats of the
+ * array. A shared string is left zero for PatchStringsInStructureList, which writes its index where Carbon's copy holds
+ * its pointer.
  *
- * @param {object} structureList The list (IBlueStructureList).
+ * @param {object} structureList The list (IBlueStructureList), with at least one record.
  * @param {Uint8Array} data The bytes, `GetSize() * GetStructureSize()` of them.
  * @returns {void}
  */
 function CopyStructures(structureList, data)
 {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength); // alloc: the records' bytes
+  const fields = ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
   const sd = structureList.GetStructureDefinition();
   const structureSize = structureList.GetStructureSize();
   for (let i = 0; i < structureList.GetSize(); ++i)
@@ -841,7 +852,10 @@ function CopyStructures(structureList, data)
     {
       const type = sd[m].dataType & DT_TYPE_MASK;
       const size = ((sd[m].dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-      const member = item[sd[m].key];
+      const field = fields[m];
+      const holder = field.index < 0 ? item : item[field.key];
+      const slot = field.index < 0 ? field.key : field.index;
+      const member = field.variable.ConvertTo(BLUE_FORMAT.CARBON, field, holder[slot]);
       const address = structureSize * i + sd[m].offset;
       for (let j = 0; j < size; ++j)
       {
