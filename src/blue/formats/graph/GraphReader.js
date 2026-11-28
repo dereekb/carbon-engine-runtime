@@ -30,8 +30,8 @@ export class GraphReader extends IRootReaderBase
   /** @override */
   _propertyHandlers = HANDLERS;
   /**
-   * IRootReaderBase's: the Read functions return the source, which the member's variable converts and stores. A bag
-   * is `VALUES`; a Graph file is `JSON` for the read (`CreateObjectFromString`).
+   * IRootReaderBase's: the Read functions return the source, which the member's variable converts and stores. Each
+   * public door sets it: a bag is `VALUES` (`CreateObject`), a Graph file `JSON` (`CreateObjectFromString`).
    *
    * @type {number}
    */
@@ -56,7 +56,7 @@ export class GraphReader extends IRootReaderBase
   _rootId = undefined;
 
   /**
-   * Creates a values graph and resolves its operation-local identities.
+   * Creates a values graph, its members read in `BLUE_FORMAT.VALUES`, and resolves its operation-local identities.
    * @adapted YamlReader::ReadFromStream receives an already decoded bag; no live-object discovery pass follows.
    * @param {object} source Values bag.
    * @param {Function|string|null} [Declared=null] Root type when _type is omitted.
@@ -64,6 +64,35 @@ export class GraphReader extends IRootReaderBase
    * @returns {object|null} Constructed root.
    */
   CreateObject(source, Declared = null, options = {})
+  {
+    this._format = BLUE_FORMAT.VALUES;
+    return this._CreateObject(source, Declared, options);
+  }
+
+  /**
+   * Parses JSON only at the format boundary, and reads its members in `BLUE_FORMAT.JSON`.
+   * @adapted JSON parsing replaces YAML event parsing.
+   * @param {string} text JSON text.
+   * @param {Function|string|null} [Declared=null] Optional root type.
+   * @param {object} [options={}] Creation options.
+   * @returns {object|null} Constructed root.
+   */
+  CreateObjectFromString(text, Declared = null, options = {})
+  {
+    this._format = BLUE_FORMAT.JSON;
+    return this._CreateObject(GraphReader.parseJSON(text), Declared, options);
+  }
+
+  /**
+   * Creates a graph from a decoded bag in this reader's format (`_format`, which each public door sets), and resolves
+   * its operation-local identities.
+   * @adapted YamlReader::ReadFromStream receives an already decoded bag; no live-object discovery pass follows.
+   * @param {object} source Decoded bag.
+   * @param {Function|string|null} Declared Root type when _type is omitted.
+   * @param {object} options initialize, skipEvents, allowedOrigins and idMap.
+   * @returns {object|null} Constructed root.
+   */
+  _CreateObject(source, Declared, options)
   {
     if (options.valuesMode === true || options.importContext !== undefined) throw new TypeError("GraphReader constructs objects; legacy import/values-only options require caller migration");
     if (options.allowedOrigins !== undefined && !Array.isArray(options.allowedOrigins)) throw new TypeError("allowedOrigins must be an array");
@@ -90,23 +119,7 @@ export class GraphReader extends IRootReaderBase
       this._records = new WeakMap();
       this._tables.clear();
       this._onCreated = null;
-      this._format = BLUE_FORMAT.VALUES;
     }
-  }
-
-  /**
-   * Parses JSON only at the format boundary, and reads its members in `BLUE_FORMAT.JSON`.
-   * @adapted JSON parsing replaces YAML event parsing.
-   * @param {string} text JSON text.
-   * @param {Function|string|null} [Declared=null] Optional root type.
-   * @param {object} [options={}] Creation options.
-   * @returns {object|null} Constructed root.
-   */
-  CreateObjectFromString(text, Declared = null, options = {})
-  {
-    const source = GraphReader.parseJSON(text);
-    this._format = BLUE_FORMAT.JSON;
-    return this.CreateObject(source, Declared, options);
   }
 
   /**
@@ -437,7 +450,7 @@ export class GraphReader extends IRootReaderBase
    * @param {ArrayLike<number>} values The member's current storage.
    * @param {number} count The member's count.
    * @param {object} entry Declared row.
-   * @returns {ArrayLike<number|string>} The values-form source.
+   * @returns {ArrayLike<number|string>} The source, in this reader's format.
    */
   ReadFloatArray(values, count, entry)
   {
@@ -685,6 +698,7 @@ export class GraphReader extends IRootReaderBase
       return;
     }
     this._Assign(entry, holder, key, this._currentSource);
+    this._ReplaceNonFiniteVariable(entry, holder[key]);
   }
 
   /**

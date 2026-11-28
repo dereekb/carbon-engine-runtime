@@ -8,6 +8,7 @@ import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { GraphReader } from "../../src/blue/formats/graph/GraphReader.js";
 import { GraphWriter } from "../../src/blue/formats/graph/GraphWriter.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
+import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
@@ -430,6 +431,81 @@ test("Initialize follows doInitialize alone, as Red: skipEvents does not stop it
   events.length = 0;
   new GraphReader().CreateObject({ _type: "ValuesSkipEventsInitializeTest", value: 1 }, null, { skipEvents: true, skipInitialize: true });
   assert.deepEqual(events, []);
+});
+
+test("a non-finite scalar reaches a property's setter once, as 0, from every reader", () =>
+{
+  class Weighed extends IRoot
+  {
+    seen = [];
+    _weight = 1;
+    get weight() { return this._weight; }
+    set weight(value) { this.seen.push(value); this._weight = value; }
+  }
+  meta.decorateField(Weighed, "weight", type.float32);
+  be.define({ name: "ValuesSetterOnceTest", members: [[be.PROP_PERSISTED, "weight"]] })(Weighed);
+  const reads = [
+    new GraphReader().CreateObject({ _type: "ValuesSetterOnceTest", weight: NaN }),
+    new GraphReader().CreateObjectFromString('{"_type":"ValuesSetterOnceTest","weight":"-Infinity"}'),
+    new DictReader().CreateObject({ _type: "ValuesSetterOnceTest", weight: Infinity }),
+    new YamlReader().CreateObjectFromString("type: ValuesSetterOnceTest\nweight: nan\n")
+  ];
+  for (const object of reads) assert.deepEqual(object.seen, [0]);
+  assert.throws(() => new GraphReader().CreateObject({ _type: "ValuesSetterOnceTest", weight: "NaN" }), /Invalid value/, "values take no text");
+  assert.throws(() => new DictReader().CreateObject({ _type: "ValuesSetterOnceTest", weight: "NaN" }), /Expected a float|Invalid value/);
+  assert.deepEqual(new GraphReader().CreateObject({ _type: "ValuesSetterOnceTest", weight: 2.5 }).seen, [2.5]);
+});
+
+test("a double array and a values container's float items read as 0 from Graph and Dict alike", () =>
+{
+  class Wide extends IRoot { wide = new Float64Array(3); }
+  meta.decorateField(Wide, "wide", type.vec3d);
+  be.define({ name: "ValuesWideTest", members: [[be.ATTR, "wide", be.PERSIST]] })(Wide);
+  assert.deepEqual(new GraphReader().CreateObjectFromString('{"_type":"ValuesWideTest","wide":[0,0,"-Infinity"]}').wide, Float64Array.of(0, 0, 0));
+  assert.deepEqual(new GraphReader().CreateObject({ _type: "ValuesWideTest", wide: [ 0, NaN, 0 ] }).wide, Float64Array.of(0, 0, 0));
+  assert.deepEqual(new DictReader().CreateObject({ _type: "ValuesWideTest", wide: [ 0, NaN, 0 ] }).wide, Float64Array.of(0, 0, 0));
+
+  const bag = { _type: "ValuesContainersTest", numbers: [ 1, NaN ], curves: { a: [ 2, Infinity ] }, value: 3 };
+  for (const read of [ new GraphReader().CreateObject(bag), new DictReader().CreateObject(bag) ])
+  {
+    assert.deepEqual(read.numbers, [ 1, 0 ]);
+    assert.deepEqual(read.curves.get("a"), [ 2, 0 ]);
+  }
+  assert.ok(Number.isNaN(bag.numbers[1]), "the caller's bag is not changed");
+});
+
+test("a Graph file writes float64, vec3d and wrapped members' non-finite numbers as text", () =>
+{
+  class Mixed extends IRoot { twice = 0; wide = new Float64Array(3); vector = Float32Array.of(0, 0, 0); }
+  meta.decorateField(Mixed, "twice", type.float64);
+  meta.decorateField(Mixed, "wide", type.vec3d);
+  meta.decorateField(Mixed, "vector", type.vec3.wrapped("TriVector"));
+  be.define({ name: "ValuesMixedNonFiniteTest", members: ["twice", "wide", "vector"].map(name => [be.ATTR, name, be.PERSIST]) })(Mixed);
+  const source = new Mixed();
+  source.twice = Infinity;
+  source.wide[0] = NaN;
+  source.vector[2] = -Infinity;
+  const writer = new GraphWriter(), options = { full: true, typeTags: false };
+  assert.equal(writer.WriteObjectToString(source, options), '{"twice":"Infinity","wide":["NaN",0,0],"vector":[0,0,"-Infinity"]}');
+  const values = writer.WriteObject(source, options);
+  assert.equal(values.twice, Infinity);
+  assert.deepEqual(values.wide, [ NaN, 0, 0 ]);
+  assert.deepEqual(values.vector, [ 0, 0, -Infinity ]);
+});
+
+test("each door sets its own format, so a read or write after a JSON one, or after its early throw, is values", () =>
+{
+  const reader = new GraphReader(), writer = new GraphWriter();
+  reader.CreateObjectFromString('{"_type":"ValuesContainersTest","value":"NaN"}');
+  assert.throws(() => reader.CreateObject({ _type: "ValuesContainersTest", value: "NaN" }), /Invalid value/);
+  assert.throws(() => reader.CreateObjectFromString("{}", null, { valuesMode: true }), /caller migration/);
+  assert.throws(() => reader.CreateObject({ _type: "ValuesContainersTest", value: "-Infinity" }), /Invalid value/);
+
+  class Single extends IRoot { single = NaN; }
+  meta.decorateField(Single, "single", type.float32);
+  be.define({ name: "ValuesDoorFormatTest", members: [[be.ATTR, "single", be.PERSIST]] })(Single);
+  assert.throws(() => writer.WriteObjectToString(new Single(), { roundTrip: true }), /caller migration/);
+  assert.ok(Number.isNaN(writer.WriteObject(new Single(), { full: true }).single));
 });
 
 test("no member may be declared with a reserved values key", () =>

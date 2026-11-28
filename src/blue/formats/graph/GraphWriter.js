@@ -20,8 +20,8 @@ const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHul
 export class GraphWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: the primitives take the values the member's variable gives in this format: `VALUES` for a bag,
-   * `JSON` for a Graph file (`WriteObjectToString`) for the write.
+   * IRootWriter's: the primitives take the values the member's variable gives in this format, which each public door
+   * sets: `VALUES` for a bag (`WriteObject`), `JSON` for a Graph file (`WriteObjectToString`).
    *
    * @type {number}
    */
@@ -51,13 +51,40 @@ export class GraphWriter extends IRootWriter
   allowedOrigins = ClassInfo.valuesOrigins;
 
   /**
-   * Writes one operation's values, releasing its identity map even on failure.
+   * Writes one operation's values, its members in `BLUE_FORMAT.VALUES`.
    * @adapted YamlWriter::WriteObjectToString returns a values bag instead of YAML text.
    * @param {object} root Object to write.
    * @param {object} [options={}] skipDefaults defaults to true; allowedOrigins selects declared rows.
    * @returns {object|null} The independent values graph.
    */
   WriteObject(root, options = {})
+  {
+    this._format = BLUE_FORMAT.VALUES;
+    return this._WriteObject(root, options);
+  }
+
+  /**
+   * Serializes at the format boundary, its members written in `BLUE_FORMAT.JSON`.
+   * @adapted JSON text replaces YamlWriter's libyaml output.
+   * @param {object} root Object to write.
+   * @param {object} [options={}] Writer options.
+   * @returns {string} JSON text.
+   */
+  WriteObjectToString(root, options = {})
+  {
+    this._format = BLUE_FORMAT.JSON;
+    return GraphWriter.stringifyJSON(this._WriteObject(root, options));
+  }
+
+  /**
+   * Writes one operation in this writer's format (`_format`, which each public door sets), releasing its identity map
+   * even on failure.
+   * @adapted YamlWriter::WriteObjectToString returns a decoded bag instead of YAML text.
+   * @param {object} root Object to write.
+   * @param {object} options skipDefaults defaults to true; allowedOrigins selects declared rows.
+   * @returns {object|null} The independent graph.
+   */
+  _WriteObject(root, options)
   {
     if (options.allowedOrigins !== undefined && !Array.isArray(options.allowedOrigins)) throw new TypeError("allowedOrigins must be an array");
     if (options.persistOnly === false || options.roundTrip === true) throw new TypeError("GraphWriter writes native persisted members; legacy selection options require caller migration");
@@ -71,19 +98,6 @@ export class GraphWriter extends IRootWriter
       return this._output;
     }
     finally { this._Cleanup(); }
-  }
-
-  /**
-   * Serializes at the format boundary, its members written in `BLUE_FORMAT.JSON`.
-   * @adapted JSON text replaces YamlWriter's libyaml output.
-   * @param {object} root Object to write.
-   * @param {object} [options={}] Writer options.
-   * @returns {string} JSON text.
-   */
-  WriteObjectToString(root, options = {})
-  {
-    this._format = BLUE_FORMAT.JSON;
-    return GraphWriter.stringifyJSON(this.WriteObject(root, options));
   }
 
   /**
@@ -417,7 +431,6 @@ export class GraphWriter extends IRootWriter
     this._anchorNumber = 0;
     this._output = null;
     this._root = null;
-    this._format = BLUE_FORMAT.VALUES;
   }
 }
 
