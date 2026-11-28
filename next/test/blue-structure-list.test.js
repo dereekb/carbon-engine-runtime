@@ -13,9 +13,28 @@ import { BlueStructureDefinition } from "../../npm/dist/global/blueexposure/Blue
 import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
 import { Tr2CurveQuaternionKey } from "../../npm/dist/trinity/curves/key/Tr2CurveQuaternionKey.js";
 import "../../npm/dist/trinity/curves/curve/Tr2CurveQuaternion.js";
+import "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
+import "../../npm/dist/trinity/controllers/timeline/Tr2TimelineEntry.js";
+import "../../npm/dist/trinity/core/device/Tr2UpscalingTechniqueInfo.js";
+import "../../npm/dist/trinity/eve/attachment/banner/EveBannerItem.js";
+import "../../npm/dist/trinity/shader/parameter/Tr2ConstantEffectParameter.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 const Event = IBlueStructureListNotify.Event;
+const notConverted = error => error instanceof TypeError && error.message === "value can not be converted to structure";
+const outOfRange = error => error instanceof TypeError && error.message === "value out of range for structure element";
+
+/** A list of the item class registered under the name. */
+function listOf(name)
+{
+  return new BlueStructureList(BeClasses.GetClassRegistration(name).type);
+}
+
+/** An item's members for Python, as Carbon's StructurePyObject gives them. */
+function pyItem(list, ix)
+{
+  return BlueStructureList.blueStructureList_StructurePyObject(list, list.GetAt(ix));
+}
 
 /** A key with these members. */
 function makeKey(time, value, id, interpolation)
@@ -208,8 +227,6 @@ test("BlueStructureList's Python methods take and give plain values", () =>
 test("BlueStructureList's Python methods raise a TypeError for a value that does not convert, as Carbon's", () =>
 {
   const list = new BlueStructureList(Tr2CurveQuaternionKey);
-  const notConverted = error => error instanceof TypeError && error.message === "value can not be converted to structure";
-  const outOfRange = error => error instanceof TypeError && error.message === "value out of range for structure element";
 
   assert.throws(() => list.PyAppend(5), notConverted);
   assert.throws(() => list.PyAppend([ 0, [ 0, 0, 0, 1 ], 0 ]), notConverted);
@@ -226,6 +243,65 @@ test("BlueStructureList's Python methods raise a TypeError for a value that does
   // A Python bool is an int.
   list.PyAppend([ 0, [ 0, 0, 0, 1 ], true, false ]);
   assert.deepEqual(members(list.GetAt(0)), [ 0, [ 0, 0, 0, 1 ], 1, 0 ]);
+});
+
+test("Each layout field type stores and reads through its variable with Carbon's ranges and values", () =>
+{
+  // LONG (bone), FLOATARRAY of 3 and 4, FLOAT. A bool is an int; a NaN float reads back as the number, not the
+  // FLOAT variable's text.
+  const banner = listOf("EveBannerItem");
+  banner.PyAppend([ -5, [ 1, 2, NaN ], [ 0, 0, 0, 1 ], [ 1, 1, 1 ], 0.5, NaN ]);
+  banner.PyAppend([ true, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], [ 1, 1, 1 ], 0, 0 ]);
+  const read = pyItem(banner, 0);
+  assert.deepEqual(read.slice(0, 5), [ -5, [ 1, 2, NaN ], [ 0, 0, 0, 1 ], [ 1, 1, 1 ], 0.5 ]);
+  assert.ok(Number.isNaN(read[1][2]) && Number.isNaN(read[5]));
+  assert.equal(pyItem(banner, 1)[0], 1);
+  assert.throws(() => banner.PyAppend([ 2 ** 31, [ 0, 0, 0 ], [ 0, 0, 0, 1 ], [ 1, 1, 1 ], 0, 0 ]), outOfRange);
+
+  // BYTE and SHORT (uint8 interpolation, uint16 id): Carbon refuses what the truncating variables would wrap.
+  const scalar = listOf("Tr2CurveScalarKey");
+  scalar.PyAppend([ 0, 1, 2, 3, 65535, 255, 1 ]);
+  assert.deepEqual(pyItem(scalar, 0), [ 0, 1, 2, 3, 65535, 255, 1 ]);
+  assert.throws(() => scalar.PyAppend([ 0, 0, 0, 0, 0, 256, 0 ]), outOfRange);
+  assert.throws(() => scalar.PyAppend([ 0, 0, 0, 0, 0, -1, 0 ]), notConverted);
+  assert.throws(() => scalar.PyAppend([ 0, 0, 0, 0, 0x10000, 0, 0 ]), outOfRange);
+
+  // ULONG (trackID).
+  const timeline = listOf("Tr2TimelineEntry");
+  timeline.PyAppend([ 0, 1, 0xffffffff ]);
+  assert.deepEqual(pyItem(timeline, 0), [ 0, 1, 0xffffffff ]);
+  assert.throws(() => timeline.PyAppend([ 0, 1, 2 ** 32 ]), outOfRange);
+  assert.throws(() => timeline.PyAppend([ 0, 1, -1 ]), notConverted);
+
+  // BOOL (framegeneration): only a bool, where the BOOL variable takes an int.
+  const upscaling = listOf("Tr2UpscalingTechniqueInfo");
+  upscaling.PyAppend([ 1, 2, true ]);
+  assert.deepEqual(pyItem(upscaling, 0), [ 1, 2, true ]);
+  assert.throws(() => upscaling.PyAppend([ 1, 2, 1 ]), notConverted);
+
+  // STDSTRING (a SHAREDSTRING_1 member) and FLOATARRAY of 4: a C string ends at its first NUL, which the STDSTRING
+  // variable keeps; a float's text is not a float, and an infinity is out of range, which the FLOAT variable takes.
+  const parameters = listOf("Tr2ConstantEffectParameter");
+  parameters.PyAppend([ "ab\0cd", [ 1, 2, 3, 4 ] ]);
+  assert.deepEqual(pyItem(parameters, 0), [ "ab", [ 1, 2, 3, 4 ] ]);
+  assert.equal(parameters.GetAt(0).name, "ab");
+  parameters.GetAt(0).name = "x\0y";
+  assert.equal(pyItem(parameters, 0)[0], "x");
+  assert.throws(() => parameters.PyAppend([ 5, [ 1, 2, 3, 4 ] ]), notConverted);
+  assert.throws(() => parameters.PyAppend([ "a", [ "NaN", 0, 0, 0 ] ]), notConverted);
+  assert.throws(() => parameters.PyAppend([ "a", [ Infinity, 0, 0, 0 ] ]), outOfRange);
+  assert.equal(parameters.GetSize(), 1);
+});
+
+test("BlueStructureList_PyObjectToStructure writes a member's components in turn, as Carbon does", () =>
+{
+  const list = new BlueStructureList(Tr2CurveQuaternionKey);
+  const item = makeKey(9, [ 9, 9, 9, 9 ], 9, 0);
+
+  // The third component fails: the first member and the value's first two components are written.
+  assert.throws(() => BlueStructureList.blueStructureList_PyObjectToStructure(list, [ 0.5, [ 1, 2, "x", 4 ], 1, 0 ], item),
+    error => error.message === "value can not be converted to structure");
+  assert.deepEqual(members(item), [ 0.5, [ 1, 2, 9, 9 ], 9, 0 ]);
 });
 
 test("BlueStructureList.PyInsert folds a negative index as Carbon does (registered quirk)", () =>

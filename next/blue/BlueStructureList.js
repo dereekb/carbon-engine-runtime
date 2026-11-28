@@ -11,8 +11,9 @@ import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCus
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { BlueStructureDataType, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
 
 const {
   DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
@@ -31,8 +32,12 @@ const Event = IBlueStructureListNotify.Event;
  *   the item class, which stands for the template argument T: the constructor takes it, and its layout gives the
  *   structure definition (non-carbon-extensions.md, "Black struct lists from class layouts"), where each Carbon owner
  *   calls SetStructureDefinition. The vector's `begin`, `end` and `operator[]` are the Array's own iteration and indices.
- *   Items are copied by value as Carbon copies a `T` (CopyItem); the Array's own mutators and index writes reach the
- *   array without Carbon's methods, so they neither copy nor notify. The Python methods are instance methods: `self` is
+ *   An item's values are reached through the item class's layout (`ClassInfoCompile.structureLayout`), whose fields
+ *   say where each member's value lives and carry its BlueVariable, the one place values enter and leave an item: items
+ *   are copied by value with each field's `Copy` (CopyItem), and the Python conversions store and read values with its
+ *   `ConvertFrom` and `ConvertTo` in values (`BLUE_FORMAT.VALUES`), our stand-in for Python. Where a variable's values
+ *   are not Carbon's, Carbon's conversion stays, and the site says why. The Array's own mutators and index writes reach
+ *   the array without Carbon's methods, so they neither copy nor notify. The Python methods are instance methods: `self` is
  *   `this` and the argument tuple's items are the parameters (PyArg_ParseTuple's checks are Python's and are not made).
  *   A Python object is the plain JavaScript value (a tuple is an array, None is null); Python's TypeError is a
  *   TypeError, IndexError a RangeError, RuntimeError an Error, and C++'s `std::runtime_error` an Error.
@@ -76,19 +81,29 @@ export class BlueStructureList extends Array
   _itemType = null;
 
   /**
+   * Ours: the item class's layout (`ClassInfoCompile.structureLayout`), a field for each member of the structure
+   * definition, in its order: the member's holder and slot in an item, and its BlueVariable. Carbon reaches a member at
+   * its `m_offset`.
+   *
+   * @type {{size: number, boundaries: number[], Item: Function, fields: object[]}|null}
+   */
+  _itemLayout = null;
+
+  /**
    * `BlueStructureList( IRoot* lockobj = nullptr )`: an empty list of the item class.
    *
    * Carbon: BlueStructureList::BlueStructureList (blueexposure/include/BlueStructureList.h:65-72)
    *
    * @adapted the item class stands for the template argument T, and its layout gives the structure definition, which
    *   each Carbon owner sets after construction (non-carbon-extensions.md, "Black struct lists from class layouts").
-   *   Carbon's `lockobj` is unused, so there is none.
+   *   The item class's layout is taken once its record is built. Carbon's `lockobj` is unused, so there is none.
    * @param {Function} ItemClass The item class, a registered class with a structure layout (`meta.struct`).
    */
   constructor(ItemClass)
   {
     super();
     this._itemType = ClassInfo.exposeToBlue(ItemClass);
+    this._itemLayout = ClassInfoCompile.structureLayout(ItemClass);
     this.SetStructureDefinition(this._itemType.structureDefinition);
   }
 
@@ -235,7 +250,7 @@ export class BlueStructureList extends Array
    */
   Append(val)
   {
-    this.push(CopyItem(this, val));
+    this.push(CopyItem(this, val, null));
     this._Notify(Event.BLUE_STRUCTURE_LIST_INSERTED, val, this.length - 1);
     return true;
   }
@@ -253,7 +268,7 @@ export class BlueStructureList extends Array
    */
   Insert(ix, val)
   {
-    this.splice(ix, 0, CopyItem(this, val));
+    this.splice(ix, 0, CopyItem(this, val, null));
     this._Notify(Event.BLUE_STRUCTURE_LIST_INSERTED, val, ix);
     return true;
   }
@@ -347,9 +362,10 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList::AssignTo (blueexposure/include/BlueStructureList.h:185-195)
    *
-   * @adapted `dest->m_items = m_items` is a copy of each item into `other`, which first drops its own
+   * @adapted `dest->m_items = m_items` is a copy of each item into `other`, which first drops its own; the copier goes
+   *   to each field's `Copy`, which a plain value's ignores, where Carbon's vector copy has none
    * @param {BlueStructureList} other The list copied to.
-   * @param {object} copier The copier (ICopier); unused, as in Carbon.
+   * @param {object} copier The copier (ICopier).
    * @returns {boolean} True.
    */
   AssignTo(other, copier)
@@ -359,7 +375,7 @@ export class BlueStructureList extends Array
     dest.length = 0;
     for (let i = 0; i < this.length; ++i)
     {
-      dest.push(CopyItem(dest, this[i]));
+      dest.push(CopyItem(dest, this[i], copier));
     }
 
     return true;
@@ -713,9 +729,9 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList_StructurePyObject (blueexposure/BlueStructureList.cpp:352-394)
    *
-   * @adapted the definition's length ends the walk, where Carbon stops at the record with no name; the RuntimeError
-   *   Carbon sets is an Error thrown (class)
-   * @param {object} structureList The list (IBlueStructureList).
+   * @adapted the definition's length ends the walk, where Carbon stops at the record with no name; each member is read
+   *   through the list's layout field of the same index (class); the RuntimeError Carbon sets is an Error thrown (class)
+   * @param {BlueStructureList} structureList The list.
    * @param {object} item The item.
    * @returns {*} The members.
    * @throws {Error} When a member does not convert.
@@ -728,6 +744,7 @@ export class BlueStructureList extends Array
     // a FLOAT32_3 will be returned as a 3-tuple, for example.
     //
     const sd = structureList.GetStructureDefinition();
+    const fields = structureList._itemLayout.fields;
 
     const memberCount = structureList.GetMemberCount();
 
@@ -739,7 +756,7 @@ export class BlueStructureList extends Array
 
     for (let ix = 0; ix < sd.length; ++ix)
     {
-      const memberTuple = GetStructureElement(item, sd[ix]);
+      const memberTuple = GetStructureElement(item, sd[ix], fields[ix]);
       if (memberTuple === null)
       {
         throw new Error("unable to convert structure list to python");
@@ -763,9 +780,11 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList_PyObjectToStructure (blueexposure/BlueStructureList.cpp:396-499)
    *
-   * @adapted a member is written under its definition's `key`, where Carbon writes at `m_offset`; the definition's
-   *   length ends the walk; `std::runtime_error` is an Error (class)
-   * @param {object} structureList The list (IBlueStructureList).
+   * @adapted a member is written through the list's layout field of the same index, its variable storing each
+   *   component (class), where Carbon writes at `m_offset`. No layout type holds a FLOAT16 or a FLOAT32x4 member, so
+   *   those have no variable and are written under the definition's `key`. The definition's length ends the walk;
+   *   `std::runtime_error` is an Error (class).
+   * @param {BlueStructureList} structureList The list.
    * @param {*} value The members, a tuple of them when there are more than one.
    * @param {object} item The item written.
    * @returns {void}
@@ -788,10 +807,12 @@ export class BlueStructureList extends Array
     }
 
     const sd = structureList.GetStructureDefinition();
+    const fields = structureList._itemLayout.fields;
 
     for (let ix = 0; ix < sd.length; ++ix)
     {
       const memberDef = sd[ix];
+      const field = fields[ix];
       let memberObject;
       if (memberCount > 1)
       {
@@ -804,7 +825,6 @@ export class BlueStructureList extends Array
 
       const type = memberDef.dataType & DT_TYPE_MASK;
       const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-      const key = memberDef.key;
 
       if (size > 1)
       {
@@ -823,47 +843,47 @@ export class BlueStructureList extends Array
         case DT_INT8:
           if (memberDef.dataType & DT_UNSIGNED_BIT)
           {
-            ExtractItem(memberObject, item, key, size, "uint8_t", PyLong_AsUnsignedLong);
+            ExtractItem(memberObject, item, memberDef, field, size, "uint8_t", PyLong_AsUnsignedLong);
           }
           else
           {
-            ExtractItem(memberObject, item, key, size, "int8_t", PyLong_AsLong);
+            ExtractItem(memberObject, item, memberDef, field, size, "int8_t", PyLong_AsLong);
           }
           break;
         case DT_INT16:
           if (memberDef.dataType & DT_UNSIGNED_BIT)
           {
-            ExtractItem(memberObject, item, key, size, "uint16_t", PyLong_AsUnsignedLong);
+            ExtractItem(memberObject, item, memberDef, field, size, "uint16_t", PyLong_AsUnsignedLong);
           }
           else
           {
-            ExtractItem(memberObject, item, key, size, "int16_t", PyLong_AsLong);
+            ExtractItem(memberObject, item, memberDef, field, size, "int16_t", PyLong_AsLong);
           }
           break;
         case DT_INT32:
           if (memberDef.dataType & DT_UNSIGNED_BIT)
           {
-            ExtractItem(memberObject, item, key, size, "uint32_t", PyLong_AsUnsignedLong);
+            ExtractItem(memberObject, item, memberDef, field, size, "uint32_t", PyLong_AsUnsignedLong);
           }
           else
           {
-            ExtractItem(memberObject, item, key, size, "int32_t", PyLong_AsLong);
+            ExtractItem(memberObject, item, memberDef, field, size, "int32_t", PyLong_AsLong);
           }
           break;
         case DT_FLOAT16:
-          ExtractItem(memberObject, item, key, size, "uint16_t", PyFloat_AsFloat16);
+          ExtractItem(memberObject, item, memberDef, null, size, "uint16_t", PyFloat_AsFloat16);
           break;
         case DT_FLOAT32:
-          ExtractItem(memberObject, item, key, size, "float", PyFloat_AsDouble);
+          ExtractItem(memberObject, item, memberDef, field, size, "float", PyFloat_AsDouble);
           break;
         case DT_SHAREDSTRING:
-          ExtractItem(memberObject, item, key, size, "BlueSharedString", PyUnicode_AsUTF8);
+          ExtractItem(memberObject, item, memberDef, field, size, "BlueSharedString", PyUnicode_AsUTF8);
           break;
         case DT_FLOAT32x4:
-          ExtractItem(memberObject, item, key, size, "Vector4", PyTuple_AsVector4);
+          ExtractItem(memberObject, item, memberDef, null, size, "Vector4", PyTuple_AsVector4);
           break;
         case DT_BOOL8:
-          ExtractItem(memberObject, item, key, size, "bool", PyBool_AsBool);
+          ExtractItem(memberObject, item, memberDef, field, size, "bool", PyBool_AsBool);
           break;
         default:
           {
@@ -1085,37 +1105,46 @@ be.define({
 
 /**
  * Ours: an item copied by value, as Carbon copies a `T` (`push_back( *p )`, `insert( it, *p )`, `m_items = ...`): a new
- * instance of the item class, from Blue's class factory, given each member of `item` under its definition's `key`. A
- * member of more than one component, or a FLOAT32x4 member, holds an array, which is copied element-wise.
+ * instance of the item class, from Blue's class factory, given each field of `item` by the field's variable (`Copy`).
  *
  * @param {BlueStructureList} structureList The list the copy is for.
  * @param {object} item The item copied.
+ * @param {object|null} copier The copier (ICopier) for `AssignTo`, or null.
  * @returns {object} The copy.
  */
-function CopyItem(structureList, item)
+function CopyItem(structureList, item, copier)
 {
   const copy = BeClasses.CreateInstance(structureList._itemType.classId);
-  const sd = structureList._structureDefinition;
-  for (let i = 0; i < sd.length; ++i)
+  const fields = structureList._itemLayout.fields;
+  for (let i = 0; i < fields.length; ++i)
   {
-    const memberDef = sd[i];
-    const key = memberDef.key;
-    const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-    if (size > 1 || (memberDef.dataType & DT_TYPE_MASK) === DT_FLOAT32x4)
-    {
-      const from = item[key];
-      const to = copy[key];
-      for (let j = 0; j < from.length; ++j)
-      {
-        to[j] = from[j];
-      }
-    }
-    else
-    {
-      copy[key] = item[key];
-    }
+    const field = fields[i];
+    field.variable.Copy(field, Holder(copy, field), Holder(item, field), Slot(field), copier);
   }
   return copy;
+}
+
+/**
+ * Ours: the holder of a layout field's value in an item: the item, or its array member for a field on one element.
+ *
+ * @param {object} item The item.
+ * @param {object} field The layout field.
+ * @returns {object} The holder.
+ */
+function Holder(item, field)
+{
+  return field.index < 0 ? item : item[field.key];
+}
+
+/**
+ * Ours: a layout field's slot in its holder: its key, or its element's index.
+ *
+ * @param {object} field The layout field.
+ * @returns {string|number} The slot.
+ */
+function Slot(field)
+{
+  return field.index < 0 ? field.key : field.index;
 }
 
 /**
@@ -1194,39 +1223,103 @@ function GetComponent(member, size, dataType, compIx)
 }
 
 /**
- * Ours: writes the component at `compIx` of the item's member, in GetComponent's layout.
+ * Ours: writes the component at `compIx` of the item's member, as Carbon writes each component in turn. A member with
+ * a layout field is stored by the field's variable (`ConvertFrom`, in values), which takes the whole member: the
+ * member's components with this one replaced. A member without one, a FLOAT16 or FLOAT32x4 member, is written in
+ * GetComponent's layout under the definition's `key`.
  *
  * @param {object} item The item.
- * @param {string} key The member's key.
+ * @param {import("../../npm/dist/global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} memberDef The member's definition.
+ * @param {object|null} field The member's layout field, or null.
  * @param {number} size The number of components.
  * @param {string} dataType The C++ type of a component.
  * @param {number} compIx The component's index.
- * @param {*} compVal The component.
+ * @param {*} compVal The component, a value Carbon's SafeCastToType gave.
  * @returns {void}
  */
-function SetComponent(item, key, size, dataType, compIx, compVal)
+function SetComponent(item, memberDef, field, size, dataType, compIx, compVal)
 {
-  if (dataType === "Vector4")
+  if (field !== null)
+  {
+    const holder = Holder(item, field);
+    const slot = Slot(field);
+    if (size > 1)
+    {
+      const value = Array.from(holder[slot]);
+      value[compIx] = compVal;
+      field.variable.ConvertFrom(BLUE_FORMAT.VALUES, field, holder, slot, value);
+    }
+    else
+    {
+      field.variable.ConvertFrom(BLUE_FORMAT.VALUES, field, holder, slot, compVal);
+    }
+  }
+  else if (dataType === "Vector4")
   {
     for (let i = 0; i < 4; ++i)
     {
-      item[key][compIx * 4 + i] = compVal[i];
+      item[memberDef.key][compIx * 4 + i] = compVal[i];
     }
   }
   else if (size > 1)
   {
-    item[key][compIx] = compVal;
+    item[memberDef.key][compIx] = compVal;
   }
   else
   {
-    item[key] = compVal;
+    item[memberDef.key] = compVal;
   }
 }
 
 /**
+ * Ours: a layout field's value in the item as it is held, for a read the field's variable would change (class).
+ *
+ * @param {object} item The item.
+ * @param {object} field The layout field.
+ * @returns {*} The value.
+ */
+function FieldValue(item, field)
+{
+  return Holder(item, field)[Slot(field)];
+}
+
+/**
+ * Ours: a layout field's value in the item, as its variable gives it in values (`ConvertTo`, `BLUE_FORMAT.VALUES`).
+ *
+ * @param {object} item The item.
+ * @param {object} field The layout field.
+ * @returns {*} The value.
+ */
+function FieldToValues(item, field)
+{
+  return field.variable.ConvertTo(BLUE_FORMAT.VALUES, field, FieldValue(item, field));
+}
+
+/**
+ * `ConvertDataTypeToBuiltinType(value)`: a component as the builtin type the conversion for Python takes; a
+ * BlueSharedString's `c_str()`, which ends at its first NUL; any other the value itself.
+ *
+ * Carbon: ConvertDataTypeToBuiltinType (blueexposure/BlueStructureList.cpp:70-79)
+ *
+ * @adapted JavaScript has no overloads: the DataType is its C++ name. A JavaScript string can hold a NUL, which a
+ *   C string ends at, so the text is cut there.
+ * @param {string} dataType The C++ type of a component.
+ * @param {*} value The component.
+ * @returns {*} The builtin value.
+ */
+function ConvertDataTypeToBuiltinType(dataType, value)
+{
+  if (dataType === "BlueSharedString")
+  {
+    const end = value.indexOf("\0");
+    return end < 0 ? value : value.slice(0, end);
+  }
+  return value;
+}
+
+/**
  * `GetStructureElement<DataType, PyConvertionFunction>( member, size, convertionFunction )`: a member's components
- * converted for Python, a tuple of them when there are more than one. `ConvertDataTypeToBuiltinType` (:70-79) is the
- * value itself: a JavaScript string is already its characters.
+ * converted for Python, a tuple of them when there are more than one.
  *
  * Carbon: GetStructureElement (blueexposure/BlueStructureList.cpp:81-107)
  *
@@ -1249,7 +1342,7 @@ function GetStructureElement__Components(member, size, dataType, convertionFunct
   {
     const val = GetComponent(member, size, dataType, compIx);
 
-    const compVal = convertionFunction(val);
+    const compVal = convertionFunction(ConvertDataTypeToBuiltinType(dataType, val));
 
     if (size > 1)
     {
@@ -1361,16 +1454,20 @@ function PyBool_AsBool(boolean)
  *
  * Carbon: GetStructureElement (blueexposure/BlueStructureList.cpp:154-219)
  *
- * @adapted the member is the item's under the definition's `key`, where Carbon reads at `m_offset`
+ * @adapted the member is read through its layout field, where Carbon reads at `m_offset`. An integer or a bool comes
+ *   through the field's variable (`ConvertTo`, in values), which gives Carbon's value. A float, a float array and a
+ *   string are read as held, because their variables' values are not Carbon's: the FLOAT and FLOATARRAY variables give
+ *   a non-finite float as text, and the STDSTRING variable a string past a NUL. No layout type holds a FLOAT16 or a
+ *   FLOAT32x4 member, so those have no field and are read under the definition's `key`.
  * @param {object} item The item.
  * @param {import("../../npm/dist/global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} memberDef The member's definition.
+ * @param {object} field The member's layout field.
  * @returns {*} The member for Python, or null for a type it does not know.
  */
-function GetStructureElement(item, memberDef)
+function GetStructureElement(item, memberDef, field)
 {
   const type = memberDef.dataType & DT_TYPE_MASK;
   const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-  const member = item[memberDef.key];
 
   let returnValue = null;
 
@@ -1380,54 +1477,54 @@ function GetStructureElement(item, memberDef)
     case DT_INT8:
       if (memberDef.dataType & DT_UNSIGNED_BIT)
       {
-        returnValue = GetStructureElement__Components(member, size, "uint8_t", PyObjectFromValue);
+        returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "uint8_t", PyObjectFromValue);
       }
       else
       {
-        returnValue = GetStructureElement__Components(member, size, "int8_t", PyObjectFromValue);
+        returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "int8_t", PyObjectFromValue);
       }
       break;
 
     case DT_INT16:
       if (memberDef.dataType & DT_UNSIGNED_BIT)
       {
-        returnValue = GetStructureElement__Components(member, size, "uint16_t", PyObjectFromValue);
+        returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "uint16_t", PyObjectFromValue);
       }
       else
       {
-        returnValue = GetStructureElement__Components(member, size, "int16_t", PyObjectFromValue);
+        returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "int16_t", PyObjectFromValue);
       }
       break;
 
     case DT_INT32:
       if (memberDef.dataType & DT_UNSIGNED_BIT)
       {
-        returnValue = GetStructureElement__Components(member, size, "uint32_t", PyObjectFromValue);
+        returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "uint32_t", PyObjectFromValue);
       }
       else
       {
-        returnValue = GetStructureElement__Components(member, size, "int32_t", PyObjectFromValue);
+        returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "int32_t", PyObjectFromValue);
       }
       break;
 
     case DT_FLOAT16:
-      returnValue = GetStructureElement__Components(member, size, "uint16_t", PyFloat_FromFloat16);
+      returnValue = GetStructureElement__Components(item[memberDef.key], size, "uint16_t", PyFloat_FromFloat16);
       break;
 
     case DT_FLOAT32:
-      returnValue = GetStructureElement__Components(member, size, "float", PyObjectFromValue);
+      returnValue = GetStructureElement__Components(FieldValue(item, field), size, "float", PyObjectFromValue);
       break;
 
     case DT_FLOAT32x4:
-      returnValue = GetStructureElement__Components(member, size, "Vector4", PyTuple_FromVector4);
+      returnValue = GetStructureElement__Components(item[memberDef.key], size, "Vector4", PyTuple_FromVector4);
       break;
 
     case DT_BOOL8:
-      returnValue = GetStructureElement__Components(member, size, "bool", PyObjectFromValue);
+      returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "bool", PyObjectFromValue);
       break;
 
     case DT_SHAREDSTRING:
-      returnValue = GetStructureElement__Components(member, size, "BlueSharedString", PyObjectFromValue);
+      returnValue = GetStructureElement__Components(FieldValue(item, field), size, "BlueSharedString", PyObjectFromValue);
       break;
   }
   return returnValue;
@@ -1459,7 +1556,8 @@ const FLT_MAX = 3.4028234663852886e38;
  * Carbon: SafeCastToType (blueexposure/BlueStructureList.cpp:246-274)
  *
  * @adapted JavaScript has no overloads or templates: the DataType is its C++ name, and `dest` is the return value; a
- *   float is `Math.fround`, and a string or a Vector4 the value itself
+ *   float is `Math.fround`, and a Vector4 the value itself. `BlueSharedString( src )` pools the C string `src`, which
+ *   ends at its first NUL (BlueSharedString.h:109-113); a JavaScript string can hold one, so the text is cut there.
  * @param {string} dataType The C++ type.
  * @param {*} src The value.
  * @returns {*} The value as the DataType.
@@ -1477,7 +1575,10 @@ function SafeCastToType(dataType, src)
       return Math.fround(src);
 
     case "BlueSharedString":
-      return src;
+      {
+        const end = src.indexOf("\0");
+        return end < 0 ? src : src.slice(0, end);
+      }
 
     case "Vector4":
       return src;
@@ -1497,19 +1598,23 @@ function SafeCastToType(dataType, src)
  *
  * Carbon: ExtractItem (blueexposure/BlueStructureList.cpp:276-306)
  *
- * @adapted JavaScript has no templates: the DataType is its C++ name, and a component is written in GetComponent's
- *   layout. A conversion that fails throws this function's error itself, where Carbon's sets Python's error, which this
- *   tests (`PyErr_Occurred`) and throws.
+ * @adapted JavaScript has no templates: the DataType is its C++ name. Each component is written by SetComponent: its
+ *   field's variable stores it, or, for a member without a field, it is written in GetComponent's layout. Carbon's
+ *   conversions and SafeCastToType still give every value and every error, because the variables' own conversions are
+ *   not Carbon's (a BYTE or SHORT variable truncates where Carbon refuses a value out of range). A conversion that
+ *   fails throws this function's error itself, where Carbon's sets Python's error, which this tests (`PyErr_Occurred`)
+ *   and throws.
  * @param {*} memberObject The member from Python.
  * @param {object} item The item.
- * @param {string} key The member's key.
+ * @param {import("../../npm/dist/global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} memberDef The member's definition.
+ * @param {object|null} field The member's layout field, or null for a member without one.
  * @param {number} size The number of components.
  * @param {string} dataType The C++ type of a component.
  * @param {function(*): *} conversionFunction The conversion from Python.
  * @returns {void}
  * @throws {Error} When a component does not convert, or is out of range.
  */
-function ExtractItem(memberObject, item, key, size, dataType, conversionFunction)
+function ExtractItem(memberObject, item, memberDef, field, size, dataType, conversionFunction)
 {
   if (size > 1)
   {
@@ -1518,14 +1623,14 @@ function ExtractItem(memberObject, item, key, size, dataType, conversionFunction
       const compObject = memberObject[compIx];
       const src = conversionFunction(compObject);
       const compVal = SafeCastToType(dataType, src);
-      SetComponent(item, key, size, dataType, compIx, compVal);
+      SetComponent(item, memberDef, field, size, dataType, compIx, compVal);
     }
   }
   else
   {
     const src = conversionFunction(memberObject);
     const compVal = SafeCastToType(dataType, src);
-    SetComponent(item, key, size, dataType, 0, compVal);
+    SetComponent(item, memberDef, field, size, dataType, 0, compVal);
   }
 }
 
