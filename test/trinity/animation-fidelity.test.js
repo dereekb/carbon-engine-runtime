@@ -1,4 +1,5 @@
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
+import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -48,7 +49,13 @@ test("removing an active unowned timeline action does not stop or unlink it", ()
 {
   const timeline = new Tr2TimelineController();
   const calls = [];
-  timeline.AddAction({ Start() {}, Stop() { calls.push("stop"); }, Unlink() { calls.push("unlink"); } }, 0, 1);
+  class StubAction extends ITr2ControllerAction
+  {
+    Start() {}
+    Stop() { calls.push("stop"); }
+    Unlink() { calls.push("unlink"); }
+  }
+  timeline.AddAction(new StubAction(), 0, 1);
   timeline.Start();
   assert.equal(timeline.RemoveAction(0), undefined);
   assert.deepEqual(calls, []);

@@ -8,7 +8,7 @@ import {
   trinity,
   Tr2RenderContext_GetMainThreadRenderContext,
   Tr2Renderer,
-  TriDevice,
+  TriDevice, TriCurveSet,
   Tr2GpuParticleSystem, EveSpaceScene, EveUpdateContext, EveShip2, Tr2Effect
 } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
@@ -229,14 +229,14 @@ test("Update advances playing curve sets and drops the finished ones", () =>
   const device = new TriDevice();
   const updated = [];
 
-  const playing = {
+  const playing = Object.assign(new TriCurveSet(), {
     Update__RealTimeSimTime: (realTime, simTime) => updated.push([ "playing", realTime, simTime ]),
     IsPlaying: () => true
-  };
-  const finished = {
+  });
+  const finished = Object.assign(new TriCurveSet(), {
     Update__RealTimeSimTime: () => updated.push([ "finished" ]),
     IsPlaying: () => false
-  };
+  });
 
   device.curveSets.push(playing, finished);
   device.Update(5, 7);

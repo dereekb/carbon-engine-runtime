@@ -32,14 +32,14 @@ import { meta, type } from ${JSON.stringify(url("../../src/global/blueexposure/i
 import { BlueList } from ${JSON.stringify(url("../../src/blue/exposure/BlueList.js"))};
 import { INotify } from ${JSON.stringify(url("../../src/blue/exposure/INotify.js"))};
 import { IListNotify } from ${JSON.stringify(url("../../src/blue/exposure/IListNotify.js"))};
-import { ICjsGraphRoot } from ${JSON.stringify(url("../../src/global/graph/ICjsGraphRoot.js"))};\n`;
+import { IRoot } from ${JSON.stringify(url("../../src/blue/exposure/IRoot.js"))};\n`;
   const code = transformSync(header + source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }
 
 const { Item, Owner } = await load(`
   @be.define({ name: "BlueWrapperTestItem", members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })
-  export class Item extends ICjsGraphRoot
+  export class Item extends IRoot
   {
     @type.int32 value = 0;
   }
@@ -56,7 +56,7 @@ const { Item, Owner } = await load(`
       [ be.METHOD, "Rebuild" ]
     ]
   })
-  export class Owner extends ICjsGraphRoot
+  export class Owner extends IRoot
   {
     @type.uint32 count = 0;
     @type.float32 speed = 2;

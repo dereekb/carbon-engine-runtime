@@ -44,6 +44,16 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 
+import { ITr2ValueBinding } from "../../npm/dist/trinity/curves/ITr2ValueBinding.js";
+
+class StubBinding extends ITr2ValueBinding
+{
+  SetSource() {}
+  Initialize() {}
+  IsValid() { return true; }
+  CopyValue() {}
+}
+
 function assertClose(actual, expected, message)
 {
   assert.ok(Math.abs(actual - expected) < 1e-5, `${message}: expected ${expected}, got ${actual}`);
@@ -296,12 +306,7 @@ test("typed socket parameters bind, default, and reset like Carbon", () =>
     IsValid: () => true,
     GetName: () => "enabled",
     GetValue: () => true,
-    CreateBinding: () => ({
-      SetSource() {},
-      Initialize() {},
-      IsValid: () => true,
-      CopyValue() {}
-    })
+    CreateBinding: () => new StubBinding()
   };
   assert.equal(socket.BindToExternalParameter(external), true);
   assert.equal(socket.Used(), true);

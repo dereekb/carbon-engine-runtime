@@ -1,7 +1,7 @@
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveEffectRoot2, EveSpaceObjectChild, ITr2Controller } from "../../npm/dist/trinity/index.js";
+import { EveEffectRoot2, EveSpaceObjectChild, ITr2Controller, Tr2Light } from "../../npm/dist/trinity/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 
 /**
@@ -107,7 +107,7 @@ test("registry edges: children register when the root is registered; lights togg
   // Lights: FIRST insert registers the LightOwner component, LAST removal
   // (list already empty) unregisters it - Carbon's size-edge rule.
   registryCalls.length = 0;
-  Array.prototype.push.call(root.lights, {});
+  Array.prototype.push.call(root.lights, new Tr2Light());
   root.OnListModified(BLUELISTEVENT.BELIST_INSERTED, 0, 0, root.lights[0], root.lights);
   assert.equal(registryCalls.length, 1);
   assert.equal(registryCalls[0][0], "RegisterComponent");
@@ -118,7 +118,7 @@ test("registry edges: children register when the root is registered; lights togg
 
   // A removal that leaves lights in the list does NOT unregister.
   registryCalls.length = 0;
-  Array.prototype.push.call(root.lights, {}, {});
+  Array.prototype.push.call(root.lights, new Tr2Light(), new Tr2Light());
   const dropped = root.lights.pop();
   root.OnListModified(BLUELISTEVENT.BELIST_REMOVED, 0, 0, dropped, root.lights);
   assert.equal(registryCalls.length, 0);

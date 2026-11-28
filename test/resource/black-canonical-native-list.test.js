@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IList } from "../../npm/dist/blue/exposure/IList.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
@@ -13,7 +14,7 @@ import { blackBuilder, readBlack } from "../support/blackReader.js";
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 let setup, lastOwner;
-class Item {
+class Item extends IRoot {
     value = 0;
     parent = null;
     OnModified() { setup.observe?.(this, lastOwner.items); }
