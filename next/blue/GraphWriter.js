@@ -254,7 +254,9 @@ export class GraphWriter extends IRootWriter
     }
     else
     {
-      // Fixes CE-199 (YamlWriter.cpp:155-175): Carbon leaves the name without a value.
+      // Fixes CE-199 (YamlWriter.cpp:155-175): Carbon leaves the name without a value. The buffer is released first,
+      // as Carbon releases it whatever ToBase64 gives (:181-182).
+      cPersist.ReleaseWriteBuffer(buffer);
       throw new Error("GraphWriter: Carbon's one-byte binary block produces malformed JSON.");
     }
     cPersist.ReleaseWriteBuffer(buffer);
