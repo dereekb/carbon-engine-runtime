@@ -27,6 +27,8 @@ import "../../npm/dist/trinity/core/animation/TriRigidOrientation.js";
 import "../../npm/dist/trinity/eve/locator/EveLocatorSets.js";
 import "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
 
 /** The library's BlackReader registration, kept to make a second opinion and to restore it. */
 const library = BeClasses.GetClassRegistration("BlackReader");
@@ -239,7 +241,7 @@ test("BlackReader keeps the file after ReadForCachingFromStream, and CreateObjec
   assert.deepEqual(write(first), bytes);
   assert.deepEqual(write(second), bytes);
 
-  // The data and the string tables; Carbon adds sizeof( this ), a pointer (CE pending).
+  // The data and the string tables; Carbon adds sizeof( this ), a pointer (CE-272).
   assert.equal(reader.IsMemoryUsageKnown(), true);
   assert.equal(reader.GetMemoryUsage(), bytes.length - 20 + 8);
 });
@@ -348,6 +350,37 @@ test("BlackReader reads short locator records, as Carbon wrote them before partT
     assert.equal(reader.ReadFromStream(locatorFile(size)), null);
     assert.equal(reader.GetErrorMessage(), "locators: Structure is not compatible with data in file");
   }
+});
+
+test("BlackReader stores each structure record member through its layout field's BlueVariable", () =>
+{
+  const fields = ClassInfoCompile.structureLayout("Locator").fields;
+  const calls = [];
+  // The variables are shared by every row of their type; each records only the layout's fields, then forwards.
+  const variables = new Set(fields.map(field => field.variable));
+  for (const variable of variables)
+  {
+    const original = variable.ConvertFrom;
+    variable.ConvertFrom = function(format, entry, holder, key, value)
+    {
+      if (fields.includes(entry)) calls.push([ entry.name, format, key, Array.isArray(value) ? value.length : value ]);
+      return original.call(this, format, entry, holder, key, value);
+    };
+  }
+  try
+  {
+    freshReader().ReadFromStream(locatorFile(44));
+  }
+  finally
+  {
+    for (const variable of variables) delete variable.ConvertFrom;
+  }
+  // Two records of four members each: partTag is past the 44-byte record, so it is not stored.
+  assert.deepEqual(calls.slice(0, 4), [
+    [ "position", BLUE_FORMAT.CARBON, "position", 3 ], [ "direction", BLUE_FORMAT.CARBON, "direction", 4 ],
+    [ "scale", BLUE_FORMAT.CARBON, "scale", 3 ], [ "boneIndex", BLUE_FORMAT.CARBON, "boneIndex", 5 ]
+  ]);
+  assert.equal(calls.length, 8);
 });
 
 test("BlackReader reads a non-finite float in a structure record as 0 (registered)", () =>

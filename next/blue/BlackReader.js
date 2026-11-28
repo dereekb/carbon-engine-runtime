@@ -13,6 +13,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
@@ -58,7 +59,8 @@ COMPONENT_SIZE[DT_BOOL8] = 1;
  * @adapted the loader holds the whole file, so a stream is the file's bytes (a Uint8Array), read in place: the string
  *   tables and the data (`m_stringData`, `m_wstringData`, `m_data`) are views of them where Carbon copies each from
  *   an IBlueStream, and the stream's position is `_streamPosition`. Values are little-endian, as Carbon's memory. A
- *   value read goes to the member's BlueVariable (the base's handlers). There are no tasklets, so the `CCP_STACKLESS`
+ *   value read goes to the member's BlueVariable (the base's handlers), and so does each member of a structure record,
+ *   through its item class's layout field (ReadStructureList). There are no tasklets, so the `CCP_STACKLESS`
  *   code is not ported: nothing yields, and nothing waits for another tasklet reading the same file. No
  *   BLUE_STATS_ZONE is ported: it times a zone for Carbon's profiler, and JavaScript has none.
  */
@@ -281,7 +283,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::ReadForCachingFromStream (blue/src/BlackReader.cpp:90-129)
    *
-   * Bug (BlackReader.cpp:90-129; Carbon known defect CE pending): it does not clean up first, so a second read on the
+   * Bug (BlackReader.cpp:90-129; Carbon known defect CE-273): it does not clean up first, so a second read on the
    * same reader leaks the first file's data and keeps its marker 0, from which `CreateObject( 0 )` reads the first
    * file's bytes against the second file's tables. Here a marker is an offset in `_data`, so it reads the second file.
    *
@@ -756,7 +758,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::ReadFloatArray (blue/src/BlackReader.cpp:442-447)
    *
-   * Bug (BlackReader.cpp:442-447; Carbon known defect CE pending): it does not check that the floats are within the
+   * Bug (BlackReader.cpp:442-447; Carbon known defect CE-271): it does not check that the floats are within the
    * data, so a corrupt file reads past it; here the DataView throws a RangeError.
    *
    * @adapted `memcpy` is each float decoded from the data into `dest`, the copy of the member's floats the base gives
@@ -885,22 +887,25 @@ export class BlackReader extends IBlueObjectBuilder
   }
 
   /**
-   * `PatchStringsInStructureList(structureList)`: replaces the string table index each shared string member holds with
-   * its string.
+   * `PatchStringsInStructureList(structureList)`: gives each shared string member of each record the string its string
+   * table index names.
    *
    * Carbon: BlackReader::PatchStringsInStructureList (blue/src/BlackReader.cpp:535-572)
    *
-   * @adapted a record's member is its item's field under the definition's `key`, where Carbon reaches it at
-   *   `m_offset`, and a definition is an array, which ends at its length where Carbon's ends at the record with no
-   *   name. `structureSize` is the size of a record in the file, which equals the list's in Carbon, which throws
-   *   otherwise; a member past it was not read, in the registered short-record case (non-carbon-extensions.md, "Black
-   *   struct lists from class layouts, including earlier Carbon revisions"), so it holds no index
+   * @adapted the string goes to the member's BlueVariable, through the item class's layout field
+   *   (`ClassInfoCompile.structureLayout`), whose order is the definition's; the definition is an array, which ends at
+   *   its length where Carbon's ends at the record with no name. The index is read from the record's bytes in the data,
+   *   which Carbon's memcpy copied into the list (`listData`), since the member's variable takes a string, not an index.
+   *   `structureSize` is the size of a record in the file, which equals the list's in Carbon, which throws otherwise; a
+   *   member past it was not read, in the registered short-record case (non-carbon-extensions.md, "Black struct lists
+   *   from class layouts, including earlier Carbon revisions")
    * @param {object} structureList The list (IBlueStructureList).
+   * @param {number} listData The offset of the records in `_data`.
    * @param {number} structureSize The size of a record in the file.
    * @returns {void}
-   * @throws {IRootReaderException} When an index is out of range.
+   * @throws {IRootReaderException} When an index is out of range, or a member's type does not take the string.
    */
-  _PatchStringsInStructureList(structureList, structureSize)
+  _PatchStringsInStructureList(structureList, listData, structureSize)
   {
     // Changes string table indexes stored in structure list data to actual
     // BlueSharedString instances
@@ -908,33 +913,35 @@ export class BlackReader extends IBlueObjectBuilder
     {
       return;
     }
-    const memberDef = structureList.GetStructureDefinition();
+    const memberDef = ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
     for (let m = 0; m < memberDef.length; ++m)
     {
-      const type = memberDef[m].dataType & DT_TYPE_MASK;
-      if (type === DT_SHAREDSTRING && MemberEnd(memberDef[m]) <= structureSize)
+      const field = memberDef[m];
+      const type = field.dataType & DT_TYPE_MASK;
+      if (type === DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
       {
-        const size = ((memberDef[m].dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-        const key = memberDef[m].key;
+        const size = ((field.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
         for (let i = 0; i < structureList.GetSize(); ++i)
         {
-          const item = structureList.GetAt(i);
+          let value = size > 1 ? new Array(size) : null; // alloc: a member of more than one string
           for (let j = 0; j < size; ++j)
           {
-            const stringIndex = size > 1 ? item[key][j] : item[key];
+            const stringIndex = this._data.getUint16(listData + structureSize * i + field.offset + COMPONENT_SIZE[type] * j, true);
             if (stringIndex >= this._strings.length)
             {
               throw new IRootReaderException("Invalid string index");
             }
             if (size > 1)
             {
-              item[key][j] = this._strings[stringIndex];
+              value[j] = this._strings[stringIndex];
             }
             else
             {
-              item[key] = this._strings[stringIndex];
+              value = this._strings[stringIndex];
             }
           }
+          const item = structureList.GetAt(i);
+          this._Store(field, field.index < 0 ? item : item[field.key], field.index < 0 ? field.key : field.index, value);
         }
       }
     }
@@ -945,17 +952,20 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::ReadStructureList (blue/src/BlackReader.cpp:574-598)
    *
-   * Bug (BlackReader.cpp:591-595; Carbon known defect CE pending): it does not check that the records are within the
+   * Bug (BlackReader.cpp:591-595; Carbon known defect CE-271): it does not check that the records are within the
    * data, so a corrupt file reads past it; here the DataView throws a RangeError.
    *
-   * @adapted a record is its item, an instance of the list's item class: `memcpy` is each member of the definition
-   *   decoded from the record's bytes into the item's field (`CopyMember`), as the bytes lie. Ours, registered
-   *   (non-carbon-extensions.md, "Black struct lists from class layouts, including earlier Carbon revisions"): a
-   *   record that ends where a member of the list's definition ends is read too, and the members after it keep the
-   *   values the item was constructed with; any other size throws, as Carbon's every one does
+   * @adapted a record is its item, an instance of the list's item class: `memcpy` is each member decoded from the
+   *   record's bytes (`ReadMember`) and given to its BlueVariable, through the item class's layout field
+   *   (`ClassInfoCompile.structureLayout`), as the base's handlers give a member's value; a shared string member is
+   *   given its string by PatchStringsInStructureList. Ours, registered (non-carbon-extensions.md, "Black struct lists
+   *   from class layouts, including earlier Carbon revisions"): a record that ends where a member of the list's
+   *   definition ends is read too, and the members after it keep the values the item was constructed with; any other
+   *   size throws, as Carbon's every one does
    * @param {object} structureList The list (IBlueStructureList).
    * @returns {void}
-   * @throws {IRootReaderException} When the records' size is not one the list reads, or a string index is out of range.
+   * @throws {IRootReaderException} When the records' size is not one the list reads, a member's type does not take its
+   *   value, or a string index is out of range.
    */
   _ReadStructureList(structureList)
   {
@@ -964,28 +974,31 @@ export class BlackReader extends IBlueObjectBuilder
 
     const structureSize = this._ReadValue__UInt16();
 
-    const sd = structureList.GetStructureDefinition();
-    if (structureList.GetStructureSize() !== structureSize && !EndsOnMember(sd, structureSize))
+    if (structureList.GetStructureSize() !== structureSize &&
+      !EndsOnMember(structureList.GetStructureDefinition(), structureSize))
     {
       throw new IRootReaderException("Structure is not compatible with data in file");
     }
 
     const dataSize = numItems * structureSize;
+    const src = this._curData;
     for (let i = 0; i < numItems; ++i)
     {
       const dst = structureList.GetAt(i);
-      const record = this._curData + i * structureSize;
-      for (let m = 0; m < sd.length; ++m)
+      const fields = ClassInfoCompile.structureLayout(dst.constructor).fields;
+      for (let m = 0; m < fields.length; ++m)
       {
-        if (MemberEnd(sd[m]) <= structureSize)
+        const field = fields[m];
+        if ((field.dataType & DT_TYPE_MASK) !== DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
         {
-          CopyMember(this._data, record + sd[m].offset, sd[m], dst);
+          const value = ReadMember(this._data, src + i * structureSize + field.offset, field);
+          this._Store(field, field.index < 0 ? dst : dst[field.key], field.index < 0 ? field.key : field.index, value);
         }
       }
     }
     this._curData += dataSize;
 
-    this._PatchStringsInStructureList(structureList, structureSize);
+    this._PatchStringsInStructureList(structureList, src, structureSize);
   }
 
   /**
@@ -993,7 +1006,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::ReadBinaryBlock (blue/src/BlackReader.cpp:600-614)
    *
-   * Bug (BlackReader.cpp:604-613; Carbon known defect CE pending): it does not check that the block is within the
+   * Bug (BlackReader.cpp:604-613; Carbon known defect CE-271): it does not check that the block is within the
    * data, so a corrupt size reads past it; here the view throws a RangeError.
    *
    * @adapted `memcpy` is the buffer's `set` from the block's bytes
@@ -1095,7 +1108,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::GetMemoryUsage (blue/src/BlackReader.cpp:661-664)
    *
-   * Bug (BlackReader.cpp:663; Carbon known defect CE pending): it adds `sizeof( this )`, the size of a pointer, 8 on
+   * Bug (BlackReader.cpp:663; Carbon known defect CE-272): it adds `sizeof( this )`, the size of a pointer, 8 on
    * x64, not of the reader.
    *
    * @implemented
@@ -1126,7 +1139,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::FillStringTable (blue/src/BlackReader.cpp:671-730)
    *
-   * Bug (BlackReader.cpp:675-699; Carbon known defect CE pending): the two reads' results are not checked, so a stream
+   * Bug (BlackReader.cpp:675-699; Carbon known defect CE-271): the two reads' results are not checked, so a stream
    * that ends inside the table's header leaves its size or count unset; the size is checked against the whole stream,
    * not what is left of it, and the table's read is not checked either, so a table longer than the rest of the stream
    * is partly unset bytes. Here an unread value is null, and an unread byte undefined. Each string's scan reads a byte
@@ -1196,7 +1209,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::FillWStringTable (blue/src/BlackReader.cpp:732-816)
    *
-   * Bug (BlackReader.cpp:736-761; Carbon known defect CE pending): as FillStringTable's (:675-699), its reads are not
+   * Bug (BlackReader.cpp:736-761; Carbon known defect CE-271): as FillStringTable's (:675-699), its reads are not
    * checked and its size is checked against the whole stream; each string's scan reads a character before checking
    * that it is within the table (:795).
    *
@@ -1811,69 +1824,64 @@ function EndsOnMember(sd, structureSize)
 }
 
 /**
- * Ours: ReadStructureList's `memcpy` for one member of a record: each component decoded from the record's bytes as
- * the member's data type lays it out, into the item's field (`key`). A member of one component holds its value, one
- * of more an array of them, and a FLOAT32x4 member its Vector4s' floats, flat, as the bytes lie. A FLOAT16 holds the
- * half float's bits, and a shared string the string table index the writer stored, which PatchStringsInStructureList
- * replaces. A non-finite float reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0").
+ * Ours: ReadStructureList's `memcpy` for one member of a record, as format work: the member's value decoded from the
+ * record's bytes as its data type lays them out, for its BlueVariable. A member of one component is its value, one of
+ * more an array of them, and a FLOAT32x4 member its Vector4s' floats, flat, as the bytes lie. A FLOAT16 is the half
+ * float's bits, as the record holds them. A non-finite float reads as 0 (non-carbon-extensions.md, "Non-finite numbers
+ * read as 0").
  *
  * @param {DataView} data The objects' bytes.
  * @param {number} at The member's offset in them.
- * @param {object} memberDef The member (BlueStructureDefinition).
- * @param {object} item The item.
- * @returns {void}
+ * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition.
+ * @returns {*} The value.
  */
-function CopyMember(data, at, memberDef, item)
+function ReadMember(data, at, memberDef)
 {
-  const dataType = memberDef.dataType;
-  const type = dataType & DT_TYPE_MASK;
-  const unsigned = (dataType & DT_UNSIGNED_BIT) !== 0;
-  const size = ((dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-  const key = memberDef.key;
+  const type = memberDef.dataType & DT_TYPE_MASK;
+  const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+  // A Vector4 is four floats.
+  const count = type === DT_FLOAT32x4 ? size * 4 : size;
+  const step = type === DT_FLOAT32x4 ? 4 : COMPONENT_SIZE[type];
 
-  for (let j = 0; j < size; ++j)
+  if (count === 1)
   {
-    const component = at + COMPONENT_SIZE[type] * j;
-    let value;
-    switch (type)
-    {
-      case DT_INT8:
-        value = unsigned ? data.getUint8(component) : data.getInt8(component);
-        break;
-      case DT_INT16:
-        value = unsigned ? data.getUint16(component, true) : data.getInt16(component, true);
-        break;
-      case DT_INT32:
-        value = unsigned ? data.getUint32(component, true) : data.getInt32(component, true);
-        break;
-      case DT_FLOAT16:
-        value = data.getUint16(component, true);
-        break;
-      case DT_FLOAT32:
-        value = IRootReaderBase.finiteOrZero(data.getFloat32(component, true), memberDef);
-        break;
-      case DT_SHAREDSTRING:
-        value = data.getUint16(component, true);
-        break;
-      case DT_FLOAT32x4:
-        for (let k = 0; k < 4; ++k)
-        {
-          item[key][j * 4 + k] = IRootReaderBase.finiteOrZero(data.getFloat32(component + k * 4, true), memberDef);
-        }
-        continue;
-      case DT_BOOL8:
-        value = data.getUint8(component) !== 0;
-        break;
-    }
+    return ReadComponent(data, at, memberDef);
+  }
+  const value = new Array(count); // alloc: the member's components, which its BlueVariable copies into its storage
+  for (let j = 0; j < count; ++j)
+  {
+    value[j] = ReadComponent(data, at + step * j, memberDef);
+  }
+  return value;
+}
 
-    if (size > 1)
-    {
-      item[key][j] = value;
-    }
-    else
-    {
-      item[key] = value;
-    }
+/**
+ * Ours: one component of a structure member, decoded from its bytes by the member's data type; a FLOAT32x4's component
+ * is one of its floats. A shared string's index is read by PatchStringsInStructureList, as Carbon's.
+ *
+ * @param {DataView} data The objects' bytes.
+ * @param {number} at The component's offset in them.
+ * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition.
+ * @returns {number|boolean} The component.
+ */
+function ReadComponent(data, at, memberDef)
+{
+  const unsigned = (memberDef.dataType & DT_UNSIGNED_BIT) !== 0;
+  switch (memberDef.dataType & DT_TYPE_MASK)
+  {
+    case DT_INT8:
+      return unsigned ? data.getUint8(at) : data.getInt8(at);
+    case DT_INT16:
+      return unsigned ? data.getUint16(at, true) : data.getInt16(at, true);
+    case DT_INT32:
+      return unsigned ? data.getUint32(at, true) : data.getInt32(at, true);
+    case DT_FLOAT16:
+      return data.getUint16(at, true);
+    case DT_FLOAT32:
+    case DT_FLOAT32x4:
+      return IRootReaderBase.finiteOrZero(data.getFloat32(at, true), memberDef);
+    case DT_BOOL8:
+      return data.getUint8(at) !== 0;
   }
 }
 
