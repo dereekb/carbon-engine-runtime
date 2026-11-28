@@ -1,7 +1,9 @@
-// The fresh Blue readers and writers, step 6: the proof, Black and Red legs. Real client files whose roots are Carbon
-// classes, each loaded through resMan (whose CjsBlackFormat creates its BlackReader by name, so the fresh one when the
-// fresh set is installed), then: Black, write, read, write (B1, B2 equal); Red, write, read, write (R1, R2 equal);
-// what R1 reads back to Black, write, read, write (B3, B4 equal, and B3 equal to B1); and, for every fourth file, with
+// The fresh Blue readers and writers, step 6: the proof. Real client files whose roots are Carbon classes, each loaded
+// through resMan (whose CjsBlackFormat creates its BlackReader by name, so the fresh one when the fresh set is
+// installed), then: Black, write, read, write (B1, B2 equal); Red, write, read, write (R1, R2 equal); what R1 reads
+// back to Black, write, read, write (B3, B4 equal, and B3 equal to B1); in the fresh pass, Graph, write, read, write
+// (G1, G2 equal), what G1 reads back written as Black (B1) and Red (R1), and what R1 reads back as Graph (G1), so every
+// order of the three formats gives the same output; and, for every fourth file, with
 // Initialize, the load and R1's read, written as Black. The library's readers and writers do the same as a second
 // opinion, and the fresh YamlReader reads the library's R1 to the library's B3. Each fresh output is then compared with
 // the library's (Black byte for byte, Red node by node in order), and fresh B1 with the shipped file, the oracle that
@@ -1900,6 +1902,18 @@ const KNOWN = new Map([
   } ]
 ]);
 
+/**
+ * Our SOF's rows, which the Graph reader refuses: their types have no case in Carbon's reader switch, as no type of
+ * ours has. EveChildMesh's and EveChildInstancedMesh's ownedLocatorSets, instanceTransforms and ownOverlayEffects, and
+ * EveSpriteSet's lights. What is done with them is decided with SOF, outside this work.
+ */
+const SOF_ROWS = [ "ownedLocatorSets", "instanceTransforms", "ownOverlayEffects", "lights" ];
+const SOF_TODO = "held: the Graph reader refuses one of our SOF's rows (" + SOF_ROWS.join(", ") + "), which is decided"
+  + " with SOF, outside this work";
+
+/** The files SOF_ROWS hold, which therefore have no Graph read for the later Graph stages. */
+const SOF_HELD = new Set();
+
 /** The classes the fresh set puts over the library's, which resMan and the stages create by name. */
 const FRESH = { BlackReader, BlackWriter, YamlReader, YamlWriter };
 
@@ -1959,6 +1973,12 @@ function ReadRed(text)
   return reader.CreateObjectFromString(text);
 }
 
+/** What the registered GraphWriter writes for `root`. */
+function WriteGraph(root)
+{
+  return BeClasses.CreateInstance("GraphWriter").WriteObjectToString(root);
+}
+
 /** Runs one stage of one file as a subtest, and counts it, so a stage that did not run shows in the counts. */
 async function Stage(t, counts, stage, path, todo, fn)
 {
@@ -1982,7 +2002,7 @@ function Counts(t, counts, expected)
  */
 async function Stages(t, counts, resMan, path, library)
 {
-  const out = { b1: null, r1: null, b3: null, b1i: null, b3i: null };
+  const out = { b1: null, r1: null, b3: null, g1: null, b1i: null, b3i: null };
 
   let root = null;
   await Stage(t, counts, "load", path, undefined, async t =>
@@ -2019,9 +2039,48 @@ async function Stages(t, counts, resMan, path, library)
     assert.deepEqual(WriteBlack(ReadRed(library.r1)), library.b3);
   });
 
+  // Graph, in the fresh pass: write, read, write (G1, G2 equal), then every order with Black and Red. Graph carries our
+  // rows, which Black and Red do not, but an object read from Black or Red holds them at their defaults, so each
+  // format's write is the same whichever format the object was read from. A file held by our SOF's rows is a todo
+  // naming them (SOF_TODO).
+  let graph = null;
+  if (library !== null) await Stage(t, counts, "graph", path, undefined, t =>
+  {
+    out.g1 = WriteGraph(root);
+    const reader = BeClasses.CreateInstance("GraphReader");
+    reader.SetDoInitialize(false);
+    graph = reader.ReadFromStream(Buffer.from(out.g1));
+    const error = reader.GetErrorMessage();
+    if (graph === null && SOF_ROWS.some(row => error.endsWith("Invalid attribute type: " + row)))
+    {
+      SOF_HELD.add(path);
+      t.todo(SOF_TODO);
+    }
+    assert.notEqual(graph, null, "GraphReader: " + error);
+    assert.deepEqual(TextDifferences(WriteGraph(graph), out.g1), []);
+  });
+  if (graph !== null)
+  {
+    // Graph's JSON writes a float's negative zero as 0 (JSON.stringify), an accepted loss (cppctamber, 29 November):
+    // after Graph, zeros compare as one value.
+    await Stage(t, counts, "graph to black", path, undefined, () =>
+    {
+      assert.deepEqual(BlackDifferences(WriteBlack(graph), out.b1, true), []);
+    });
+    await Stage(t, counts, "graph to red", path, undefined, () =>
+    {
+      assert.deepEqual(TextDifferences(Unsigned(WriteRed(graph)), Unsigned(out.r1)), []);
+    });
+  }
+  if (library !== null && red !== null) await Stage(t, counts, "red to graph", path, undefined, () =>
+  {
+    assert.deepEqual(TextDifferences(WriteGraph(red), out.g1), []);
+  });
+
   // node:test keeps each subtest's function, and so this scope: the objects are let go here.
   root = null;
   red = null;
+  graph = null;
 
   if (!INITIALIZED.has(path)) return out;
 
@@ -2051,9 +2110,12 @@ async function Pass(t, resMan, results, library)
   {
     results.set(path, await Stages(t, counts, resMan, path, library === null ? null : library.get(path)));
   }
-  const stages = [ "load", "black", "red", "red to black", ...(library === null ? [] : [ "red of the library" ]) ];
+  const stages = [ "load", "black", "red", "red to black", ...(library === null ? [] : [ "red of the library", "graph", "red to graph" ]) ];
+  const graphRead = library === null ? {} : { "graph to black": PATHS.length - SOF_HELD.size, "graph to red": PATHS.length - SOF_HELD.size };
+  if (library !== null) t.diagnostic("held by our SOF's rows: " + SOF_HELD.size + " files");
   Counts(t, counts, {
     ...Object.fromEntries(stages.map(stage => [ stage, PATHS.length ])),
+    ...graphRead,
     initialized: INITIALIZED.size
   });
 }
@@ -2061,6 +2123,7 @@ async function Pass(t, resMan, results, library)
 /** A value, short, for a difference. */
 function Show(value)
 {
+  if (Object.is(value, -0)) return "-0";
   const text = typeof value === "bigint" ? value + "n" : JSON.stringify(value, (key, v) => typeof v === "bigint" ? v + "n" : v);
   return text === undefined ? "undefined" : text.length > 100 ? text.slice(0, 100) + "..." : text;
 }
@@ -2078,13 +2141,14 @@ function Ids(record, ids = new Map())
 
 /**
  * Where two files' records differ, at most 20: a `_ref` is the record it names, `_id` is left out, a record met again
- * must meet the same counterpart both ways, and when `ordered` a record's members must come in the same order.
+ * must meet the same counterpart both ways, when `ordered` a record's members must come in the same order, and when
+ * `unsigned` a zero is a zero whatever its sign.
  */
-function RecordDifferences(a, b, ids, ordered, path, out, pairs)
+function RecordDifferences(a, b, ids, ordered, unsigned, path, out, pairs)
 {
   if (a !== null && typeof a === "object" && Object.hasOwn(a, "_ref")) a = ids[0].get(a._ref);
   if (b !== null && typeof b === "object" && Object.hasOwn(b, "_ref")) b = ids[1].get(b._ref);
-  if (out.length >= 20 || Object.is(a, b)) return out;
+  if (out.length >= 20 || Object.is(a, b) || (unsigned && a === 0 && b === 0)) return out;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null)
   {
     out.push(path + ": " + Show(a) + " / " + Show(b));
@@ -2104,17 +2168,23 @@ function RecordDifferences(a, b, ids, ordered, path, out, pairs)
   }
   for (const key of new Set([ ...aKeys, ...bKeys ]))
   {
-    RecordDifferences(a[key], b[key], ids, ordered, path + "/" + key, out, pairs);
+    RecordDifferences(a[key], b[key], ids, ordered, unsigned, path + "/" + key, out, pairs);
   }
   return out;
 }
 
 /** Where two Black files' records differ, each read with the library's CjsBlackRecordReader. */
-function Records(a, b, ordered)
+function Records(a, b, ordered, unsigned = false)
 {
   const recordsA = CjsBlackFormat.readPayload(a).object, recordsB = CjsBlackFormat.readPayload(b).object;
   const ids = [ Ids(recordsA), Ids(recordsB) ];
-  return RecordDifferences(recordsA, recordsB, ids, ordered, "", [], [ new Map(), new Map() ]);
+  return RecordDifferences(recordsA, recordsB, ids, ordered, unsigned, "", [], [ new Map(), new Map() ]);
+}
+
+/** A Red text with each float's negative zero written as zero: what is left once Graph's JSON has lost the sign. */
+function Unsigned(text)
+{
+  return text.replace(/(?<![\w.])-0\.0(?!\d)/gu, "0.0");
 }
 
 /** A Black file's string tables and data (BlackWriter.cpp:72-104). */
@@ -2131,15 +2201,29 @@ function Sections(bytes)
   };
 }
 
-/** How a fresh Black file differs from the library's: nothing, its records in order, or else which sections. */
-function BlackDifferences(fresh, library)
+/**
+ * How a fresh Black file differs from the library's: nothing, its records in order, or else which sections. When
+ * `unsigned`, a zero is a zero whatever its sign, so records that differ only there are the same.
+ */
+function BlackDifferences(fresh, library, unsigned = false)
 {
   if (Buffer.compare(fresh, library) === 0) return [];
-  const records = Records(fresh, library, true);
+  const records = Records(fresh, library, true, unsigned);
   if (records.length) return records;
+  if (unsigned && Records(fresh, library, true).length) return [];
   const a = Sections(fresh), b = Sections(library);
   const sections = [ "strings", "wstrings", "data" ].filter(name => Buffer.compare(a[name], b[name]) !== 0);
   return [ "same records; differing sections: " + sections.join(", ") ];
+}
+
+/** Where two texts first differ, with the text around it in each, or nothing. Graph's text is one line. */
+function TextDifferences(a, b)
+{
+  if (a === b) return [];
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  const around = text => JSON.stringify(text.slice(Math.max(0, i - 80), i + 80));
+  return [ "at " + i + ": " + around(a) + " / " + around(b) ];
 }
 
 /** A Red text's document, every key unique, keeping each scalar as written. */
@@ -2306,5 +2390,3 @@ test("the fresh output against the library's and the shipped files", { skip: res
     "initialized red to black": INITIALIZED.size
   });
 });
-
-test("Graph legs: Black, Graph, Red, Graph, Black and every order", { todo: "held: our STD_VECTOR rows have no case in Carbon's writer and reader switches; dropping their PERSIST is proposed to cppctamber" });
