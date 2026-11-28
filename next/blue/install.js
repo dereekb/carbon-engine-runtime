@@ -5,6 +5,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IRootWriter } from "./IRootWriter.js";
 import { BlueStructureList } from "./BlueStructureList.js";
+import { BlackWriter } from "./BlackWriter.js";
 
 /**
  * The fresh classes that replace a library class of the same name.
@@ -13,7 +14,8 @@ import { BlueStructureList } from "./BlueStructureList.js";
  */
 const replacements = [
   { name: "IRootWriter", type: IRootWriter },
-  { name: "BlueStructureList", type: BlueStructureList }
+  { name: "BlueStructureList", type: BlueStructureList },
+  { name: "BlackWriter", type: BlackWriter }
 ];
 
 /**
