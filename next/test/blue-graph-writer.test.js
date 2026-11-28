@@ -107,9 +107,12 @@ function Action(t, state)
   return action;
 }
 
-test("GraphWriter has YamlWriter's methods in YamlWriter's order, and only _CreateMemberIterator besides", () =>
+test("GraphWriter has YamlWriter's methods in YamlWriter's order but Red's record helper, and only _CreateMemberIterator besides", () =>
 {
-  assert.deepEqual(Methods(GraphWriter.prototype), [ ...Methods(YamlWriter.prototype), "_CreateMemberIterator" ]);
+  // Graph writes a wrapped member flat (Graph's shape), so Red's embedded-record helper is not Graph's (coordinator,
+  // 2026-11-29).
+  assert.deepEqual(Methods(GraphWriter.prototype),
+    [ ...Methods(YamlWriter.prototype).filter(name => name !== "_WriteEmbeddedRecord"), "_CreateMemberIterator" ]);
   assert.deepEqual(Methods(GraphWriter), Methods(YamlWriter));
 });
 

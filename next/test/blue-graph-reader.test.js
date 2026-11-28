@@ -135,9 +135,11 @@ function ownMethods(type)
   return Object.getOwnPropertyNames(type.prototype);
 }
 
-test("GraphReader has exactly YamlReader's methods, in YamlReader's order", () =>
+test("GraphReader has exactly YamlReader's methods, in YamlReader's order, but Red's record helper for wrapped members", () =>
 {
-  assert.deepEqual(ownMethods(GraphReader), ownMethods(YamlReader));
+  // Graph reads a wrapped member flat (Graph's shape), so Red's embedded-record helper is not Graph's (coordinator,
+  // 2026-11-29).
+  assert.deepEqual(ownMethods(GraphReader), ownMethods(YamlReader).filter(name => name !== "_ReadEmbeddedRecord"));
   assert.deepEqual(Object.getOwnPropertyNames(GraphReader).filter(name => typeof GraphReader[name] === "function"),
     Object.getOwnPropertyNames(YamlReader).filter(name => typeof YamlReader[name] === "function"));
 });

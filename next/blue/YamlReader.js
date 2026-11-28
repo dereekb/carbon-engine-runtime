@@ -1308,7 +1308,7 @@ export class YamlReader extends IBlueObjectBuilder
   }
 
   /**
-   * Ours, IRootReaderBase's abstract: reads the embedded object of a wrapped member's wrapper class into a record of
+   * Ours, the format's helper under `_ReadWrapped`: reads the embedded object of a wrapped member's wrapper class into a record of
    * its members by their exposed names, framed and read as `ReadIRoot` reads an embedded object: its mapping, its
    * type, which must be the wrapper class, then each member, by the type of the wrapper class's row of that name.
    *
@@ -1318,8 +1318,11 @@ export class YamlReader extends IBlueObjectBuilder
    * persist is not taken, as in ReadMembers.
    *
    * @adapted the wrapper class is never instantiated (27 November ruling), so its record is read in place of
-   *   `ReadIRoot` into an instance of it: there is no object to Initialize, to notify, or to hold metadata, and a member
-   *   is read by the reader's method for its row's type where HandleAttribute stores it
+   *   `ReadIRoot` into an instance of it: there is no object to Initialize or to notify; a leading `__bluemetadata__`
+   *   is read as ReadMembers reads it and, with no object to hold it, kept nowhere, as Carbon keeps none for an
+   *   object that cannot be held weakly (:1333-1336); and a member is read by the reader's method for its row's type
+   *   where HandleAttribute stores it, a failure carrying the member's name in front as HandleAttribute's does
+   *   (IRootReader.cpp:106-112)
    * @param {object} entry The wrapped member's row (`entry.wrapped` is the wrapper class).
    * @returns {Object<string, *>} The record.
    * @throws {IRootReaderException} When the value is not a mapping, or a member's type is not one a record holds.
@@ -1351,9 +1354,19 @@ export class YamlReader extends IBlueObjectBuilder
         return record;
       }
 
+      let first = true;
+
       let name;
       while ((name = this._ReadMemberName()) !== null)
       {
+        if (first && name === BLUE_OBJECT_METADATA_KEY)
+        {
+          this._ReadMetadata(null);
+          first = false;
+          continue;
+        }
+        first = false;
+
         const row = this._FindEntry(name, ci);
         if (row === null)
         {
@@ -1367,7 +1380,17 @@ export class YamlReader extends IBlueObjectBuilder
         {
           throw new IRootReaderException("Invalid attribute type: " + name);
         }
-        record[name] = read.call(this);
+        // Call the property handler
+        try
+        {
+          record[name] = read.call(this);
+        }
+        catch (exc)
+        {
+          // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+          if (!(exc instanceof IRootReaderException)) throw exc;
+          throw new IRootReaderException(name + ": " + exc.message);
+        }
       }
     }
 

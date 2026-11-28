@@ -898,41 +898,6 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
-   * Ours: Red's helper for a wrapped member's record, copied; Graph's `_WriteWrapped` writes the storage itself and does
-   * not call it. Graph's copy writes the record in the storage form: an array of the wrapper's members in its row
-   * order, which is the storage's order (TriMatrix's `_11 .. _44` are elements 0..15), each the VALUES value.
-   *
-   * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
-   *
-   * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives holds the
-   *   storage's elements. Graph: Graph writes the wrapped (storage) form, never a TriMatrix record (Graph's shape:
-   *   matrices are written flat), where Red writes the embedded object's mapping. The storage form needs every element,
-   *   and a record whose elements equal to the default's were left out (skipDefaults) lacks them, so it is refused.
-   * @param {string} className The wrapper class's name.
-   * @param {Object<string, number>} record The members, by exposed name.
-   * @param {object} definition The wrapper class's ClassInfo.
-   * @returns {void}
-   * @throws {Error} When the record lacks a member.
-   */
-  _WriteEmbeddedRecord(className, record, definition)
-  {
-    const values = [];
-
-    for (const it = BlueMemberIterator.create__ClassInfo(definition); !it.Eof(); it.Next())
-    {
-      const entry = it.Entry();
-      if (!(entry.name in record))
-      {
-        throw new Error("GraphWriter: " + className + "'s storage form needs every member; the record lacks " + entry.name +
-          ", left out as equal to the default's.");
-      }
-      values.push(entry.variable.ConvertTo(this._blueFormat, entry, record[entry.name]));
-    }
-
-    this._AddScalarEvent(values);
-  }
-
-  /**
    * Ours: the member iterator, over Carbon's rows and ours (`ClassInfo.valuesOrigins`), so our rows are written
    * (Graph's lookups add our rows). Overrides IRootWriter's seam.
    *

@@ -661,6 +661,21 @@ test("YamlReader reads a wrapped math member from its wrapper's embedded record,
   assert.deepEqual(Array.from(partial.object.transform), [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 9, 0, 1 ]);
   assert.equal(warnings.length, 2);
 
+  // A leading __bluemetadata__ is read as ReadMembers reads it: no warning, and the members after it are read.
+  let withMetadata;
+  const metadataWarnings = warningsOf(() =>
+  {
+    withMetadata = read("type: Tr2InteriorPlaceable\ntransform:\n  type: TriMatrix\n  __bluemetadata__:\n    note: x\n  _42: 9\n");
+  });
+  assert.equal(withMetadata.error, "");
+  assert.equal(withMetadata.object.transform[13], 9);
+  assert.deepEqual(metadataWarnings, []);
+
+  // A member that fails to read carries its name, inside the wrapped member's.
+  const failed = read("type: Tr2InteriorPlaceable\ntransform:\n  type: TriMatrix\n  _42: [9]\n");
+  assert.equal(failed.object, null);
+  assert.equal(failed.error, "transform: _42: Line 3: Expected event SCALAR_EVENT but got SEQUENCE_START_EVENT");
+
   // Another class's object is skipped with a warning, as ReadIRoot skips one.
   let wrong;
   const wrongWarnings = warningsOf(() =>
