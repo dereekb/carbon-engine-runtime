@@ -224,7 +224,7 @@ export const LOADOBJECT_INIT_FLAG = Object.freeze({
  *
  * Ours: Carbon's readers write members directly (IRootReader.cpp:121-149) and its variables convert Python only
  * (BlueVariable.h:20-31); routing every format through the variable is ours (graph plan, Values reader/writer
- * implementation, step 2), and so is JSON (cppctamber, 29 November 2026).
+ * implementation, step 2), and so is JSON (graph plan § 5, item 4).
  */
 export const BLUE_FORMAT = Object.freeze({
   CARBON: 0,

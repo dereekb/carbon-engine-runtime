@@ -734,7 +734,7 @@ test("a Map of plain values reads, writes and compares through its item, nested 
   const built = CjsGraph.from(Maps, { weights: { x: 1 } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(built.weights.get("x"), 1);
   assert.throws(() => CjsGraph.set(object, { weights: { a: "no" } }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
-  assert.throws(() => CjsGraph.set(object, { weights: { a: "nan" } }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/, "only values' own strings for a non-finite item");
+  assert.throws(() => CjsGraph.set(object, { weights: { a: "NaN" } }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/, "values take a non-finite item as a number, never as text");
 });
 
 test("metadata travels with a get and a set through the store it is given, and copy leaves it", () =>
