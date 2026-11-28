@@ -174,7 +174,7 @@ sortValueMultiplier: 1.0
 `);
 });
 
-test("YamlWriter writes a BYTE member of 128 or more negative, as Carbon's int8_t parameter does (CE pending)", t =>
+test("YamlWriter writes a BYTE member of 128 or more negative, as Carbon's int8_t parameter does (CE-275)", t =>
 {
   const writer = Fresh(t);
   const mask = BeClasses.CreateInstance("EveCustomMask");
@@ -252,7 +252,7 @@ test("YamlWriter escapes a double-quoted string as libyaml does with unicode off
     "type: EveTransform\nname: \"\\0\\a\\b\\t\\n\\v\\f\\r\\e\\x1F \\\"\\\\ \\x7F\\N\\_\\xE9\\L\\P\\u20AC\\U0001F600 a \\nb\"\n");
 });
 
-test("YamlWriter logs a failed emit, writes nothing and still succeeds (CE-201): a null string (CE pending)", t =>
+test("YamlWriter logs a failed emit, writes nothing and still succeeds (CE-201): a null string (CE-276)", t =>
 {
   const writer = Fresh(t);
   const errors = CaptureErrors(t);

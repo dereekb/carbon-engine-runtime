@@ -305,7 +305,7 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteDouble (blue/src/YamlWriter.cpp:186-194)
    *
-   * Bug (YamlWriter.cpp:188-189; Carbon known defect CE pending): the buffer is 64 bytes, and a double of 10^50 or
+   * Bug (YamlWriter.cpp:188-189; Carbon known defect CE-274): the buffer is 64 bytes, and a double of 10^50 or
    * more, or -10^49 or less, prints longer, so `sprintf_s` calls the invalid parameter handler; here the digits are
    * written, as JavaScript has no fixed buffer to overrun.
    *
@@ -325,7 +325,7 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt8 (blue/src/YamlWriter.cpp:196-199)
    *
-   * Quirk (IRootWriter.cpp:84-85; Carbon known defect CE pending): a BYTE member's value is a `uint8_t`
+   * Quirk (IRootWriter.cpp:84-85; Carbon known defect CE-275): a BYTE member's value is a `uint8_t`
    * (BlueTypes.h:269) and the parameter an `int8_t`, so 128 to 255 is written as -128 to -1; the reader casts it back.
    *
    * @adapted the parameter is an `int8_t`, so the number is cast to one first, as C++ converts the argument (a bool is
@@ -343,7 +343,7 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt16 (blue/src/YamlWriter.cpp:201-204)
    *
-   * Quirk (IRootWriter.cpp:88-89; Carbon known defect CE pending): a SHORT member's value is a `uint16_t`
+   * Quirk (IRootWriter.cpp:88-89; Carbon known defect CE-275): a SHORT member's value is a `uint16_t`
    * (BlueTypes.h:270) and the parameter an `int16_t`, so 32768 to 65535 is written as -32768 to -1; the reader casts it
    * back.
    *
@@ -443,7 +443,7 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteChar (blue/src/YamlWriter.cpp:267-270)
    *
-   * Bug (YamlWriter.cpp:267-270; Carbon known defect CE pending): unlike WriteWChar, a null string is not checked, and
+   * Bug (YamlWriter.cpp:267-270; Carbon known defect CE-276): unlike WriteWChar, a null string is not checked, and
    * libyaml asserts on a null value, then reads it; here the emitter fails at the end, which WriteObjectToStream logs.
    *
    * @implemented
