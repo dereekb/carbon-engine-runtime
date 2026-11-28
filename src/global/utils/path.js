@@ -4,7 +4,14 @@
  */
 export function normalizePath(value, options = {})
 {
-    let result = String(value ?? "").trim().replace(/\\/gu, "/");
+    const result = normalizeSlashes(String(value ?? "").trim());
+    return options.lowerCase ? result.toLowerCase() : result;
+}
+
+/** {@link normalizePath} without the trim: slash direction and repeated separators only. */
+function normalizeSlashes(path)
+{
+    let result = path.replace(/\\/gu, "/");
     const scheme = /^([A-Za-z][A-Za-z0-9+.-]*:)(\/+)/u.exec(result);
 
     if (scheme)
@@ -17,7 +24,7 @@ export function normalizePath(value, options = {})
         result = result.replace(/\/+/gu, "/");
     }
 
-    return options.lowerCase ? result.toLowerCase() : result;
+    return result;
 }
 
 // "dynamic:/" and "dynamic:\\" are both nine characters.
@@ -34,6 +41,11 @@ const DYNAMIC_PREFIX_LENGTH = 9;
  * case-sensitive and its alphabet contains `/`, so lowercasing or collapsing
  * repeated slashes destroys the payload. A leading `dynamic:\\` stays a
  * backslash there, as Carbon leaves it.
+ *
+ * Whitespace is kept: Carbon trims nothing, so a path of one space stays one
+ * space, a non-empty key that finds no factory (BlueResMan.cpp:171-181, 267-274).
+ * Carbon copies any other path that is not `res:/` unchanged (BlueFileUtil.cpp:61-65);
+ * this still lowercases it and collapses its slashes.
  */
 export function normalizeResourcePath(value)
 {
@@ -56,7 +68,7 @@ export function normalizeResourcePath(value)
         return path.slice(0, separator).toLowerCase()
             + (tail.startsWith("\\") ? `/${tail.slice(1)}` : tail);
     }
-    return normalizePath(value, { lowerCase: true });
+    return normalizeSlashes(path).toLowerCase();
 }
 
 /**

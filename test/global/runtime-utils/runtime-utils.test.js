@@ -149,9 +149,12 @@ test("path normalization preserves schemes and leaves domain policy to callers",
     assert.equal(normalizePath("https://example.test//a\\b"), "https://example.test/a/b");
     assert.equal(normalizePath("a/../b"), "a/../b");
     assert.equal(
-        normalizeResourcePath(" RES:\\Texture\\Ship.DDS "),
+        normalizeResourcePath("RES:\\Texture\\Ship.DDS"),
         "res:/texture/ship.dds"
     );
+    // Carbon's NormalizeResPath trims nothing (BlueFileUtil.cpp:25-117).
+    assert.equal(normalizeResourcePath(" "), " ");
+    assert.equal(normalizeResourcePath(" res:/a.dds "), " res:/a.dds ");
     assert.equal(
         getResourceExtension("res:/texture/ship.dds?variant=1"),
         "dds"

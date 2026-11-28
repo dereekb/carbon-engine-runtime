@@ -65,7 +65,7 @@ test("runtime-resource does not export an event emitter or scope layer", () => {
 });
 
 test("resource path helpers normalize Carbon-style paths", () => {
-  assert.equal(normalizeResourcePath(" RES:\\Texture\\Ship.DDS "), "res:/texture/ship.dds");
+  assert.equal(normalizeResourcePath("RES:\\Texture\\Ship.DDS"), "res:/texture/ship.dds");
   assert.equal(getResourceExtension("res:/texture/ship.dds?variant=1"), "dds");
 });
 
@@ -318,7 +318,7 @@ test("BlueResMan exposes normalized resource paths to sources, formats and targe
   });
   blue.resMan = resMan;
 
-  const loaded = await resMan.LoadObject(" RES:\\Character\\Folder\\Metadata.YAML ");
+  const loaded = await resMan.LoadObject("RES:\\Character\\Folder\\Metadata.YAML");
   assert.equal(loaded instanceof TestContextTarget, true);
   assert.equal(loaded.type, "context");
 

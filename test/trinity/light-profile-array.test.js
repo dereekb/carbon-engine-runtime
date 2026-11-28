@@ -1,4 +1,5 @@
 import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
+import "../support/frameLoop.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import test from "node:test";
@@ -208,5 +209,45 @@ test("a per-frame brightness write does not throw away a light's profile", async
   finally
   {
     stub.restore();
+  }
+});
+
+// Carbon's Tr2Light::Initialize hands any non-empty path to GetResource (Tr2Light.cpp:173-181). For " "
+// NormalizeResPath copies the path unchanged (BlueFileUtil.cpp:61-65), so the key is " " plus "lp"; Lookup misses
+// (MotherLode.cpp:132-140), the path has no dot so its whole text is the extension, no factory is found, the miss
+// is logged and null comes back (BlueResMan.cpp:248-274). The light keeps a null profile and the load completes.
+// res:/dx9/model/hangar/shared/fx/firstshipboarding/firstshipboarding_climax_small_lightrig.black authors this.
+test("a lightProfilePath of one space loads with a null profile, as Carbon's does", async () =>
+{
+  const { Tr2SpotLight } = await import("../../npm/dist/trinity/index.js");
+  const { blue } = await import("../../npm/dist/blue/index.js");
+  const { BlueResMan } = await import("../../npm/dist/resource/index.js");
+  const { CjsBlackFormat } = await import("../../npm/dist/blue/formats/black/CjsBlackFormat.js");
+  const CcpLog = await import("../../npm/dist/global/logging/ccpLog.js");
+  const { Fixture } = await import("../support/blackFixture.js");
+  const { CjsGraph } = await import("../../npm/dist/global/graph/CjsGraph.js");
+
+  const f = new Fixture();
+  const bytes = f.Finish(f.Object(1, "Tr2SpotLight", [ [ "lightProfilePath", f.W(" ") ] ]));
+  const previous = blue.resMan;
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    const resMan = new BlueResMan({ source: { Read() { return bytes; } } });
+    blue.resMan = resMan;
+    resMan.RegisterObjectBuilder("black", CjsBlackFormat.createBlackObjectBuilder);
+
+    const light = await resMan.LoadObject("res:/data/space_profile_light.black");
+    assert.equal(CjsGraph.cast(light, Tr2SpotLight), light, "the load did not complete");
+    assert.equal(light.lightProfilePath, " ");
+    assert.equal(light.lightProfile, null);
+    assert.equal(messages.filter(message => message.startsWith("No factory found for extension ( , lp)")).length, 1);
+  }
+  finally
+  {
+    CcpLog.UnregisterLogEcho(echo);
+    blue.resMan = previous;
   }
 });
