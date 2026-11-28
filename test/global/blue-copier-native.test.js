@@ -124,7 +124,9 @@ test("an unexposed subclass copies through its inherited native ClassType factor
   assert.equal(Object.hasOwn(copy, "privateValue"), false);
 });
 
-test("explicit values copying accepts our declared base identities without changing native casts", () =>
+// Part declares rows, so it has its table, and Derived reaches Part's IID through EXPOSURE_CHAINTO, as
+// QueryThisInterface walks mParentClassInfo (BlueClasses.cpp:376-400); Wrong, which has no chain, does not.
+test("values copying accepts a chained class by its exposure table, as native copying does", () =>
 {
   class Part { value = 0; weight = null; }
   meta.decorateField(Part, "value", type.int32);
@@ -145,7 +147,7 @@ test("explicit values copying accepts our declared base identities without chang
   const source = new Owner();
   source.child = source.second = Object.assign(new Derived(), { value: 6, weight: 0, extra: "kept" });
   const native = new Copier();
-  assert.equal(native._QueryInterface(source.child, Part), null);
+  assert.equal(native._QueryInterface(source.child, Part), source.child);
   const copier = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins });
   const copy = copier.CopyTo(source);
   assert.equal(copy.child.constructor, Derived);
@@ -156,7 +158,7 @@ test("explicit values copying accepts our declared base identities without chang
   assert.equal(copy.child.extra, "kept");
   assert.equal(Object.hasOwn(copy.child, "__cjs"), false, "copying creates no lifetime state on a plain values class");
   assert.equal(copier._QueryInterface(new Wrong(), Part), null);
-  assert.equal(native._QueryInterface(source.child, Part), null, "values adaptation does not alter native acceptance");
+  assert.equal(native._QueryInterface(new Wrong(), Part), null, "a class hierarchy alone is not acceptance");
 });
 
 test("structure-list copies retain record storage and do not invoke per-record initialization", () =>

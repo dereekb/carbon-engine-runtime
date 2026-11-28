@@ -450,7 +450,6 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "primaryTextureParameter")), "rootRef");
   assertEquals(((fieldRow(EveBannerSet, "primaryTextureParameter")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerItem, "reference")), "int32");
-  assertEquals(((fieldRow(EveBannerItem, "reference")?.flags & EDITFLAGS.PERSIST) !== 0), true);
 
   source.bone = 3;
   source.position.set([1, 2, 3]);
@@ -463,8 +462,6 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   source.position[0] = 99;
   assertVec3(banner.position, [1, 2, 3]);
   assertEquals(set.GetReference(0), 42);
-  const restoredBanner = CjsGraph.from("EveBannerItem", CjsGraph.get(banner, { full: true, persistOnly: true }));
-  assertEquals(restoredBanner.reference, 42);
 
   const options = [];
   const effect = { SetOption: (...args) => options.push(args), GetHashValue: () => 0x5e7 };

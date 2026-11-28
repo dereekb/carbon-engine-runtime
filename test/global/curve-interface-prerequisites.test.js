@@ -90,7 +90,9 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     assert.equal(Object.getPrototypeOf(Contract.prototype), base ? base.prototype : ExposureRoot.prototype);
     assert.deepEqual(memberRows(Contract), []);
     assert.deepEqual(propertyRows(Contract), []);
-    assert.deepEqual(Array.from(exposedInterfaces(Contract)), [ExposureRoot]);
+    // An interface has no exposure block (BLUE_INTERFACE), so no table; its IID reaches a query only through an
+    // implementer's MAP_INTERFACE (BlueExposureMacros.h:171-175).
+    assert.deepEqual(Array.from(exposedInterfaces(Contract)), []);
     for (const method of required)
     {
       assert.equal(isAbstractMethod(Contract.prototype[method]), true, `${name}.${method}`);

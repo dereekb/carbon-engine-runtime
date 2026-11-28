@@ -21,12 +21,7 @@ const SWIZZLE_OFFSETS = { x: 0, r: 0, y: 1, g: 1, z: 2, b: 2, w: 3, a: 3 };
  * @carbon
  */
 @meta.define({
-  name: "Tr2BindingPoint",
-  members: [
-    [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "object", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "attribute", meta.READWRITE | meta.PERSIST ]
-  ]
+  name: "Tr2BindingPoint"
 })
 export class Tr2BindingPoint
 {

@@ -241,7 +241,8 @@ test("typed pointers use exposed interfaces rather than inheritance alone", () =
   const leaf = register(Leaf, { value: type.int32 });
   class Root { child = null; }
   const root = register(Root, { child: type.rootRef(leaf) });
-  assert.throws(() => read(`type: ${root}\nchild: {type: ${leaf}, value: 8}`), /Incorrect type for member/);
+  // A class with rows has an exposure block, so its table holds IRoot and the class (BlueExposureMacrosPython.h:39-42).
+  assert.equal(read(`type: ${root}\nchild: {type: ${leaf}, value: 8}`).child.value, 8);
   // Its own interface table, IRoot and then the class (BlueExposureMacrosPython.h:31-42).
   class Exposed { value = 0; }
   const exposed = register(Exposed, { value: type.int32 }, { interfaces: [ Exposed ] });

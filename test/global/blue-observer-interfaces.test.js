@@ -43,7 +43,9 @@ test("Blue observer interfaces register one identity and only their native abstr
     assert.deepEqual(propertyRows(Type), []);
     assert.deepEqual(Object.getOwnPropertyNames(Type.prototype), ["constructor", method]);
     assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
-    assert.deepEqual(Array.from(exposedInterfaces(Type)), [ExposureRoot]);
+    // An interface has no exposure block (BLUE_INTERFACE), so no table; its IID reaches a query only through an
+    // implementer's MAP_INTERFACE (BlueExposureMacros.h:171-175).
+    assert.deepEqual(Array.from(exposedInterfaces(Type)), []);
   }
 });
 

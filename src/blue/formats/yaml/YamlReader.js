@@ -1203,7 +1203,7 @@ export class YamlReader extends IRootReaderBase
       this._ReadVectorBegin();
       this._ReadVectorNext();
       const item = matches ? new Constructor() : null;
-      this._ReadStructureListItem(wire, item);
+      this._ReadStructureListItem(matches ? layout : wire, item);
       if (item) list.push(item);
       this._ReadVectorNext();
       this._ReadVectorEnd();
@@ -1232,14 +1232,14 @@ export class YamlReader extends IRootReaderBase
       const scalar = code & 7, unsigned = (code & 8) !== 0;
       if (scalar === 6)
       {
-        const held = item ? item[member.name] : null;
+        const held = item ? item[member.key] : null;
         const vectors = held instanceof Float32Array && held.length === count * 4 ? held
           : item ? new Float32Array(count * 4) // alloc: a row field of another shape gets its own.
             : YamlReader.scratch.float32array_0;
         if (count > 1) { this._ReadVectorBegin(); this._ReadVectorNext(); }
         for (let i = 0; i < count; ++i) this._ReadValue__Vector4(vectors.subarray(i * 4, i * 4 + 4), member); // alloc: a Vector4 view.
         if (count > 1) { this._ReadVectorNext(); this._ReadVectorEnd(); }
-        if (item && vectors !== held) item[member.name] = vectors;
+        if (item && vectors !== held) item[member.key] = vectors;
         continue;
       }
       let read, Storage;
@@ -1256,7 +1256,7 @@ export class YamlReader extends IRootReaderBase
       }
       if (count > 1) { this._ReadVectorBegin(); this._ReadVectorNext(); }
       // A skipped row keeps nothing, so it needs no vector.
-      const held = item && count > 1 ? item[member.name] : null;
+      const held = item && count > 1 ? item[member.key] : null;
       const inPlace = held !== null && held !== undefined && held.length === count
         && (Storage ? held.constructor === Storage : Array.isArray(held));
       const vector = !item || count === 1 ? null : inPlace ? held
@@ -1269,7 +1269,7 @@ export class YamlReader extends IRootReaderBase
         if (vector) vector[index] = value;
       }
       if (count > 1) { this._ReadVectorNext(); this._ReadVectorEnd(); }
-      if (item && !inPlace) item[member.name] = vector ?? value;
+      if (item && !inPlace) item[member.key] = vector ?? value;
     }
   }
 

@@ -31,6 +31,7 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.j
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 /** A queued Initialize. */
 const INITIALIZE = 0;
@@ -740,6 +741,9 @@ export class DictReader extends IRoot
    *
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477). Carbon's list members are all IList.
    *
+   * @adapted an item is checked as BlueList_Impl::Append checks it, by QueryInterface against the item type
+   *   (IsAccepted; BlueListUtil.h:592-602): a refused item is dropped and logged, where Carbon's Append returns false
+   *   and sets a Python TypeError
    * @param {object} holder The object holding the member.
    * @param {string|number} key The member's place in the holder.
    * @param {object} entry The member's row.
@@ -764,7 +768,8 @@ export class DictReader extends IRoot
       const waiting = this._pending.length;
       this._currentSource = sourceList[i];
       const p = this.ReadIRootClass(result, result.length, entry);
-      if (p !== null || entry.keepsNulls || this._pending.length !== waiting) result.push(p);
+      if (p !== null && !this.IsAccepted(p, entry)) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item dropped", entry.name);
+      else if (p !== null || entry.keepsNulls || this._pending.length !== waiting) result.push(p);
 
       this._contextStack.pop();
     }
@@ -791,7 +796,9 @@ export class DictReader extends IRoot
    * Reads a dict of objects into the member's Map. Old entries stay, as Carbon's do, and a null is skipped.
    *
    * @adapted values carry a dict as an object of name to value, or a Map, where Carbon's dict reader takes a list of
-   *   alternating keys and values (:484-485); the member's dictionary is a JavaScript Map, made when it holds none
+   *   alternating keys and values (:484-485); the member's dictionary is a JavaScript Map, made when it holds none,
+   *   so an item is checked here by QueryInterface against the item type (IsAccepted), as BlueList_Impl::Append
+   *   checks a list's (BlueListUtil.h:592-602): a refused item is dropped and logged
    * @param {object} holder The object holding the member.
    * @param {string|number} key The member's place in the holder.
    * @param {object} entry The member's row.
@@ -819,7 +826,8 @@ export class DictReader extends IRoot
       const p = this.ReadIRootClass(dict, name, entry);
       if (p !== null)
       {
-        dict.set(name, p);
+        if (this.IsAccepted(p, entry)) dict.set(name, p);
+        else CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item '%s' dropped", entry.name, name);
       }
 
       this._contextStack.pop();
@@ -963,32 +971,6 @@ export class DictReader extends IRoot
   ReadVariable(holder, key, entry)
   {
     this._Assign(entry, holder, key, this._currentSource);
-  }
-
-  /**
-   * Whether a reference member may hold the object read: Carbon's QueryInterface, as the base asks it, or, for a
-   * declared class of ours, the object's class or one of its flat bases (the record CjsGraph.cast reads).
-   *
-   * Ours: values carry our classes too (`meta.define`), which map no interface, so only their class and bases say what
-   * they are. A declared Carbon class still needs its interface, as Carbon's QueryInterface does.
-   *
-   * @param {object} obj The object read.
-   * @param {object} entry The member's row.
-   * @returns {boolean} True when the member may hold it.
-   */
-  IsAccepted(obj, entry)
-  {
-    if (IRootReaderBase.prototype.IsAccepted.call(this, obj, entry)) return true;
-
-    const info = ClassInfo.exposeToBlue(obj.constructor);
-    const iids = entry.iids;
-    for (let i = 0; i < iids.length; i++)
-    {
-      const Class = iids[i];
-      if (ClassInfo.getData(Class)?.blue === true) continue;
-      if (info.ctor === Class || info.compiled.bases.includes(Class)) return true;
-    }
-    return false;
   }
 
   /**
@@ -1221,6 +1203,20 @@ export class DictReader extends IRoot
   HandleAttribute(attributeName, instance, definition, notify)
   {
     return IRootReaderBase.prototype.HandleAttribute.call(this, attributeName, instance, definition, notify);
+  }
+
+  /**
+   * Whether a reference member, or a list or dict item, may hold the object read: QueryInterface against the row's
+   * `mIID` (IRootReader.cpp:190-238), the one check every reader asks.
+   *
+   * @param {object} obj The object read.
+   * @param {object} entry The member's row.
+   * @returns {boolean} True when the member may hold it.
+   * @delegates IRootReaderBase#IsAccepted
+   */
+  IsAccepted(obj, entry)
+  {
+    return IRootReaderBase.prototype.IsAccepted.call(this, obj, entry);
   }
 
   /**

@@ -41,7 +41,9 @@ test("ITr2DebugRenderable has one registered identity and its two native abstrac
     "constructor", "GetDebugOptions", "RenderDebugInfo"
   ]);
   assert.equal(Object.getPrototypeOf(ITr2DebugRenderable.prototype), ExposureRoot.prototype);
-  assert.deepEqual(Array.from(exposedInterfaces(ITr2DebugRenderable)), [ExposureRoot]);
+  // An interface has no exposure block (BLUE_INTERFACE), so no table; its IID reaches a query only through an
+  // implementer's MAP_INTERFACE (BlueExposureMacros.h:171-175).
+  assert.deepEqual(Array.from(exposedInterfaces(ITr2DebugRenderable)), []);
 });
 
 test("ITr2DebugRenderable requires both concrete debug operations", () =>
@@ -156,7 +158,9 @@ test("ITr2DebugRenderer2 declares every unique native operation as an abstract o
   assert.equal(Object.getPrototypeOf(ITr2DebugRenderer2.prototype), ExposureRoot.prototype);
   assert.deepEqual(memberRows(ITr2DebugRenderer2), []);
   assert.deepEqual(propertyRows(ITr2DebugRenderer2), []);
-  assert.deepEqual(Array.from(exposedInterfaces(ITr2DebugRenderer2)), [ExposureRoot]);
+  // An interface has no exposure block (BLUE_INTERFACE), so no table; its IID reaches a query only through an
+  // implementer's MAP_INTERFACE (BlueExposureMacros.h:171-175).
+  assert.deepEqual(Array.from(exposedInterfaces(ITr2DebugRenderer2)), []);
   class MissingRenderer extends ITr2DebugRenderer2 {}
   for (const renderer of [new ITr2DebugRenderer2(), new MissingRenderer()])
   {

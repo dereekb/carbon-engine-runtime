@@ -411,7 +411,7 @@ export class CjsSOFUpdater
             const glow = dna.GetColorSet()[item.glowColorType] ?? item.parameters.get("DecalGlowColor") ?? null;
             const desired = glow ? [{ name: "DecalGlowColor", value: Array.from(glow) }] : [];
             const values = {};
-            if (!this._CollectConstants(effect.constParameters.filter(value => value.name === "DecalGlowColor"), desired, new Map(), values)) return false;
+            if (!this._CollectConstants(effect.constParameters.filter(value => value.name === "DecalGlowColor"), desired, values)) return false;
             if (Object.keys(values).length) plan.changes.push({ object: effect, type: "Tr2Effect", values });
           }
           const shader = dna.GetGenericDecalShaderData(shaderName), wanted = new Map(), logoNames = new Set();
@@ -757,7 +757,7 @@ export class CjsSOFUpdater
         {
           effects.set(effect, signature);
           const values = {};
-          if (!this._CollectConstants(raceOnly ? effect.constParameters.filter(value => includes(value.name)) : effect.constParameters, desired, new Map(), values)) return false;
+          if (!this._CollectConstants(raceOnly ? effect.constParameters.filter(value => includes(value.name)) : effect.constParameters, desired, values)) return false;
           if (Object.keys(values).length) plan.changes.push({ object: effect, type: "Tr2Effect", values });
         }
       }
@@ -1046,20 +1046,20 @@ export class CjsSOFUpdater
       if (type === "Tr2Effect" && (key === "options" || key === "samplerOverrides"))
       {
         const named = this._CollectPackedFields(live[key], value,
-          key === "options" ? "Tr2ShaderOption" : "Tr2SamplerOverride", anchors);
+          key === "options" ? "Tr2ShaderOption" : "Tr2SamplerOverride", FindEntry(live.constructor, key).structure.fields);
         if (named === null) return false;
         if (Object.keys(named).length) patch[key] = named;
         continue;
       }
       if (type === "Tr2Effect" && key === "constParameters")
       {
-        if (!this._CollectConstants(live.constParameters, value, anchors, patch)) return false;
+        if (!this._CollectConstants(live.constParameters, value, patch)) return false;
         continue;
       }
       const field = type ? FindEntry(live.constructor, key) : null;
       if (field !== null && VarEntry.typeNameOf(field) === "structList")
       {
-        if (!this._CollectStructureList(live[key], value, field.structClass, anchors, changes)) return false;
+        if (!this._CollectStructureList(live, field, value, changes)) return false;
         continue;
       }
       // Both booster classes clear and generate their glow sprites during
@@ -1174,6 +1174,7 @@ export class CjsSOFUpdater
     const texture = key === "resources", className = texture ? "TriTextureParameter" : "Tr2SamplerOverride";
     const allowed = texture ? patterns.textures : patterns.samplers, current = new Map(), incoming = new Map(), edits = Object.create(null);
     if (!Array.isArray(effect[key]) || !Array.isArray(desired)) return false;
+    const fields = texture ? null : FindEntry(effect.constructor, key).structure.fields;
     for (const record of effect[key])
     {
       if (!CjsGraph.isType(record, className) || typeof record.name !== "string" || current.has(record.name)) return false;
@@ -1205,21 +1206,21 @@ export class CjsSOFUpdater
       }
       else if (record)
       {
-        const fields = this._CollectPackedFields([record], [value], className, anchors);
-        if (fields === null) return false;
-        if (fields[value.name]) edits[value.name] = fields[value.name];
+        const named = this._CollectPackedFields([record], [value], className, fields);
+        if (named === null) return false;
+        if (named[value.name]) edits[value.name] = named[value.name];
       }
       else
       {
-        const fields = {}, Type = getRegisteredConstructor(className);
-        for (const [field, scalar] of Object.entries(value))
+        const scalars = {};
+        for (const [name, scalar] of Object.entries(value))
         {
-          if (field === "_type" || field === "_id" || field === "name") continue;
-          if (!["addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"].includes(field)
+          if (name === "_type" || name === "name") continue;
+          if (!["addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"].includes(name)
             || typeof scalar !== "number" || !Number.isFinite(scalar)) return false;
-          fields[field] = CjsSOFUpdater.convertLeafValue(FindEntry(Type, field), scalar);
+          scalars[name] = CjsSOFUpdater.convertLeafValue(fields.find(field => field.name === name), scalar);
         }
-        edits[value.name] = fields;
+        edits[value.name] = scalars;
       }
     }
     for (const name of current.keys())
@@ -1233,27 +1234,36 @@ export class CjsSOFUpdater
   }
 
   /**
-   * Matches packed structure slots by value rather than pointer identity.
-   * Carbon's DictReader::ReadStructureList copies each record into its slot;
-   * the JS reader likewise copies referenced records. Each slot therefore has
-   * its own correspondence map, while ordinary object lists retain shared maps.
-   * @param {Array<object>} live Existing packed records.
-   * @param {Array<object>} desired Incoming structure values.
-   * @param {string} className Declared structure type.
-   * @param {Map} anchors Enclosing values reference targets.
-   * @param {Array<object>} changes Pending leaf edits.
-   * @returns {boolean} Whether every structure slot is compatible.
+   * Matches a structure list record by record by the list's layout, as the graph's structure-list handler reads one:
+   * the same count, each record a bag of the layout's field names. A list whose fields differ is set on its owner,
+   * which writes the fields given in place on the live records (CjsGraphTypeStructureList.Set).
+   * @param {object} owner The list's owner.
+   * @param {import("../global/blueexposure/VarEntry.js").VarEntry} field The owner's row of the list.
+   * @param {Array<object>} desired Incoming records.
+   * @param {Array<object>} changes Pending changes.
+   * @returns {boolean} Whether every record fits the layout.
    */
-  _CollectStructureList(live, desired, className, anchors, changes)
+  _CollectStructureList(owner, field, desired, changes)
   {
-    if (!Array.isArray(live) || !Array.isArray(desired) || live.length !== desired.length) return false;
-    const slots = new Set();
+    const live = owner[field.key];
+    if (!Array.isArray(desired) || live.length !== desired.length) return false;
+
+    const { fields } = field.structure;
+    let changed = false;
     for (let index = 0; index < desired.length; index++)
     {
-      if (!CjsGraph.isType(live[index], className) || slots.has(live[index])) return false;
-      slots.add(live[index]);
-      if (!this._CollectChanges(live[index], desired[index], anchors, new WeakMap(), new WeakMap(), changes)) return false;
+      for (const [name, value] of Object.entries(desired[index]))
+      {
+        if (name === "_type") continue;
+        const member = fields.find(entry => entry.name === name);
+        if (member === undefined) return false;
+        const holder = member.index < 0 ? live[index] : live[index][member.key];
+        const current = holder[member.index < 0 ? member.key : member.index];
+        if (!member.variable.AreEqual(member, current, CjsSOFUpdater.convertLeafValue(member, value))) changed = true;
+      }
     }
+
+    if (changed) changes.push({ object: owner, type: getRegisteredClassName(owner.constructor), values: { [field.name]: desired }, structureList: true });
     return true;
   }
 
@@ -1264,11 +1274,10 @@ export class CjsSOFUpdater
    * Topology changes are left to the caller's rebuild path.
    * @param {Array<object>} live Existing constant records.
    * @param {Array<object>} desired Requested constant records.
-   * @param {Map} anchors Enclosing reference targets.
    * @param {object} patch Pending effect values.
    * @returns {boolean} Whether constants have compatible names and shapes.
    */
-  _CollectConstants(live, desired, anchors, patch)
+  _CollectConstants(live, desired, patch)
   {
     if (!Array.isArray(live) || !Array.isArray(desired) || live.length !== desired.length) return false;
     const names = new Set(), constants = Object.create(null), currentByName = new Map();
@@ -1280,8 +1289,7 @@ export class CjsSOFUpdater
     }
     for (let index = 0; index < desired.length; index++)
     {
-      let value = desired[index];
-      if (value && Object.hasOwn(value, "_ref")) value = anchors.get(value._ref);
+      const value = desired[index];
       const current = value && currentByName.get(value.name);
       if (!value || !current
         || (value._type && value._type !== "Tr2ConstantEffectParameter")
@@ -1302,18 +1310,17 @@ export class CjsSOFUpdater
    * @param {Array<object>} live Existing packed records.
    * @param {Array<object>} desired Incoming packed records.
    * @param {string} className Required registered type.
-   * @param {Map} anchors Enclosing reference targets.
+   * @param {object[]} layout The owner member's structure layout fields (`VarEntry.structure.fields`).
    * @returns {object|null} Changed fields by name, or null for incompatible input.
    */
-  _CollectPackedFields(live, desired, className, anchors)
+  _CollectPackedFields(live, desired, className, layout)
   {
     if (!Array.isArray(live) || !Array.isArray(desired) || live.length !== desired.length) return null;
     const counts = new Map(), result = Object.create(null);
     for (const record of live) counts.set(record?.name, (counts.get(record?.name) ?? 0) + 1);
     for (let index = 0; index < desired.length; index++)
     {
-      let value = desired[index];
-      if (value && Object.hasOwn(value, "_ref")) value = anchors.get(value._ref);
+      const value = desired[index];
       const current = live[index];
       if (!value || !CjsGraph.isType(current, className)
         || (value._type && value._type !== className) || typeof value.name !== "string"
@@ -1321,11 +1328,11 @@ export class CjsSOFUpdater
       const fields = {};
       for (const [key, incoming] of Object.entries(value))
       {
-        if (key === "_id" || key === "_type" || key === "name") continue;
-        const field = FindEntry(current.constructor, key);
-        if (!field || (incoming !== null && typeof incoming === "object")) return null;
+        if (key === "_type" || key === "name") continue;
+        const field = layout.find(entry => entry.name === key);
+        if (field === undefined || (incoming !== null && typeof incoming === "object")) return null;
         const next = CjsSOFUpdater.convertLeafValue(field, incoming);
-        if (!Object.is(current[key], next)) fields[key] = next;
+        if (!Object.is(current[field.key], next)) fields[key] = next;
       }
       if (Object.keys(fields).length)
       {
@@ -1377,7 +1384,8 @@ export class CjsSOFUpdater
    * Applies preflighted leaves and pattern-list edits through owner mutation routes.
    * Effect options use SetOption; the texture, sampler-override and constant
    * name maps go to the effect's own named setters (SetTextures,
-   * SetSamplerOverrides, SetConstParameters), and every other field through
+   * SetSamplerOverrides, SetConstParameters), a structure list through
+   * CjsGraph.set on its owner, and every other field through
    * `readLeaves`. Multiple owner changes share one existing update batch,
    * without closing a caller-owned batch. This class never replaces the
    * effect's packed lists.
@@ -1390,6 +1398,11 @@ export class CjsSOFUpdater
     if (change.inheritColors)
     {
       object.SetInheritProperties(values.inheritProperties);
+      return;
+    }
+    if (change.structureList)
+    {
+      CjsGraph.set(object, values);
       return;
     }
     if (change.masks)

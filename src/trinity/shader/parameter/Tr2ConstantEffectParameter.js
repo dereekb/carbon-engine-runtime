@@ -17,11 +17,7 @@ import { vec4 } from "#math/vec4";
  * @carbon
  */
 @meta.define({
-  name: "Tr2ConstantEffectParameter",
-  members: [
-    [ meta.ATTR, "name", meta.PERSIST ],
-    [ meta.ATTR, "value", meta.PERSIST ]
-  ]
+  name: "Tr2ConstantEffectParameter"
 })
 @meta.struct.define({ size: 24 })
 export class Tr2ConstantEffectParameter

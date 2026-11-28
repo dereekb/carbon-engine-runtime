@@ -11,52 +11,66 @@ import { type } from "#schema";
  * have accumulated, and the identity and lifetime that let those modifiers
  * recognise the same placement between frames.
  *
+ * The structure layout is PlacementDataWithIdentifierDef
+ * (Eve/SpaceObject/Utils/EveDistributionMethods/EveBaseDistributionMethod.cpp:8-20): its names, on the members of
+ * IEveDistributionModifier.h:15-44. Native size 108.
+ *
+ * Fixes CE-261: Carbon's definition omits translationFrameDelta, so later offsets are 12 bytes early and
+ * initialPlacementID is UINT32; ours uses the struct's real offsets and int32.
+ *
  * @carbon
  */
 @meta.define("PlacementDataWithIdentifier")
+@meta.struct.define({ size: 108 })
 export class PlacementDataWithIdentifier
 {
   /** @carbon */
-  @type.vec3
+  @meta.struct.FLOAT32_3(0, "position")
   initialTranslation = vec3.create();
 
   /** @carbon */
+  @meta.struct.FLOAT32_4(12, "direction")
   @type.quat
   initialRotation = quat.create();
 
   /** @carbon */
-  @type.vec3
+  @meta.struct.FLOAT32_3(28, "scale")
   initialScale = vec3.fromValues(1, 1, 1);
 
   /** @carbon */
-  @type.vec3
+  @meta.struct.FLOAT32_3(40)
   additionalTranslation = vec3.create();
 
-  /** @carbon */
+  /**
+   * Not in the structure layout, as Carbon's definition omits it.
+   *
+   * @carbon
+   */
   @type.vec3
   translationFrameDelta = vec3.create();
 
   /** @carbon */
+  @meta.struct.FLOAT32_4(64)
   @type.quat
   additionalRotation = quat.create();
 
   /** @carbon */
-  @type.vec3
+  @meta.struct.FLOAT32_3(80)
   additionalScale = vec3.fromValues(1, 1, 1);
 
   /** @carbon */
-  @type.int32
+  @meta.struct.INT32_1(92)
   boneIndex = -1;
 
   /** @carbon */
-  @type.float32
+  @meta.struct.FLOAT32_1(96)
   lifeTime = 0;
 
   /** @carbon */
-  @type.uint32
+  @meta.struct.UINT32_1(100)
   uniqueID = 0;
 
   /** @carbon */
-  @type.int32
+  @meta.struct.INT32_1(104)
   initialPlacementID = -1;
 }

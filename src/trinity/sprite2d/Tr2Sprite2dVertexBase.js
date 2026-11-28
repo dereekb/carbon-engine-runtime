@@ -9,17 +9,12 @@ import { vec4 } from "#math/vec4";
  * Plain native Sprite2D vertex storage; no native query interface is declared.
  * Carbon's base aggregate has no explicit initialization. Existing JavaScript
  * defaults match the concrete polygon vertex constructor and also provide
- * deterministic values for D3D vertices. Position RW/PERSIST metadata is the
- * existing authored-vertex adapter, inherited by the concrete polygon class;
- * the native plain base itself has no Blue exposure or persistence flags.
+ * deterministic values for D3D vertices. The struct has no Blue exposure.
  *
  * @carbon
  */
 @meta.define({
-  name: "Tr2Sprite2dVertexBase",
-  members: [
-    [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
-  ]
+  name: "Tr2Sprite2dVertexBase"
 })
 export class Tr2Sprite2dVertexBase
 {

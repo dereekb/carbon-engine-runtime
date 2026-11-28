@@ -33,7 +33,9 @@ test("ICustomPersist registers one identity with exactly its four native abstrac
   assert.equal(Object.getPrototypeOf(ICustomPersist.prototype), ExposureRoot.prototype);
   assert.deepEqual(memberRows(ICustomPersist), []);
   assert.deepEqual(propertyRows(ICustomPersist), []);
-  assert.deepEqual(Array.from(exposedInterfaces(ICustomPersist)), [ExposureRoot]);
+  // An interface has no exposure block (BLUE_INTERFACE), so no table; its IID reaches a query only through an
+  // implementer's MAP_INTERFACE (BlueExposureMacros.h:171-175).
+  assert.deepEqual(Array.from(exposedInterfaces(ICustomPersist)), []);
   for (const method of methods)
   {
     assert.equal(MarkerTag("ICustomPersist", method), "abstract");

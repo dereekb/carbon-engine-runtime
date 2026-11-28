@@ -16,13 +16,7 @@ import { vec3 } from "#math/vec3";
  * @carbon
  */
 @meta.define({
-  name: "EveSofDataMeshInstance",
-  members: [
-    [ meta.ATTR, "rotation", meta.PERSIST ],
-    [ meta.ATTR, "scaling", meta.PERSIST ],
-    [ meta.ATTR, "translation", meta.PERSIST ],
-    [ meta.ATTR, "boneIndex", meta.PERSIST ]
-  ]
+  name: "EveSofDataMeshInstance"
 })
 @meta.struct.define({ size: 44 })
 export class EveSofDataMeshInstance

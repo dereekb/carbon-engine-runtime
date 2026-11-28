@@ -1847,6 +1847,15 @@ export class EveSOF extends IRoot
       if (!source.generateDepthArea) continue;
       const sourceEffect = document.GetNode(source.effect.$ref);
       let effectFields = cloneFields(sourceEffect.fields);
+      // Structure records have no identity, so the copy holds records of its own, never a reference to the source's.
+      for (const key of [ "options", "constParameters", "samplerOverrides" ])
+      {
+        effectFields[key] = effectFields[key].map(handle =>
+        {
+          const record = document.GetNode(handle.$ref);
+          return document.AddNode(record.kind, { ...record.fields });
+        });
+      }
       if (depthShader)
       {
         const resource = source.resourceRefs.get(depthShader.transparencyTextureName);
@@ -5141,8 +5150,9 @@ function addBannerItem(document, source, hullOffset, offset)
       rotation: Array.from(rotation),
       scaling: arrayValue(source.scaling, [1, 1, 1]),
       angleX: Number(source.angleX ?? 0),
-      angleY: Number(source.angleY ?? 0),
-      reference: Number(source.reference ?? 0) | 0
+      // No `reference`: Carbon writes it while building (EveSOFDataMgr.cpp:890, 928) and does not expose it; it waits
+      // for SOF's object build.
+      angleY: Number(source.angleY ?? 0)
     }),
     position: Array.from(position),
     rotation: Array.from(rotation)

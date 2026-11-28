@@ -32,25 +32,6 @@ import { InvalidAttributeException } from "./InvalidAttributeException.js";
 import { IRootReaderException } from "./IRootReaderException.js";
 
 /**
- * Carbon's QueryInterface against `mIID`, for a member that accepts several classes.
- * @adapted JavaScript admits any declared target through the canonical compiled interface table.
- *
- * @param {object} obj The object read.
- * @param {object} entry The member's compiled entry.
- * @returns {boolean} True when the member may hold it.
- */
-function isAccepted(obj, entry)
-{
-    const { iids } = entry;
-    if (iids.length === 0) return true;
-    for (let i = 0; i < iids.length; i++)
-    {
-        if (BeClasses.QueryThisInterface(obj, iids[i], obj.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null) return true;
-    }
-    return false;
-}
-
-/**
  * Carbon's `IRootReaderBase`: members found by name, values read by VARTYPE.
  *
  * Carbon: IRootReaderBase (blue/src/IRootReader.h:55-124)
@@ -256,10 +237,12 @@ export class IRootReaderBase
     }
 
     /**
-     * Whether a reference member may hold the object read: Carbon's QueryInterface against the row's `mIID`
-     * (IRootReader.cpp:203-207, 226-231), through the canonical compiled interface table.
+     * Whether a reference member, or a list or dict item, may hold the object read: Carbon's QueryInterface against
+     * the row's `mIID` (IRootReader.cpp:190-238), `BlueClasses.QueryThisInterface` on the object's own table and its
+     * exposure chain. Every reader asks this one check; none admits by class hierarchy.
      *
-     * Ours: Carbon calls QueryInterface in the handler; a method lets DictReader admit our classes.
+     * Ours: Carbon calls QueryInterface in each handler; one method serves every reader's handlers.
+     * @adapted a member that accepts several classes (`edgeType`) takes any of them; an untyped one takes any object.
      *
      * @param {object} obj The object read.
      * @param {object} entry The member's compiled entry.
@@ -267,7 +250,13 @@ export class IRootReaderBase
      */
     IsAccepted(obj, entry)
     {
-        return isAccepted(obj, entry);
+        const { iids } = entry;
+        if (iids.length === 0) return true;
+        for (let i = 0; i < iids.length; i++)
+        {
+            if (BeClasses.QueryThisInterface(obj, iids[i], obj.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null) return true;
+        }
+        return false;
     }
 
     /**

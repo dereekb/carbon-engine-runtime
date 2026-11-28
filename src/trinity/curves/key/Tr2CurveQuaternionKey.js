@@ -15,13 +15,7 @@ import { Tr2CurveInterpolation } from "../enums.js";
  * @carbon
  */
 @meta.define({
-  name: "Tr2CurveQuaternionKey",
-  members: [
-    [ meta.ATTR, "time", meta.PERSIST ],
-    [ meta.ATTR, "value", meta.PERSIST ],
-    [ meta.ATTR, "id", meta.PERSIST ],
-    [ meta.ATTR, "interpolation", meta.PERSIST ]
-  ]
+  name: "Tr2CurveQuaternionKey"
 })
 @meta.struct.define({ size: 24 })
 export class Tr2CurveQuaternionKey

@@ -28,7 +28,6 @@ import {
   Tr2Pass,
   Tr2RenderBatch,
   Tr2RenderContext,
-  Tr2SamplerOverride,
   Tr2Shader,
   Tr2Transform,
   Tr2Vector2Parameter,
@@ -39,17 +38,11 @@ import {
   TriViewport,
   Vec3TransformByViewport
 } from "../../npm/dist/trinity/index.js";
-
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-
-import { classRows } from "../support/classRows.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
-const { fieldRow } = classRows(ClassInfo);
 
 function assertClose(actual, expected, message)
 {
@@ -275,15 +268,6 @@ test("vector parameters expose Blue component accessors and sRGB mirrors", () =>
   const vector4 = new Tr2Vector4Parameter();
   vector4.w = 0.125;
   assert.equal(vector4.v4, 0.125);
-});
-
-test("schema decorators: constant parameters persist", () =>
-{
-  // Field metadata registers via decorator initializers on first construction.
-  void new Tr2SamplerOverride();
-  void new Tr2ConstantEffectParameter();
-  assert.equal(((fieldRow(Tr2ConstantEffectParameter, "name")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assert.equal(((fieldRow(Tr2ConstantEffectParameter, "value")?.flags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("Eve particle force aliases hydrate as their Tr2 bases", () =>

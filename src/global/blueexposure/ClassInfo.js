@@ -775,10 +775,11 @@ export class ClassInfo
     ci.settings = getSettings().filter(entry => entry.owner === Constructor);
 
     // EXPOSURE_BEGIN_IMP pushes IRoot, then the class (BlueExposureMacrosPython.h:39-42); each MAP_INTERFACE pushes its
-    // interface's IID, a repeat included (BlueExposureMacros.h:171-175). A class with no exposure block of its own (an
-    // interface, or ours with no interfaces and no chain) has no table.
+    // interface's IID, a repeat included (BlueExposureMacros.h:171-175). A class has that table when its define declares
+    // exposure entries: a `be.define`, or a bag with rows, interfaces or a chain. An interface, a name-only define and
+    // a bag of nothing else have none, as a class with no exposure block has none; a JavaScript parent adds nothing.
     const chainTo = bag.chainTo ?? null;
-    const hasTable = (bag.blue === true && bag.interface !== true) || bag.interfaces.length > 0 || chainTo !== null;
+    const hasTable = bag.interface !== true && (bag.blue === true || bag.members.length > 0 || bag.interfaces.length > 0 || chainTo !== null);
     ci.interfaceTable = hasTable ? [ "IRoot", ci.classId ] : [];
     for (const Interface of bag.interfaces) ci.interfaceTable.push(Interface === Constructor ? ci.classId : getOwnClassName(Interface));
     ci.parentClassInfo = chainTo === null ? null : ClassInfo.getData(chainTo);
@@ -936,8 +937,8 @@ export class ClassInfo
 
   /**
    * A structure item's layout (BlueStructureDefinition, IBlueStructureList.h:116-122), from the class's own pending
-   * input: each `@meta.struct.<DATATYPE>(offset)` member in offset order, under the exposed name of the row on it, else
-   * its key, and the record size (`@meta.struct.define({ size })`). Checked as a layout C++ would compile: each data
+   * input: each `@meta.struct.<DATATYPE>(offset, name)` member in offset order, under its `name`, else its key, and
+   * the record size (`@meta.struct.define({ size })`). Checked as a layout C++ would compile: each data
    * type a Be::BlueStructureDataType, each offset aligned and inside the size, no overlap, and a member of a type its
    * data type can hold.
    *
@@ -960,9 +961,7 @@ export class ClassInfo
     {
       const member = input.members[key];
       if (member.struct === undefined) continue;
-      const row = ci.memberTable.find(entry => entry.key === key && entry.index === -1);
-      const name = row === undefined ? key : row.name;
-      const { dataType, offset } = member.struct;
+      const { dataType, offset, name = key } = member.struct;
       const fail = reason => { throw new TypeError(`${ci.classId}.${name}: ${reason}`); };
       if (!Object.hasOwn(STRUCT_TYPES, dataType)) fail(`unsupported structure data type ${dataType}`);
       const [ kind, width, alignment ] = STRUCT_TYPES[dataType];

@@ -11,18 +11,20 @@ import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsC
 import "../../npm/dist/character/index.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 
-test("real character list forms retain QI facts while their declared record chain admits both forms", () =>
+// The base declares rows, so it has its table (IRoot, then the class: BlueExposureMacrosPython.h:39-42), and each form
+// reaches it through EXPOSURE_CHAINTO, as QueryThisInterface walks mParentClassInfo (BlueClasses.cpp:376-400).
+test("real character list forms map the base they chain to, so QI admits both forms", () =>
 {
   class Root { forms = []; }
   const base = CjsGraph.getClassInfo(CjsCharacterDataListForm);
-  assert.deepEqual([...base.compiled.interfaces], []);
+  assert.deepEqual([...base.compiled.interfaces], [ "IRoot", "CjsCharacterDataListForm" ]);
   const root = new Root();
   for (const Type of [ CjsCharacterDataListFormPositional, CjsCharacterDataListFormRecords ])
   {
     const info = CjsGraph.getClassInfo(Type), value = new Type();
     assert.equal(info.parentClassInfo, base);
-    assert.equal(info.compiled.interfaces.has(base.classId), false);
-    assert.equal(new BlueClasses().QueryThisInterface(value, CjsCharacterDataListForm, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+    assert.equal(info.compiled.interfaces.has(base.classId), true);
+    assert.equal(new BlueClasses().QueryThisInterface(value, CjsCharacterDataListForm, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT), value);
     root.forms.push(value);
   }
   meta.decorateField(Root, "forms", type.object.embed.array(CjsCharacterDataListForm));

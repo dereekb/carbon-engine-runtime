@@ -1310,11 +1310,16 @@ export class BlueVariable
   /** The options of a conversion given none. */
   static _noOptions = {};
 
-  /** Whether an object has an interface by name (QueryInterface); every object has IRoot, and a row with no IID takes any. */
+  /**
+   * Whether an object has an interface by name (QueryInterface, BlueClasses.cpp:376-400): its class's table and
+   * exposure chain; a class with no define of its own answers as its nearest declared ancestor, as an unexposed C++
+   * subclass inherits ClassType() and the virtual QueryInterface. Every object has IRoot, and a row with no IID takes
+   * any.
+   */
   static _hasInterface(object, iid)
   {
     if (iid === null || iid === "IRoot") return true;
-    const info = ClassInfo.getData(object.constructor) ?? BlueVariable._nearestInfo(object.constructor);
+    const info = BlueVariable._nearestInfo(object.constructor);
     return info !== null && ClassInfo.ready(info).compiled.interfaces.has(iid);
   }
 

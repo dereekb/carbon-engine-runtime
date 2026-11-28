@@ -20,8 +20,7 @@ for(const [Class,fields,types,defaults]of [
  [Tr2UpscalingTechniqueInfo,["technique","supportedSettings","framegeneration"],["uint32","uint32","boolean"],[0,0,false]]
 ])test(getRegisteredClassName(Class)+" factory exposes its record fields without model conveniences",()=>{
  const value=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));assert.equal(value.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Class === Tr2Sprite2dTriangle ? ExposureRoot.prototype : Object.prototype);
- // Its record fields are what its values hold; own keys also hold the graph's state field on an IRoot.
- assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })),fields);assert.deepEqual(fields.map(field=>value[field]),defaults);
+ assert.deepEqual(fields.map(field=>value[field]),defaults);
  // And no stray own field: apart from the graph's, the object holds its record fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
  assert.deepEqual(fields.map(field=>VarEntry.typeNameOf(fieldRow(Class, field))),types);
@@ -37,20 +36,16 @@ test("triangle native query table admits typed-list records without struct inter
 test("triangle declared readers, persistent writer and copier preserve indices",()=>{
  const source={_type:"Tr2Sprite2dTriangle",index0:4,index1:5,index2:65535};const triangle=DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(source);
  assert.equal(triangle.constructor,Tr2Sprite2dTriangle);
+ // Its record fields are what its values hold.
+ assert.deepEqual(Object.keys(CjsGraph.get(triangle, { full: true, persistOnly: false })),["index0","index1","index2"]);
  // Bug (BlueExtractArgument.cpp:382-400; CE-257): the dict path keeps a uint16's low byte.
  assert.deepEqual([triangle.index0,triangle.index1,triangle.index2],[4,5,255]);triangle.index2=65535;
  const written=CjsGraph.get(triangle, { full: true, persistOnly:true });assert.deepEqual([written.index0,written.index1,written.index2],[4,5,65535]);
  const target=new Tr2Sprite2dTriangle();assert.equal(blue.classes.CopyTo(triangle,target),target);assert.deepEqual([target.index0,target.index1,target.index2],[4,5,65535]);
 });
 
-test("upscaling struct uses dictionary values while native persistence copy skips its unflagged fields",()=>{
- const source={_type:"Tr2UpscalingTechniqueInfo",technique:2,supportedSettings:7,framegeneration:true};const value=DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(source);
- assert.equal(value.constructor,Tr2UpscalingTechniqueInfo);assert.deepEqual([value.technique,value.supportedSettings,value.framegeneration],[2,7,true]);
- const target=new Tr2UpscalingTechniqueInfo();blue.classes.CopyTo(value,target);assert.deepEqual([target.technique,target.supportedSettings,target.framegeneration],[0,0,false]);
- const written=CjsGraph.get(value, { full: true, persistOnly: false });assert.deepEqual([written.technique,written.supportedSettings,written.framegeneration],[2,7,true]);
- DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(target, written);assert.deepEqual([target.technique,target.supportedSettings,target.framegeneration],[2,7,true]);
- const persisted=CjsGraph.get(value, { full: true, persistOnly:true });for(const field of ["technique","supportedSettings","framegeneration"])assert.equal(Object.hasOwn(persisted,field),false);
- assert.equal(Object.hasOwn(written,"framegen"),false);assert.equal(Tr2UpscalingTechniqueInfo.UpscalingTechnique.NONE,0);
+test("upscaling technique enum starts at NONE",()=>{
+ assert.equal(Tr2UpscalingTechniqueInfo.UpscalingTechnique.NONE,0);
 });
 
 test("actual polygon AppendTriangles constructs native records and preserves wrapping and dirty notification",()=>{

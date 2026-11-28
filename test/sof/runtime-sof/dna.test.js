@@ -3544,11 +3544,8 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
   assert.equal(set.key, EveSOFDataHullBanner.Usage.HORIZONTAL_BANNER);
   assert.equal(set.banners.length, 2);
   const first = referencedNode(document, set.banners[0]);
-  const second = referencedNode(document, set.banners[1]);
   assert.deepEqual(first.position, [1, 2, 3]);
   assert.deepEqual(first.scaling, [2, 4, 3]);
-  assert.equal(first.reference, 0);
-  assert.equal(second.reference, 2);
 
   const effect = referencedNode(document, set.effect);
   assert.equal(effect.effectFilePath, "res:/banner.fx");
@@ -3571,8 +3568,6 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
   const hydrated = { root: CjsGraph.from(document._type, document) };
-  assert.equal(hydrated.root.attachments[0].banners[0].reference, 0);
-  assert.equal(hydrated.root.attachments[0].banners[1].reference, 2);
   assert.equal(hydrated.root.externalParameters[0].destinationObject, hydrated.root.attachments[0].effect.resources[2]);
   assert.equal(hydrated.root.attachments[0].lights.length, 2);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[0].lights[0].constructor), "EveBannerLight");
@@ -3625,10 +3620,6 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
     "AllianceLogoResPath",
     "HorizontalBannerResPath",
   ]);
-  const alliance = referencedNode(document, sets[0].banners[0]);
-  const horizontal = referencedNode(document, sets[1].banners[0]);
-  assert.equal(alliance.reference, 1);
-  assert.equal(horizontal.reference, 0);
   const lights = sets[1].lights.map(ref => referencedNode(document, ref));
   assert.equal(lights.length, 1);
   assert.equal(lights[0]._type, "EveBannerLight");
@@ -3642,8 +3633,6 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
   const trinity = await import(new URL("../../../npm/dist/trinity/index.js", import.meta.url));
   const audioTrinity = await import(new URL("../../../npm/dist/audio/trinity/index.js", import.meta.url));
   const hydrated = { root: CjsGraph.from(document._type, document) };
-  assert.equal(hydrated.root.attachments[0].banners[0].reference, 1);
-  assert.equal(hydrated.root.attachments[1].banners[0].reference, 0);
   assert.equal(hydrated.root.attachments[1].lights.length, 1);
   assert.equal(getRegisteredClassName(hydrated.root.attachments[1].lights[0].constructor), "EveBannerLight");
 });

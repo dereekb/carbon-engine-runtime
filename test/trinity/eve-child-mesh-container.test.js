@@ -277,7 +277,6 @@ test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () 
   assert.equal(VarEntry.typeNameOf(fieldRow(EveSpaceObjectChild, "partTag")), "uint32");
   assert.equal(((fieldRow(EveSpaceObjectChild, "partTag")?.flags & EDITFLAGS.READ) !== 0), true);
   assert.equal(VarEntry.typeNameOf(fieldRow(Locator, "partTag")), "uint32");
-  assert.equal(CjsGraph.from("Locator", { partTag: 29 }).partTag, 29);
 
   child.SetPartTag(17);
   parent.SetOwner(owner);

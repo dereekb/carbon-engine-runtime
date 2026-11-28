@@ -27,7 +27,8 @@ test("graph cast compiles secondary bases on use", () =>
   assert.equal(CjsGraph.cast(child, First), child);
   assert.equal(info.lifetime, null);
   assert.deepEqual(info.compiled.bases, [ Intermediate, Parent, First ]);
-  assert.ok(info.compiled.interfaces.has("CastInheritedInterface"));
+  // The cast reads bases; the interface table is the class's own (BlueClasses.cpp:376-400), and a name-only define has none.
+  assert.equal(info.compiled.interfaces.has("CastInheritedInterface"), false);
   const bases = info.compiled.bases, revision = ClassInfo._revision;
   assert.equal(CjsGraph.cast(child, First), child);
   assert.equal(info.compiled.bases, bases);
@@ -110,7 +111,9 @@ test("diamonds flatten once while direct lifetime base order stays intact", () =
   assert.deepEqual(info.lifetime.bases, [ Left, Right ]);
 });
 
-test("a table-less class inherits its native parent's exposure", () =>
+// QueryThisInterface walks the class's own table and its EXPOSURE_CHAINTO parents, never a C++ base
+// (BlueClasses.cpp:376-400): a name-only define has no table, and its JavaScript parent's is not its own.
+test("a table-less class does not inherit its JavaScript parent's exposure", () =>
 {
   class Parent {}
   class Child extends Parent {}
@@ -120,7 +123,7 @@ test("a table-less class inherits its native parent's exposure", () =>
   meta.define({ name: "GraphInterfaceChild" })(Child);
   const child = ClassInfo.getData(Child);
   ClassInfo.rebuild();
-  assert.deepEqual([ ...child.compiled.interfaces ], [ "IRoot", "GraphInterfaceParent", "GraphInterfaceMapped" ]);
+  assert.deepEqual([ ...child.compiled.interfaces ], []);
 });
 
 

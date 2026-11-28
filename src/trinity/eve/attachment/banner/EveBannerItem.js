@@ -21,16 +21,7 @@ import { meta, type } from "#schema";
  * @carbon
  */
 @meta.define({
-  name: "EveBannerItem",
-  members: [
-    [ meta.ATTR, "bone", meta.PERSIST ],
-    [ meta.ATTR, "position", meta.PERSIST ],
-    [ meta.ATTR, "rotation", meta.PERSIST ],
-    [ meta.ATTR, "scaling", meta.PERSIST ],
-    [ meta.ATTR, "angleX", meta.PERSIST ],
-    [ meta.ATTR, "angleY", meta.PERSIST ],
-    [ meta.ATTR, "reference", meta.PERSIST ]
-  ]
+  name: "EveBannerItem"
 })
 @meta.struct.define({ size: 56 })
 export class EveBannerItem

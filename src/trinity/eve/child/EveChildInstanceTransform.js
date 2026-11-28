@@ -10,13 +10,7 @@ import { vec3 } from "#math/vec3";
  * @carbon
  */
 @meta.define({
-  name: "EveChildInstanceTransform",
-  members: [
-    [ meta.ATTR, "scale", meta.PERSIST ],
-    [ meta.ATTR, "rotation", meta.PERSIST ],
-    [ meta.ATTR, "translation", meta.PERSIST ],
-    [ meta.ATTR, "boneIndex", meta.PERSIST ]
-  ]
+  name: "EveChildInstanceTransform"
 })
 @meta.struct.define({ size: 44 })
 export class EveChildInstanceTransform

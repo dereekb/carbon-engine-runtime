@@ -9,7 +9,7 @@ let sequence = 0;
 const define = (Constructor, fields = {}) => {
   for (const [key, field] of Object.entries(fields)) meta.decorateField(Constructor, key, type.rootRef(field.type.className));
   const className = `ReleaseOnFailure${++sequence}`;
-  meta.define(Constructor, { name: className, members: Object.keys(fields).map(key => [meta.ATTR, key, meta.READWRITE | meta.PERSIST]) });
+  meta.define(Constructor, { name: className, blue: true, members: Object.keys(fields).map(key => [meta.ATTR, key, meta.READWRITE | meta.PERSIST]) });
   return className;
 };
 

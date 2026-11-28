@@ -729,14 +729,14 @@ export class VarEntry
    * Carbon has a row only for what a macro exposes.
    *
    * @param {Function} Constructor The class, for an accessor's getter and setter.
-   * @param {string} key The member's JS key, which names the row.
+   * @param {string} key The member's JS key, which names the row unless its struct layout names the field.
    * @param {object} member The member's facts in the class's pending input.
    * @returns {VarEntry} The row.
    */
   static create__TypedMember(Constructor, key, member)
   {
     const entry = new VarEntry();
-    entry.name = key;
+    entry.name = member.struct?.name ?? key;
     entry.key = key;
     entry.origin = ClassInfo.Origin.CJS;
     entry.role = member.role;

@@ -21,12 +21,7 @@ import "#consts/renderContext/upscaling";
  * @carbon
  */
 @meta.define({
-  name: "Tr2UpscalingTechniqueInfo",
-  members: [
-    [ meta.ATTR, "technique", meta.READWRITE ],
-    [ meta.ATTR, "supportedSettings", meta.READWRITE ],
-    [ meta.ATTR, "framegeneration", meta.READWRITE ]
-  ]
+  name: "Tr2UpscalingTechniqueInfo"
 })
 @meta.struct.define({ size: 12 })
 export class Tr2UpscalingTechniqueInfo

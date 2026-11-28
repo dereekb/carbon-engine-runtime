@@ -41,7 +41,9 @@ class ItemList extends BlueList
     super(Item, { className: "TestBlueListItem" });
   }
 }
-meta.define(ItemList, { name: "TestBlueListSpecialization" });
+// Each BlueList_Impl instantiation is exposed by its own block: IRoot, the list, IList and ICopierCustomAssignment
+// (BlueListUtil.h:236-242). A JavaScript parent's table is not the specialization's, so it declares its own.
+meta.define(ItemList, { name: "TestBlueListSpecialization", interfaces: [ IList, ICopierCustomAssignment ] });
 
 class Observer extends IListNotify
 {

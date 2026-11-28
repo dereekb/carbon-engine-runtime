@@ -249,7 +249,8 @@ test("values initialization is independent of public Traverse overrides", () =>
     {
         Traverse() { assert.fail("values initialization called public Traverse"); }
     }
-    meta.define(Overridden, { name: `${prefix}Overridden` });
+    // A subclass keeps its parent's interfaces only through EXPOSURE_CHAINTO (BlueClasses.cpp:376-400).
+    meta.define(Overridden, { name: `${prefix}Overridden`, chainTo: Root });
     const root = CjsGraph.from(getRegisteredClassName(Overridden), {});
     assert.deepEqual(calls, ["root"]);
 });

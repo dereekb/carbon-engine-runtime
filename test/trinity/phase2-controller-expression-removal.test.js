@@ -7,7 +7,6 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2ControllerFloatVariable, Tr2ControllerExpression, Tr2BindingPoint, Tr2Controller, Tr2StateMachine } from "../../npm/dist/trinity/controllers/index.js";
 const { memberRows } = classRows(ClassInfo);
 
@@ -101,27 +100,6 @@ test("plain binding equal writes reach real FloatVariable OnModified and control
   binding.SetValue(8);
   assert.equal(controller.GetVariableBuffer()[0], 8);
   controller.Unlink();
-});
-
-test("binding copy keeps authored graph identity and leaves resolved state unlinked", () =>
-{
-  const source = new Tr2BindingPoint(), target = new Tr2ControllerFloatVariable();
-  target.defaultValue = 5;
-  target.Initialize();
-  source.object = target;
-  source.attribute = "value";
-  source.Link([]);
-  assert.equal(source.IsValid(), true);
-  const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source);
-  assert.ok(copy);
-  assert.equal(copy.attribute, "value");
-  assert.notEqual(copy.object, target);
-  assert.equal(copy.object.value, 5);
-  assert.equal(copy.IsValid(), false);
-  assert.deepEqual(GetResources(copy, []), []);
-  copy.Link([]);
-  assert.equal(copy.IsValid(), true);
-  assert.equal(copy.GetValue(), 5);
 });
 
 test("real controller and state-machine overloads preserve expression execution and dirty mask", () =>

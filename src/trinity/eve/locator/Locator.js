@@ -13,14 +13,7 @@ import { meta, type } from "#schema";
  * @carbon
  */
 @meta.define({
-  name: "Locator",
-  members: [
-    [ meta.ATTR, "position", meta.PERSIST ],
-    [ meta.ATTR, "direction", meta.PERSIST ],
-    [ meta.ATTR, "scale", meta.PERSIST ],
-    [ meta.ATTR, "boneIndex", meta.PERSIST ],
-    [ meta.ATTR, "partTag", meta.PERSIST ]
-  ]
+  name: "Locator"
 })
 @meta.struct.define({ size: 48 })
 export class Locator

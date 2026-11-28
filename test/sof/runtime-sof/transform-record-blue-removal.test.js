@@ -17,7 +17,7 @@ import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { EveSOFData } from "../../../npm/dist/sof/EveSOFData.js";
 import { EveSOFDataGeneric } from "../../../npm/dist/sof/generic/EveSOFDataGeneric.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
-import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
+import { EDITFLAGS, BlueStructureDataType as T } from "../../../npm/dist/global/consts/blue.js";
 const { memberRows, methodRow } = classRows(ClassInfo);
 
 const rotation = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
@@ -31,10 +31,9 @@ function near(actual, expected)
 
 function records()
 {
-  const transform = new Transform(), instance = new Instance();
+  const transform = new Transform();
   CjsGraph.set(transform, {position, rotation, scaling, boneIndex: -1});
-  CjsGraph.set(instance, {translation: position, rotation, scaling, boneIndex: 6});
-  return {transform, instance};
+  return {transform};
 }
 
 function catalog()
@@ -83,8 +82,10 @@ test("transform native declaration order and editor flags stay distinct from str
   assert.deepEqual(transformFields.map(field => field.name), ["position", "rotation", "scaling", "boneIndex"]);
   for (const field of transformFields) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   assert.equal(ClassInfoUI.getData(Transform).members.find(member => member.name === "boneIndex").ui.widget, "boneindex");
-  assert.deepEqual(memberRows(Instance).map(field => field.name), ["rotation", "scaling", "translation", "boneIndex"]);
-  for (const field of memberRows(Instance)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.PERSIST);
+  // The packed instance is a structure record: its layout, not rows, is what persists (EveSOFData.cpp:123-129).
+  assert.deepEqual(ClassInfo.getData(Instance).structureDefinition.map(field => [field.name, field.dataType, field.offset]), [
+    ["rotation", T.FLOAT32_4, 0], ["scaling", T.FLOAT32_3, 16], ["translation", T.FLOAT32_3, 28], ["boneIndex", T.INT32_1, 40]
+  ]);
   // GetTransform is ours: it carries no blue stamp, so the schema records nothing for it.
   assert.equal(methodRow(Transform, "GetTransform"), null);
 });
@@ -126,19 +127,29 @@ test("the values door populates the registered records through their owning hull
 
 test("Blue copy and persisted dictionary roundtrip detach every transform and struct component", () =>
 {
-  for (const record of Object.values(records()))
+  const assertDetached = (copy, record, translationName) =>
   {
-    const values = CjsGraph.get(record, { full: true, persistOnly: true, forceTypeTags: true });
-    for (const field of memberRows(record.constructor)) assert.ok(Object.hasOwn(values, field.name), field.name);
-    for (const copy of [new DictReader().CreateObject(values), Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(record)])
+    assert.equal(copy.constructor, record.constructor); assert.equal(copy.boneIndex, record.boneIndex);
+    for (const name of ["rotation", "scaling", translationName])
     {
-      assert.equal(copy.constructor, record.constructor); assert.equal(copy.boneIndex, record.boneIndex);
-      for (const name of ["rotation", "scaling", record.constructor === Transform ? "position" : "translation"])
-      {
-        assert.notEqual(copy[name], record[name]); assert.deepEqual(Array.from(copy[name]), Array.from(record[name]));
-      }
+      assert.notEqual(copy[name], record[name]); assert.deepEqual(Array.from(copy[name]), Array.from(record[name]));
     }
-  }
+  };
+
+  const {transform} = records();
+  const values = CjsGraph.get(transform, { full: true, persistOnly: true, forceTypeTags: true });
+  for (const field of memberRows(Transform)) assert.ok(Object.hasOwn(values, field.name), field.name);
+  for (const copy of [new DictReader().CreateObject(values), Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(transform)])
+    assertDetached(copy, transform, "position");
+
+  // A structure record has no identity of its own: it is read, written and copied through its owner's list.
+  const mesh = new EveSOFDataInstancedMesh(), instance = new Instance();
+  instance.rotation.set(rotation); instance.scaling.set(scaling); instance.translation.set(position); instance.boneIndex = 6;
+  mesh.instances.push(instance);
+  const meshValues = CjsGraph.get(mesh, { full: true, persistOnly: true, forceTypeTags: true });
+  assert.deepEqual(Object.keys(meshValues.instances[0]), ["rotation", "scaling", "translation", "boneIndex"]);
+  for (const copy of [new DictReader().CreateObject(meshValues), Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(mesh)])
+    assertDetached(copy.instances[0], instance, "translation");
 });
 
 test("actual catalog schema copy and export retain concrete locator and instance records", () =>

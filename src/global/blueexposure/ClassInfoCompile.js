@@ -73,8 +73,8 @@ export class ClassInfoCompile
   bases = [];
 
   /**
-   * The registered IIDs reached through the class's exposure table and its exposure parents'; a class without a table
-   * answers with its JavaScript parent's.
+   * The registered IIDs reached through the class's exposure table and its exposure parents'; none for a class
+   * without a table.
    *
    * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:388-400), which walks the tables each call.
    *
@@ -238,10 +238,11 @@ export class ClassInfoCompile
   }
 
   /**
-   * Own IID names and the exposure chain's: each record's interface table, then its exposure parent's; a class with
-   * no table answers with its exposure parent's, else its JavaScript parent's.
+   * Own IID names and the exposure chain's: each record's interface table, then its exposure parent's. A class with
+   * no table and no chain has none; its JavaScript parent's table is not its own.
    *
-   * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:388-400).
+   * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:376-400), which walks the class's table and
+   *   each `mParentClassInfo`, never a C++ base.
    *
    * @adapted every native interface offset is the same object; membership is compiled once.
    * @param {ClassInfo} info The class whose exposed interfaces are built.
@@ -250,22 +251,9 @@ export class ClassInfoCompile
    */
   static _compileInterfaces(info)
   {
-    const interfaces = new Set(), visiting = new Set();
-    const visit = ctor =>
-    {
-      if (typeof ctor !== "function" || ctor === Function.prototype) return;
-      if (visiting.has(ctor)) throw new TypeError("Graph exposure chain contains a cycle.");
-      visiting.add(ctor);
-      const record = ClassInfo.getData(ctor);
-      if (record === null || !record.exposed || record.interfaceTable.length === 0) visit(record?.parentClassInfo?.ctor ?? Object.getPrototypeOf(ctor));
-      else
-      {
-        for (const name of record.interfaceTable) interfaces.add(name);
-        if (record.parentClassInfo !== null) visit(record.parentClassInfo.ctor);
-      }
-      visiting.delete(ctor);
-    };
-    visit(info.ctor);
+    const interfaces = new Set();
+    for (const record of ClassInfoCompile.getExposureChain(info))
+      for (const name of record.interfaceTable) interfaces.add(name);
     return interfaces;
   }
 

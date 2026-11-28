@@ -5,13 +5,14 @@ import { CjsGraphTypeInvalid } from "./CjsGraphTypeInvalid.js";
 import { CjsGraphTypeIRoot } from "./CjsGraphTypeIRoot.js";
 import { CjsGraphTypeList } from "./CjsGraphTypeList.js";
 import { CjsGraphTypeMap } from "./CjsGraphTypeMap.js";
+import { CjsGraphTypeStructureList } from "./CjsGraphTypeStructureList.js";
 import { CjsGraphTypeObject } from "./CjsGraphTypeObject.js";
 import { CjsGraphTypeValues } from "./CjsGraphTypeValues.js";
 import { CjsGraphTypeValuesMap } from "./CjsGraphTypeValuesMap.js";
 
 export {
   CjsGraphTypeArray, CjsGraphTypeInvalid, CjsGraphTypeIRoot, CjsGraphTypeList, CjsGraphTypeMap, CjsGraphTypeObject,
-  CjsGraphTypeValues, CjsGraphTypeValuesMap
+  CjsGraphTypeStructureList, CjsGraphTypeValues, CjsGraphTypeValuesMap
 };
 
 /** The handlers, built on first use: the object handlers and CjsGraph import each other. */
@@ -28,7 +29,7 @@ export function getGraphHandler(name)
   handlers ??= {
     array: new CjsGraphTypeArray(), invalid: new CjsGraphTypeInvalid(), iroot: new CjsGraphTypeIRoot(),
     list: new CjsGraphTypeList(), map: new CjsGraphTypeMap(), object: new CjsGraphTypeObject(),
-    values: new CjsGraphTypeValues(), valuesMap: new CjsGraphTypeValuesMap()
+    structureList: new CjsGraphTypeStructureList(), values: new CjsGraphTypeValues(), valuesMap: new CjsGraphTypeValuesMap()
   };
 
   return handlers[name];

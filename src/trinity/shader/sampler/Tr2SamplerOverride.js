@@ -14,18 +14,7 @@ import { TextureAddressMode, TextureFilter } from "#consts/render-context";
  * @carbon
  */
 @meta.define({
-  name: "Tr2SamplerOverride",
-  members: [
-    [ meta.ATTR, "name", meta.PERSIST ],
-    [ meta.ATTR, "addressU", meta.PERSIST ],
-    [ meta.ATTR, "addressV", meta.PERSIST ],
-    [ meta.ATTR, "addressW", meta.PERSIST ],
-    [ meta.ATTR, "filter", meta.PERSIST ],
-    [ meta.ATTR, "mipFilter", meta.PERSIST ],
-    [ meta.ATTR, "lodBias", meta.PERSIST ],
-    [ meta.ATTR, "maxMipLevel", meta.PERSIST ],
-    [ meta.ATTR, "maxAnisotropy", meta.PERSIST ]
-  ]
+  name: "Tr2SamplerOverride"
 })
 @meta.struct.define({ size: 56 })
 export class Tr2SamplerOverride

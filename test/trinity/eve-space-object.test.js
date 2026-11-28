@@ -42,12 +42,14 @@ import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
-// Records nominal secondary-base identities; implementations come from Base or the fixture itself.
+// Records nominal secondary-base identities; implementations come from Base or the fixture itself. A C++ subclass
+// exposes itself with its own block: its MAP_INTERFACE entries, and EXPOSURE_CHAINTO for its parent's table
+// (BlueExposureMacros.h:136-138, 171-175); a JavaScript parent's table is not its own.
 function WithInterfaces(Base, ...Interfaces)
 {
   // Named for the record its declaration makes.
   const Composed = class extends Base { static className = `With${Interfaces.map(Interface => Interface.className).join("")}`; };
-  meta.define({ name: Composed.className, inherit: [ ...Interfaces ] })(Composed);
+  meta.define({ name: Composed.className, inherit: [ ...Interfaces ], interfaces: [ ...Interfaces ], chainTo: Base })(Composed);
   return Composed;
 }
 

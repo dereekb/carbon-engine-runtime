@@ -15,16 +15,7 @@ import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
  * @carbon
  */
 @meta.define({
-  name: "Tr2CurveScalarKey",
-  members: [
-    [ meta.ATTR, "time", meta.PERSIST ],
-    [ meta.ATTR, "value", meta.PERSIST ],
-    [ meta.ATTR, "leftTangent", meta.PERSIST ],
-    [ meta.ATTR, "rightTangent", meta.PERSIST ],
-    [ meta.ATTR, "id", meta.PERSIST ],
-    [ meta.ATTR, "interpolation", meta.PERSIST ],
-    [ meta.ATTR, "tangentType", meta.PERSIST ]
-  ]
+  name: "Tr2CurveScalarKey"
 })
 @meta.struct.define({ size: 20 })
 export class Tr2CurveScalarKey

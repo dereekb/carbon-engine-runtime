@@ -270,6 +270,7 @@ export class IRootWriter extends IRoot
   /**
    * Queries the registered interface table, retaining the native smart-pointer result.
    * @adapted Shared constructor/IID identity replaces native offsets and works without initializing Blue services.
+   *   A class with no define of its own answers as its nearest declared ancestor, as QueryThisInterface does.
    * @param {object} value The object.
    * @param {?Function} Interface The interface, or null for an unported interface.
    * @returns {?object} The acquired object, or null.

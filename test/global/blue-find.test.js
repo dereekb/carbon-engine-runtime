@@ -107,8 +107,8 @@ test("FindInterface tests only the object's own interface table, as Carbon's IsM
   assert.equal(blue.classes.QueryThisInterface(chained, IMarker, chained.constructor, 1), chained);
   // ...but Carbon's Find tests the concrete class's own table only.
   assert.deepEqual(blue.FindInterface(root, "BlueFindIMarker"), [ marked ]);
-  assert.deepEqual(new Set(blue.FindInterface(root, "IRoot")), new Set([marked, chained]),
-    "EXPOSURE_BEGIN_IMP adds IRoot only to classes with an exposure table");
+  assert.deepEqual(new Set(blue.FindInterface(root, "IRoot")), new Set([root, marked, chained]),
+    "EXPOSURE_BEGIN_IMP adds IRoot to every class with an exposure table; Node's rows give it one");
   assert.deepEqual(blue.FindInterface(root, "NoSuchInterface"), []);
   assert.deepEqual(blue.FindInterface(null, "BlueFindIMarker"), []);
 });

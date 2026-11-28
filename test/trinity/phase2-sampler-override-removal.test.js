@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
@@ -27,10 +26,9 @@ test("sampler override record follows unsigned native structure fields and defau
   const names = ["name", "addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"];
   assert.deepEqual(memberRows(Tr2SamplerOverride).map(field => field.name), names);
   for (const field of memberRows(Tr2SamplerOverride))
-  {
     assert.equal(VarEntry.typeNameOf(field), field.name === "name" ? "string" : field.name === "lodBias" ? "float32" : "uint32");
-    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-  }
+  // The list persists every field of the record's structure definition (DictReader.cpp:559-652).
+  assert.deepEqual(ClassInfo.getData(Tr2SamplerOverride).structureDefinition.map(field => field.name), names);
   assert.deepEqual(names.map(name => row[name]), ["", 1, 1, 1, 2, 2, 0, 0, 4]);
   assert.equal(fieldRow(Tr2SamplerOverride, "sampler"), null);
 });
@@ -49,10 +47,13 @@ test("sampler data holds its AL sampler state as a plain field", () =>
 
 test("sampler declared reader and Copier preserve full unsigned authored values", () =>
 {
-  const row = new DictReader().CreateObject({ _type: "Tr2SamplerOverride", name: "Sampler", addressU: 0xffffffff, filter: 0xfffffffe, lodBias: 1.5 });
+  // A record is read and copied only through its list's owner.
+  const effect = new Tr2Effect();
+  new DictReader().ReadIRoot(effect, { samplerOverrides: [ { name: "Sampler", addressU: 0xffffffff, filter: 0xfffffffe, lodBias: 1.5 } ] });
+  const row = effect.samplerOverrides[0];
   assert.equal(row.addressU, 0xffffffff);
   assert.equal(row.filter, 0xfffffffe);
-  const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(row);
+  const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(effect).samplerOverrides[0];
   assert.equal(copy.addressU, 0xffffffff);
   assert.equal(copy.filter, 0xfffffffe);
   assert.equal(copy.lodBias, 1.5);

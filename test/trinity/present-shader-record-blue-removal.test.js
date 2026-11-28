@@ -49,10 +49,12 @@ test("shader option is a registered plain struct without model or query interfac
 });
 
 test("authored shader option persistence and SOF hydration remain available",()=>{
- const option=new Tr2ShaderOption();CjsGraph.set(option, {name:"QUALITY",value:"高"});
- const serialized=CjsGraph.get(option, { full: true, persistOnly:true });assert.deepEqual(serialized,{name:"QUALITY",value:"高"});
- const copy=new Tr2ShaderOption();Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(option,copy);assert.deepEqual([copy.name,copy.value],["QUALITY","高"]);
- const hydrated=DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject({_type:"Tr2ShaderOption",...serialized});assert.equal(hydrated.constructor,Tr2ShaderOption);assert.equal(hydrated.value,"高");
+ // A record is read, written and copied only through its list's owner.
+ const effect=CjsGraph.from("Tr2Effect", {options:[{name:"QUALITY",value:"高"}]}, { initialize: false });
+ const serialized=CjsGraph.get(effect, { full: true, persistOnly:true }).options;assert.deepEqual(serialized,[{name:"QUALITY",value:"高"}]);
+ const copy=new Tr2Effect();Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(effect,copy);assert.deepEqual(copy.options.map(option=>[option.name,option.value]),[["QUALITY","高"]]);
+ const hydrated=new Tr2Effect();DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(hydrated, {options:serialized});assert.equal(hydrated.options[0].constructor,Tr2ShaderOption);assert.equal(hydrated.options[0].value,"高");
+ effect.Destruct();copy.Destruct();hydrated.Destruct();
 });
 
 test("actual effect options create, update, query and remove the model-free option",()=>{

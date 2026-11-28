@@ -1,7 +1,7 @@
 import { CjsGraph } from "../CjsGraph.js";
 
 /**
- * A member that holds a list of objects: BlueList, a plain array or a structure list.
+ * A member that holds a list of objects: BlueList or a plain array. A structure list is CjsGraphTypeStructureList's.
  *
  * No single Carbon donor. Holds no graph logic: CjsGraph walks each item, and this is what the walk calls for such a member.
  */
@@ -36,8 +36,7 @@ export class CjsGraphTypeList
   /**
    * Replaces the list's contents in place: objects stay, bags are new, the rest are removed.
    * A value that already matches the list is no change, and order counts: the same objects
-   * in another order are a change. A null empties the list, keeping the list object; a structure-list load keeps
-   * the rows the list holds and appends none (CE-240).
+   * in another order are a change. A null empties the list, keeping the list object.
    * Returns false, or the whole new contents as a plain array.
    *
    * No positional matching of objects. A list that sends events waits for the end of the operation, because they need the old items still in place. A list with neither is written here, raw (BlueListUtil.h:206-210). A copy rebuilds unless both sides are empty.
@@ -53,7 +52,6 @@ export class CjsGraphTypeList
 
     if (options.importContext) options.importContext.cancelListRead(list);
     if (source === list) return false;
-    if (member.edgeKind === "embed") return this._setRows(list, source, type, options);
     if (list.length === 0 && source.length === 0 && !CjsGraph.isLoadingList(options)) return false;
     if (!CjsGraph.isWritingAll(options) && CjsGraph.isListLike(list, source, type, options)) return false;
 
@@ -106,72 +104,6 @@ export class CjsGraphTypeList
 
     CjsGraph.deferReference(list, index, value._ref, type, items, index, options);
     return null;
-  }
-
-  /**
-   * Reads records into a structure list's rows. A load appends them to the rows the list holds, as Carbon's
-   * DictReader does (blue/src/DictReader.cpp:533-654), so a constructor's rows stay first.
-   * Modelled on: Blue::DictReader::ReadStructureList.
-   *
-   * A set into a live object writes the rows by position: rows are values with no identity, so they reuse their position. A _ref fills its row after every source is read; completion decides whether it changed.
-   */
-  _setRows(list, source, type, options)
-  {
-    // Quirk, reproduced (CE-240): Carbon's DictReader and YamlReader append, its BlackReader replaces the rows.
-    const start = CjsGraph.isLoadingList(options) ? list.length : 0;
-    let changed = start > 0 ? source.length > 0 : list.length !== source.length;
-    const tracking = !CjsGraph.isWritingAll(options), resized = changed, pendingStart = options.pending.length;
-    let deferred = null;
-
-    for (let index = 0; index < source.length; index++)
-    {
-      const i = start + index;
-      const held = i < list.length && list[i] !== null;
-
-      if (CjsGraph.isReference(source[index]))
-      {
-        if (!held) list[i] = CjsGraph.createObject({}, type, options);
-        const fill = CjsGraph.deferValues(list[i], source[index], type, options);
-        if (options.importContext) fill.list = list;
-        if (tracking)
-        {
-          deferred ??= { definite: resized, rows: [] };
-          deferred.definite ||= !held;
-          fill.object = list[i];
-          fill.changes = false;
-          deferred.rows.push(fill);
-        }
-        changed = true;
-        continue;
-      }
-
-      const values = CjsGraph.getEmbeddedValues(source[index], options);
-
-      if (held)
-      {
-        const changes = CjsGraph.setObject(list[i], values, type, options);
-        if (changes !== false) changed = true;
-        if (tracking && changes !== false)
-        {
-          deferred ??= { definite: resized, rows: [] };
-          deferred.rows.push({ object: list[i], changes });
-        }
-      }
-      else
-      {
-        list[i] = CjsGraph.createObject(values, type, options);
-        if (tracking)
-        {
-          deferred ??= { definite: resized, rows: [] };
-          deferred.definite = true;
-        }
-        changed = true;
-      }
-    }
-
-    list.length = start + source.length;
-    if (deferred && options.pending.length > pendingStart) options.deferred = deferred;
-    return changed ? Array.from(list) : false;
   }
 
   /**

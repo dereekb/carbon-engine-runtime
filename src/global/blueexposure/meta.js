@@ -427,8 +427,9 @@ export function carbonSettingDecorator(bag)
 
 /**
  * Describes native struct offsets without installing instance behaviour: `meta.struct.define({ size })` above the
- * class, below its define, and `meta.struct.<DATATYPE>(offset)` on each member. Carbon binds static
- * BlueStructureDefinition arrays to list instances (IBlueStructureList.h:116); ours is the item class's record.
+ * class, below its define, and `meta.struct.<DATATYPE>(offset, name)` on each member, `name` the definition's
+ * `m_name` where it is not the member's key. Carbon binds static BlueStructureDefinition arrays to list instances
+ * (IBlueStructureList.h:116); ours is the item class's record.
  *
  * @returns {object} The namespace.
  */
@@ -440,7 +441,7 @@ function createStructNamespace()
             ClassInfo.setMetaData(context === undefined ? ClassInfo.metadataOf(Constructor) : context.metadata, { structureSize: size });
         }
     };
-    for (const dataType of Object.keys(STRUCT_TYPES)) result[dataType] = offset => fieldDecorator("struct", { dataType, offset });
+    for (const dataType of Object.keys(STRUCT_TYPES)) result[dataType] = (offset, name) => fieldDecorator("struct", { dataType, offset, name });
     return result;
 }
 

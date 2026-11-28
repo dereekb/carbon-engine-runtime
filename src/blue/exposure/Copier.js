@@ -256,8 +256,8 @@ export class Copier extends ICopier
   /**
    * Queries the native registered interface and takes its temporary reference (BlueCastPtr/BluePtr).
    * @adapted Exact constructor registration and the shared interface table replace native IID/offset dispatch;
-   *   a raw Copier need not initialize the BlueClasses service. Explicit values mode also accepts our declared
-   *   classes through the same class/base identities as DictReader.IsAccepted; native interfaces remain nominal.
+   *   a raw Copier need not initialize the BlueClasses service. The class's own table answers, as
+   *   QueryThisInterface's does; its class hierarchy does not.
    * @param {object} value The object queried.
    * @param {Function} Interface The native interface.
    * @returns {?object} The acquired interface, or null.
@@ -265,15 +265,7 @@ export class Copier extends ICopier
   _QueryInterface(value, Interface)
   {
     if (Interface === null) return null;
-    const requested = ClassInfo.getData(Interface);
-    const name = requested.classId;
-    if (!Copier._mapsInterface(value.constructor, name, Interface))
-    {
-      if (!ClassInfo.allowsImposters(this.allowedOrigins) || requested.blue === true) return null;
-      if (getRegisteredConstructor(name) !== Interface) return null;
-      const info = ClassInfo.exposeToBlue(value.constructor);
-      if (info.ctor !== Interface && !info.compiled.bases.includes(Interface)) return null;
-    }
+    if (!Copier._mapsInterface(value.constructor, ClassInfo.getData(Interface).classId, Interface)) return null;
     this._Lock(value);
     return value;
   }
@@ -306,8 +298,12 @@ export class Copier extends ICopier
   }
 
   /**
-   * Resolves a registered native IID through the shared ClassInfo interface table.
-   * @adapted JavaScript prototype ancestry supplies ClassType for an unexposed subclass.
+   * Resolves a registered native IID through the ClassInfo interface table and exposure chain of the class's nearest
+   * declared class: a class with no define of its own answers as its nearest declared ancestor, as an unexposed C++
+   * subclass inherits ClassType() and the virtual QueryInterface.
+   *
+   * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:376-400).
+   *
    * @param {Function} Constructor The instance constructor.
    * @param {string} name The interface name.
    * @param {?Function} [Required=null] The exact registration owner, when required.

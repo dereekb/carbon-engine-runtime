@@ -211,7 +211,10 @@ test("Copier selects notification or initialization from the exposure boundary",
   assert.deepEqual(chained.calls, [["initialize", 9]]);
 });
 
-test("flat interface membership inherits an absent own table but stops at an explicit own table", () =>
+// QueryThisInterface walks the class's own table and its EXPOSURE_CHAINTO parents, never a C++ base
+// (BlueClasses.cpp:376-400): a class whose define declares no entries has no table, and its JavaScript parent's is not
+// its own.
+test("flat interface membership is the own table only: a JavaScript parent's table adds nothing", () =>
 {
   class Contract {}
   class Parent {}
@@ -222,9 +225,7 @@ test("flat interface membership inherits an absent own table but stops at an exp
   meta.define({ name: "ClosureAbsentInherited" })(Inherited);
   be.define({ name: "ClosureAbsentExplicit" })(Explicit);
   const inherited = ClassInfo.ready(ClassInfo.getData(Inherited)), explicit = ClassInfo.ready(ClassInfo.getData(Explicit));
-  assert.ok(inherited.compiled.interfaces.has("ClosureAbsentContract"));
-  assert.ok(inherited.compiled.interfaces.has("ClosureAbsentParent"));
-  assert.equal(inherited.compiled.interfaces.has("ClosureAbsentInherited"), false);
+  assert.deepEqual([ ...inherited.compiled.interfaces ], []);
   assert.deepEqual([ ...explicit.compiled.interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
 });
 

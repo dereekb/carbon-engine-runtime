@@ -239,7 +239,9 @@ export class BlueClasses extends IBlueClasses
    *   the class itself, a JavaScript class being its own type information. The
    *   log names the class without Carbon's module prefix, which JavaScript
    *   classes do not carry. The graph compiles table/chain membership into a flat IID set;
-   *   the requested constructor must own the registration for its IID name.
+   *   the requested constructor must own the registration for its IID name. A class with no define of its own answers
+   *   as its nearest declared ancestor, as an unexposed C++ subclass inherits ClassType() and the virtual
+   *   QueryInterface; a class with its own define answers with its own table only.
    * @param {object} self The object to query.
    * @param {Function} riid The interface or class to ask for.
    * @param {Function|null} type The class whose exposure table is walked, usually `self.constructor`.

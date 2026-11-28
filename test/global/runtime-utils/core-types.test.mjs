@@ -126,8 +126,10 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
 test("a field-less model exports and clones inside a graph", () => {
     // Its GetValues is the writer itself; asking it for its own values must
     // not recurse (EveChildModifierHalo overflowed the stack on clone).
+    // A list item is accepted by QueryInterface (IRootReader.cpp:190-238), so the item class needs a table: with no
+    // rows, it maps itself, as Carbon's MAP_INTERFACE of the class does (BlueExposureMacros.h:171-175).
     class EmptyModel {}
-    meta.define(EmptyModel, { name: "EmptyModel" });
+    meta.define(EmptyModel, { name: "EmptyModel", interfaces: [ EmptyModel ] });
     class HolderModel { items = []; }
     schema.meta.decorateField(HolderModel, "items", schema.type.list("EmptyModel"));
     meta.define(HolderModel, { name: "HolderModel", members: [

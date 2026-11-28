@@ -5,7 +5,7 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getClassRegistration } from "../../../global/blueexposure/registry.js";
-import { getGraphClassInfo, getGraphObjectInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
+import { getGraphClassInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
 import { isPlainObject, memberFacts } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType, BLUE_FORMAT } from "../../../global/consts/blue.js";
@@ -321,9 +321,9 @@ export class GraphReader extends IRootReaderBase
     }
     if (entry.edgeKind === "embed" && entry.collection === null && holder[key] == null && entry.edgeType.length !== 0)
     {
-      // Values vector items have no constructor-owned slot until the reader allocates it.
+      // Values vector items have no constructor-owned slot until the reader allocates it, of the declared class; an
+      // embedded member has no QueryInterface in Carbon (HandlePropertyIRoot, IRootReader.cpp:160-187).
       holder[key] = this._ReadIRootClassInternal(entry.edgeType[0]);
-      if (holder[key] !== null) this.IsAccepted(holder[key], entry);
       return;
     }
     this._propertyHandlers[entry.type].call(this, holder, key, entry);
@@ -471,17 +471,9 @@ export class GraphReader extends IRootReaderBase
   }
 
   /**
-   * Admits the existing authored class/interface contract without importing the Graph facade.
-   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
-   */
-  IsAccepted(object, entry)
-  {
-    getGraphObjectInfo(object, entry.edgeType ?? []);
-    return true;
-  }
-
-  /**
-   * Reads null, a definition, a borrowed object or an operation-local alias.
+   * Reads null, a definition, a borrowed object or an operation-local alias. A member's handler checks it
+   * (IRootReaderBase.IsAccepted, IRootReader.cpp:190-238); a list, dict or set item is checked where it is added, and
+   * dropped and logged when refused, as BlueList_Impl::Append drops it (BlueListUtil.h:592-602).
    * @adapted A forward input alias recursively reads its definition before returning, instead of waiting for a final fixup pass.
    * @param {object} holder Destination holder.
    * @param {string|number} key Destination slot.
@@ -492,31 +484,25 @@ export class GraphReader extends IRootReaderBase
   {
     const source = this._currentSource;
     if (source === null) return null;
+    let object;
     if (!isPlainObject(source))
     {
       if (typeof source !== "object" || Array.isArray(source) || ArrayBuffer.isView(source))
         throw new IRootReaderException("Expected a values object");
-      this.IsAccepted(source, entry);
-      return source;
+      object = source;
     }
-    if (source._ref !== undefined)
+    else if (source._ref !== undefined)
     {
       if (source._ref === this._rootId) throw new IRootReaderException("Reference to document root is unsupported");
-      if (this._anchorClassMap.has(source._ref))
-      {
-        const object = this._anchorClassMap.get(source._ref);
-        this.IsAccepted(object, entry);
-        return object;
-      }
       const record = this._definitions.get(source._ref);
-      if (record === undefined) throw new IRootReaderException(`Unresolved _ref: ${source._ref}`);
-      const object = this._ReadRecord(record);
-      this.IsAccepted(object, entry);
-      return object;
+      if (!this._anchorClassMap.has(source._ref) && record === undefined) throw new IRootReaderException(`Unresolved _ref: ${source._ref}`);
+      object = this._anchorClassMap.has(source._ref) ? this._anchorClassMap.get(source._ref) : this._ReadRecord(record);
     }
-    const types = entry.edgeType;
-    const object = this._ReadIRootClassInternal(types?.length ? types[0] : null);
-    if (object !== null) this.IsAccepted(object, entry);
+    else
+    {
+      const types = entry.edgeType;
+      object = this._ReadIRootClassInternal(types?.length ? types[0] : null);
+    }
     return object;
   }
 
@@ -570,7 +556,8 @@ export class GraphReader extends IRootReaderBase
 
   /**
    * Plain-array adaptation of Red's ordered list population.
-   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
+   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited. An item is checked
+   *   as BlueList_Impl::Append checks it (IsAccepted; BlueListUtil.h:592-602): a refused item is dropped and logged.
    */
   ReadArray(holder, key, entry)
   {
@@ -583,7 +570,8 @@ export class GraphReader extends IRootReaderBase
     {
       this._currentSource = source[i];
       const value = this.ReadIRootClass(list, list.length, item);
-      if (value !== null || entry.keepsNulls) list.push(value);
+      if (value !== null && !this.IsAccepted(value, item)) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item dropped", entry.name);
+      else if (value !== null || entry.keepsNulls) list.push(value);
     }
     holder[key] = list;
     this._currentSource = source;
@@ -591,7 +579,8 @@ export class GraphReader extends IRootReaderBase
 
   /**
    * Values dictionaries use named entries while retaining the declared object type.
-   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
+   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited. An item is checked
+   *   as BlueList_Impl::Append checks a list's (IsAccepted; BlueListUtil.h:592-602): a refused item is dropped and logged.
    */
   ReadDict(holder, key, entry)
   {
@@ -601,8 +590,11 @@ export class GraphReader extends IRootReaderBase
     for (const name of Object.keys(source))
     {
       this._currentSource = source[name];
-      const value = this.ReadIRootClass(dict, name, entry.item ?? entry);
-      if (value !== null) dict.set(name, value);
+      const item = entry.item ?? entry;
+      const value = this.ReadIRootClass(dict, name, item);
+      if (value === null) continue;
+      if (this.IsAccepted(value, item)) dict.set(name, value);
+      else CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item '%s' dropped", entry.name, name);
     }
     this._currentSource = source;
     if (entry.isProperty) holder[key] = dict;
@@ -793,17 +785,21 @@ export class GraphReader extends IRootReaderBase
 
   /**
    * Reads the existing authored set representation through the same declared item path.
-   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
+   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited. An item is checked
+   *   as BlueList_Impl::Append checks a list's (IsAccepted; BlueListUtil.h:592-602): a refused item is dropped and logged.
    */
   ReadSet(holder, key, entry)
   {
     const source = this._currentSource;
     if (!Array.isArray(source)) throw new IRootReaderException(`Expected set values: ${entry.name}`);
     const items = [], set = holder[key] ?? new Set();
+    const item = entry.item ?? entry;
     for (let i = 0; i < source.length; i++)
     {
       this._currentSource = source[i];
-      items[i] = this.ReadIRootClass(items, i, entry.item ?? entry);
+      const value = this.ReadIRootClass(items, items.length, item);
+      if (value !== null && !this.IsAccepted(value, item)) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item dropped", entry.name);
+      else items.push(value);
     }
     holder[key] = set;
     set.clear();

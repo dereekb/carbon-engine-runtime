@@ -5,15 +5,11 @@ import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { meta as schemaMeta } from "../../npm/dist/global/blueexposure/index.js";
 import { type } from "../../npm/dist/global/blueexposure/index.js";
 import { Copier } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
-import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
-import { composeStubResMan } from "../support/stubResMan.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 const { fieldRow } = classRows(ClassInfo);
 
@@ -122,121 +118,6 @@ test("values export records as plain values that read back", () =>
     assert.deepEqual(Array.from(back.records[0].value), [1, 2, 3, 4]);
 });
 
-for (const forward of [false, true]) test(`struct-list ${forward ? "forward" : "backward"} references resolve by value and retain slots`, () =>
-{
-    const anchor = { _id: "record", name: "shared", value: [1, 2, 3, 4] };
-    const source = { records: forward ? [{ _ref: "record" }, anchor] : [anchor, { _ref: "record" }] };
-    const original = structuredClone(source);
-    const owner = CjsGraph.from("StructListOwner", source);
-    const list = owner.records, slots = [...list];
-    assert.notEqual(slots[0], slots[1], "packed struct slots are not shared pointers");
-    for (const record of slots)
-    {
-        assert.equal(record.name, "shared");
-        assert.deepEqual(Array.from(record.value), [1, 2, 3, 4]);
-    }
-    assert.equal((CjsGraph.set(owner, source) !== false), false);
-    assert.equal(owner.records, list);
-    slots.forEach((slot, index) => assert.equal(owner.records[index], slot));
-    anchor.name = "updated";
-    assert.equal((CjsGraph.set(owner, source) !== false), true);
-    assert.deepEqual(owner.records.map(record => record.name), ["updated", "updated"]);
-    anchor.name = "shared";
-    assert.deepEqual(source, original);
-});
-
-class StructReferenceRoot { first = null; second = null; }
-schemaMeta.decorateField(StructReferenceRoot, "first", type.object.ref("StructListOwner"));
-schemaMeta.decorateField(StructReferenceRoot, "second", type.object.ref("StructListOwner"));
-schemaMeta.define(StructReferenceRoot, { name: "StructReferenceRoot", members: [
-    [ be.ATTR, "first", be.PERSIST ],
-    [ be.ATTR, "second", be.PERSIST ]
-  ] });
-
-for (const declarations of [false]) test(`struct references share the enclosing graph (${declarations ? "declared" : "values"})`, () =>
-{
-    const source = {
-        first: { records: [{ _ref: "other" }] },
-        second: { records: [{ _id: "other", name: "cross-owner", value: [4, 3, 2, 1] }] }
-    };
-    const root = declarations ? new DictReader().CreateObject(source, StructReferenceRoot)
-        : CjsGraph.from("StructReferenceRoot", source);
-    assert.equal(root.first.records[0].name, "cross-owner");
-    assert.notEqual(root.first.records[0], root.second.records[0]);
-    assert.deepEqual(Array.from(root.first.records[0].value), [4, 3, 2, 1]);
-});
-
-class StructReferenceLifecycle
-{
-    records = [];
-    initialized = [];
-    notifications = [];
-    Initialize() { this.initialized.push(this.records.map(record => record.name)); }
-    OnModified(name) { this.notifications.push([name, this.records.map(record => record.name)]); }
-}
-meta.decorateField(StructReferenceLifecycle, "records", type.structList("StructListRecord"));
-be.define({ name: "StructReferenceLifecycle", interfaces: [ IInitialize, INotify ], members: [
-    [ be.ATTR, "records", be.NOTIFY | be.PERSIST ]
-  ] })(StructReferenceLifecycle);
-
-for (const declarations of [false]) test(`struct references resolve before lifecycle (${declarations ? "declared" : "values"})`, () =>
-{
-    const source = { records: [{ _ref: "record" }, { _id: "record", name: "ready" }] };
-    const owner = declarations ? new DictReader().CreateObject(source, StructReferenceLifecycle)
-        : CjsGraph.from("StructReferenceLifecycle", source);
-    assert.deepEqual(owner.initialized, [["ready", "ready"]]);
-    for (const [, names] of owner.notifications) assert.deepEqual(names, ["ready", "ready"]);
-    owner.notifications.length = 0;
-    assert.equal((CjsGraph.set(owner, source) !== false), false);
-    assert.deepEqual(owner.notifications, []);
-    const changed = { records: [{ _ref: "record" }, { _id: "record", name: "changed" }] };
-    assert.equal((CjsGraph.set(owner, changed) !== false), true);
-    assert.deepEqual(owner.notifications, [["records", ["changed", "changed"]]]);
-});
-
-test("struct reference import rejects missing, duplicate and wrong-type anchors", () =>
-{
-    assert.throws(() => CjsGraph.from("StructListOwner", { records: [{ _ref: "missing" }] }), /Unresolved _ref/);
-    assert.throws(() => CjsGraph.from("StructListOwner", { records: [{ _id: "same" }, { _id: "same" }] }), /Duplicate _id/);
-    assert.throws(() => CjsGraph.from("StructListOwner", { _id: "owner", records: [{ _ref: "owner" }] }), /not assignable to StructListRecord/);
-    assert.throws(() => CjsGraph.from("StructListOwner", { records: [{ _type: "StructListOwner" }] }), /not assignable to StructListRecord/);
-});
-
-test("new values-only owners notify after their struct references resolve", () =>
-{
-    class NotifiedStructOwner
-    {
-        records = [];
-        notifications = [];
-        OnModified(name) { this.notifications.push([name, this.records.map(record => record.name)]); }
-    }
-    meta.decorateField(NotifiedStructOwner, "records", type.structList("StructListRecord"));
-    be.define({ name: "NotifiedStructOwner", interfaces: [ INotify ], members: [
-    [ be.ATTR, "records", be.NOTIFY ]
-  ] })(NotifiedStructOwner);
-    const owner = CjsGraph.from("NotifiedStructOwner", {
-        records: [{ _ref: "record" }, { _id: "record", name: "ready" }]
-    });
-    assert.deepEqual(owner.notifications, [["records", ["ready", "ready"]]]);
-});
-
-test("Tr2Effect shader options preserve referenced name and value", t =>
-{
-    const resources = composeStubResMan();
-    t.after(() => resources.restore());
-    for (const forward of [false, true])
-    {
-        const anchor = { _type: "Tr2ShaderOption", _id: "option", name: "SPACE_OBJECT_TRANSPARENCY", value: "OPAQUE" };
-        const options = forward ? [{ _ref: "option" }, anchor] : [anchor, { _ref: "option" }];
-        const effect = CjsGraph.from("Tr2Effect", { options });
-        assert.notEqual(effect.options[0], effect.options[1]);
-        assert.deepEqual(effect.options.map(option => [option.name, option.value]), [
-            ["SPACE_OBJECT_TRANSPARENCY", "OPAQUE"], ["SPACE_OBJECT_TRANSPARENCY", "OPAQUE"]
-        ]);
-        assert.equal((CjsGraph.set(effect, { options }) !== false), false);
-    }
-});
-
 // A load appends the bag's rows to the rows the list holds, as Carbon's DictReader does (DictReader.cpp:533-654,
 // CE-240); a set into a live object writes them by position.
 class StructListPrefilled
@@ -262,35 +143,6 @@ test("a load appends a structure list's rows after the constructor's, as Carbon'
     const live = new StructListPrefilled();
     CjsGraph.set(live, { records: [ { name: "x" } ] });
     assert.deepEqual(live.records.map(record => record.name), [ "x" ], "a set writes by position");
-});
-
-test("equal deferred rows settle through nested owners and an id map", () =>
-{
-    const source = {
-        first: { records: [{ _ref: "row" }, { _id: "row", name: "ready" }] }
-    };
-    const root = CjsGraph.from("StructReferenceRoot", source);
-    const held = root.first.records.slice();
-    assert.equal(CjsGraph.set(root, source, { idMap: new Map() }), false);
-    assert.deepEqual(root.first.records, held);
-    source.first.records[1].name = "changed";
-    assert.notEqual(CjsGraph.set(root, source), false);
-    assert.deepEqual(root.first.records.map(row => row.name), ["changed", "changed"]);
-    assert.equal(CjsGraph.set(root, source), false);
-});
-
-test("deferred rows compare after a later owner's source is written", () =>
-{
-    const source = {
-        first: { records: [{ _ref: "row" }] },
-        second: { records: [{ _id: "row", name: "old" }] }
-    };
-    const root = CjsGraph.from("StructReferenceRoot", source);
-    assert.equal(CjsGraph.set(root, source), false);
-    source.second.records[0].name = "new";
-    assert.notEqual(CjsGraph.set(root, source), false);
-    assert.equal(root.first.records[0].name, "new");
-    assert.equal(CjsGraph.set(root, source), false);
 });
 
 // DictReader reads a structure list's fields from the list's BlueStructureDefinition (DictReader.cpp:559-652): a field

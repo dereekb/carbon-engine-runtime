@@ -685,13 +685,9 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
 {
   class Row { value = 0; }
   class Rows { rows = [ Object.assign(new Row(), { value: 9 }) ]; }
-  meta.decorateField(Row, "value", type.float32);
-  meta.define({
-    name: "DefaultRow",
-    members: [
-      [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Row);
+  meta.decorateField(Row, "value", meta.struct.FLOAT32_1(0));
+  meta.struct.define({ size: 4 })(Row);
+  meta.define("DefaultRow")(Row);
   meta.decorateField(Rows, "rows", type.structList("DefaultRow"));
   meta.define({
     name: "DefaultRows",
@@ -704,7 +700,8 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
   object.rows[0].value = 0;
   const bag = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins });
 
-  assert.deepEqual(bag, { rows: [ {} ] });
+  // A record is written in full: every field of the list's structure definition.
+  assert.deepEqual(bag, { rows: [ { value: 0 } ] });
   // Quirk, reproduced (CE-240, cppctamber 2026-11-16): DictReader.cpp:533-654 appends, so the constructor's row stays
   // first and a bag of such a class does not round-trip. No class in the runtime fills a structure list this way.
   assert.deepEqual(CjsGraph.from(Rows, bag, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), [ 9, 0 ]);

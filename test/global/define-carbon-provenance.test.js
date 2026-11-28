@@ -57,18 +57,22 @@ test("meta.define with carbon records provenance and nothing else", () =>
   // Rows and methods are those of the same class without a donor.
   assert.deepEqual(RowFacts(Ported), RowFacts(Plain));
 
-  // Registration is class access for both, with the same flags; neither is exposed.
+  // Registration is class access for both, with the same flags. Both declare rows, so each has the table its rows give
+  // it, IRoot then the class (BlueExposureMacrosPython.h:39-42); the donor adds nothing.
   assert.strictEqual(getRegisteredConstructor("DefineCarbonPorted"), Ported);
   assert.equal(blue.classes.GetClassRegistration("DefineCarbonPorted").flags, blue.classes.GetClassRegistration("DefineCarbonPlain").flags);
-  assert.deepEqual(ClassInfo.getData(Ported).interfaceTable, []);
+  assert.deepEqual(ClassInfo.getData(Ported).interfaceTable, [ "IRoot", "DefineCarbonPorted" ]);
+  assert.deepEqual(ClassInfo.getData(Plain).interfaceTable, [ "IRoot", "DefineCarbonPlain" ]);
   assert.equal(ClassInfo.getData(Ported).parentClassInfo, null);
 
-  // GetTypeInfo differs only in the class name.
-  const [ portedClass, ...portedRest ] = blue.classes.GetTypeInfo(new Ported());
-  const [ plainClass, ...plainRest ] = blue.classes.GetTypeInfo(new Plain());
+  // GetTypeInfo differs only in the class name, which its interface table also holds.
+  const [ portedClass, portedInterfaces, ...portedRest ] = blue.classes.GetTypeInfo(new Ported());
+  const [ plainClass, plainInterfaces, ...plainRest ] = blue.classes.GetTypeInfo(new Plain());
   assert.deepEqual({ ...portedClass, classname: null }, { ...plainClass, classname: null });
+  assert.deepEqual(portedInterfaces, { IRoot: 0, DefineCarbonPorted: 0 });
+  assert.deepEqual(plainInterfaces, { IRoot: 0, DefineCarbonPlain: 0 });
   assert.deepEqual(portedRest, plainRest);
-  assert.deepEqual(portedRest[2], {}, "no method is reported as Carbon's");
+  assert.deepEqual(portedRest[1], {}, "no method is reported as Carbon's");
 });
 
 test("retired donor definition options fail before registering a class", () =>

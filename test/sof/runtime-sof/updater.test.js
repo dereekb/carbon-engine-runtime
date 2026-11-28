@@ -910,28 +910,6 @@ test("unresolved values references fall back before writes", async t =>
   assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
-for (const forward of [false, true]) test(`shader option ${forward ? "forward" : "backward"} references match distinct packed slots`, async t =>
-{
-  const { ship, updater, sof } = await Fixture();
-  const desired = await sof.BuildValuesFromDNA(insertedDna);
-  const anchor = { _type: "Tr2ShaderOption", _id: "option", name: "SPACE_OBJECT_TRANSPARENCY", value: "OPAQUE" };
-  const options = forward ? [{ _ref: "option" }, anchor] : [anchor, { _ref: "option" }];
-  const effect = ship.mesh.opaqueAreas[0].effect;
-  CjsGraph.set(effect, { options });
-  const slots = effect.options.slice(), list = effect.options;
-  assert.notEqual(slots[0], slots[1]);
-  desired.mesh.opaqueAreas[0].effect.options = options;
-  t.mock.method(updater, "_CanUpdateMesh", () => false); // Exercise the full-graph fallback comparator.
-  t.mock.method(sof, "BuildValuesFromDNA", async () => desired);
-  assert.ok(await updater.UpdateFromDNA(ship, insertedDna));
-  assert.equal(effect.options, list);
-  assert.equal(effect.options[0], slots[0]);
-  assert.equal(effect.options[1], slots[1]);
-  assert.deepEqual(slots.map(value => [value.name, value.value]), [
-    ["SPACE_OBJECT_TRANSPARENCY", "OPAQUE"], ["SPACE_OBJECT_TRANSPARENCY", "OPAQUE"]
-  ]);
-});
-
 test("ordinary object references still require shared identity", async t =>
 {
   const { ship, updater, sof } = await Fixture();

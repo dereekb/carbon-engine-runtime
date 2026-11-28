@@ -15,11 +15,7 @@ import { meta } from "#schema";
  * @carbon
  */
 @meta.define({
-  name: "Tr2ShaderOption",
-  members: [
-    [ meta.ATTR, "name", meta.PERSIST ],
-    [ meta.ATTR, "value", meta.PERSIST ]
-  ]
+  name: "Tr2ShaderOption"
 })
 @meta.struct.define({ size: 16 })
 export class Tr2ShaderOption
