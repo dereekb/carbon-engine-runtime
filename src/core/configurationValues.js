@@ -1,6 +1,7 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
+import { ICjsBlueResOutput } from "../blue/interfaces/ICjsBlueResOutput.js";
 import { IBlueDynamicResourceConstructor } from "../blue/interfaces/IBlueDynamicResourceConstructor.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ValidateBackendOptions } from "./platform/backendOptions.js";
@@ -10,7 +11,7 @@ export function CopyConfiguration(configuration)
 {
   return Object.fromEntries(Object.entries(configuration).map(([section, entries]) => [section,
     Object.fromEntries(Object.entries(entries).map(([key, value]) => [key,
-      ["paths", "resourceConstructors", "imageHandlers", "objectLoaders", "objectBuilders"].includes(section)
+      ["paths", "outputs", "resourceConstructors", "imageHandlers", "objectLoaders", "objectBuilders"].includes(section)
         || (section === "resMan" && ["motherLode", "source", "mainThreadLoader", "workerLoader"].includes(key))
         || (section === "effects" && key === "translator")
         ? value : CopyConfigurationData(value)]))]));
@@ -69,6 +70,7 @@ export function ValidateConfiguration(configuration)
       else if (section === "imageHandlers") valid = typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsGraph.cast(value, IBlueDynamicResourceConstructor);
       else if (section === "paths") valid = !!CjsGraph.cast(value, IBlueResFileSystem);
+      else if (section === "outputs") valid = !!CjsGraph.cast(value, ICjsBlueResOutput);
       else if (section === "settings") valid = ["string", "boolean", "number"].includes(typeof value)
         && (typeof value !== "number" || Number.isFinite(value));
       else if (section === "callbackModules") valid = typeof value === "string" && value !== "";

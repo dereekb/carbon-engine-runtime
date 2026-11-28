@@ -13,6 +13,7 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta } from "#schema";
 import { BluePaths } from "./BluePaths.js";
+import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -37,6 +38,9 @@ export class CjsBlue
 
   /** Path service with no filesystem or remote cache installed initially. */
   paths = new BluePaths();
+
+  /** Ours: where writers write; no output registered initially (CjsBlueResOutputs.js). */
+  outputs = new CjsBlueResOutputs();
 
   /** Host-pumped clock; construction does not register any tick recipient. */
   os = new BlueOS();

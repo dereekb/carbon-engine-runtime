@@ -159,7 +159,7 @@ export class CjsLibrary
       if (!entry) throw new RangeError(`Setting '${name}' is not registered`);
       if (typeof value !== entry.valueType) throw new TypeError(`Setting '${name}' requires ${entry.valueType}`);
     }
-    for (const section of ["imageHandlers", "paths", "formats", "callbackModules"])
+    for (const section of ["imageHandlers", "paths", "outputs", "formats", "callbackModules"])
     {
       for (const [key, value] of Object.entries(configuration[section] || {}))
       {
@@ -181,11 +181,11 @@ export class CjsLibrary
    */
   _ApplyConfiguration(configuration)
   {
-    const { resMan, paths, settings } = this._configurationOwners;
+    const { resMan, paths, outputs, settings } = this._configurationOwners;
     this._ValidateConfigurationOwners(configuration);
     this._configurationFailure = null;
     for (const section of ["resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
-      "resourceConstructors", "imageHandlers", "paths", "settings", "callbackModules", "effects", "deviceResources"])
+      "resourceConstructors", "imageHandlers", "paths", "outputs", "settings", "callbackModules", "effects", "deviceResources"])
     {
       const entries = configuration[section] || {};
       if (section === "effects" && Object.keys(entries).length)
@@ -244,6 +244,10 @@ export class CjsLibrary
           else if (section === "paths")
           {
             if (!paths.IsFileSystemRegistered(value)) paths.RegisterFileSystem(value);
+          }
+          else if (section === "outputs")
+          {
+            if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
           }
           else if (section === "settings") settings.SetValue(key, FORCED_SETTINGS.has(key) ? FORCED_SETTINGS.get(key).value : value);
           else if (section === "callbackModules") BeCallbackMan.RegisterCallbackModule(key, value);
@@ -696,7 +700,7 @@ export class CjsLibrary
         }
         if (installedPolicy) Object.assign(this._configured, CopyConfiguration(installedPolicy));
         if (this._configurationOwners?.paths !== blue.paths) delete this._configured.paths;
-        this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, settings: TriSettingsRegistrar.getSettings() };
+        this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: TriSettingsRegistrar.getSettings() };
         // Reattaching the same manager does not reboot its cache or consumers.
         const startup = installedPolicy
           ? LiveConfiguration(this._configuration, this._configurationOwners.settings)

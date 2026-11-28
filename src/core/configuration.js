@@ -116,6 +116,8 @@ export const DefaultConfiguration = {
   deviceResources: {},
 
   paths: {},
+  // Where writers write (CjsBlueResOutputs), as `paths` says where reads come from.
+  outputs: {},
   resMan: {},
   settings: {},
   backends: {}

@@ -10,7 +10,8 @@
 //     ISimTimeRebaseNotify), paths, the resource manager and file systems
 //     (IBlueResMan, BlueResMan, MotherLode, ICacheable, IBlueResFileSystem,
 //     BlueResFileSystemRemote, BlueResFileSystemLocal, CjsBlueResFileSystemFetch,
-//     CjsBlueResFileSystemCallback,
+//     CjsBlueResFileSystemCallback, and the outputs a writer writes through
+//     (ICjsBlueResOutput, CjsBlueResOutputs, CjsBlueResOutputMemory),
 //     BlueFileUtil, RemoteFileCache), object metadata, placement
 //     observers, the lazy object holder (BlueObjectProxy, IBlueObjectProxy,
 //     IBlueObjectBuilder, IUnloadable), the time-sliced reference index
@@ -85,6 +86,9 @@ export * from "./io/BlueResFileSystemRemote.js";
 export * from "./io/BlueResFileSystemLocal.js";
 export * from "./io/CjsBlueResFileSystemFetch.js";
 export * from "./io/CjsBlueResFileSystemCallback.js";
+export * from "./interfaces/ICjsBlueResOutput.js";
+export * from "./io/CjsBlueResOutputs.js";
+export * from "./io/CjsBlueResOutputMemory.js";
 export * from "./services/BlueFileUtil.js";
 export * from "./services/BluePaths.js";
 export * from "./interfaces/IBlueCallbackMan.js";
