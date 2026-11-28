@@ -10,7 +10,6 @@ import { IBlueStructureList } from "../../npm/dist/blue/exposure/IBlueStructureL
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { beMapMemberOffset } from "../../npm/dist/global/blueexposure/blueUtil.js";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
@@ -41,22 +40,6 @@ export class IRootReaderBase
    * @type {number}
    */
   _blueFormat = BLUE_FORMAT.CARBON;
-
-  /**
-   * Ours: the rows a reader of this class finds, by `ClassInfo.Origin`: Carbon's, as Black and Red have only those;
-   * Graph's reader overrides it. Carbon's member tables hold only its own rows.
-   *
-   * @type {string[]}
-   */
-  static origins = ClassInfo.blueOrigins;
-
-  /**
-   * Ours: which of ClassInfo's persisted-row tables `FindEntry` reads, chosen once from the class's `origins`.
-   * A reader that has IRootReaderBase as a second base declares this field itself.
-   *
-   * @type {string}
-   */
-  _entries = ClassInfo.allowsImposters(this.constructor.origins) ? "entriesWithOurs" : "entries";
 
   /**
    * `HandleAttribute(attributeName, instance, notify)`: reads one attribute of `instance`, then tells `notify` when
@@ -535,16 +518,17 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321)
    *
-   * @adapted the class's persisted rows by name are ClassInfo's table, built once from the same walk up the chain
-   *   (`_entries` names which); Carbon walks the chain on each lookup. JavaScript has no member offsets, so `offs` goes
-   *   (`beMapMemberOffset` finds the holder)
+   * @adapted the class's persisted rows by name are ClassInfo's table, built once from the same walk up the chain;
+   *   Carbon walks the chain on each lookup. JavaScript has no member offsets, so `offs` goes (`beMapMemberOffset`
+   *   finds the holder). `includeOurs` is ours: the base never passes it, and only Graph's reader asks for our rows
    * @param {string} name The member's name.
    * @param {object} type The class's ClassInfo.
+   * @param {boolean} [includeOurs=false] Whether our rows are found too, as well as Carbon's.
    * @returns {object|null} The row, or null.
    */
-  _FindEntry(name, type)
+  _FindEntry(name, type, includeOurs = false)
   {
-    const entry = type[this._entries].get(name);
+    const entry = (includeOurs ? type.entriesWithOurs : type.entries).get(name);
     return entry === undefined ? null : entry;
   }
 

@@ -12,7 +12,6 @@ import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProxy.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
@@ -54,14 +53,6 @@ export class IRootWriter extends IRoot
    * @type {number}
    */
   _blueFormat = BLUE_FORMAT.CARBON;
-
-  /**
-   * Ours: the rows a writer of this class writes, by `ClassInfo.Origin`: Carbon's, as Black and Red have only those;
-   * Graph's writer overrides it. Carbon's member tables hold only its own rows.
-   *
-   * @type {string[]}
-   */
-  static origins = ClassInfo.blueOrigins;
 
   /**
    * Empty, as Carbon's.
@@ -311,7 +302,7 @@ export class IRootWriter extends IRoot
       defaultInstance.Lock();
     }
 
-    const it = new BlueMemberIterator(instance, this.constructor.origins);
+    const it = this._CreateMemberIterator(instance);
 
     for (; ; it.Next())
     {
@@ -475,6 +466,19 @@ export class IRootWriter extends IRoot
       }
     }
     defaultInstance.Unlock();
+  }
+
+  /**
+   * Ours: the member iterator `WriteMembers` walks, over Carbon's rows. Graph's writer overrides it to walk our rows
+   * too; it is the one seam Graph needs.
+   *
+   * @adapted `WriteMembers` constructs `BlueMemberIterator it( instance )` itself (IRootWriter.cpp:37)
+   * @param {object} instance The object.
+   * @returns {BlueMemberIterator} The iterator.
+   */
+  _CreateMemberIterator(instance)
+  {
+    return new BlueMemberIterator(instance);
   }
 
   /**
