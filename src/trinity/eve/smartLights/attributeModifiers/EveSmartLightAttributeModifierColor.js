@@ -22,7 +22,9 @@ import { resolveFactionColor } from "../../resolveFactionColor.js";
     [ be.ATTR, "useFactionColor", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
     [ be.ATTR, "blendColor", be.READWRITE | be.PERSIST ],
-    [ be.PROP_RO, "activeBlendColor" ]
+    [ be.PROP_RO, "activeBlendColor" ],
+    // Content compatibility extension, absent from public Carbon; see the no-op field below.
+    [ be.ATTR, "activationDelay", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseAttributeModifier
 })
@@ -60,6 +62,16 @@ export class EveSmartLightAttributeModifierColor extends EveSmartLightBaseAttrib
 
   @type.float32
   brightnessMultiplier = 1;
+
+  /**
+   * Stores a field present in smart-light content but absent from the public Carbon header and exposure block.
+   * Its meaning is unknown; this field has no effect.
+   *
+   * @adapted Persisted float32 compatibility field retained for content reads and writes; not Carbon parity.
+   * @type {number}
+   */
+  @type.float32
+  activationDelay = 0;
 
   /** m_saturationMultiplier (float) [READWRITE, PERSIST] */
 
