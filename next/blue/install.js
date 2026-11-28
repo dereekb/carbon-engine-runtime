@@ -9,6 +9,8 @@ import { BlackWriter } from "./BlackWriter.js";
 import { BlackReader } from "./BlackReader.js";
 import { YamlWriter } from "./YamlWriter.js";
 import { YamlReader } from "./YamlReader.js";
+import { GraphWriter } from "./GraphWriter.js";
+import { GraphReader } from "./GraphReader.js";
 
 /**
  * The fresh classes that replace a library class of the same name.
@@ -21,7 +23,9 @@ const replacements = [
   { name: "BlackWriter", type: BlackWriter },
   { name: "BlackReader", type: BlackReader },
   { name: "YamlWriter", type: YamlWriter },
-  { name: "YamlReader", type: YamlReader }
+  { name: "YamlReader", type: YamlReader },
+  { name: "GraphWriter", type: GraphWriter },
+  { name: "GraphReader", type: GraphReader }
 ];
 
 /**

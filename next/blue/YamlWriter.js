@@ -263,7 +263,7 @@ export class YamlWriter extends IRootWriter
    *
    * Fixes CE-199 (YamlWriter.cpp:155-175): the base 64 buffer is twice the bytes, and one byte needs four characters,
    * so ToBase64 fails for a block of one byte and Carbon writes the member's name without a value; here it throws
-   * (blue-readers-writers.md, "Known departures that stay").
+   * (a known departure that stays).
    *
    * @adapted the buffer is GetWriteBufferAndSize's return value, its length the size. Carbon's scalar carries the tag
    *   `!!binary` with plain_implicit set, and libyaml writes no tag for such an event, so the scalar is
@@ -582,8 +582,8 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
    *
-   * @adapted every JavaScript object is weakly holdable, so Carbon's IWeakObject cast passes (blue-readers-writers.md,
-   *   "Known departures that stay"); the metadata's order is the store's, where Carbon's is its unordered map's
+   * @adapted every JavaScript object is weakly holdable, so Carbon's IWeakObject cast passes (a known departure that stays);
+   *   the metadata's order is the store's, where Carbon's is its unordered map's
    * @param {object} instance The object.
    * @param {object|null} defaultInstance The object it is compared with, or null.
    * @returns {void}
