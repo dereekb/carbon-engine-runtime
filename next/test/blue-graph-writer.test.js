@@ -107,13 +107,14 @@ function Action(t, state)
   return action;
 }
 
-test("GraphWriter has YamlWriter's methods in YamlWriter's order but Red's record helper, and only _CreateMemberIterator besides", () =>
+test("GraphWriter has YamlWriter's methods in YamlWriter's order but Red's record helper, and only _CreateMemberIterator and stringifyJSON besides", () =>
 {
-  // Graph writes a wrapped member flat (Graph's shape), so Red's embedded-record helper is not Graph's (coordinator,
-  // 2026-11-29).
+  // Graph writes a wrapped member flat (Graph's shape), so Red's embedded-record helper is not Graph's; stringifyJSON,
+  // after writeToStreamStatic, is the one JSON.stringify of Graph files (coordinator, 2026-11-29).
   assert.deepEqual(Methods(GraphWriter.prototype),
     [ ...Methods(YamlWriter.prototype).filter(name => name !== "_WriteEmbeddedRecord"), "_CreateMemberIterator" ]);
-  assert.deepEqual(Methods(GraphWriter), Methods(YamlWriter));
+  assert.deepEqual(Methods(GraphWriter),
+    Methods(YamlWriter).flatMap(name => name === "writeToStreamStatic" ? [ name, "stringifyJSON" ] : [ name ]));
 });
 
 // Red's events as JSON: `_id` first on an anchored object, where Red writes `&ID1` before `type`; `_ref` for `*ID1`.
@@ -148,7 +149,7 @@ test("GraphWriter writes an object that refers back to an ancestor with _id firs
     "&ID0\ntype: EveTransform\nchildren:\n  - type: EveTransform\n    children:\n      - *ID0\n");
 });
 
-test("GraphWriter writes every persisted member when skipDefaults is off, in the VALUES form", t =>
+test("GraphWriter writes every persisted member when skipDefaults is off, in the JSON form", t =>
 {
   const writer = Fresh(t, "GraphWriter", GraphWriter);
   writer._skipDefaults = false;
@@ -173,11 +174,11 @@ test("GraphWriter writes our rows, which YamlWriter does not", t =>
   assert.equal(red.WriteObjectToString(area), "type: Tr2MeshArea\nname: \"a\"\n");
 });
 
-test("GraphWriter writes VALUES as they come: a BYTE unsigned, a 64-bit bigint as text, a non-finite number as text", t =>
+test("GraphWriter writes JSON values as they come: a BYTE unsigned, a 64-bit bigint as text, a non-finite number as text", t =>
 {
   const writer = Fresh(t, "GraphWriter", GraphWriter);
 
-  // Red writes -56 (CE-275); VALUES are the value.
+  // Red writes -56 (CE-275); JSON values are the value.
   const mask = BeClasses.CreateInstance("EveCustomMask");
   mask.materialIndex = 200;
   assert.equal(writer.WriteObjectToString(mask), "{\"_type\":\"EveCustomMask\",\"materialIndex\":200}");
@@ -329,7 +330,7 @@ test("GraphWriter and the library's GraphWriter differ in the anchors, the struc
   assert.throws(() => library.WriteObjectToString(a), /Reference to document root is unsupported/);
   assert.equal(JSON.parse(writer.WriteObjectToString(a)).children[0].children[0]._ref, "ID0");
 
-  // The cases above that both write: skipDefaults off, our rows, VALUES, a binary block.
+  // The cases above that both write: skipDefaults off, our rows, JSON values, a binary block.
   writer._skipDefaults = false;
   assert.equal(writer.WriteObjectToString(BeClasses.CreateInstance("EveTransform")),
     library.WriteObjectToString(BeClasses.CreateInstance("EveTransform"), { skipDefaults: false }));

@@ -35,8 +35,8 @@ const Event = IBlueStructureListNotify.Event;
  *   An item's values are reached through the item class's layout (`ClassInfoCompile.structureLayout`), whose fields
  *   say where each member's value lives and carry its BlueVariable, the one place values enter and leave an item: items
  *   are copied by value with each field's `Copy` (CopyItem), and the Python conversions store and read values with its
- *   `ConvertFrom` and `ConvertTo` in values (`BLUE_FORMAT.VALUES`), our stand-in for Python, except that floats and
- *   strings are read in native form (`BLUE_FORMAT.CARBON`), whose value is Carbon's. Where a variable's values are
+ *   `ConvertFrom` and `ConvertTo` in values (`BLUE_FORMAT.VALUES`), our stand-in for Python, except that strings are
+ *   read in native form (`BLUE_FORMAT.CARBON`), whose value is Carbon's. Where a variable's values are
  *   not Carbon's, Carbon's conversion stays, and the site says why. The Array's own mutators and index writes reach
  *   the array without Carbon's methods, so they neither copy nor notify. The Python methods are instance methods: `self` is
  *   `this` and the argument tuple's items are the parameters (PyArg_ParseTuple's checks are Python's and are not made).
@@ -1298,7 +1298,7 @@ function FieldToValues(item, field)
 
 /**
  * Ours: a layout field's value in the item, as its variable gives it in native form (`ConvertTo`, `BLUE_FORMAT.CARBON`),
- * for a read whose values form would differ from Carbon's: a float or a string.
+ * for a read whose values form would differ from Carbon's: a string.
  *
  * @param {object} item The item.
  * @param {object} field The layout field.
@@ -1468,11 +1468,11 @@ function PyBool_AsBool(boolean)
  *
  * Carbon: GetStructureElement (blueexposure/BlueStructureList.cpp:154-219)
  *
- * @adapted the member is read through its layout field, where Carbon reads at `m_offset`. An integer or a bool comes
- *   through the field's variable (`ConvertTo`, in values), which gives Carbon's value. A float, a float array and a
- *   string are read as held, because their variables' values are not Carbon's: the FLOAT and FLOATARRAY variables give
- *   a non-finite float as text, and the STDSTRING variable a string past a NUL. No layout type holds a FLOAT16 or a
- *   FLOAT32x4 member, so those have no field and are read under the definition's `key`.
+ * @adapted the member is read through its layout field, where Carbon reads at `m_offset`. An integer, a bool or a
+ *   float comes through the field's variable (`ConvertTo`, in values), which gives Carbon's value. A string is read in
+ *   native form (`ConvertTo`, in `BLUE_FORMAT.CARBON`), because the STDSTRING variable's values give a string past a
+ *   NUL. No layout type holds a FLOAT16 or a FLOAT32x4 member, so those have no field and are read under the
+ *   definition's `key`.
  * @param {object} item The item.
  * @param {import("../../npm/dist/global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} memberDef The member's definition.
  * @param {object} field The member's layout field.
@@ -1526,7 +1526,7 @@ function GetStructureElement(item, memberDef, field)
       break;
 
     case DT_FLOAT32:
-      returnValue = GetStructureElement__Components(FieldToCarbon(item, field), size, "float", PyObjectFromValue);
+      returnValue = GetStructureElement__Components(FieldToValues(item, field), size, "float", PyObjectFromValue);
       break;
 
     case DT_FLOAT32x4:

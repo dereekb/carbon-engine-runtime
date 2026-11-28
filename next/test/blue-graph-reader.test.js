@@ -135,13 +135,14 @@ function ownMethods(type)
   return Object.getOwnPropertyNames(type.prototype);
 }
 
-test("GraphReader has exactly YamlReader's methods, in YamlReader's order, but Red's record helper for wrapped members", () =>
+test("GraphReader has exactly YamlReader's methods, in YamlReader's order, but Red's record helper for wrapped members, and parseJSON", () =>
 {
-  // Graph reads a wrapped member flat (Graph's shape), so Red's embedded-record helper is not Graph's (coordinator,
-  // 2026-11-29).
+  // Graph reads a wrapped member flat (Graph's shape), so Red's embedded-record helper is not Graph's; parseJSON, after
+  // parseStream, is the one JSON.parse of Graph files (coordinator, 2026-11-29).
   assert.deepEqual(ownMethods(GraphReader), ownMethods(YamlReader).filter(name => name !== "_ReadEmbeddedRecord"));
   assert.deepEqual(Object.getOwnPropertyNames(GraphReader).filter(name => typeof GraphReader[name] === "function"),
-    Object.getOwnPropertyNames(YamlReader).filter(name => typeof YamlReader[name] === "function"));
+    Object.getOwnPropertyNames(YamlReader).filter(name => typeof YamlReader[name] === "function")
+      .flatMap(name => name === "parseStream" ? [ name, "parseJSON" ] : [ name ]));
 });
 
 test("GraphReader registers over the library's, and has the reader's interfaces", () =>
@@ -180,7 +181,7 @@ test("GraphReader reads floats, vectors, booleans, strings, objects, an _id and 
   assert.equal(object.children[2].mesh, null);
 });
 
-test("GraphReader takes values in the VALUES form, and refuses what a member's type does not take", () =>
+test("GraphReader takes values in the JSON form, and refuses what a member's type does not take", () =>
 {
   // A bool is a boolean or an integer; an integer member takes an integer.
   const { object, error } = read({ _type: "EveTransform", hideOnLowQuality: 1, useLodLevel: 0, display: false, modifier: -7 });
@@ -479,4 +480,16 @@ test("GraphReader reads a wrapped math member in its storage form, flat, as Grap
   // a sequence takes its node and changes nothing (CE-212, as Red's ReadFloatArray), so the matrix stays as constructed.
   const record = read({ _type: "Tr2InteriorPlaceable", transform: { _type: "TriMatrix", _11: 2, _22: 3 } });
   assert.deepEqual(Array.from(record.object.transform), Array.from(BeClasses.CreateInstance("Tr2InteriorPlaceable").transform));
+});
+
+test("GraphReader reads a non-finite float in a wrapped member as 0, as in Red's embedded record (registered)", () =>
+{
+  let result = null;
+  const warnings = warningsOf(() =>
+  {
+    result = read("{\"_type\":\"Tr2InteriorPlaceable\",\"transform\":[\"NaN\",0,0,0,0,1,0,0,0,0,1,0,\"-Infinity\",0,0,1]}");
+  });
+  assert.equal(result.error, "");
+  assert.deepEqual(Array.from(result.object.transform), [ 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ]);
+  assert.equal(warnings.length, 2);
 });

@@ -2,8 +2,8 @@
 // is a copy.
 //
 // Ours: the reader of Graph files, which are Red's document as JSON. It differs from YamlReader.js only where Graph's
-// shape allows: the tree is `JSON.parse`'s, an object's type
-// key is `_type`, its anchor is `_id` and an alias is `{ "_ref": id }`, values are in the VALUES form, and our exposed
+// shape allows: the tree is `GraphReader.parseJSON`'s, an object's type
+// key is `_type`, its anchor is `_id` and an alias is `{ "_ref": id }`, values are in the JSON form, and our exposed
 // rows are found as Carbon's are. Each method that differs says how in a `Graph:` line.
 //
 // JSON values are touched only in the statics at the end of the class (`parseStream` to `countEvents`); every other
@@ -109,7 +109,7 @@ const utf8 = new TextEncoder();
  * is one document, a repeated key keeps its last value, a key that is an integer comes before an object's other
  * keys, `_type` included, and a message has no line. A `__proto__` key is an ordinary key: `JSON.parse` makes it an own
  * property, the reader takes keys and values as nodes and assigns none into an object of its own, and the metadata
- * service keeps its keys in a table with no prototype. Values are in the VALUES form and
+ * service keeps its keys in a table with no prototype. Values are in the JSON form and
  * go to the member's BlueVariable as they are.
  */
 export class GraphReader extends IBlueObjectBuilder
@@ -238,11 +238,11 @@ export class GraphReader extends IBlueObjectBuilder
 
   /**
    * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the `BLUE_FORMAT` the
-   * values read are in. Graph's are VALUES.
+   * values read are in. Graph's are JSON.
    *
    * @type {number}
    */
-  _blueFormat = BLUE_FORMAT.VALUES;
+  _blueFormat = BLUE_FORMAT.JSON;
 
   /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
@@ -1298,7 +1298,9 @@ export class GraphReader extends IBlueObjectBuilder
    * Modelled on: YamlReader._ReadWrapped (YamlReader.js)
    *
    * @adapted Graph: wrapped members are in their storage form, as matrices are written flat; the FLOATARRAY
-   *   variable is the type system's storage form for a wrapped row (BlueVariable.convertFromValues__FLOATARRAY)
+   *   variable is the type system's storage form for a wrapped row (BlueVariable.convertFromValues__FLOATARRAY). A
+   *   non-finite number reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0"), as in Red's embedded
+   *   record.
    * @param {object} entry The wrapped member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
@@ -1308,6 +1310,10 @@ export class GraphReader extends IBlueObjectBuilder
   {
     const values = Array.from(holder[key]); // alloc: the member's floats, filled
     this._ReadFloatArray(values, entry.length);
+    for (let i = 0; i < values.length; i++)
+    {
+      values[i] = IRootReaderBase.finiteOrZero(values[i], entry);
+    }
     if (!BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertFrom(this._blueFormat, entry, holder, key, values))
     {
       throw new IRootReaderException("Incorrect type for member");
@@ -2801,8 +2807,8 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * Ours: parses a file's bytes into the tree the reader reads: Red's document as JSON (`JSON.parse`), one root.
-   * JSON is UTF-8, so Red's choice of UTF-16 by byte-order mark, which is libyaml's, is not made.
+   * Ours: parses a file's bytes into the tree the reader reads: Red's document as JSON (`parseJSON`), one root. JSON
+   * is UTF-8, so Red's choice of UTF-16 by byte-order mark, which is libyaml's, is not made.
    *
    * @param {Uint8Array} stream The file's bytes, UTF-8.
    * @returns {YamlReaderParser} The parsed file, at its start.
@@ -2813,13 +2819,26 @@ export class GraphReader extends IBlueObjectBuilder
     let problem = null;
     try
     {
-      nodes.push(JSON.parse(new TextDecoder().decode(stream)));
+      nodes.push(GraphReader.parseJSON(new TextDecoder().decode(stream)));
     }
     catch (e)
     {
       problem = e.message;
     }
     return { position: { node: null, nodes, index: 0, end: YAML_STREAM_END_EVENT, parent: null }, problem, lineCounter: null };
+  }
+
+  /**
+   * The one `JSON.parse` of Graph files. The library's GraphReader has the same static, which this one replaces.
+   *
+   * Ours: Carbon's YamlReader parses YAML (YamlReader.cpp).
+   *
+   * @param {string} text JSON text.
+   * @returns {*} The parsed JSON value.
+   */
+  static parseJSON(text)
+  {
+    return JSON.parse(text);
   }
 
   /**

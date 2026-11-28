@@ -1,7 +1,7 @@
 // The fresh Blue readers and writers: Graph's round trip (GraphWriter, then GraphReader) and Red's leg (YamlWriter,
 // then YamlReader, then Graph) for the same objects. Members are compared through the rows, ours included
-// (ClassInfo.valuesOrigins), in the VALUES form; an object met again is compared as the first meeting, so sharing
-// counts. Each stage's write, read, write gives the same text.
+// (ClassInfo.valuesOrigins), in the VALUES form, which is the comparison's, not the files'; an object met again is
+// compared as the first meeting, so sharing counts. Each stage's write, read, write gives the same text.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { install } from "../blue/install.js";
@@ -229,7 +229,7 @@ test("Round trip: the scene's shared objects, _ref after _id, lists, a structure
   assert.equal(children[2], children[0]);
 });
 
-test("Round trip with skipDefaults off: the scene and a new EveTransform", { todo: "library: a float32 member defaults to a double (EveTransform distanceBasedScaleArg1 0.2, Arg2 0.63), which Graph writes as held and BlueVariable reads back rounded to float32, so the two writes differ; for the coordinator (BlueVariable ConvertTo(VALUES) for FLOAT, or the class defaults)" }, t =>
+test("Round trip with skipDefaults off: the scene and a new EveTransform", { todo: "library: a float32 member defaults to a double (EveTransform distanceBasedScaleArg1 0.2, Arg2 0.63), which Graph writes as held and BlueVariable reads back rounded to float32, so the two writes differ; the class defaults are the library's (a float display in BlueVariable was withdrawn, 29 November)" }, t =>
 {
   Install(t);
   Check(Scene(t), false);
@@ -321,7 +321,7 @@ test("Round trip, Graph: a wrapped matrix in its storage form", t =>
   Check(placeable, false);
 });
 
-test("Round trip: non-finite floats are written as VALUES text and read as 0 (registered)", t =>
+test("Round trip: non-finite floats are written as JSON text and read as 0 (registered)", t =>
 {
   Install(t);
   const transform = BeClasses.CreateInstance("EveTransform");
@@ -346,7 +346,7 @@ test("Round trip: a nullable row of ours holding null", { todo: "no object: no I
   assert.deepEqual(Members(graph.read), Members(modifier));
 });
 
-test("Round trip: an EveChildMesh", { todo: "held: our VARTYPEs (EveChildMesh.ownedLocatorSets is STD_VECTOR) have no case in Carbon's writer and reader switches (fable 1)" }, t =>
+test("Round trip: an EveChildMesh", { todo: "held: EveChildMesh.ownedLocatorSets is one of our STD_VECTOR rows, which have no case in Carbon's writer and reader switches; dropping their PERSIST is proposed to cppctamber" }, t =>
 {
   Install(t);
   const mesh = BeClasses.CreateInstance("EveChildMesh");

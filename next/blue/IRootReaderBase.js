@@ -568,7 +568,7 @@ export class IRootReaderBase
   }
 
   /**
-   * Ours: a value read, or 0 for a non-finite number, given as a number or as one of the values form's texts for one
+   * Ours: a value read, or 0 for a non-finite number, given as a number or as one of the JSON form's texts for one
    * ("NaN", "Infinity", "-Infinity"), logged (non-carbon-extensions.md, "Non-finite numbers read as 0"). Any other value
    * passes on, for the member's BlueVariable to take or refuse.
    *

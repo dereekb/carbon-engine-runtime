@@ -33,17 +33,17 @@ const {
  *
  * Ours: Red's YamlWriter with JSON for YAML (Graph's shape). Each event is a JSON value (an
  * object, an array, a string, a number, a boolean or null), added where Red adds the yaml package's node; Red's `type`
- * is `_type`, an anchor is `_id` on the object and an alias `{ "_ref": <id> }`; the values are VALUES; and our rows
+ * is `_type`, an anchor is `_id` on the object and an alias `{ "_ref": <id> }`; the values are JSON's; and our rows
  * are written. `_meta` and `_guid` are reserved and never written.
  */
 export class GraphWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: Graph writes values in the VALUES form, which the member's BlueVariable gives as JSON values.
+   * IRootWriter's: Graph writes values in the JSON form, which the member's BlueVariable gives as JSON values.
    *
    * @type {number}
    */
-  _blueFormat = BLUE_FORMAT.VALUES;
+  _blueFormat = BLUE_FORMAT.JSON;
 
   /**
    * `m_dataStream`: the stream written to, while a write runs.
@@ -107,6 +107,20 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
+   * The one `JSON.stringify` of Graph files: a bigint is written as its decimal text, which its declared integer row
+   * reads back. The library's GraphWriter has the same static, which this one replaces.
+   *
+   * Ours: Carbon's YamlWriter writes YAML (YamlWriter.cpp).
+   *
+   * @param {*} value The JSON-form value.
+   * @returns {string} JSON text.
+   */
+  static stringifyJSON(value)
+  {
+    return JSON.stringify(value, (key, item) => typeof item === "bigint" ? item.toString() : item);
+  }
+
+  /**
    * `WriteToStream(buffer, size)`: writes the bytes to the stream.
    *
    * Carbon: YamlWriter::WriteToStream (blue/src/YamlWriter.cpp:30-34)
@@ -131,11 +145,8 @@ export class GraphWriter extends IRootWriter
    * success.
    *
    * @adapted Graph: the stream and document events are an array that takes the root's value, which is written once
-   *   as compact JSON text (`JSON.stringify`, as the library's GraphWriter writes it), as UTF-8, through
-   *   WriteToStreamStatic. A failed emit writes nothing. The result is null, Carbon's empty `Be::Result`.
-   * @adapted a writer conversion, until BlueVariable's ConvertTo(VALUES) for INT64 and UINT64 gives JSON (the
-   *   coordinator's library change): a bigint, which JSON has no number for, is written as its decimal text, which the
-   *   VALUES form reads
+   *   as compact JSON text by `GraphWriter.stringifyJSON` (a bigint as its decimal text), as UTF-8,
+   *   through WriteToStreamStatic. A failed emit writes nothing. The result is null, Carbon's empty `Be::Result`.
    * @param {object} root The object.
    * @param {object} stream The stream (IBlueStream).
    * @returns {null} Success, always.
@@ -157,7 +168,7 @@ export class GraphWriter extends IRootWriter
     let text = "";
     try
     {
-      text = JSON.stringify(document[0], (key, value) => typeof value === "bigint" ? value.toString() : value);
+      text = GraphWriter.stringifyJSON(document[0]);
     }
     catch (error)
     {
@@ -206,7 +217,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteFloat (blue/src/YamlWriter.cpp:144-152)
    *
-   * @adapted Graph: the VALUES value, a number or a non-finite one's text, is handed on, where Red prints `%.7f`
+   * @adapted Graph: the JSON value, a number or a non-finite one's text, is handed on, where Red prints `%.7f`
    * @param {number|string} value The value.
    * @returns {void}
    */
@@ -267,7 +278,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteDouble (blue/src/YamlWriter.cpp:186-194)
    *
-   * @adapted Graph: the VALUES value, a number or a non-finite one's text, is handed on, where Red prints `%.12f`
+   * @adapted Graph: the JSON value, a number or a non-finite one's text, is handed on, where Red prints `%.12f`
    *   (and Red's CE-274, the 64-byte buffer, does not arise)
    * @param {number|string} value The value.
    * @returns {void}
@@ -282,7 +293,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt8 (blue/src/YamlWriter.cpp:196-199)
    *
-   * @adapted Graph: the VALUES value is handed on, a boolean as a boolean; Red's `int8_t` narrowing makes Red's text,
+   * @adapted Graph: the JSON value is handed on, a boolean as a boolean; Red's `int8_t` narrowing makes Red's text,
    *   so its CE-275 does not arise
    * @param {number|boolean} value The value.
    * @returns {void}
@@ -297,7 +308,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt16 (blue/src/YamlWriter.cpp:201-204)
    *
-   * @adapted Graph: the VALUES value is handed on; Red's `int16_t` narrowing makes Red's text, so its CE-275 does not
+   * @adapted Graph: the JSON value is handed on; Red's `int16_t` narrowing makes Red's text, so its CE-275 does not
    *   arise
    * @param {number} value The value.
    * @returns {void}
@@ -312,7 +323,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt32 (blue/src/YamlWriter.cpp:206-211)
    *
-   * @adapted Graph: the VALUES value is handed on, where Red prints `%d`
+   * @adapted Graph: the JSON value is handed on, where Red prints `%d`
    * @param {number|boolean} value The value.
    * @returns {void}
    */
@@ -326,7 +337,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteUInt32 (blue/src/YamlWriter.cpp:213-218)
    *
-   * @adapted Graph: the VALUES value is handed on, where Red prints `%u`
+   * @adapted Graph: the JSON value is handed on, where Red prints `%u`
    * @param {number} value The value.
    * @returns {void}
    */
@@ -340,7 +351,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt64 (blue/src/YamlWriter.cpp:220-231)
    *
-   * @adapted Graph: the VALUES value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
+   * @adapted Graph: the JSON value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
    *   `%I64d`; WriteObjectToStream writes a bigint as its decimal text
    * @param {number|bigint} value The value.
    * @returns {void}
@@ -355,7 +366,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteUInt64 (blue/src/YamlWriter.cpp:233-244)
    *
-   * @adapted Graph: the VALUES value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
+   * @adapted Graph: the JSON value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
    *   `%I64u`; WriteObjectToStream writes a bigint as its decimal text
    * @param {number|bigint} value The value.
    * @returns {void}
@@ -488,7 +499,7 @@ export class GraphWriter extends IRootWriter
    * Carbon: YamlWriter::AddScalarEvent (blue/src/YamlWriter.cpp:303-313)
    *
    * @adapted Graph: the scalar is the JSON value itself, and has no style. A whole value that is an object or an
-   *   array (an alias, a VALUES float array) is complete as it is given, so it is not left open.
+   *   array (an alias, a JSON float array) is complete as it is given, so it is not left open.
    * @param {string|number|boolean|null|object|Array} value The value.
    * @returns {void}
    */
@@ -614,7 +625,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteFloatSequence (blue/src/YamlWriter.cpp:389-399)
    *
-   * @adapted Graph: the VALUES value, an array of the values (a non-finite one as its text), is handed on as JSON, where
+   * @adapted Graph: the JSON value, an array of the values (a non-finite one as its text), is handed on as JSON, where
    *   Red starts a sequence and prints each `%g`
    * @param {Array<number|string>|null} values The values.
    * @param {number} count How many; the array has them.
@@ -671,7 +682,7 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteFloatArray (blue/src/YamlWriter.cpp:416-428)
    *
-   * @adapted Graph: the VALUES value, an array of the floats (a non-finite one as its text), or null for a nullable
+   * @adapted Graph: the JSON value, an array of the floats (a non-finite one as its text), or null for a nullable
    *   member holding none, is handed on as JSON, where Red starts a sequence and writes each with WriteFloat
    * @param {Array<number|string>|null} values The values.
    * @param {number} numValues How many; the array has them.
@@ -880,7 +891,7 @@ export class GraphWriter extends IRootWriter
 
   /**
    * Ours (IRootWriter's seam): a wrapped math member, written in its wrapped (storage) form, the flat array of its
-   * storage's elements, as the VALUES value.
+   * storage's elements, as the JSON value.
    *
    * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
    *
