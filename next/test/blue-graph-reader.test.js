@@ -195,6 +195,15 @@ test("GraphReader takes values in the VALUES form, and refuses what a member's t
 
   const noString = read({ _type: "EveTransform", name: 5 });
   assert.equal(noString.error, "name: Incorrect type for member");
+
+  // A JSON null is a value like any other: it goes to the member's BlueVariable, which here refuses it.
+  const nullString = read({ _type: "EveTransform", name: null });
+  assert.equal(nullString.error, "name: Incorrect type for member");
+
+  // No cast: a byte or a short is handed on as it is, and its variable narrows it (the structure list's id and
+  // interpolation, below); a bool that is not a boolean or an integer is refused.
+  const noBool = read({ _type: "EveTransform", display: "yes" });
+  assert.equal(noBool.error, "display: Incorrect type for member");
 });
 
 test("GraphReader warns about a member the class does not persist, without taking its value (CE-208), _meta and _guid too", () =>
@@ -221,6 +230,20 @@ test("GraphReader warns about a member the class does not persist, without takin
     nested = read({ _type: "EveTransform", _meta: { a: 1 }, name: "late" });
   });
   assert.equal(nested.object.name, "");
+
+  // A null, a number or a boolean misread as a name is its text, as Red's is, and the members go on.
+  let nullValue;
+  const nullWarnings = warningsOf(() =>
+  {
+    nullValue = read({ _type: "EveTransform", _guid: null, flag: true, name: "late" });
+  });
+  assert.equal(nullValue.object.name, "late");
+  assert.deepEqual(nullWarnings, [
+    "Error handling attribute '_guid' - skipping it",
+    "Error handling attribute 'null' - skipping it",
+    "Error handling attribute 'flag' - skipping it",
+    "Error handling attribute 'true' - skipping it"
+  ]);
 
   const strict = read({ _type: "EveTransform", bogus: 5 }, reader => { reader._isStrict = true; });
   assert.equal(strict.object, null);
@@ -304,7 +327,7 @@ test("GraphReader fails with a message: no _type, a _ref before its _id, text th
   assert.equal(forward.error, "children: Reference to anchor '1' that hasn't been previously defined!");
 
   const notAnObject = read({ _type: "EveTransform", mesh: 5 });
-  assert.equal(notAnObject.error, "mesh: Expected 'null' or '~' but got: 5");
+  assert.equal(notAnObject.error, "mesh: Expected null but got: 5");
 
   const unparsed = read("{ \"_type\": ");
   assert.equal(unparsed.object, null);

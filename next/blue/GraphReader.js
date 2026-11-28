@@ -27,7 +27,6 @@ import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { IRootReaderException } from "./IRootReaderException.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
-import { BlueStructureList } from "./BlueStructureList.js";
 import { fromBase64 } from "./Base64.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
@@ -105,7 +104,10 @@ const utf8 = new TextEncoder();
  *
  * It is YamlReader.js copied: the reader is at a position in a mapping, a sequence or the stream of the parsed tree,
  * `GetNextEvent` takes the next node there, and every method reads as Red's does. The tree is `JSON.parse`'s, so a file
- * is one document, a repeated key keeps its last value, and a message has no line. Values are in the VALUES form and
+ * is one document, a repeated key keeps its last value, a key that is an integer comes before an object's other
+ * keys, `_type` included, and a message has no line. A `__proto__` key is an ordinary key: `JSON.parse` makes it an own
+ * property, the reader takes keys and values as nodes and assigns none into an object of its own, and the metadata
+ * service keeps its keys in a table with no prototype. Values are in the VALUES form and
  * go to the member's BlueVariable as they are.
  */
 export class GraphReader extends IBlueObjectBuilder
@@ -759,41 +761,49 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadValue(uint16_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:523-526)
+   * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {number} The value.
    */
   _ReadValue__UInt16()
   {
-    return this._ReadValueImpl() & 0xFFFF;
+    return this._ReadValueImpl();
   }
 
   /**
    * `ReadValue(uint8_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:528-531)
+   * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {number} The value.
    */
   _ReadValue__UInt8()
   {
-    return this._ReadValueImpl() & 0xFF;
+    return this._ReadValueImpl();
   }
 
   /**
-   * `ReadValue(bool& dst)`: an integer, true when not 0.
+   * `ReadValue(bool& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:533-538)
-   * Graph: the JSON value is handed on, a boolean or an integer, where Red tests its integer against 0.
+   * Graph: the scalar is the JSON value, handed on, where Red reads an integer and tests it against 0.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {boolean} The value.
+   * @returns {*} The value.
    */
   _ReadValue__Bool()
   {
-    const tmp = this._ReadValue__Int32();
-    return tmp;
+    this._GetNextEvent();
+
+    let dst = false;
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      dst = GraphReader.scalarValue(this._event);
+    }
+    return dst;
   }
 
   /**
@@ -833,14 +843,14 @@ export class GraphReader extends IBlueObjectBuilder
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:560-577)
    * Graph: the scalar is the JSON value, where Red parses its text (`_strtoull_l`).
    *
-   * @adapted a 64-bit integer is a bigint, as BlueVariable takes one
-   * @returns {bigint} The value.
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {*} The JSON value: a number, or decimal text for an integer a number cannot hold.
    */
   _ReadValue__UInt64()
   {
     this._GetNextEvent();
 
-    let dst = 0n;
+    let dst = 0;
     if (this._VerifyEvent(YAML_SCALAR_EVENT))
     {
       const start = GraphReader.scalarValue(this._event);
@@ -855,14 +865,14 @@ export class GraphReader extends IBlueObjectBuilder
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:579-596)
    * Graph: the scalar is the JSON value, where Red parses its text (`_atoi64_l`).
    *
-   * @adapted a 64-bit integer is a bigint, as BlueVariable takes one
-   * @returns {bigint} The value.
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {*} The JSON value: a number, or decimal text for an integer a number cannot hold.
    */
   _ReadValue__Int64()
   {
     this._GetNextEvent();
 
-    let dst = 0n;
+    let dst = 0;
     if (this._VerifyEvent(YAML_SCALAR_EVENT))
     {
       const start = GraphReader.scalarValue(this._event);
@@ -923,6 +933,7 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadValue(float& dst)`: a double, rounded to a float.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:637-642)
+   * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {number} The value.
@@ -930,33 +941,35 @@ export class GraphReader extends IBlueObjectBuilder
   _ReadValue__Float()
   {
     const tmp = this._ReadValue__Double();
-    return Math.fround(tmp);
+    return tmp;
   }
 
   /**
    * `ReadValue(int16_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:644-647)
+   * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {number} The value.
    */
   _ReadValue__Int16()
   {
-    return this._ReadValueImpl() << 16 >> 16;
+    return this._ReadValueImpl();
   }
 
   /**
    * `ReadValue(int8_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:649-652)
+   * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {number} The value.
    */
   _ReadValue__Int8()
   {
-    return this._ReadValueImpl() << 24 >> 24;
+    return this._ReadValueImpl();
   }
 
   /**
@@ -992,6 +1005,7 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadFloat16(dst)`: a double, as a half float's bits.
    *
    * Carbon: YamlReader::ReadFloat16 (blue/src/YamlReader.cpp:664-669)
+   * Graph: the JSON value is handed on, a number, where Red makes a half float's bits of it.
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {number} The bits (a uint16_t).
@@ -999,7 +1013,7 @@ export class GraphReader extends IBlueObjectBuilder
   _ReadFloat16()
   {
     const tmp = this._ReadValue__Double();
-    return BlueStructureList.blueFloat32To16(Math.fround(tmp));
+    return tmp;
   }
 
   /**
@@ -1031,7 +1045,7 @@ export class GraphReader extends IBlueObjectBuilder
       {
         if (this._eventType === YAML_SCALAR_EVENT)
         {
-          values[i] = Math.fround(GraphReader.scalarValue(this._event));
+          values[i] = GraphReader.scalarValue(this._event);
           this._GetNextEvent();
         }
         else
@@ -1434,11 +1448,11 @@ export class GraphReader extends IBlueObjectBuilder
 
     if (this._eventType === YAML_SCALAR_EVENT)
     {
-      // The only supported value here is null or ~ (both mean 'None')
+      // The only supported value here is null
       const value = GraphReader.scalarValue(this._event);
       if (value !== null)
       {
-        let message = "Expected 'null' or '~' but got: ";
+        let message = "Expected null but got: ";
         message += value;
         this._ReportError(message);
       }
@@ -1606,6 +1620,8 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadMemberName(name)`: takes the next node, a member's name when it is a scalar.
    *
    * Carbon: YamlReader::ReadMemberName (blue/src/YamlReader.cpp:1200-1217)
+   * Graph: the name is the scalar as text, as Red's is its text: a key is a string already, and a value misread as
+   *   a name (CE-208) may be null, a number or a boolean, which must not read as "no name".
    *
    * @adapted the name is the return value, null where Carbon returns false
    * @returns {string|null} The name, or null when what was taken is not a scalar.
@@ -1617,7 +1633,7 @@ export class GraphReader extends IBlueObjectBuilder
 
     if (this._eventType === YAML_SCALAR_EVENT)
     {
-      return GraphReader.scalarValue(this._event);
+      return String(GraphReader.scalarValue(this._event));
     }
     else
     {

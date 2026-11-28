@@ -11,6 +11,7 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { beMapMemberOffset } from "../../npm/dist/global/blueexposure/blueUtil.js";
+import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { VARTYPE, EDITFLAGS, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
@@ -554,7 +555,9 @@ export class IRootReaderBase
   }
 
   /**
-   * Ours: a number read, or 0 when it is not finite, logged (non-carbon-extensions.md, "Non-finite numbers read as 0").
+   * Ours: a value read, or 0 for a non-finite number, given as a number or as one of the values form's texts for one
+   * ("NaN", "Infinity", "-Infinity"), logged (non-carbon-extensions.md, "Non-finite numbers read as 0"). Any other value
+   * passes on, for the member's BlueVariable to take or refuse.
    *
    * @param {*} value The value read.
    * @param {object} entry The member's row.
@@ -562,7 +565,7 @@ export class IRootReaderBase
    */
   static finiteOrZero(value, entry)
   {
-    if (Number.isFinite(value)) return value;
+    if (typeof value === "number" ? Number.isFinite(value) : !BlueVariable.nonFiniteText.has(value)) return value;
     CcpLog.CCP_LOGWARN("Non-finite number in %s, read as 0", entry.name);
     return 0;
   }

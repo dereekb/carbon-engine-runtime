@@ -1,6 +1,5 @@
-// Source: blue/src/YamlWriter.h:16-84 (YamlWriter)
-// Source: blue/src/YamlWriter.cpp:15-616
-// Source: blue/src/YamlWriter_Blue.cpp:8-51 (BLUE_DEFINE, the exposure)
+// Modelled on: YamlWriter (blue/src/YamlWriter.h, YamlWriter.cpp, YamlWriter_Blue.cpp), through next/blue/YamlWriter.js,
+// of which this file is a copy.
 //
 // Graph's writer: YamlWriter.js copied, changed only where Graph's shape allows. Each event is
 // a JSON value, made where Red makes the yaml package's node, and the root's value is written once as JSON text.
@@ -132,8 +131,10 @@ export class GraphWriter extends IRootWriter
    *
    * @adapted Graph: the stream and document events are an array that takes the root's value, which is written once
    *   as compact JSON text (`JSON.stringify`, as the library's GraphWriter writes it), as UTF-8, through
-   *   WriteToStreamStatic; a bigint, which JSON has no number for, is written as its decimal text, which the VALUES
-   *   form reads. A failed emit writes nothing. The result is null, Carbon's empty `Be::Result`.
+   *   WriteToStreamStatic. A failed emit writes nothing. The result is null, Carbon's empty `Be::Result`.
+   * @adapted a writer conversion, until BlueVariable's ConvertTo(VALUES) for INT64 and UINT64 gives JSON (the
+   *   coordinator's library change): a bigint, which JSON has no number for, is written as its decimal text, which the
+   *   VALUES form reads
    * @param {object} root The object.
    * @param {object} stream The stream (IBlueStream).
    * @returns {null} Success, always.
@@ -144,12 +145,12 @@ export class GraphWriter extends IRootWriter
 
     this._dataStream = stream;
 
-    // Wrapper events to properly enclose the YAML document:
+    // Wrapper events to properly enclose the JSON document:
     this._events.push([]);
 
     this._WriteIRoot__DefaultInstance(root, null);
 
-    // Terminate YAML document properly
+    // Terminate JSON document properly
     const document = this._events.pop();
 
     let text = "";
@@ -165,7 +166,7 @@ export class GraphWriter extends IRootWriter
     const output = new TextEncoder().encode(text);
     if (!GraphWriter.writeToStreamStatic(this, output, output.length))
     {
-      // libyaml's problem when its output callback fails.
+      // The stream took less than the whole text.
       CcpLog.CCP_LOGERR("write error");
     }
 
@@ -253,7 +254,7 @@ export class GraphWriter extends IRootWriter
     else
     {
       // Fixes CE-199 (YamlWriter.cpp:155-175): Carbon leaves the name without a value.
-      throw new Error("GraphWriter: Carbon's one-byte binary block produces malformed YAML.");
+      throw new Error("GraphWriter: Carbon's one-byte binary block produces malformed JSON.");
     }
     cPersist.ReleaseWriteBuffer(buffer);
   }
@@ -449,7 +450,7 @@ export class GraphWriter extends IRootWriter
    * Carbon: YamlWriter::AddEvent (blue/src/YamlWriter.cpp:296-301)
    *
    * @adapted Carbon's AddEvent makes an empty event for its caller to fill; here the caller makes the event's value and
-   *   it goes where libyaml's emitter puts the event. Graph: an item of the open array (the document's is the root), or
+   *   it goes where the JSON document holds it. Graph: an item of the open array (the document's is the root), or
    *   the open object's next key or value, a key waiting on `_events` above its object. A start event's value, an
    *   object or an array, is then where the next values go, until its end event pops it from `_events`.
    * @param {object|Array|string|number|boolean|null} node The event's value.
@@ -483,13 +484,18 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::AddScalarEvent (blue/src/YamlWriter.cpp:303-313)
    *
-   * @adapted Graph: the scalar is the JSON value itself, and has no style
-   * @param {string|number|boolean|null} value The value.
+   * @adapted Graph: the scalar is the JSON value itself, and has no style. A whole value that is an object or an
+   *   array (an alias, a VALUES float array) is complete as it is given, so it is not left open.
+   * @param {string|number|boolean|null|object|Array} value The value.
    * @returns {void}
    */
   _AddScalarEvent(value)
   {
     this._AddEvent(value);
+    if (value !== null && typeof value === "object")
+    {
+      this._events.pop();
+    }
   }
 
   /**
@@ -605,21 +611,15 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteFloatSequence (blue/src/YamlWriter.cpp:389-399)
    *
-   * @adapted Graph: the start event is a JSON array, and each VALUES value is handed on, where Red prints `%g`; the end
-   *   pops it
-   * @param {ArrayLike<number|string>} values The values.
-   * @param {number} count How many.
+   * @adapted Graph: the VALUES value, an array of the values (a non-finite one as its text), is handed on as JSON, where
+   *   Red starts a sequence and prints each `%g`
+   * @param {Array<number|string>|null} values The values.
+   * @param {number} count How many; the array has them.
    * @returns {void}
    */
   _WriteFloatSequence(values, count)
   {
-    const evt = [];
-    this._AddEvent(evt);
-    for (let i = 0; i < count; ++i)
-    {
-      this._AddScalarEvent(values[i]);
-    }
-    this._events.pop();
+    this._AddScalarEvent(values);
   }
 
   /**
@@ -640,14 +640,13 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::AddAliasEvent (blue/src/YamlWriter.cpp:406-409)
    *
-   * @adapted Graph: the event is the object `{ "_ref": <id> }`, complete as it is made, so it is not left open
+   * @adapted Graph: the event is the object `{ "_ref": <id> }`, a whole value, as AddScalarEvent adds one
    * @param {string} anchor The anchor.
    * @returns {void}
    */
   _AddAliasEvent(anchor)
   {
-    this._AddEvent({ _ref: anchor });
-    this._events.pop();
+    this._AddScalarEvent({ _ref: anchor });
   }
 
   /**
@@ -665,26 +664,19 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
-   * `WriteFloatArray(values, numValues)`: an array of the floats, WriteFloat each.
+   * `WriteFloatArray(values, numValues)`: the values.
    *
    * Carbon: YamlWriter::WriteFloatArray (blue/src/YamlWriter.cpp:416-428)
    *
-   * @adapted Graph: the start event is a JSON array; the end pops it
-   * @param {ArrayLike<number|string>} values The values.
-   * @param {number} numValues How many.
+   * @adapted Graph: the VALUES value, an array of the floats (a non-finite one as its text), or null for a nullable
+   *   member holding none, is handed on as JSON, where Red starts a sequence and writes each with WriteFloat
+   * @param {Array<number|string>|null} values The values.
+   * @param {number} numValues How many; the array has them.
    * @returns {void}
    */
   _WriteFloatArray(values, numValues)
   {
-    const evt = [];
-    this._AddEvent(evt);
-
-    for (let i = 0; i < numValues; ++i)
-    {
-      this._WriteFloat(values[i]);
-    }
-
-    this._events.pop();
+    this._AddScalarEvent(values);
   }
 
   /**

@@ -125,6 +125,14 @@ test("IRootReaderBase reads a non-finite number as 0 (registered)", () =>
   assert.deepEqual(Array.from(transform.overrideBoundsMin), [ 1, 0, 3 ]);
 });
 
+test("IRootReaderBase zeroes only a non-finite number or its values text, and leaves any other value to the variable", () =>
+{
+  assert.equal(IRootReaderBase.finiteOrZero(Infinity, { name: "f" }), 0);
+  assert.equal(IRootReaderBase.finiteOrZero("NaN", { name: "f" }), 0);
+  assert.equal(IRootReaderBase.finiteOrZero(1.5, { name: "f" }), 1.5);
+  assert.equal(IRootReaderBase.finiteOrZero("12", { name: "f" }), "12");
+});
+
 test("IRootReaderBase lets a format fill fewer floats, leaving the member's others as they were (CE-212)", () =>
 {
   const transform = BeClasses.CreateInstance("EveTransform");
