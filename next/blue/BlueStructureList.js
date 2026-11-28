@@ -452,7 +452,7 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList::PyInsert (blueexposure/include/BlueStructureList.h:289-322)
    *
-   * Quirk (BlueStructureList.h:304-307; Carbon known defect CE pending, registered "BlueStructureList quirks"): a negative
+   * Quirk (BlueStructureList.h:304-307; Carbon known defect CE-266): a negative
    * index folds as `length + index % length` with `length` a `size_t`, so the index is read as 2^64 + index: -1 appends
    * on 5 items but gives 9 on 6, past the end, and an empty list divides by zero (here BigInt's RangeError). Past the
    * end, Insert's C++ is undefined; here the item is appended and the observer told the index computed.
@@ -916,7 +916,7 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueFloat16To32 (blueexposure/BlueStructureList.cpp:530-557)
    *
-   * Quirk (BlueStructureList.cpp:537-540; Carbon known defect CE pending, registered "BlueStructureList quirks"): only
+   * Quirk (BlueStructureList.cpp:537-540; Carbon known defect CE-266): only
    * 0x7fff and 0xffff are NaN; every other all-ones exponent decodes as a number (0x7c00 is 65536), so there is no
    * infinity.
    *
@@ -958,8 +958,8 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueFloat32To16 (blueexposure/BlueStructureList.cpp:559-652)
    *
-   * Quirk (BlueStructureList.cpp:568-575, 615-619; Carbon known defect CE pending, with the "BlueStructureList quirks"
-   * entry): infinity, NaN and a number from 131008 up are all 0x7fff (0xffff negative), which BlueFloat16To32 reads as
+   * Quirk (BlueStructureList.cpp:568-575, 615-619; Carbon known defect CE-266):
+   * infinity, NaN and a number from 131008 up are all 0x7fff (0xffff negative), which BlueFloat16To32 reads as
    * NaN, so they come back NaN; a number from 65520 to 131008 takes the all-ones exponent, which an IEEE half float
    * reads as an infinity or NaN.
    *
@@ -1315,7 +1315,7 @@ function PyTuple_FromVector4(value)
  *
  * Carbon: PyTuple_AsVector4 (blueexposure/BlueStructureList.cpp:129-142)
  *
- * Quirk (BlueStructureList.cpp:137-140; Carbon known defect CE pending, registered "BlueStructureList quirks"): four
+ * Quirk (BlueStructureList.cpp:137-140; Carbon known defect CE-266): four
  * items are read and the rest ignored.
  *
  * @adapted a value that is not a tuple throws ExtractItem's error, where Carbon sets Python's error for ExtractItem to
