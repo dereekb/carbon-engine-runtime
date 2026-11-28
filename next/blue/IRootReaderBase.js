@@ -293,7 +293,9 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::HandlePropertyIRoot (blue/src/IRootReader.cpp:161-188)
    *
-   * @adapted `BlueCastPtr` is `QueryThisInterface` on the member (class)
+   * @adapted `BlueCastPtr` is `QueryThisInterface` on the member (class); a wrapped math member, which holds our storage
+   *   in place of Carbon's embedded wrapper object, is read by the format as it holds it (`_ReadWrapped`)
+   *   (27 November ruling: the wrapper class is never instantiated)
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -320,6 +322,17 @@ export class IRootReaderBase
         if (structureList !== null)
         {
           this._ReadStructureList(structureList);
+        }
+        else if (entry.wrapped !== null)
+        {
+          // A wrapped math member, which holds our storage in place of Carbon's embedded wrapper object: the format
+          // reads it as it holds it (27 November ruling).
+          this._ReadWrapped(entry, holder, key);
+          const storage = holder[key];
+          for (let i = 0; i < storage.length; i++)
+          {
+            storage[i] = IRootReaderBase.finiteOrZero(storage[i], entry);
+          }
         }
         else
         {
@@ -730,12 +743,27 @@ export class IRootReaderBase
    * @returns {object|null} The object, or null.
    */
   _ReadIRootClass() {}
+
+  /**
+   * Ours: reads a wrapped math member, which holds our storage in place of Carbon's embedded wrapper object, as the
+   * format holds it: Black and Red read the embedded wrapper object's record and give it to the wrapper's
+   * `readWrapped`; Graph reads the storage form through the row's BlueVariable (27 November ruling: the wrapper class
+   * is never instantiated, and Graph writes matrices flat).
+   *
+   * @abstract
+   * @param {object} entry The wrapped member's row (`entry.wrapped` is the wrapper class).
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @returns {void}
+   */
+  _ReadWrapped(entry, holder, key) {}
 }
 
 for (const method of [
   "_ReadValue__Int64", "_ReadValue__UInt64", "_ReadValue__UInt32", "_ReadValue__Int32", "_ReadValue__UInt16",
   "_ReadValue__UInt8", "_ReadValue__Bool", "_ReadValue__Float", "_ReadValue__Double", "_ReadString", "_ReadWString",
-  "_ReadBinaryBlock", "_ReadFloatArray", "_ReadList", "_ReadDict", "_ReadStructureList", "_ReadIRoot", "_ReadIRootClass"
+  "_ReadBinaryBlock", "_ReadFloatArray", "_ReadList", "_ReadDict", "_ReadStructureList", "_ReadIRoot", "_ReadIRootClass",
+  "_ReadWrapped"
 ])
 {
   meta.decorateMethod(IRootReaderBase, method, be.abstract);

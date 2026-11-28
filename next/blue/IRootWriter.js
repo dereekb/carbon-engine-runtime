@@ -269,14 +269,29 @@ export class IRootWriter extends IRoot
   _WriteStructureList(structureList) {}
 
   /**
+   * Ours: writes a wrapped math member, which holds our storage in place of Carbon's embedded wrapper object, as the
+   * format holds it: Black and Red write the wrapper's record (`writeWrapped`) as an embedded object of the wrapper
+   * class; Graph writes the storage form through the type system (27 November ruling: the wrapper class is never
+   * instantiated, and Graph writes matrices flat).
+   *
+   * @abstract
+   * @param {object} entry The wrapped member's row (`entry.wrapped` is the wrapper class).
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage, which `skipDefaults` compares with.
+   * @returns {void}
+   */
+  _WriteWrapped(entry, member, defaultMember) {}
+
+  /**
    * `WriteMembers(instance, defaultInstance)`: writes each persisted member of `instance`, skipping those equal to
    * `defaultInstance`'s when `m_skipDefaults` is set.
    *
    * Carbon: IRootWriter::WriteMembers (blue/src/IRootWriter.cpp:14-221)
    *
    * @adapted a value comes from the member's BlueVariable (`ConvertTo`) where Carbon reads the member; an object
-   *   member is the object itself in every format (BLUE_FORMAT.CARBON). The error log names the class without a
-   *   module, which a JavaScript class does not have.
+   *   member is the object itself in every format (BLUE_FORMAT.CARBON); a wrapped math member, which holds our storage
+   *   in place of Carbon's embedded wrapper object, is written as its wrapper's record (27 November ruling). The error
+   *   log names the class without a module, which a JavaScript class does not have.
    * @param {object} instance The object.
    * @param {object|null} defaultInstance The object it is compared with, or null for a new instance of its class.
    * @returns {void}
@@ -391,6 +406,12 @@ export class IRootWriter extends IRoot
                 if (structureList !== null)
                 {
                   this._WriteStructureList(structureList);
+                }
+                else if (entry.wrapped !== null)
+                {
+                  // A wrapped math member, which holds our storage in place of Carbon's embedded wrapper object: the
+                  // format writes it as it holds it (27 November ruling).
+                  this._WriteWrapped(entry, member, defaultHolder[key]);
                 }
                 else
                 {
@@ -529,7 +550,8 @@ export class IRootWriter extends IRoot
 for (const method of [
   "WriteObjectToStream", "_WriteMemberName", "_WriteInt8", "_WriteInt16", "_WriteInt32", "_WriteUInt32", "_WriteInt64",
   "_WriteUInt64", "_WriteFloat", "_WriteFloatArray", "_WriteBinaryBlock", "_WriteDouble", "_WriteWChar", "_WriteChar",
-  "_WriteIRoot__DefaultInstance", "_WriteIRoot", "_WriteVectorBegin", "_WriteVectorEnd", "_WriteStructureList"
+  "_WriteIRoot__DefaultInstance", "_WriteIRoot", "_WriteVectorBegin", "_WriteVectorEnd", "_WriteStructureList",
+  "_WriteWrapped"
 ])
 {
   meta.decorateMethod(IRootWriter, method, be.abstract);

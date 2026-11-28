@@ -19,10 +19,12 @@ import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { BlueStructureDefinition } from "../../npm/dist/global/blueexposure/BlueStructureDefinition.js";
+import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { IRootReaderException } from "./IRootReaderException.js";
@@ -1288,6 +1290,95 @@ export class GraphReader extends IBlueObjectBuilder
         }
       }
     }
+  }
+
+  /**
+   * Ours: a wrapped math member, read in its storage form, the flat array Graph writes (27 November ruling).
+   *
+   * Modelled on: YamlReader._ReadWrapped (YamlReader.js)
+   *
+   * @adapted Graph: wrapped members are in their storage form, as matrices are written flat; the FLOATARRAY
+   *   variable is the type system's storage form for a wrapped row (BlueVariable.convertFromValues__FLOATARRAY)
+   * @param {object} entry The wrapped member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @returns {void}
+   */
+  _ReadWrapped(entry, holder, key)
+  {
+    const values = Array.from(holder[key]); // alloc: the member's floats, filled
+    this._ReadFloatArray(values, entry.length);
+    if (!BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertFrom(this._blueFormat, entry, holder, key, values))
+    {
+      throw new IRootReaderException("Incorrect type for member");
+    }
+  }
+
+  /**
+   * Ours, IRootReaderBase's abstract: reads the embedded object of a wrapped member's wrapper class into a record of
+   * its members by their exposed names, framed and read as `ReadIRoot` reads an embedded object: its mapping, its
+   * type, which must be the wrapper class, then each member, by the type of the wrapper class's row of that name.
+   *
+   * Modelled on: YamlReader::ReadIRoot (blue/src/YamlReader.cpp:887-928), YamlReader::ReadMembers (:1342-1379)
+   *
+   * Bug (YamlReader.cpp:1366-1376; Carbon known defect CE-208): the value of a member the wrapper class does not
+   * persist is not taken, as in ReadMembers.
+   *
+   * @adapted the wrapper class is never instantiated (27 November ruling), so its record is read in place of
+   *   `ReadIRoot` into an instance of it: there is no object to Initialize, to notify, or to hold metadata, and a member
+   *   is read by the reader's method for its row's type where HandleAttribute stores it
+   * @param {object} entry The wrapped member's row (`entry.wrapped` is the wrapper class).
+   * @returns {Object<string, *>} The record.
+   * @throws {IRootReaderException} When the value is not a mapping, or a member's type is not one a record holds.
+   */
+  _ReadEmbeddedRecord(entry)
+  {
+    const record = {};
+
+    this._GetNextEvent();
+
+    if (this._VerifyEvent(YAML_MAPPING_START_EVENT))
+    {
+      // Read the type
+      const clsid = this._ReadClsid();
+      if (clsid === null)
+      {
+        // Cannot do anything intelligent with this object data - pump it away
+        this._ParseUntilMatchingMappingEnd();
+        return record;
+      }
+
+      // assert that the types match:
+      const ci = ClassInfo.exposeToBlue(entry.wrapped);
+      if (ci.classId !== clsid)
+      {
+        const message = "Expected type '" + ci.classId + "' but got object of type '" + clsid + "' - skipping it";
+        this._ReportWarning(message);
+        this._ParseUntilMatchingMappingEnd();
+        return record;
+      }
+
+      let name;
+      while ((name = this._ReadMemberName()) !== null)
+      {
+        const row = this._FindEntry(name, ci);
+        if (row === null)
+        {
+          const msg = "Error handling attribute '" + name + "' - skipping it";
+          this._ReportWarning(msg);
+          continue;
+        }
+
+        const read = embeddedReaders[row.type];
+        if (read === undefined)
+        {
+          throw new IRootReaderException("Invalid attribute type: " + name);
+        }
+        record[name] = read.call(this);
+      }
+    }
+
+    return record;
   }
 
   /**
@@ -2931,6 +3022,24 @@ meta.define({
   // The library registers its own GraphReader under this name; the install registers this one in its place.
   skipRegistration: true
 })(GraphReader);
+
+/**
+ * Ours: the reader's method for a member of an embedded record, by the VARTYPE of the wrapper class's row: the method
+ * IRootReaderBase's handler for that type calls (blue/src/IRootReader.cpp:121-159, 275-283).
+ *
+ * @type {Object<number, function(): *>}
+ */
+const embeddedReaders = {
+  [VARTYPE.LONG]: GraphReader.prototype._ReadValue__Int32,
+  [VARTYPE.ULONG]: GraphReader.prototype._ReadValue__UInt32,
+  [VARTYPE.BYTE]: GraphReader.prototype._ReadValue__UInt8,
+  [VARTYPE.SHORT]: GraphReader.prototype._ReadValue__UInt16,
+  [VARTYPE.FLOAT]: GraphReader.prototype._ReadValue__Float,
+  [VARTYPE.DOUBLE]: GraphReader.prototype._ReadValue__Double,
+  [VARTYPE.BOOL]: GraphReader.prototype._ReadValue__Bool,
+  [VARTYPE.INT64]: GraphReader.prototype._ReadValue__Int64,
+  [VARTYPE.UINT64]: GraphReader.prototype._ReadValue__UInt64
+};
 
 /**
  * `colorComponentNames` (blue/src/YamlReader.cpp:755).

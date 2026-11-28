@@ -29,6 +29,13 @@ import "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
+// The interiors' Trinity classes are the character layer's.
+import "../../npm/dist/trinity/index.js";
+import "../../npm/dist/character/index.js";
+// Client files come through tools-core's service, never committed; the test that reads them skips without it.
+import { clientResources } from "../../test/support/clientResources.js";
+
+const resources = await clientResources();
 
 /** The library's BlackReader registration, kept to make a second opinion and to restore it. */
 const library = BeClasses.GetClassRegistration("BlackReader");
@@ -440,6 +447,50 @@ test("BlackReader reads a structure list through IBlueStructureList alone: the f
   assert.equal(owner.keys, keys);
   assert.deepEqual(Array.from(owner.keys, key => [ key.time, key.value, key.interpolation ]),
     Array.from(curve.keys, key => [ key.time, key.value, key.interpolation ]));
+});
+
+test("BlackReader reads a wrapped math member as its wrapper's record, which readWrapped puts in place (TriMatrix)", () =>
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.name = "placeable";
+  // Elements equal to the identity's are left out of the TriMatrix record the writer writes, and keep their value.
+  placeable.transform.set([ 0.5, 0, -2, 0, 0, 1, 0, 0, 3.25, 0, 0.5, 0, 10, -20, 30.5, 1 ]);
+  const bytes = write(placeable);
+
+  const reader = freshReader();
+  reader.SetDoInitialize(false);
+  const read = reader.ReadFromStream(bytes);
+  assert.equal(reader.GetErrorMessage(), "");
+  assert.deepEqual(Array.from(read.transform), [ 0.5, 0, -2, 0, 0, 1, 0, 0, 3.25, 0, 0.5, 0, 10, -20, 30.5, 1 ]);
+  assert.deepEqual(write(read), bytes);
+
+  const second = libraryReader();
+  second.SetDoInitialize(false);
+  assert.deepEqual(write(second.ReadFromStream(bytes)), bytes);
+
+  // A member the wrapper does not persist fails the read, named under the wrapped member, as HandleAttribute nests.
+  const unknown = freshReader();
+  unknown.SetDoInitialize(false);
+  assert.equal(unknown.ReadFromStream(renameString(bytes, "_41", "_49")), null);
+  assert.equal(unknown.GetErrorMessage(), "transform: Invalid attribute: _49");
+});
+
+test("BlackReader reads the client's interior planes, whose placeables hold a wrapped TriMatrix, as the library's does",
+  { skip: resources.skip ?? false }, async () =>
+{
+  for (const path of [ "floor", "floor1", "floor2", "plane" ].map(name => `res:/graphics/interior/charactercreation/plane/${name}.black`))
+  {
+    const bytes = await resources.Read(path);
+    const reader = freshReader();
+    reader.SetDoInitialize(false);
+    const root = reader.ReadFromStream(bytes);
+    assert.notEqual(root, null, path + ": " + reader.GetErrorMessage());
+    assert.ok(write(root).length > 0);
+
+    const second = libraryReader();
+    second.SetDoInitialize(false);
+    assert.deepEqual(write(root), write(second.ReadFromStream(bytes)), path);
+  }
 });
 
 test("BlackReader initializes objects only when doInitialize is set", () =>

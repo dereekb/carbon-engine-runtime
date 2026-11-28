@@ -11,7 +11,8 @@ import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
-import { BlueStructureDataType, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
+import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
+import { BlueStructureDataType, BLUE_FORMAT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
 import { BlueStructureList } from "./BlueStructureList.js";
@@ -873,6 +874,62 @@ export class GraphWriter extends IRootWriter
     this._WriteVectorEnd(n);
 
     this._AddMappingEndEvent();
+  }
+
+  /**
+   * Ours (IRootWriter's seam): a wrapped math member, written in its wrapped (storage) form, the flat array of its
+   * storage's elements, as the VALUES value.
+   *
+   * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling). Graph: Graph writes the wrapped (storage) form,
+   *   never a TriMatrix record (Graph's shape: matrices are written flat), where Red writes the wrapper's record as an
+   *   embedded object; the storage is written whole, as a FLOATARRAY member is, so skipDefaults leaves out the member
+   *   or nothing of it
+   * @param {object} entry The member's row (`entry.wrapped` is the wrapper class).
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage; unused, as the storage is written whole.
+   * @returns {void}
+   */
+  _WriteWrapped(entry, member, defaultMember)
+  {
+    // The FLOATARRAY variable is the type system's storage form for a wrapped row (27 November ruling).
+    this._AddScalarEvent(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertTo(this._blueFormat, entry, member));
+  }
+
+  /**
+   * Ours: Red's helper for a wrapped member's record, copied; Graph's `_WriteWrapped` writes the storage itself and does
+   * not call it. Graph's copy writes the record in the storage form: an array of the wrapper's members in its row
+   * order, which is the storage's order (TriMatrix's `_11 .. _44` are elements 0..15), each the VALUES value.
+   *
+   * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives holds the
+   *   storage's elements. Graph: Graph writes the wrapped (storage) form, never a TriMatrix record (Graph's shape:
+   *   matrices are written flat), where Red writes the embedded object's mapping. The storage form needs every element,
+   *   and a record whose elements equal to the default's were left out (skipDefaults) lacks them, so it is refused.
+   * @param {string} className The wrapper class's name.
+   * @param {Object<string, number>} record The members, by exposed name.
+   * @param {object} definition The wrapper class's ClassInfo.
+   * @returns {void}
+   * @throws {Error} When the record lacks a member.
+   */
+  _WriteEmbeddedRecord(className, record, definition)
+  {
+    const values = [];
+
+    for (const it = BlueMemberIterator.create__ClassInfo(definition); !it.Eof(); it.Next())
+    {
+      const entry = it.Entry();
+      if (!(entry.name in record))
+      {
+        throw new Error("GraphWriter: " + className + "'s storage form needs every member; the record lacks " + entry.name +
+          ", left out as equal to the default's.");
+      }
+      values.push(entry.variable.ConvertTo(this._blueFormat, entry, record[entry.name]));
+    }
+
+    this._AddScalarEvent(values);
   }
 
   /**

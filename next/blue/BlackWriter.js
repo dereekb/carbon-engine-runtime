@@ -7,10 +7,12 @@
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
-import { BlueStructureDataType, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
+import { BlueStructureDataType, BLUE_FORMAT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
 import "./MemStream.js";
 
@@ -594,6 +596,110 @@ export class BlackWriter extends IRootWriter
       this._WriteIRoot__DefaultInstance(theRawRoot, null);
     }
 
+  }
+
+  /**
+   * Ours: a wrapped math member, written as Carbon writes its embedded wrapper object: the record the wrapper's
+   * `writeWrapped` gives, framed as an embedded object of the wrapper class.
+   *
+   * Modelled on: IRootWriter::WriteMembers's WriteIRoot of the embedded object (blue/src/IRootWriter.cpp:134)
+   *
+   * @adapted the member holds our storage, so the wrapper gives its record (27 November ruling: the wrapper class is
+   *   never instantiated)
+   * @param {object} entry The wrapped member's row.
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage.
+   * @returns {void}
+   */
+  _WriteWrapped(entry, member, defaultMember)
+  {
+    this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+      ClassInfo.exposeToBlue(entry.wrapped));
+  }
+
+  /**
+   * Ours: a wrapped math member's record, written as BlackWriter writes the embedded wrapper object: the class name's
+   * index, then each member of the record, its name's index and its value as WriteMembers writes its row's type
+   * (IRootWriter.cpp:71-218), all in a stream of their own, preceded by their size.
+   *
+   * Modelled on: BlackWriter::WriteIRoot (blue/src/BlackWriter.cpp:184-212)
+   *
+   * @adapted the wrapper class is never instantiated (27 November ruling), so its record is written in place of
+   *   WriteIRoot of the embedded wrapper; each member is its row's, by exposed name, and its value is what the row's
+   *   BlueVariable gives for the record's (`ConvertTo`, native form)
+   * @param {string} className The wrapper class's registered name.
+   * @param {Object<string, number>} record The members to write, by exposed name, in member order.
+   * @param {object} definition The wrapper class's ClassInfo.
+   * @returns {void}
+   */
+  _WriteEmbeddedRecord(className, record, definition)
+  {
+    const dataStream = BeClasses.CreateInstance("MemStream");
+
+    const prevStream = this._outputStream;
+    this._outputStream = dataStream;
+
+    const typeNameIx = this._GetStringIndex(className);
+    this._WriteInt16(typeNameIx);
+
+    const names = Object.keys(record);
+    for (let i = 0; i < names.length; ++i)
+    {
+      const entry = definition.entries.get(names[i]);
+      this._WriteMemberName(entry.name);
+
+      const value = entry.variable.ConvertTo(BLUE_FORMAT.CARBON, entry, record[names[i]]);
+      let ok = true;
+      switch (entry.type)
+      {
+        case VARTYPE.LONG:
+          this._WriteInt32(value);
+          break;
+        case VARTYPE.ULONG:
+          this._WriteUInt32(value);
+          break;
+        case VARTYPE.BYTE:
+        case VARTYPE.BOOL:
+          this._WriteInt8(value);
+          break;
+        case VARTYPE.SHORT:
+          this._WriteInt16(value);
+          break;
+        case VARTYPE.FLOAT:
+          this._WriteFloat(value);
+          break;
+        case VARTYPE.DOUBLE:
+          this._WriteDouble(value);
+          break;
+        case VARTYPE.INT64:
+          this._WriteInt64(value);
+          break;
+        case VARTYPE.UINT64:
+          this._WriteUInt64(value);
+          break;
+        default:
+          CcpLog.CCP_LOGERR("Unknown blue type in member %s", entry.name);
+
+          ok = false;
+          break;
+      }
+
+      if (!ok)
+      {
+        CcpLog.CCP_LOGERR("Writer writing member '%s' of class %s", entry.name, className);
+        this._WriteChar("Error");
+        break;
+      }
+    }
+
+    this._outputStream = prevStream;
+
+    const dataStreamSize = dataStream.GetSize();
+    this._WriteInt32(dataStreamSize);
+
+    const data = dataStream.LockData(dataStreamSize);
+    this._outputStream.Write(data, dataStreamSize);
+    dataStream.UnlockData();
   }
 
   /**

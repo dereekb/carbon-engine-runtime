@@ -17,6 +17,9 @@ import { IBlueObjectBuilder } from "../../npm/dist/blue/interfaces/IBlueObjectBu
 import { ICacheable } from "../../npm/dist/blue/interfaces/ICacheable.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
+import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
+import "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 
 const utf8 = new TextEncoder();
@@ -456,4 +459,22 @@ test("GraphReader reads the same objects as the library's GraphReader, from the 
     differences(fresh.object, theirs, "root", new Set(), out);
     assert.deepEqual(out, []);
   }
+});
+
+test("GraphReader reads a wrapped math member in its storage form, flat, as Graph writes matrices", () =>
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.transform.set([ 2, 0, 0, 0, 0, 3, 0.5, 0, 0, 0, 1, 0, 5, 6, 7, 1 ]);
+
+  // The library's GraphWriter writes the matrix flat, an array of its sixteen floats: Graph's shape (27 Nov).
+  const libraryText = BeClasses.CreateInstance("GraphWriter").WriteObjectToString(placeable);
+  assert.equal(libraryText, "{\"_type\":\"Tr2InteriorPlaceable\",\"transform\":[2,0,0,0,0,3,0.5,0,0,0,1,0,5,6,7,1]}");
+  const library = read(libraryText);
+  assert.equal(library.error, "");
+  assert.deepEqual(Array.from(library.object.transform), Array.from(placeable.transform));
+
+  // Red's embedded TriMatrix object is not Graph's form for a wrapped member: read as a float array, a value that is not
+  // a sequence takes its node and changes nothing (CE-212, as Red's ReadFloatArray), so the matrix stays as constructed.
+  const record = read({ _type: "Tr2InteriorPlaceable", transform: { _type: "TriMatrix", _11: 2, _22: 3 } });
+  assert.deepEqual(Array.from(record.object.transform), Array.from(BeClasses.CreateInstance("Tr2InteriorPlaceable").transform));
 });

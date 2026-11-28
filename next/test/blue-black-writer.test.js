@@ -25,6 +25,7 @@ import "../../npm/dist/trinity/shader/Tr2Effect.js";
 import "../../npm/dist/trinity/shader/parameter/Tr2ConstantEffectParameter.js";
 import "../../npm/dist/trinity/shader/reflection/Tr2ShaderOption.js";
 import "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
+import "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
 
 /** Registers the fresh BlackWriter in place of the library's for `fn`, then puts the library's back. */
 function withFreshWriter(fn)
@@ -410,6 +411,36 @@ test("BlackWriter writes a binary block as its name, its size and the bytes its 
     ...i16(1), ...i32(12), ...i32(3), ...i32(1), ...i32(0x10002)
   ]);
   assert.deepEqual(Array.from(read(bytes).indexBuffer), [ 3, 1, 0x10002 ]);
+});
+
+test("BlackWriter writes a wrapped matrix member as an embedded TriMatrix record (27 November ruling)", () =>
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.name = "chair";
+  // A quarter turn about X, then a translation.
+  const matrix = [ 1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 4, 5, 6, 1 ];
+  placeable.transform.set(matrix);
+
+  for (const skipDefaults of [ true, false ])
+  {
+    const { bytes, ranges } = compare(placeable, skipDefaults);
+    assert.deepEqual(ranges, [], "skipDefaults " + skipDefaults);
+    assert.deepEqual(Array.from(read(bytes).transform), matrix);
+  }
+
+  // With defaults skipped, the record holds the elements that differ from the identity, in member order.
+  const writer = freshWriter();
+  const { bytes } = write(writer, placeable);
+  const strings = writer.GetStrings();
+  const index = name => strings.indexOf(name);
+  const elements = [
+    [ "_22", 0 ], [ "_23", 1 ], [ "_32", -1 ], [ "_33", 0 ], [ "_41", 4 ], [ "_42", 5 ], [ "_43", 6 ]
+  ];
+  const record = [ ...i16(index("TriMatrix")) ];
+  for (const [ name, value ] of elements) record.push(...i16(index(name)), ...f32(value));
+  const member = [ ...i16(index("transform")), ...i32(record.length), ...record ];
+  const data = [ ...parse(bytes).data ];
+  assert.ok(data.some((_, i) => member.every((byte, j) => data[i + j] === byte)));
 });
 
 test("BlackWriter writes wide strings, an int64 and a double", () =>

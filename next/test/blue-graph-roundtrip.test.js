@@ -28,6 +28,7 @@ import "../../npm/dist/trinity/eve/child/EveChildEffectPropagator.js";
 import "../../npm/dist/trinity/eve/child/EveChildMesh.js";
 import "../../npm/dist/character/model/catalog/CjsCharacterModifier.js";
 import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
+import "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
 import "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import "../../npm/dist/blue/formats/graph/GraphReader.js";
 import "../../npm/dist/blue/formats/yaml/YamlWriter.js";
@@ -86,6 +87,11 @@ function MemberValue(entry, value, seen)
   {
     case VARTYPE.IROOT:
       {
+        // A wrapped math member holds its storage, which is compared as it is.
+        if (entry.wrapped !== null)
+        {
+          return Array.from(value);
+        }
         const list = BeClasses.QueryThisInterface(value, IList, value.constructor, BEQI_SILENT);
         if (list !== null)
         {
@@ -285,6 +291,34 @@ test("Round trip: our rows go through Graph; Red's leg does not carry them", t =
   // Red writes Carbon's rows only, so what Red reads has ours at their defaults.
   assert.equal(red.read.alphaCutout, false);
   assert.equal(red.read.minLod, -1);
+});
+
+/** A Tr2InteriorPlaceable with a non-identity transform: rotated a quarter turn about z, then moved. */
+function Placeable()
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.name = "lamp";
+  placeable.transform.set([ 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 1.5, -2, 123.456789, 1 ]);
+  return placeable;
+}
+
+test("Round trip, Red: a wrapped matrix (Tr2InteriorPlaceable.transform) as Carbon's embedded TriMatrix", t =>
+{
+  Install(t);
+  const placeable = Placeable();
+  const red = RoundTrip("YamlWriter", "YamlReader", placeable);
+  assert.notEqual(red.read, null, red.error);
+  assert.equal(red.again, red.text);
+  assert.deepEqual(Array.from(red.read.transform), Array.from(placeable.transform));
+});
+
+test("Round trip, Graph: a wrapped matrix in its storage form", t =>
+{
+  Install(t);
+  const placeable = Placeable();
+  const { graph } = Check(placeable);
+  assert.deepEqual(Array.from(graph.read.transform), Array.from(placeable.transform));
+  Check(placeable, false);
 });
 
 test("Round trip: non-finite floats are written as VALUES text and read as 0 (registered)", t =>

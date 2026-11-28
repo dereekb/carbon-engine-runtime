@@ -21,6 +21,9 @@ import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadat
 import { CjsBlueResFileSystemCallback } from "../../npm/dist/blue/io/CjsBlueResFileSystemCallback.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
+import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
+import "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 
 const utf8 = new TextEncoder();
@@ -635,4 +638,35 @@ test("YamlReader gives a line after the end of a mapping or sequence", () =>
   const after = read("type: EveTransform" + String.fromCharCode(10) + "mesh: {}" + String.fromCharCode(10));
   assert.equal(after.object, null);
   assert.equal(after.error, "mesh: Line 1: Expected event SCALAR_EVENT but got MAPPING_END_EVENT");
+});
+
+test("YamlReader reads a wrapped math member from its wrapper's embedded record, as the library's YamlWriter writes it", () =>
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.transform.set([ 2, 0, 0, 0, 0, 3, 0.5, 0, 0, 0, 1, 0, 5, 6, 7, 1 ]);
+  const text = BeClasses.CreateInstance("YamlWriter").WriteObjectToString(placeable);
+  assert.match(text, /type: TriMatrix/u);
+
+  const { object, error } = read(text);
+  assert.equal(error, "");
+  assert.deepEqual(Array.from(object.transform), Array.from(placeable.transform));
+
+  // Elements the record lacks keep their value; a member the wrapper class does not persist warns (CE-208).
+  let partial;
+  const warnings = warningsOf(() =>
+  {
+    partial = read("type: Tr2InteriorPlaceable\ntransform:\n  type: TriMatrix\n  bogus: 1\n  _42: 9\n");
+  });
+  assert.equal(partial.error, "");
+  assert.deepEqual(Array.from(partial.object.transform), [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 9, 0, 1 ]);
+  assert.equal(warnings.length, 2);
+
+  // Another class's object is skipped with a warning, as ReadIRoot skips one.
+  let wrong;
+  const wrongWarnings = warningsOf(() =>
+  {
+    wrong = read("type: Tr2InteriorPlaceable\ntransform:\n  type: EveTransform\n  name: x\n");
+  });
+  assert.equal(wrong.error, "");
+  assert.deepEqual(wrongWarnings, [ "Line 2: Expected type 'TriMatrix' but got object of type 'EveTransform' - skipping it" ]);
 });

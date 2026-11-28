@@ -14,6 +14,7 @@ import "../../npm/dist/trinity/curves/curve/Tr2CurveQuaternion.js";
 import "../../npm/dist/trinity/eve/EveCustomMask.js";
 import "../../npm/dist/trinity/eve/child/EveChildEffectPropagator.js";
 import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
+import "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
 import "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
@@ -224,6 +225,34 @@ test("GraphWriter.WriteObjectToStream writes the JSON text to the stream, and Wr
   {
     blue.outputs.UnregisterOutput(memory);
   }
+});
+
+/** A Tr2InteriorPlaceable with a non-identity transform: rotated a quarter turn about z, then moved. */
+function Placeable()
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.name = "lamp";
+  placeable.transform.set([ 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 1.5, -2, 123.456789, 1 ]);
+  return placeable;
+}
+
+test("GraphWriter writes a wrapped matrix in its storage form, flat, never a TriMatrix record, as the library does", t =>
+{
+  const library = BeClasses.CreateInstance("GraphWriter");
+  const writer = Fresh(t, "GraphWriter", GraphWriter);
+
+  // The storage is written whole, as a float array member is.
+  const text = writer.WriteObjectToString(Placeable());
+  assert.equal(text,
+    "{\"_type\":\"Tr2InteriorPlaceable\",\"transform\":[0,1,0,0,-1,0,0,0,0,0,1,0,1.5,-2,123.456787109375,1],\"name\":\"lamp\"}");
+  assert.equal(text, library.WriteObjectToString(Placeable()));
+
+  writer._skipDefaults = false;
+  const all = writer.WriteObjectToString(Placeable());
+  assert.equal(all, "{\"_type\":\"Tr2InteriorPlaceable\",\"placeableResPath\":\"\"," +
+    "\"transform\":[0,1,0,0,-1,0,0,0,0,0,1,0,1.5,-2,123.456787109375,1],\"depthOffset\":0,\"name\":\"lamp\"," +
+    "\"probeOffset\":[0,0,0],\"isUnique\":false}");
+  assert.equal(all, library.WriteObjectToString(Placeable(), { skipDefaults: false }));
 });
 
 test("GraphWriter's record is ours: skipDefaults and the three write methods, as YamlWriter's", t =>

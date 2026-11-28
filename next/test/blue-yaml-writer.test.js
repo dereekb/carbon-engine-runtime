@@ -11,6 +11,7 @@ import "../../npm/dist/trinity/curves/TriCurveSet.js";
 import "../../npm/dist/trinity/curves/curve/Tr2CurveQuaternion.js";
 import "../../npm/dist/trinity/eve/EveCustomMask.js";
 import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
+import "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
 import "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { blue } from "../../npm/dist/blue/blue.js";
@@ -290,6 +291,35 @@ test("YamlWriter.WriteObjectToStream writes the text to the stream, and WriteObj
   {
     blue.outputs.UnregisterOutput(memory);
   }
+});
+
+/** A Tr2InteriorPlaceable with a non-identity transform: rotated a quarter turn about z, then moved. */
+function Placeable()
+{
+  const placeable = BeClasses.CreateInstance("Tr2InteriorPlaceable");
+  placeable.name = "lamp";
+  placeable.transform.set([ 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 1.5, -2, 123.456789, 1 ]);
+  return placeable;
+}
+
+test("YamlWriter writes a wrapped matrix as Carbon's embedded TriMatrix, the same text as the library's", t =>
+{
+  const library = BeClasses.CreateInstance("YamlWriter");
+  const writer = Fresh(t);
+
+  // The record leaves out the elements equal to the default's (identity), as WriteMembers skips them.
+  const text = writer.WriteObjectToString(Placeable());
+  assert.equal(text, "type: Tr2InteriorPlaceable\ntransform:\n    type: TriMatrix\n    _11: 0.0\n    _12: 1.0\n" +
+    "    _21: -1.0\n    _22: 0.0\n    _41: 1.5\n    _42: -2.0\n    _43: 123.4567871\nname: \"lamp\"\n");
+  assert.equal(text, library.WriteObjectToString(Placeable()));
+
+  writer._skipDefaults = false;
+  library._skipDefaults = false;
+  const all = writer.WriteObjectToString(Placeable());
+  assert.ok(all.includes("transform:\n    type: TriMatrix\n    _11: 0.0\n    _12: 1.0\n    _13: 0.0\n    _14: 0.0\n" +
+    "    _21: -1.0\n    _22: 0.0\n    _23: 0.0\n    _24: 0.0\n    _31: 0.0\n    _32: 0.0\n    _33: 1.0\n    _34: 0.0\n" +
+    "    _41: 1.5\n    _42: -2.0\n    _43: 123.4567871\n    _44: 1.0\n"));
+  assert.equal(all, library.WriteObjectToString(Placeable()));
 });
 
 test("YamlWriter's record is Carbon's exposure: skipDefaults and the three write methods", t =>

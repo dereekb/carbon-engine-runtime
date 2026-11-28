@@ -12,7 +12,9 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../npm/dist/blue/interfaces/IBlueOb
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
@@ -951,6 +953,63 @@ export class YamlWriter extends IRootWriter
     }
 
     this._WriteVectorEnd(n);
+
+    this._AddMappingEndEvent();
+  }
+
+  /**
+   * Ours (IRootWriter's seam): a wrapped math member, written as Carbon writes the member's embedded wrapper object
+   * (IRootWriter.cpp:108-139, `WriteIRoot( *var, defaultVar )`): the wrapper's record, as an embedded object of the
+   * wrapper class (WriteEmbeddedRecord).
+   *
+   * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling): the member holds the storage, and the wrapper's
+   *   static `writeWrapped` gives the record of its members, less those equal to the default's when defaults are skipped
+   * @param {object} entry The member's row (`entry.wrapped` is the wrapper class).
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage.
+   * @returns {void}
+   */
+  _WriteWrapped(entry, member, defaultMember)
+  {
+    this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+      ClassInfo.exposeToBlue(entry.wrapped));
+  }
+
+  /**
+   * Ours: a wrapped math member's record, written as Carbon writes the member's embedded wrapper object, WriteIRoot of
+   * it: a mapping of the wrapper's `type`, then each member the record holds, in the wrapper's row order, written as
+   * WriteMembers writes its type. A wrapper's members are FLOAT (TriMatrix_Blue.cpp:18-33), which WriteMembers writes
+   * with WriteFloat (IRootWriter.cpp:92-94).
+   *
+   * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives stands for the
+   *   embedded object, its members less those equal to the default's when defaults are skipped, as WriteMembers skips
+   *   them. The object has no metadata, and nothing refers to it, so it has no place in `_classEventMap`. A value
+   *   comes from its row's BlueVariable (`ConvertTo`), as WriteMembers' do.
+   * @param {string} className The wrapper class's name.
+   * @param {Object<string, number>} record The members to write, by exposed name.
+   * @param {object} definition The wrapper class's ClassInfo.
+   * @returns {void}
+   */
+  _WriteEmbeddedRecord(className, record, definition)
+  {
+    this._AddMappingStartEvent();
+
+    this._AddScalarEvent("type");
+    this._AddScalarEvent(className);
+
+    for (const it = BlueMemberIterator.create__ClassInfo(definition); !it.Eof(); it.Next())
+    {
+      const entry = it.Entry();
+      if (entry.name in record)
+      {
+        this._WriteMemberName(entry.name);
+        this._WriteFloat(entry.variable.ConvertTo(this._blueFormat, entry, record[entry.name]));
+      }
+    }
 
     this._AddMappingEndEvent();
   }

@@ -13,11 +13,13 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, BLUE_FORMAT, VARTYPE, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { IRootReaderException } from "./IRootReaderException.js";
+import { InvalidAttributeException } from "./InvalidAttributeException.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
@@ -1054,6 +1056,117 @@ export class BlackReader extends IBlueObjectBuilder
       {
         init.Initialize();
       }
+    }
+  }
+
+  /**
+   * Ours: a wrapped math member, read as Carbon's embedded wrapper object and given to the wrapper's `readWrapped`.
+   *
+   * Modelled on: IRootReaderBase::HandlePropertyIRoot's ReadIRoot of the embedded object (blue/src/IRootReader.cpp:184)
+   *
+   * @adapted the member holds our storage, so the wrapper puts the record read into it (27 November ruling: the
+   *   wrapper class is never instantiated)
+   * @param {object} entry The wrapped member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @returns {void}
+   */
+  _ReadWrapped(entry, holder, key)
+  {
+    entry.wrapped.readWrapped(this._ReadEmbeddedRecord(entry), holder[key]);
+  }
+
+  /**
+   * Ours: a wrapped math member's embedded object, framed as ReadIRoot frames one (its size, its class name, unchecked,
+   * then its members to its end), read as a record of its members' values by exposed name. Each member's row is found
+   * in the wrapper class as HandleAttribute finds it, and its value read as that type's handler reads it, with
+   * HandleAttribute's errors.
+   *
+   * Modelled on: BlackReader::ReadIRoot (blue/src/BlackReader.cpp:617-639), BlackReader::ReadMembers (:411-440),
+   * IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
+   *
+   * @adapted 27 November ruling: the wrapper class (`entry.wrapped`) is never instantiated, so its record is read in
+   *   place of Carbon's ReadIRoot into it, and the base's HandlePropertyIRoot gives it to the wrapper's `readWrapped`.
+   *   With no object there is no INotify to tell, and no Initialize: Carbon's wrappers map no IInitialize (TriMatrix,
+   *   trinity/trinity/TriMatrix_Blue.cpp:12-15)
+   * @param {object} entry The wrapped member's row.
+   * @returns {Object<string, number|boolean|bigint>} The record.
+   * @throws {IRootReaderException} When a member does not read; InvalidAttributeException for a name the wrapper class
+   *   does not persist.
+   */
+  _ReadEmbeddedRecord(entry)
+  {
+    const record = {};
+    const type = ClassInfo.exposeToBlue(entry.wrapped);
+
+    const dataSize = this._ReadValue__UInt32();
+
+    const startPos = this._curData;
+
+    this._ReadString();
+
+    while (this._curData < startPos + dataSize)
+    {
+      const attributeName = this._ReadString();
+
+      const memberEntry = this._FindEntry(attributeName, type);
+      if (memberEntry === null)
+      {
+        throw new InvalidAttributeException("Invalid attribute: " + attributeName);
+      }
+
+      try
+      {
+        record[attributeName] = this._ReadRecordValue(memberEntry, attributeName);
+      }
+      catch (exc)
+      {
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+        if (!(exc instanceof IRootReaderException)) throw exc;
+        throw new IRootReaderException(attributeName + ": " + exc.message);
+      }
+    }
+
+    return record;
+  }
+
+  /**
+   * Ours: one member of a wrapped member's record, read as its type's handler reads it (the handler table,
+   * blue/src/IRootReader.cpp:23-43): the value types a wrapper's members hold.
+   *
+   * Modelled on: IRootReaderBase's handlers for LONG, ULONG, FLOAT, DOUBLE, BOOL, INT64, UINT64, BYTE and SHORT
+   * (blue/src/IRootReader.cpp:121-159, 275-283)
+   *
+   * @param {object} memberEntry The member's row in the wrapper class.
+   * @param {string} attributeName The member's name.
+   * @returns {number|boolean|bigint} The value.
+   * @throws {IRootReaderException} For a type a record cannot hold, as HandleAttribute throws for a type with no
+   *   handler (:92-99).
+   */
+  _ReadRecordValue(memberEntry, attributeName)
+  {
+    switch (memberEntry.type)
+    {
+      case VARTYPE.LONG:
+        return this._ReadValue__Int32();
+      case VARTYPE.ULONG:
+        return this._ReadValue__UInt32();
+      case VARTYPE.FLOAT:
+        return this._ReadValue__Float();
+      case VARTYPE.DOUBLE:
+        return this._ReadValue__Double();
+      case VARTYPE.BOOL:
+        return this._ReadValue__Bool();
+      case VARTYPE.INT64:
+        return this._ReadValue__Int64();
+      case VARTYPE.UINT64:
+        return this._ReadValue__UInt64();
+      case VARTYPE.BYTE:
+        return this._ReadValue__UInt8();
+      case VARTYPE.SHORT:
+        return this._ReadValue__UInt16();
+      default:
+        throw new IRootReaderException("Invalid attribute type: " + attributeName);
     }
   }
 
