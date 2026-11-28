@@ -14,14 +14,9 @@ composeStubResMan(() => null);
 
 test("SOF imported alone registers its classes with Blue and no Trinity class", () =>
 {
-  assert.notEqual(blue.classes.Get("EveSOFDataHull"), null);
-  assert.equal(blue.classes.Get("EveShip2"), null, "nothing here imports Trinity");
-  assert.equal(blue.classes.GetInfo("EveSOFDataHull").classId, "EveSOFDataHull");
-});
-
-test("a class Blue does not have throws from Blue", () =>
-{
-  assert.throws(() => blue.classes.GetInfo("EveShip2"), /Blue has no class named EveShip2/);
+  assert.notEqual(blue.classes.GetClassRegistration("EveSOFDataHull")?.type ?? null, null);
+  assert.equal(blue.classes.GetClassRegistration("EveShip2")?.type ?? null, null, "nothing here imports Trinity");
+  assert.equal(blue.classes.GetClassRegistration("EveSOFDataHull").classInfo.classId, "EveSOFDataHull");
 });
 
 test("Black reads SOF's own data with only Black, Blue and SOF", { skip: client.skip }, async () =>
@@ -29,7 +24,7 @@ test("Black reads SOF's own data with only Black, Blue and SOF", { skip: client.
   const reader = new BlackReader();
   const faction = reader.ReadFromStream(await client.Read("res:/dx9/model/spaceobjectfactory/factions/amarrbase.black"));
   assert.ok(faction, reader.GetErrorMessage());
-  assert.equal(faction.constructor, blue.classes.Get("EveSOFDataFaction"));
+  assert.equal(faction.constructor, blue.classes.GetClassRegistration("EveSOFDataFaction")?.type ?? null);
   assert.equal(faction.name, "amarrbase");
 });
 

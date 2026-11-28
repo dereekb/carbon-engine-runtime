@@ -192,10 +192,10 @@ test("Blue observer contracts import without domain evaluation or operational st
       }
       const shared = await import("@carbonenginejs/runtime/blue");
       const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
-      assert.equal(probeBlue.classes.Get("IBlueEventListener"), shared.IBlueEventListener);
-      assert.equal(probeBlue.classes.Get("IBluePlacementObserver"), shared.IBluePlacementObserver);
-      assert.equal(probeBlue.classes.Get("IBlueMultiPlacementObserver"), shared.IBlueMultiPlacementObserver);
-      assert.equal(probeBlue.classes.Get("PositionDescription"), null);
+      assert.equal(probeBlue.classes.GetClassRegistration("IBlueEventListener")?.type ?? null, shared.IBlueEventListener);
+      assert.equal(probeBlue.classes.GetClassRegistration("IBluePlacementObserver")?.type ?? null, shared.IBluePlacementObserver);
+      assert.equal(probeBlue.classes.GetClassRegistration("IBlueMultiPlacementObserver")?.type ?? null, shared.IBlueMultiPlacementObserver);
+      assert.equal(probeBlue.classes.GetClassRegistration("PositionDescription")?.type ?? null, null);
       assert.equal(shared.blue.os.GetInfo().pumpTicksTotal, 0);
       assert.equal(shared.blue.resMan.GetPendingLoads(), 0);
       assert.equal(shared.blue.resMan.GetPendingPrepares(), 0);

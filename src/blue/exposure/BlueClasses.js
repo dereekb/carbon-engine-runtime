@@ -183,49 +183,6 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * The class registered under a name, or null: the graph's class-library interface.
-   *
-   * A thin wrapper over GetClassRegistration.
-   *
-   * @param {string} typeName Class name.
-   * @returns {Function|null} The class.
-   */
-  Get(typeName)
-  {
-    return this.GetClassRegistration(typeName)?.type ?? null;
-  }
-
-  /**
-   * The class information of the class registered under a name. Blue throws
-   * when it has no such class: a caller asking by name needs the class.
-   *
-   * A thin wrapper over GetClassRegistration and the class's ClassInfo.
-   *
-   * @param {string} typeName Class name.
-   * @returns {ClassInfo} The class information.
-   * @throws {TypeError} When no class is registered under the name.
-   */
-  GetInfo(typeName)
-  {
-    const registration = this.GetClassRegistration(typeName);
-    if (!registration) throw new TypeError(`Blue has no class named ${typeName}`);
-    return ClassInfo.exposeToBlue(registration.type);
-  }
-
-  /**
-   * A new instance of a named class: the graph's class-library interface.
-   *
-   * A thin wrapper over CreateInstanceFromName.
-   *
-   * @param {string} typeName Class name.
-   * @returns {object|null} New instance.
-   */
-  Create(typeName)
-  {
-    return this.CreateInstanceFromName(typeName);
-  }
-
-  /**
    * `QueryThisInterface( pThis, riid, ppv, type, options = BEQI_NONE )`: the
    * object when `type`'s exposure table maps the interface, otherwise null
    * (BlueClasses.cpp:376-415). The table is the class's own entries followed by

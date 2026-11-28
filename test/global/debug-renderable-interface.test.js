@@ -128,8 +128,8 @@ test("the shared debug contract imports without Trinity, audio, model or device 
       }
       const { ITr2DebugRenderable, ITr2DebugRenderer2 } = await import("@carbonenginejs/runtime/interfaces");
       const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
-      assert.equal(probeBlue.classes.Get("ITr2DebugRenderable"), ITr2DebugRenderable);
-      assert.equal(probeBlue.classes.Get("ITr2DebugRenderer2"), ITr2DebugRenderer2);
+      assert.equal(probeBlue.classes.GetClassRegistration("ITr2DebugRenderable")?.type ?? null, ITr2DebugRenderable);
+      assert.equal(probeBlue.classes.GetClassRegistration("ITr2DebugRenderer2")?.type ?? null, ITr2DebugRenderer2);
     `
   ], {
     cwd: fileURLToPath(new URL("../../", import.meta.url)),

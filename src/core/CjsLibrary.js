@@ -2,6 +2,7 @@ import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { blue } from "../blue/index.js";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
+import { BeClasses } from "../blue/exposure/classes/registry.js";
 import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
 import { meta, SettingApplies, SettingCategory } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
@@ -582,6 +583,43 @@ export class CjsLibrary
     {
       this._audioFailure = error;
     }
+  }
+
+  /**
+   * Whether a class is registered under a name. A thin door over Blue's class registry.
+   *
+   * @param {string} name Class name.
+   * @returns {boolean} Whether it is registered.
+   */
+  HasClass(name)
+  {
+    return BeClasses.GetClassRegistration(name) !== null;
+  }
+
+  /**
+   * The class registered under a name, or null. A thin door over `BlueClasses.GetClassRegistration`.
+   *
+   * @param {string} name Class name.
+   * @returns {Function|null} The class.
+   */
+  GetClass(name)
+  {
+    const registration = BeClasses.GetClassRegistration(name);
+    return registration === null ? null : registration.type;
+  }
+
+  /**
+   * Registers a class under a name, replacing the one registered there, so everything Blue creates by that name
+   * (`CreateInstance`) is the new class. A thin door over `BlueClasses.UnregisterClasses` and `RegisterClasses`.
+   *
+   * @param {string} name Class name.
+   * @param {Function} type The class.
+   * @returns {void}
+   */
+  SetClass(name, type)
+  {
+    BeClasses.UnregisterClasses([ { name } ]);
+    BeClasses.RegisterClasses([ { name, type } ]);
   }
 
   /** Creates the 2D overlay canvas over a 3D canvas; it draws on Blue ticks. */

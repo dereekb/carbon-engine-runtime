@@ -28,7 +28,6 @@ test("the registration carries the class's ClassInfo, compiled at define", () =>
 
   const registration = getClassRegistration("CompiledProbe");
   assert.equal(registration.classInfo, ClassInfo.exposeToBlue(CompiledProbe));
-  assert.equal(registration.classInfo, blue.classes.GetInfo("CompiledProbe"));
   assert.deepEqual(registration.classInfo.memberTable.map(row => row.name), [ "speed" ]);
   assert.equal(registration.classInfo.memberTable[0].editFlags, EDITFLAGS.READWRITE | EDITFLAGS.PERSIST);
 });
