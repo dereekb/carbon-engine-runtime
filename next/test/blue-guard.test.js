@@ -198,6 +198,20 @@ test("no fresh file loads code any other way", () =>
   assert.deepEqual(found, []);
 });
 
+test("a fresh file uses only blue.paths and blue.outputs of Blue's service instance (coordinator, 2026-11-29)", () =>
+{
+  const found = [];
+  for (const file of files)
+  {
+    const code = codeOf(fs.readFileSync(path.join(blueDir, file), "utf8"), true);
+    for (const match of code.matchAll(/(?<![.\w$])blue\.(\w+)/gu))
+    {
+      if (match[1] !== "paths" && match[1] !== "outputs") found.push(`${file}: blue.${match[1]}`);
+    }
+  }
+  assert.deepEqual(found, []);
+});
+
 test("the guard refuses what the plan rules out", () =>
 {
   for (const specifier of [

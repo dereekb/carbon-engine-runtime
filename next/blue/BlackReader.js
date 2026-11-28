@@ -1332,7 +1332,8 @@ export class BlackReader extends IBlueObjectBuilder
    * Carbon: BlackReader::CreateObjectFromFile (blue/src/BlackReader.cpp:850-865)
    *
    * @adapted Blue's paths read asynchronously (`blue.paths.GetStreamFromPath`, Carbon's `BePaths->GetStreamFromPathW`),
-   *   so this is async. It is the method Python calls (MAP_METHOD_AND_WRAP, BlackReader_Blue.cpp:27-35): the object is
+   *   so this is async, and the file is asked for as bytes (`accept: BlueResFileSystemForm.BYTES`, how `blue.paths`, our
+   *   stand-in for BePaths, gives a binary stream). It is the method Python calls (MAP_METHOD_AND_WRAP, BlackReader_Blue.cpp:27-35): the object is
    *   the return value in place of Carbon's output parameter, and a failed `Be::Result<std::string>` is thrown as an
    *   Error with its message, as the wrapper raises RuntimeError (StringBeResult.h:35-37)
    * @param {string} filename The file's res path.
