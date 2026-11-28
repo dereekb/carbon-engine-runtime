@@ -2,13 +2,14 @@
 // Source: blue/src/YamlReader.cpp:951-1120,1342-1425,1459-1680
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getClassRegistration } from "../../../global/blueexposure/registry.js";
 import { getGraphClassInfo, getGraphObjectInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
 import { isPlainObject, memberFacts } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType, BLUE_FORMAT } from "../../../global/consts/blue.js";
-import { GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
+import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { BlueStructureDefinition } from "../../../global/blueexposure/BlueStructureDefinition.js";
@@ -223,7 +224,7 @@ export class GraphReader extends IRootReaderBase
       this._currentSource = record.source;
       this._ReadMembers(instance, record.source);
       const info = ClassInfo.exposeToBlue(instance.constructor);
-      if (!this._skipEvents && this._doInitialize && info.compiled.interfaces.has("IInitialize")) instance.Initialize();
+      if (this._doInitialize && info.compiled.interfaces.has("IInitialize")) instance.Initialize();
       if (record.source._id !== undefined) this._anchorClassMap.set(record.source._id, instance);
       record.state = 2;
       return instance;
@@ -232,7 +233,8 @@ export class GraphReader extends IRootReaderBase
   }
 
   /**
-   * Reads supplied keys in declaration order, never comparing old/default values.
+   * Reads supplied keys in declaration order, never comparing old/default values. A key that names no member is
+   * skipped with Red's warning (YamlReader.cpp:1365-1377): HandleAttribute throws InvalidAttributeException for it.
    * @adapted Declared-order values replace YamlReader's serialized event order; each callback follows its supplied write.
    * @param {object} instance Destination.
    * @param {object} source Supplied values.
@@ -246,8 +248,13 @@ export class GraphReader extends IRootReaderBase
     const ownValues = instance.constructor.ownValues === true;
     for (const name of Object.keys(source))
     {
-      if (name === "_type" || name === "_id" || name === BLUE_OBJECT_METADATA_KEY) continue;
-      if (!table.known.has(name) && !ownValues) throw new IRootReaderException(`Unknown graph member: ${info.classId}.${name}`);
+      if (GRAPH_RESERVED_KEYS.has(name) || name === BLUE_OBJECT_METADATA_KEY || entries.has(name) || ownValues) continue;
+      try { this.HandleAttribute(name, instance, info, null); }
+      catch (error)
+      {
+        if (!(error instanceof InvalidAttributeException)) throw error;
+        CcpLog.CCP_LOGWARN("%s", `Error handling attribute '${name}' - skipping it`);
+      }
     }
     const metadata = source[BLUE_OBJECT_METADATA_KEY];
     if (metadata !== undefined)
@@ -278,10 +285,9 @@ export class GraphReader extends IRootReaderBase
   {
     let table = this._tables.get(info);
     if (table) return table;
-    table = { members: [], byName: new Map(), known: new Set() };
+    table = { members: [], byName: new Map() };
     for (const entry of info.compiled.members)
     {
-      table.known.add(entry.name);
       if (!this.allowedOrigins.includes(entry.origin ?? ClassInfo.Origin.CJS)) continue;
       if (table.byName.has(entry.name) || (entry.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
       if ((entry.flags & EDITFLAGS.PERSIST) === 0) continue;

@@ -12,6 +12,7 @@ import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
+import { GRAPH_RESERVED_KEYS } from "../../src/global/blueexposure/graphTraits.js";
 
 const events = [];
 class Value extends IRoot
@@ -94,7 +95,6 @@ test("overlapping scalar values match native Red construction and writing", () =
 test("invalid and unresolved data fail; reader instances can be reused after failure", () =>
 {
   const reader = new GraphReader();
-  assert.throws(() => reader.CreateObject({ _type: "ValuesReaderTest", invalid: 2 }), /Unknown graph member/);
   assert.throws(() => reader.CreateObject({ _type: "ValuesReaderTest", first: "wrong" }), /Invalid value/);
   assert.throws(() => reader.CreateObject({ _type: "ValuesReaderTest", child: { _ref: "missing" } }), /Unresolved/);
   assert.throws(() => reader.CreateObject({ _type: "MissingValuesClass" }), /Unknown values class/);
@@ -366,4 +366,48 @@ test("IList uses native Insert dispatch and leaves notifications detached after 
     assert.equal(graphInfo.notify, nativeInfo.notify);
   }
   finally { Value.prototype.OnModified = original; }
+});
+
+test("an unknown member warns as Red does and is skipped; reserved keys are not members", t =>
+{
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
+  // Red's message; Red then reads the skipped value as the next name (CE-208), which a values bag cannot.
+  new YamlReader().CreateObjectFromString("type: ValuesReaderTest\nfirst: 3\ninvalid: 2\n");
+  const native = warnings.splice(0);
+  assert.match(native[0], /Line \d+: Error handling attribute 'invalid' - skipping it$/);
+  const object = new GraphReader().CreateObject({ _type: "ValuesReaderTest", invalid: 2, first: 3, _meta: {}, _guid: "g" });
+  assert.equal(object.first, 3);
+  assert.equal(object.invalid, undefined);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /:Error handling attribute 'invalid' - skipping it$/);
+});
+
+test("Initialize follows doInitialize alone, as Red: skipEvents does not stop it", () =>
+{
+  class Initialized extends IRoot
+  {
+    value = 0;
+    Initialize() { events.push("initialize"); }
+  }
+  meta.decorateField(Initialized, "value", type.int32);
+  be.define({ name: "ValuesSkipEventsInitializeTest", interfaces: [ IInitialize ], members: [ [be.ATTR, "value", be.PERSIST] ] })(Initialized);
+  events.length = 0;
+  new GraphReader().CreateObject({ _type: "ValuesSkipEventsInitializeTest", value: 1 }, null, { skipEvents: true });
+  assert.deepEqual(events, ["initialize"]);
+  events.length = 0;
+  new GraphReader().CreateObject({ _type: "ValuesSkipEventsInitializeTest", value: 1 }, null, { skipEvents: true, skipInitialize: true });
+  assert.deepEqual(events, []);
+});
+
+test("no member may be declared with a reserved values key", () =>
+{
+  assert.deepEqual([ ...GRAPH_RESERVED_KEYS ], [ "_type", "_id", "_ref", "_meta", "_guid" ]);
+  for (const name of GRAPH_RESERVED_KEYS)
+  {
+    class Reserved extends IRoot { [name] = 0; }
+    meta.decorateField(Reserved, name, type.int32);
+    assert.throws(() => be.define({ name: `ValuesReserved${name}Test`, members: [ [be.ATTR, name, be.PERSIST] ] })(Reserved),
+      new RegExp(`member "${name}" is named with a values key the graph reserves`));
+  }
 });

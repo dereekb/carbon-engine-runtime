@@ -1,6 +1,6 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
-import { GraphMemberFlags } from "./graphTraits.js";
+import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "./graphTraits.js";
 import { getRegisteredConstructor, registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
@@ -806,6 +806,7 @@ export class ClassInfo
       else
       {
         const row = VarEntry.create__Member(Constructor, line, members, ci);
+        if (GRAPH_RESERVED_KEYS.has(row.name)) throw new TypeError(`${ci.classId}: member "${row.name}" is named with a values key the graph reserves (${[ ...GRAPH_RESERVED_KEYS ].join(", ")}).`);
         row.owner = ci;
         ci.memberTable.push(row);
       }

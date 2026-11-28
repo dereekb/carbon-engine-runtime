@@ -100,6 +100,15 @@ export const GRAPH_TRAITS = {
 /** The bag key that holds an object's metadata, as Carbon's readers name it (DictReader.cpp:186). */
 export const GRAPH_METADATA_KEY = "__bluemetadata__";
 
+/**
+ * Ours: the values keys the graph reserves for itself, which no member may be declared with and no reader treats as a
+ * member: `_type`, `_id` and `_ref` (the class, anchor and alias), and `_meta` and `_guid`, unused yet.
+ * `GRAPH_METADATA_KEY` is Carbon's and not among them.
+ *
+ * @type {Set<string>}
+ */
+export const GRAPH_RESERVED_KEYS = new Set([ "_type", "_id", "_ref", "_meta", "_guid" ]);
+
 
 /**
  * A compiled member's own bits, above Be::EDMASK, in the integer that holds its Be::EDITFLAGS.
