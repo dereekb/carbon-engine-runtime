@@ -346,7 +346,7 @@ test("Round trip: a nullable row of ours holding null", { todo: "no object: no I
   assert.deepEqual(Members(graph.read), Members(modifier));
 });
 
-test("Round trip: an EveChildMesh", { todo: "held: EveChildMesh.ownedLocatorSets is one of our STD_VECTOR rows, which have no case in Carbon's writer and reader switches; dropping their PERSIST is proposed to cppctamber" }, t =>
+test("Round trip: an EveChildMesh", { todo: "held: EveChildMesh.ownedLocatorSets is one of our STD_VECTOR rows, which have no case in Carbon's reader switch; they are decided with SOF, outside this work" }, t =>
 {
   Install(t);
   const mesh = BeClasses.CreateInstance("EveChildMesh");
