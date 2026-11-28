@@ -639,15 +639,33 @@ export class YamlWriter extends IRootWriter
     return sign + text;
   }
 
-  /** libyaml's default unicode=false escapes non-ASCII code points. */
+  /**
+   * A double-quoted scalar as libyaml's yaml_emitter_write_double_quoted writes it with unicode=false: a code point
+   * that is not printable ASCII, a quote or a backslash is escaped, by its short form where libyaml has one, else as
+   * `\x`, `\u` or `\U` with uppercase hex.
+   *
+   * @adapted libyaml (the emitter Carbon's YamlWriter drives) is not linked; its escape table is reproduced here.
+   * @param {string} value The text.
+   * @returns {string} The quoted scalar.
+   */
   static _Quote(value)
   {
-    return JSON.stringify(value).replace(/[\u007f-\u{10ffff}]/gu, character => {
+    let text = "\"";
+    for (const character of value)
+    {
       const code = character.codePointAt(0);
-      return code <= 0xff ? "\\x" + code.toString(16).toUpperCase().padStart(2, "0")
+      if (code >= 0x20 && code <= 0x7e && code !== 0x22 && code !== 0x5c)
+      {
+        text += character;
+        continue;
+      }
+      const short = YAML_SHORT_ESCAPES.get(code);
+      text += short !== undefined ? "\\" + short
+        : code <= 0xff ? "\\x" + code.toString(16).toUpperCase().padStart(2, "0")
         : code <= 0xffff ? "\\u" + code.toString(16).toUpperCase().padStart(4, "0")
         : "\\U" + code.toString(16).toUpperCase().padStart(8, "0");
-    });
+    }
+    return text + "\"";
   }
 
   /**
@@ -745,4 +763,11 @@ be.define({
  * This typed scratch holds bit representation only; no numeric plain arrays.
  */
 const FLOAT_BITS = new DataView(new ArrayBuffer(8));
+
+/** libyaml's short escapes in a double-quoted scalar (yaml_emitter_write_double_quoted), by code point. */
+const YAML_SHORT_ESCAPES = new Map([
+  [ 0x00, "0" ], [ 0x07, "a" ], [ 0x08, "b" ], [ 0x09, "t" ], [ 0x0a, "n" ], [ 0x0b, "v" ], [ 0x0c, "f" ],
+  [ 0x0d, "r" ], [ 0x1b, "e" ], [ 0x22, "\"" ], [ 0x5c, "\\" ], [ 0x85, "N" ], [ 0xa0, "_" ], [ 0x2028, "L" ],
+  [ 0x2029, "P" ]
+]);
 
