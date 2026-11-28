@@ -8,6 +8,7 @@ import { BlueStructureList } from "./BlueStructureList.js";
 import { BlackWriter } from "./BlackWriter.js";
 import { BlackReader } from "./BlackReader.js";
 import { YamlWriter } from "./YamlWriter.js";
+import { YamlReader } from "./YamlReader.js";
 
 /**
  * The fresh classes that replace a library class of the same name.
@@ -19,7 +20,8 @@ const replacements = [
   { name: "BlueStructureList", type: BlueStructureList },
   { name: "BlackWriter", type: BlackWriter },
   { name: "BlackReader", type: BlackReader },
-  { name: "YamlWriter", type: YamlWriter }
+  { name: "YamlWriter", type: YamlWriter },
+  { name: "YamlReader", type: YamlReader }
 ];
 
 /**

@@ -1,0 +1,3019 @@
+// Source: blue/src/YamlReader.h:31-226 (YamlReader)
+// Source: blue/src/YamlReader.cpp:1-1751
+// Source: blue/src/YamlReader_Blue.cpp:9-61 (BLUE_DEFINE, the exposure)
+//
+// Carbon's reader of Red (YAML) files. Always the Python build, so the code under BLUE_WITH_PYTHON is ported. No
+// BLUE_STATS_ZONE is ported: it times a zone for Carbon's profiler, and JavaScript has none.
+//
+// The `yaml` package's node types are touched only in the statics at the end of the class (`parseStream` to
+// `markLine`); every other method sees a node's event type and asks those statics for the rest.
+import { parseAllDocuments, LineCounter, Scalar, isMap, isSeq, isAlias } from "yaml";
+import { IBlueObjectBuilder } from "../../npm/dist/blue/interfaces/IBlueObjectBuilder.js";
+import { ICacheable } from "../../npm/dist/blue/interfaces/ICacheable.js";
+import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProxy.js";
+import { BLUE_OBJECT_METADATA_KEY } from "../../npm/dist/blue/interfaces/IBlueObjectMetadata.js";
+import { IRootReader } from "../../npm/dist/blue/format/IRootReader.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
+import { blue } from "../../npm/dist/blue/blue.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
+import { BlueStructureDefinition } from "../../npm/dist/global/blueexposure/BlueStructureDefinition.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
+import { IRootReaderBase } from "./IRootReaderBase.js";
+import { IRootReaderException } from "./IRootReaderException.js";
+import { InvalidAttributeException } from "./InvalidAttributeException.js";
+import { BlueStructureList } from "./BlueStructureList.js";
+import { fromBase64 } from "./Base64.js";
+
+const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
+
+const {
+  DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
+  DT_TYPE_MASK, DT_UNSIGNED_BIT, DT_SIZE_OFFSET, DT_SIZE_MASK
+} = BlueStructureDataType;
+
+// libyaml's `yaml_event_type_t`, in the order of Carbon's `s_event2string` (YamlReader.cpp:27-39).
+const YAML_NO_EVENT = 0;
+const YAML_STREAM_END_EVENT = 2;
+const YAML_ALIAS_EVENT = 5;
+const YAML_SCALAR_EVENT = 6;
+const YAML_SEQUENCE_START_EVENT = 7;
+const YAML_SEQUENCE_END_EVENT = 8;
+const YAML_MAPPING_START_EVENT = 9;
+const YAML_MAPPING_END_EVENT = 10;
+
+// libyaml's `yaml_scalar_style_t`.
+const YAML_PLAIN_SCALAR_STYLE = 1;
+const YAML_SINGLE_QUOTED_SCALAR_STYLE = 2;
+const YAML_DOUBLE_QUOTED_SCALAR_STYLE = 3;
+const YAML_LITERAL_SCALAR_STYLE = 4;
+const YAML_FOLDED_SCALAR_STYLE = 5;
+
+/**
+ * `s_event2string`: an event type's name, for messages.
+ *
+ * Carbon: s_event2string (blue/src/YamlReader.cpp:27-39)
+ *
+ * @type {string[]}
+ */
+const s_event2string = [
+  "NO_EVENT",
+  "STREAM_START_EVENT",
+  "STREAM_END_EVENT",
+  "DOCUMENT_START_EVENT",
+  "DOCUMENT_END_EVENT",
+  "ALIAS_EVENT",
+  "SCALAR_EVENT",
+  "SEQUENCE_START_EVENT",
+  "SEQUENCE_END_EVENT",
+  "MAPPING_START_EVENT",
+  "MAPPING_END_EVENT"
+];
+
+const utf8 = new TextEncoder();
+
+/**
+ * Where the reader is in the parsed tree: a mapping, a sequence or the stream, the nodes it holds and the next of
+ * them. A mapping's nodes are each key and then its value, in one flat run, as libyaml gives their events; the end of
+ * the run is where Carbon sees the mapping's or sequence's END event.
+ *
+ * @typedef {object} YamlReaderPosition
+ * @property {object[]} nodes The nodes held.
+ * @property {number} index The next of `nodes`.
+ * @property {number} end The `yaml_event_type_t` libyaml gives at the end: a mapping's, a sequence's or the stream's.
+ * @property {YamlReaderPosition|null} parent The position this one was entered from.
+ */
+
+/**
+ * What `parseStream` makes of a file, standing for libyaml's `yaml_parser_t`.
+ *
+ * @typedef {object} YamlReaderParser
+ * @property {object[]} nodes The root node of each document in the stream.
+ * @property {string|null} problem Why the file did not parse, or null.
+ * @property {object} lineCounter The `yaml` package's line counter for the file.
+ */
+
+/**
+ * `YamlReader`: constructs Blue objects from Red files.
+ *
+ * Carbon: YamlReader (blue/src/YamlReader.h:31-226)
+ *
+ * @adapted the loader holds the whole file, so the reader parses its bytes once into the `yaml` package's document
+ *   tree and reads the tree's nodes, where Carbon pulls libyaml's events from a stream. There are no events: the
+ *   reader is at a position in a mapping, a sequence or the stream, `GetNextEvent` takes the next node there, and
+ *   `m_event` is the node last taken, null at the end. Taking a mapping or a sequence enters it, as Carbon is inside
+ *   one after its START event, and taking its end goes back to where it was entered from, as Carbon's END event
+ *   does; so the nodes come in the order of libyaml's events, and a read that has lost its place goes on as
+ *   Carbon's does. Carbon's `PushEvent` is looking at the next node without taking it (`_PeekEvent`). A file libyaml fails on part-way fails before its first node. Values go to the member's
+ *   BlueVariable, as IRootReaderBase; output parameters are return values. No BLUE_STATS_ZONE: JavaScript has no
+ *   profiler zones. Not ported: `m_dataStream` (the bytes are parsed whole), `m_pushedEvent` and `m_hasPushedEvent` (no
+ *   event is given back), `m_locale` (JavaScript's number parsing has no locale), `m_timeSinceYield` and
+ *   `m_currentTasklet` (no tasklets), `m_allocatedStrings` (JavaScript frees strings), `PoolAllocatedYamlEvent`'s
+ *   allocator, and `ReadFloatSequence`, which Carbon declares (YamlReader.h:98) and never defines.
+ */
+export class YamlReader extends IBlueObjectBuilder
+{
+  /**
+   * `m_parser`: the file being read, parsed, or null when no read is running.
+   *
+   * @type {YamlReaderParser|null}
+   */
+  _parser = null;
+
+  /**
+   * `m_event`: the node last taken, or null: none yet, or the end of a mapping, a sequence or the stream.
+   *
+   * @type {object|null}
+   */
+  _event = null;
+
+  /**
+   * `m_event->type`: the `yaml_event_type_t` libyaml gives where the node last taken starts, or for the end taken.
+   *
+   * @type {number}
+   */
+  _eventType = YAML_NO_EVENT;
+
+  /**
+   * `m_anchorClassMap`: the objects read so far that have an anchor, by anchor id.
+   *
+   * @type {Map<bigint, object|null>}
+   */
+  _anchorClassMap = new Map();
+
+  /**
+   * `m_eventList`: the file read for caching: its documents' root nodes, where Carbon keeps every event. Empty when
+   * nothing is cached.
+   *
+   * @type {object[]}
+   */
+  _eventList = [];
+
+  /**
+   * `m_currentEvent`: where the reader is in the tree. An uncached read uses it too, where Carbon's position is
+   * inside libyaml's parser.
+   *
+   * @type {YamlReaderPosition|null}
+   */
+  _currentEvent = null;
+
+  /**
+   * `m_objectMarkers`: where each object `CreateObject` builds starts: its node, where Carbon keeps its first event.
+   *
+   * @type {object[]}
+   */
+  _objectMarkers = [];
+
+  /**
+   * `m_fileName`: the file's name, for messages.
+   *
+   * @type {string}
+   */
+  _fileName = "";
+
+  /**
+   * `m_errorMessage`: the last error message.
+   *
+   * @type {string}
+   */
+  _errorMessage = "";
+
+  /**
+   * `m_isStrict`: if set, unrecognized classes and attributes are errors and an exception is thrown; otherwise a
+   * warning is written to the log.
+   *
+   * @type {boolean}
+   */
+  _isStrict = false;
+
+  /**
+   * `m_doInitialize`: whether Initialize is called on the objects created.
+   *
+   * @type {boolean}
+   */
+  _doInitialize = true;
+
+  /**
+   * `m_timeSlice`: the maximum time slice for CreateObjectWithYield, in seconds.
+   *
+   * @type {number}
+   */
+  _timeSlice = Math.fround(0.005);
+
+  /**
+   * `m_allowYield`: whether the reader may yield the current tasklet. Never set: there are no tasklets.
+   *
+   * @type {boolean}
+   */
+  _allowYield = false;
+
+  /**
+   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the `BLUE_FORMAT` the
+   * values read are in.
+   *
+   * @type {number}
+   */
+  _blueFormat = BLUE_FORMAT.CARBON;
+
+  /**
+   * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:72).
+   */
+  static YR_YIELD_BEHAVIOR = Object.freeze({
+    YR_DONT_ALLOW_YIELD: 0,
+    YR_ALLOW_YIELD: 1
+  });
+
+  /**
+   * Drops what was read for caching.
+   *
+   * Carbon: ~YamlReader (blue/src/YamlReader.cpp:72-94).
+   *
+   * @adapted JavaScript frees the event, the strings and the locale Carbon frees here
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this._ClearCachedEvents();
+  }
+
+  /**
+   * `YamlReadFromStreamStatic(data, buffer, size, size_read)`: libyaml's read callback.
+   *
+   * Carbon: YamlReader::YamlReadFromStreamStatic (blue/src/YamlReader.cpp:96-99)
+   *
+   * @notSupported the file's bytes are parsed whole, so no parser asks for them a buffer at a time
+   * @returns {never}
+   * @throws {Error} Always.
+   */
+  static yamlReadFromStreamStatic()
+  {
+    throw new Error("YamlReader.yamlReadFromStreamStatic: the file's bytes are parsed whole; there is no read callback.");
+  }
+
+  /**
+   * `YamlReadFromStream(buffer, size, size_read)`: reads the next bytes of the stream for libyaml.
+   *
+   * Carbon: YamlReader::YamlReadFromStream (blue/src/YamlReader.cpp:101-105)
+   *
+   * @notSupported the file's bytes are parsed whole, so no parser asks for them a buffer at a time
+   * @returns {never}
+   * @throws {Error} Always.
+   */
+  _YamlReadFromStream()
+  {
+    throw new Error("YamlReader._YamlReadFromStream: the file's bytes are parsed whole; there is no read callback.");
+  }
+
+  /**
+   * `ReadFromStream(stream)`: reads the object the file holds, or null; GetErrorMessage then says why. Every mapping
+   * the pump meets is read as an object, and the last is the one returned.
+   *
+   * Carbon: YamlReader::ReadFromStream (blue/src/YamlReader.cpp:107-158)
+   *
+   * Bug (YamlReader.cpp:107-155; Carbon known defect CE-213): the anchor map is not cleared, so an alias can resolve
+   * to an object an earlier stream defined.
+   *
+   * @adapted the stream is the file's bytes, parsed whole here, and a file that did not parse is reported before its
+   *   first node (class)
+   * @param {Uint8Array} stream The file's bytes.
+   * @returns {object|null} The object, or null.
+   */
+  ReadFromStream(stream)
+  {
+    let ret = null;
+
+    // Ensure state from previous runs is not interfering. It is not enough
+    // to clear this after parsing as errors are reported via exception handling
+
+    this._parser = YamlReader.parseStream(stream);
+    this._currentEvent = { nodes: this._parser.nodes, index: 0, end: YAML_STREAM_END_EVENT, parent: null };
+
+    try
+    {
+      if (this._parser.problem !== null)
+      {
+        this._ReportError(this._parser.problem);
+      }
+
+      let foundStart = false;
+
+      // pump the parser
+      while (!this._IsParserExhausted())
+      {
+        this._GetNextEvent();
+
+        if (this._eventType === YAML_MAPPING_START_EVENT)
+        {
+          foundStart = true;
+          ret = this._ReadIRootClassInternal();
+        }
+      }
+
+      if (!foundStart)
+      {
+        this._ReportError("mapping start event not found");
+      }
+    }
+    catch (e)
+    {
+      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+      if (!(e instanceof IRootReaderException)) throw e;
+      ret = null;
+      this._errorMessage = e.message;
+    }
+
+    this._event = null;
+    this._eventType = YAML_NO_EVENT;
+    this._parser = null;
+
+    return ret;
+  }
+
+  /**
+   * `ReadForCachingFromStream(stream)`: reads the file and keeps it, so that CreateObject can build its object, more
+   * than once. The first mapping in the stream is object marker 0.
+   *
+   * Carbon: YamlReader::ReadForCachingFromStream (blue/src/YamlReader.cpp:160-245)
+   *
+   * Bug (YamlReader.cpp:164, 229; Carbon known defect CE-269): the object markers are not cleared with the cached
+   * events, so a second read for caching leaves the first read's markers in front of its own; Carbon's then point
+   * into freed events, ours at the first file's nodes.
+   *
+   * @adapted the stream is the file's bytes, parsed whole here; what is kept is the tree, and a marker is a node
+   *   (class). Taking a node cannot fail, so Carbon's second catch (:236-240) goes
+   * @param {Uint8Array} stream The file's bytes.
+   * @returns {boolean} Whether the file holds an object.
+   */
+  ReadForCachingFromStream(stream)
+  {
+    this._ClearCachedEvents();
+
+    this._parser = YamlReader.parseStream(stream);
+
+    let ok = false;
+    try
+    {
+      // pump the parser
+      if (this._parser.problem !== null)
+      {
+        this._ReportError(this._parser.problem);
+      }
+      this._eventList = this._parser.nodes;
+      ok = true;
+    }
+    catch (e)
+    {
+      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+      if (!(e instanceof IRootReaderException)) throw e;
+      this._errorMessage = e.message;
+      this._ClearCachedEvents();
+    }
+
+    this._event = null;
+    this._eventType = YAML_NO_EVENT;
+
+    this._parser = null;
+
+    if (ok && this._eventList.length !== 0)
+    {
+      this._currentEvent = { nodes: this._eventList, index: 0, end: YAML_STREAM_END_EVENT, parent: null };
+      this._PeekEvent();
+      while (this._eventType !== YAML_STREAM_END_EVENT && this._eventType !== YAML_MAPPING_START_EVENT)
+      {
+        this._GetNextEvent();
+        this._PeekEvent();
+      }
+      const marker = this._event;
+
+      this._event = null;
+      this._eventType = YAML_NO_EVENT;
+      if (marker !== null)
+      {
+        this._objectMarkers.push(marker);
+
+        // We've got a valid red file
+        return true;
+      }
+    }
+
+    // If we get here, the file is invalid or empty
+    return false;
+  }
+
+  /**
+   * `CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)`: builds the object a marker points at, from the
+   * file read for caching.
+   *
+   * Carbon: YamlReader::CreateObjectHelper (blue/src/YamlReader.cpp:247-333)
+   *
+   * @adapted no tasklets, so the CCP_STACKLESS block (waiting for another tasklet's build of the same file, :253-306)
+   *   and the catch of TaskletKilledException go; the position is the marker's node (class)
+   * @param {number} objectMarker The marker.
+   * @param {object|null} callingProxy The proxy asking, or null.
+   * @param {number} yieldBehavior A `YR_YIELD_BEHAVIOR`; unused, as in Carbon.
+   * @returns {object|null} The object, or null.
+   */
+  _CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
+  {
+    // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
+
+    this._currentEvent = { nodes: [ this._objectMarkers[objectMarker] ], index: 0, end: YAML_STREAM_END_EVENT, parent: null };
+
+    let ret = null;
+    try
+    {
+      ret = this._ReadIRootClass();
+    }
+    catch (exc)
+    {
+      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+      if (!(exc instanceof IRootReaderException)) throw exc;
+      this._errorMessage = exc.message;
+      ret = null;
+    }
+
+    this._event = null;
+    this._eventType = YAML_NO_EVENT;
+    this._anchorClassMap.clear();
+    this._allowYield = false;
+    return ret;
+  }
+
+  /**
+   * `CreateObjectWithYield(objectMarker, callingProxy)`: builds the object a marker points at.
+   *
+   * Carbon: YamlReader::CreateObjectWithYield (blue/src/YamlReader.cpp:335-340)
+   *
+   * @adapted no tasklets: it builds to the end without yielding
+   * @param {number} objectMarker The marker.
+   * @param {object|null} callingProxy The proxy asking, or null.
+   * @returns {object|null} The object, or null; GetErrorMessage then says why.
+   */
+  CreateObjectWithYield(objectMarker, callingProxy)
+  {
+    return this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD);
+  }
+
+  /**
+   * `CreateObject(objectMarker, callingProxy)`: builds the object a marker points at.
+   *
+   * Carbon: YamlReader::CreateObject (blue/src/YamlReader.cpp:342-347)
+   *
+   * @implemented
+   * @param {number} objectMarker The marker.
+   * @param {object|null} callingProxy The proxy asking, or null.
+   * @returns {object|null} The object, or null; GetErrorMessage then says why.
+   */
+  CreateObject(objectMarker, callingProxy)
+  {
+    return this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD);
+  }
+
+  /**
+   * `ConstructMessage(message)`: the message with the file's name and line in front.
+   *
+   * Carbon: YamlReader::ConstructMessage (blue/src/YamlReader.cpp:350-381)
+   *
+   * @adapted the line is where the node last taken starts; Carbon's is where libyaml's scanner has got to, a token
+   *   ahead. Both count from 0, so the first line gives none. As in Carbon there is none once the parser is gone
+   *   (CreateObject)
+   * @param {string} message The message.
+   * @returns {string} The whole message.
+   */
+  _ConstructMessage(message)
+  {
+    let finalMessage = "";
+    if (this._fileName !== "")
+    {
+      finalMessage += this._fileName;
+    }
+
+    const line = this._parser === null ? 0 : YamlReader.markLine(this._parser, this._event);
+    if (line)
+    {
+      if (finalMessage !== "")
+      {
+        finalMessage += ", line ";
+      }
+      else
+      {
+        finalMessage += "Line ";
+      }
+      finalMessage += line;
+    }
+
+    if (finalMessage !== "")
+    {
+      finalMessage += ": ";
+    }
+
+    finalMessage += message;
+
+    return finalMessage;
+  }
+
+  /**
+   * `ReportWarning(message)`: logs a warning, or throws when the reader is strict.
+   *
+   * Carbon: YamlReader::ReportWarning (blue/src/YamlReader.cpp:383-394)
+   *
+   * @implemented
+   * @param {string} message The message.
+   * @returns {void}
+   * @throws {IRootReaderException} When the reader is strict.
+   */
+  _ReportWarning(message)
+  {
+    if (this._isStrict)
+    {
+      this._ReportError(message);
+    }
+    else
+    {
+      const finalMessage = this._ConstructMessage(message);
+      CcpLog.CCP_LOGWARN(finalMessage);
+    }
+  }
+
+  /**
+   * `ReportError(message)`: throws the message.
+   *
+   * Carbon: YamlReader::ReportError (blue/src/YamlReader.cpp:396-400)
+   *
+   * @implemented
+   * @param {string} message The message.
+   * @returns {never}
+   * @throws {IRootReaderException} Always.
+   */
+  _ReportError(message)
+  {
+    const finalMessage = this._ConstructMessage(message);
+    throw new IRootReaderException(finalMessage);
+  }
+
+  /**
+   * `VerifyEvent(expectedType)`: whether what was last taken is of a type; it throws when not.
+   *
+   * Carbon: YamlReader::VerifyEvent (blue/src/YamlReader.cpp:402-417)
+   *
+   * @adapted the type is the node's, or the end's (class)
+   * @param {number} expectedType The `yaml_event_type_t`.
+   * @returns {boolean} True.
+   * @throws {IRootReaderException} When it is of another type.
+   */
+  _VerifyEvent(expectedType)
+  {
+    if (this._eventType === expectedType)
+    {
+      return true;
+    }
+    else
+    {
+      let message = "Expected event ";
+      message += s_event2string[expectedType];
+      message += " but got ";
+      message += s_event2string[this._eventType];
+      this._ReportError(message);
+      return false;
+    }
+  }
+
+  /**
+   * `GetNextEvent()`: takes the next node of the mapping, sequence or stream the reader is in. A mapping or sequence
+   * taken is entered: the reader is then at the first node it holds, as Carbon is after its START event. At the end
+   * there is no node: the reader is back where that mapping or sequence was entered from, as Carbon is after its END
+   * event.
+   *
+   * Carbon: YamlReader::GetNextEvent (blue/src/YamlReader.cpp:419-475)
+   *
+   * @adapted it advances the position by one node, in a cached read and an uncached one alike, where Carbon takes
+   *   the pushed event, the cached list's next or libyaml's next. No tasklet yield (:423-432); a file that did not
+   *   parse is reported by ReadFromStream
+   * @returns {void}
+   */
+  _GetNextEvent()
+  {
+    const position = this._currentEvent;
+    if (position.index < position.nodes.length)
+    {
+      this._event = position.nodes[position.index++];
+      this._eventType = YamlReader.eventType(this._event);
+      if (this._eventType === YAML_MAPPING_START_EVENT)
+      {
+        this._currentEvent = { nodes: YamlReader.mappingNodes(this._event), index: 0, end: YAML_MAPPING_END_EVENT, parent: position };
+      }
+      else if (this._eventType === YAML_SEQUENCE_START_EVENT)
+      {
+        this._currentEvent = { nodes: YamlReader.sequenceNodes(this._event), index: 0, end: YAML_SEQUENCE_END_EVENT, parent: position };
+      }
+    }
+    else
+    {
+      this._event = null;
+      this._eventType = position.end;
+      if (position.parent !== null)
+      {
+        this._currentEvent = position.parent;
+      }
+    }
+  }
+
+  /**
+   * `PushEvent()`: gives the event last taken back, for the next GetNextEvent.
+   *
+   * Carbon: YamlReader::PushEvent (blue/src/YamlReader.cpp:477-483)
+   *
+   * @notSupported nothing is given back: where Carbon takes an event and pushes it, the next node is looked at
+   *   without being taken (`_PeekEvent`)
+   * @returns {never}
+   * @throws {Error} Always.
+   */
+  _PushEvent()
+  {
+    throw new Error("YamlReader._PushEvent: no node is given back; the next node is looked at without taking it.");
+  }
+
+  /**
+   * Ours: looks at what GetNextEvent would take, without taking it: `m_event` is then that node, or the end, as it is
+   * in Carbon after a GetNextEvent and a PushEvent. The position does not move, and a mapping or sequence looked at
+   * is not entered.
+   *
+   * @returns {void}
+   */
+  _PeekEvent()
+  {
+    const position = this._currentEvent;
+    if (position.index < position.nodes.length)
+    {
+      this._event = position.nodes[position.index];
+      this._eventType = YamlReader.eventType(this._event);
+    }
+    else
+    {
+      this._event = null;
+      this._eventType = position.end;
+    }
+  }
+
+  /**
+   * `ReadValueImpl<T>(dst)`: the next scalar as an `int`, which each caller narrows to its own type.
+   *
+   * Carbon: YamlReader::ReadValueImpl (blue/src/YamlReader.cpp:485-499)
+   *
+   * @adapted JavaScript has no templates: the `int` `_atoi_l` gives is returned, and the caller narrows it to T
+   * @returns {number} The `int`.
+   */
+  _ReadValueImpl()
+  {
+    this._GetNextEvent();
+
+    let dst = 0;
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      dst = atoi(YamlReader.scalarValue(this._event));
+    }
+    return dst;
+  }
+
+  /**
+   * `ReadValue(int32_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:501-504)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__Int32()
+  {
+    return this._ReadValueImpl();
+  }
+
+  /**
+   * `ReadValue(uint32_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:506-521)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__UInt32()
+  {
+    this._GetNextEvent();
+
+    let dst = 0;
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      const start = YamlReader.scalarValue(this._event);
+      dst = Number(strtoull(start, 32));
+    }
+    return dst;
+  }
+
+  /**
+   * `ReadValue(uint16_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:523-526)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__UInt16()
+  {
+    return this._ReadValueImpl() & 0xFFFF;
+  }
+
+  /**
+   * `ReadValue(uint8_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:528-531)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__UInt8()
+  {
+    return this._ReadValueImpl() & 0xFF;
+  }
+
+  /**
+   * `ReadValue(bool& dst)`: an integer, true when not 0.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:533-538)
+   *
+   * @implemented
+   * @returns {boolean} The value.
+   */
+  _ReadValue__Bool()
+  {
+    const tmp = this._ReadValue__Int32();
+    return tmp !== 0;
+  }
+
+  /**
+   * `ReadBinaryBlock(customPersist, propertyName)`: decodes a binary block from base 64 into a buffer the instance
+   * gives, and hands it back.
+   *
+   * Carbon: YamlReader::ReadBinaryBlock (blue/src/YamlReader.cpp:540-558)
+   *
+   * @adapted the scalar's characters are its UTF-8 bytes, which is what Carbon holds
+   * @param {object} customPersist The instance's ICustomPersist.
+   * @param {string} propertyName The member's name.
+   * @returns {void}
+   */
+  _ReadBinaryBlock(customPersist, propertyName)
+  {
+    // The standard way to store binary in text format
+    //http://en.wikipedia.org/wiki/Base64
+
+    this._GetNextEvent();
+
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      // the outputted size is roughly 1.37 the original size
+      // bytes = (string_length(encoded_string) - 814) / 1.37
+      // So the text string should be bigger than the original binary data
+      const value = utf8.encode(YamlReader.scalarValue(this._event));
+      let dataLength = value.length;
+      const buffer = customPersist.AllocateReadBuffer(propertyName, dataLength);
+      dataLength = fromBase64(value, dataLength, buffer, dataLength);
+      customPersist.SetBufferAndSize(propertyName, buffer, dataLength);
+    }
+  }
+
+  /**
+   * `ReadValue(uint64_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:560-577)
+   *
+   * @adapted a 64-bit integer is a bigint, as BlueVariable takes one
+   * @returns {bigint} The value.
+   */
+  _ReadValue__UInt64()
+  {
+    this._GetNextEvent();
+
+    let dst = 0n;
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      const start = YamlReader.scalarValue(this._event);
+      dst = strtoull(start, 64);
+    }
+    return dst;
+  }
+
+  /**
+   * `ReadValue(int64_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:579-596)
+   *
+   * @adapted a 64-bit integer is a bigint, as BlueVariable takes one
+   * @returns {bigint} The value.
+   */
+  _ReadValue__Int64()
+  {
+    this._GetNextEvent();
+
+    let dst = 0n;
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      const start = YamlReader.scalarValue(this._event);
+      dst = atoi64(start);
+    }
+    return dst;
+  }
+
+  /**
+   * `SkipValue()`: takes the next value and everything in it.
+   *
+   * Carbon: YamlReader::SkipValue (blue/src/YamlReader.cpp:598-618)
+   *
+   * @implemented
+   * @returns {void}
+   */
+  _SkipValue()
+  {
+    this._GetNextEvent();
+    const type = this._eventType;
+
+    if (type === YAML_MAPPING_START_EVENT)
+    {
+      this._ParseUntilMatchingMappingEnd();
+    }
+    else if (type === YAML_SEQUENCE_START_EVENT)
+    {
+      this._ParseUntilMatchingSequenceEnd();
+    }
+
+    // Other events should not need pumping.  Like alias, scalar,
+    // etc will all be consumed by the GetNextEvent() at the
+    // beginning of this function.
+  }
+
+  /**
+   * `ReadValue(double& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:620-635)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__Double()
+  {
+    this._GetNextEvent();
+
+    let dst = 0.0;
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      dst = atof(YamlReader.scalarValue(this._event));
+    }
+    return dst;
+  }
+
+  /**
+   * `ReadValue(float& dst)`: a double, rounded to a float.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:637-642)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__Float()
+  {
+    const tmp = this._ReadValue__Double();
+    return Math.fround(tmp);
+  }
+
+  /**
+   * `ReadValue(int16_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:644-647)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__Int16()
+  {
+    return this._ReadValueImpl() << 16 >> 16;
+  }
+
+  /**
+   * `ReadValue(int8_t& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:649-652)
+   *
+   * @implemented
+   * @returns {number} The value.
+   */
+  _ReadValue__Int8()
+  {
+    return this._ReadValueImpl() << 24 >> 24;
+  }
+
+  /**
+   * `ReadValue(BlueSharedString& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:654-657)
+   *
+   * @adapted a JavaScript string is already shared
+   * @returns {string|null} The value.
+   */
+  _ReadValue__SharedString()
+  {
+    return this._ReadString();
+  }
+
+  /**
+   * `ReadValue(Vector4& dst)`.
+   *
+   * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:659-662)
+   *
+   * @adapted the Vector4 is the return value, zero where the file gives no float, as the item Carbon reads into is
+   *   zeroed (:1594)
+   * @returns {number[]} The four floats.
+   */
+  _ReadValue__Vector4()
+  {
+    const dst = [ 0, 0, 0, 0 ];
+    this._ReadFloatArray(dst, 4);
+    return dst;
+  }
+
+  /**
+   * `ReadFloat16(dst)`: a double, as a half float's bits.
+   *
+   * Carbon: YamlReader::ReadFloat16 (blue/src/YamlReader.cpp:664-669)
+   *
+   * @implemented
+   * @returns {number} The bits (a uint16_t).
+   */
+  _ReadFloat16()
+  {
+    const tmp = this._ReadValue__Double();
+    return BlueStructureList.blueFloat32To16(Math.fround(tmp));
+  }
+
+  /**
+   * `ReadFloatArray(values, count)`: fills the first `count` of `values` from a sequence of floats, or for 3 from a
+   * TriVector object and for 4 from a TriColor or TriQuaternion object, which older files hold.
+   *
+   * Carbon: YamlReader::ReadFloatArray (blue/src/YamlReader.cpp:671-798)
+   *
+   * Quirk (YamlReader.cpp:681-697, 699-797; Carbon known defect CE-212): a sequence shorter than `count` leaves the
+   * floats after it as they were, and a value that is not a sequence, for a count other than 3 or 4, is taken and
+   * changes nothing.
+   *
+   * @adapted the floats are nodes of the tree (class)
+   * @param {Array<number>} values The floats filled.
+   * @param {number} count The number of floats.
+   * @returns {void}
+   * @throws {IRootReaderException} When the value is longer than `count`, or is not floats.
+   */
+  _ReadFloatArray(values, count)
+  {
+    this._GetNextEvent();
+
+    if (this._eventType === YAML_SEQUENCE_START_EVENT)
+    {
+      this._GetNextEvent();
+
+      for (let i = 0; i < count; ++i)
+      {
+        if (this._eventType === YAML_SCALAR_EVENT)
+        {
+          values[i] = Math.fround(atof(YamlReader.scalarValue(this._event)));
+          this._GetNextEvent();
+        }
+        else
+        {
+          break;
+        }
+      }
+      this._VerifyEvent(YAML_SEQUENCE_END_EVENT);
+    }
+    else
+    {
+      // Here are some hacks to help with transitioning from TriVector, TriColor and TriQuaternion
+      if (count === 3)
+      {
+        // See if we can read a TriVector instead
+        const type = this._ReadClassType();
+
+        if (type === null || type !== "TriVector")
+        {
+          // Not a TriVector, can't make anything of this data
+          this._ReportError("Expected a float sequence of 3 floats, or a fallback to TriVector");
+          return;
+        }
+
+        let x = 0.0;
+        let y = 0.0;
+        let z = 0.0;
+
+        let memberName;
+        while ((memberName = this._ReadMemberName()) !== null)
+        {
+          const val = this._ReadValue__Float();
+          if (memberName === "x")
+          {
+            x = val;
+          }
+          else if (memberName === "y")
+          {
+            y = val;
+          }
+          else if (memberName === "z")
+          {
+            z = val;
+          }
+        }
+        values[0] = x;
+        values[1] = y;
+        values[2] = z;
+      }
+      else if (count === 4)
+      {
+        // See if we can read a TriColor instead
+        const type = this._ReadClassType();
+        if (type === null)
+        {
+          this._ReportError("Expected a float sequence of 4 floats, or a fallback to TriColor/TriQuaternion");
+          return;
+        }
+
+        let componentNames = null;
+        if (type === "TriColor")
+        {
+          values[0] = 0.0;
+          values[1] = 0.0;
+          values[2] = 0.0;
+          values[3] = 0.0;
+
+          componentNames = colorComponentNames;
+        }
+        else if (type === "TriQuaternion")
+        {
+          values[0] = 0.0;
+          values[1] = 0.0;
+          values[2] = 0.0;
+          values[3] = 1.0;
+
+          componentNames = quatComponentNames;
+        }
+        else
+        {
+          // Neither a TriColor nor a TriQuaternion, can't make anything of this data
+          this._ReportError("Expected a float sequence of 4 floats, or a fallback to TriColor/TriQuaternion");
+          return;
+        }
+
+        let memberName;
+        while ((memberName = this._ReadMemberName()) !== null)
+        {
+          const val = this._ReadValue__Float();
+          for (let ix = 0; ix < 4; ++ix)
+          {
+            if (memberName === componentNames[ix])
+            {
+              values[ix] = val;
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * `ReadWString()`: the next scalar as a wide string, or null for a block scalar.
+   *
+   * Carbon: YamlReader::ReadWString (blue/src/YamlReader.cpp:800-833)
+   *
+   * @adapted a JavaScript string is already wide, and JavaScript frees it (`m_allocatedStrings`)
+   * @returns {string|null} The string.
+   */
+  _ReadWString()
+  {
+    this._GetNextEvent();
+
+    if (!this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      return null;
+    }
+
+    const style = YamlReader.scalarStyle(this._event);
+    if (style !== YAML_DOUBLE_QUOTED_SCALAR_STYLE && style !== YAML_SINGLE_QUOTED_SCALAR_STYLE && style !== YAML_PLAIN_SCALAR_STYLE)
+    {
+      // asString should be equal to NULL or something of that nature - it's at least no string
+      return null;
+    }
+
+    return YamlReader.scalarValue(this._event);
+  }
+
+  /**
+   * `ReadString()`: the next scalar as a string, or null for a block scalar.
+   *
+   * Carbon: YamlReader::ReadString (blue/src/YamlReader.cpp:835-858)
+   *
+   * @adapted JavaScript frees the string (`m_allocatedStrings`)
+   * @returns {string|null} The string.
+   */
+  _ReadString()
+  {
+    this._GetNextEvent();
+
+    if (!this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      return null;
+    }
+
+    const style = YamlReader.scalarStyle(this._event);
+    if (style !== YAML_DOUBLE_QUOTED_SCALAR_STYLE && style !== YAML_SINGLE_QUOTED_SCALAR_STYLE && style !== YAML_PLAIN_SCALAR_STYLE)
+    {
+      // asString should be equal to NULL or something of that nature - it's at least no string
+      return null;
+    }
+    return YamlReader.scalarValue(this._event);
+  }
+
+  /**
+   * `ReadClsid(clsid)`: the class an object's `type` names. An unknown class is a warning.
+   *
+   * Carbon: YamlReader::ReadClsid (blue/src/YamlReader.cpp:860-885)
+   *
+   * @adapted the class id is the return value, null where Carbon returns false
+   * @returns {string|null} The class id, or null.
+   * @throws {IRootReaderException} When the object does not start with its type.
+   */
+  _ReadClsid()
+  {
+    // Read the type
+    const type = this._ReadClassType();
+
+    if (type === null)
+    {
+      // No type specified
+      this._ReportError("Type of object is not specified");
+      return null;
+    }
+
+    // Find the type
+    const clsid = BeClasses.FindClsid__Module(null, type);
+    if (clsid === null)
+    {
+      // 'type' not found
+      const message = "Type '" + type + "' not found in Blue class registry";
+      this._ReportWarning(message);
+      return null;
+    }
+
+    return clsid;
+  }
+
+  /**
+   * `ReadIRoot(instance)`: reads an embedded object's members; the file's object must be of the instance's class.
+   *
+   * Carbon: YamlReader::ReadIRoot (blue/src/YamlReader.cpp:887-928)
+   *
+   * @adapted `BlueCastPtr` is `QueryThisInterface` on the instance
+   * @param {object} instance The object.
+   * @returns {void}
+   */
+  _ReadIRoot(instance)
+  {
+    // We have essentially four types of values, SCALARS, ALIASES, SEQUENCES and MAPPINGS.
+    // By reading the next event we can find out which of these we will get.
+    this._GetNextEvent();
+
+    if (this._VerifyEvent(YAML_MAPPING_START_EVENT))
+    {
+      // Read the type
+      const clsid = this._ReadClsid();
+      if (clsid === null)
+      {
+        // Cannot do anything intelligent with this object data - pump it away
+        this._ParseUntilMatchingMappingEnd();
+        return;
+      }
+
+      // assert that the types match:
+      if (instance.ClassType().classId !== clsid)
+      {
+        const message = "Expected type '" + instance.ClassType().classId + "' but got object of type '" + clsid + "' - skipping it";
+        this._ReportWarning(message);
+        this._ParseUntilMatchingMappingEnd();
+        return;
+      }
+
+      this._ReadMembers(instance);
+
+      if (this._doInitialize)
+      {
+        // Call Initialize, if IInitialize is provided
+        const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+        if (init !== null)
+        {
+          init.Initialize();
+        }
+      }
+    }
+  }
+
+  /**
+   * `ExtractAnchorFromMappingStart()`: the id of the anchor on the event last taken, 0 when it has none.
+   *
+   * Carbon: YamlReader::ExtractAnchorFromMappingStart (blue/src/YamlReader.cpp:930-949)
+   *
+   * Bug (YamlReader.cpp:936-944; Carbon known defect CE-209): only the anchor's first eight bytes make the id, so
+   * longer anchors that share them are one anchor.
+   *
+   * @adapted a `uint64_t` is a bigint
+   * @returns {bigint} The anchor id.
+   */
+  _ExtractAnchorFromMappingStart()
+  {
+    let anchorID = 0n;
+    const anchor = YamlReader.eventAnchor(this._event);
+    if (anchor !== null)
+    {
+      // convert anchor to id - support 8 characters in anchor
+      const bytes = utf8.encode(anchor);
+      let count = bytes.length;
+      const anchorIDSize = 8;
+      if (count > anchorIDSize)
+      {
+        count = anchorIDSize;
+      }
+      anchorID = memcpy__UInt64(bytes, count);
+    }
+
+    return anchorID;
+  }
+
+  /**
+   * `ReadIRootClassInternal()`: creates the object the mapping last taken describes, and reads its members. In a
+   * cached read a proxy's `object` is not read: the proxy is given this reader and a marker to build it from later.
+   *
+   * Carbon: YamlReader::ReadIRootClassInternal (blue/src/YamlReader.cpp:951-1040)
+   *
+   * Quirk (YamlReader.cpp:1034-1037; Carbon known defect CE-210): the anchor is kept only once the object is read, so
+   * an alias to the object itself, or to one that holds it, does not resolve.
+   * Quirk (YamlReader.cpp:988-995; Carbon known defect CE-270): the anchor of a proxy's `object` is read from the
+   * event whatever its type, and an alias event holds the name it refers to, so `object: *name` sets that anchor's
+   * object to null.
+   *
+   * @adapted `BlueCastPtr` is `QueryThisInterface` on the instance; the marker is the `object`'s node, which is
+   *   looked at where Carbon takes its event and pushes it back
+   * @returns {object|null} The object, or null for an unknown class.
+   */
+  _ReadIRootClassInternal()
+  {
+    // We have a class. Can be of any derived type from IRoot.
+
+    // See if the class has an anchor first:
+    const anchorID = this._ExtractAnchorFromMappingStart();
+
+    // Read the type
+    const clsid = this._ReadClsid();
+    if (clsid === null)
+    {
+      this._ParseUntilMatchingMappingEnd();
+      return null;
+    }
+
+    // need to create our own using the factory
+    const instance = BeClasses.CreateInstance(clsid);
+
+    try
+    {
+      const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
+      if (this._eventList.length !== 0 && proxy !== null)
+      {
+        const name = this._ReadMemberName();
+
+        if (name !== null)
+        {
+          if (name === "object")
+          {
+            const objectMarker = this._objectMarkers.length;
+            this._PeekEvent();
+            this._objectMarkers.push(this._event);
+            proxy.SetBuilder(this, objectMarker);
+            // Check to see if there's an anchor
+            const anchorID = this._ExtractAnchorFromMappingStart();
+            if (anchorID)
+            {
+              // This is a proxy object so we insert a NULL which is safe
+              // and actually makes sense. <halldor 2009-09-07>
+              this._anchorClassMap.set(anchorID, null);
+            }
+            this._ParseUntilMatchingMappingEnd();
+          }
+          else
+          {
+            const msg = "Error handling property '" + name + "' - skipping it";
+            this._ReportError(msg);
+          }
+        }
+      }
+      else
+      {
+        // Read members
+        this._ReadMembers(instance);
+      }
+    }
+    catch (e)
+    {
+      // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+      if (!(e instanceof IRootReaderException)) throw e;
+      if (this._isStrict && instance !== null)
+      {
+        // in case we clean up using exceptions: release `instance` as it is not guaranteed to happen otherwise
+        instance.Unlock();
+      }
+      throw e;
+    }
+
+    if (this._doInitialize)
+    {
+      // Call Initialize, if IInitialize is provided
+      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+      if (init !== null)
+      {
+        init.Initialize();
+      }
+    }
+
+    if (anchorID)
+    {
+      this._anchorClassMap.set(anchorID, instance);
+    }
+
+    return instance;
+  }
+
+  /**
+   * `ReadIRootClass()`: the object the file holds next: null for `null` or `~`, a new object for a mapping, and for
+   * an alias the object its anchor names.
+   *
+   * Carbon: YamlReader::ReadIRootClass (blue/src/YamlReader.cpp:1042-1124)
+   *
+   * Bug (YamlReader.cpp:1075-1085; Carbon known defect CE-209): only the anchor's first eight bytes make the id.
+   *
+   * @adapted a `uint64_t` is a bigint
+   * @returns {object|null} The object, or null.
+   * @throws {IRootReaderException} When the value is not an object, or the alias names no anchor.
+   */
+  _ReadIRootClass()
+  {
+    let instance = null;
+    // We have essentially three types of values, SCALARS, SEQUENCES and MAPPINGS.
+    // By reading the next event we can find out which of these we will get.
+    this._GetNextEvent();
+
+    if (this._eventType === YAML_SCALAR_EVENT)
+    {
+      // The only supported value here is null or ~ (both mean 'None')
+      const value = YamlReader.scalarValue(this._event);
+      if (value !== "null" && value !== "~")
+      {
+        let message = "Expected 'null' or '~' but got: ";
+        message += value;
+        this._ReportError(message);
+      }
+    }
+    else if (this._eventType === YAML_MAPPING_START_EVENT)
+    {
+      instance = this._ReadIRootClassInternal();
+    }
+    else if (this._eventType === YAML_ALIAS_EVENT)
+    {
+      // We have an alias to another already read-in class
+      const anchor = YamlReader.eventAnchor(this._event);
+      if (anchor !== null)
+      {
+        const bytes = utf8.encode(anchor);
+        let count = bytes.length;
+        const anchorIDSize = 8;
+        if (count > anchorIDSize)
+        {
+          count = anchorIDSize;
+        }
+        const anchorID = memcpy__UInt64(bytes, count);
+
+        if (this._anchorClassMap.has(anchorID))
+        {
+          instance = this._anchorClassMap.get(anchorID);
+          if (instance !== null)
+          {
+            instance.Lock();
+          }
+          else
+          {
+            // Did not find the aliased anchor in our map!
+            let message = "Reference to anchor '";
+            message += anchor;
+            message += "' that hasn't been previously set - referencing inside a proxy?";
+            this._ReportWarning(message);
+          }
+        }
+        else
+        {
+          // Did not find the aliased anchor in our map!
+          let message = "Reference to anchor '";
+          message += anchor;
+          message += "' that hasn't been previously defined!";
+          this._ReportError(message);
+        }
+      }
+      else
+      {
+        // bogus YAML file
+        this._ReportError("Expected reference to an anchor but no anchor specified!");
+      }
+    }
+    else
+    {
+      this._ReportError("Expected description of class (SCALAR, MAPPING, or ALIAS) but got other event");
+    }
+
+    return instance;
+  }
+
+  /**
+   * `ReadVectorBegin()`: takes the start of a sequence; any other value but a mapping is left untaken.
+   *
+   * Carbon: YamlReader::ReadVectorBegin (blue/src/YamlReader.cpp:1126-1150)
+   *
+   * @adapted the next node is looked at, and taken when it is a sequence or a mapping, where Carbon takes the event
+   *   and pushes any other back
+   * @returns {boolean} Whether a sequence starts.
+   * @throws {IRootReaderException} When the value is a mapping.
+   */
+  _ReadVectorBegin()
+  {
+    this._PeekEvent();
+
+    if (this._eventType === YAML_SEQUENCE_START_EVENT)
+    {
+      this._GetNextEvent();
+      return true;
+    }
+    else if (this._eventType === YAML_MAPPING_START_EVENT)
+    {
+      this._GetNextEvent();
+      // Type mismatch, expected to read vector but got object!
+      this._ReportError("Expected to read list of objects but got an object instead!");
+      this._ParseUntilMatchingMappingEnd();
+    }
+
+    return false;
+  }
+
+  /**
+   * `ReadVectorNext()`: whether the sequence holds another item, which is left for its reader; its end is taken.
+   *
+   * Carbon: YamlReader::ReadVectorNext (blue/src/YamlReader.cpp:1152-1167)
+   *
+   * @adapted the next node is looked at, and only a sequence's end is taken, where Carbon takes the event and pushes
+   *   any other back
+   * @returns {boolean} False at the sequence's end.
+   */
+  _ReadVectorNext()
+  {
+    this._PeekEvent();
+
+    if (this._eventType === YAML_SEQUENCE_END_EVENT)
+    {
+      this._GetNextEvent();
+      return false;
+    }
+    else
+    {
+      return true;
+    }
+  }
+
+  /**
+   * `ReadVectorEnd()`: whether a sequence's end was the last thing taken.
+   *
+   * Carbon: YamlReader::ReadVectorEnd (blue/src/YamlReader.cpp:1169-1182)
+   *
+   * @adapted when it was not, Carbon pushes the event back; here that event was only looked at (ReadVectorNext), so it
+   *   is still to be taken
+   * @returns {boolean} Whether a sequence ended.
+   */
+  _ReadVectorEnd()
+  {
+    return this._eventType === YAML_SEQUENCE_END_EVENT;
+  }
+
+  /**
+   * `ReadClassType(type)`: the value of an object's `type` key, which must come first.
+   *
+   * Carbon: YamlReader::ReadClassType (blue/src/YamlReader.cpp:1184-1198)
+   *
+   * @implemented
+   * @returns {string|null} The type, or null when the first key is not `type`.
+   */
+  _ReadClassType()
+  {
+    let type;
+    const key = this._ReadScalar();
+    if (key !== null && key === "type")
+    {
+      type = this._ReadScalar();
+    }
+    else
+    {
+      type = null;
+    }
+    return type;
+  }
+
+  /**
+   * `ReadMemberName(name)`: takes the next node, a member's name when it is a scalar.
+   *
+   * Carbon: YamlReader::ReadMemberName (blue/src/YamlReader.cpp:1200-1217)
+   *
+   * @adapted the name is the return value, null where Carbon returns false
+   * @returns {string|null} The name, or null when what was taken is not a scalar.
+   */
+  _ReadMemberName()
+  {
+    // Pump YAML for scalar event
+    this._GetNextEvent();
+
+    if (this._eventType === YAML_SCALAR_EVENT)
+    {
+      return YamlReader.scalarValue(this._event);
+    }
+    else
+    {
+      return null;
+    }
+  }
+
+  /**
+   * `ReadScalar(scalar)`: the next event's text; it must be a scalar.
+   *
+   * Carbon: YamlReader::ReadScalar (blue/src/YamlReader.cpp:1220-1235)
+   *
+   * @implemented
+   * @returns {string|null} The text.
+   * @throws {IRootReaderException} When the event is not a scalar.
+   */
+  _ReadScalar()
+  {
+    // Pump YAML for scalar event
+    this._GetNextEvent();
+
+    if (this._VerifyEvent(YAML_SCALAR_EVENT))
+    {
+      return YamlReader.scalarValue(this._event);
+    }
+    else
+    {
+      return null;
+    }
+  }
+
+  /**
+   * `IsParserExhausted()`: whether the stream's end has been taken.
+   *
+   * Carbon: YamlReader::IsParserExhausted (blue/src/YamlReader.cpp:1237-1248)
+   *
+   * @adapted a file that did not parse is reported by ReadFromStream before its first node, so there is no later
+   *   parser error to test for (:1241-1245)
+   * @returns {boolean} Whether it has.
+   */
+  _IsParserExhausted()
+  {
+    const isDone = this._eventType === YAML_STREAM_END_EVENT;
+
+    return isDone;
+  }
+
+  /**
+   * `ParseUntilMatchingEnd(start, end)`: takes everything up to the end of the mapping, or of the sequence, the
+   * reader is in: the innermost one of that sort.
+   *
+   * Carbon: YamlReader::ParseUntilMatchingEnd (blue/src/YamlReader.cpp:1250-1267)
+   *
+   * @adapted the reader goes back to where that mapping or sequence was entered from, where Carbon takes each event
+   *   and counts the starts and ends of that sort: the nodes still ahead are whole, so their starts and ends balance,
+   *   and the first end that counts is the end of the innermost one the reader is in. Without one, the stream ends
+   * @param {number} start The `yaml_event_type_t` that starts one; unused.
+   * @param {number} end The `yaml_event_type_t` that ends one.
+   * @returns {void}
+   */
+  _ParseUntilMatchingEnd(start, end)
+  {
+    let position = this._currentEvent;
+    while (position.end !== end && position.parent !== null)
+    {
+      position = position.parent;
+    }
+
+    this._event = null;
+    this._eventType = position.end;
+    if (position.parent !== null)
+    {
+      this._currentEvent = position.parent;
+    }
+    else
+    {
+      position.index = position.nodes.length;
+      this._currentEvent = position;
+    }
+  }
+
+  /**
+   * `ParseUntilMatchingMappingEnd()`.
+   *
+   * Carbon: YamlReader::ParseUntilMatchingMappingEnd (blue/src/YamlReader.cpp:1269-1274)
+   *
+   * @implemented
+   * @returns {void}
+   */
+  _ParseUntilMatchingMappingEnd()
+  {
+    this._ParseUntilMatchingEnd(YAML_MAPPING_START_EVENT, YAML_MAPPING_END_EVENT);
+  }
+
+  /**
+   * `ParseUntilMatchingSequenceEnd()`.
+   *
+   * Carbon: YamlReader::ParseUntilMatchingSequenceEnd (blue/src/YamlReader.cpp:1276-1281)
+   *
+   * @implemented
+   * @returns {void}
+   */
+  _ParseUntilMatchingSequenceEnd()
+  {
+    this._ParseUntilMatchingEnd(YAML_SEQUENCE_START_EVENT, YAML_SEQUENCE_END_EVENT);
+  }
+
+  /**
+   * `ClearCachedEvents()`: drops the file read for caching.
+   *
+   * Carbon: YamlReader::ClearCachedEvents (blue/src/YamlReader.cpp:1283-1303)
+   *
+   * @adapted JavaScript frees the tree; there is no event pool to compact
+   * @returns {void}
+   */
+  _ClearCachedEvents()
+  {
+    this._eventList = [];
+  }
+
+  /**
+   * `ReadMetadata(instance)`: reads an object's `__bluemetadata__` mapping into Blue's object metadata.
+   *
+   * Carbon: YamlReader::ReadMetadata (blue/src/YamlReader.cpp:1305-1340)
+   *
+   * @adapted every JavaScript object can be held weakly, so the cast to IWeakObject is the instance
+   * @param {object} instance The object.
+   * @returns {void}
+   */
+  _ReadMetadata(instance)
+  {
+    const weak = instance;
+
+    this._GetNextEvent();
+    if (this._VerifyEvent(YAML_MAPPING_START_EVENT))
+    {
+      this._GetNextEvent();
+      while (this._eventType !== YAML_MAPPING_END_EVENT)
+      {
+        let key;
+        if (this._VerifyEvent(YAML_SCALAR_EVENT))
+        {
+          key = YamlReader.scalarValue(this._event);
+        }
+        else
+        {
+          this._ParseUntilMatchingMappingEnd();
+          break;
+        }
+
+        const value = this._ReadScalar();
+        if (value === null)
+        {
+          this._ParseUntilMatchingMappingEnd();
+          break;
+        }
+        if (weak !== null)
+        {
+          BeObjectMetadata.Set(weak, key, value);
+        }
+        this._GetNextEvent();
+      }
+    }
+  }
+
+  /**
+   * `ReadMembers(instance)`: reads each member the file gives for an object, up to the end of its mapping. A member
+   * the class does not persist is a warning.
+   *
+   * Carbon: YamlReader::ReadMembers (blue/src/YamlReader.cpp:1342-1379)
+   *
+   * Bug (YamlReader.cpp:1366-1376; Carbon known defect CE-208): the value of a member the class does not persist is
+   * not taken, so it is read as the next member's name: a scalar value is warned about as a second unknown member,
+   * and a mapping or sequence ends the object's members there, with the reader inside it.
+   *
+   * @adapted `BlueCastPtr` is `QueryThisInterface` on the instance
+   * @param {object} instance The object.
+   * @returns {void}
+   */
+  _ReadMembers(instance)
+  {
+    let name;
+
+    const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
+    let notify = BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BEQI_SILENT);
+    if (init !== null)
+    {
+      // If IInitialize is provided, don't do individual notifications
+      notify = null;
+    }
+
+    let first = true;
+
+    while ((name = this._ReadMemberName()) !== null)
+    {
+      if (first && name === BLUE_OBJECT_METADATA_KEY)
+      {
+        this._ReadMetadata(instance);
+        first = false;
+        continue;
+      }
+      first = false;
+
+      try
+      {
+        this._HandleAttribute(name, instance, notify);
+      }
+      catch (e)
+      {
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of InvalidAttributeException.
+        if (!(e instanceof InvalidAttributeException)) throw e;
+        const msg = "Error handling attribute '" + name + "' - skipping it";
+        this._ReportWarning(msg);
+      }
+    }
+  }
+
+  /**
+   * `ReportTypeMismatch(expected, actual)`: logs a warning.
+   *
+   * Carbon: YamlReader::ReportTypeMismatch (blue/src/YamlReader.cpp:1381-1384)
+   *
+   * @implemented
+   * @param {string} expected The type expected.
+   * @param {string} actual The type found.
+   * @returns {void}
+   */
+  _ReportTypeMismatch(expected, actual)
+  {
+    CcpLog.CCP_LOGWARN("Expected a type of '%s' (or derived) but got '%s'", expected, actual);
+  }
+
+  /**
+   * `IsMemoryUsageKnown()`.
+   *
+   * Carbon: YamlReader::IsMemoryUsageKnown (blue/src/YamlReader.cpp:1386-1389)
+   *
+   * @implemented
+   * @returns {boolean} True.
+   */
+  IsMemoryUsageKnown()
+  {
+    return true;
+  }
+
+  /**
+   * `GetMemoryUsage()`: a rough estimate, 64 bytes for each cached event.
+   *
+   * Carbon: YamlReader::GetMemoryUsage (blue/src/YamlReader.cpp:1391-1395)
+   *
+   * @adapted the tree holds no event list, so the events libyaml gives for it are counted: one for a scalar or an
+   *   alias, two around a mapping, a sequence and a document, and two around the stream
+   * @returns {number} Bytes.
+   */
+  GetMemoryUsage()
+  {
+    // Todo: This is a rough estimate
+    let size = 0;
+    if (this._eventList.length !== 0)
+    {
+      size = 2;
+      for (let i = 0; i < this._eventList.length; ++i)
+      {
+        size += 2 + CountEvents(this._eventList[i]);
+      }
+    }
+    return 128 + size * 64;
+  }
+
+  /**
+   * `ReadList(list)`: empties a list member, then fills it from a sequence of objects, telling the list's observer
+   * once at the end.
+   *
+   * Carbon: YamlReader::ReadList (blue/src/YamlReader.cpp:1397-1430)
+   *
+   * @adapted `ListInfo` is a plain record, which the library's `GetInfo` fills
+   * @param {object} list The list.
+   * @returns {void}
+   * @throws {IRootReaderException} When the value is not a sequence.
+   */
+  _ReadList(list)
+  {
+    list.Remove(-1);
+
+    if (this._ReadVectorBegin())
+    {
+      const info = {};
+      list.GetInfo(info);
+      list.SetNotify(null);
+
+      while (this._ReadVectorNext())
+      {
+        const p = this._ReadIRootClass();
+        if (p !== null)
+        {
+          list.Insert(-1, p);
+          p.Unlock(); // List now owns the object
+        }
+      }
+      this._ReadVectorEnd();
+
+      list.SetNotify(info.notify);
+      if (info.notify !== null)
+      {
+        info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
+      }
+    }
+    else
+    {
+      throw new IRootReaderException("Error reading list");
+    }
+  }
+
+  /**
+   * `ReadDict(dict)`: fills a dictionary member from a sequence of a name and an object, in turn.
+   *
+   * Carbon: YamlReader::ReadDict (blue/src/YamlReader.cpp:1432-1454)
+   *
+   * @implemented
+   * @param {object} dict The dictionary.
+   * @returns {void}
+   * @throws {IRootReaderException} When the value is not a sequence.
+   */
+  _ReadDict(dict)
+  {
+    if (this._ReadVectorBegin())
+    {
+      while (this._ReadVectorNext())
+      {
+        const key = this._ReadString();
+        const p = this._ReadIRootClass();
+        if (p !== null)
+        {
+          dict.AssignSubscript(key, p);
+          p.Unlock(); // Dict now owns the object
+        }
+      }
+      this._ReadVectorEnd();
+    }
+    else
+    {
+      throw new IRootReaderException("Error reading dict");
+    }
+  }
+
+  /**
+   * `ReadStructureList(structureList)`: appends to a structure list member the items of a mapping of `structure`,
+   * the members' definitions, and `items`. When the file's definitions are not the list's, the items are read and
+   * dropped.
+   *
+   * Carbon: YamlReader::ReadStructureList (blue/src/YamlReader.cpp:1482-1617)
+   *
+   * @adapted each member read goes to its
+   *   BlueVariable, through the item class's layout field (`ClassInfoCompile.structureLayout`), so an item is read into
+   *   a new item of the list (`Resize` by one, as BlackReader's items are made) where Carbon reads into a zeroed buffer
+   *   and `Append`s a copy of it: IBlueStructureList gives no other way to make an item. A read that fails part-way
+   *   leaves the half-read item in the list, where Carbon's buffer is never appended. A dropped item's members are
+   *   read and not stored, so Carbon's scratch storage, its reset of the offsets and its ending record go.
+   *   `ON_BLOCK_EXIT` is a `finally`
+   * @param {object} structureList The structure list.
+   * @returns {void}
+   * @throws {IRootReaderException} When the value is not a structure list's mapping.
+   */
+  _ReadStructureList(structureList)
+  {
+    this._GetNextEvent();
+
+    if (this._eventType !== YAML_MAPPING_START_EVENT)
+    {
+      this._ReportError("Expected a mapping start event while reading a structure list");
+    }
+
+    let memberName = this._ReadMemberName();
+    if (memberName === null)
+    {
+      this._ReportError("Expected 'structure'");
+    }
+
+    if (memberName !== "structure")
+    {
+      const msg = "Expected 'structure' - got '" + memberName + "'";
+      this._ReportError(msg);
+    }
+
+    const structureDef = [];
+
+    if (this._ReadVectorBegin())
+    {
+      while (this._ReadVectorNext())
+      {
+        this._ReadVectorBegin();
+
+        this._ReadVectorNext();
+        const name = this._ReadString();
+
+        this._ReadVectorNext();
+        const dataType = this._ReadValue__Int32();
+
+        this._ReadVectorNext();
+        const offset = this._ReadValue__UInt32();
+
+        this._ReadVectorNext();
+        this._ReadVectorEnd();
+
+        structureDef.push(BlueStructureDefinition.create__AllFields(name, dataType >>> 0, offset));
+      }
+
+      this._ReadVectorEnd();
+    }
+    else
+    {
+      this._ReportError("Error reading structure list");
+    }
+
+    memberName = this._ReadMemberName();
+    if (memberName === null)
+    {
+      this._ReportError("Error reading structure list");
+    }
+
+    if (memberName !== "items")
+    {
+      const msg = "Expected 'items' - got '" + memberName + "'";
+      this._ReportError(msg);
+    }
+
+    const sdFromList = structureList.GetStructureDefinition();
+
+    if (this._ReadVectorBegin())
+    {
+      if (!CompareStructureListDefinitions(structureDef, sdFromList))
+      {
+        CcpLog.CCP_LOGWARN("Structure list definition in the .red file does not match run-time definition. Skipping structure list.");
+
+        while (this._ReadVectorNext())
+        {
+          this._ReadVectorBegin();
+          this._ReadVectorNext();
+
+          this._ReadStructureListItem(structureDef, null);
+
+          this._ReadVectorNext();
+          this._ReadVectorEnd();
+        }
+      }
+      else
+      {
+        const notify = structureList.SetNotify(null);
+        try
+        {
+          while (this._ReadVectorNext())
+          {
+            this._ReadVectorBegin();
+            this._ReadVectorNext();
+
+            structureList.Resize(structureList.GetSize() + 1);
+            const item = structureList.GetAt(structureList.GetSize() - 1);
+
+            this._ReadStructureListItem(ClassInfoCompile.structureLayout(item.constructor).fields, item);
+
+            this._ReadVectorNext();
+            this._ReadVectorEnd();
+          }
+        }
+        finally
+        {
+          structureList.SetNotify(notify);
+        }
+      }
+      this._ReadVectorEnd();
+    }
+    else
+    {
+      throw new IRootReaderException("Error reading structure list");
+    }
+
+    this._GetNextEvent();
+
+    if (this._eventType !== YAML_MAPPING_END_EVENT)
+    {
+      this._ReportError("Expected a mapping end event while reading a structure list");
+    }
+  }
+
+  /**
+   * `ReadStructureListItem(memberDef, item)`: reads each member of an item, by its data type.
+   *
+   * Carbon: YamlReader::ReadStructureListItem (blue/src/YamlReader.cpp:1619-1681)
+   *
+   * @adapted the members are the item class's layout fields, or the file's definitions for an item that is dropped;
+   *   their length ends the walk, where Carbon stops at the record with no name
+   * @param {object[]} memberDef The members: layout fields, or BlueStructureDefinitions.
+   * @param {object|null} item The item, or null for one that is dropped.
+   * @returns {void}
+   * @throws {IRootReaderException} For a data type the reader does not read.
+   */
+  _ReadStructureListItem(memberDef, item)
+  {
+    for (let ix = 0; ix < memberDef.length; ++ix)
+    {
+      const type = memberDef[ix].dataType & DT_TYPE_MASK;
+
+      switch (type)
+      {
+        // TODO: Support more types
+        case DT_INT8:
+          if (memberDef[ix].dataType & DT_UNSIGNED_BIT)
+          {
+            this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__UInt8);
+          }
+          else
+          {
+            this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__Int8);
+          }
+          break;
+        case DT_INT16:
+          if (memberDef[ix].dataType & DT_UNSIGNED_BIT)
+          {
+            this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__UInt16);
+          }
+          else
+          {
+            this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__Int16);
+          }
+          break;
+        case DT_INT32:
+          if (memberDef[ix].dataType & DT_UNSIGNED_BIT)
+          {
+            this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__UInt32);
+          }
+          else
+          {
+            this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__Int32);
+          }
+          break;
+        case DT_FLOAT32:
+          this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__Float);
+          break;
+        case DT_FLOAT16:
+          this._ReadStructureListItemMember(memberDef[ix], item, this._ReadFloat16);
+          break;
+        case DT_FLOAT32x4:
+          this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__Vector4);
+          break;
+        case DT_BOOL8:
+          this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__Bool);
+          break;
+        case DT_SHAREDSTRING:
+          this._ReadStructureListItemMember(memberDef[ix], item, this._ReadValue__SharedString);
+          break;
+
+        default:
+          {
+            this._ReportError("Unsupported type for structured lists");
+          }
+      }
+    }
+  }
+
+  /**
+   * `ReadStructureListItemMember<T, TypeSize>(memberDef, item, conversionFunc)`: reads one member of an item, a
+   * sequence of its components when it has more than one.
+   *
+   * Carbon: YamlReader::ReadStructureListItemMember (blue/src/YamlReader.h:152-171)
+   *
+   * @adapted the member's value goes to its BlueVariable, which stores it (class), where Carbon writes each component
+   *   at `m_offset`, stepping by `TypeSize`: one component is its value, more are an array of them, and Vector4
+   *   components are their floats in one array, as the record's bytes lie. A dropped item's member is not stored
+   * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition for a dropped item.
+   * @param {object|null} item The item, or null for one that is dropped.
+   * @param {function(): *} conversionFunc The reader's method that reads one component.
+   * @returns {void}
+   * @throws {IRootReaderException} When the member's type does not take the value.
+   */
+  _ReadStructureListItemMember(memberDef, item, conversionFunc)
+  {
+    const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+    const member = [];
+    if (size > 1)
+    {
+      this._ReadVectorBegin();
+      this._ReadVectorNext();
+    }
+    for (let compIx = 0; compIx < size; ++compIx)
+    {
+      member.push(conversionFunc.call(this));
+    }
+    if (size > 1)
+    {
+      this._ReadVectorNext();
+      this._ReadVectorEnd();
+    }
+
+    if (item !== null)
+    {
+      const value = (memberDef.dataType & DT_TYPE_MASK) === DT_FLOAT32x4 ? member.flat() : size > 1 ? member : member[0];
+      this._Store(memberDef, memberDef.index < 0 ? item : item[memberDef.key], memberDef.index < 0 ? memberDef.key : memberDef.index, value);
+    }
+  }
+
+  /**
+   * `SetFileName(name)`: the file's name, for messages. Call it before a read.
+   *
+   * Carbon: YamlReader::SetFileName (blue/src/YamlReader.cpp:1683-1686)
+   *
+   * @implemented
+   * @param {string} name The name.
+   * @returns {void}
+   */
+  SetFileName(name)
+  {
+    this._fileName = name;
+  }
+
+  /**
+   * `SetDoInitialize(b)`.
+   *
+   * Carbon: YamlReader::SetDoInitialize (blue/src/YamlReader.cpp:1688-1691)
+   *
+   * @implemented
+   * @param {boolean} b Whether Initialize is called on the objects created.
+   * @returns {void}
+   */
+  SetDoInitialize(b)
+  {
+    this._doInitialize = b;
+  }
+
+  /**
+   * `SetTimeSlice(t)`: the maximum time slice for CreateObjectWithYield, not below 0. Nothing reads it: there are no
+   * tasklets.
+   *
+   * Carbon: YamlReader::SetTimeSlice (blue/src/YamlReader.cpp:1693-1701)
+   *
+   * @implemented
+   * @param {number} t Seconds.
+   * @returns {void}
+   */
+  SetTimeSlice(t)
+  {
+    this._timeSlice = Math.fround(t);
+
+    if (this._timeSlice < 0.0)
+    {
+      this._timeSlice = 0.0;
+    }
+  }
+
+  /**
+   * `GetErrorMessage(msg)`: why the last read returned null.
+   *
+   * Carbon: YamlReader::GetErrorMessage (blue/src/YamlReader.cpp:1703-1706)
+   *
+   * @adapted the message is the return value in place of Carbon's output reference
+   * @returns {string} The message.
+   */
+  GetErrorMessage()
+  {
+    return this._errorMessage;
+  }
+
+  /**
+   * `CreateObjectFromString(s, obj)`: the object a string of YAML describes.
+   *
+   * Carbon: YamlReader::CreateObjectFromString (blue/src/YamlReader.cpp:1708-1714)
+   *
+   * @adapted the stream is the string's UTF-8 bytes, where Carbon sets them as a MemStream's buffer; the output `obj`
+   *   is returned and a failed `Be::Result` is thrown
+   * @param {string} s The YAML.
+   * @returns {object} The object.
+   * @throws {Error} When no object could be created.
+   */
+  CreateObjectFromString(s)
+  {
+    const ms = utf8.encode(s);
+    return this.CreateObjectFromStream(ms);
+  }
+
+  /**
+   * `CreateObjectFromStream(stream, obj)`: the object a file's YAML describes.
+   *
+   * Carbon: YamlReader::CreateObjectFromStream (blue/src/YamlReader.cpp:1716-1734)
+   *
+   * @adapted the stream is the file's bytes (class); the output `obj` is returned and a failed `Be::Result` is thrown
+   * @param {Uint8Array} stream The file's bytes.
+   * @returns {object} The object.
+   * @throws {Error} When no object could be created.
+   */
+  CreateObjectFromStream(stream)
+  {
+    const res = this.ReadFromStream(stream);
+    if (res !== null)
+    {
+      return res;
+    }
+    else
+    {
+      let msg = this.GetErrorMessage();
+      if (msg === "")
+      {
+        msg = "Failed to create an object from YAML";
+      }
+      throw new Error(msg);
+    }
+  }
+
+  /**
+   * `CreateObjectFromFile(filename, obj)`: the object the YAML in a file describes.
+   *
+   * Carbon: YamlReader::CreateObjectFromFile (blue/src/YamlReader.cpp:1736-1751)
+   *
+   * @adapted BePaths reads a file asynchronously in a browser, so this is async; the stream is the file's bytes; the
+   *   output `obj` is returned and a failed `Be::Result` is thrown
+   * @param {string} filename The file's res path.
+   * @returns {Promise<object>} The object.
+   * @throws {Error} When the file could not be opened, or no object could be created.
+   */
+  async CreateObjectFromFile(filename)
+  {
+    const stream = await blue.paths.GetStreamFromPath(filename);
+    const isOK = stream !== null;
+
+    if (!isOK)
+    {
+      let msg = "Couldn't open file ";
+      msg += filename;
+      throw new Error(msg);
+    }
+
+    this.SetFileName(filename);
+
+    return this.CreateObjectFromStream(stream.data);
+  }
+
+  /**
+   * `HandleAttribute(attributeName, instance, notify)`.
+   *
+   * Carbon: IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
+   *
+   * @adapted as IRootReaderBase#_HandleAttribute
+   * @param {string} attributeName The attribute's name.
+   * @param {object} instance The object.
+   * @param {object|null} notify The object's INotify, or null.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandleAttribute
+   */
+  _HandleAttribute(attributeName, instance, notify)
+  {
+    return IRootReaderBase.prototype._HandleAttribute.call(this, attributeName, instance, notify);
+  }
+
+  /**
+   * `HandlePropertyInt64(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyInt64 (blue/src/IRootReader.cpp:275-278)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyInt64
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyInt64
+   */
+  _HandlePropertyInt64(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyInt64.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyUInt64(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyUInt64 (blue/src/IRootReader.cpp:280-283)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyUInt64
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyUInt64
+   */
+  _HandlePropertyUInt64(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyUInt64.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyWCString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyWCString (blue/src/IRootReader.cpp:270-273)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyWCString
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyWCString
+   */
+  _HandlePropertyWCString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyWCString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyStdWString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyStdWString (blue/src/IRootReader.cpp:260-268)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyStdWString
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyStdWString
+   */
+  _HandlePropertyStdWString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyStdWString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyStdString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyStdString (blue/src/IRootReader.cpp:253-258)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyStdString
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyStdString
+   */
+  _HandlePropertyStdString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyStdString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyCString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyCString (blue/src/IRootReader.cpp:248-251)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyCString
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyCString
+   */
+  _HandlePropertyCString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyCString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyIRootPtr(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:190-214)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyIRootPtr
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyIRootPtr
+   */
+  _HandlePropertyIRootPtr(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyIRootPtr.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyIRootWeakRef(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyIRootWeakRef (blue/src/IRootReader.cpp:216-246)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyIRootWeakRef
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyIRootWeakRef
+   */
+  _HandlePropertyIRootWeakRef(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyIRootWeakRef.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyIRoot(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyIRoot (blue/src/IRootReader.cpp:161-188)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyIRoot
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyIRoot
+   */
+  _HandlePropertyIRoot(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyIRoot.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyBool(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyBool (blue/src/IRootReader.cpp:156-159)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyBool
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyBool
+   */
+  _HandlePropertyBool(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyBool.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyDouble(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyDouble (blue/src/IRootReader.cpp:151-154)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyDouble
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyDouble
+   */
+  _HandlePropertyDouble(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyDouble.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyFloatArray(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyFloatArray (blue/src/IRootReader.cpp:146-149)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyFloatArray
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyFloatArray
+   */
+  _HandlePropertyFloatArray(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyFloatArray.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyFloat(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyFloat (blue/src/IRootReader.cpp:141-144)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyFloat
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyFloat
+   */
+  _HandlePropertyFloat(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyFloat.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyShort(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyShort (blue/src/IRootReader.cpp:136-139)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyShort
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyShort
+   */
+  _HandlePropertyShort(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyShort.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyByte(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyByte (blue/src/IRootReader.cpp:131-134)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyByte
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyByte
+   */
+  _HandlePropertyByte(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyByte.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyLong(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyLong (blue/src/IRootReader.cpp:121-124)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyLong
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyLong
+   */
+  _HandlePropertyLong(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyLong.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyULong(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyULong (blue/src/IRootReader.cpp:126-129)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertyULong
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyULong
+   */
+  _HandlePropertyULong(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyULong.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyBinaryBlock(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyBinaryBlock (blue/src/IRootReader.cpp:285-288)
+   *
+   * @implemented
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyBinaryBlock
+   */
+  _HandlePropertyBinaryBlock(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyBinaryBlock.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertySharedString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertySharedString (blue/src/IRootReader.cpp:290-295)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertySharedString
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertySharedString
+   */
+  _HandlePropertySharedString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertySharedString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertySharedStringW(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertySharedStringW (blue/src/IRootReader.cpp:297-302)
+   *
+   * @adapted as IRootReaderBase#_HandlePropertySharedStringW
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertySharedStringW
+   */
+  _HandlePropertySharedStringW(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertySharedStringW.call(this, holder, key, entry);
+  }
+
+  /**
+   * `FindEntry(name, type, offs)`.
+   *
+   * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321)
+   *
+   * @adapted as IRootReaderBase#_FindEntry
+   * @param {string} name The member's name.
+   * @param {object} type The class's ClassInfo.
+   * @param {boolean} [includeImposters=false] Whether our exposed rows are found too.
+   * @returns {object|null} The row, or null.
+   * @delegates IRootReaderBase#_FindEntry
+   */
+  _FindEntry(name, type, includeImposters = false)
+  {
+    return IRootReaderBase.prototype._FindEntry.call(this, name, type, includeImposters);
+  }
+
+  /**
+   * Ours, IRootReaderBase's: gives a value read to the member's BlueVariable, which stores it.
+   *
+   * @param {object} entry The member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {*} value The value, in `_blueFormat`.
+   * @returns {void}
+   * @delegates IRootReaderBase#_Store
+   */
+  _Store(entry, holder, key, value)
+  {
+    return IRootReaderBase.prototype._Store.call(this, entry, holder, key, value);
+  }
+
+  /**
+   * Ours: parses a file's bytes into the tree the reader reads, standing for `yaml_parser_initialize` and
+   * `yaml_parser_set_input` (blue/src/YamlReader.cpp:118-119) and all of libyaml's parsing. As libyaml's events, the
+   * tree keeps every scalar as its text (the failsafe schema) and every key of a mapping, repeated or not.
+   *
+   * @param {Uint8Array} stream The file's bytes, UTF-8.
+   * @returns {YamlReaderParser} The parsed file.
+   */
+  static parseStream(stream)
+  {
+    const lineCounter = new LineCounter();
+    const documents = parseAllDocuments(new TextDecoder().decode(stream), { schema: "failsafe", uniqueKeys: false, lineCounter });
+
+    const nodes = [];
+    let problem = null;
+    for (let i = 0; i < documents.length; ++i)
+    {
+      if (problem === null && documents[i].errors.length !== 0)
+      {
+        problem = documents[i].errors[0].message;
+      }
+      nodes.push(documents[i].contents);
+    }
+    return { nodes, problem, lineCounter };
+  }
+
+  /**
+   * Ours: the libyaml event type a node starts with.
+   *
+   * @param {object} node The node.
+   * @returns {number} The `yaml_event_type_t`.
+   */
+  static eventType(node)
+  {
+    if (isMap(node)) return YAML_MAPPING_START_EVENT;
+    if (isSeq(node)) return YAML_SEQUENCE_START_EVENT;
+    if (isAlias(node)) return YAML_ALIAS_EVENT;
+    return YAML_SCALAR_EVENT;
+  }
+
+  /**
+   * Ours: the nodes in a mapping, each key and then its value, as libyaml gives their events. A key with no value has
+   * an empty scalar, as libyaml gives.
+   *
+   * @param {object} node The mapping.
+   * @returns {object[]} The nodes.
+   */
+  static mappingNodes(node)
+  {
+    const items = node.items;
+    const nodes = new Array(items.length * 2);
+    for (let i = 0; i < items.length; ++i)
+    {
+      nodes[i * 2] = items[i].key;
+      nodes[i * 2 + 1] = items[i].value === null ? emptyScalar : items[i].value;
+    }
+    return nodes;
+  }
+
+  /**
+   * Ours: the nodes in a sequence.
+   *
+   * @param {object} node The sequence.
+   * @returns {object[]} The nodes.
+   */
+  static sequenceNodes(node)
+  {
+    return node.items;
+  }
+
+  /**
+   * Ours: a scalar's text as Carbon reads libyaml's `data.scalar.value`, a C string: up to its first NUL.
+   *
+   * @param {object} node The scalar.
+   * @returns {string} The text.
+   */
+  static scalarValue(node)
+  {
+    const value = node.source;
+    const end = value.indexOf("\0");
+    return end === -1 ? value : value.slice(0, end);
+  }
+
+  /**
+   * Ours: a scalar's libyaml style.
+   *
+   * @param {object} node The scalar.
+   * @returns {number} The `yaml_scalar_style_t`.
+   */
+  static scalarStyle(node)
+  {
+    return scalarStyles[node.type];
+  }
+
+  /**
+   * Ours: the anchor libyaml's event for a node holds, which every event with one holds in the same place: the anchor
+   * on a scalar or at the start of a mapping or sequence, and for an alias the name it refers to.
+   *
+   * @param {object} node The node.
+   * @returns {string|null} The anchor, or null.
+   */
+  static eventAnchor(node)
+  {
+    if (isAlias(node)) return node.source;
+    return node.anchor === undefined ? null : node.anchor;
+  }
+
+  /**
+   * Ours: the line a node starts on, counted from 0 as libyaml counts, standing for `parser.mark.line`; 0 for no node.
+   *
+   * @param {YamlReaderParser} parser The parsed file.
+   * @param {object|null} node The node.
+   * @returns {number} The line.
+   */
+  static markLine(parser, node)
+  {
+    return node === null ? 0 : parser.lineCounter.linePos(node.range[0]).line - 1;
+  }
+}
+
+meta.decorateField(YamlReader, "_isStrict", type.boolean);
+meta.decorateField(YamlReader, "_doInitialize", type.boolean);
+be.define({
+  name: "YamlReader",
+  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader, IRootReaderBase ],
+  interfaces: [ YamlReader, IRootReader, IBlueObjectBuilder, ICacheable ],
+  members: [
+    [ be.ICACHEABLE_METHODS ],
+    [ be.ATTR, "isStrict", be.READWRITE, "_isStrict" ],
+    [ be.ATTR, "doInitialize", be.READWRITE, "_doInitialize" ],
+    [ be.METHOD, "CreateObjectFromString", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromStream", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromFile", be.WRAP ]
+  ],
+  // The library registers its own YamlReader under this name; the install registers this one in its place.
+  skipRegistration: true
+})(YamlReader);
+
+/**
+ * `colorComponentNames` (blue/src/YamlReader.cpp:755).
+ *
+ * @type {string[]}
+ */
+const colorComponentNames = [ "r", "g", "b", "a" ];
+
+/**
+ * `quatComponentNames` (blue/src/YamlReader.cpp:766).
+ *
+ * @type {string[]}
+ */
+const quatComponentNames = [ "x", "y", "z", "w" ];
+
+/**
+ * Ours: the `yaml` package's scalar types as libyaml's `yaml_scalar_style_t`.
+ *
+ * @type {Object<string, number>}
+ */
+const scalarStyles = {
+  PLAIN: YAML_PLAIN_SCALAR_STYLE,
+  QUOTE_SINGLE: YAML_SINGLE_QUOTED_SCALAR_STYLE,
+  QUOTE_DOUBLE: YAML_DOUBLE_QUOTED_SCALAR_STYLE,
+  BLOCK_LITERAL: YAML_LITERAL_SCALAR_STYLE,
+  BLOCK_FOLDED: YAML_FOLDED_SCALAR_STYLE
+};
+
+/**
+ * Ours: the empty plain scalar libyaml gives for a key with no value, where the `yaml` package gives none.
+ *
+ * @type {object}
+ */
+const emptyScalar = new Scalar("");
+emptyScalar.source = "";
+emptyScalar.type = "PLAIN";
+emptyScalar.range = [ 0, 0, 0 ];
+
+/**
+ * Ours: the number of events libyaml gives for a node and what it holds, for GetMemoryUsage.
+ *
+ * @param {object} node The node.
+ * @returns {number} The number of events.
+ */
+function CountEvents(node)
+{
+  const type = YamlReader.eventType(node);
+  if (type !== YAML_MAPPING_START_EVENT && type !== YAML_SEQUENCE_START_EVENT) return 1;
+
+  const nodes = type === YAML_MAPPING_START_EVENT ? YamlReader.mappingNodes(node) : YamlReader.sequenceNodes(node);
+  let count = 2;
+  for (let i = 0; i < nodes.length; ++i)
+  {
+    count += CountEvents(nodes[i]);
+  }
+  return count;
+}
+
+/**
+ * `CompareStructureListDefinitions(def1, def2)`: whether a file's member definitions are a list's: the same names,
+ * data types and offsets, in the same order.
+ *
+ * Carbon: CompareStructureListDefinitions (blue/src/YamlReader.cpp:1459-1478)
+ *
+ * @adapted `def2` is a JavaScript array, which carries its length, where Carbon's ends at the record with no name
+ * @param {object[]} def1 The file's definitions.
+ * @param {object[]} def2 The list's definitions.
+ * @returns {boolean} Whether they match.
+ */
+function CompareStructureListDefinitions(def1, def2)
+{
+  let ix = 0;
+  for (let it = 0; it < def1.length; ++it)
+  {
+    if (ix === def2.length)
+    {
+      return false;
+    }
+    if (def1[it].name !== def2[ix].name)
+    {
+      return false;
+    }
+    if (def1[it].dataType !== def2[ix].dataType || def1[it].offset !== def2[ix].offset)
+    {
+      return false;
+    }
+    ++ix;
+  }
+  return ix === def2.length;
+}
+
+/**
+ * Ours: stands for `memcpy( &anchorID, anchor, count )` into a zeroed `uint64_t`, least significant byte first.
+ *
+ * @param {Uint8Array} bytes The anchor's bytes.
+ * @param {number} count How many to copy, 8 at most.
+ * @returns {bigint} The `uint64_t`.
+ */
+function memcpy__UInt64(bytes, count)
+{
+  let value = 0n;
+  for (let i = 0; i < count; ++i)
+  {
+    value |= BigInt(bytes[i]) << BigInt(i * 8);
+  }
+  return value;
+}
+
+/** What the C runtime's integer parsers read: white space, a sign, decimal digits. */
+const INTEGER = /^[ \t\n\v\f\r]*([+-]?)(\d+)/u;
+
+/**
+ * What the C runtime's `strtod` reads: white space, a sign, then a hexadecimal number, a decimal number, an infinity
+ * or a NaN.
+ */
+const FLOAT = /^[ \t\n\v\f\r]*([+-]?)(?:0x(?=\.?[0-9a-f])([0-9a-f]*)(?:\.([0-9a-f]*))?(?:p([+-]?\d+))?|((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)|(inf(?:inity)?)|(nan))/iu;
+
+/**
+ * Ours: stands for the C runtime's `_atoi_l` (YamlReader.cpp:494): the text's leading integer as an `int`, 0 when it
+ * has none, and `INT_MAX` or `INT_MIN` when it does not fit.
+ *
+ * @param {string} text The text.
+ * @returns {number} The `int`.
+ */
+function atoi(text)
+{
+  const match = INTEGER.exec(text);
+  if (match === null) return 0;
+  const value = match[1] === "-" ? -Number(match[2]) : Number(match[2]);
+  return value > 0x7FFFFFFF ? 0x7FFFFFFF : value < -0x80000000 ? -0x80000000 : value;
+}
+
+/**
+ * Ours: stands for the C runtime's `_strtoul_l` and `_strtoull_l` in base 10 (YamlReader.cpp:516, 572): the text's
+ * leading integer as an unsigned integer of `bits` bits, 0 when it has none and the greatest when it does not fit; a
+ * negative one is negated in that width.
+ *
+ * @param {string} text The text.
+ * @param {number} bits The width: 32 for `unsigned long`, 64 for `unsigned long long`.
+ * @returns {bigint} The unsigned integer.
+ */
+function strtoull(text, bits)
+{
+  const match = INTEGER.exec(text);
+  if (match === null) return 0n;
+  const max = (1n << BigInt(bits)) - 1n;
+  const value = BigInt(match[2]);
+  if (value > max) return max;
+  return match[1] === "-" ? BigInt.asUintN(bits, -value) : value;
+}
+
+/**
+ * Ours: stands for the C runtime's `_atoi64_l` (YamlReader.cpp:590): the text's leading integer as an `__int64`, 0
+ * when it has none, and `_I64_MAX` or `_I64_MIN` when it does not fit.
+ *
+ * @param {string} text The text.
+ * @returns {bigint} The `__int64`.
+ */
+function atoi64(text)
+{
+  const match = INTEGER.exec(text);
+  if (match === null) return 0n;
+  const value = match[1] === "-" ? -BigInt(match[2]) : BigInt(match[2]);
+  return value > 0x7FFFFFFFFFFFFFFFn ? 0x7FFFFFFFFFFFFFFFn : value < -0x8000000000000000n ? -0x8000000000000000n : value;
+}
+
+/**
+ * Ours: stands for the C runtime's `_atof_l` (YamlReader.cpp:630, 686): the text's leading number as a double, 0.0
+ * when it has none. As `strtod`, it reads a decimal or hexadecimal number, `inf`, `infinity` and `nan`, in any case.
+ *
+ * @param {string} text The text.
+ * @returns {number} The double.
+ */
+function atof(text)
+{
+  const match = FLOAT.exec(text);
+  if (match === null) return 0.0;
+
+  let value;
+  if (match[5] !== undefined)
+  {
+    value = Number(match[5]);
+  }
+  else if (match[6] !== undefined)
+  {
+    value = Infinity;
+  }
+  else if (match[7] !== undefined)
+  {
+    value = NaN;
+  }
+  else
+  {
+    const fraction = match[3] === undefined ? "" : match[3];
+    const digits = match[2] + fraction;
+    value = 0;
+    for (let i = 0; i < digits.length; ++i)
+    {
+      value = value * 16 + parseInt(digits[i], 16);
+    }
+    value *= 2 ** ((match[4] === undefined ? 0 : Number(match[4])) - 4 * fraction.length);
+  }
+  return match[1] === "-" ? -value : value;
+}
