@@ -265,7 +265,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
    *   Deferring to SubmitGeometry would clear stream1 and reset instance count.
    *   JS accepts a batch type or area list and returns whether it committed any
    *   batch; Carbon returns void. The retired Mac NVIDIA driver flag has no JS
-   *   backend equivalent.
+   *   backend equivalent. A reversed draw binds the reversed index allocation,
+   *   which the shared buffer's independent blocks can hold apart from the
+   *   forward one Carbon binds.
    * @param {object} batches Destination accumulator.
    * @param {number|Array} areas Batch type or mesh areas.
    * @param {object|null} data Per-object data.
@@ -322,7 +324,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
       const batch = new Tr2RenderBatch();
       batch.SetMaterial(material);
       batch.SetPerObjectData(data);
-      batch.SetGeometry__Allocation(this._vertexDeclaration, lod.vertexAllocation, lod.indexAllocation);
+      batch.SetGeometry__Allocation(this._vertexDeclaration, lod.vertexAllocation,
+        reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
       batch.SetStreamSource(1, instanceData.buffer, instanceData.stride);
       batch.SetDrawIndexedInstanced(draw.indexCountPerInstance, instanceData.count,
         draw.startIndexLocation, draw.baseVertexLocation, instanceData.offset / instanceData.stride);

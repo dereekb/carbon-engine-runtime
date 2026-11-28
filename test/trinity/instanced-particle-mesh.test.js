@@ -16,6 +16,7 @@ import {Tr2InstancedMesh,Tr2RuntimeInstanceData,Tr2MeshArea,Tr2ParticleSystem,Tr
   Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
 import {Tr2RenderContextALStub} from "../../npm/dist/trinityal/index.js";
 import {SharedGeometryBuffer} from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
+import {SHARED_BUFFER_BLOCK_SIZE} from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import {StubResMan} from "../support/stubResMan.js";
 import "../../npm/dist/audio/index.js";
 import { CjsWebgpuRenderContextAL } from "../../npm/dist/trinityal/webgpu/internal.js";
@@ -109,6 +110,24 @@ test("instanced mesh preserves native empty, readiness, display and reversed-ind
   area.count=0;assert.equal(collect(mesh,[area]).length,0);area.count=1;
   g.GetMeshLod__ScreenSize(0,Infinity).reversedIndicesValid=false;assert.equal(collect(mesh,[area],true).length,0);
   p.ClearParticles();assert.equal(collect(mesh,[area]).length,0);p.ReleaseResources();assert.equal(collect(mesh,[area]).length,0);
+});
+
+test("a reversed instanced draw binds the reversed index allocation's block when the lists split",t=>{
+  // The shared buffer grows by independent blocks (Carbon's is one pool): leave room for one six-index list in block 0.
+  const {context,material}=setup(t),provider=particles(t),g=geometry(),shared=SharedGeometryBuffer(context);
+  shared.Allocate(4,(SHARED_BUFFER_BLOCK_SIZE-12)/4,null,context);
+  const mesh=new Tr2InstancedMesh();mesh.SetGeometryRes(g);mesh.SetInstanceGeometryRes(provider);
+  const area=new Tr2MeshArea();area.SetMaterial(material);
+  const forward=collect(mesh,[area])[0],lod=g.GetMeshLod__ScreenSize(0,Infinity),[first,second]=shared.GetBlocks();
+  assert.equal(lod.indexAllocation.GetBuffer(),first,"precondition: the forward list fills block 0's tail");
+  assert.equal(lod.reversedIndexAllocation.GetBuffer(),second,"precondition: the reversed list opens into block 1");
+  assert.equal(forward.indexBuffer,first);
+  const flipped=collect(mesh,[area],true)[0];
+  assert.equal(flipped.indexBuffer,second,"reverseAreas binds the reversed list's block");
+  assert.equal(flipped.startIndexLocation,lod.reversedIndexAllocation.GetStartIndex()+6-0-3);
+  area.reversed=true;
+  assert.equal(collect(mesh,[area])[0].indexBuffer,second,"an authored reversed area too");
+  assert.equal(collect(mesh,[area],true)[0].indexBuffer,first,"reversing a reversed area draws forward");
 });
 
 const corpus=process.env.PARTICLE_BLACK_CORPUS_DIR;

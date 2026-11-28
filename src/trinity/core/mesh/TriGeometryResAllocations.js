@@ -398,6 +398,9 @@ export function ResolveWireframeDraw(batch, renderContext)
  * with no primitives or no valid index range is refused, as Carbon's invalid
  * batch is.
  *
+ * @adapted a reversed draw binds the reversed index allocation: our shared
+ *   buffer's independent blocks can hold it apart from the forward one, which
+ *   Carbon binds on both paths because its one pool holds both lists.
  * @param {object} batch A `Tr2RenderBatch` whose `geometrySource` is set.
  * @param {object} renderContext The `Tr2RenderContext` submitting it.
  * @returns {boolean} Whether the batch now carries buffers and a draw.
@@ -420,7 +423,10 @@ export function RealizeBatchGeometry(batch, renderContext)
   // finding streams and drawing zero.
   if (!draw) return false;
 
-  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation, lod.indexAllocation);
+  // A reversed draw's start index is the reversed allocation's
+  // (resolveDrawArguments), so bind that allocation's block.
+  batch.SetGeometry__Allocation(batch.vertexDeclaration, lod.vertexAllocation,
+    source.reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
 
   batch.SetDrawIndexedInstanced(
     draw.indexCountPerInstance,

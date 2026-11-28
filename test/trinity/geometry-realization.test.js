@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Tr2RenderBatch, Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
-import { CreateLodAllocations, RealizeBatchGeometry, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
+import { SHARED_BUFFER_BLOCK_SIZE, Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
+import { CreateLodAllocations, RealizeBatchGeometry, ReleaseSharedGeometryBuffer, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { TriGrannyRes } from "../../npm/dist/resource/index.js";
 import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
@@ -150,6 +150,55 @@ test("a LOD's allocations are made once, with a reversed index copy, and the bat
   reversed.SetGeometrySource(geometry, 0, 0, 1, true, lod);
   RealizeBatchGeometry(reversed, renderContext);
   assert.equal(reversed.startIndexLocation, lod.reversedIndexAllocation.GetStartIndex() + 6 - 0 - 6);
+});
+
+test("a reversed draw binds the reversed index allocation's block when the two lists sit in different blocks", () =>
+{
+  // Carbon keeps both index lists in one pool buffer and binds the forward one
+  // (Tr2MeshBase.cpp:371/375). Ours grows by independent blocks: a block with
+  // room for one list puts the reversed copy in the next block, and a reversed
+  // draw bound to the forward block read the wrong indices.
+  const renderContext = context();
+  const shared = SharedGeometryBuffer(renderContext);
+
+  try
+  {
+    // All of block 0 but its last 12 bytes: room for one six-index u16 list.
+    shared.Allocate(4, (SHARED_BUFFER_BLOCK_SIZE - 12) / 4, null, renderContext);
+
+    const geometry = new TriGeometryRes();
+
+    geometry.ReadCMFFile(meshPayload());
+
+    const lod = geometry.GetMeshLod__LodIndex(0, 0);
+
+    assert.equal(CreateLodAllocations(geometry, 0, lod, renderContext), true);
+
+    const [ first, second ] = shared.GetBlocks();
+
+    assert.equal(lod.indexAllocation.GetBuffer(), first, "precondition: the forward list fills block 0's tail");
+    assert.equal(lod.reversedIndexAllocation.GetBuffer(), second, "precondition: the reversed list opens into block 1");
+
+    const forward = new Tr2RenderBatch();
+
+    forward.SetGeometrySource(geometry, 0, 0, 1, false, lod);
+    assert.equal(RealizeBatchGeometry(forward, renderContext), true);
+    assert.equal(forward.indexBuffer, first);
+    assert.equal(forward.startIndexLocation, lod.indexAllocation.GetStartIndex());
+
+    const reversed = new Tr2RenderBatch();
+
+    reversed.SetGeometrySource(geometry, 0, 0, 1, true, lod);
+    assert.equal(RealizeBatchGeometry(reversed, renderContext), true);
+    assert.equal(reversed.indexBuffer, second, "the block the reversed start index belongs to");
+    assert.equal(reversed.indexStride, 2);
+    assert.equal(reversed.startIndexLocation, lod.reversedIndexAllocation.GetStartIndex() + 6 - 0 - 6);
+    assert.equal(reversed.vertexStreams[0], lod.vertexAllocation.GetBuffer());
+  }
+  finally
+  {
+    ReleaseSharedGeometryBuffer(renderContext);
+  }
 });
 
 test("SubmitGeometry realizes a descriptor batch through the submitting context and draws it", () =>
