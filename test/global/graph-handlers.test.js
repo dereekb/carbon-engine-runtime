@@ -193,22 +193,22 @@ test("a name's rows are listed derived first", () =>
   assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "ownMembers", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");
 });
 
-test("floating-point members take NaN and Infinity as numbers or as values' strings, and no other string", () =>
+test("floating-point members take NaN and Infinity as numbers, and no string (BlueExtractFloat)", () =>
 {
   for (const type of [ "float32", "float64" ])
   {
     const entry = member(type);
     assert.equal(CjsGraph.valueIsValid(1.5, entry), true);
-    for (const good of [ NaN, Infinity, -Infinity, "NaN", "Infinity", "-Infinity" ]) assert.equal(CjsGraph.valueIsValid(good, entry), true, `${type} ${good}`);
-    for (const bad of [ "nan", "inf", "1", "+Infinity", "" ]) assert.equal(CjsGraph.valueIsValid(bad, entry), false, `${type} ${bad}`);
+    for (const good of [ NaN, Infinity, -Infinity ]) assert.equal(CjsGraph.valueIsValid(good, entry), true, `${type} ${good}`);
+    for (const bad of [ "NaN", "Infinity", "-Infinity", "nan", "inf", "1", "" ]) assert.equal(CjsGraph.valueIsValid(bad, entry), false, `${type} ${bad}`);
   }
 
   for (const type of [ "vec3", "vec3d" ])
   {
     const entry = member(type);
-    assert.equal(CjsGraph.valueIsValid([ 1, "NaN", 3 ], entry), true);
+    assert.equal(CjsGraph.valueIsValid([ 1, NaN, 3 ], entry), true);
     assert.equal(CjsGraph.valueIsValid(new Float32Array([ 1, NaN, 3 ]), entry), true);
-    assert.equal(CjsGraph.valueIsValid([ 1, "nan", 3 ], entry), false, `${type} refuses any other string`);
+    assert.equal(CjsGraph.valueIsValid([ 1, "NaN", 3 ], entry), false, `${type} refuses a string`);
   }
 
   assert.equal(CjsGraph.valueIsValid("NaN", member("int32")), false, "an integer member takes no string");
@@ -225,11 +225,11 @@ test("floating-point members take NaN and Infinity as numbers or as values' stri
   })(Holder);
 
   const set = new Holder();
-  CjsGraph.set(set, { weight: "NaN", position: [ 0, "Infinity", 0 ] }, { allowedOrigins: ClassInfo.typedOrigins });
+  CjsGraph.set(set, { weight: NaN, position: [ 0, Infinity, 0 ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.ok(Number.isNaN(set.weight));
   assert.equal(set.position[1], Infinity);
-  assert.equal(CjsGraph.from(Holder, { weight: "-Infinity" }, { allowedOrigins: ClassInfo.typedOrigins }).weight, -Infinity);
-  assert.throws(() => CjsGraph.set(new Holder(), { weight: "nan" }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
+  assert.equal(CjsGraph.from(Holder, { weight: -Infinity }, { allowedOrigins: ClassInfo.typedOrigins }).weight, -Infinity);
+  assert.throws(() => CjsGraph.set(new Holder(), { weight: "NaN" }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
 });
 
 test("a live float array takes a non-finite element over a finite one, and back, in both widths", () =>
@@ -247,7 +247,7 @@ test("a live float array takes a non-finite element over a finite one, and back,
 
   for (const key of [ "v", "d" ])
   {
-    for (const incoming of [ NaN, "NaN", Infinity, "-Infinity" ])
+    for (const incoming of [ NaN, Infinity, -Infinity ])
     {
       const object = new Live();
       // Always written; whether it is reported changed is AreEqual's, whose CE-202 quirk passes a NaN element.
@@ -268,7 +268,7 @@ test("a live float array takes a non-finite element over a finite one, and back,
       [ meta.ATTR, "m", meta.READWRITE | meta.PERSIST ]
     ]
   })(LiveMap);
-  for (const incoming of [ NaN, "NaN", Infinity ])
+  for (const incoming of [ NaN, Infinity ])
   {
     const object = new LiveMap();
     CjsGraph.set(object, { m: { x: [ 0, incoming, 0 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
@@ -278,7 +278,7 @@ test("a live float array takes a non-finite element over a finite one, and back,
   }
 });
 
-test("get writes a non-finite number as the string values carry it, and from reads it back", () =>
+test("get writes a non-finite number as the number itself, and from reads it back", () =>
 {
   class Stored { weight = 1; twice = 2; position = new Float32Array(3); wide = new Float64Array(3); }
   meta.decorateField(Stored, "weight", type.float32);
@@ -301,8 +301,7 @@ test("get writes a non-finite number as the string values carry it, and from rea
   object.position[1] = NaN;
   object.wide[2] = -Infinity;
   const values = CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true });
-  assert.deepEqual(values, { weight: "NaN", twice: "Infinity", position: [ 0, "NaN", 0 ], wide: [ 0, 0, "-Infinity" ] });
-  assert.deepEqual(JSON.parse(JSON.stringify(values)), values, "survives JSON");
+  assert.deepEqual(values, { weight: NaN, twice: Infinity, position: [ 0, NaN, 0 ], wide: [ 0, 0, -Infinity ] });
 
   const back = CjsGraph.from(Stored, values, { allowedOrigins: ClassInfo.typedOrigins });
   assert.ok(Number.isNaN(back.weight));

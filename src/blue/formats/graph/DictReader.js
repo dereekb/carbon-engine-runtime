@@ -1148,18 +1148,19 @@ export class DictReader extends IRoot
   }
 
   /**
-   * A float value read, with a non-finite number (or its values text) replaced before it is stored.
+   * Replaces a float member's stored non-finite number, after its variable has stored it.
    *
    * Not Carbon: see `_ReplaceNonFinite`
    *
-   * @param {*} value The value read.
+   * @param {object} holder The object or array holding the member.
+   * @param {string|number} key The member's place in the holder.
    * @param {object} entry The member's row.
-   * @returns {*} The value, or 0 for a non-finite number.
-   * @delegates IRootReaderBase#_FiniteValue
+   * @returns {void}
+   * @delegates IRootReaderBase#_ReplaceNonFiniteMember
    */
-  _FiniteValue(value, entry)
+  _ReplaceNonFiniteMember(holder, key, entry)
   {
-    return IRootReaderBase.prototype._FiniteValue.call(this, value, entry);
+    return IRootReaderBase.prototype._ReplaceNonFiniteMember.call(this, holder, key, entry);
   }
 
   /**

@@ -13,7 +13,8 @@
 // BlueVariable (`_Assign`): the type system is the one place a value enters
 // JavaScript storage, and each format only decodes. A Read function returns the
 // value in its reader's format (`_format`): Black and Red a Carbon-typed one,
-// GraphReader and DictReader the values-form source itself.
+// GraphReader and DictReader the source itself (JSON for a Graph file, values
+// otherwise).
 //
 // WHAT A MEMBER IS. Carbon casts the destination to choose list, dict or
 // structure list (IRootReader.cpp:161-188). Ours mostly can too, but a member
@@ -21,7 +22,6 @@
 // Carbon would cast to) and collection (how JavaScript stores it) say what it is,
 // and the cast decides only between a mapped IList and a plain array.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../global/blueexposure/graphTraits.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
@@ -113,7 +113,8 @@ export class IRootReaderBase
 
     /**
      * Stores a value read into a member through the member's variable, in this reader's format: `_format`, a
-     * `BLUE_FORMAT` each reader sets (Black and Red `CARBON`, GraphReader and DictReader `VALUES`).
+     * `BLUE_FORMAT` each reader sets (Black and Red `CARBON`, DictReader `VALUES`, GraphReader `VALUES` for a bag and
+     * `JSON` for a Graph file).
      *
      * Ours: Carbon's handler writes the member itself (IRootReader.cpp:121-149); here the type system stores it, so
      * no reader assigns member storage.
@@ -324,22 +325,24 @@ export class IRootReaderBase
      */
     HandlePropertyFloat(holder, key, entry)
     {
-        this._Assign(entry, holder, key, this._FiniteValue(this.ReadValue__Float(entry), entry));
+        this._Assign(entry, holder, key, this.ReadValue__Float(entry));
+        this._ReplaceNonFiniteMember(holder, key, entry);
     }
 
     /**
-     * A float value read, with a non-finite number (or its values text) replaced before it is stored, so the member
-     * and any setter are written once.
+     * Replaces a float member's stored non-finite number, after its variable has converted and stored it: a JSON
+     * source's text only becomes a number there. A property's setter is then called a second time, with 0.
      *
      * Not Carbon: see `_ReplaceNonFinite`
      *
-     * @param {*} value The value read, in this reader's format.
+     * @param {object} holder The object or array holding the member.
+     * @param {string|number} key The member's place in the holder.
      * @param {object} entry The member's compiled entry.
-     * @returns {*} The value, or 0 for a non-finite number.
      */
-    _FiniteValue(value, entry)
+    _ReplaceNonFiniteMember(holder, key, entry)
     {
-        return BlueVariable.isNumber(value) && value - value !== 0 ? this._ReplaceNonFinite(entry.name) : value;
+        const value = holder[key];
+        if (value - value !== 0) holder[key] = this._ReplaceNonFinite(entry.name);
     }
 
     /**
@@ -356,7 +359,7 @@ export class IRootReaderBase
     HandlePropertyFloatArray(holder, key, entry)
     {
         this._Assign(entry, holder, key, this.ReadFloatArray(holder[key], entry.length, entry));
-        // Black and Red replaced their array's non-finite floats before the store; a values source's text only becomes a
+        // Black and Red replaced their array's non-finite floats before the store; a JSON source's text only becomes a
         // number in the variable, so it is replaced in the storage, before the one setter call below.
         const value = holder[key];
         this._ReplaceNonFiniteElements(value, entry.length, entry.name);
@@ -373,7 +376,8 @@ export class IRootReaderBase
      */
     HandlePropertyDouble(holder, key, entry)
     {
-        this._Assign(entry, holder, key, this._FiniteValue(this.ReadValue__Double(entry), entry));
+        this._Assign(entry, holder, key, this.ReadValue__Double(entry));
+        this._ReplaceNonFiniteMember(holder, key, entry);
     }
 
     /**

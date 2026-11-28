@@ -36,8 +36,8 @@ const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
  *
  * @adapted `ConvertFromPython` and `ConvertToPython` are `ConvertFrom` and `ConvertTo`, one pair per `BLUE_FORMAT`:
  *   values (Carbon's Python form, as plain JavaScript data) and Carbon's native form, which Carbon's readers write
- *   directly (IRootReader.cpp:121-149). `ConvertFromValues` and `ConvertToValues` name the values pair. Each takes the
- *   row first, as Carbon's do.
+ *   directly (IRootReader.cpp:121-149), and JSON, the values form Graph files carry. `ConvertFromValues` and
+ *   `ConvertToValues` name the values pair. Each takes the row first, as Carbon's do.
  */
 export class BlueVariable
 {
@@ -53,14 +53,14 @@ export class BlueVariable
    *
    * @type {Array<function(object, object, (string|number), *, *=): boolean>}
    */
-  _convertFrom = [ BlueVariable.convertFromValues, BlueVariable.convertFromValues ];
+  _convertFrom = [ BlueVariable.convertFromValues, BlueVariable.convertFromValues, BlueVariable.convertFromValues ];
 
   /**
    * `ConvertToPython(entry, value, ret)` for each `BLUE_FORMAT`, indexed by it. Ours: one function per format.
    *
    * @type {Array<function(object, *, *=): *>}
    */
-  _convertTo = [ BlueVariable.convertToValues, BlueVariable.convertToValues ];
+  _convertTo = [ BlueVariable.convertToValues, BlueVariable.convertToValues, BlueVariable.convertToValues ];
 
   /**
    * `Copy(entry, dst, src, copier)`: copies `src[key]` into `dst[key]`; false fails the copy.
@@ -463,8 +463,7 @@ export class BlueVariable
    * Carbon: ConvertFromPython<FLOAT> (blueexposure/BlueVariable.cpp:207-210), BlueExtractFloat
    * (BlueExtractArgument.cpp:145-161): a float or an int, stored as a float.
    *
-   * @adapted Values carry NaN and the infinities as the texts in `nonFiniteText` (JSON has none); they are read back
-   *   here. Carbon takes no text.
+   * @adapted A JavaScript number stands for a Python float or int; NaN and the infinities are numbers, as in Python.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
@@ -473,16 +472,16 @@ export class BlueVariable
    */
   static convertFromValues__FLOAT(entry, holder, key, value)
   {
-    if (!BlueVariable.isNumber(value)) return false;
-    holder[key] = Math.fround(Number(value));
+    if (typeof value !== "number") return false;
+    holder[key] = Math.fround(value);
     return true;
   }
 
   /**
    * Carbon: ConvertFromPython<DOUBLE> (blueexposure/BlueVariable.cpp:232-235), BlueExtractDouble
-   * (BlueExtractArgument.cpp:127-143).
+   * (BlueExtractArgument.cpp:127-143): a float or an int.
    *
-   * @adapted As convertFromValues__FLOAT, for the non-finite texts.
+   * @adapted A JavaScript number stands for a Python float or int; NaN and the infinities are numbers, as in Python.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
@@ -491,40 +490,88 @@ export class BlueVariable
    */
   static convertFromValues__DOUBLE(entry, holder, key, value)
   {
-    if (!BlueVariable.isNumber(value)) return false;
-    holder[key] = Number(value);
+    if (typeof value !== "number") return false;
+    holder[key] = value;
     return true;
   }
 
   /**
-   * Carbon: ConvertToPython<FLOAT> (blueexposure/BlueVariable.cpp:212-215) and <DOUBLE> (:237-240): a float.
+   * Ours: a float member's JSON value, a number or one of `nonFiniteText` read as the number it names, stored as
+   * values store it.
    *
-   * @adapted A non-finite value is written as the text `String` gives it (values are JSON).
+   * Carbon has no JSON form; its float takes no text (BlueExtractFloat, BlueExtractArgument.cpp:145-161).
+   *
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The JSON value.
+   * @returns {boolean} False for a value that is neither.
+   */
+  static convertFromJSON__FLOAT(entry, holder, key, value)
+  {
+    return BlueVariable.convertFromValues__FLOAT(entry, holder, key, BlueVariable._floatFromJSON(value));
+  }
+
+  /**
+   * Ours: a double member's JSON value, as convertFromJSON__FLOAT.
+   *
+   * Carbon has no JSON form (BlueExtractDouble, BlueExtractArgument.cpp:127-143).
+   *
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The JSON value.
+   * @returns {boolean} False for a value that is neither a number nor one of `nonFiniteText`.
+   */
+  static convertFromJSON__DOUBLE(entry, holder, key, value)
+  {
+    return BlueVariable.convertFromValues__DOUBLE(entry, holder, key, BlueVariable._floatFromJSON(value));
+  }
+
+  /**
+   * Ours: a stored float or double in JSON, a non-finite one as the text `String` gives it (JSON has no NaN or
+   * infinity).
+   *
+   * Carbon has no JSON form; ConvertToPython<FLOAT> gives the number as it is (BlueVariable.cpp:212-215).
+   *
    * @param {object} entry The row.
    * @param {number} value The stored value.
    * @returns {number|string} The value, or its text when it is not finite.
    */
-  static convertToValues__FLOAT(entry, value)
+  static convertToJSON__FLOAT(entry, value)
   {
-    return value - value === 0 ? value : String(value);
+    return BlueVariable._floatToJSON(value);
   }
 
   /**
-   * The texts values write a non-finite number as, which `String` gives and `Number` reads back. Ours; never written.
+   * The texts JSON writes a non-finite number as, which `String` gives and `Number` reads back. Ours; read only by the
+   * JSON conversions.
    *
    * @type {Set<string>}
    */
   static nonFiniteText = new Set([ "NaN", "Infinity", "-Infinity" ]);
 
   /**
-   * Whether a value is a floating-point member's input: a number, or one of `nonFiniteText`. Ours.
+   * Ours: a JSON float element as values carry it: one of `nonFiniteText` as the number it names, anything else as
+   * it is.
    *
-   * @param {*} value The value.
-   * @returns {boolean} True when it is.
+   * @param {*} value The JSON value.
+   * @returns {*} The value in values form.
    */
-  static isNumber(value)
+  static _floatFromJSON(value)
   {
-    return typeof value === "number" || BlueVariable.nonFiniteText.has(value);
+    return BlueVariable.nonFiniteText.has(value) ? Number(value) : value;
+  }
+
+  /**
+   * Ours: a float in JSON: a finite number as it is, a non-finite one as the text `String` gives it.
+   *
+   * @param {number} value The number.
+   * @returns {number|string} The JSON value.
+   */
+  static _floatToJSON(value)
+  {
+    return value - value === 0 ? value : String(value);
   }
 
   // ---- BOOL.
@@ -734,7 +781,7 @@ export class BlueVariable
    * the member's storage.
    *
    * @adapted Values carry exactly the member's count (DictReader.cpp:377-382 asks that of a file; Carbon's setattr
-   *   takes fewer), a matrix flat, and non-finite floats as text; a row of ours with no fixed count takes any length
+   *   takes fewer) and a matrix flat, each element a number; a row of ours with no fixed count takes any length
    *   and its storage is replaced when the length changes. The storage's typed array (`entry.ctor`, else Float32Array
    *   or Float64Array) stands for the C++ element type.
    * @param {object} entry The row.
@@ -752,7 +799,7 @@ export class BlueVariable
     for (let i = 0; i < count; i++)
     {
       const item = value[i];
-      if (integers ? !Number.isInteger(item) : !BlueVariable.isNumber(item)) return false;
+      if (integers ? !Number.isInteger(item) : typeof item !== "number") return false;
     }
 
     let storage = holder[key];
@@ -764,29 +811,55 @@ export class BlueVariable
     }
     // A typed view may share its buffer with the storage: `set` copies as memmove does.
     if (ArrayBuffer.isView(value)) storage.set(value);
-    else for (let i = 0; i < count; i++) storage[i] = +value[i];
+    else for (let i = 0; i < count; i++) storage[i] = value[i];
     return true;
+  }
+
+  /**
+   * Ours: a float array member's JSON value, each element a number or one of `nonFiniteText`, stored as values store
+   * it (convertFromValues__FLOATARRAY).
+   *
+   * Carbon has no JSON form; its float elements take no text (BlueExtractVector, BlueExtractArgument.cpp:178-204).
+   *
+   * @param {object} entry The row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The JSON value.
+   * @returns {boolean} False for a value that is not a sequence of the right count and element type.
+   */
+  static convertFromJSON__FLOATARRAY(entry, holder, key, value)
+  {
+    if (Array.isArray(value)) value = value.map(BlueVariable._floatFromJSON); // alloc: the JSON elements in values form.
+    return BlueVariable.convertFromValues__FLOATARRAY(entry, holder, key, value);
   }
 
   /**
    * Carbon: ConvertToPython<FLOATARRAY> (blueexposure/BlueVariable.cpp:766-769), PyObject_FromFloatArray (:102-109):
    * a tuple of the elements, a matrix as a tuple of rows.
    *
-   * @adapted A plain array of the elements, a matrix flat, and a non-finite float as its text. Carbon has no
-   *   ConvertToPython for DOUBLEARRAY or INTARRAY (its default raises); ours writes them the same way, as values need.
+   * @adapted A plain array of the elements, a matrix flat. Carbon has no ConvertToPython for DOUBLEARRAY or INTARRAY
+   *   (its default raises); ours writes them the same way, as values need.
+   * @param {object} entry The row.
+   * @param {ArrayLike<number>} value The stored value.
+   * @returns {number[]} The elements.
+   */
+  static convertToValues__FLOATARRAY(entry, value)
+  {
+    return Array.from(value); // alloc: the returned array.
+  }
+
+  /**
+   * Ours: a stored float array in JSON, a plain array with each non-finite element as its text (`_floatToJSON`).
+   *
+   * Carbon has no JSON form; ConvertToPython<FLOATARRAY> gives the numbers as they are (BlueVariable.cpp:766-769).
+   *
    * @param {object} entry The row.
    * @param {ArrayLike<number>} value The stored value.
    * @returns {Array<number|string>} The elements.
    */
-  static convertToValues__FLOATARRAY(entry, value)
+  static convertToJSON__FLOATARRAY(entry, value)
   {
-    const count = value.length, values = new Array(count); // alloc: the returned array.
-    for (let i = 0; i < count; i++)
-    {
-      const item = value[i];
-      values[i] = item - item === 0 ? item : String(item);
-    }
-    return values;
+    return Array.from(value, BlueVariable._floatToJSON); // alloc: the returned array.
   }
 
   /**
@@ -1312,24 +1385,30 @@ export class BlueVariable
   /**
    * INIT_BLUE_VAR (BlueVariable.cpp:1087-1102): a variable from four functions.
    *
-   * @adapted the native-form pair is ours, and is the values pair unless the type gives its own: only where a values
-   *   value differs from a Carbon-typed one (non-finite text, integer text forms, null strings)
+   * @adapted the native-form and JSON pairs are ours, and each is the values pair unless the type gives its own: the
+   *   native pair only where a values value differs from a Carbon-typed one (integer text forms, null strings, a
+   *   bool's byte), the JSON pair only for the float types (non-finite text)
    * @param {Function} areEqual AreEqual.
    * @param {Function} convertFromValues ConvertFromPython.
    * @param {Function} convertToValues ConvertToPython.
    * @param {Function} copy Copy.
    * @param {Function} [convertFromCarbon] ConvertFrom for `BLUE_FORMAT.CARBON`.
    * @param {Function} [convertToCarbon] ConvertTo for `BLUE_FORMAT.CARBON`.
+   * @param {Function} [convertFromJSON] ConvertFrom for `BLUE_FORMAT.JSON`.
+   * @param {Function} [convertToJSON] ConvertTo for `BLUE_FORMAT.JSON`.
    * @returns {BlueVariable} The variable.
    */
-  static _define(areEqual, convertFromValues, convertToValues, copy, convertFromCarbon = convertFromValues, convertToCarbon = convertToValues)
+  static _define(areEqual, convertFromValues, convertToValues, copy, convertFromCarbon = convertFromValues, convertToCarbon = convertToValues,
+    convertFromJSON = convertFromValues, convertToJSON = convertToValues)
   {
     const variable = new BlueVariable();
     variable.AreEqual = areEqual;
     variable._convertFrom[BLUE_FORMAT.CARBON] = convertFromCarbon;
     variable._convertFrom[BLUE_FORMAT.VALUES] = convertFromValues;
+    variable._convertFrom[BLUE_FORMAT.JSON] = convertFromJSON;
     variable._convertTo[BLUE_FORMAT.CARBON] = convertToCarbon;
     variable._convertTo[BLUE_FORMAT.VALUES] = convertToValues;
+    variable._convertTo[BLUE_FORMAT.JSON] = convertToJSON;
     variable.Copy = copy;
     return variable;
   }
@@ -1351,18 +1430,21 @@ export class BlueVariable
     const cstring = B._define(B.areEqual__CSTRING, B.convertFromValues__CSTRING, B.convertToValues__CSTRING, B.copy__value,
       B.convertFromCarbon__value, B.convertToValues__value);
     const stdstring = value(B.convertFromValues__STDSTRING, B.areEqual__value, B.convertFromCarbon__value);
-    // Native form: a stored float array is the native value; values write a non-finite element as text.
-    const floatArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
+    // Native form: a stored array is the native value; values give a plain array of its numbers. JSON (float arrays
+    // only) writes a non-finite element as text.
+    const intArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
       B.convertFromValues__FLOATARRAY, B.convertToValues__value);
+    const floatArray = areEqual => B._define(areEqual, B.convertFromValues__FLOATARRAY, B.convertToValues__FLOATARRAY, B.copy__FLOATARRAY,
+      B.convertFromValues__FLOATARRAY, B.convertToValues__value, B.convertFromJSON__FLOATARRAY, B.convertToJSON__FLOATARRAY);
 
     table.set(VARTYPE.INVALID, B._define(B.areEqual, B.convertFromValues__INVALID, B.convertToValues__INVALID, B.copy));
     table.set(VARTYPE.LONG, value(B.convertFromValues__LONG));
     table.set(VARTYPE.ULONG, value(B.convertFromValues__ULONG));
-    // Native form: a non-finite float is the number itself; values write it as text.
-    table.set(VARTYPE.FLOAT, B._define(B.areEqual__FLOAT, B.convertFromValues__FLOAT, B.convertToValues__FLOAT, B.copy__value,
-      B.convertFromValues__FLOAT, B.convertToValues__value));
-    table.set(VARTYPE.DOUBLE, B._define(B.areEqual__DOUBLE, B.convertFromValues__DOUBLE, B.convertToValues__FLOAT, B.copy__value,
-      B.convertFromValues__DOUBLE, B.convertToValues__value));
+    // Native and values forms: the number itself, non-finite included; JSON writes a non-finite one as text.
+    table.set(VARTYPE.FLOAT, B._define(B.areEqual__FLOAT, B.convertFromValues__FLOAT, B.convertToValues__value, B.copy__value,
+      B.convertFromValues__FLOAT, B.convertToValues__value, B.convertFromJSON__FLOAT, B.convertToJSON__FLOAT));
+    table.set(VARTYPE.DOUBLE, B._define(B.areEqual__DOUBLE, B.convertFromValues__DOUBLE, B.convertToValues__value, B.copy__value,
+      B.convertFromValues__DOUBLE, B.convertToValues__value, B.convertFromJSON__DOUBLE, B.convertToJSON__FLOAT));
     // Native form: the bool's byte, 1 or 0; values keep the boolean.
     table.set(VARTYPE.BOOL, B._define(B.areEqual__value, B.convertFromValues__BOOL, B.convertToValues__value, B.copy__value,
       B.convertFromValues__BOOL, B.convertToCarbon__BOOL));
@@ -1380,7 +1462,7 @@ export class BlueVariable
     table.set(VARTYPE.WREFERENCE, cstring);
     table.set(VARTYPE.FLOATARRAY, floatArray(B.areEqual__FLOATARRAY));
     table.set(VARTYPE.DOUBLEARRAY, floatArray(B.areEqual__DOUBLEARRAY));
-    table.set(VARTYPE.INTARRAY, floatArray(B.areEqual__INTARRAY));
+    table.set(VARTYPE.INTARRAY, intArray(B.areEqual__INTARRAY));
     table.set(VARTYPE.ROTREFERENCE, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     table.set(VARTYPE.IROOTWEAKREF, B._define(B.areEqual__identity, B.convertFromValues__IROOTWEAKREF, B.convertToValues__IROOTPTR, B.copy__IROOTWEAKREF));
     table.set(VARTYPE._PYPROPERTY, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
@@ -1395,7 +1477,7 @@ export class BlueVariable
 
     // Ours: typed arrays Carbon has no VARTYPE for, compared and converted as INTARRAY.
     for (const type of [ VARTYPE.INT8ARRAY, VARTYPE.UINT8ARRAY, VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY ])
-      table.set(type, floatArray(B.areEqual__INTARRAY));
+      table.set(type, intArray(B.areEqual__INTARRAY));
     // Ours: containers read from values and copied through each item row. Comparison and output remain
     // graph operations until step 8. The opaque struct keeps the default unsupported operations.
     table.set(VARTYPE.STD_VECTOR, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values));
