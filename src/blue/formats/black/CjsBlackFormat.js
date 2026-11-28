@@ -1,8 +1,9 @@
 import { CjsFormat } from "../../../resource/format/CjsFormat.js";
 import { toJsonAcyclic } from "../../../resource/format/jsonPolicies.js";
 import { CjsBlackRecordReader } from "./CjsBlackRecordReader.js";
-import { YamlReader } from "../yaml/YamlReader.js";
-import { BlackReader } from "./BlackReader.js";
+import "../yaml/YamlReader.js";
+import "./BlackReader.js";
+import { createInstance } from "../../../global/blueexposure/registry.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 
 /** The format's id, extension, magic and version (BlackReader.cpp:54, 124). */
@@ -137,13 +138,15 @@ export class CjsBlackFormat extends CjsFormat
      * @param {ArrayBuffer|ArrayBufferView} input Black bytes.
      * @param {{emit?: string}} [options] Format values.
      * @param {string} [fileName] The file's path, for messages.
-     * @returns {BlackReader} The builder.
+     * @returns {import("./BlackReader.js").BlackReader} The builder.
      * @throws {Error} When the bytes are not a Black file BlackReader reads.
      */
     static createObjectBuilder(input, options = {}, fileName = "")
     {
         CjsBlackFormat._normalizeOptions(options, OUTPUT_RUNTIME);
-        const reader = new BlackReader();
+        // Blue's class factory, as BlueResMan::GetReaderForStream (BlueResMan.cpp:802-803): a class set over the
+        // name is the one used.
+        const reader = createInstance("BlackReader");
         reader.SetFileName(fileName);
         if (!reader.ReadForCachingFromStream(CjsBlackFormat._view(input)))
         {
@@ -250,7 +253,7 @@ export class CjsBlackFormat extends CjsFormat
 
         if (CjsBlackFormat.probeSupport(view))
         {
-            const blackReader = new BlackReader();
+            const blackReader = createInstance("BlackReader"); // BlueResMan.cpp:802-803
             blackReader.SetFileName(fileName);
             if (!blackReader.ReadForCachingFromStream(view))
             {
@@ -260,7 +263,7 @@ export class CjsBlackFormat extends CjsFormat
         }
 
         let offset = 0;
-        const reader = new YamlReader();
+        const reader = createInstance("YamlReader"); // BlueResMan.cpp:827-828
         reader.SetFileName(fileName);
         const cached = reader.ReadForCachingFromStream({
             Read(buffer, size)

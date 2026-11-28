@@ -1,5 +1,6 @@
 import { parseDocument, isMap, isScalar } from "yaml";
-import { YamlReader } from "../yaml/YamlReader.js";
+import "../yaml/YamlReader.js";
+import { createInstance } from "../../../global/blueexposure/registry.js";
 import { CjsFormat } from "../../../resource/format/CjsFormat.js";
 
 /**
@@ -46,7 +47,9 @@ export class CjsRedFormat extends CjsFormat
 
         const text = CjsRedFormat._DecodeText(input);
 
-        const reader = new YamlReader();
+        // Blue's class factory, as BlueResMan::GetReaderForStream (BlueResMan.cpp:827-828): a class set over the
+        // name is the one used.
+        const reader = createInstance("YamlReader");
         if (values.isStrict !== undefined) reader._isStrict = Boolean(values.isStrict);
         if (values.doInitialize !== undefined) reader.SetDoInitialize(Boolean(values.doInitialize));
         return reader.CreateObjectFromString(text);
