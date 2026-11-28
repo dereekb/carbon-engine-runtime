@@ -325,24 +325,75 @@ export class IRootReaderBase
      */
     HandlePropertyFloat(holder, key, entry)
     {
-        this._Assign(entry, holder, key, this.ReadValue__Float(entry));
-        this._ReplaceNonFiniteMember(holder, key, entry);
+        this._AssignFinite(entry, holder, key, this.ReadValue__Float(entry));
     }
 
     /**
-     * Replaces a float member's stored non-finite number, after its variable has converted and stored it: a JSON
-     * source's text only becomes a number there. A property's setter is then called a second time, with 0.
+     * Ours: the scratch member a float value read is converted into before it is stored (`_AssignFinite`).
+     *
+     * @type {{value: number}}
+     */
+    static _floatSlot = { value: 0 };
+
+    /**
+     * Stores a float or double value read, with a non-finite number replaced: the member's variable converts the value
+     * into a scratch slot (a JSON source's text only becomes a number there), then stores that number, or 0, once.
      *
      * Not Carbon: see `_ReplaceNonFinite`
      *
+     * @param {object} entry The member's compiled entry.
      * @param {object} holder The object or array holding the member.
      * @param {string|number} key The member's place in the holder.
-     * @param {object} entry The member's compiled entry.
+     * @param {*} value The value, as this reader's Read functions return it.
+     * @returns {void}
+     * @throws {IRootReaderException} When the member's type does not take the value.
      */
-    _ReplaceNonFiniteMember(holder, key, entry)
+    _AssignFinite(entry, holder, key, value)
     {
-        const value = holder[key];
-        if (value - value !== 0) holder[key] = this._ReplaceNonFinite(entry.name);
+        const slot = IRootReaderBase._floatSlot;
+        this._Assign(entry, slot, "value", value);
+        const number = slot.value;
+        this._Assign(entry, holder, key, number - number === 0 ? number : this._ReplaceNonFinite(entry.name));
+    }
+
+    /**
+     * Replaces the non-finite numbers in a member of a VARTYPE only values carry, once its variable has stored it
+     * whole (`ReadVariable`): a double array's elements, and the float items of a values list or map, through their
+     * item rows. The items are the storage the variable made, so they are replaced in place.
+     *
+     * Not Carbon: see `_ReplaceNonFinite`
+     *
+     * @param {object} entry The member's or item's row.
+     * @param {*} value What the variable stored.
+     * @returns {void}
+     */
+    _ReplaceNonFiniteVariable(entry, value)
+    {
+        switch (entry.type)
+        {
+            case VARTYPE.FLOATARRAY:
+            case VARTYPE.DOUBLEARRAY:
+                this._ReplaceNonFiniteElements(value, value.length, entry.name);
+                return;
+            case VARTYPE.VALUES:
+            case VARTYPE.STD_VECTOR:
+            {
+                const item = entry.item;
+                if (item.type === VARTYPE.FLOAT || item.type === VARTYPE.DOUBLE) this._ReplaceNonFiniteElements(value, value.length, entry.name);
+                else for (const element of value) if (element !== null) this._ReplaceNonFiniteVariable(item, element);
+                return;
+            }
+            case VARTYPE.VALUESMAP:
+            {
+                const item = entry.item, scalar = item.type === VARTYPE.FLOAT || item.type === VARTYPE.DOUBLE;
+                for (const [ name, element ] of value)
+                {
+                    if (element === null) continue;
+                    if (!scalar) this._ReplaceNonFiniteVariable(item, element);
+                    else if (element - element !== 0) value.set(name, this._ReplaceNonFinite(entry.name));
+                }
+            }
+        }
     }
 
     /**
@@ -376,8 +427,7 @@ export class IRootReaderBase
      */
     HandlePropertyDouble(holder, key, entry)
     {
-        this._Assign(entry, holder, key, this.ReadValue__Double(entry));
-        this._ReplaceNonFiniteMember(holder, key, entry);
+        this._AssignFinite(entry, holder, key, this.ReadValue__Double(entry));
     }
 
     /**

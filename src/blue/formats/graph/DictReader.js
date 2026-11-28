@@ -966,7 +966,8 @@ export class DictReader extends IRoot
   /**
    * A member of one of the VARTYPEs only values carry, through the row's variable.
    *
-   * Ours: see IRootReaderBase.HandlePropertyVariable
+   * Ours: see IRootReaderBase.HandlePropertyVariable; a non-finite number it stores is then replaced
+   * (`_ReplaceNonFiniteVariable`).
    *
    * @param {object} holder The object holding the member.
    * @param {string|number} key The member's place in the holder.
@@ -975,6 +976,7 @@ export class DictReader extends IRoot
   ReadVariable(holder, key, entry)
   {
     this._Assign(entry, holder, key, this._currentSource);
+    this._ReplaceNonFiniteVariable(entry, holder[key]);
   }
 
   /**
@@ -1148,19 +1150,35 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Replaces a float member's stored non-finite number, after its variable has stored it.
+   * Stores a float or double value read, with a non-finite number replaced, once.
    *
    * Not Carbon: see `_ReplaceNonFinite`
    *
+   * @param {object} entry The member's row.
    * @param {object} holder The object or array holding the member.
    * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's row.
+   * @param {*} value The values-form source.
    * @returns {void}
-   * @delegates IRootReaderBase#_ReplaceNonFiniteMember
+   * @delegates IRootReaderBase#_AssignFinite
    */
-  _ReplaceNonFiniteMember(holder, key, entry)
+  _AssignFinite(entry, holder, key, value)
   {
-    return IRootReaderBase.prototype._ReplaceNonFiniteMember.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._AssignFinite.call(this, entry, holder, key, value);
+  }
+
+  /**
+   * Replaces the non-finite numbers in a member of a VARTYPE only values carry, once its variable has stored it.
+   *
+   * Not Carbon: see `_ReplaceNonFinite`
+   *
+   * @param {object} entry The member's or item's row.
+   * @param {*} value What the variable stored.
+   * @returns {void}
+   * @delegates IRootReaderBase#_ReplaceNonFiniteVariable
+   */
+  _ReplaceNonFiniteVariable(entry, value)
+  {
+    return IRootReaderBase.prototype._ReplaceNonFiniteVariable.call(this, entry, value);
   }
 
   /**
