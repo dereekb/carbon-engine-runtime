@@ -125,9 +125,9 @@ test("SOF texture composition reuses records and catalog projection accepts mode
 test("decal custom persistence methods preserve their established JavaScript buffer contract", () =>
 {
   const record=new Indices(),storage=record.AllocateReadBuffer("indexBuffer",16);
-  storage.set([7,8,70000,10]);
-  const view=record.GetWriteBufferAndSize("indexBuffer");assert.equal(view.buffer,storage);assert.equal(view.byteSize,16);
-  record.SetBufferAndSize("indexBuffer",new Uint32Array([99]),8);
+  assert.equal(storage.byteLength,16);new Uint32Array(storage.buffer).set([7,8,70000,10]);
+  const view=record.GetWriteBufferAndSize("indexBuffer");assert.equal(view.buffer,record.indexBuffer.buffer);assert.equal(view.byteLength,16);
+  record.SetBufferAndSize("indexBuffer",storage,8);
   assert.deepEqual(record.GetIndices(),[7,8]);
   record.ReleaseWriteBuffer();assert.deepEqual(record.GetIndices(),[7,8]);
   const copied=record.GetIndices();copied[0]=99;assert.equal(record.indexBuffer[0],7);

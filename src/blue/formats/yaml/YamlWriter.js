@@ -7,6 +7,7 @@ import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { exposure as be } from "#be";
 import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
 import { IRootWriter } from "../../format/IRootWriter.js";
+import { Base64 } from "../../format/Base64.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
@@ -218,20 +219,17 @@ export class YamlWriter extends IRootWriter
     const size = buffer.byteLength;
     // Bug (YamlWriter.cpp:157-162; Carbon known defect CE-200): an empty buffer is skipped and never released.
     if (size === 0) return;
-    try
-    {
-      // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug allocates
-      // two bytes for four base64 characters and emits a key without a value;
-      // ours throws explicitly because yaml's AST cannot emit that broken stream.
-      if (size === 1) throw new Error("YamlWriter: Carbon's one-byte binary block produces malformed YAML.");
-      let binary = "";
-      for (const byte of buffer) binary += String.fromCharCode(byte);
-      this._WriteMemberName(propertyName);
-      // YamlWriter.cpp:176 sets plain_implicit=1: the !!binary tag is omitted
-      // when the encoded value can be emitted in plain style.
-      this._AddScalarEvent(btoa(binary), "raw");
-    }
-    finally { persist.ReleaseWriteBuffer(buffer); }
+    this._WriteMemberName(propertyName);
+
+    // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug allocates
+    // two bytes for four base64 characters and emits a key without a value;
+    // ours throws explicitly because yaml's AST cannot emit that broken stream.
+    if (size === 1) throw new Error("YamlWriter: Carbon's one-byte binary block produces malformed YAML.");
+    // YamlWriter.cpp:176 sets plain_implicit=1: the !!binary tag is omitted
+    // when the encoded value can be emitted in plain style.
+    this._AddScalarEvent(Base64.ToBase64(buffer), "raw");
+
+    persist.ReleaseWriteBuffer(buffer);
   }
 
   /**

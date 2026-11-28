@@ -122,7 +122,7 @@ test("mapped Initialize suppresses NOTIFY even when initialization is disabled",
   assert.deepEqual(events, []);
 });
 
-test("declared binary elements retain unsigned width through values, JSON and native Red", () =>
+test("binary blocks are the base64 bytes native Red writes, through values, JSON and Red", () =>
 {
   // Same owner contract as EveSOFDataDecalIndexBuffer: uint32 storage and byte-sized ICustomPersist calls.
   class Indices extends ICustomPersist
@@ -142,8 +142,9 @@ test("declared binary elements retain unsigned width through values, JSON and na
   source.indices = Uint32Array.of(0, 65536, 4294967295);
   const writer = new GraphWriter(), reader = new GraphReader();
   const values = writer.WriteObject(source);
-  assert.deepEqual(values.indices, [0, 65536, 4294967295]);
-  assert.equal(source.releases, 1);
+  assert.equal(values.indices, "AAAAAAAAAQD/////");
+  assert.match(new YamlWriter().WriteObjectToString(source), /indices: AAAAAAAAAQD\/\/\/\/\//);
+  assert.equal(source.releases, 2);
   const restored = reader.CreateObjectFromString(writer.WriteObjectToString(source));
   assert.deepEqual(restored.indices, source.indices);
   const native = new YamlReader().CreateObjectFromString(new YamlWriter().WriteObjectToString(source));
@@ -159,7 +160,7 @@ test("declared binary elements retain unsigned width through values, JSON and na
   assert.doesNotMatch(new YamlWriter().WriteObjectToString(empty), /indices:/);
   assert.equal(fetches, 2, "both writers fetch the empty buffer");
   assert.equal(empty.releases, 0);
-  assert.throws(() => reader.CreateObject({ _type: "ValuesBinaryIndicesTest", indices: [-1] }), /Invalid binary element/);
+  assert.throws(() => reader.CreateObject({ _type: "ValuesBinaryIndicesTest", indices: [0, 65536] }), /Expected a base64 string/);
 });
 
 test("embedded definitions retain constructor storage and aliases resolve to that storage", () =>

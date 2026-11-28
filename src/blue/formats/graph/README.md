@@ -33,9 +33,8 @@ Disabling references cannot serialize cycles. Emitting a non-root cycle with ref
 that document readable; active aliases are unsupported by the reader.
 
 Values use named packed-record fields and ordinary numeric sequences for declared math/typed storage.
-Custom binary members use their owner's declared unsigned typed-array element width and ICustomPersist buffer
-methods; unsupported declarations fail, never disappear. Native zero-size binary output is omitted without
-releasing its buffer (CE-200); a null result means zero size. Declared item-class structure lists remain arrays
+Custom binary members are the base64 string Red writes, through the ICustomPersist buffer methods. Native
+zero-size binary output is omitted without releasing its buffer (CE-200). Declared item-class structure lists remain arrays
 of named records. An embedded `IBlueStructureList`/`BlueStructureList` supplies its own layout and uses
 `{ structure: [[name, dataType, offset], ...], items: [namedRecord, ...] }`. The reader compares every layout
 name, type and offset before appending; a mismatch warns and skips appends while still validating input rows.

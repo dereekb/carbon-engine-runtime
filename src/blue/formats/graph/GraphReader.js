@@ -2,6 +2,7 @@
 // Source: blue/src/YamlReader.cpp:951-1120,1342-1425,1459-1680
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
+import { Base64 } from "../../format/Base64.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getClassRegistration } from "../../../global/blueexposure/registry.js";
@@ -447,27 +448,20 @@ export class GraphReader extends IRootReaderBase
   }
 
   /**
-   * Reads custom persistence from elements of the owner's declared typed-array storage.
-   * @adapted YamlReader::ReadBinaryBlock uses base64 bytes; values use the existing declaration's element type.
+   * Reads custom persistence from the base64 string Red reads (YamlReader.cpp:540-557).
+   * @adapted A values string replaces the YAML scalar event.
    * @param {object} owner ICustomPersist owner.
    * @param {string} propertyName Binary member name.
    * @returns {void}
    */
   ReadBinaryBlock(owner, propertyName)
   {
-    const entry = this.FindEntry(propertyName, ClassInfo.exposeToBlue(owner.constructor));
-    const source = this._currentSource, Type = entry.ctor;
-    if (![Uint8Array, Uint16Array, Uint32Array].includes(Type) || (!Array.isArray(source) && !ArrayBuffer.isView(source)))
-      throw new IRootReaderException(`GraphReader: declared binary element representation required for ${entry.name}`);
-    const max = 2 ** (Type.BYTES_PER_ELEMENT * 8) - 1;
-    for (let i = 0; i < source.length; i++)
-      if (!Number.isInteger(source[i]) || source[i] < 0 || source[i] > max)
-        throw new IRootReaderException(`Invalid binary element for ${entry.name}`);
-    const size = source.length * Type.BYTES_PER_ELEMENT;
-    const buffer = owner.AllocateReadBuffer(entry.name, size);
-    const target = new Type(buffer.buffer, buffer.byteOffset, source.length); // alloc: view over owner-allocated, data-sized storage.
-    target.set(source);
-    owner.SetBufferAndSize(entry.name, buffer, size);
+    const text = this._currentSource;
+    // YamlReader.cpp:545 VerifyEvent(YAML_SCALAR_EVENT).
+    if (typeof text !== "string") throw new IRootReaderException(`Expected a base64 string for ${propertyName}`);
+    const buffer = owner.AllocateReadBuffer(propertyName, text.length);
+    const size = Base64.FromBase64(text, buffer);
+    owner.SetBufferAndSize(propertyName, buffer, size);
   }
 
   /**

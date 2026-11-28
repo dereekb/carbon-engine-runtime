@@ -1,6 +1,7 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp:322-382,442-635
 import { IRootWriter } from "../../format/IRootWriter.js";
+import { Base64 } from "../../format/Base64.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { getGraphObjectInfo } from "../../../global/graph/graphClassInfo.js";
@@ -342,8 +343,8 @@ export class GraphWriter extends IRootWriter
   }
 
   /**
-   * Writes custom persistence as elements of the owner's declared typed-array storage.
-   * @adapted YamlWriter::WriteBinaryBlock uses base64; existing typed declarations define values element widths.
+   * Writes custom persistence as the base64 string Red writes (YamlWriter.cpp:154-183).
+   * @adapted Takes the owner's returned Uint8Array in place of C++ output pointers.
    * @param {object} persist ICustomPersist owner.
    * @param {string} propertyName Persisted member name.
    * @returns {void}
@@ -354,17 +355,13 @@ export class GraphWriter extends IRootWriter
     const size = buffer.byteLength;
     // Bug (YamlWriter.cpp:157-162; Carbon known defect CE-200): an empty buffer is skipped and never released.
     if (size === 0) return;
-    const entry = ClassInfo.exposeToBlue(persist.constructor).compiled.members.find(row => row.name === propertyName);
-    const Type = entry.ctor;
-    try
-    {
-      if (![Uint8Array, Uint16Array, Uint32Array].includes(Type)) throw new TypeError(`GraphWriter: declared binary element representation required for ${propertyName}`);
-      if (size % Type.BYTES_PER_ELEMENT !== 0) throw new TypeError(`Incomplete binary element for ${propertyName}`);
-      const elements = new Type(buffer.buffer, buffer.byteOffset, size / Type.BYTES_PER_ELEMENT); // alloc: data-sized view of owner storage.
-      this._WriteMemberName(propertyName);
-      this._AddEvent(Array.from(elements));
-    }
-    finally { persist.ReleaseWriteBuffer(buffer); }
+    this._WriteMemberName(propertyName);
+
+    // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug emits a key without a value for a one-byte block.
+    if (size === 1) throw new Error("GraphWriter: Carbon's one-byte binary block produces a member without a value.");
+    this._AddEvent(Base64.ToBase64(buffer));
+
+    persist.ReleaseWriteBuffer(buffer);
   }
 
   /**

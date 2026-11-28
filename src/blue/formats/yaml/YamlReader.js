@@ -16,6 +16,7 @@ import { InvalidAttributeException } from "../../format/InvalidAttributeExceptio
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
+import { Base64 } from "../../format/Base64.js";
 import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
 import { INotify } from "../../exposure/INotify.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
@@ -979,19 +980,7 @@ export class YamlReader extends IRootReaderBase
   {
     const text = this._ReadScalar();
     const buffer = persist.AllocateReadBuffer(name, text.length);
-    // Fixes CE-211: Carbon reads past the end; ours throws (Base64.cpp:92-100).
-    if (text.length % 4) this._ReportError("Incomplete Base64 quartet would read outside the native input buffer");
-    let size = 0;
-    for (let index = 0; index < text.length; index += 4)
-    {
-      const a = YamlReader._Base64Digit(text[index]), b = YamlReader._Base64Digit(text[index + 1]);
-      const c = YamlReader._Base64Digit(text[index + 2]), d = YamlReader._Base64Digit(text[index + 3]);
-      buffer[size++] = ((a & 63) << 2) | ((b & 48) >> 4);
-      if (c === 99) break;
-      buffer[size++] = ((b & 15) << 4) | ((c & 60) >> 2);
-      if (d === 99) break;
-      buffer[size++] = ((c & 3) << 6) | (d & 63);
-    }
+    const size = Base64.FromBase64(text, buffer);
     persist.SetBufferAndSize(name, buffer, size);
   }
 
@@ -1308,14 +1297,6 @@ export class YamlReader extends IRootReaderBase
     if (/^[\t\n\v\f\r ]*[+-]?nan/i.test(text)) return NaN;
     const value = Number.parseFloat(text);
     return Number.isNaN(value) ? 0 : value;
-  }
-
-  /** Base64.cpp's table maps invalid bytes to zero and padding to 99. */
-  static _Base64Digit(character)
-  {
-    if (character === "=") return 99;
-    const index = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(character);
-    return index < 0 ? 0 : index;
   }
 
   /** Buffers a host synchronous stream without exposing a second Red decoding path. */
