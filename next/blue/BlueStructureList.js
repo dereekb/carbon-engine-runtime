@@ -35,8 +35,9 @@ const Event = IBlueStructureListNotify.Event;
  *   An item's values are reached through the item class's layout (`ClassInfoCompile.structureLayout`), whose fields
  *   say where each member's value lives and carry its BlueVariable, the one place values enter and leave an item: items
  *   are copied by value with each field's `Copy` (CopyItem), and the Python conversions store and read values with its
- *   `ConvertFrom` and `ConvertTo` in values (`BLUE_FORMAT.VALUES`), our stand-in for Python. Where a variable's values
- *   are not Carbon's, Carbon's conversion stays, and the site says why. The Array's own mutators and index writes reach
+ *   `ConvertFrom` and `ConvertTo` in values (`BLUE_FORMAT.VALUES`), our stand-in for Python, except that floats and
+ *   strings are read in native form (`BLUE_FORMAT.CARBON`), whose value is Carbon's. Where a variable's values are
+ *   not Carbon's, Carbon's conversion stays, and the site says why. The Array's own mutators and index writes reach
  *   the array without Carbon's methods, so they neither copy nor notify. The Python methods are instance methods: `self` is
  *   `this` and the argument tuple's items are the parameters (PyArg_ParseTuple's checks are Python's and are not made).
  *   A Python object is the plain JavaScript value (a tuple is an array, None is null); Python's TypeError is a
@@ -1272,7 +1273,7 @@ function SetComponent(item, memberDef, field, size, dataType, compIx, compVal)
 }
 
 /**
- * Ours: a layout field's value in the item as it is held, for a read the field's variable would change (class).
+ * Ours: a layout field's value in the item as it is held, which its variable converts.
  *
  * @param {object} item The item.
  * @param {object} field The layout field.
@@ -1293,6 +1294,19 @@ function FieldValue(item, field)
 function FieldToValues(item, field)
 {
   return field.variable.ConvertTo(BLUE_FORMAT.VALUES, field, FieldValue(item, field));
+}
+
+/**
+ * Ours: a layout field's value in the item, as its variable gives it in native form (`ConvertTo`, `BLUE_FORMAT.CARBON`),
+ * for a read whose values form would differ from Carbon's: a float or a string.
+ *
+ * @param {object} item The item.
+ * @param {object} field The layout field.
+ * @returns {*} The value.
+ */
+function FieldToCarbon(item, field)
+{
+  return field.variable.ConvertTo(BLUE_FORMAT.CARBON, field, FieldValue(item, field));
 }
 
 /**
@@ -1512,7 +1526,7 @@ function GetStructureElement(item, memberDef, field)
       break;
 
     case DT_FLOAT32:
-      returnValue = GetStructureElement__Components(FieldValue(item, field), size, "float", PyObjectFromValue);
+      returnValue = GetStructureElement__Components(FieldToCarbon(item, field), size, "float", PyObjectFromValue);
       break;
 
     case DT_FLOAT32x4:
@@ -1524,7 +1538,7 @@ function GetStructureElement(item, memberDef, field)
       break;
 
     case DT_SHAREDSTRING:
-      returnValue = GetStructureElement__Components(FieldValue(item, field), size, "BlueSharedString", PyObjectFromValue);
+      returnValue = GetStructureElement__Components(FieldToCarbon(item, field), size, "BlueSharedString", PyObjectFromValue);
       break;
   }
   return returnValue;
