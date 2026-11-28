@@ -11,14 +11,14 @@
 //
 // WHAT THE RULE ACTUALLY SAYS, because the exception is narrow and real:
 // brands exist ONLY where Carbon itself casts - the `BlueCastPtr` ports - and
-// even there `CjsGraph.cast` is the one door, so how the question is answered
+// even there `BeClasses.DynamicCast` is the one door, so how the question is answered
 // can change without touching a call site. `instanceof` against a PLATFORM type
 // is an ordinary fact and is not this rule.
 //
 // So this counts `instanceof X` where X is not a platform global, in the parsed
 // code: an `instanceof` written inside a string or a comment is not one. It cannot tell
 // a legitimate Carbon cast from capability discovery - that is a judgement about
-// the donor - but a legitimate cast should be spelled `CjsGraph.cast` anyway,
+// the donor - but a legitimate cast should be spelled `BeClasses.DynamicCast` anyway,
 // so both answers lead to the same edit.
 //
 // HOW THE BASELINE WORKS. Same ratchet as lint-optional-calls: 210 sites across
@@ -109,9 +109,9 @@ export function findOwnedInstanceof(source, filename = "input.js")
             // The approved cast home retains the native first-base check. This exemption belongs
             // only to that method, not the file or a higher per-file baseline during migration.
             const method = p.getFunctionParent();
-            if (filename.replaceAll("\\", "/").endsWith("/src/global/graph/CjsGraph.js")
-                && method?.isClassMethod() && method.node.static && method.node.key.name === "cast"
-                && method.parentPath.parentPath.node.id?.name === "CjsGraph"
+            if (filename.replaceAll("\\", "/").endsWith("/src/blue/exposure/BlueClasses.js")
+                && method?.isClassMethod() && !method.node.static && method.node.key.name === "DynamicCast"
+                && method.parentPath.parentPath.node.id?.name === "BlueClasses"
                 && p.node.left.type === "Identifier" && p.node.left.name === "value"
                 && p.node.right.type === "Identifier" && p.node.right.name === "Contract") return;
             // A caught error tested against an exception class is C++'s catch-by-type
@@ -205,7 +205,7 @@ async function main()
         {
             problems.push(
                 `${file}: ${found} instanceof against our own classes, baseline ${allowed}. `
-                + "We know what we passed. Where Carbon itself casts, use CjsGraph.cast."
+                + "We know what we passed. Where Carbon itself casts, use BeClasses.DynamicCast."
             );
         }
     }

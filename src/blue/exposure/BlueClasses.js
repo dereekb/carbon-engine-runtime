@@ -219,6 +219,35 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
+   * C++ `dynamic_cast<Contract*>( value )`: the value when its class is `Contract` or has it among its C++ bases,
+   * otherwise null. The bases are the class record's C++ base list (the define's `inherit`), in order; a class with
+   * no record of its own answers with its nearest recorded ancestor's, as an unexposed C++ subclass keeps its parent's
+   * bases. A value whose class has no record in its ancestry is no Blue object and answers null.
+   *
+   * Not `QueryThisInterface`, which asks the exposure's interface table.
+   *
+   * @adapted JavaScript's `instanceof` cannot see a second C++ base, so the record's base list answers what `instanceof` cannot.
+   * @param {*} value The value to cast.
+   * @param {Function} Contract The class to cast to.
+   * @returns {*} The value on a match, otherwise null.
+   */
+  DynamicCast(value, Contract)
+  {
+    if (value === null || value === undefined) return null;
+    if (typeof Contract !== "function" || !Contract.prototype)
+      throw new TypeError("BlueClasses.DynamicCast requires a contract class.");
+    // The JavaScript chain is the first C++ base's (graph-plan.md § 5 item 5).
+    if (value instanceof Contract) return value;
+
+    for (let type = value.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    {
+      const info = ClassInfo.getData(type);
+      if (info !== null) return ClassInfo.ready(info).compiled.bases.includes(Contract) ? value : null;
+    }
+    return null;
+  }
+
+  /**
    * `CopyTo( source, dest )`: `CopyTo__Callbacks` with Carbon's default
    * callbacks and contexts, all null (IBlueClasses.h:72-79).
    *

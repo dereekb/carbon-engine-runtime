@@ -45,23 +45,16 @@ export class CjsGraph
   static _noTeardown = { destruct: false, onDestruct: false, destructors: [] };
 
   /**
-   * Returns a value when its native or declared base ancestry contains the contract.
+   * Forwards to `BeClasses.DynamicCast`, until Graphene moves to it.
    *
-   * JavaScript lacks C++ multiple-inheritance casts. An undeclared subclass answers with its nearest declared ancestor's bases.
-   *
+   * @deprecated Use `BeClasses.DynamicCast` (global/blueexposure/registry.js).
    * @param {*} value The value to test.
    * @param {Function} Contract The base constructor.
    * @returns {*} The value on a match, otherwise null.
    */
   static cast(value, Contract)
   {
-    if (value === null || value === undefined) return null;
-    if (typeof Contract !== "function" || !Contract.prototype)
-      throw new TypeError("CjsGraph.cast requires a contract class.");
-    if (value instanceof Contract) return value;
-    const Constructor = value.constructor;
-    if (typeof Constructor !== "function") return null;
-    return this._findTypeInfo(Constructor)?.compiled.bases.includes(Contract) ? value : null;
+    return BeClasses.DynamicCast(value, Contract);
   }
 
   /**

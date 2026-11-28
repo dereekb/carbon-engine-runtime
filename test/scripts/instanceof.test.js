@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findOwnedInstanceof } from "../../scripts/lint-instanceof.js";
 
-test("only the graph cast's native check is exempt, not other methods or files", () =>
+test("only DynamicCast's native check is exempt, not other methods or files", () =>
 {
-    const file = "/runtime/src/global/graph/CjsGraph.js";
-    const source = "class CjsGraph { static cast(value, Contract) { return value instanceof Contract; } Other(value, Contract) { return value instanceof Contract; } }";
+    const file = "/runtime/src/blue/exposure/BlueClasses.js";
+    const source = "class BlueClasses { DynamicCast(value, Contract) { return value instanceof Contract; } Other(value, Contract) { return value instanceof Contract; } }";
     assert.deepEqual(findOwnedInstanceof(source, file), [ "Contract" ]);
-    assert.deepEqual(findOwnedInstanceof(source, "/runtime/src/global/graph/Other.js"), [ "Contract", "Contract" ]);
-    assert.deepEqual(findOwnedInstanceof(source.replace("class CjsGraph", "class Other"), file), [ "Contract", "Contract" ]);
+    assert.deepEqual(findOwnedInstanceof(source, "/runtime/src/blue/exposure/Other.js"), [ "Contract", "Contract" ]);
+    assert.deepEqual(findOwnedInstanceof(source.replace("class BlueClasses", "class Other"), file), [ "Contract", "Contract" ]);
 });
 
 for (const [source, expected] of [

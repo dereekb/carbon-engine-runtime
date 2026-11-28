@@ -28,8 +28,27 @@ test("QI requires the requested IID's own registration", () =>
   assert.equal(classes.QueryThisInterface(value, InheritedName, Holder, silent), null);
   assert.equal(classes.QueryThisInterface(value, Spoof, Holder, silent), null);
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), null);
-  assert.equal(CjsGraph.cast(value, Contract), null, "mapping an IID does not add a native base");
+  assert.equal(classes.DynamicCast(value, Contract), null, "mapping an IID does not add a native base");
 
+});
+
+test("DynamicCast answers the first base by extends and a second by the record's inherit", () =>
+{
+  class First {}
+  class Second {}
+  class Unrelated {}
+  class Thing extends First {}
+  meta.define(Thing, { name: "DynamicCastThing", inherit: [ First, Second ] });
+  class Sub extends Thing {}
+  const classes = new BlueClasses(), thing = new Thing(), sub = new Sub();
+  assert.equal(classes.DynamicCast(thing, First), thing);
+  assert.equal(classes.DynamicCast(thing, Second), thing, "a second C++ base answers from the record");
+  assert.equal(classes.DynamicCast(sub, Second), sub, "a class with no define answers with its nearest ancestor's");
+  assert.equal(classes.DynamicCast(thing, Unrelated), null);
+  assert.equal(classes.DynamicCast(new Unrelated(), Second), null, "a class with no record is no Blue object");
+  assert.equal(classes.DynamicCast(null, First), null);
+  assert.equal(classes.DynamicCast(undefined, First), null);
+  assert.throws(() => classes.DynamicCast(thing, null), /requires a contract class/);
 });
 
 test("QI discovers inherited tables without changing an active traversal and observes later table edits", () =>
