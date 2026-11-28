@@ -34,15 +34,14 @@ that document readable; active aliases are unsupported by the reader.
 
 Values use named packed-record fields and ordinary numeric sequences for declared math/typed storage.
 Custom binary members are the base64 string Red writes, through the ICustomPersist buffer methods. Native
-zero-size binary output is omitted without releasing its buffer (CE-200). Declared item-class structure lists remain arrays
-of named records. An embedded `IBlueStructureList`/`BlueStructureList` supplies its own layout and uses
-`{ structure: [[name, dataType, offset], ...], items: [namedRecord, ...] }`. The reader compares every layout
-name, type and offset before appending; a mismatch warns and skips appends while still validating input rows.
-It preserves constructor-held rows and suppresses the list observer during matching appends, restoring it even
-after failure. Already appended rows survive failure. This is not a new binary format.
+zero-size binary output is omitted without releasing its buffer (CE-200). A structure-list member holds a
+`BlueStructureList` of item-class instances, whose layout is the item class's `meta.struct` table; Values hold it
+as an array of named records, every layout field of each record by its name. The reader appends to the rows the list
+holds (CE-240) with the list observer suspended, restoring it even after failure; already appended rows survive
+failure. This is not a new binary format.
 
-Structure components use the existing Graph variable conversions, including integer width coercion and boolean
-integer inputs; the stricter list script converter is not used. Half storage uses Carbon's existing half helpers.
+Structure fields use the existing Graph variable conversions of the item class's rows, including integer width
+coercion and boolean integer inputs; the stricter list script converter is not used.
 The native Red writer handles actual lists; the current Red reader still requires declared item-class arrays.
 Thus Red comparisons cover matching layout/value output and declared-row reads, not an actual-list Red round trip.
 

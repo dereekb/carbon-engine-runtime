@@ -5,6 +5,7 @@ import { BlueStructureDataType as DT, VARTYPE } from "../../src/global/consts/bl
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { BlueStructureDefinition } from "../../src/global/blueexposure/BlueStructureDefinition.js";
 import { IBlueStructureListNotify } from "../../src/blue/exposure/IBlueStructureListNotify.js";
+import { meta } from "../../src/global/blueexposure/meta.js";
 
 const { BLUE_STRUCTURE_LIST_INSERTED, BLUE_STRUCTURE_LIST_REMOVED, BLUE_STRUCTURE_LIST_CLEARED, BLUE_STRUCTURE_LIST_ITEM_CHANGED } = IBlueStructureListNotify.Event;
 
@@ -19,6 +20,20 @@ function LocatorDefinition()
     BlueStructureDefinition.create__AllFields("partTag", DT.UINT32_1, 44)
   ];
 }
+
+/** The locator record, the item class: the table's members at Carbon's offsets. */
+class TestLocator
+{
+  position = new Float32Array(3);
+  direction = Float32Array.of(0, 0, 0, 1);
+  scale = Float32Array.of(1, 1, 1);
+  boneIndex = -1;
+  partTag = 0;
+}
+for (const [ name, kind, offset ] of [ [ "position", "FLOAT32_3", 0 ], [ "direction", "FLOAT32_4", 12 ], [ "scale", "FLOAT32_3", 28 ],
+  [ "boneIndex", "INT32_1", 40 ], [ "partTag", "UINT32_1", 44 ] ]) meta.decorateField(TestLocator, name, meta.struct[kind](offset));
+meta.struct.define({ size: 48 })(TestLocator);
+meta.define({ name: "BlueStructureListTestLocator" })(TestLocator);
 
 function Locator(boneIndex)
 {
@@ -38,9 +53,7 @@ class Recorder extends IBlueStructureListNotify
 
 function LocatorList()
 {
-  const list = new BlueStructureList(48);
-  list.SetStructureDefinition(LocatorDefinition());
-  return list;
+  return new BlueStructureList(TestLocator);
 }
 
 test("BlueStructureList registers as Carbon's class with its interfaces", () =>
@@ -50,18 +63,21 @@ test("BlueStructureList registers as Carbon's class with its interfaces", () =>
   for (const name of [ "IBlueStructureList", "ICopierCustomAssignment" ]) assert.ok(info.compiled.interfaces.has(name), name);
 });
 
-test("SetStructureDefinition holds the table and counts its members (BlueStructureList.h:77-88)", () =>
+test("the item class gives the table and size; SetStructureDefinition holds a table and counts its members (BlueStructureList.h:77-88)", () =>
 {
-  const list = new BlueStructureList(48);
-  const sd = LocatorDefinition();
-
-  assert.equal(list.GetStructureDefinition(), null);
-  list.SetStructureDefinition(sd);
-  assert.equal(list.GetStructureDefinition(), sd);
+  const list = LocatorList();
+  assert.deepEqual(list.GetStructureDefinition().map(({ name, key, dataType, offset }) => [ name, key, dataType, offset ]),
+    LocatorDefinition().map(({ name, key, dataType, offset }) => [ name, key, dataType, offset ]));
   assert.equal(list.GetMemberCount(), 5);
   assert.equal(list.GetStructureSize(), 48);
   assert.equal(list.GetSize(), 0);
   assert.equal(list.empty(), true);
+  assert.ok(Array.isArray(list));
+
+  const sd = LocatorDefinition().slice(0, 2);
+  list.SetStructureDefinition(sd);
+  assert.equal(list.GetStructureDefinition(), sd);
+  assert.equal(list.GetMemberCount(), 2);
 });
 
 test("Append and Insert copy the record and notify INSERTED with the caller's record (BlueStructureList.h:128-143)", () =>
@@ -75,6 +91,8 @@ test("Append and Insert copy the record and notify INSERTED with the caller's re
 
   assert.deepEqual([ ...list ].map(item => item.boneIndex), [ 2, 1 ]);
   assert.notEqual(list.GetAt(1), first, "stored by value");
+  assert.equal(list.GetAt(1).constructor, TestLocator, "in an instance of the item class");
+  assert.ok(ArrayBuffer.isView(list.GetAt(1).position), "into the item class's storage");
   first.position[0] = 99;
   assert.equal(list.GetAt(1).position[0], 1, "a later edit of the caller's record does not reach the list");
 
@@ -121,19 +139,14 @@ test("an edit in place reaches the observer through ItemChanged with the stored 
   assert.equal(list.SetNotify(null), recorder, "SetNotify returns the previous observer");
 });
 
-test("Resize value-initialises new records from the definition and tells no one (BlueStructureList.h:160-163)", () =>
+test("Resize value-initialises new records as item-class instances and tells no one (BlueStructureList.h:160-163)", () =>
 {
-  const list = new BlueStructureList(0), recorder = new Recorder();
-  list.SetStructureDefinition([
-    BlueStructureDefinition.create__AllFields("flag", DT.BOOL8_1, 0),
-    BlueStructureDefinition.create__AllFields("name", DT.SHAREDSTRING_1, 8),
-    BlueStructureDefinition.create__AllFields("matrix", DT.MATRIX32_4x4, 16),
-    BlueStructureDefinition.create__AllFields("pair", DT.USHORT_2, 80)
-  ]);
+  const list = LocatorList(), recorder = new Recorder();
   list.SetNotify(recorder);
 
   list.Resize(2);
-  assert.deepEqual(list.GetAt(1), { flag: false, name: "", matrix: [ [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ] ], pair: [ 0, 0 ] });
+  assert.deepEqual(list.GetAt(1), new TestLocator());
+  assert.equal(list.GetAt(1).constructor, TestLocator);
   list.Resize(1);
   assert.equal(list.GetSize(), 1);
   assert.equal(recorder.calls.length, 0);
@@ -141,13 +154,20 @@ test("Resize value-initialises new records from the definition and tells no one 
 
 test("AssignTo copies the records by value and leaves the destination's definition (BlueStructureList.h:185-195)", () =>
 {
-  const source = LocatorList(), dest = new BlueStructureList(48);
+  const source = LocatorList(), dest = LocatorList(), recorder = new Recorder();
   source.Append(Locator(1));
+  source.Append(Locator(2));
+  dest.Append(Locator(5));
+  const kept = dest.GetAt(0), position = kept.position;
+  dest.SetNotify(recorder);
 
   assert.equal(source.AssignTo(dest, null), true);
-  assert.deepEqual(dest.GetAt(0), source.GetAt(0));
-  assert.notEqual(dest.GetAt(0), source.GetAt(0));
-  assert.equal(dest.GetStructureDefinition(), null);
+  assert.deepEqual(dest.GetAt(1), source.GetAt(1));
+  assert.notEqual(dest.GetAt(1), source.GetAt(1));
+  assert.equal(dest.GetAt(0), kept, "a record the destination holds is assigned in place");
+  assert.equal(kept.position, position);
+  assert.equal(kept.boneIndex, 1);
+  assert.equal(recorder.calls.length, 0);
 });
 
 test("the script append converts and checks each member as BlueStructureList_PyObjectToStructure does (BlueStructureList.cpp:396-499)", () =>
@@ -199,7 +219,7 @@ test("the script removeAt refuses an index outside the list (BlueStructureList.h
 test("the script GetStructureDefinition gives name, type, offset and the chooser rows (BlueStructureList.cpp:501-526)", () =>
 {
   const chooser = [ [ "OFF", 0, "" ], [ "ON", 1, "Lit" ] ];
-  const list = new BlueStructureList(8);
+  const list = LocatorList();
   list.SetStructureDefinition([
     BlueStructureDefinition.create__AllFields("mode", DT.INT32_1, 0, chooser),
     BlueStructureDefinition.create__AllFields("value", DT.FLOAT32_1, 4)
@@ -212,7 +232,7 @@ test("the script GetStructureDefinition gives name, type, offset and the chooser
 
 test("the script GetDefaultValue gives null or the default as a script record (BlueStructureList.h:359-374)", () =>
 {
-  const list = new BlueStructureList(4);
+  const list = LocatorList();
   list.SetStructureDefinition([ BlueStructureDefinition.create__AllFields("half", DT.FLOAT16_2, 0) ]);
   assert.equal(list.PyGetDefaultValue(), null);
 

@@ -142,7 +142,7 @@ export class IRootWriter extends IRoot
 
   /**
    * Selects native list/dictionary/structure interfaces before the embedded-object overload (IRootWriter.cpp:103-134).
-   * @adapted A declared collection's plain array/Map is the existing JavaScript equivalent of native member storage;
+   * @adapted A list's plain array or a dictionary's Map is the existing JavaScript equivalent of native member storage;
    *   a wrapped member holds its wrapper's storage, so its wrapper class gives the record to write.
    * @param {object} value The embedded storage.
    * @param {?object} defaults Its comparison instance.
@@ -154,12 +154,8 @@ export class IRootWriter extends IRoot
     // A wrapped member: the wrapper class gives the record its storage holds, written as an embedded object of it.
     if (entry.wrapped !== null)
       return this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(value, defaults, this._skipDefaults), ClassInfo.exposeToBlue(entry.wrapped));
-    if (Array.isArray(value))
-    {
-      if (entry.iid === "IBlueStructureList") this._WriteStructureList(value, entry);
-      else this._WriteList(value);
-      return;
-    }
+    // A list held as a plain array and a dictionary held as a Map cannot be cast.
+    if (value.constructor === Array) return this._WriteList(value);
     if (value instanceof Map) return this._WriteDict(value);
     const list = this._QueryInterface(value, IList);
     if (list !== null)
@@ -449,11 +445,10 @@ export class IRootWriter extends IRoot
   /**
    * Concrete format primitive declared by IRootWriter.h:39-73.
    * @abstract
-   * @param {object|Array} list Primitive input.
-   * @param {?object} entry Additional primitive input.
+   * @param {import("../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
    * @returns {void}
    */
-  _WriteStructureList(list, entry = null) {}
+  _WriteStructureList(list) {}
 
   /**
    * Writes a JavaScript values container through the concrete format.

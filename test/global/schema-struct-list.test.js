@@ -11,6 +11,16 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
+import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
+import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
+import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 const { fieldRow } = classRows(ClassInfo);
 
 // A BlueStructureList record: a shared string at 0 and a float4 at 8, as
@@ -30,7 +40,7 @@ be.define({ name: "StructListRecord", members: [
 
 class StructListOwner
 {
-    records = [];
+    records = new BlueStructureList(StructListRecord);
 }
 meta.decorateField(StructListOwner, "records", type.structList("StructListRecord"));
 be.define({ name: "StructListOwner", members: [
@@ -42,19 +52,58 @@ test("structList declares a BlueStructureList of its item class", () =>
     const field = fieldRow(StructListOwner, "records");
     assert.equal(VarEntry.typeNameOf(field), "structList");
     assert.equal(field.structClass, "StructListRecord");
-    assert.deepEqual(new StructListOwner().records, []);
+    const { records } = new StructListOwner();
+    assert.equal(records.constructor, BlueStructureList);
+    assert.equal(records.GetSize(), 0);
     assert.throws(() => type.structList(""), /registered class name/);
 });
 
-test("Black reads a structure list with the item class's layout", () =>
+test("a structure list holds the item class's layout", () =>
 {
     const entry = ClassInfo.exposeToBlue(StructListOwner).entries.get("records");
     assert.equal(entry.iid, "IBlueStructureList");
     assert.equal(entry.collection, "list");
     assert.equal(entry.structClass, "StructListRecord");
-    assert.equal(entry.structure.size, 24);
-    assert.equal(entry.structure.Item, StructListRecord);
-    assert.deepEqual(entry.structure.fields.map(member => [member.name, member.offset]), [["name", 0], ["value", 8]]);
+    const { records } = new StructListOwner();
+    assert.equal(records.GetStructureSize(), 24);
+    assert.deepEqual(records.GetStructureDefinition().map(member => [member.name, member.key, member.offset]), [["name", "name", 0], ["value", "value", 8]]);
+    const layout = records.GetItemLayout();
+    assert.equal(layout.Item, StructListRecord);
+    assert.deepEqual(layout.fields.map(member => [member.name, member.offset]), [["name", 0], ["value", 8]]);
+});
+
+class StructListRoot extends IRoot
+{
+    records = new BlueStructureList(StructListRecord);
+}
+meta.decorateField(StructListRoot, "records", type.structList("StructListRecord"));
+be.define({ name: "StructListRoot", members: [
+    [ be.ATTR, "records", be.PERSIST ]
+  ] })(StructListRoot);
+
+test("a structure-list member is a BlueStructureList of item instances and round-trips through Black, Red and Graph", () =>
+{
+    const source = new StructListRoot();
+    source.records.Append(Object.assign(new StructListRecord(), { name: "a", value: Float32Array.of(1, 2, 3, 4) }));
+    source.records.Append(Object.assign(new StructListRecord(), { name: "b", value: Float32Array.of(5, 6, 7, 8) }));
+    const check = (copy, label) =>
+    {
+        assert.equal(copy.records.constructor, BlueStructureList, label);
+        assert.ok(copy.records.every(record => record.constructor === StructListRecord), label);
+        assert.deepEqual(copy.records.map(record => [ record.name, Array.from(record.value) ]), [ [ "a", [ 1, 2, 3, 4 ] ], [ "b", [ 5, 6, 7, 8 ] ] ], label);
+    };
+
+    const blackOut = new CjsByteWriter();
+    new BlackWriter().WriteObjectToStream(source, { Write(bytes, size) { blackOut.bytes(bytes); return size; } });
+    const blackReader = new BlackReader();
+    blackReader.SetDoInitialize(false);
+    check(blackReader.ReadFromStream(blackOut.toBytes()), "Black");
+
+    check(new YamlReader().CreateObjectFromString(new YamlWriter().WriteObjectToString(source)), "Red");
+
+    const values = new GraphWriter().WriteObject(source);
+    assert.deepEqual(values.records, [ { name: "a", value: [ 1, 2, 3, 4 ] }, { name: "b", value: [ 5, 6, 7, 8 ] } ]);
+    check(new GraphReader().CreateObject(values), "Graph");
 });
 
 test("values build records as instances of the item class and refill them in place", () =>
@@ -122,7 +171,8 @@ test("values export records as plain values that read back", () =>
 // CE-240); a set into a live object writes them by position.
 class StructListPrefilled
 {
-    records = [ Object.assign(new StructListRecord(), { name: "constructor" }) ];
+    records = new BlueStructureList(StructListRecord);
+    constructor() { this.records.Append(Object.assign(new StructListRecord(), { name: "constructor" })); }
 }
 meta.decorateField(StructListPrefilled, "records", type.structList("StructListRecord"));
 be.define({ name: "StructListPrefilled", members: [
@@ -155,7 +205,7 @@ test("DictReader reads Tr2TimelineController entries, whose fields have no rows"
 
 class StructListTechniques
 {
-    techniques = [];
+    techniques = new BlueStructureList(getRegisteredConstructor("Tr2UpscalingTechniqueInfo"));
 }
 meta.decorateField(StructListTechniques, "techniques", type.structList("Tr2UpscalingTechniqueInfo"));
 be.define({ name: "StructListTechniques", members: [

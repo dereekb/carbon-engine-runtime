@@ -1046,7 +1046,7 @@ export class CjsSOFUpdater
       if (type === "Tr2Effect" && (key === "options" || key === "samplerOverrides"))
       {
         const named = this._CollectPackedFields(live[key], value,
-          key === "options" ? "Tr2ShaderOption" : "Tr2SamplerOverride", FindEntry(live.constructor, key).structure.fields);
+          key === "options" ? "Tr2ShaderOption" : "Tr2SamplerOverride", live[key].GetItemLayout().fields);
         if (named === null) return false;
         if (Object.keys(named).length) patch[key] = named;
         continue;
@@ -1174,7 +1174,7 @@ export class CjsSOFUpdater
     const texture = key === "resources", className = texture ? "TriTextureParameter" : "Tr2SamplerOverride";
     const allowed = texture ? patterns.textures : patterns.samplers, current = new Map(), incoming = new Map(), edits = Object.create(null);
     if (!Array.isArray(effect[key]) || !Array.isArray(desired)) return false;
-    const fields = texture ? null : FindEntry(effect.constructor, key).structure.fields;
+    const fields = texture ? null : effect[key].GetItemLayout().fields;
     for (const record of effect[key])
     {
       if (!CjsGraph.isType(record, className) || typeof record.name !== "string" || current.has(record.name)) return false;
@@ -1248,7 +1248,7 @@ export class CjsSOFUpdater
     const live = owner[field.key];
     if (!Array.isArray(desired) || live.length !== desired.length) return false;
 
-    const { fields } = field.structure;
+    const { fields } = live.GetItemLayout();
     let changed = false;
     for (let index = 0; index < desired.length; index++)
     {
@@ -1310,7 +1310,7 @@ export class CjsSOFUpdater
    * @param {Array<object>} live Existing packed records.
    * @param {Array<object>} desired Incoming packed records.
    * @param {string} className Required registered type.
-   * @param {object[]} layout The owner member's structure layout fields (`VarEntry.structure.fields`).
+   * @param {object[]} layout The list's layout fields (`BlueStructureList.GetItemLayout`).
    * @returns {object|null} Changed fields by name, or null for incompatible input.
    */
   _CollectPackedFields(live, desired, className, layout)

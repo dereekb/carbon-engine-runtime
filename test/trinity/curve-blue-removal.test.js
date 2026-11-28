@@ -154,6 +154,7 @@ test("scalar definitions copy record values before maintaining tangents and keep
     const previous=list[0];
     curve.SetDefinition(curve.GetDefinition());
     assert.equal(curve.keys,list);
-    assert.notEqual(list[0],previous);
+    // Tr2CurveScalar.cpp:556-561 resizes, then copies over the records the list holds.
+    assert.equal(list[0],previous);
     assert.equal(list[0].value,3);
 });

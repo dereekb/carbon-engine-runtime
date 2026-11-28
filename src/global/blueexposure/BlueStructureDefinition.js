@@ -15,11 +15,19 @@ export class BlueStructureDefinition
   static className = "BlueStructureDefinition";
 
   /**
-   * `m_name`: the member's name, which is also its key in each record.
+   * `m_name`: the member's name, which the formats persist.
    *
    * @type {string}
    */
   name = "";
+
+  /**
+   * Ours: the record field the member is held in, the item class's key for it: the name unless the item class
+   * declares another (`meta.struct.<DATATYPE>(offset, name)`). Carbon reaches the member at `m_offset`.
+   *
+   * @type {string}
+   */
+  key = "";
 
   /**
    * `m_dataType`: a `BlueStructureDataType` code from `#consts/blue`.
@@ -29,7 +37,7 @@ export class BlueStructureDefinition
   dataType = 0;
 
   /**
-   * `m_offset`: the member's byte offset in the native record. A JavaScript record is keyed by `name`; the offset
+   * `m_offset`: the member's byte offset in the native record. A JavaScript record holds it under `key`; the offset
    * still says where the member sits in the bytes a file holds.
    *
    * @type {number}
@@ -57,6 +65,7 @@ export class BlueStructureDefinition
   {
     const record = new BlueStructureDefinition();
     record.name = name;
+    record.key = name;
     record.dataType = dataType;
     record.offset = offset;
     record.chooser = chooser;

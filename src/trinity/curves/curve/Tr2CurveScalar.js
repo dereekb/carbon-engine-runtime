@@ -6,6 +6,7 @@ import { type } from "#schema";
 import { num } from "#math/num";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalarKey } from "../key/Tr2CurveScalarKey.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
 
 /**
@@ -225,7 +226,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    */
 
   @type.structList("Tr2CurveScalarKey")
-  keys = [];
+  keys = new BlueStructureList(Tr2CurveScalarKey);
 
   /**
    * Authored curve label stored as native std::string.
@@ -617,7 +618,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
     key.interpolation = interpolation;
     key.tangentType = tangentType;
     key.id = 0;
-    this.keys.push(key);
+    this.keys.Append(key);
     this.OnKeysChanged();
   }
 
@@ -659,9 +660,11 @@ export class Tr2CurveScalar extends ITriScalarFunction
   {
     this.extrapolationBefore = definition.extrapolationBefore;
     this.extrapolationAfter = definition.extrapolationAfter;
-    const records = definition.keys.slice(0, definition.keyCount).map(source =>
+    // Tr2CurveScalar.cpp:556-561: Resize, then copy the definition's keys over the records.
+    this.keys.Resize(definition.keyCount);
+    for (let i = 0; i < definition.keyCount; i++)
     {
-      const key = new Tr2CurveScalarKey();
+      const key = this.keys[i], source = definition.keys[i];
       key.time = source.time;
       key.value = source.value;
       key.leftTangent = source.leftTangent;
@@ -669,10 +672,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
       key.id = source.id;
       key.interpolation = source.interpolation;
       key.tangentType = source.tangentType;
-      return key;
-    });
-    this.keys.length = 0;
-    for (const key of records) this.keys.push(key);
+    }
     this.OnKeysChanged();
   }
 

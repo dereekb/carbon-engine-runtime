@@ -8,6 +8,7 @@ import { getRegisteredClassName } from "../../src/global/blueexposure/className.
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -105,7 +106,7 @@ class Owner
     held = [ "old" ];
     unique = new Set();
     named = new Map();
-    records = [];
+    records = new BlueStructureList(Record);
     list = new BlueList(Leaf, { className: "BlackPortLeaf" });
     notified = [];
     _prop = 0;
@@ -438,7 +439,7 @@ class Numbers
     wide = 0;
     position = new Float32Array(3);
     transform = new Float32Array(16);
-    records = [];
+    records = new BlueStructureList(Record);
 }
 meta.define(Numbers, { name: "BlackPortNumbers", members: persisted(Numbers, {
     single: type.float32,

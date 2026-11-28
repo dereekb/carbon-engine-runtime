@@ -7,6 +7,7 @@ import { vec3 } from "#math/vec3";
 import { type } from "#schema";
 import { MatrixCopyFrom3x4 } from "../lights/lightConversion.js";
 import { Locator } from "./Locator.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
 /** Locator's struct members (Locator.js), copied by value. */
 const LOCATOR_FIELDS = [ "position", "direction", "scale", "boneIndex", "partTag" ];
@@ -74,7 +75,7 @@ export function EveGetLocatorPose(outPosition, outDirection, animationUpdater, l
 export class EveLocatorSets extends IRoot
 {
   @type.structList("Locator")
-  locators = [];
+  locators = new BlueStructureList(Locator);
 
   @type.string
   name = "";
@@ -175,7 +176,10 @@ export class EveLocatorSets extends IRoot
   Set(name, locators)
   {
     this.SetName(name);
-    this.locators = locators.map(locator => EveLocatorSets._copyLocator(locator));
+    // EveLocatorSets.h:58-68: Clear, Resize, then assign each record by value.
+    this.locators.Clear();
+    this.locators.Resize(locators.length);
+    for (let i = 0; i < locators.length; i++) this.locators[i] = EveLocatorSets._copyLocator(locators[i]);
   }
 
   /**

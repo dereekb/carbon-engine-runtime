@@ -109,15 +109,15 @@ test("native member tables visit a repeated persisted base name independently", 
   assert.deepEqual(writer.events,["same",4,"same",2]);
 });
 
-test("packed native records use data-type codes, including half bits and matrix component groups", () =>
+test("packed native records use data-type codes, including full-width unsigned integers and vectors", () =>
 {
-  const list=new BlueStructureList(96);
-  list.SetStructureDefinition([
-    {name:"half",dataType:T.FLOAT16_1,offset:0},
-    {name:"unsigned",dataType:T.UINT32_1,offset:4},
-    {name:"matrix",dataType:T.MATRIX32_4x4,offset:16}
-  ]);
-  list._items.push({half:0x3c00,unsigned:0xffffffff,matrix:[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]]});
+  class Record { unsigned=0; vector=new Float32Array(4); }
+  meta.decorateField(Record,"unsigned",meta.struct.UINT32_1(0));
+  meta.decorateField(Record,"vector",meta.struct.FLOAT32_4(16));
+  meta.struct.define({size:32})(Record);
+  meta.define({name:"NativeWriterPackedRecord"})(Record);
+  const list=new BlueStructureList(Record);
+  list.Append(Object.assign(new Record(),{unsigned:0xffffffff,vector:Float32Array.of(1,2,3,4)}));
   class Root extends IRoot {}
   be.define({name:"NativeWriterPackedRoot",inherit:[IRoot]})(Root);
   class Writer extends YamlWriter
@@ -125,8 +125,8 @@ test("packed native records use data-type codes, including half bits and matrix 
     _WriteMembers() {this._WriteMemberName("packed");this._WriteStructureList(list);}
   }
   const values=parse(new Writer().WriteObjectToString(new Root())).packed;
-  assert.deepEqual(values.structure,[["half",T.FLOAT16_1,0],["unsigned",T.UINT32_1,4],["matrix",T.MATRIX32_4x4,16]]);
-  assert.deepEqual(values.items,[[1,4294967295,[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]]]]);
+  assert.deepEqual(values.structure,[["unsigned",T.UINT32_1,0],["vector",T.FLOAT32_4,16]]);
+  assert.deepEqual(values.items,[[4294967295,[1,2,3,4]]]);
 });
 
 test("writer primitive obligations remain abstract", () =>

@@ -7,6 +7,8 @@ import { type } from "#schema";
 import { blue, EnumRegistrationType, BlueList } from "#blue";
 import { Tr2Lod } from "#consts/trinity";
 import { EveSOFDataTexture } from "./EveSOFDataTexture.js";
+import { BlueStructureList } from "../../blue/exposure/BlueStructureList.js";
+import { EveSofDataMeshInstance } from "./EveSofDataMeshInstance.js";
 
 /** Defines instanced-mesh geometry, shader, display and LOD policy, textures, and instance transforms. */
 @be.define({
@@ -41,7 +43,7 @@ export class EveSOFDataInstancedMesh extends IRoot
   /** m_instances (PEveSofDataMeshInstanceStructureList) [READ, PERSIST] */
 
   @type.structList("EveSofDataMeshInstance")
-  instances = [];
+  instances = new BlueStructureList(EveSofDataMeshInstance);
 
   /** m_textures (PEveSOFDataTextureVector) [READ, PERSIST] */
 

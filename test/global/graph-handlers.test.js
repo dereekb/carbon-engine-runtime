@@ -8,6 +8,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 
 /** The row a typed field of a type makes, with its BlueVariable. */
 const member = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
@@ -684,7 +685,7 @@ test("a held object a constructor built is written against what the constructor 
 test("a structure list load appends to a constructor's rows, as Carbon's DictReader does", () =>
 {
   class Row { value = 0; }
-  class Rows { rows = [ Object.assign(new Row(), { value: 9 }) ]; }
+  class Rows { rows = new BlueStructureList(Row); constructor() { this.rows.Append(Object.assign(new Row(), { value: 9 })); } }
   meta.decorateField(Row, "value", meta.struct.FLOAT32_1(0));
   meta.struct.define({ size: 4 })(Row);
   meta.define("DefaultRow")(Row);

@@ -5,6 +5,7 @@ import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
@@ -46,7 +47,7 @@ test("independent Red and Graph packed records become the same native Black layo
   class BlackInputRow { name=""; number=0; vector=new Float32Array(4); }
   for(const [name,declaration] of Object.entries({name:meta.struct.SHAREDSTRING_1(0),number:meta.struct.UINT32_1(8),vector:meta.struct.FLOAT32_4(12)}))meta.decorateField(BlackInputRow,name,declaration);
   meta.struct.define({size:32})(BlackInputRow);meta.define(BlackInputRow,{name:"BlackInputRow"});
-  class BlackInputPacked extends IRoot { rows=[]; }
+  class BlackInputPacked extends IRoot { rows=new BlueStructureList(BlackInputRow); }
   meta.decorateField(BlackInputPacked,"rows",type.structList("BlackInputRow"));
   be.define({name:"BlackInputPacked",inherit:[IRoot],members:[[be.ATTR,"rows",be.PERSIST]]})(BlackInputPacked);
   compare('type: BlackInputPacked\nrows:\n  structure: [[name, 5, 0], [number, 10, 8], [vector, 100, 12]]\n  items: [["record", 4294967295, [1, 2, 3, 4]]]\n',

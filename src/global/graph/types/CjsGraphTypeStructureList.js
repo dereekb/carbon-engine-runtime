@@ -19,7 +19,7 @@ export class CjsGraphTypeStructureList
   Get(target, key, member)
   {
     const list = target[key];
-    const { fields } = member.structure;
+    const { fields } = list.GetItemLayout();
     const values = new Array(list.length); // alloc: the returned plain array.
 
     for (let i = 0; i < list.length; i++)
@@ -38,8 +38,8 @@ export class CjsGraphTypeStructureList
 
   /**
    * Reads records into the list. A load appends them to the records the list holds, as Carbon's DictReader does; a
-   * set into a live object writes them by position, reusing the records it holds. A bag sets the fields it names and
-   * leaves the others at the record's value. A null empties the list.
+   * set into a live object writes them by position, reusing the records it holds and value-initialising the others
+   * (Resize). A bag sets the fields it names and leaves the others at the record's value. A null empties the list.
    * Returns false, or the whole new contents as a plain array.
    *
    * @adapted values hold each record as a bag by field name, where Carbon's dict holds a list of member values
@@ -48,24 +48,20 @@ export class CjsGraphTypeStructureList
    */
   Set(target, key, value, member, options)
   {
-    if (value === null && target[key] === null) return false;
-
     const source = value ?? [];
-    const { Item, fields } = member.structure;
-    const list = target[key] ??= []; // alloc: a member holding no list gets one.
+    const list = target[key];
+    const { fields } = list.GetItemLayout();
 
     // Quirk, reproduced (CE-240): Carbon's DictReader and YamlReader append, its BlackReader replaces the records.
     const start = CjsGraph.isLoadingList(options) ? list.length : 0;
     let changed = start > 0 ? source.length > 0 : list.length !== source.length;
 
+    list.Resize(start + source.length);
     for (let index = 0; index < source.length; index++)
     {
-      const i = start + index;
-      if (i >= list.length) list[i] = new Item();
-      if (this._setRecord(list[i], source[index], fields, member, options)) changed = true;
+      if (this._setRecord(list[start + index], source[index], fields, member, options)) changed = true;
     }
 
-    list.length = start + source.length;
     return changed ? Array.from(list) : false;
   }
 

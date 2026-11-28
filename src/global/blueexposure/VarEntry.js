@@ -5,7 +5,6 @@ import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
-import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GRAPH_TRAITS, GraphMemberFlags } from "./graphTraits.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { OURS_ROW_PREFIX, PROPERTY_MACROS, ROW, STRUCT_TYPES, exposureName } from "./meta.js";
@@ -163,9 +162,9 @@ export class VarEntry
   keepsNulls = false;
 
   /**
-   * A structure list's item class, or its registered name, or null.
-   *
-   * Carbon's list object answers GetStructureDefinition() itself (BlackReader.cpp:547).
+   * Ours: a structure list's declared item class, or its registered name, or null. The list a member holds carries its
+   * own item class and table, which the formats read (BlackReader.cpp:547); a reader with no list to read into (the
+   * record reader) reads the declared class's.
    */
   structClass = null;
 
@@ -309,9 +308,6 @@ export class VarEntry
    */
   owner = null;
 
-  /** The structure layout, once asked for. */
-  _structure = undefined;
-
   /** The wrapper class, once asked for. */
   _wrapped = undefined;
 
@@ -385,20 +381,6 @@ export class VarEntry
       found.push(Class);
     }
     return found;
-  }
-
-  /**
-   * A structure list's layout: the item class's `meta.struct` record, each
-   * field as an entry the handlers read as a member, or null.
-   *
-   * @returns {{size: number, boundaries: number[], Item: Function, fields: object[], definition: object}|null} The layout.
-   * @throws {TypeError} When the item class is unregistered or declares no structure.
-   */
-  get structure()
-  {
-    if (this._structure !== undefined) return this._structure;
-    this._structure = this.structClass ? ClassInfoCompile.structureLayout(this.structClass) : null;
-    return this._structure;
   }
 
   /**

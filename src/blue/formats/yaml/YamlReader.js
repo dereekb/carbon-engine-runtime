@@ -1143,18 +1143,18 @@ export class YamlReader extends IRootReaderBase
   }
 
   /**
-   * Checks native wire layouts; schema records replace native byte-offset writes.
+   * Reads the file's structure definition, then appends each item to the list with its observer suspended when the
+   * definition matches the list's, or reads and skips the items when it does not (YamlReader.cpp:1482-1617; CE-240).
    *
-   * @adapted Checks native wire layouts; schema records replace native byte-offset writes
+   * @adapted each item is a new instance of the item class, each field read into the record's field for it, where
+   *   Carbon reads into a zeroed buffer at each offset, then appended
+   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
    * @carbon
    */
 
-  ReadStructureList(holder, key, entry)
+  ReadStructureList(structureList)
   {
-    const list = holder[key];
-    const Constructor = entry.structure.Item;
-    const layout = entry.structure?.fields ?? null;
-    if (!layout) this._ReportError("Structure list has no declared BlueStructureDefinition");
+    const { fields: layout, Item: Constructor } = structureList.GetItemLayout();
     this._GetNextEvent();
     this._VerifyEvent("MAPPING_START");
     if (this._ReadMemberName() !== "structure") this._ReportError("Expected 'structure'");
@@ -1182,20 +1182,28 @@ export class YamlReader extends IRootReaderBase
       return member.name === native.name && member.offset === native.offset && member.dataType === native.dataType;
     });
     if (!matches) CcpLog.CCP_LOGWARN("Structure list definition in the .red file does not match run-time definition. Skipping structure list.");
-    while (this._ReadVectorNext())
+    const notify = matches ? structureList.SetNotify(null) : null;
+    try
     {
-      this._ReadVectorBegin();
-      this._ReadVectorNext();
-      const item = matches ? new Constructor() : null;
-      this._ReadStructureListItem(matches ? layout : wire, item);
-      if (item) list.push(item);
-      this._ReadVectorNext();
-      this._ReadVectorEnd();
+      while (this._ReadVectorNext())
+      {
+        this._ReadVectorBegin();
+        this._ReadVectorNext();
+        const item = matches ? new Constructor() : null;
+        this._ReadStructureListItem(matches ? layout : wire, item);
+        if (item) structureList.Append(item);
+        this._ReadVectorNext();
+        this._ReadVectorEnd();
+      }
+    }
+    finally
+    {
+      // ON_BLOCK_EXIT (YamlReader.cpp:1585-1586).
+      if (matches) structureList.SetNotify(notify);
     }
     this._ReadVectorEnd();
     this._GetNextEvent();
     this._VerifyEvent("MAPPING_END");
-    if (entry.isProperty) holder[key] = list;
   }
 
   /**

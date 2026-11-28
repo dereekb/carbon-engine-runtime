@@ -872,8 +872,8 @@ export class BlueVariable
 
   /**
    * Carbon: Copy<IROOT> (BlueVariable.cpp:338-343), with plain JS storage for the port's native containers.
-   * @adapted An actual registered container uses its own CopyTo/AssignTo. A plain array or Map has no native
-   *   class, so its declared collection selects the corresponding BlueList/BlueDict/BlueStructureList operation.
+   * @adapted An actual registered container (a BlueList, a BlueStructureList) uses its own CopyTo/AssignTo. A plain
+   *   array or Map has no native class, so its declared collection selects the corresponding BlueList/BlueDict operation.
    *   A previously absent JavaScript embedded slot receives the new copy; an existing embed is never replaced.
    * @param {object} entry The row.
    * @param {object} dst Destination holder.
@@ -894,7 +894,6 @@ export class BlueVariable
     }
     if ((from !== null && ClassInfo.hasData(from.constructor)) || (to !== null && ClassInfo.hasData(to.constructor)))
       return copier.CopyTo(from, to) !== null;
-    if (entry.structClass !== null) return BlueVariable._copyStructureList(entry, to, from, copier);
     if (entry.collection === "map") return BlueVariable._copyObjectMap(to, from, copier);
     return BlueVariable._copyObjectList(entry, to, from, copier);
   }
@@ -955,35 +954,6 @@ export class BlueVariable
     }
     return true;
   }
-
-  /**
-   * BlueStructureList.h:185-195 assigns records by value, without invoking Copier or Initialize on each record.
-   * @adapted The registered structure layout locates the fields in separate JavaScript record objects.
-   * @param {object} entry The structure-list row.
-   * @param {Array} to Existing destination records.
-   * @param {Array} from Source records.
-   * @param {object} copier Active copier for field operations.
-   * @returns {boolean} Whether every declared field copied.
-   */
-  static _copyStructureList(entry, to, from, copier)
-  {
-    const layout = entry.structure;
-    for (let i = 0; i < from.length; i++)
-    {
-      if (i >= to.length) to.push(new layout.Item());
-      for (const field of layout.fields)
-      {
-        const key = field.index < 0 ? field.key : field.index;
-        const source = field.index < 0 ? from[i] : from[i][field.key];
-        const destination = field.index < 0 ? to[i] : to[i][field.key];
-        if (!field.variable.Copy(field, destination, source, key, copier)) return false;
-      }
-    }
-    to.length = from.length;
-    return true;
-  }
-
-
 
   /**
    * Carbon: AreEqual<IROOTPTR> (blueexposure/BlueVariable.cpp:346-349): the same pointer. Also PYOBJECT

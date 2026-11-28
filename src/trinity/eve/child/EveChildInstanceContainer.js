@@ -27,6 +27,7 @@ import { EveEntity } from "../EveEntity.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { blue, BlueList, IsMatch } from "#blue";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
 /** A child that instantiates a source template across a list of authored or locator-driven transforms, forwarding controller and registration calls to the instances. */
 @be.define({
@@ -134,7 +135,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   /** m_transforms (PEveChildInstanceTransformStructureList) [READ, PERSIST] */
 
   @type.structList("EveChildInstanceTransform")
-  transforms = [];
+  transforms = new BlueStructureList(EveChildInstanceTransform);
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
 
@@ -360,7 +361,7 @@ export class EveChildInstanceContainer extends EveChildTransform
     quat.copy(transform.rotation, rotation);
     vec3.copy(transform.translation, translation);
     transform.boneIndex = boneIndex;
-    this.transforms.push(transform);
+    this.transforms.Append(transform);
     this.CreateInstance(scale, rotation, translation, boneIndex);
     this.reset = false;
   }

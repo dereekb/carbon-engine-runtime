@@ -973,7 +973,7 @@ export class ClassInfo
       // FLOAT32_4 holds a Color or a Rotation (BlueTypeTraits.h:432-457) as well as its Vector4.
       if (member.type !== undefined && !(dataType === "FLOAT32_4" && (member.iid === "Color" || member.iid === "Rotation"))) fail(`incompatible or repeated schema type ${VarEntry.typeNameOf(member)} for ${dataType}`);
       if ((member.flags & EDITFLAGS.ENUM) !== 0 && ![ "uint32", "int32", "uint16", "int16", "uint8", "int8" ].includes(kind)) fail("enum requires integer struct storage");
-      fields.push({ name, offset, dataType, width });
+      fields.push({ name, key, offset, dataType, width });
     }
     if (!fields.length)
     {
@@ -988,7 +988,12 @@ export class ClassInfo
       if (field.offset < end) throw new TypeError(`${ci.classId}.${field.name}: overlapping struct members`);
       end = field.offset + field.width;
     }
-    ci.structureDefinition = fields.map(field => BlueStructureDefinition.create__AllFields(field.name, BlueStructureDataType[field.dataType], field.offset));
+    ci.structureDefinition = fields.map(field =>
+    {
+      const record = BlueStructureDefinition.create__AllFields(field.name, BlueStructureDataType[field.dataType], field.offset);
+      record.key = field.key;
+      return record;
+    });
   }
 
   /**

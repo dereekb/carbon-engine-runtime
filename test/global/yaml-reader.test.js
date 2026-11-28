@@ -15,6 +15,7 @@ import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProx
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
@@ -159,7 +160,7 @@ test("layout match appends typed rows; mismatch consumes rows but preserves exis
   meta.decorateField(Row, "value", meta.struct.UINT32_1(4));
   meta.struct.define({ size: 8 })(Row);
   meta.define(Row, { name: "YamlReaderRow" });
-  class Root { rows = [new Row()]; tail = 0; }
+  class Root { rows = new BlueStructureList(Row); tail = 0; constructor() { this.rows.Append(new Row()); } }
   const name = register(Root, { rows: type.structList("YamlReaderRow"), tail: type.int32 });
   const text = `type: ${name}\nrows:\n  structure: [[time, 4, 0], [value, 10, 4]]\n  items: [[0.1, 4294967295]]\ntail: 7`;
   const object = read(text);
@@ -177,7 +178,7 @@ test("a structure-list row's vector field is read into the typed array its const
   meta.decorateField(Row, "scale", meta.struct.FLOAT32_3(0));
   meta.struct.define({ size: 12 })(Row);
   meta.define(Row, { name: "YamlReaderVectorRow" });
-  class Root { rows = []; }
+  class Root { rows = new BlueStructureList(Row); }
   const name = register(Root, { rows: type.structList("YamlReaderVectorRow") });
   const object = read(`type: ${name}\nrows:\n  structure: [[scale, 68, 0]]\n  items: [[[2, 3, 4]], [[5, 6, 7]]]`);
   assert.equal(object.rows.length, 2);

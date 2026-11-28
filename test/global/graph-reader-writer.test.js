@@ -11,6 +11,7 @@ import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { GRAPH_RESERVED_KEYS } from "../../src/global/blueexposure/graphTraits.js";
 
@@ -187,7 +188,7 @@ test("packed records use named layout converters, including full-width integers 
     index: meta.struct.UINT32_1(16), vector: meta.struct.FLOAT32_4(20) })) meta.decorateField(Row, key, decorator);
   meta.struct.define({ size: 36 })(Row);
   meta.define({ name: "ValuesPackedRowTest" })(Row);
-  class Packed extends IRoot { rows = []; }
+  class Packed extends IRoot { rows = new BlueStructureList(Row); }
   meta.decorateField(Packed, "rows", type.structList("ValuesPackedRowTest"));
   be.define({ name: "ValuesPackedTest", members: [[be.ATTR, "rows", be.PERSIST]] })(Packed);
   const input = { _type: "ValuesPackedTest", rows: [{ value: "REGULAR", name: "VARIATION", index: 4294967295, vector: [1, 2, 3, 4] }] };
@@ -257,11 +258,12 @@ test("packed record population appends to constructor storage as native Red does
   meta.decorateField(Row, "value", meta.struct.UINT32_1(0));
   meta.struct.define({ size: 4 })(Row);
   meta.define({ name: "ValuesSeededRowTest" })(Row);
-  class Root extends IRoot { rows = [Object.assign(new Row(), { value: 9 })]; }
+  class Root extends IRoot { rows = new BlueStructureList(Row); constructor() { super(); this.rows.Append(Object.assign(new Row(), { value: 9 })); } }
   meta.decorateField(Root, "rows", type.structList("ValuesSeededRowTest"));
   be.define({ name: "ValuesSeededRootTest", members: [[be.ATTR, "rows", be.PERSIST]] })(Root);
   const source = new Root();
-  source.rows = [Object.assign(new Row(), { value: 3 })];
+  source.rows.Clear();
+  source.rows.Append(Object.assign(new Row(), { value: 3 }));
   const native = new YamlReader().CreateObjectFromString(new YamlWriter().WriteObjectToString(source));
   const values = new GraphReader().CreateObject(new GraphWriter().WriteObject(source));
   assert.deepEqual(native.rows.map(row => row.value), [9, 3]);

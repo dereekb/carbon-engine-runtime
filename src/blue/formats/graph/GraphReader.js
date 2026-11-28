@@ -7,14 +7,12 @@ import { InvalidAttributeException } from "../../format/InvalidAttributeExceptio
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getClassRegistration } from "../../../global/blueexposure/registry.js";
 import { getGraphClassInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
-import { isPlainObject, memberFacts } from "../../../global/blueexposure/type.js";
+import { isPlainObject } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
-import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BlueStructureDataType, BLUE_FORMAT } from "../../../global/consts/blue.js";
+import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BLUE_FORMAT } from "../../../global/consts/blue.js";
 import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { BlueStructureDefinition } from "../../../global/blueexposure/BlueStructureDefinition.js";
-import { BlueStructureList } from "../../exposure/BlueStructureList.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 /** The table of a values reader: the shared one, with the embedded-object handler replaced. */
@@ -155,7 +153,7 @@ export class GraphReader extends IRootReaderBase
       if (isPlainObject(source)) for (const name of Object.keys(source)) this._IndexMember(source[name], entry.item, null);
       return;
     }
-    if (entry.edgeKind === null || entry.structClass !== null || entry.iid === "IBlueStructureList") return;
+    if (entry.edgeKind === null || entry.iid === "IBlueStructureList") return;
     const Declared = entry.edgeType.length ? entry.edgeType[0] : null;
     if (entry.type === VARTYPE.IROOT && entry.collection === null && Declared !== null
       && getGraphClassInfo(Declared).compiled.interfaces.has("IBlueStructureList")) return;
@@ -509,11 +507,6 @@ export class GraphReader extends IRootReaderBase
     const source = this._currentSource;
     if (!isPlainObject(source) || source._ref !== undefined) throw new IRootReaderException("Expected embedded definition, not an alias");
     const info = ClassInfo.exposeToBlue(instance.constructor);
-    if (info.compiled.interfaces.has("IBlueStructureList"))
-    {
-      this._ReadStructureList(instance);
-      return;
-    }
     if (source._type !== undefined && source._type !== info.classId)
       throw new IRootReaderException(`Expected embedded ${info.classId}, got ${source._type}`);
     const record = this._records.get(source) ?? this._IndexInput(source, info.classId);
@@ -595,145 +588,46 @@ export class GraphReader extends IRootReaderBase
   }
 
   /**
-   * Reads named packed-record fields in their existing layout order.
-   * @adapted Values bags replace YAML input events while native storage dispatch remains inherited.
+   * Appends a record to the structure list for each named record, its observer suspended, as Red appends
+   * (YamlReader.cpp:1482-1617; CE-240).
+   *
+   * @adapted Values hold the records as an array of bags by field name, where Red writes the structure definition
+   *   and positional items; each record is a new instance of the item class, each field it names read by its handler
+   *   in the layout's order, the others left at the record's value, then appended.
+   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
+   * @throws {IRootReaderException} When the records are not an array of bags of the layout's fields.
    */
-  ReadStructureList(holder, key, entry)
+  ReadStructureList(structureList)
   {
     const source = this._currentSource;
-    if (entry.structure === null)
-    {
-      const list = holder[key];
-      this._ReadStructureList(list);
-      if (entry.isProperty) holder[key] = list;
-      return;
-    }
     if (!Array.isArray(source)) throw new IRootReaderException("Expected structure records");
-    const layout = entry.structure;
-    const list = holder[key] ?? [];
-    for (const values of source)
-    {
-      if (!isPlainObject(values)) throw new IRootReaderException("Expected a structure record");
-      for (const name of Object.keys(values))
-        if (name !== "_type" && !layout.fields.some(field => field.name === name))
-          throw new IRootReaderException(`Unknown structure member: ${name}`);
-      const item = new layout.Item();
-      for (const field of layout.fields)
-      {
-        if (!Object.hasOwn(values, field.name)) continue;
-        this._currentSource = values[field.name];
-        const holder = field.index < 0 ? item : item[field.key], key = field.index < 0 ? field.key : field.index;
-        this._propertyHandlers[field.type].call(this, holder, key, field);
-      }
-      list.push(item);
-    }
-    holder[key] = list;
-    this._currentSource = source;
-  }
 
-  /**
-   * Appends to the actual list, preserving Red's definition check and observer scope (YamlReader.cpp:1459-1617).
-   * @adapted The structure/items mapping contains named records instead of YAML positional rows.
-   * @param {IBlueStructureList} list Constructor-owned list supplying its runtime layout.
-   * @returns {void}
-   */
-  _ReadStructureList(list)
-  {
-    const source = this._currentSource;
-    if (!isPlainObject(source) || !Array.isArray(source.structure) || !Array.isArray(source.items))
-      throw new IRootReaderException("Expected structure and items");
-    const wire = source.structure.map(member =>
-    {
-      if (!Array.isArray(member) || member.length !== 3 || typeof member[0] !== "string"
-        || !Number.isInteger(member[1]) || !Number.isInteger(member[2]))
-        throw new IRootReaderException("Invalid structure definition");
-      return BlueStructureDefinition.create__AllFields(member[0], member[1], member[2]);
-    });
-    const definition = list.GetStructureDefinition();
-    const matches = wire.length === definition.length && wire.every((member, index) =>
-    {
-      const native = definition[index];
-      return member.name === native.name && member.dataType === native.dataType && member.offset === native.offset;
-    });
-    if (!matches) CcpLog.CCP_LOGWARN("Structure list definition in values does not match run-time definition. Skipping structure list.");
-    const notify = matches ? list.SetNotify(null) : null;
+    const { fields, Item } = structureList.GetItemLayout();
+    const notify = structureList.SetNotify(null);
     try
     {
-      for (const values of source.items)
+      for (const values of source)
       {
-        const item = this._ReadStructureListItem(wire, values);
-        if (matches) list.Append(item);
+        if (!isPlainObject(values)) throw new IRootReaderException("Expected a structure record");
+        for (const name of Object.keys(values))
+          if (name !== "_type" && !fields.some(field => field.name === name))
+            throw new IRootReaderException(`Unknown structure member: ${name}`);
+        const item = new Item();
+        for (const field of fields)
+        {
+          if (!Object.hasOwn(values, field.name)) continue;
+          this._currentSource = values[field.name];
+          const holder = field.index < 0 ? item : item[field.key], key = field.index < 0 ? field.key : field.index;
+          this._propertyHandlers[field.type].call(this, holder, key, field);
+        }
+        structureList.Append(item);
       }
     }
     finally
     {
-      if (matches) list.SetNotify(notify);
+      structureList.SetNotify(notify);
       this._currentSource = source;
     }
-  }
-
-  /**
-   * Reads a layout-owned record (YamlReader.cpp:1619-1680; YamlReader.h:153-176).
-   * @adapted Named values replace YAML events; type codes select existing variable/member handlers.
-   * BlueStructureList keeps scalar groups as arrays and half values as native half bits.
-   * @param {BlueStructureDefinition[]} definition Input layout, also used when skipping a mismatched list.
-   * @param {object} values Named input record.
-   * @returns {object} Stored record, ready for the native Append operation.
-   */
-  _ReadStructureListItem(definition, values)
-  {
-    if (!isPlainObject(values)) throw new IRootReaderException("Expected a structure record");
-    for (const name of Object.keys(values))
-      if (!definition.some(member => member.name === name)) throw new IRootReaderException(`Unknown structure member: ${name}`);
-    const item = {}, T = BlueStructureDataType;
-    for (const member of definition)
-    {
-      const kind = member.dataType & T.DT_TYPE_MASK;
-      const count = ((member.dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
-      const unsigned = (member.dataType & T.DT_UNSIGNED_BIT) !== 0;
-      let type;
-      switch (kind)
-      {
-        case T.DT_INT8: type = unsigned ? "uint8" : "int8"; break;
-        case T.DT_INT16: type = unsigned ? "uint16" : "int16"; break;
-        case T.DT_INT32: type = unsigned ? "uint32" : "int32"; break;
-        case T.DT_FLOAT16:
-        case T.DT_FLOAT32:
-        case T.DT_FLOAT32x4: type = "float32"; break;
-        case T.DT_SHAREDSTRING: type = "string"; break;
-        case T.DT_BOOL8: type = "boolean"; break;
-      }
-      const field = memberFacts(type, member.name);
-      field.name = member.name;
-      const source = values[member.name];
-      if (count > 1 && (!Array.isArray(source) || source.length !== count))
-        throw new IRootReaderException(`Expected ${count} structure components: ${member.name}`);
-      const components = new Array(count);
-      for (let i = 0; i < count; i++)
-      {
-        this._currentSource = count === 1 ? source : source[i];
-        if (kind === T.DT_FLOAT16)
-        {
-          // The variable stores the float; the list holds its half bits.
-          this._Assign(field, components, i, this.ReadValue__Float(field));
-          components[i] = BlueStructureList.blueFloat32To16(components[i]);
-        }
-        else if (kind === T.DT_FLOAT32x4)
-        {
-          const vector = this._currentSource;
-          if (!Array.isArray(vector) || vector.length !== 4) throw new IRootReaderException(`Expected 4 structure vector components: ${member.name}`);
-          components[i] = new Array(4);
-          for (let j = 0; j < 4; j++)
-          {
-            this._currentSource = vector[j];
-            this._propertyHandlers[field.type].call(this, components[i], j, field);
-          }
-        }
-        else this._propertyHandlers[field.type].call(this, components, i, field);
-      }
-      item[member.name] = count === 1 ? components[0] : components;
-    }
-    return item;
   }
 
   /**

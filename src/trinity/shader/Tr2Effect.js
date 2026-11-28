@@ -47,6 +47,7 @@ import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 import { IBlueAsyncResNotifyTarget } from "../../blue/interfaces/IBlueAsyncResNotifyTarget.js";
+import { BlueStructureList } from "../../blue/exposure/BlueStructureList.js";
 
 /** Tr2Effect_Blue.cpp:93: a one-entry chooser whose description is the effect file-dialog filter. */
 const EffectFileChooser = Object.freeze({
@@ -186,7 +187,7 @@ export class Tr2Effect extends Tr2Material
 
 
   @type.structList("Tr2ShaderOption")
-  options = [];
+  options = new BlueStructureList(Tr2ShaderOption);
 
   /**
    * m_name (std::string) [READWRITE, PERSIST]
@@ -205,7 +206,7 @@ export class Tr2Effect extends Tr2Material
 
 
   @type.structList("Tr2ConstantEffectParameter")
-  constParameters = [];
+  constParameters = new BlueStructureList(Tr2ConstantEffectParameter);
 
   /**
    * m_parameters (PITriEffectParameterVector) [READ, PERSIST]
@@ -252,7 +253,7 @@ export class Tr2Effect extends Tr2Material
 
 
   @type.structList("Tr2SamplerOverride")
-  samplerOverrides = [];
+  samplerOverrides = new BlueStructureList(Tr2SamplerOverride);
 
   /**
    * Cached parameter hash; 0xffffffff marks its invalidation during rebuild.
@@ -535,7 +536,12 @@ export class Tr2Effect extends Tr2Material
       if (this._isShaderParameterVisible(getNamedValue(this.parameters[y]))) y++;
       else this.parameters.Remove(y);
     }
-    this.constParameters = this.constParameters.filter(parameter => this._isShaderParameterVisible(parameter?.name));
+    // Tr2Effect.cpp:1123-1141: remove each hidden constant in place.
+    for (let y = 0; y < this.constParameters.length;)
+    {
+      if (this._isShaderParameterVisible(this.constParameters[y].name)) y++;
+      else this.constParameters.Remove(y);
+    }
     for (let y = 0; y < this.resources.length;)
     {
       if (this._isShaderParameterVisible(getNamedValue(this.resources[y]))) y++;
@@ -1369,7 +1375,7 @@ export class Tr2Effect extends Tr2Material
     override.addressW = 1;
     override.filter = 3;
     override.mipFilter = 2;
-    this.samplerOverrides.push(override);
+    this.samplerOverrides.Append(override);
     this.RebuildCachedDataInternal();
     return true;
   }
@@ -1391,7 +1397,7 @@ export class Tr2Effect extends Tr2Material
     const parameter = new Tr2ConstantEffectParameter();
     parameter.name = String(name);
     parameter.value = vec4.clone(value);
-    this.constParameters.push(parameter);
+    this.constParameters.Append(parameter);
     this.RebuildCachedDataInternal();
     return true;
   }
@@ -2207,7 +2213,7 @@ export class Tr2Effect extends Tr2Material
   ClearAllParameters()
   {
     this.StartUpdate();
-    this.constParameters = [];
+    this.constParameters.Clear();
     this.parameters.Clear();
     this.EndUpdate();
   }
@@ -2253,7 +2259,7 @@ export class Tr2Effect extends Tr2Material
     const option = new Tr2ShaderOption();
     option.name = String(name);
     option.value = String(value);
-    this.options.push(option);
+    this.options.Append(option);
     this.RebuildCachedDataInternal();
   }
 
@@ -2266,8 +2272,16 @@ export class Tr2Effect extends Tr2Material
 
   ResetOption(name)
   {
-    this.options = this.options.filter(option => option?.name !== name);
-    this.RebuildCachedDataInternal();
+    // Tr2Effect.cpp:570-581: the first option of the name goes, and only then is cached data rebuilt.
+    for (let i = 0; i < this.options.length; ++i)
+    {
+      if (this.options[i].name === name)
+      {
+        this.options.Remove(i);
+        this.RebuildCachedDataInternal();
+        return;
+      }
+    }
   }
 
   /**

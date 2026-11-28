@@ -14,6 +14,7 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
 import { mat4 } from "../../../global/math/mat4.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 
@@ -244,7 +245,7 @@ export class CjsBlackRecordReader extends BlackReader
     {
         if (entry.iid === "IBlueStructureList")
         {
-            this.ReadStructureList(holder, key, entry);
+            this._ReadStructureRecords(holder, key, entry);
         }
         else if (entry.iid === "IBlueDict")
         {
@@ -310,19 +311,20 @@ export class CjsBlackRecordReader extends BlackReader
     }
 
     /**
-     * Reads a structure list into new plain records. Fields a short record does not hold are left out.
+     * Reads a structure list into new plain records, by the layout of the item class the member declares, as there is
+     * no list to read into. Fields a short record does not hold are left out.
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the records do not fit the layout.
      */
-    ReadStructureList(holder, key, entry)
+    _ReadStructureRecords(holder, key, entry)
     {
         const numItems = this.ReadValue__Int32();
         const structureSize = this.ReadValue__UInt16();
 
-        const { structure } = entry;
+        const structure = ClassInfoCompile.structureLayout(entry.structClass);
         const { fields, boundaries } = structure;
 
         const short = structureSize < structure.size && boundaries.includes(structureSize);

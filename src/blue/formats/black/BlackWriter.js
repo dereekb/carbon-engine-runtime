@@ -326,17 +326,15 @@ export class BlackWriter extends IRootWriter
   /**
    * Packs records at their declared native offsets, then patches shared strings.
    * @adapted JS records have no raw native memory: declared fields are packed, and native padding/pointer-only bytes are zero.
-   * @param {object|Array} list Native structure list or declared record array.
-   * @param {?object} [entry=null] Array member's compiled structure layout.
+   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
    * @returns {void}
    * @carbon
    */
-  _WriteStructureList(list, entry = null)
+  _WriteStructureList(list)
   {
-    const plain = Array.isArray(list);
-    const size = plain ? entry.structure.size : list.GetStructureSize();
-    const fields = plain ? entry.structure.fields : list.GetStructureDefinition();
-    const count = plain ? list.length : list.GetSize();
+    const size = list.GetStructureSize();
+    const { fields } = list.GetItemLayout();
+    const count = list.GetSize();
     this._WriteInt32(count);
     this._WriteInt16(size);
     if (!count) return;
@@ -344,15 +342,15 @@ export class BlackWriter extends IRootWriter
     const view = new DataView(data.buffer);
     for (let i = 0; i < count; ++i)
     {
-      const item = plain ? list[i] : list.GetAt(i);
+      const item = list.GetAt(i);
       for (const field of fields)
       {
-        const storage = item[plain ? field.key : field.name];
-        const value = plain && field.index >= 0 ? storage[field.index] : storage;
-        this._PackStructureMember(view, i * size + field.offset, value, field.dataType, plain);
+        const storage = item[field.key];
+        const value = field.index >= 0 ? storage[field.index] : storage;
+        this._PackStructureMember(view, i * size + field.offset, value, field.dataType);
       }
     }
-    this._PatchStringsInStructureList(list, view, entry);
+    this._PatchStringsInStructureList(list, view);
     this._outputStream.bytes(data);
   }
 
@@ -361,12 +359,11 @@ export class BlackWriter extends IRootWriter
    * @adapted Object fields replace struct memory; packed FLOAT16 values are already half bits, as BlueStructureList stores them.
    * @param {DataView} view Packed payload.
    * @param {number} offset Field offset.
-   * @param {*} value Scalar or components.
+   * @param {*} value Scalar or components; Vector4 components are held flat, four to a component.
    * @param {number} dataType Native definition code.
-   * @param {boolean} flat Typed record vectors are flat; native list matrices use component groups.
    * @returns {void}
    */
-  _PackStructureMember(view, offset, value, dataType, flat)
+  _PackStructureMember(view, offset, value, dataType)
   {
     const kind = dataType & T.DT_TYPE_MASK;
     const count = ((dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
@@ -388,7 +385,7 @@ export class BlackWriter extends IRootWriter
         case T.DT_FLOAT16: view.setUint16(offset + i * 2, component, true); break;
         case T.DT_FLOAT32: view.setFloat32(offset + i * 4, component, true); break;
         case T.DT_FLOAT32x4:
-          for (let j = 0; j < 4; ++j) view.setFloat32(offset + i * 16 + j * 4, flat ? value[i * 4 + j] : component[j], true);
+          for (let j = 0; j < 4; ++j) view.setFloat32(offset + i * 16 + j * 4, value[i * 4 + j], true);
           break;
         case T.DT_BOOL8: view.setUint8(offset + i, component ? 1 : 0); break;
         case T.DT_SHAREDSTRING: break; // Patched in Carbon's field/row/component order below.
@@ -399,27 +396,25 @@ export class BlackWriter extends IRootWriter
   /**
    * Replaces each eight-byte native shared-string slot with its uint16 table index.
    * @adapted Values come from records rather than native pointers; the matching declared Black layout uses eight-byte slots.
-   * @param {object|Array} list Structure records.
+   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
    * @param {DataView} view Packed data, initially zero in string slots.
-   * @param {?object} entry Plain array layout.
    * @returns {void}
    * @carbon
    */
-  _PatchStringsInStructureList(list, view, entry)
+  _PatchStringsInStructureList(list, view)
   {
-    const plain = Array.isArray(list);
-    const fields = plain ? entry.structure.fields : list.GetStructureDefinition();
-    const size = plain ? entry.structure.size : list.GetStructureSize();
-    const count = plain ? list.length : list.GetSize();
+    const { fields } = list.GetItemLayout();
+    const size = list.GetStructureSize();
+    const count = list.GetSize();
     for (const field of fields)
     {
       if ((field.dataType & T.DT_TYPE_MASK) !== T.DT_SHAREDSTRING) continue;
       const components = ((field.dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
       for (let i = 0; i < count; ++i)
       {
-        const item = plain ? list[i] : list.GetAt(i);
-        const storage = item[plain ? field.key : field.name];
-        const value = plain && field.index >= 0 ? storage[field.index] : storage;
+        const item = list.GetAt(i);
+        const storage = item[field.key];
+        const value = field.index >= 0 ? storage[field.index] : storage;
         for (let j = 0; j < components; ++j)
         {
           view.setUint16(i * size + field.offset + j * 8, this._GetStringIndex(components === 1 ? value : value[j]), true);

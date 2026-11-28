@@ -5,6 +5,7 @@ import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { type } from "../../src/global/blueexposure/type.js";
 import { meta } from "../../src/global/blueexposure/meta.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 
 test("Copier compares stored float bytes instead of AreEqual's tolerance", () =>
 {
@@ -176,7 +177,7 @@ test("structure-list copies retain record storage and do not invoke per-record i
   meta.decorateField(Record, "name", meta.struct.SHAREDSTRING_1(16));
   meta.struct.define({ size: 24 })(Record);
   meta.define(Record, { name: "NativeCopierStructureRecord", interfaces: [ IInitialize ] });
-  class Owner extends IRoot { records = []; }
+  class Owner extends IRoot { records = new BlueStructureList(Record); }
   meta.decorateField(Owner, "records", type.structList("NativeCopierStructureRecord"));
   be.define({ name: "NativeCopierStructureOwner", inherit: [ IRoot ], members: [
     [ be.ATTR, "records", be.PERSIST ]

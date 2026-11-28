@@ -23,6 +23,8 @@
 import { BlueClasses } from "./BlueClasses.js";
 import { BeClasses } from "./classes/registry.js";
 import { IList } from "./IList.js";
+import { IBlueStructureList } from "./IBlueStructureList.js";
+import { BlueStructureList } from "./BlueStructureList.js";
 import { INotify } from "./INotify.js";
 import { IPythonMethods } from "./IPythonMethods.js";
 import { SliceList } from "./SliceList.js";
@@ -1108,16 +1110,73 @@ export class BlueWrapper
   }
 
   /**
-   * `PyStructureListLength`, `PyStructureListGetItem` and `PyStructureListAssignItem` (BluePyWrap.cpp:1709-1788): a
-   * wrapped structure list through `IBlueStructureList`.
+   * `PyStructureListLength` (BluePyWrap.cpp:1714-1720): the wrapped structure list's record count.
    *
-   * @notImplemented No member holds a `BlueStructureList` yet: a JavaScript structure list member is an array of
-   *   records. A wrapped `BlueStructureList` answers its own script methods, `GetStructureDefinition` among them.
-   * @returns {never}
+   * @carbon
+   * @implemented
+   * @returns {number} The number of records.
    */
   PyStructureListLength()
   {
-    throw new Error("BlueWrapper.PyStructureListLength: no member holds a BlueStructureList yet.");
+    const structureList = BeClasses.QueryThisInterface(this.obj, IBlueStructureList, this.obj.constructor);
+    return structureList.GetSize();
+  }
+
+  /**
+   * `PyStructureListGetItem` (BluePyWrap.cpp:1727-1747): the record at `index` as a script record.
+   *
+   * @carbon
+   * @adapted Python's IndexError is a RangeError.
+   * @param {number} index Record index.
+   * @returns {Object<string, *>} The script record, keyed by member name.
+   * @throws {RangeError} When the index is outside the list.
+   */
+  PyStructureListGetItem(index)
+  {
+    const structureList = BeClasses.QueryThisInterface(this.obj, IBlueStructureList, this.obj.constructor);
+
+    if (index < 0 || index >= structureList.GetSize())
+      throw new RangeError(`list index ${index} out of range, size is ${structureList.GetSize()}`);
+
+    return BlueStructureList.blueStructureList_StructurePyObject(structureList, structureList.GetAt(index));
+  }
+
+  /**
+   * `PyStructureListAssignItem` (BluePyWrap.cpp:1755-1788): converts the script record into the record at `index`
+   * and tells the list's observer (ItemChanged), or removes the record when `value` is undefined, Python's `del`.
+   *
+   * @carbon
+   * @adapted Python's IndexError is a RangeError, and a conversion failure is a TypeError, as Carbon's PyErr_Format(
+   *   PyExc_TypeError ); each throws where Carbon returns -1.
+   * @param {number} index Record index.
+   * @param {Object<string, *>} [value] The script record; undefined removes the record.
+   * @returns {void}
+   * @throws {RangeError} When the index is outside the list.
+   * @throws {TypeError} When the record cannot be converted.
+   */
+  PyStructureListAssignItem(index, value)
+  {
+    const structureList = BeClasses.QueryThisInterface(this.obj, IBlueStructureList, this.obj.constructor);
+
+    if (index < 0 || index >= structureList.GetSize())
+      throw new RangeError(`list index ${index} out of range, size is ${structureList.GetSize()}`);
+
+    if (value === undefined)
+    {
+      // this is a del operation
+      structureList.Remove(index);
+      return;
+    }
+
+    try
+    {
+      BlueStructureList.blueStructureList_PyObjectToStructure(structureList, value, structureList.GetAt(index));
+    }
+    catch (e)
+    {
+      throw new TypeError(e.message);
+    }
+    structureList.ItemChanged(index);
   }
 
   /**

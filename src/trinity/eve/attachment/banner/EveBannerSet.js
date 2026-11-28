@@ -56,6 +56,7 @@ import { LightData } from "../../lights/LightData.js";
 import { trinity } from "../../../CjsTrinity.js";
 import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
 import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
+import { BlueStructureList } from "../../../../blue/exposure/BlueStructureList.js";
 
 
 /**
@@ -85,7 +86,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
 {
 
   @type.structList("EveBannerItem")
-  banners = [];
+  banners = new BlueStructureList(EveBannerItem);
 
   @type.string
   name = "";
@@ -184,6 +185,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   constructor()
   {
     super();
+    // EveBannerSet.cpp:101.
+    this.banners.SetNotify(this);
   }
 
   /**
@@ -871,10 +874,9 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
 
   AddBanner(banner)
   {
-    const copy = EveBannerSet._copyBanner(banner);
-    this.banners.push(copy);
-    this.OnStructureListModified();
-    return copy;
+    // EveBannerSet.cpp:322-325: Append copies the record and tells this set (OnStructureListModified).
+    this.banners.Append(EveBannerSet._copyBanner(banner));
+    return this.banners[this.banners.length - 1];
   }
 
   /**

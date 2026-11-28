@@ -159,6 +159,8 @@ export class ClassInfoCompile
     const Item = typeof itemClass === "function" ? itemClass : getRegisteredConstructor(itemClass);
     if (!Item) throw new TypeError(`Black struct item class ${itemClass} is not registered (import its package)`);
     const info = ClassInfo.getData(Item);
+    const layout = info === null ? undefined : ClassInfoCompile._structureLayouts.get(info);
+    if (layout !== undefined) return layout;
     if (info === null || info.structureDefinition === null) throw new TypeError(`Black struct ${getRegisteredClassName(Item)} has no structureDefinition`);
     const rows = new Map();
     for (const row of [ ...info.memberTable, ...info._typedFields ]) if (!rows.has(row.name)) rows.set(row.name, row);
@@ -178,8 +180,13 @@ export class ClassInfoCompile
         variable: row.variable, bits: row.bits, ctor: row.ctor, check: row.check
       };
     });
-    return { size: info.structureSize, boundaries, Item, fields };
+    const compiled = { size: info.structureSize, boundaries, Item, fields };
+    ClassInfoCompile._structureLayouts.set(info, compiled);
+    return compiled;
   }
+
+  /** Each item class's compiled layout by its record, built once: every list of the class reads it. */
+  static _structureLayouts = new WeakMap();
 
   /**
    * The exposure chain's records, the class first: each `mParentClassInfo`.

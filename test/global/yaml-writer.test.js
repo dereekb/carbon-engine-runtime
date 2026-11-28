@@ -7,6 +7,7 @@ import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, YamlWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 
@@ -202,7 +203,7 @@ test("structure lists retain definition codes, offsets, order and typed rows", (
   meta.decorateField(Row, "value", meta.struct.UINT32_1(4));
   meta.struct.define({ size: 8 })(Row);
   meta.define(Row, { name: "YamlWriterStructRow" });
-  class Root { rows = []; }
+  class Root { rows = new BlueStructureList(Row); }
   register(Root, { rows: type.structList("YamlWriterStructRow") });
   const root = new Root();
   root.rows.push(Object.assign(new Row(), { time: 0.25, value: 4294967295 }));

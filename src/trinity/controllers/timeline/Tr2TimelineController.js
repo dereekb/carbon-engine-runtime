@@ -11,6 +11,7 @@ import { UnlinkReason } from "../enums.js";
 import { ITr2ControllerAction } from "../action/ITr2ControllerAction.js";
 import { Tr2ControllerEventHandler } from "../Tr2ControllerEventHandler.js";
 import { Tr2ControllerFloatVariable } from "../expression/Tr2ControllerFloatVariable.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
 
 /**
@@ -66,7 +67,7 @@ export class Tr2TimelineController extends EveThrottleable
   actions = new BlueList(ITr2ControllerAction);
 
   @type.structList("Tr2TimelineEntry")
-  entries = [];
+  entries = new BlueStructureList(Tr2TimelineEntry);
 
   @type.string
   name = "";
@@ -727,7 +728,7 @@ export class Tr2TimelineController extends EveThrottleable
     entry.startTime = startTime;
     entry.endTime = endTime;
     entry.trackID = trackID;
-    this.entries.push(entry);
+    this.entries.Append(entry);
     if (this.isPlaying && this.IsActionEnabled(this.actions.length - 1) && Tr2TimelineController._inRange(this._time, entry))
     {
       action.Start(this);
@@ -759,7 +760,7 @@ export class Tr2TimelineController extends EveThrottleable
       action.Unlink();
     }
     this.actions.splice(index, 1);
-    this.entries.splice(index, 1);
+    this.entries.Remove(index);
   }
 
   /**

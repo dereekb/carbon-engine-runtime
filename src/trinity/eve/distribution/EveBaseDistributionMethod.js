@@ -16,6 +16,7 @@ import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
 import { DistributionEntityLifeTimeEvent } from "./attributeModifiers/enums.js";
 import { IEveDistributionSpawnModifier } from "./spawnModifiers/IEveDistributionSpawnModifier.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
 /** Manages an authored placement pool and updates its live entities through placement generators, spawners, and lifetime modifiers. */
 @be.define({
@@ -95,7 +96,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
 
   /** m_placementData (PPlacementDataWithIdentifierStructureList) [READ] */
   @type.structList("PlacementDataWithIdentifier")
-  placementData = [];
+  placementData = new BlueStructureList(PlacementDataWithIdentifier);
 
   /** m_distributionSpawnModifiers (PIEveDistributionSpawnModifierVector) [READ, PERSIST] */
 
@@ -263,7 +264,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    */
   RestartDistribution()
   {
-    this.placementData.length = 0;
+    this.placementData.Clear();
     this.RegeneratePlacementData();
 
     for (const spawner of this.spawnTriggers)

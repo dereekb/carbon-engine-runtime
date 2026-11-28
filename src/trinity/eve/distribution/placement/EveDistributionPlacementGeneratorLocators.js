@@ -6,6 +6,8 @@ import { IEveDistributionPlacementGenerators } from "./IEveDistributionPlacement
 import { InitialPlacement } from "../attributeModifiers/InitialPlacement.js";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
 import { IBlueStructureListNotify } from "../../../../blue/exposure/IBlueStructureListNotify.js";
+import { BlueStructureList } from "../../../../blue/exposure/BlueStructureList.js";
+import { Locator } from "../../locator/Locator.js";
 
 /** Builds distribution placements from an authored locator list and requests regeneration when that list changes. */
 @be.define({
@@ -27,7 +29,16 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
   /** m_locators (PLocatorStructureList) [READ, PERSIST] */
 
   @type.structList("Locator")
-  locators = [];
+  locators = new BlueStructureList(Locator);
+
+  /**
+   * EveDistributionPlacementGeneratorLocators.cpp:15-22: the generator observes its locator list.
+   */
+  constructor()
+  {
+    super();
+    this.locators.SetNotify(this);
+  }
 
   /**
    * Flags the pool as stale when the authored locator list changes.

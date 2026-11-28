@@ -10,6 +10,7 @@ import "../../src/blue/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueStructureDataType } from "../../src/global/consts/blue.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 
 const url = path => new URL(path, import.meta.url);
 
@@ -39,7 +40,7 @@ const PlacementDataWithIdentifier = await loadPlacementData();
  */
 function definePlacementDataOwner(flags)
 {
-  class PlacementDataOwner { placementData = []; }
+  class PlacementDataOwner { placementData = new BlueStructureList(PlacementDataWithIdentifier); }
   meta.decorateField(PlacementDataOwner, "placementData", type.structList("PlacementDataWithIdentifier"));
   meta.define({ name: `PlacementDataStructureOwner${flags}`, members: [ [ meta.ATTR, "placementData", flags ] ] })(PlacementDataOwner);
   return PlacementDataOwner;

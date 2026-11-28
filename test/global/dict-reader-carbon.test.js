@@ -9,6 +9,7 @@ import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IRootReaderException } from "../../src/blue/format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../src/blue/format/InvalidAttributeException.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 
 const calls = [];
 
@@ -164,8 +165,8 @@ meta.define(DictCarbonInfo, { name: "DictCarbonInfo", members: [ [ meta.ATTR, "t
 
 class DictCarbonRecords
 {
-  entries = [];
-  infos = [];
+  entries = new BlueStructureList(DictCarbonEntry);
+  infos = new BlueStructureList(DictCarbonInfo);
   callback = null;
 }
 meta.decorateField(DictCarbonRecords, "entries", type.structList("DictCarbonEntry"));

@@ -6,6 +6,7 @@ import { quat } from "#math/quat";
 import { type } from "#schema";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation } from "../enums.js";
 import { Tr2CurveQuaternionKey } from "../key/Tr2CurveQuaternionKey.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
 
 /**
@@ -39,7 +40,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    */
 
   @type.structList("Tr2CurveQuaternionKey")
-  keys = [];
+  keys = new BlueStructureList(Tr2CurveQuaternionKey);
 
   /**
    * Authored curve label stored as native std::string.
@@ -243,7 +244,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
     quat.copy(key.value, value);
     key.interpolation = interpolation;
     key.id = 0;
-    this.keys.push(key);
+    this.keys.Append(key);
     this.OnKeysChanged();
   }
 

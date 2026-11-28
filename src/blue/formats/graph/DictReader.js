@@ -839,18 +839,16 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Appends a record to a structure list for each record bag. Quirk, reproduced (CE-240): Carbon's DictReader appends
-   * to what the list holds; its BlackReader replaces it.
+   * Appends a record to the structure list for each record bag, its observer suspended (DictReader.cpp:533-654).
+   * Quirk, reproduced (CE-240): Carbon's DictReader appends to what the list holds; its BlackReader replaces it.
    *
    * @adapted values carry the records as an array of bags by field name, where Carbon's dict holds `items`, each a
-   *   list of member values (:548-582); each record is an instance of the item class, each field of the list's
-   *   structure definition read by its handler, as Carbon reads each `memberDef` (:559-652)
-   * @param {object} holder The object holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's row.
+   *   list of member values (:548-582); each record is a new instance of the item class, each field of the list's
+   *   structure definition read by its handler, as Carbon reads each `memberDef` (:559-652), then appended
+   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
    * @carbon
    */
-  ReadStructureList(holder, key, entry)
+  ReadStructureList(structureList)
   {
     const items = this._currentSource;
     if (!Array.isArray(items))
@@ -858,39 +856,45 @@ export class DictReader extends IRoot
       this.ThrowError("Expected a list");
     }
 
-    const { fields, Item } = entry.structure;
-    const current = holder[key];
-    const list = Array.isArray(current) ? current : []; // alloc: a member holding no records gets an array.
+    const { fields, Item } = structureList.GetItemLayout();
     const handlers = this._propertyHandlers;
 
-    for (let i = 0; i < items.length; i++)
+    const notify = structureList.SetNotify(null);
+    try
     {
-      const itemObj = items[i];
-      if (!isPlainObject(itemObj))
+      for (let i = 0; i < items.length; i++)
       {
-        this.ThrowError("Expected a dict");
-      }
-
-      const record = new Item();
-      for (const name of Object.keys(itemObj))
-      {
-        if (name === "_type" || name === "_id") continue;
-
-        const field = DictReader._FindField(fields, name);
-        if (field === null)
+        const itemObj = items[i];
+        if (!isPlainObject(itemObj))
         {
-          throw new InvalidAttributeException(`Invalid attribute: ${name}`);
+          this.ThrowError("Expected a dict");
         }
 
-        this._currentSource = itemObj[name];
-        if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
-        else handlers[field.type].call(this, record, field.key, field);
+        const record = new Item();
+        for (const name of Object.keys(itemObj))
+        {
+          if (name === "_type" || name === "_id") continue;
+
+          const field = DictReader._FindField(fields, name);
+          if (field === null)
+          {
+            throw new InvalidAttributeException(`Invalid attribute: ${name}`);
+          }
+
+          this._currentSource = itemObj[name];
+          if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
+          else handlers[field.type].call(this, record, field.key, field);
+        }
+        structureList.Append(record);
       }
-      list.push(record);
+    }
+    finally
+    {
+      // ON_BLOCK_EXIT (:562-563).
+      structureList.SetNotify(notify);
     }
 
     this._currentSource = items;
-    if (entry.isProperty || list !== current) holder[key] = list;
   }
 
   /**

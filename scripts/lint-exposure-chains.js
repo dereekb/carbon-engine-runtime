@@ -30,9 +30,10 @@
 //   EXPOSURE_BEGIN in Carbon's sources, or no EXPOSURE_BEGIN for it at all.
 //   IRoot alone is exempt, as above.
 // An interface has no exposure block of its own and is not checked, and a class
-// with no registered ancestor that is ours is a chain root. The generic
-// EXPOSURE_BEGIN_IMP blocks (BlueDict.h, BlueListUtil.h, BlueStructureList.h)
-// name no class and are not read. A block a macro writes for its first
+// with no registered ancestor that is ours is a chain root. A generic
+// EXPOSURE_BEGIN_IMP block (BlueDict.h, BlueListUtil.h, BlueStructureList.h)
+// names a typedef, not its class, so it is read as the block of the template
+// class it sits in (BlueStructureList.h:49, :379). A block a macro writes for its first
 // parameter (SOF_PARAM_EXPOSE_TO_BLUE, SOCKET_PARAM_EXPOSE_TO_BLUE) is read at
 // each call of that macro. A class retired from Carbon is checked against the
 // block in the donor commit its file cites (RETIRED_BLOCKS).
@@ -85,7 +86,8 @@ function walk(dir, test, skip, files = [])
 
 /**
  * Carbon's exposure blocks, from every .cpp, .h and .inl: each EXPOSURE_BEGIN( Name, ... ) with the chain
- * its closing macro names, EXPOSURE_CHAINTO( Parent ) or EXPOSURE_END() (blueexposure/include/BlueExposureMacros.h:128-138).
+ * its closing macro names, EXPOSURE_CHAINTO( Parent ) or EXPOSURE_END() (blueexposure/include/BlueExposureMacros.h:128-138),
+ * and each generic EXPOSURE_BEGIN_IMP( ClassDef, ... ) under the name of the class declaration it sits in.
  *
  * @param {string} carbonRoot The Carbon checkout.
  * @returns {Map<string, {chainTo: string|null, at: string}>} By class name.
@@ -93,7 +95,9 @@ function walk(dir, test, skip, files = [])
 export function readCarbonChains(carbonRoot)
 {
     const blocks = new Map();
-    const token = /\bEXPOSURE_(BEGIN|CHAINTO|END)\s*\(\s*([A-Za-z_][\w:]*)?/gu;
+    const token = /\bEXPOSURE_(BEGIN_IMP|BEGIN|CHAINTO|END)\s*\(\s*([A-Za-z_][\w:]*)?/gu;
+    // A class declaration with a base list or a body: `class BlueStructureList :`, not `template <class T>`.
+    const declaration = /\b(?:class|struct)\s+([A-Za-z_]\w*)\s*[:{]/gu;
     const files = walk(carbonRoot, name => /\.(cpp|h|inl)$/u.test(name), new Set([ ".git", "vendor", "node_modules" ]))
         .sort()
         .map(file => ({ at: path.relative(carbonRoot, file).replace(/\\/gu, "/"), text: readFileSync(file, "utf8") }))
@@ -120,10 +124,13 @@ export function readCarbonChains(carbonRoot)
         // The macro definitions themselves are not blocks.
         const text = file.text.replace(/^[ \t]*#[ \t]*define\b(?:.*\\\r?\n)*.*$/gmu, "");
         const lineOf = index => text.slice(0, index).split("\n").length;
+        const declarations = [ ...text.matchAll(declaration) ];
         let open = null;
         for (const match of text.matchAll(token))
         {
             if (match[1] === "BEGIN") open = { name: match[2], at: `${file.at}:${lineOf(match.index)}` };
+            else if (match[1] === "BEGIN_IMP")
+                open = { name: declarations.findLast(found => found.index < match.index)[1], at: `${file.at}:${lineOf(match.index)}` };
             else if (open)
             {
                 blocks.set(open.name, { chainTo: match[1] === "CHAINTO" ? match[2] : null, at: open.at });

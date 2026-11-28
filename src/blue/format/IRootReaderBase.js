@@ -26,6 +26,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../global/blueexposure/graphTraits.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { IList } from "../exposure/IList.js";
+import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
@@ -402,14 +403,9 @@ export class IRootReaderBase
     {
         const value = holder[key];
 
-        // Carbon casts the member to IList, IBlueDict, then IBlueStructureList (IRootReader.cpp:161-188): the row's
-        // iid names the interface, so the three tests are exclusive and their order does not matter; its collection
-        // says how JavaScript stores what has none.
-        if (entry.iid === "IBlueStructureList")
-        {
-            this.ReadStructureList(holder, key, entry);
-            return;
-        }
+        // Carbon casts the member to IList, IBlueDict, then IBlueStructureList (IRootReader.cpp:161-188). A list may be
+        // held as a plain array and a dictionary as a Map, which cannot be cast, so the row's iid and collection say
+        // which those are; a structure list is cast.
         if (entry.iid === "IList")
         {
             if (value === null || value === undefined || BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
@@ -428,6 +424,11 @@ export class IRootReaderBase
         {
             this.ReadSet(holder, key, entry);
             return;
+        }
+        else if (value !== null && value !== undefined
+            && BeClasses.QueryThisInterface(value, IBlueStructureList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
+        {
+            this.ReadStructureList(value);
         }
         else if (entry.wrapped !== null)
         {
@@ -828,13 +829,10 @@ export class IRootReaderBase
     ReadDict(holder, key, entry) {}
 
     /**
-     * @adapted a member's records are a JavaScript array, which there may be none of yet
      * @abstract
-     * @param {object} holder The object holding the member.
-     * @param {string|number} key The member's place in the holder.
-     * @param {object} entry The member's compiled entry.
+     * @param {import("../exposure/IBlueStructureList.js").IBlueStructureList} structureList The list the member holds.
      */
-    ReadStructureList(holder, key, entry) {}
+    ReadStructureList(structureList) {}
 
     /**
      * Reads a wrapped member's embedded object as a plain record of the members the file holds, by the wrapper

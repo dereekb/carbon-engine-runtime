@@ -1,12 +1,14 @@
 // Source: blueexposure/include/BlueStructureList.h:36-46,48-442
 // Source: blueexposure/BlueStructureList.cpp:70-652
 //
-// A list of plain records whose member layout is a table the owner gives each list (SetStructureDefinition).
-// Carbon keeps the records packed in one native vector of a C++ struct T and reaches each member by byte offset.
-// JavaScript has no struct memory, so each record is a plain object keyed by the definition's member names: a
-// member of one component holds a number, a boolean or a string; a member of several holds an array of them, as
-// Python sees a tuple. The record holds what the native struct holds, so a FLOAT16 member holds its half bits.
+// A list of plain records whose member layout is a table the owner gives the list. Carbon keeps the records packed
+// in one native vector of a C++ struct T and reaches each member by byte offset. JavaScript has no struct memory, so
+// each record is an instance of the item class, T's stand-in, whose `meta.struct` declarations are the table: each
+// member of the table names the record's field it is held in (`key`). The record holds what the native struct holds,
+// so a FLOAT16 member holds its half bits.
 import { BlueStructureDataType, VARTYPE } from "#consts/blue";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../global/blueexposure/ClassInfoCompile.js";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { IBlueStructureList } from "./IBlueStructureList.js";
 import { IBlueStructureListNotify } from "./IBlueStructureListNotify.js";
@@ -15,7 +17,8 @@ import { exposure as be } from "#be";
 
 /**
  * @typedef {import("../../global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition} BlueStructureDefinition
- * @typedef {Object<string, *>} BlueStructureListItem One record, keyed by the definition's member names.
+ * @typedef {Object<string, *>} BlueStructureListItem One record: an instance of the list's item class.
+ * @typedef {Object<string, *>} BlueStructureListScriptItem One script record, keyed by the definition's member names.
  */
 
 const {
@@ -38,26 +41,33 @@ const INTEGER_RANGES = {
 };
 
 /**
+ * HERE BE DRAGONS: `list[i] = item`, `list.length = n` and Array's own mutating methods (`push`, `splice`, `sort`)
+ * reach the records without copying them and tell no observer, as Carbon's `operator[]` and iterators do. Change a
+ * list through Carbon's methods where Carbon's owner does.
+ *
  * Carbon's `BlueStructureList<T>`: a list of plain records described by a `BlueStructureDefinition` table, with one
  * observer told of insertions, removals, clears and in-place edits.
  *
- * The template parameter T gives Carbon the record's size (`sizeof( T )`) and its value-initialised record
- * (`resize`). JavaScript has no T: the size is given to the constructor, and a new record is built from the
- * definition. Carbon's exposure names the class "" (`EXPOSURE_BEGIN_IMP( ClassDef, "", GetStructureListClsid() )`,
- * class id `blue.StructureList`, InterfaceDefinitions.cpp:27); a registered name may not be empty, so it is
- * registered under the C++ template's name. `operator[]` has no JavaScript form; `GetAt` reads the same record.
+ * The template parameter T gives Carbon the record (`sizeof( T )`, the value-initialised record of `resize`, the copy
+ * of `push_back`) and its owner the table (`SetStructureDefinition`). JavaScript has no T: the constructor takes the
+ * item class, our stand-in for T, and reads the table and size from its record (`ClassInfo.structureDefinition`,
+ * `structureSize`). Carbon's exposure names the class "" (`EXPOSURE_BEGIN_IMP( ClassDef, "", GetStructureListClsid() )`,
+ * class id `blue.StructureList`, InterfaceDefinitions.cpp:27); a registered name may not be empty, so it is registered
+ * under the C++ template's name. `operator[]` is the array's own index.
  *
  * Carbon: BlueStructureList (blueexposure/include/BlueStructureList.h:48-442)
  *
- * @adapted Carbon's list is an object that holds its records in an array inside it, as this class still is. The direction is to extend
- *   Array like `BlueList` for now, so structure members can hold this list instead of a plain array without owners
- *   growing a level deeper; whether lists become objects is undecided (cppctamber, 2026-11-27; graph-plan).
+ * @adapted Carbon's list is an object that holds its records in a vector inside it; ours extends Array for now, as
+ *   `BlueList` does, so owners do not grow a level deeper. Whether lists become objects is undecided (cppctamber,
+ *   2026-11-27; graph-plan).
  */
-export class BlueStructureList extends IBlueStructureList
+export class BlueStructureList extends Array
 {
+  /** Carbon's template name; never Function.name. */
+  static className = "BlueStructureList";
 
   /**
-   * Carbon's `m_structureDefinition`: the member table, or null until `SetStructureDefinition`.
+   * Carbon's `m_structureDefinition`: the member table.
    *
    * @type {BlueStructureDefinition[]|null}
    *
@@ -71,15 +81,6 @@ export class BlueStructureList extends IBlueStructureList
    * @carbon
    */
   _memberCount = 0;
-
-  /**
-   * Carbon's `m_items`.
-   *
-   * @type {BlueStructureListItem[]}
-   *
-   * @carbon
-   */
-  _items = [];
 
   /**
    * Carbon's `m_defaultValue`: a record the list does not own, or null.
@@ -99,20 +100,27 @@ export class BlueStructureList extends IBlueStructureList
    */
   _notify = null;
 
-  /** `sizeof( T )`, the native record size. Set by the constructor. */
+  /** The item class, T's stand-in. Set by the constructor. */
+  _itemClass = null;
+
+  /** `sizeof( T )`, the item class's record size. Set by the constructor. */
   _structureSize = 0;
 
   /**
-   * `BlueStructureList( IRoot* lockobj = nullptr )` (BlueStructureList.h:65-72): an empty list with no definition.
-   * Carbon ignores `lockobj`, so it is not taken.
+   * `BlueStructureList( IRoot* lockobj = nullptr )` (BlueStructureList.h:65-72), with the owner's
+   * `SetStructureDefinition` from the item class's table. Carbon ignores `lockobj`, so it is not taken.
    *
-   * @param {number} [structureSize=0] `sizeof( T )`: the byte size of one native record, which only the Black
-   *   reader and writer compare. C++ fixes it in the template type; JavaScript has none.
+   * @adapted the item class stands in for the template parameter T, and its record gives the table each Carbon owner
+   *   passes to SetStructureDefinition in its constructor (EveLocatorSets.cpp:48).
+   * @param {Function} ItemClass The item class: a class declaring `meta.struct.define({ size })` and its fields.
    */
-  constructor(structureSize = 0)
+  constructor(ItemClass)
   {
     super();
-    this._structureSize = structureSize;
+    const info = ClassInfo.exposeToBlue(ItemClass);
+    this._itemClass = ItemClass;
+    this._structureSize = info.structureSize;
+    this.SetStructureDefinition(info.structureDefinition);
   }
 
   /**
@@ -176,12 +184,25 @@ export class BlueStructureList extends IBlueStructureList
 
   /**
    * @carbon
-   * @adapted Carbon returns sizeof( T ); JavaScript has no T, so the constructor gives the size.
+   * @adapted Carbon returns sizeof( T ); the item class's record gives the size.
    * @returns {number} The native record size.
    */
   GetStructureSize()
   {
     return this._structureSize;
+  }
+
+  /**
+   * The item class's table compiled for the readers and writers: each member as an entry the property handlers read
+   * as a member, under its `key` (`ClassInfoCompile.structureLayout`).
+   *
+   * Ours: Carbon's readers and writers reach a member at its offset in the record (BlackReader.cpp:574-598).
+   *
+   * @returns {{size: number, boundaries: number[], Item: Function, fields: object[]}} The layout.
+   */
+  GetItemLayout()
+  {
+    return ClassInfoCompile.structureLayout(this._itemClass);
   }
 
   /**
@@ -191,7 +212,7 @@ export class BlueStructureList extends IBlueStructureList
    */
   GetSize()
   {
-    return this._items.length;
+    return this.length;
   }
 
   /**
@@ -215,7 +236,7 @@ export class BlueStructureList extends IBlueStructureList
    */
   GetAt(ix)
   {
-    return this._items[ix];
+    return this[ix];
   }
 
   /**
@@ -223,14 +244,14 @@ export class BlueStructureList extends IBlueStructureList
    * (BlueStructureList.h:128-134).
    *
    * @carbon
-   * @adapted the record is copied with structuredClone, as Carbon copies the struct by value.
+   * @adapted the record is copied into a new item-class instance, as `push_back( *p )` copies the struct by value.
    * @param {BlueStructureListItem} val The record to copy in.
    * @returns {boolean} Always true.
    */
   Append(val)
   {
-    this._items.push(structuredClone(val));
-    this._Notify(BLUE_STRUCTURE_LIST_INSERTED, val, this._items.length - 1);
+    this[this.length] = BlueStructureList._CopyRecord(this._itemClass, val);
+    this._Notify(BLUE_STRUCTURE_LIST_INSERTED, val, this.length - 1);
     return true;
   }
 
@@ -239,14 +260,16 @@ export class BlueStructureList extends IBlueStructureList
    * Carbon does not check `ix`; past the end is undefined behaviour there and appends here.
    *
    * @carbon
-   * @adapted the record is copied with structuredClone, as Carbon copies the struct by value.
+   * @adapted the record is copied into a new item-class instance, as `insert( it, *p )` copies the struct by value.
    * @param {number} ix Insertion index.
    * @param {BlueStructureListItem} val The record to copy in.
    * @returns {boolean} Always true.
    */
   Insert(ix, val)
   {
-    this._items.splice(ix, 0, structuredClone(val));
+    const at = Math.min(ix, this.length);
+    for (let i = this.length; i > at; i--) this[i] = this[i - 1];
+    this[at] = BlueStructureList._CopyRecord(this._itemClass, val);
     this._Notify(BLUE_STRUCTURE_LIST_INSERTED, val, ix);
     return true;
   }
@@ -261,7 +284,9 @@ export class BlueStructureList extends IBlueStructureList
    */
   Remove(ix)
   {
-    const [ item ] = this._items.splice(ix, 1);
+    const item = this[ix];
+    for (let i = ix + 1; i < this.length; i++) this[i - 1] = this[i];
+    this.length--;
     this._Notify(BLUE_STRUCTURE_LIST_REMOVED, item, ix);
     return true;
   }
@@ -275,29 +300,28 @@ export class BlueStructureList extends IBlueStructureList
    */
   Clear()
   {
-    this._items.length = 0;
+    this.length = 0;
     this._Notify(BLUE_STRUCTURE_LIST_CLEARED, null, 0);
   }
 
   /**
    * Sets the record count without telling the observer (BlueStructureList.h:160-163): surplus records are dropped,
-   * and new ones are value-initialised.
+   * and each new one is value-initialised, a new instance of the item class.
    *
    * @carbon
-   * @adapted Carbon value-initialises T; JavaScript has no T, so each new record holds the zero of each member the
-   *   definition lists (0, false, "", or an array of them).
+   * @implemented
    * @param {number} numItems The new record count.
    * @returns {void}
    */
   Resize(numItems)
   {
-    if (numItems < this._items.length)
+    if (numItems < this.length)
     {
-      this._items.length = numItems;
+      this.length = numItems;
       return;
     }
 
-    while (this._items.length < numItems) this._items.push(BlueStructureList._ValueInitialize(this._structureDefinition));
+    while (this.length < numItems) this[this.length] = new this._itemClass();
   }
 
   /**
@@ -311,7 +335,7 @@ export class BlueStructureList extends IBlueStructureList
    */
   ItemChanged(ix)
   {
-    this._Notify(BLUE_STRUCTURE_LIST_ITEM_CHANGED, this._items[ix], ix);
+    this._Notify(BLUE_STRUCTURE_LIST_ITEM_CHANGED, this[ix], ix);
   }
 
   /**
@@ -329,30 +353,24 @@ export class BlueStructureList extends IBlueStructureList
 
   /**
    * Copies this list's records into another list of the same class, through `CloneTo` or `CopyTo`
-   * (BlueStructureList.h:185-195). The definition, default and observer stay the destination's.
+   * (BlueStructureList.h:185-195). The definition, default and observer stay the destination's, and no one is told.
    *
    * @carbon
-   * @adapted the records are copied with structuredClone, as Carbon's vector assignment copies each struct.
+   * @adapted as the vector assignment does, the destination's records are assigned in place, each further record is a
+   *   new item-class instance and surplus records go.
    * @param {BlueStructureList} other The destination.
    * @param {import("./ICopier.js").ICopier} copier The copier running this copy.
    * @returns {boolean} Always true.
    */
   AssignTo(other, copier)
   {
-    other._items = structuredClone(this._items);
+    if (other.length > this.length) other.length = this.length;
+    for (let i = 0; i < this.length; i++)
+    {
+      if (i < other.length) BlueStructureList._AssignRecord(other[i], this[i]);
+      else other[i] = BlueStructureList._CopyRecord(other._itemClass, this[i]);
+    }
     return true;
-  }
-
-  /**
-   * `begin()` and `end()` (BlueStructureList.h:200-218): iterates the stored records.
-   *
-   * @carbon
-   * @adapted a JavaScript iterator stands in for the begin and end iterator pair.
-   * @returns {IterableIterator<BlueStructureListItem>} The records.
-   */
-  [Symbol.iterator]()
-  {
-    return this._items[Symbol.iterator]();
   }
 
   /**
@@ -362,7 +380,7 @@ export class BlueStructureList extends IBlueStructureList
    */
   size()
   {
-    return this._items.length;
+    return this.length;
   }
 
   /**
@@ -372,7 +390,7 @@ export class BlueStructureList extends IBlueStructureList
    */
   empty()
   {
-    return this._items.length === 0;
+    return this.length === 0;
   }
 
   /**
@@ -384,7 +402,7 @@ export class BlueStructureList extends IBlueStructureList
    */
   clear()
   {
-    this._items.length = 0;
+    this.length = 0;
     this._Notify(BLUE_STRUCTURE_LIST_CLEARED, null, 0);
   }
 
@@ -400,25 +418,25 @@ export class BlueStructureList extends IBlueStructureList
   }
 
   /**
-   * The script `append` (BlueStructureList.h:264-287): converts the script record, then appends it.
+   * The script `append` (BlueStructureList.h:264-287): converts the script record into a new record, then appends it.
    *
    * @adapted the receiver stands in for `self`, and a conversion failure is a TypeError, as Carbon's PyErr_Format( PyExc_TypeError ).
-   * @param {BlueStructureListItem} obj The script record.
+   * @param {BlueStructureListScriptItem} obj The script record.
    * @returns {void}
    * @throws {TypeError} When the record cannot be converted.
    */
   PyAppend(obj)
   {
-    let item;
+    const item = new this._itemClass();
     try
     {
-      item = BlueStructureList.blueStructureList_PyObjectToStructure(this, obj);
+      BlueStructureList.blueStructureList_PyObjectToStructure(this, obj, item);
+      this.Append(item);
     }
     catch (e)
     {
       throw new TypeError(e.message);
     }
-    this.Append(item);
   }
 
   /**
@@ -432,7 +450,7 @@ export class BlueStructureList extends IBlueStructureList
    *
    * @adapted the receiver stands in for `self`, and a conversion failure is a TypeError, as Carbon's PyErr_Format( PyExc_TypeError ).
    * @param {number} index Insertion index.
-   * @param {BlueStructureListItem} obj The script record.
+   * @param {BlueStructureListScriptItem} obj The script record.
    * @returns {void}
    * @throws {TypeError} When the record cannot be converted.
    */
@@ -442,16 +460,16 @@ export class BlueStructureList extends IBlueStructureList
     if (index > length) index = length;
     if (index < 0) index = length + Number(BigInt.asUintN(64, BigInt(index)) % BigInt(length));
 
-    let item;
+    const item = new this._itemClass();
     try
     {
-      item = BlueStructureList.blueStructureList_PyObjectToStructure(this, obj);
+      BlueStructureList.blueStructureList_PyObjectToStructure(this, obj, item);
+      this.Insert(index, item);
     }
     catch (e)
     {
       throw new TypeError(e.message);
     }
-    this.Insert(index, item);
   }
 
   /**
@@ -483,7 +501,7 @@ export class BlueStructureList extends IBlueStructureList
    * The script `GetDefaultValue` (BlueStructureList.h:359-374).
    *
    * @adapted the receiver stands in for `self`.
-   * @returns {BlueStructureListItem|null} The default as a script record, or null when the list has none.
+   * @returns {BlueStructureListScriptItem|null} The default as a script record, or null when the list has none.
    */
   PyGetDefaultValue()
   {
@@ -508,6 +526,147 @@ export class BlueStructureList extends IBlueStructureList
   }
 
   /**
+   * Ends this object, once: its OnDestruct, then its C++ destruction.
+   *
+   * Thin forward to the graph, which holds the steps and the state.
+   *
+   * @param {*} [options] Handed to OnDestruct unchanged.
+   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
+   * @delegates IBlueStructureList#Destruct
+   */
+  Destruct(options)
+  {
+    return IBlueStructureList.prototype.Destruct.call(this, options);
+  }
+
+  /**
+   * Whether this object is being destructed or has been.
+   *
+   * Thin forward to the graph.
+   *
+   * @returns {boolean} False for an object with no state.
+   * @delegates IBlueStructureList#IsDestructed
+   */
+  IsDestructed()
+  {
+    return IBlueStructureList.prototype.IsDestructed.call(this);
+  }
+
+  /**
+   * `ClassType()`: the class's Blue type information, from the class-info store (`ClassInfo.exposeToBlue`), as
+   * Carbon's `ClassType_()` returns the `Be::ClassInfo` its exposure macros built.
+   *
+   * @carbon
+   * @adapted Carbon's is generated per class by `EXPOSE_TO_BLUE`; one body serves every class here, keyed by the
+   *   object's constructor.
+   * @returns {ClassInfo} The concrete class's information.
+   * @delegates IBlueStructureList#ClassType
+   */
+  ClassType()
+  {
+    return IBlueStructureList.prototype.ClassType.call(this);
+  }
+
+  /**
+   * `QueryInterface( riid, ppv, options )`: `RootQIImpl` forwards to
+   * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )` (BlueClass.h:38-40), and so does this.
+   *
+   * @carbon
+   * @adapted the object or null is the return value in place of Carbon's out-pointer and bool, and the class itself
+   *   stands for `ClassType_()`, as `BlueClasses.QueryThisInterface` takes it.
+   * @param {Function} riid Requested interface identity.
+   * @param {number} [options=0] `BLUEQIOPT` flags; `BEQI_SILENT` suppresses the miss log.
+   * @returns {object|null} The object, or null.
+   * @delegates IBlueStructureList#QueryInterface
+   */
+  QueryInterface(riid, options = 0)
+  {
+    return IBlueStructureList.prototype.QueryInterface.call(this, riid, options);
+  }
+
+  /**
+   * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
+   *
+   * @carbon
+   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @returns {void}
+   * @delegates IBlueStructureList#Lock
+   */
+  Lock()
+  {
+    return IBlueStructureList.prototype.Lock.call(this);
+  }
+
+  /**
+   * `Unlock()`: `RootRefLock` releases a reference and deletes the object at zero (BlueClass.h:91-98).
+   *
+   * @carbon
+   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @returns {void}
+   * @delegates IBlueStructureList#Unlock
+   */
+  Unlock()
+  {
+    return IBlueStructureList.prototype.Unlock.call(this);
+  }
+
+  /**
+   * `GetFlags()`: the reference-lock flags (BlueClass.h:100-103).
+   *
+   * @carbon
+   * @notSupported the flags belong to the reference count, which garbage collection replaces.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IBlueStructureList#GetFlags
+   */
+  GetFlags()
+  {
+    return IBlueStructureList.prototype.GetFlags.call(this);
+  }
+
+  /**
+   * `GetRefCount()` (BlueClass.h:105-108).
+   *
+   * @carbon
+   * @notSupported JavaScript garbage collection decides an object's lifetime and reports no reference count.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IBlueStructureList#GetRefCount
+   */
+  GetRefCount()
+  {
+    return IBlueStructureList.prototype.GetRefCount.call(this);
+  }
+
+  /**
+   * `GetRootObject()`: the object's base pointer (BlueClass.h:42-45).
+   *
+   * @carbon
+   * @adapted JavaScript has one object identity, without base-pointer offsets.
+   * @returns {IRoot} This object.
+   * @delegates IBlueStructureList#GetRootObject
+   */
+  GetRootObject()
+  {
+    return IBlueStructureList.prototype.GetRootObject.call(this);
+  }
+
+  /**
+   * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a reference count reaches zero
+   * (BlueClass.h:146-161).
+   *
+   * @carbon
+   * @notSupported JavaScript garbage collection frees objects; nothing reaches a zero count to delete.
+   * @returns {never}
+   * @throws {Error} Always.
+   * @delegates IBlueStructureList#_FinalDelete
+   */
+  _FinalDelete()
+  {
+    return IBlueStructureList.prototype._FinalDelete.call(this);
+  }
+
+  /**
    * Builds the script record for one stored record (BlueStructureList.cpp:352-394).
    *
    * @carbon
@@ -515,7 +674,7 @@ export class BlueStructureList extends IBlueStructureList
    *   record too, where Carbon returns the bare value. Each member is converted by `_GetStructureElement`.
    * @param {IBlueStructureList} structureList The list whose definition describes the record.
    * @param {BlueStructureListItem} item The stored record.
-   * @returns {BlueStructureListItem} A new script record.
+   * @returns {BlueStructureListScriptItem} A new script record.
    */
   static blueStructureList_StructurePyObject(structureList, item)
   {
@@ -528,42 +687,53 @@ export class BlueStructureList extends IBlueStructureList
   }
 
   /**
-   * Builds a stored record from a script record (BlueStructureList.cpp:396-499), checking each member's type and
+   * Converts a script record into a stored record (BlueStructureList.cpp:396-499), checking each member's type and
    * range as Carbon's `ExtractItem` and `SafeCastToType` do.
    *
    * @carbon
-   * @adapted the script value is a record keyed by member name, not a tuple, and the new record is returned in place
-   *   of Carbon's output buffer. Carbon's runtime_error is an Error with the same message.
+   * @adapted the script value is a record keyed by member name, not a tuple; each member is written into the record's
+   *   field for it, component by component, where Carbon writes at its offset. Carbon's runtime_error is an Error with
+   *   the same message.
    * @param {IBlueStructureList} structureList The list whose definition describes the record.
-   * @param {BlueStructureListItem} value The script record.
-   * @returns {BlueStructureListItem} The stored record.
+   * @param {BlueStructureListScriptItem} value The script record.
+   * @param {BlueStructureListItem} item The record written into.
+   * @returns {void}
    * @throws {Error} "value can not be converted to structure", "value out of range for structure element" or
    *   "type is not supported".
    */
-  static blueStructureList_PyObjectToStructure(structureList, value)
+  static blueStructureList_PyObjectToStructure(structureList, value, item)
   {
     if (value === null || typeof value !== "object") throw new Error("value can not be converted to structure");
 
-    const item = {};
     for (const memberDef of structureList.GetStructureDefinition())
     {
       const memberObject = value[memberDef.name];
       const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+      const vector = (memberDef.dataType & DT_TYPE_MASK) === DT_FLOAT32x4;
 
       if (size > 1)
       {
         if (!Array.isArray(memberObject) || memberObject.length !== size) throw new Error("value can not be converted to structure");
 
-        const components = new Array(size);
-        for (let compIx = 0; compIx < size; ++compIx) components[compIx] = BlueStructureList._ExtractItem(memberObject[compIx], memberDef.dataType);
-        item[memberDef.name] = components;
+        const held = item[memberDef.key];
+        for (let compIx = 0; compIx < size; ++compIx)
+        {
+          const component = BlueStructureList._ExtractItem(memberObject[compIx], memberDef.dataType);
+          if (vector) for (let j = 0; j < 4; j++) held[compIx * 4 + j] = component[j];
+          else held[compIx] = component;
+        }
+      }
+      else if (vector)
+      {
+        const component = BlueStructureList._ExtractItem(memberObject, memberDef.dataType);
+        const held = item[memberDef.key];
+        for (let j = 0; j < 4; j++) held[j] = component[j];
       }
       else
       {
-        item[memberDef.name] = BlueStructureList._ExtractItem(memberObject, memberDef.dataType);
+        item[memberDef.key] = BlueStructureList._ExtractItem(memberObject, memberDef.dataType);
       }
     }
-    return item;
   }
 
   /**
@@ -604,9 +774,9 @@ export class BlueStructureList extends IBlueStructureList
    * written `BOOL8_1`, equal to DT_BOOL8 only because DT_SIZE_1 is 0.
    *
    * @carbon
-   * @adapted the row is returned in place of Carbon's output argument. `key` stands in for `mOffset` and is the
-   *   member's name, the key each record holds it under; `length` (the component count) and `bits` stand in for
-   *   `mSize`. The Matrix IID is its registered name.
+   * @adapted the row is returned in place of Carbon's output argument. `key` stands in for `mOffset`: the record's
+   *   field the member is held in; `length` (the component count) and `bits` stand in for `mSize`. The Matrix IID is
+   *   its registered name.
    * @param {BlueStructureDefinition} record One member.
    * @returns {VarEntry} The row.
    */
@@ -614,7 +784,7 @@ export class BlueStructureList extends IBlueStructureList
   {
     const v = new VarEntry();
     v.name = record.name;
-    v.key = record.name;
+    v.key = record.key;
     v.description = "";
     v.editFlags = 0;
     v.chooserTable = record.chooser;
@@ -765,7 +935,8 @@ export class BlueStructureList extends IBlueStructureList
    * bits become a float, and a member of several components is a new array.
    *
    * @carbon
-   * @adapted a new array stands in for Carbon's new tuple, and the member is read by name, not at its offset.
+   * @adapted a new array stands in for Carbon's new tuple, and the member is read from the record's field for it
+   *   (`key`), not at its offset; Vector4 components are held flat, four to a component.
    * @param {BlueStructureListItem} item The stored record.
    * @param {BlueStructureDefinition} memberDef The member.
    * @returns {*} The script value.
@@ -774,11 +945,16 @@ export class BlueStructureList extends IBlueStructureList
   {
     const type = memberDef.dataType & DT_TYPE_MASK;
     const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-    const member = item[memberDef.name];
-    const convert = type === DT_FLOAT16 ? BlueStructureList.blueFloat16To32
-      : type === DT_FLOAT32x4 ? vector => vector.slice()
-        : value => value;
+    const member = item[memberDef.key];
+    if (type === DT_FLOAT32x4)
+    {
+      if (size === 1) return Array.from(member);
+      const vectors = new Array(size);
+      for (let compIx = 0; compIx < size; ++compIx) vectors[compIx] = Array.from(member.subarray(compIx * 4, compIx * 4 + 4));
+      return vectors;
+    }
 
+    const convert = type === DT_FLOAT16 ? BlueStructureList.blueFloat16To32 : value => value;
     if (size === 1) return convert(member);
 
     const returnValue = new Array(size);
@@ -851,38 +1027,40 @@ export class BlueStructureList extends IBlueStructureList
   }
 
   /**
-   * A new record holding the zero of each member, the stand-in for C++ value-initialising T in `resize`.
+   * A copy of a record in a new item-class instance, the stand-in for C++ copy-constructing the struct.
    *
-   * @param {BlueStructureDefinition[]} definition The member table.
+   * @param {Function} ItemClass The item class.
+   * @param {BlueStructureListItem} source The record.
+   * @returns {BlueStructureListItem} The copy.
+   */
+  static _CopyRecord(ItemClass, source)
+  {
+    return BlueStructureList._AssignRecord(new ItemClass(), source);
+  }
+
+  /**
+   * Copies every field of one record into another, the stand-in for C++ assigning the struct by value: a typed array
+   * the record holds is written in place from an array of its length, any other array is copied, never shared.
+   *
+   * @param {BlueStructureListItem} record The record written into.
+   * @param {BlueStructureListItem} source The record copied.
    * @returns {BlueStructureListItem} The record.
    */
-  static _ValueInitialize(definition)
+  static _AssignRecord(record, source)
   {
-    const item = {};
-    for (const memberDef of definition)
+    for (const key of Object.keys(source))
     {
-      const type = memberDef.dataType & DT_TYPE_MASK;
-      const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
-      const zero = type === DT_BOOL8 ? () => false
-        : type === DT_SHAREDSTRING ? () => ""
-          : type === DT_FLOAT32x4 ? () => [ 0, 0, 0, 0 ]
-            : () => 0;
-
-      if (size === 1)
-      {
-        item[memberDef.name] = zero();
-        continue;
-      }
-
-      const components = new Array(size);
-      for (let i = 0; i < size; i++) components[i] = zero();
-      item[memberDef.name] = components;
+      const value = source[key], held = record[key];
+      if (ArrayBuffer.isView(held) && (ArrayBuffer.isView(value) || Array.isArray(value)) && held.length === value.length) held.set(value);
+      else record[key] = ArrayBuffer.isView(value) ? value.slice() : Array.isArray(value) ? structuredClone(value) : value;
     }
-    return item;
+    return record;
   }
 
 }
 
+// Array methods create ordinary arrays, never pass a result length as ItemClass.
+Object.defineProperty(BlueStructureList, Symbol.species, { value: Array });
 be.define({
   name: "BlueStructureList",
   // BlueStructureList.h:49-51, then the table at :379-425, in Carbon's order.

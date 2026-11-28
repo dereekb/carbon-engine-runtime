@@ -369,17 +369,15 @@ export class YamlWriter extends IRootWriter
 
   /**
    * Writes the native structure definition and each component by its data-type code (YamlWriter.cpp:440-639).
-   * @adapted Declared field keys/indices replace byte offsets for typed records; BlueStructureList's own records
-   *   use names and retain FLOAT16 bits. A plain array carries its layout in the owning row.
-   * @param {object|Array} list The structure list or declared record array.
-   * @param {?object} [entry=null] The plain array's compiled row.
+   * @adapted Each field is read from the record's field for it (its key and index) in place of its byte offset;
+   *   FLOAT16 members hold their half bits.
+   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
    * @returns {void}
    */
-  _WriteStructureList(list, entry = null)
+  _WriteStructureList(list)
   {
-    const plain = Array.isArray(list);
-    const fields = plain ? entry.structure.fields : list.GetStructureDefinition();
-    const size = plain ? list.length : list.GetSize();
+    const { fields } = list.GetItemLayout();
+    const size = list.GetSize();
     this._AddMappingStartEvent();
     this._WriteMemberName("structure");
     this._WriteVectorBegin(fields.length);
@@ -398,14 +396,14 @@ export class YamlWriter extends IRootWriter
     this._WriteVectorBegin(size);
     for (let i = 0; i < size; ++i)
     {
-      const item = plain ? list[i] : list.GetAt(i);
+      const item = list.GetAt(i);
       this._WriteVectorBegin(fields.length);
       this._events.at(-1).node.flow = true;
       for (const field of fields)
       {
-        const storage = item[plain ? field.key : field.name];
-        const value = plain && field.index >= 0 ? storage[field.index] : storage;
-        this._WriteStructureMember(value, field.dataType, plain);
+        const storage = item[field.key];
+        const value = field.index >= 0 ? storage[field.index] : storage;
+        this._WriteStructureMember(value, field.dataType);
       }
       this._WriteVectorEnd(fields.length);
     }
@@ -418,10 +416,9 @@ export class YamlWriter extends IRootWriter
    * @adapted Component indices replace native pointer increments (YamlWriter.cpp:497-630).
    * @param {*} value The member's scalar or component storage.
    * @param {number} dataType BlueStructureDataType bits.
-   * @param {boolean} flat Whether a typed record stores matrix groups in a flat typed array.
    * @returns {void}
    */
-  _WriteStructureMember(value, dataType, flat)
+  _WriteStructureMember(value, dataType)
   {
     const T = BlueStructureDataType;
     const kind = dataType & T.DT_TYPE_MASK;
@@ -434,7 +431,7 @@ export class YamlWriter extends IRootWriter
     }
     for (let i = 0; i < count; ++i)
     {
-      const component = count === 1 ? value : flat && kind === T.DT_FLOAT32x4 ? value.subarray(i * 4, i * 4 + 4) : value[i];
+      const component = count === 1 ? value : kind === T.DT_FLOAT32x4 ? value.subarray(i * 4, i * 4 + 4) : value[i];
       switch (kind)
       {
         case T.DT_INT8:

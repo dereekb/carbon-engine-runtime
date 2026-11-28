@@ -7,11 +7,12 @@ import { BlueWrapper } from "../../src/blue/exposure/BlueWrapper.js";
 import { SliceList } from "../../src/blue/exposure/SliceList.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
-import { BlueStructureDefinition } from "../../src/global/blueexposure/BlueStructureDefinition.js";
 import { BlueStructureDataType as DT } from "../../src/global/consts/blue.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
+import { IBlueStructureListNotify } from "../../src/blue/exposure/IBlueStructureListNotify.js";
+import { meta } from "../../src/global/blueexposure/meta.js";
 
 /** Records each list event as [event, key]. */
 class Recorder extends IListNotify
@@ -206,19 +207,46 @@ test("Concatenating lists of two item types succeeds: SliceList is BlueList<IRoo
   assert.equal(info.clsid, "BlueWrapperTestItem", "the new list answers the first list's info");
 });
 
+/** A structure-list item class: a position at 0 and a bone index at 12. */
+class WrapperRecord { position = new Float32Array(3); boneIndex = 0; }
+meta.decorateField(WrapperRecord, "position", meta.struct.FLOAT32_3(0));
+meta.decorateField(WrapperRecord, "boneIndex", meta.struct.INT32_1(12));
+meta.struct.define({ size: 16 })(WrapperRecord);
+meta.define({ name: "BlueWrapperTestRecord" })(WrapperRecord);
+
 test("GetStructureDefinition on a wrapped BlueStructureList reaches its own method (BlueStructureList.h:347-357)", () =>
 {
-  const list = new BlueStructureList(16);
-  list.SetStructureDefinition([
-    BlueStructureDefinition.create__AllFields("position", DT.FLOAT32_3, 0),
-    BlueStructureDefinition.create__AllFields("boneIndex", DT.INT32_1, 12)
-  ]);
+  const list = new BlueStructureList(WrapperRecord);
 
   assert.deepEqual(BlueWrapper.create(list).PyGetAttr("GetStructureDefinition")(), [
     [ "position", DT.FLOAT32_3, 0, null ],
     [ "boneIndex", DT.INT32_1, 12, null ]
   ]);
   assert.equal(Object.hasOwn(BlueWrapper, "blueStructureList_PyGetStructureDefinition"), false, "one port, on its own class");
+});
+
+test("a wrapped structure list answers length, item and item assignment through IBlueStructureList (BluePyWrap.cpp:1714-1788)", () =>
+{
+  const list = new BlueStructureList(WrapperRecord), changes = [];
+  list.Append(Object.assign(new WrapperRecord(), { boneIndex: 3 }));
+  list.Append(Object.assign(new WrapperRecord(), { boneIndex: 4 }));
+  list.SetNotify({ OnStructureListModified: (event, item, index) => changes.push([ event, index ]) });
+  const wrapper = BlueWrapper.create(list);
+
+  assert.equal(wrapper.PyStructureListLength(), 2);
+  assert.deepEqual(wrapper.PyStructureListGetItem(1), { position: [ 0, 0, 0 ], boneIndex: 4 });
+  assert.throws(() => wrapper.PyStructureListGetItem(2), { name: "RangeError", message: "list index 2 out of range, size is 2" });
+
+  const stored = list.GetAt(0), position = stored.position;
+  wrapper.PyStructureListAssignItem(0, { position: [ 1, 2, 3 ], boneIndex: 7 });
+  assert.equal(list.GetAt(0), stored, "the record is converted in place");
+  assert.equal(stored.position, position);
+  assert.deepEqual([ Array.from(stored.position), stored.boneIndex ], [ [ 1, 2, 3 ], 7 ]);
+  assert.throws(() => wrapper.PyStructureListAssignItem(0, { position: [ 1 ], boneIndex: 7 }), { name: "TypeError", message: "value can not be converted to structure" });
+
+  wrapper.PyStructureListAssignItem(1);
+  assert.equal(list.GetSize(), 1, "no value removes the record, Python's del");
+  assert.deepEqual(changes, [ [ IBlueStructureListNotify.Event.BLUE_STRUCTURE_LIST_ITEM_CHANGED, 0 ], [ IBlueStructureListNotify.Event.BLUE_STRUCTURE_LIST_REMOVED, 1 ] ]);
 });
 
 test("Destroy and PyDestroy leave the wrapper holding nothing; nothing is locked or freed", () =>

@@ -3,16 +3,17 @@ import test from "node:test";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { classRows } from "../support/classRows.js";
 const { memberRows } = classRows(ClassInfo);
 
-/** The layout a structure list of a record class reads: its holder row's structure (VarEntry.structure). */
+/** The layout a structure list of a record class reads (BlueStructureList.GetItemLayout). */
 function layoutOf(className)
 {
-    class Holder { items = []; }
-    meta.decorateField(Holder, "items", type.structList(className));
-    meta.define({ name: `${className}Holder`, members: [ [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ] ] })(Holder);
-    return ClassInfo.exposeToBlue(Holder).memberTable[0].structure;
+    const Record = getRegisteredConstructor(className);
+    ClassInfo.exposeToBlue(Record);
+    return ClassInfoCompile.structureLayout(Record);
 }
 
 let serial = 0;
@@ -80,11 +81,7 @@ test("a structure list's layout fields hold Carbon's Be::BlueStructureDataType c
     for (const [native, typeName, size, code] of codes)
     {
         const info = register({ value: meta.struct[native](0) }, size);
-        // The layout a structure list's row reads (VarEntry.structure).
-        class Holder { items = []; }
-        meta.decorateField(Holder, "items", type.structList(info.className));
-        meta.define({ name: `${info.className}Holder`, members: [ [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ] ] })(Holder);
-        const [field] = ClassInfo.exposeToBlue(Holder).memberTable[0].structure.fields;
+        const [field] = layoutOf(info.className).fields;
         assert.deepEqual([field.name, field.offset, field.dataType, field.typeName], ["value", 0, code, typeName], native);
     }
 });

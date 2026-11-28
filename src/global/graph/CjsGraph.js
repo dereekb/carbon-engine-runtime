@@ -1284,7 +1284,7 @@ export class CjsGraph
       case VARTYPE.IROOT:
         // A value persisted through a Blue math wrapper holds no object: its variable is the value's (VarEntry.create__Member).
         if (member.edgeKind === null && member.collection === null) return null;
-        if (member.structClass !== null) return getGraphHandler("structureList");
+        if (member.iid === "IBlueStructureList") return getGraphHandler("structureList");
         if (member.collection === "list") return getGraphHandler("list");
         if (member.collection === "map") return getGraphHandler("map");
         if (member.collection === "set") return getGraphHandler("invalid");

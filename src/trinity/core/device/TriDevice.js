@@ -31,6 +31,8 @@ import "#consts/renderContext/presentation";
 import "#consts/renderContext/upscaling";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
+import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
 
 /** TriDevice reasons for throttling; Carbon's chooser lists the first two and does not register the enum. */
 const ThrottlingReason = Object.freeze({
@@ -175,7 +177,7 @@ export class TriDevice extends IRoot
 
   /** m_supportedUpscalingTechniques (PTr2UpscalingTechniqueInfoStructureList) [READ] */
   @type.structList("Tr2UpscalingTechniqueInfo")
-  supportedUpscalingTechniques = [];
+  supportedUpscalingTechniques = new BlueStructureList(Tr2UpscalingTechniqueInfo);
 
   /** mViewport (PTriViewport) [READ, PERSIST] */
 
@@ -1642,7 +1644,8 @@ export class TriDevice extends IRoot
    */
   UpdateAvailableUpscalingTechniques()
   {
-    this.supportedUpscalingTechniques = [];
+    // TriDevice.cpp:1304.
+    this.supportedUpscalingTechniques.clear();
     return this;
   }
 

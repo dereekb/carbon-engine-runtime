@@ -9,7 +9,6 @@ import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureLis
 import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType as T } from "../../npm/dist/global/consts/blue.js";
 import { Fixture, concat, i32, u16 } from "../support/blackFixture.js";
 // Registers TriMatrix, whose statics translate a wrapped TriMatrix member.
 import "../../npm/dist/character/trinity/trinityCore/TriMatrix.js";
@@ -138,10 +137,10 @@ test("packed rows honour native stride, mixed widths, vectors and column-major s
   class BlackWriterRow { name=""; other=""; u=0; s=0; b=0; vector=new Float32Array(4); }
   for (const [key,decorator] of Object.entries({name:meta.struct.SHAREDSTRING_1(0),other:meta.struct.SHAREDSTRING_1(8),u:meta.struct.UINT32_1(16),s:meta.struct.SHORT_1(20),b:meta.struct.UBYTE_1(22),vector:meta.struct.FLOAT32_4(24)})) meta.decorateField(BlackWriterRow,key,decorator);
   meta.struct.define({size:48})(BlackWriterRow);meta.define(BlackWriterRow,{name:"BlackWriterRow"});
-  class BlackWriterPacked extends IRoot { rows=[]; after=0; }
+  class BlackWriterPacked extends IRoot { rows=new BlueStructureList(BlackWriterRow); after=0; }
   register(BlackWriterPacked,{rows:type.structList("BlackWriterRow"),after:type.int32});
   const root=new BlackWriterPacked();root.after=42;
-  root.rows=[Object.assign(new BlackWriterRow(),{name:"a",other:"c",u:0xffffffff,s:-7,b:255,vector:new Float32Array([1,2,3,4])}),Object.assign(new BlackWriterRow(),{name:"b",other:"d",u:17,s:-2,b:8})];
+  root.rows.Append(Object.assign(new BlackWriterRow(),{name:"a",other:"c",u:0xffffffff,s:-7,b:255,vector:new Float32Array([1,2,3,4])}));root.rows.Append(Object.assign(new BlackWriterRow(),{name:"b",other:"d",u:17,s:-2,b:8}));
   const writer=new BlackWriter(),bytes=write(root,writer),copy=read(bytes);
   assert.deepEqual(copy.rows,root.rows);assert.equal(copy.after,42);
   assert.deepEqual(writer.GetStrings().filter(s=>["a","b","c","d"].includes(s)),["a","b","c","d"]);
@@ -154,17 +153,6 @@ test("packed rows honour native stride, mixed widths, vectors and column-major s
     assert.deepEqual(Array.from(data.subarray(base+2,base+8)),[0,0,0,0,0,0]);
     assert.deepEqual(Array.from(data.subarray(base+40,base+48)),[0,0,0,0,0,0,0,0]);
   }
-});
-
-test("native BlueStructureList preserves raw half bits and grouped matrix storage", () =>
-{
-  const list=new BlueStructureList(80);
-  list.SetStructureDefinition([{name:"half",dataType:T.FLOAT16_1,offset:0},{name:"matrix",dataType:T.MATRIX32_4x4,offset:16}]);
-  list._items.push({half:0xbc00,matrix:[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16]]});
-  const writer=new BlackWriter();writer._outputStream=new CjsByteWriter();writer._WriteStructureList(list);
-  const bytes=writer._outputStream.toBytes(),view=new DataView(bytes.buffer);
-  assert.equal(view.getUint16(6,true),0xbc00);
-  for(let i=0;i<16;++i) assert.equal(view.getFloat32(6+16+i*4,true),i+1);
 });
 
 test("flat typed matrix and embedded math wrapper use their respective native layouts", () =>

@@ -21,7 +21,7 @@ const entry = (className, name) =>
   assert.ok(found, `${className}.${name} is persisted`);
   return found;
 };
-const layout = (className, name) => entry(className, name).structure;
+const layout = (className, name) => ClassInfoCompile.structureLayout(entry(className, name).structClass);
 const offsets = structure => structure.fields.map(field => [ field.name, field.offset ]);
 
 test("declared types give Carbon's VARTYPE, a container's interface and its storage (the decorators' row values)", () =>

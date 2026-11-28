@@ -794,42 +794,38 @@ export class BlackReader extends IRootReaderBase
     }
 
     /**
-     * Reads a structure list into instances of its item class, one field at a time.
+     * Resizes the list to the file's count, then reads each record over the list's, one field at a time
+     * (BlackReader.cpp:574-598), so the list holds exactly the file's records (CE-240).
      *
-     * @adapted Carbon copies packed records and patches their strings (BlackReader.cpp:535-598); ours are objects, so
-     * each field goes through its handler at its offset. Not Carbon: a record may also end on a member boundary, for
-     * data written before Carbon appended members (Locator.partTag, trinity a9a60056). The rest keep their defaults.
-     * @param {object} holder The object holding the member.
-     * @param {string|number} key The member's place in the holder.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @adapted Carbon copies packed records over the list's and patches their strings; ours are objects, so each field
+     * goes through its handler at its offset. Not Carbon: a record may also end on a member boundary, for data written
+     * before Carbon appended members (Locator.partTag, trinity a9a60056). The rest keep the record's values.
+     * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
      * @throws {IRootReaderException} When the records do not fit the layout.
      * @carbon
      */
-    ReadStructureList(holder, key, entry)
+    ReadStructureList(structureList)
     {
         const numItems = this.ReadValue__Int32();
+        structureList.Resize(numItems);
+
         const structureSize = this.ReadValue__UInt16();
 
-        const { structure } = entry;
-        const { fields, boundaries, Item } = structure;
+        const { fields, boundaries } = structureList.GetItemLayout();
+        const size = structureList.GetStructureSize();
+        const short = structureSize < size && boundaries.includes(structureSize);
 
-        const short = structureSize < structure.size && boundaries.includes(structureSize);
-
-        if (numItems < 0 || (structureSize !== structure.size && !short))
+        if (numItems < 0 || (structureSize !== size && !short))
         {
             throw new IRootReaderException("Structure is not compatible with data in file");
         }
-
-        const current = holder[key];
-        const list = Array.isArray(current) ? current : [];
-        list.length = 0;
 
         const handlers = this._propertyHandlers;
         const start = this._curData;
 
         for (let i = 0; i < numItems; ++i)
         {
-            const record = new Item();
+            const record = structureList[i];
             const base = start + i * structureSize;
 
             for (let j = 0; j < fields.length; ++j)
@@ -840,13 +836,9 @@ export class BlackReader extends IRootReaderBase
                 if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
                 else handlers[field.type].call(this, record, field.key, field);
             }
-
-            list.push(record);
         }
 
         this._curData = start + numItems * structureSize;
-
-        if (entry.isProperty || list !== current) holder[key] = list;
     }
 
     /**

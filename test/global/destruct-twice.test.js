@@ -23,7 +23,8 @@ const SKIP = new Map([
   [ "CjsWebgpuVideoColorSampler", "needs a GPUDevice" ],
   [ "CjsWebgpuConstantArena", "needs a GPUDevice" ],
   [ "CjsWebgpuRenderTarget", "needs a CjsWebgpuDevice" ],
-  [ "TnyCameraControls", "needs a camera" ]
+  [ "TnyCameraControls", "needs a camera" ],
+  [ "BlueStructureList", "a template: needs its item class" ]
 ]);
 
 const owners = getClassRegistrations().filter(({ type }) =>
