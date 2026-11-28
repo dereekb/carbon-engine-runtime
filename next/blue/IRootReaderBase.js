@@ -520,15 +520,16 @@ export class IRootReaderBase
    *
    * @adapted the class's persisted rows by name are ClassInfo's table, built once from the same walk up the chain;
    *   Carbon walks the chain on each lookup. JavaScript has no member offsets, so `offs` goes (`beMapMemberOffset`
-   *   finds the holder). `includeOurs` is ours: the base never passes it, and only Graph's reader asks for our rows
+   *   finds the holder). `includeImposters` is ours: the base never passes it, and only Graph's reader asks for our
+   *   exposed (BLUE_IMPOSTER) rows
    * @param {string} name The member's name.
    * @param {object} type The class's ClassInfo.
-   * @param {boolean} [includeOurs=false] Whether our rows are found too, as well as Carbon's.
+   * @param {boolean} [includeImposters=false] Whether our exposed rows (BLUE_IMPOSTER) are found too, as Carbon's are.
    * @returns {object|null} The row, or null.
    */
-  _FindEntry(name, type, includeOurs = false)
+  _FindEntry(name, type, includeImposters = false)
   {
-    const entry = (includeOurs ? type.entriesWithOurs : type.entries).get(name);
+    const entry = (includeImposters ? type.entriesWithOurs : type.entries).get(name);
     return entry === undefined ? null : entry;
   }
 
