@@ -482,7 +482,7 @@ test("GraphReader reads a wrapped math member in its storage form, flat, as Grap
   assert.deepEqual(Array.from(record.object.transform), Array.from(BeClasses.CreateInstance("Tr2InteriorPlaceable").transform));
 });
 
-test("GraphReader reads a non-finite float in a wrapped member as 0, as in Red's embedded record (registered)", () =>
+test("GraphReader reads a non-finite float in a wrapped member as 0, by IRootReaderBase's rule for every format (registered)", () =>
 {
   let result = null;
   const warnings = warningsOf(() =>

@@ -1298,9 +1298,8 @@ export class GraphReader extends IBlueObjectBuilder
    * Modelled on: YamlReader._ReadWrapped (YamlReader.js)
    *
    * @adapted Graph: wrapped members are in their storage form, as matrices are written flat; the FLOATARRAY
-   *   variable is the type system's storage form for a wrapped row (BlueVariable.convertFromValues__FLOATARRAY). A
-   *   non-finite number reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0"), as in Red's embedded
-   *   record.
+   *   variable, in the reader's format, is the type system's storage form for a wrapped row. A non-finite number is
+   *   read as 0 after this, by IRootReaderBase's rule for a wrapped member in every format
    * @param {object} entry The wrapped member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
@@ -1310,10 +1309,6 @@ export class GraphReader extends IBlueObjectBuilder
   {
     const values = Array.from(holder[key]); // alloc: the member's floats, filled
     this._ReadFloatArray(values, entry.length);
-    for (let i = 0; i < values.length; i++)
-    {
-      values[i] = IRootReaderBase.finiteOrZero(values[i], entry);
-    }
     if (!BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertFrom(this._blueFormat, entry, holder, key, values))
     {
       throw new IRootReaderException("Incorrect type for member");
