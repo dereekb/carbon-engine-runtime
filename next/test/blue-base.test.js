@@ -42,7 +42,7 @@ class QueueReader extends IRootReaderBase
   _ReadValue__Double() { return this.values.shift(); }
   _ReadString() { return this.values.shift(); }
   _ReadWString() { return this.values.shift(); }
-  _ReadFloatArray(count) { return this.values.shift(); }
+  _ReadFloatArray(mFloat, count) { const v = this.values.shift(); for (let i = 0; i < v.length; i++) mFloat[i] = v[i]; }
   _ReadIRootClass() { return this.values.shift(); }
   _ReadList(list) { for (const item of this.values.shift()) list.Append(item); }
 }
@@ -123,6 +123,14 @@ test("IRootReaderBase reads a non-finite number as 0 (registered)", () =>
   reader.read(transform, "overrideBoundsMin");
   assert.equal(transform.visibilityThreshold, 0);
   assert.deepEqual(Array.from(transform.overrideBoundsMin), [ 1, 0, 3 ]);
+});
+
+test("IRootReaderBase lets a format fill fewer floats, leaving the member's others as they were (CE-212)", () =>
+{
+  const transform = BeClasses.CreateInstance("EveTransform");
+  transform.overrideBoundsMin.set([ 9, 9, 9 ]);
+  new QueueReader([ [ 5, 6 ] ]).read(transform, "overrideBoundsMin");
+  assert.deepEqual(Array.from(transform.overrideBoundsMin), [ 5, 6, 9 ]);
 });
 
 test("IRootReaderBase tells notify about a NOTIFY member, by name", () =>

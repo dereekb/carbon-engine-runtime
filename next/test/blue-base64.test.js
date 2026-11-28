@@ -30,7 +30,7 @@ test("fromBase64 decodes to the padding, and round-trips every byte value", () =
   assert.deepEqual(Array.from(two.subarray(0, 2)), [ 77, 97 ]);
 });
 
-test("fromBase64 keeps Carbon's defects: 0xFF is past the table and decodes as 0 (CE pending)", () =>
+test("fromBase64 keeps Carbon's defects: 0xFF is past the table and decodes as 0 (CE-268)", () =>
 {
   const out = new Uint8Array(3);
   fromBase64(new Uint8Array([ 0xff, 0xff, 0xff, 0xff ]), 4, out, out.length);

@@ -7,7 +7,7 @@
 /**
  * `LookupDigits`: each character's 6-bit value, 99 for `=`.
  *
- * Bug (Base64.cpp:7-28; Carbon known defect CE pending): the table has 255 entries, not 256, so the byte 0xFF reads
+ * Bug (Base64.cpp:7-28; Carbon known defect CE-268): the table has 255 entries, not 256, so the byte 0xFF reads
  * past its end; here that reads undefined, which the decoder's masks make 0.
  *
  * @type {number[]}
@@ -122,9 +122,9 @@ export function toBase64(pSrc, nLenSrc, pDst, nLenDst)
  *
  * Carbon: FromBase64 (blue/src/Base64.cpp:90-113)
  *
- * Bug (Base64.cpp:93-100; Carbon known defect CE pending): characters are read four at a time, so a length that is
+ * Bug (Base64.cpp:93-100; Carbon known defect CE-268): characters are read four at a time, so a length that is
  * not a multiple of 4 reads past the source; here that reads undefined, which decodes as 0.
- * Bug (Base64.cpp:94-110; Carbon known defect CE pending): the buffer check runs before each group of three writes,
+ * Bug (Base64.cpp:94-110; Carbon known defect CE-268): the buffer check runs before each group of three writes,
  * so up to three bytes are written past `nLenDst`; a Uint8Array drops writes past its end, and the count includes
  * them as Carbon's does.
  *

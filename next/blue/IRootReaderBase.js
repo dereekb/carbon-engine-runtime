@@ -366,8 +366,9 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::HandlePropertyFloatArray (blue/src/IRootReader.cpp:146-149)
    *
-   * @adapted BlueVariable stores the values (class); a non-finite number reads as 0 (non-carbon-extensions.md,
-   *   "Non-finite numbers read as 0")
+   * @adapted the format fills a copy of the member's floats, which BlueVariable then stores, where Carbon's fills the
+   *   member in place; so a format that reads fewer floats leaves the rest as they were, as Carbon's does. A non-finite
+   *   number reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0")
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -375,7 +376,8 @@ export class IRootReaderBase
    */
   _HandlePropertyFloatArray(holder, key, entry)
   {
-    const values = this._ReadFloatArray(entry.GetFloatArraySize());
+    const values = Array.from(entry.variable.ConvertTo(this._blueFormat, entry, holder[key])); // alloc: the member's floats, filled
+    this._ReadFloatArray(values, entry.GetFloatArraySize());
     for (let i = 0; i < values.length; i++)
     {
       values[i] = IRootReaderBase.finiteOrZero(values[i], entry);
@@ -673,14 +675,14 @@ export class IRootReaderBase
   _ReadBinaryBlock(instance, propertyName) {}
 
   /**
-   * `ReadFloatArray(mFloat, count)`.
+   * `ReadFloatArray(mFloat, count)`: fills the first `count` of `mFloat`.
    *
    * @abstract
-   * @adapted the floats are the return value, for BlueVariable to store, where Carbon fills the member in place
+   * @param {Array<*>} mFloat The floats filled: a copy of the member's, which the base then stores.
    * @param {number} count The number of floats.
-   * @returns {*} The floats.
+   * @returns {void}
    */
-  _ReadFloatArray(count) {}
+  _ReadFloatArray(mFloat, count) {}
 
   /**
    * `ReadList(list)`: fills a list member.

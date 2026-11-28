@@ -141,7 +141,7 @@ export class BlackWriter extends IRootWriter
    *
    * @adapted the streams Carbon creates are MemStreams from Blue's class factory; the bytes `LockData` gives are its
    *   return value, where Carbon's is written through `data`. A narrow string is written as its UTF-8 bytes, a wide one
-   *   as its 16-bit code units.
+   *   as its 16-bit code units: the 2-byte wchar_t of Carbon's Windows build, which EVE's files come from
    * @param {object|null} root The object.
    * @param {object} stream The stream written to (IBlueStream).
    * @returns {null} Success: Carbon's empty `Be::Result<std::string>`.
@@ -724,7 +724,7 @@ export class BlackWriter extends IRootWriter
    *
    * Carbon: BlackWriter::GetStringIndex (blue/src/BlackWriter.cpp:318-333)
    *
-   * Bug (BlackWriter.cpp:37, 327; Carbon known defect CE pending): the index is cast to 16 bits and the table's count
+   * Bug (BlackWriter.cpp:37, 327; Carbon known defect CE-267): the index is cast to 16 bits and the table's count
    * to `int16_t` without a check: from 65536 strings the count wraps and BlackReader refuses the table
    * (BlackReader.cpp:706-726), and from the 65537th the indices repeat.
    *
@@ -761,7 +761,7 @@ export class BlackWriter extends IRootWriter
    *
    * Carbon: BlackWriter::GetWStringIndex (blue/src/BlackWriter.cpp:335-350)
    *
-   * Bug (BlackWriter.cpp:56, 344; Carbon known defect CE pending): as GetStringIndex's, for the wide string table.
+   * Bug (BlackWriter.cpp:56, 344; Carbon known defect CE-267): as GetStringIndex's, for the wide string table.
    *
    * @adapted a JavaScript string can hold a NUL, and the `const wchar_t*` Carbon takes ends at its first, so the
    *   string is cut there
