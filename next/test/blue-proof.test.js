@@ -2,9 +2,10 @@
 // through resMan (whose CjsBlackFormat creates its BlackReader by name, so the fresh one when the fresh set is
 // installed), then: Black, write, read, write (B1, B2 equal); Red, write, read, write (R1, R2 equal); what R1 reads
 // back to Black, write, read, write (B3, B4 equal, and B3 equal to B1); in the fresh pass, Graph, write, read, write
-// (G1, G2 equal), what G1 reads back written as Black (B1) and Red (R1), and what R1 reads back as Graph (G1), so every
-// order of the three formats gives the same output; and, for every fourth file, with
-// Initialize, the load and R1's read, written as Black. The library's readers and writers do the same as a second
+// (G1, G2 equal), what G1 reads back written as Black (B1) and Red (R1), what R1 reads back as Graph (G1), and the
+// plan's chain Black, Graph, Red, Graph, Black run as named, so every order of the three formats gives the same output
+// (after Graph, zeros compare as one value); and, for every fourth file, with Initialize, the load and R1's read,
+// written as Black. The library's readers and writers do the same but Graph, as a second
 // opinion, and the fresh YamlReader reads the library's R1 to the library's B3. Each fresh output is then compared with
 // the library's (Black byte for byte, Red node by node in order), and fresh B1 with the shipped file, the oracle that
 // is not the library: the same records with references resolved, and the same bytes where the members come in the
@@ -23,6 +24,8 @@ import { BlackReader } from "../blue/BlackReader.js";
 import { BlackWriter } from "../blue/BlackWriter.js";
 import { YamlReader } from "../blue/YamlReader.js";
 import { YamlWriter } from "../blue/YamlWriter.js";
+import { GraphReader } from "../blue/GraphReader.js";
+import { GraphWriter } from "../blue/GraphWriter.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BlueResMan } from "../../npm/dist/blue/index.js";
@@ -1903,19 +1906,25 @@ const KNOWN = new Map([
 ]);
 
 /**
- * Our SOF's rows, which the Graph reader refuses: their types have no case in Carbon's reader switch, as no type of
- * ours has. EveChildMesh's and EveChildInstancedMesh's ownedLocatorSets, instanceTransforms and ownOverlayEffects, and
- * EveSpriteSet's lights. What is done with them is decided with SOF, outside this work.
+ * Our SOF's rows: EveChildMesh's and EveChildInstancedMesh's ownedLocatorSets, instanceTransforms and
+ * ownOverlayEffects, and the lights of the six attachment sets (EveSpriteSet, EveSpriteLineSet, EveSpotlightSet,
+ * EvePlaneSet, EveHazeSet, EveBannerSet). Their types have no case in Carbon's switches, as no type of ours has: the
+ * Graph writer writes "Error" for the member and stops that object's members (IRootWriter.cpp:206-217), and the Graph
+ * reader refuses the member (IRootReader.cpp:92-97). What is done with them is decided with SOF, outside this work.
  */
 const SOF_ROWS = [ "ownedLocatorSets", "instanceTransforms", "ownOverlayEffects", "lights" ];
-const SOF_TODO = "held: the Graph reader refuses one of our SOF's rows (" + SOF_ROWS.join(", ") + "), which is decided"
-  + " with SOF, outside this work";
+const SOF_TODO = "held: the Graph writer and reader have no case for one of our SOF's rows (" + SOF_ROWS.join(", ")
+  + "), which is decided with SOF, outside this work";
 
-/** The files SOF_ROWS hold, which therefore have no Graph read for the later Graph stages. */
+/**
+ * The files SOF_ROWS hold, whose Graph text is cut at the row and has no read, so every Graph stage of theirs is held;
+ * and how many there are in the sample, so a hold that grows or shrinks fails the counts.
+ */
 const SOF_HELD = new Set();
+const SOF_HELD_COUNT = 833;
 
 /** The classes the fresh set puts over the library's, which resMan and the stages create by name. */
-const FRESH = { BlackReader, BlackWriter, YamlReader, YamlWriter };
+const FRESH = { BlackReader, BlackWriter, YamlReader, YamlWriter, GraphReader, GraphWriter };
 
 /**
  * A client file's bytes from tools-core's build resources route, which fetches a file its cache lacks; the
@@ -1979,6 +1988,16 @@ function WriteGraph(root)
   return BeClasses.CreateInstance("GraphWriter").WriteObjectToString(root);
 }
 
+/** What the registered GraphReader reads from `text`, without Initialize. */
+function ReadGraph(text)
+{
+  const reader = BeClasses.CreateInstance("GraphReader");
+  reader.SetDoInitialize(false);
+  const root = reader.ReadFromStream(Buffer.from(text));
+  assert.notEqual(root, null, "GraphReader: " + reader.GetErrorMessage());
+  return root;
+}
+
 /** Runs one stage of one file as a subtest, and counts it, so a stage that did not run shows in the counts. */
 async function Stage(t, counts, stage, path, todo, fn)
 {
@@ -1995,10 +2014,11 @@ function Counts(t, counts, expected)
 
 /**
  * One file's stages with the registered readers and writers: the load through resMan, then Black, Red, and Red to
- * Black, each write, read, write, with B3 against B1; in the fresh pass, the fresh YamlReader on the library's R1;
- * then, for a file of INITIALIZED, with Initialize, the load and R1's read, written as Black. `library` is the library pass's result for the
- * file in the fresh pass, null in the library pass. Answers what each stage wrote, null where it failed; the objects
- * are not kept.
+ * Black, each write, read, write, with B3 against B1; in the fresh pass, the fresh YamlReader on the library's R1,
+ * and Graph, write, read, write, with its read written as Black and Red and R1's read written as Graph; then, for a
+ * file of INITIALIZED, with Initialize, the load and R1's read, written as Black. `library` is the library pass's
+ * result for the file in the fresh pass, null in the library pass. Answers what each stage wrote, null where it
+ * failed; the objects are not kept.
  */
 async function Stages(t, counts, resMan, path, library)
 {
@@ -2042,7 +2062,8 @@ async function Stages(t, counts, resMan, path, library)
   // Graph, in the fresh pass: write, read, write (G1, G2 equal), then every order with Black and Red. Graph carries our
   // rows, which Black and Red do not, but an object read from Black or Red holds them at their defaults, so each
   // format's write is the same whichever format the object was read from. A file held by our SOF's rows is a todo
-  // naming them (SOF_TODO).
+  // naming them (SOF_TODO) at every Graph stage: its Graph text is cut at the row, so it has no read, and Red's read
+  // written as Graph is cut at the same place.
   let graph = null;
   if (library !== null) await Stage(t, counts, "graph", path, undefined, t =>
   {
@@ -2071,8 +2092,15 @@ async function Stages(t, counts, resMan, path, library)
     {
       assert.deepEqual(TextDifferences(Unsigned(WriteRed(graph)), Unsigned(out.r1)), []);
     });
+    // The plan's chain, run as it is named: Black (the load), Graph, Red, Graph, Black.
+    await Stage(t, counts, "black, graph, red, graph, black", path, undefined, () =>
+    {
+      const again = ReadGraph(WriteGraph(ReadRed(WriteRed(graph))));
+      assert.deepEqual(TextDifferences(WriteGraph(again), out.g1), []);
+      assert.deepEqual(BlackDifferences(WriteBlack(again), out.b1, true), []);
+    });
   }
-  if (library !== null && red !== null) await Stage(t, counts, "red to graph", path, undefined, () =>
+  if (library !== null && red !== null) await Stage(t, counts, "red to graph", path, SOF_HELD.has(path) ? SOF_TODO : undefined, () =>
   {
     assert.deepEqual(TextDifferences(WriteGraph(red), out.g1), []);
   });
@@ -2111,7 +2139,8 @@ async function Pass(t, resMan, results, library)
     results.set(path, await Stages(t, counts, resMan, path, library === null ? null : library.get(path)));
   }
   const stages = [ "load", "black", "red", "red to black", ...(library === null ? [] : [ "red of the library", "graph", "red to graph" ]) ];
-  const graphRead = library === null ? {} : { "graph to black": PATHS.length - SOF_HELD.size, "graph to red": PATHS.length - SOF_HELD.size };
+  const read = PATHS.length - SOF_HELD_COUNT;
+  const graphRead = library === null ? {} : { "graph to black": read, "graph to red": read, "black, graph, red, graph, black": read };
   if (library !== null) t.diagnostic("held by our SOF's rows: " + SOF_HELD.size + " files");
   Counts(t, counts, {
     ...Object.fromEntries(stages.map(stage => [ stage, PATHS.length ])),
@@ -2181,10 +2210,14 @@ function Records(a, b, ordered, unsigned = false)
   return RecordDifferences(recordsA, recordsB, ids, ordered, unsigned, "", [], [ new Map(), new Map() ]);
 }
 
-/** A Red text with each float's negative zero written as zero: what is left once Graph's JSON has lost the sign. */
+/**
+ * A Red text with each float's negative zero written as zero, `%.7f`'s `-0.0` and `%g`'s `-0` (a FLOAT32x4
+ * component, YamlWriter's WriteFloatSequence): what is left once Graph's JSON has lost the sign. A float `%.7f`
+ * rounds to `-0.0` is changed as well; the Black comparison, whose zeros are exact, still sees its sign.
+ */
 function Unsigned(text)
 {
-  return text.replace(/(?<![\w.])-0\.0(?!\d)/gu, "0.0");
+  return text.replace(/(?<![\w.])-0(\.0)?(?![\d.])/gu, "0$1");
 }
 
 /** A Black file's string tables and data (BlackWriter.cpp:72-104). */
@@ -2203,17 +2236,18 @@ function Sections(bytes)
 
 /**
  * How a fresh Black file differs from the library's: nothing, its records in order, or else which sections. When
- * `unsigned`, a zero is a zero whatever its sign, so records that differ only there are the same.
+ * `unsigned`, a zero is a zero whatever its sign, so records that differ only there are the same, and their data
+ * section, which holds the sign, is not compared; the string tables still are.
  */
 function BlackDifferences(fresh, library, unsigned = false)
 {
   if (Buffer.compare(fresh, library) === 0) return [];
   const records = Records(fresh, library, true, unsigned);
   if (records.length) return records;
-  if (unsigned && Records(fresh, library, true).length) return [];
+  const signsOnly = unsigned && Records(fresh, library, true).length > 0;
   const a = Sections(fresh), b = Sections(library);
-  const sections = [ "strings", "wstrings", "data" ].filter(name => Buffer.compare(a[name], b[name]) !== 0);
-  return [ "same records; differing sections: " + sections.join(", ") ];
+  const sections = [ "strings", "wstrings", ...(signsOnly ? [] : [ "data" ]) ].filter(name => Buffer.compare(a[name], b[name]) !== 0);
+  return sections.length ? [ "same records; differing sections: " + sections.join(", ") ] : [];
 }
 
 /** Where two texts first differ, with the text around it in each, or nothing. Graph's text is one line. */
@@ -2311,7 +2345,7 @@ test("the library's readers and writers: Black, Red, and Red to Black, each writ
   await Pass(t, resMan, library, null);
 });
 
-test("the fresh readers and writers: Black, Red, and Red to Black, each write, read, write; with Initialize", { skip: resources.skip ?? false, timeout: 900000 }, async t =>
+test("the fresh readers and writers: Black, Red and Graph, each write, read, write, and in every order; with Initialize", { skip: resources.skip ?? false, timeout: 900000 }, async t =>
 {
   const resMan = await ResMan();
   t.after(install());
