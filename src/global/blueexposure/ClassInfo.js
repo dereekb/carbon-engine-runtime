@@ -1008,12 +1008,26 @@ export class ClassInfo
    */
   static exposeToBlue(Constructor)
   {
+    const info = ClassInfo.findNearest(Constructor);
+    if (info === null) throw new TypeError("Missing class definition.");
+    return info;
+  }
+
+  /**
+   * As `exposeToBlue`, but null for a class with no record in its JavaScript ancestry: a value of such a class is no
+   * Blue object.
+   *
+   * @param {*} Constructor A class, or any value; a value that is not a function has no record.
+   * @returns {ClassInfo|null} The nearest record, built, or null.
+   */
+  static findNearest(Constructor)
+  {
     for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
     {
       const info = ClassInfo.getData(type);
       if (info !== null) return ClassInfo.ready(info);
     }
-    throw new TypeError("Missing class definition.");
+    return null;
   }
 
   /**

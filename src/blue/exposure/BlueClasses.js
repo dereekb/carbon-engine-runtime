@@ -209,11 +209,11 @@ export class BlueClasses extends IBlueClasses
   {
     const iid = ClassInfo.getData(riid)?.classId ?? null;
     if (typeof type === "function" && iid !== null && getClassRegistration(iid)?.type === riid
-      && CjsGraph._findTypeInfo(type)?.compiled.interfaces.has(iid)) return self;
+      && ClassInfo.findNearest(type)?.compiled.interfaces.has(iid)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",
-        iid, CjsGraph._findTypeInfo(type)?.classId ?? null);
+        iid, ClassInfo.findNearest(type)?.classId ?? null);
     }
     return null;
   }
@@ -239,12 +239,7 @@ export class BlueClasses extends IBlueClasses
     // The JavaScript chain is the first C++ base's (graph-plan.md § 5 item 5).
     if (value instanceof Contract) return value;
 
-    for (let type = value.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
-    {
-      const info = ClassInfo.getData(type);
-      if (info !== null) return ClassInfo.ready(info).compiled.bases.includes(Contract) ? value : null;
-    }
-    return null;
+    return ClassInfo.findNearest(value.constructor)?.compiled.bases.includes(Contract) ? value : null;
   }
 
   /**
