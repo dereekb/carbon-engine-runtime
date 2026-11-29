@@ -64,7 +64,7 @@ export class ClassInfoCompile
 
   /**
    * Every native and declared base, transitively, as constructor identities, native ancestry first: what
-   * `CjsGraph.cast` answers.
+   * `BeClasses.DynamicCast` answers.
    *
    * JavaScript has no multiple-inheritance RTTI.
    *

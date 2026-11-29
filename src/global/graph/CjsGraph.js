@@ -115,6 +115,7 @@ export class CjsGraph
   /**
    * Whether a constructor has a definition of its own (`ClassInfo.define`), which makes it a class the graph walks.
    *
+   * @deprecated Ask the record: `ClassInfo.getData(ctor)?.exposed === true`. Kept until Graphene moves.
    * @param {Function} ctor The constructor.
    * @returns {boolean} True when its record is exposed.
    */
@@ -170,6 +171,10 @@ export class CjsGraph
    * ancestor's, as a C++ subclass with no exposure inherits its parent's ExposeToBlue.
    *
    * Accepts a registered constructor or stable declared name; unknown classes fail.
+   *
+   * @deprecated Use `ClassInfo.exposeToBlue(Class)`, or the registry for a name. Kept until Graphene moves.
+   * @param {Function|string} type Constructor or declared name.
+   * @returns {ClassInfo} The ready class record.
    */
   static getClassInfo(type)
   {
@@ -188,7 +193,7 @@ export class CjsGraph
   static door(ctor, object)
   {
     if (object === null || typeof object !== "object" || object.constructor !== ctor)
-      throw new TypeError(`${this.getClassInfo(ctor).classId} takes exactly its own class.`);
+      throw new TypeError(`${getGraphClassInfo(ctor).classId} takes exactly its own class.`);
     return object;
   }
 
@@ -203,7 +208,7 @@ export class CjsGraph
    */
   static doorValues(ctor, values)
   {
-    const name = this.getClassInfo(ctor).classId;
+    const name = getGraphClassInfo(ctor).classId;
     if (values !== null && values !== undefined && values._type !== undefined && values._type !== name)
       throw new TypeError(`${name} takes values of its own class, not _type ${values._type}.`);
     return values;
@@ -649,7 +654,7 @@ export class CjsGraph
       if (changes === false) changes = {}; // alloc: only once something differs.
 
       if (member.edgeKind !== null && member.collection === null && stored !== null && value !== null
-        && this.isPlain(value) && value._ref === undefined && (value._type === undefined || this.isType(stored, value._type)))
+        && this.isPlain(value) && value._ref === undefined && (value._type === undefined || this._isType(stored, value._type)))
         changes[name] = this._diffObject(stored, value, member.edgeType, options);
       else changes[name] = value;
     }
@@ -745,7 +750,7 @@ export class CjsGraph
 
     const bag = {};
     if (options.refs) (options.readOnly ? options.writtenReadOnly : options.written).set(object, bag);
-    if (options.forceTypeTags || (options.typeTags && (type.length === 0 || this.getClassInfo(type[0]) !== info))) bag._type = info.classId;
+    if (options.forceTypeTags || (options.typeTags && (type.length === 0 || getGraphClassInfo(type[0]) !== info))) bag._type = info.classId;
 
     if (this._metadata !== null && options.metadata)
     {
@@ -783,7 +788,7 @@ export class CjsGraph
   {
     const info = this._getObjectInfo(object, type);
 
-    if (values._type !== undefined && !this.isType(object, values._type))
+    if (values._type !== undefined && !this._isType(object, values._type))
       throw new TypeError(`Expected ${info.classId} but got _type ${values._type}`);
 
     const initialize = options.initialize, declined = options.declined;
@@ -807,7 +812,7 @@ export class CjsGraph
   static createObject(values, type, options)
   {
     const declared = type[0] ?? null;
-    const typeName = values._type ?? (typeof declared === "function" ? this.getClassInfo(declared).classId : declared);
+    const typeName = values._type ?? (typeof declared === "function" ? getGraphClassInfo(declared).classId : declared);
     if (!typeName) throw new TypeError("Graph value names no class: it has no _type, and its member declares none.");
 
     const object = this._create(typeName);
@@ -850,11 +855,30 @@ export class CjsGraph
   }
 
   /**
-   * Whether an object is an instance of a named class.
+   * Forwards to `_isType`, until Graphene moves.
    *
-   * Resolves through the class libraries; an unknown name is an error.
+   * @deprecated Use `BeClasses.DynamicCast(object, getRegisteredConstructor(typeName))`.
+   * @param {*} object The value.
+   * @param {string} typeName A registered or declared class name.
+   * @returns {boolean} Whether the object is one.
    */
   static isType(object, typeName)
+  {
+    return this._isType(object, typeName);
+  }
+
+  /**
+   * Whether an object is an instance of a named class: the graph's own test of a bag's `_type` against the object it
+   * reads into.
+   *
+   * Resolves through the class libraries; an unknown name is an error. It stays inside the graph, which runs without
+   * Blue's `BeClasses`.
+   *
+   * @param {*} object The value.
+   * @param {string} typeName A registered or declared class name.
+   * @returns {boolean} Whether the object is one.
+   */
+  static _isType(object, typeName)
   {
     return this._getClass(typeName).prototype.isPrototypeOf(object);
   }
@@ -947,7 +971,7 @@ export class CjsGraph
       if (referenced !== undefined) this._getObjectInfo(referenced, type);
       return referenced === object;
     }
-    if (value._type !== undefined && !this.isType(object, value._type)) return false;
+    if (value._type !== undefined && !this._isType(object, value._type)) return false;
 
     const info = this._getObjectInfo(object, type);
     if (value._id !== undefined) this._setAnchor(value._id, object, options);

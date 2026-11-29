@@ -47,7 +47,7 @@ export class CjsGraphTypeObject
     {
       if (value._ref === undefined)
       {
-        if (current !== null && CjsGraph.isReadingInto(options) && (value._type === undefined || CjsGraph.isType(current, value._type)))
+        if (current !== null && CjsGraph.isReadingInto(options) && (value._type === undefined || CjsGraph._isType(current, value._type)))
           return CjsGraph.setObject(current, value, type, options);
 
         object = CjsGraph.createObject(value, type, options);
