@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../../../global/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveStretch3.h
@@ -14,7 +13,7 @@ import { sph3 } from "#math/sph3";
 import { quat } from "#math/quat";
 import { Tr2Lod } from "../../EveLODHelper.js";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
 import { TriFloat } from "../../../core/variable/TriFloat.js";
@@ -776,7 +775,7 @@ export class EveStretch3 extends IEveFiringEffectElement
       this.destObject.UpdateAsyncronous(context, params);
     }
     const audioType = getRegisteredConstructor("Tr2AudioStretchBase");
-    const audio = audioType ? CjsGraph.cast(this.audio, audioType) : null;
+    const audio = audioType ? BeClasses.DynamicCast(this.audio, audioType) : null;
     if (audio) audio.Update(this.sourcePosition, this.destinationPosition);
     if (this.stretchAudio)
     {
@@ -1173,7 +1172,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     }
     this._RunOnComponents((component) =>
     {
-      const owner = CjsGraph.cast(component, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(name, rangeName);
     });
   }
@@ -1192,7 +1191,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     for (const curveSet of this.curveSets) if (curveSet.GetName() === name) curveSet.Stop();
     this._RunOnComponents((component) =>
     {
-      const owner = CjsGraph.cast(component, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(name);
     });
   }
@@ -1217,7 +1216,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     }
     this._RunOnComponents((component) =>
     {
-      const owner = CjsGraph.cast(component, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(name, time);
     });
   }
@@ -1237,7 +1236,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     for (const curveSet of this.curveSets) if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetMaxCurveDuration());
     const componentMax = this._RunOnComponentsGetMax((component) =>
     {
-      const owner = CjsGraph.cast(component, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
       return owner ? owner.GetCurveSetDuration(name) : 0;
     });
     return Math.max(duration, componentMax);
@@ -1258,7 +1257,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     for (const curveSet of this.curveSets) if (curveSet.GetName() === name) duration = Math.max(duration, curveSet.GetRangeDuration(rangeName));
     const componentMax = this._RunOnComponentsGetMax((component) =>
     {
-      const owner = CjsGraph.cast(component, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(component, ITr2CurveSetOwner);
       return owner ? owner.GetRangeDuration(name, rangeName) : 0;
     });
     return Math.max(duration, componentMax);
@@ -1276,7 +1275,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   FindSoundEmitter(name)
   {
     const audioType = getRegisteredConstructor("Tr2AudioStretchBase");
-    const audio = audioType ? CjsGraph.cast(this.audio, audioType) : null;
+    const audio = audioType ? BeClasses.DynamicCast(this.audio, audioType) : null;
     if (audio) return audio.FindEmitterByName(name);
     if (this.stretchAudio)
     {

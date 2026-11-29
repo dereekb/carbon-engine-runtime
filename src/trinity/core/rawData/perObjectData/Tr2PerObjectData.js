@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 // Source: trinity/Tr2PerObjectData.h (Tr2PerObjectData base)
 //
 // Per-object render data. Carries Carbon's uint64_t m_pickingPointer
@@ -387,7 +387,7 @@ export class Tr2PerObjectData
    * { vs, ps } pair.
    *
    * The pair form is what producers not yet moved onto a Carbon class return.
-   * `CjsGraph.cast` is the one sanctioned type test on a class we own and it
+   * `BeClasses.DynamicCast` is the one sanctioned type test on a class we own and it
    * answers on `extends` lineage, so it separates the two without probing for
    * properties or methods.
    */
@@ -395,7 +395,7 @@ export class Tr2PerObjectData
   {
     if (objectData instanceof CjsConstantPayload) return [ objectData ];
 
-    const owned = CjsGraph.cast(objectData, Tr2PerObjectData);
+    const owned = BeClasses.DynamicCast(objectData, Tr2PerObjectData);
 
     if (owned) return owned.GetPayloads();
 

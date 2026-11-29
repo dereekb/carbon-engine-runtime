@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/EveLensflare.h
 // Source: trinity/trinity/Eve/EveLensflare.cpp
 import { exposure as be } from "#be";
@@ -103,7 +103,7 @@ export class EveLensflare extends ITr2Renderable
     {
       case BLUELISTEVENT.BELIST_INSERTED:
       {
-        const controller = CjsGraph.cast(value, ITr2Controller);
+        const controller = BeClasses.DynamicCast(value, ITr2Controller);
         if (controller)
         {
           controller.Link(this);
@@ -113,7 +113,7 @@ export class EveLensflare extends ITr2Renderable
       }
       case BLUELISTEVENT.BELIST_REMOVED:
       {
-        const controller = CjsGraph.cast(value, ITr2Controller);
+        const controller = BeClasses.DynamicCast(value, ITr2Controller);
         if (controller) controller.Unlink();
         break;
       }

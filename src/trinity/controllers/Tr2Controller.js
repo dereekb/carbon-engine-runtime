@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Controllers/Tr2Controller.h
 // Source: trinity/trinity/Controllers/Tr2Controller.cpp
 // Source: trinity/trinity/Controllers/Tr2Controller_Blue.cpp
@@ -808,7 +808,7 @@ export class Tr2Controller extends EveThrottleable
     for (const overlay of object.overlayEffects) lists.push([ `${root} / ${overlay.name || "overlay"}`, overlay.controllers ]);
     for (const child of object.effectChildren)
     {
-      const container = CjsGraph.cast(child, EveChildContainer);
+      const container = BeClasses.DynamicCast(child, EveChildContainer);
       if (container) lists.push([ `${root} / ${container.name || "child"}`, container.controllers ]);
     }
     for (const effect of effects) lists.push([ effect.name || "effect", effect.controllers ]);
@@ -817,8 +817,8 @@ export class Tr2Controller extends EveThrottleable
     {
       for (const [ index, each ] of [ ...controllers ].entries())
       {
-        const reference = CjsGraph.cast(each, Tr2ControllerReference);
-        const controller = CjsGraph.cast(reference ? reference.controller : each, Tr2Controller);
+        const reference = BeClasses.DynamicCast(each, Tr2ControllerReference);
+        const controller = BeClasses.DynamicCast(reference ? reference.controller : each, Tr2Controller);
         if (controller && !isPublicName(controller.name)) continue;
         if (controller || reference) entries.push({ controller, owner, index, path: reference && !controller ? reference.path : null, reference });
       }
@@ -846,7 +846,7 @@ export class Tr2Controller extends EveThrottleable
         for (const state of machine.states)
           for (const action of state.actions)
           {
-            const set = CjsGraph.cast(action, Tr2ActionSetValue);
+            const set = BeClasses.DynamicCast(action, Tr2ActionSetValue);
             if (set && set.attribute === "value" && set.path) (resets.get(set.path) ?? resets.set(set.path, []).get(set.path)).push(set.value);
           }
       for (const variable of controller.variables)

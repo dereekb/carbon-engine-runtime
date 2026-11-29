@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { BlueList, IListNotify, IInitialize } from "#blue";
@@ -63,7 +63,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   {
     if (!(event & BLUELISTEVENT.BELIST_LOADING) && (event & BLUELISTEVENT.BELIST_EVENTMASK) === BLUELISTEVENT.BELIST_INSERTED && list === this.onCollisionEmitters && value)
     {
-      const emitter = CjsGraph.cast(value, ITr2GenericEmitter);
+      const emitter = BeClasses.DynamicCast(value, ITr2GenericEmitter);
       if (emitter) emitter.SetThreadSafeFlag();
     }
   }

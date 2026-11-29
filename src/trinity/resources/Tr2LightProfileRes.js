@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Resources/Tr2LightProfileRes.h
 import { exposure as be } from "#be";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
@@ -113,7 +113,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   async _DoLoad()
   {
     const value = await blueService.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
-    const bitmap = CjsGraph.cast(value, HostBitmap) || Tr2LightProfileRes.bitmapFromBake(value);
+    const bitmap = BeClasses.DynamicCast(value, HostBitmap) || Tr2LightProfileRes.bitmapFromBake(value);
     if (!IsCompatibleBitmap(bitmap))
       throw new Error("Tr2LightProfileRes requires a 1024x1 R16F light profile with 11 mip levels.");
     this._OnShutdown();

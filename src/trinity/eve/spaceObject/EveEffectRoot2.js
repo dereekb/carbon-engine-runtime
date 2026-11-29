@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/EveEffectRoot2.h
@@ -665,7 +665,7 @@ export class EveEffectRoot2 extends EveEntity
       }
       for (const child of this.effectChildren)
       {
-        const entity = CjsGraph.cast(child, EveEntity);
+        const entity = BeClasses.DynamicCast(child, EveEntity);
         if (entity) entity.Register(registry);
       }
     }
@@ -687,7 +687,7 @@ export class EveEffectRoot2 extends EveEntity
     {
       for (const child of this.effectChildren)
       {
-        const entity = CjsGraph.cast(child, EveEntity);
+        const entity = BeClasses.DynamicCast(child, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -749,14 +749,14 @@ export class EveEffectRoot2 extends EveEntity
             value.SetOwner(this);
             EveEffectRoot2._ApplyControllerVariables(value, this._controllerVariables, "SetControllerVariable");
             value.StartControllers();
-            const entity = CjsGraph.cast(value, EveEntity);
+            const entity = BeClasses.DynamicCast(value, EveEntity);
             if (registry && entity) entity.Register(registry);
           }
           break;
         case BLUELISTEVENT.BELIST_REMOVED:
           if (value)
           {
-            const entity = CjsGraph.cast(value, EveEntity);
+            const entity = BeClasses.DynamicCast(value, EveEntity);
             if (registry && entity) entity.UnRegister(registry);
             value.SetOwner(null);
           }
@@ -764,7 +764,7 @@ export class EveEffectRoot2 extends EveEntity
         case BLUELISTEVENT.BELIST_UNLOADSTART:
           for (const child of this.effectChildren)
           {
-            const entity = CjsGraph.cast(child, EveEntity);
+            const entity = BeClasses.DynamicCast(child, EveEntity);
             if (registry && entity) entity.UnRegister(registry);
             child.SetOwner(null);
           }
@@ -917,7 +917,7 @@ export class EveEffectRoot2 extends EveEntity
     for (const curveSet of this.curveSets) curveSet.Play();
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayAllCurveSets();
     }
   }
@@ -932,7 +932,7 @@ export class EveEffectRoot2 extends EveEntity
     for (const curveSet of this.curveSets) curveSet.Stop();
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.StopAllCurveSets();
     }
   }
@@ -1163,7 +1163,7 @@ export class EveEffectRoot2 extends EveEntity
     }
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(target, rangeName);
     }
   }
@@ -1184,7 +1184,7 @@ export class EveEffectRoot2 extends EveEntity
     }
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(target);
     }
   }
@@ -1205,7 +1205,7 @@ export class EveEffectRoot2 extends EveEntity
     }
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(target, time);
     }
   }
@@ -1230,7 +1230,7 @@ export class EveEffectRoot2 extends EveEntity
     }
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetCurveSetDuration(target));
     }
     return duration;
@@ -1256,7 +1256,7 @@ export class EveEffectRoot2 extends EveEntity
     }
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(target, rangeName));
     }
     return duration;
@@ -1284,7 +1284,7 @@ export class EveEffectRoot2 extends EveEntity
 
     for (const child of this.effectChildren)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     }
   }
@@ -1314,7 +1314,7 @@ export class EveEffectRoot2 extends EveEntity
 
     for (const child of this.effectChildren)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.RenderDebugInfo(renderer);
     }
 
@@ -1398,7 +1398,7 @@ export class EveEffectRoot2 extends EveEntity
   {
     if (this.IsInRegistry() && this.display)
     {
-      const entity = CjsGraph.cast(child, EveEntity);
+      const entity = BeClasses.DynamicCast(child, EveEntity);
       if (entity) entity.Register(this.GetComponentRegistry());
     }
 
@@ -1420,7 +1420,7 @@ export class EveEffectRoot2 extends EveEntity
 
     if (this.IsInRegistry())
     {
-      const entity = CjsGraph.cast(child, EveEntity);
+      const entity = BeClasses.DynamicCast(child, EveEntity);
       if (entity) entity.UnRegister(this.GetComponentRegistry());
     }
 
@@ -1459,7 +1459,7 @@ export class EveEffectRoot2 extends EveEntity
     }
     for (const child of this.effectChildren)
     {
-      const owner = CjsGraph.cast(child, ITr2SoundEmitterOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
       if (owner)
       {
         const emitter = owner.FindSoundEmitter(target);

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { BlueList, IListNotify } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -51,13 +51,13 @@ export class PlayFX extends EveEntity
     switch (event & BLUELISTEVENT.BELIST_EVENTMASK)
     {
       case BLUELISTEVENT.BELIST_INSERTED:
-        CjsGraph.cast(value, EveEntity)?.Register(registry);
+        BeClasses.DynamicCast(value, EveEntity)?.Register(registry);
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
-        CjsGraph.cast(value, EveEntity)?.UnRegister(registry);
+        BeClasses.DynamicCast(value, EveEntity)?.UnRegister(registry);
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const item of list) CjsGraph.cast(item, EveEntity)?.UnRegister(registry);
+        for (const item of list) BeClasses.DynamicCast(item, EveEntity)?.UnRegister(registry);
         break;
     }
   }
@@ -355,7 +355,7 @@ export class PlayFX extends EveEntity
     {
       for (const fx of this.generatedFiringEffects)
       {
-        const entity = CjsGraph.cast(fx, EveEntity);
+        const entity = BeClasses.DynamicCast(fx, EveEntity);
         if (entity) entity.Register(registry);
       }
     }
@@ -375,7 +375,7 @@ export class PlayFX extends EveEntity
     {
       for (const fx of this.generatedFiringEffects)
       {
-        const entity = CjsGraph.cast(fx, EveEntity);
+        const entity = BeClasses.DynamicCast(fx, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }

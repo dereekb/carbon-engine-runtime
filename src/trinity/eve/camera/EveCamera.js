@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -662,7 +662,7 @@ export class EveCamera extends INotify
    */
   Zoom(key = -1)
   {
-    const curve = CjsGraph.cast(this.zoomCurve, Tr2CurveScalar);
+    const curve = BeClasses.DynamicCast(this.zoomCurve, Tr2CurveScalar);
     const keys = curve ? curve.GetKeys() : null;
     if (!keys || keys.length < 1)
     {
@@ -746,7 +746,7 @@ export class EveCamera extends INotify
     // Carbon cpp:275-287: the zoom curve as a Tr2CurveScalar. Carbon checks
     // only the upper bound before indexing; a negative zoom key (stored by
     // Zoom before it threw) reads keys[key + 1] unchecked, which throws here.
-    const zoomCurve = CjsGraph.cast(this.zoomCurve, Tr2CurveScalar);
+    const zoomCurve = BeClasses.DynamicCast(this.zoomCurve, Tr2CurveScalar);
     if (zoomCurve && zoomCurve.Length() > 0)
     {
       const keys = zoomCurve.GetKeys();

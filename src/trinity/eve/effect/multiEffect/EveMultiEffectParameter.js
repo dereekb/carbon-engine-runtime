@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 
 // Source: trinity/trinity/Eve/EveMultiEffectParameter.h
@@ -84,9 +84,9 @@ export class EveMultiEffectParameter extends INotify
     switch (this.type)
     {
       case EveMultiEffectParameter.ParameterType.TYPE_EVESPACEOBJECT:
-        return CjsGraph.cast(this.object, EveSpaceObject2) !== null;
+        return BeClasses.DynamicCast(this.object, EveSpaceObject2) !== null;
       case EveMultiEffectParameter.ParameterType.TYPE_EVEEFFECTROOT:
-        return CjsGraph.cast(this.object, EveEffectRoot2) !== null;
+        return BeClasses.DynamicCast(this.object, EveEffectRoot2) !== null;
       case EveMultiEffectParameter.ParameterType.TYPE_ANYTHING:
         return true;
       default:

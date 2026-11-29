@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/EveMultiEffect.h
@@ -180,19 +180,19 @@ export class EveMultiEffect extends IListNotify
     const maskedEvent = event & BLUELISTEVENT.BELIST_EVENTMASK;
     if (list === this.parameters)
     {
-      const parameter = CjsGraph.cast(value, EveMultiEffectParameter);
+      const parameter = BeClasses.DynamicCast(value, EveMultiEffectParameter);
       if (parameter && maskedEvent === BLUELISTEVENT.BELIST_INSERTED) parameter.SetOwner(this);
       else if (parameter && maskedEvent === BLUELISTEVENT.BELIST_REMOVED) parameter.SetOwner(null);
     }
     else if (list === this.bindings)
     {
-      const binding = CjsGraph.cast(value, Tr2DynamicBinding);
+      const binding = BeClasses.DynamicCast(value, Tr2DynamicBinding);
       if (binding && maskedEvent === BLUELISTEVENT.BELIST_INSERTED) binding.SetOwner(this);
       else if (binding && maskedEvent === BLUELISTEVENT.BELIST_REMOVED) binding.SetOwner(null);
     }
     else if (list === this.controllers && (event & BLUELISTEVENT.BELIST_LOADING) === 0)
     {
-      const controller = CjsGraph.cast(value, ITr2Controller);
+      const controller = BeClasses.DynamicCast(value, ITr2Controller);
       if (controller && maskedEvent === BLUELISTEVENT.BELIST_INSERTED) controller.Link(this);
       else if (controller && maskedEvent === BLUELISTEVENT.BELIST_REMOVED) controller.Unlink();
       else if (maskedEvent === BLUELISTEVENT.BELIST_UNLOADSTART)

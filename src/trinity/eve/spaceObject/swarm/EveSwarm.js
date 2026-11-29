@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
@@ -637,7 +637,7 @@ export class EveSwarm extends EveShip2
     this._timeSinceUpdate = 0;
 
     vec3.set(vec3_11, 0, 0, 0);
-    const refObject = CjsGraph.cast(this.translationCurve, IEveReferencePoint);
+    const refObject = BeClasses.DynamicCast(this.translationCurve, IEveReferencePoint);
     if (refObject)
     {
       refObject.GetReferencePoint(t, vec3d_0);

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveShip2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveShip2.cpp
 import { exposure as be } from "#be";
@@ -297,13 +297,13 @@ export class EveShip2 extends EveMobile
   SetBoosters(boosters)
   {
     const registry = this.GetComponentRegistry();
-    const previous = CjsGraph.cast(this._boosters, EveEntity);
+    const previous = BeClasses.DynamicCast(this._boosters, EveEntity);
     if (previous)
     {
       previous.UnRegister(registry);
     }
     this._boosters = boosters ?? null;
-    const next = CjsGraph.cast(this._boosters, EveEntity);
+    const next = BeClasses.DynamicCast(this._boosters, EveEntity);
     if (next)
     {
       next.Register(registry);

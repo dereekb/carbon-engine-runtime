@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2DynamicBinding.h
 // Source: trinity/trinity/Tr2DynamicBinding.cpp
 // Source: trinity/trinity/Tr2DynamicBinding_Blue.cpp
@@ -387,7 +387,7 @@ export class Tr2DynamicBinding extends INotify
    */
   static _getListElement(value, selector)
   {
-    const list = CjsGraph.cast(value, IList);
+    const list = BeClasses.DynamicCast(value, IList);
     if (!list && !Array.isArray(value)) return null;
     const length = list ? list.GetSize() : value.length;
     const at = index => list ? list.GetAt(index) : value[index];

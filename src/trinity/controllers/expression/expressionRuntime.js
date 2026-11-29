@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { random as carbonRandom } from "#math/random";
 // Source: parser/include/ccpparser.h (CcpParser::Parse, Program, Observer)
 //
@@ -28,7 +28,7 @@ function CastOwner(owner, className)
 {
   const registration = blue.classes.GetClassRegistration(className);
   if (!registration) throw new Error(`Controller expression: class ${className} is not registered with Blue`);
-  return CjsGraph.cast(owner, registration.type);
+  return BeClasses.DynamicCast(owner, registration.type);
 }
 
 const SPEED_SCRATCH = vec3.create();
@@ -625,7 +625,7 @@ export function RoundInputIndex(index)
  */
 export function GetCurveSetTime(context, name)
 {
-  const owner = CjsGraph.cast(context.owner, ITr2CurveSetOwner);
+  const owner = BeClasses.DynamicCast(context.owner, ITr2CurveSetOwner);
   if (owner)
   {
     if (typeof name === "string" && name.includes("/"))
@@ -649,7 +649,7 @@ export function GetExternalControllerVariable(context, name, fallback)
   {
     return ToNumber(context.externalControllerVariables[String(name)]);
   }
-  const owner = CjsGraph.cast(context.owner, ITr2ControllerOwner);
+  const owner = BeClasses.DynamicCast(context.owner, ITr2ControllerOwner);
   if (owner)
   {
     const value = owner.GetControllerValueByName(name);

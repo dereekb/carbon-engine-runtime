@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/EveMissileWarhead.h
@@ -423,12 +423,12 @@ export class EveMissileWarhead extends EveTransform
       if (blue.classes.QueryThisInterface(child, EveTransform, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null) continue;
       for (const emitter of child.particleEmitters)
       {
-        if (CjsGraph.cast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
+        if (BeClasses.DynamicCast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
       }
     }
     for (const emitter of this.particleEmitters)
     {
-      if (CjsGraph.cast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
+      if (BeClasses.DynamicCast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
     }
   }
 

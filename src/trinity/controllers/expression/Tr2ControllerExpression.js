@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Controllers/Tr2ControllerExpression.h
 // Source: trinity/trinity/Controllers/Tr2ControllerExpression.cpp
 import { exposure as be } from "#be";
@@ -248,7 +248,7 @@ export class Tr2ControllerExpression
    */
   static _isStateMachine(value)
   {
-    return CjsGraph.cast(value, Tr2StateMachine) !== null;
+    return BeClasses.DynamicCast(value, Tr2StateMachine) !== null;
   }
 
   /**

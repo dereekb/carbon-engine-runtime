@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
@@ -758,7 +758,7 @@ export class EveTransform extends Tr2Transform
 
     for (const child of this.children)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable)
       {
         renderable.RenderDebugInfo(renderer);

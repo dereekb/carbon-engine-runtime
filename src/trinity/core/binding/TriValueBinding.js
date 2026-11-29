@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/TriValueBinding.h
 // Source: trinity/trinity/TriValueBinding.cpp
 // Source: trinity/trinity/TriValueBinding_Blue.cpp
@@ -49,7 +49,7 @@ export class TriValueBinding extends INotify
    */
   _Destructor()
   {
-    const destination = CjsGraph.cast(this.GetCurrentDestinationObject(), ITriReroutable);
+    const destination = BeClasses.DynamicCast(this.GetCurrentDestinationObject(), ITriReroutable);
     if (destination) destination.UnregisterBinding(this);
   }
 
@@ -290,7 +290,7 @@ export class TriValueBinding extends INotify
     this._notifyDestination = dstEntry.notify;
     this._isValid = true;
 
-    const reroutable = CjsGraph.cast(destinationObject, ITriReroutable);
+    const reroutable = BeClasses.DynamicCast(destinationObject, ITriReroutable);
     if (reroutable)
     {
       reroutable.RegisterBinding(this);
@@ -1043,7 +1043,7 @@ export class TriValueBinding extends INotify
    */
   static _notify(object, name)
   {
-    const notify = CjsGraph.cast(object, INotify);
+    const notify = BeClasses.DynamicCast(object, INotify);
     if (notify) notify.OnModified(name);
   }
 

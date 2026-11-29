@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2MeshBase.h
 // Source: trinity/trinity/Tr2MeshBase.cpp
 // Source: trinity/trinity/Tr2MeshBase_Blue.cpp
@@ -523,16 +523,16 @@ export class Tr2MeshBase extends IListNotify
     switch (event & BLUELISTEVENT.BELIST_EVENTMASK)
     {
       case BLUELISTEVENT.BELIST_INSERTED:
-        CjsGraph.cast(value, Tr2MeshArea)?.AddOwnerMesh(this);
+        BeClasses.DynamicCast(value, Tr2MeshArea)?.AddOwnerMesh(this);
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
-        CjsGraph.cast(value, Tr2MeshArea)?.RemoveOwnerMesh(this);
+        BeClasses.DynamicCast(value, Tr2MeshArea)?.RemoveOwnerMesh(this);
         break;
       case BLUELISTEVENT.BELIST_LOADFINISHED:
-        for (const area of list) CjsGraph.cast(area, Tr2MeshArea)?.AddOwnerMesh(this);
+        for (const area of list) BeClasses.DynamicCast(area, Tr2MeshArea)?.AddOwnerMesh(this);
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const area of list) CjsGraph.cast(area, Tr2MeshArea)?.RemoveOwnerMesh(this);
+        for (const area of list) BeClasses.DynamicCast(area, Tr2MeshArea)?.RemoveOwnerMesh(this);
         break;
       default:
         break;

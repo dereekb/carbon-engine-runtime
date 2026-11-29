@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.h
 import { exposure as be } from "#be";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
@@ -339,12 +339,12 @@ export class EveChildInstanceContainer extends EveChildTransform
   SetSource(source)
   {
     const registry = this.GetComponentRegistry();
-    CjsGraph.cast(this._source, EveEntity)?.UnRegister(registry);
+    BeClasses.DynamicCast(this._source, EveEntity)?.UnRegister(registry);
     this.UnregisterChild(this._source);
     this._source = source;
     this.RegisterChild(source);
     if (!this.instances.length && !this.disableEditMode)
-      CjsGraph.cast(source, EveEntity)?.Register(registry);
+      BeClasses.DynamicCast(source, EveEntity)?.Register(registry);
   }
 
   /**
@@ -379,7 +379,7 @@ export class EveChildInstanceContainer extends EveChildTransform
     if (!this._source) return;
     if (this.locatorSet)
     {
-      const spaceObject = CjsGraph.cast(parent, EveSpaceObject2);
+      const spaceObject = BeClasses.DynamicCast(parent, EveSpaceObject2);
       const locators = spaceObject?.GetLocatorsForSet(this.locatorSet);
       if (locators) for (const locator of locators)
         this.CreateInstance(EveChildInstanceContainer._unitScale, locator.direction, locator.position, locator.boneIndex);
@@ -498,7 +498,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   {
     if (this.instances.length)
     {
-      const front = CjsGraph.cast(this.instances[0], EveEntity);
+      const front = BeClasses.DynamicCast(this.instances[0], EveEntity);
       if (front && this.IsInRegistry())
       {
         front.UnRegister(this.GetComponentRegistry());
@@ -595,7 +595,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   PlayCurveSet(name, rangeName = "")
   {
     this._RunOnInstances(instance => {
-      const owner = CjsGraph.cast(instance, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(instance, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(name, rangeName);
     });
   }
@@ -610,7 +610,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   StopCurveSet(name)
   {
     this._RunOnInstances(instance => {
-      const owner = CjsGraph.cast(instance, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(instance, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(name);
     });
   }
@@ -625,7 +625,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   UpdateCurveSet(name, time)
   {
     this._RunOnInstances(instance => {
-      const owner = CjsGraph.cast(instance, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(instance, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(name, time);
     });
   }
@@ -639,7 +639,7 @@ export class EveChildInstanceContainer extends EveChildTransform
 
   GetCurveSetDuration(name)
   {
-    const owner = CjsGraph.cast(this._source, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this._source, ITr2CurveSetOwner);
     return owner ? owner.GetCurveSetDuration(name) : 0;
   }
 
@@ -652,7 +652,7 @@ export class EveChildInstanceContainer extends EveChildTransform
 
   GetRangeDuration(name, rangeName)
   {
-    const owner = CjsGraph.cast(this._source, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this._source, ITr2CurveSetOwner);
     return owner ? owner.GetRangeDuration(name, rangeName) : 0;
   }
 
@@ -666,7 +666,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   PlayAllCurveSets()
   {
     this._RunOnInstances(instance => {
-      const container = CjsGraph.cast(instance, EveChildContainer);
+      const container = BeClasses.DynamicCast(instance, EveChildContainer);
       if (container) container.PlayAllCurveSets();
     });
   }
@@ -681,7 +681,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   StopAllCurveSets()
   {
     this._RunOnInstances(instance => {
-      const container = CjsGraph.cast(instance, EveChildContainer);
+      const container = BeClasses.DynamicCast(instance, EveChildContainer);
       if (container) container.StopAllCurveSets();
     });
   }
@@ -970,7 +970,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    *
    * Carbon: EveChildInstanceContainer::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.cpp:659-667).
    *
-   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast; the existing _RunOnInstances keeps edit-mode source selection.
+   * @adapted BeClasses.DynamicCast supplies Carbon's dynamic_cast; the existing _RunOnInstances keeps edit-mode source selection.
    * @param {Set<string>} options Caller-owned debug options.
    * @returns {void}
    * @carbon
@@ -979,7 +979,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   {
     this._RunOnInstances(child =>
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     });
   }
@@ -989,7 +989,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    *
    * Carbon: EveChildInstanceContainer::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.cpp:669-677).
    *
-   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast; the existing _RunOnInstances keeps edit-mode source selection.
+   * @adapted BeClasses.DynamicCast supplies Carbon's dynamic_cast; the existing _RunOnInstances keeps edit-mode source selection.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
    * @carbon
@@ -998,7 +998,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   {
     this._RunOnInstances(child =>
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.RenderDebugInfo(renderer);
     });
   }

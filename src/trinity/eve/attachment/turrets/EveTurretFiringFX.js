@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces";
 // Source: trinity/trinity/Eve/Turret/EveTurretFiringFX.h
@@ -7,7 +6,7 @@ import { ITr2DebugRenderable } from "#interfaces";
 import { IsMatch, BlueClasses, BlueList } from "#blue";
 
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { EveEntity } from "../../EveEntity.js";
 import { EveTurretFiringFXPerMuzzleData } from "./EveTurretFiringFXPerMuzzleData.js";
 import { mat4 } from "#math/mat4";
@@ -1186,7 +1185,7 @@ export class EveTurretFiringFX extends EveEntity
   {
     for (const stretch of this.stretch)
     {
-      const debugRenderable = CjsGraph.cast(stretch, ITr2DebugRenderable);
+      const debugRenderable = BeClasses.DynamicCast(stretch, ITr2DebugRenderable);
       if (debugRenderable)
       {
         debugRenderable.GetDebugOptions(options);
@@ -1218,7 +1217,7 @@ export class EveTurretFiringFX extends EveEntity
   {
     for (const stretch of this.stretch)
     {
-      const debugRenderable = CjsGraph.cast(stretch, ITr2DebugRenderable);
+      const debugRenderable = BeClasses.DynamicCast(stretch, ITr2DebugRenderable);
       if (debugRenderable)
       {
         debugRenderable.RenderDebugInfo(renderer);
@@ -1292,7 +1291,7 @@ export class EveTurretFiringFX extends EveEntity
     {
       const observer = this.destinationObserver ? this.destinationObserver.GetObserver() : null;
       const contract = getRegisteredConstructor("ITr2AudEmitter");
-      const emitter = contract ? CjsGraph.cast(observer, contract) : null;
+      const emitter = contract ? BeClasses.DynamicCast(observer, contract) : null;
       const value = configuration === EveTurretFiringFX.ImpactConfiguration.IMPACT_ARMOR
         ? "Armor"
         : configuration === EveTurretFiringFX.ImpactConfiguration.IMPACT_HULL ? "Hull" : "Shield";

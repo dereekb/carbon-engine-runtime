@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Curves/TriEventCurve.h
 // Source: trinity/trinity/Curves/TriEventCurve.cpp
 import { exposure as be } from "#be";
@@ -452,7 +452,7 @@ export class TriEventCurve extends ITriFunction
    */
   static _ensureEventKey(key)
   {
-    return CjsGraph.cast(key, TriEventKey) ? key : Object.assign(new TriEventKey(), key);
+    return BeClasses.DynamicCast(key, TriEventKey) ? key : Object.assign(new TriEventKey(), key);
   }
 
   /**

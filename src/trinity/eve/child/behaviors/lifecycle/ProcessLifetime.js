@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../../global/blueexposure/registry.js";
 import { BlueList, IListNotify } from "#blue";
 
 import { exposure as be } from "#be";
@@ -164,7 +164,7 @@ export class ProcessLifetime extends IBehavior
     const kind = event & BLUELISTEVENT.BELIST_EVENTMASK;
     if (kind === BLUELISTEVENT.BELIST_INSERTED || kind === BLUELISTEVENT.BELIST_REMOVED || kind === BLUELISTEVENT.BELIST_LOADFINISHED)
     {
-      const handler = CjsGraph.cast(value, SplineTunnelGroup);
+      const handler = BeClasses.DynamicCast(value, SplineTunnelGroup);
       if (handler)
       {
         handler.SetSystemTunnelFunctionReferenceAndColor(() => this.UpdateTunnelRegistry(), 0xff5555aa);

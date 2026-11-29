@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
@@ -7,7 +6,7 @@ import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses } from "#blue";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 
 
@@ -321,8 +320,8 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
     for (const model of reachable)
     {
       if (!retained.has(model)
-        && ((particleType && CjsGraph.cast(model, particleType)) || (meshType && CjsGraph.cast(model, meshType))
-          || (behaviorType && CjsGraph.cast(model, behaviorType))))
+        && ((particleType && BeClasses.DynamicCast(model, particleType)) || (meshType && BeClasses.DynamicCast(model, meshType))
+          || (behaviorType && BeClasses.DynamicCast(model, behaviorType))))
       {
         resources.push(model);
       }

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/RenderJob/TriStepRenderTexture.h
 import { exposure as be } from "#be";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 import { Tr2AtlasTexture } from "../../core/Tr2AtlasTexture.js";
 import { Tr2DepthStencil } from "../../core/device/Tr2DepthStencil.js";
@@ -73,12 +73,12 @@ export class TriStepRenderTexture extends TriRenderStep
   {
     if (source === null) return;
 
-    if (CjsGraph.cast(source, Tr2RenderTarget) || CjsGraph.cast(source, Tr2DepthStencil) || CjsGraph.cast(source, ITr2TextureProvider))
+    if (BeClasses.DynamicCast(source, Tr2RenderTarget) || BeClasses.DynamicCast(source, Tr2DepthStencil) || BeClasses.DynamicCast(source, ITr2TextureProvider))
     {
       this.SetTexture__TextureProvider(source);
       return;
     }
-    if (CjsGraph.cast(source, Tr2AtlasTexture))
+    if (BeClasses.DynamicCast(source, Tr2AtlasTexture))
     {
       this.SetTexture__AtlasTexture(source);
       return;

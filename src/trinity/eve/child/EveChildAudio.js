@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildAudio.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildAudio.cpp
 import { exposure as be } from "#be";
@@ -11,7 +10,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { ITr2DebugRenderable } from "#interfaces";
 
@@ -239,7 +238,7 @@ export class EveChildAudio extends EveChildTransform
 
   GetDebugOptions(options)
   {
-    const tmp = CjsGraph.cast(this.audioEmitter, ITr2DebugRenderable);
+    const tmp = BeClasses.DynamicCast(this.audioEmitter, ITr2DebugRenderable);
     if (tmp)
     {
       tmp.GetDebugOptions(options);
@@ -257,7 +256,7 @@ export class EveChildAudio extends EveChildTransform
 
   RenderDebugInfo(renderer)
   {
-    const tmp = CjsGraph.cast(this.audioEmitter, ITr2DebugRenderable);
+    const tmp = BeClasses.DynamicCast(this.audioEmitter, ITr2DebugRenderable);
     if (tmp)
     {
       tmp.RenderDebugInfo(renderer);

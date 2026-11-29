@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling_Blue.cpp
@@ -95,7 +95,7 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
 
   Start(controller)
   {
-    const owner = CjsGraph.cast(controller.GetOwner(), ITr2SoundEmitterOwner);
+    const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2SoundEmitterOwner);
     if (!owner) return;
     const emitter = owner.FindSoundEmitter(this.emitter);
     if (emitter) emitter.SetAttenuationScalingFactor(this.GetScalingFactor());

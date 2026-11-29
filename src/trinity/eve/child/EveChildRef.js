@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildRef.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp
 import { exposure as be } from "#be";
@@ -218,7 +218,7 @@ export class EveChildRef extends EveChildTransform
     Promise.resolve(blue.resMan.LoadObject(path)).then(object =>
     {
       if (request !== this._loadRequest) return;
-      const child = CjsGraph.cast(object, EveSpaceObjectChild);
+      const child = BeClasses.DynamicCast(object, EveSpaceObjectChild);
       if (!child)
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Red file ${path} is invalid or not an Eve Child type.`);
@@ -273,7 +273,7 @@ export class EveChildRef extends EveChildTransform
 
   GetEffectChildByName(name)
   {
-    const owner = CjsGraph.cast(this.child, IEveEffectChildrenOwner);
+    const owner = BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner);
     return owner === null ? null : owner.GetEffectChildByName(name);
   }
 
@@ -286,7 +286,7 @@ export class EveChildRef extends EveChildTransform
 
   AddToEffectChildrenList(child)
   {
-    CjsGraph.cast(this.child, IEveEffectChildrenOwner)?.AddToEffectChildrenList(child);
+    BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner)?.AddToEffectChildrenList(child);
   }
 
   /**
@@ -298,7 +298,7 @@ export class EveChildRef extends EveChildTransform
 
   RemoveFromEffectChildrenList(child)
   {
-    CjsGraph.cast(this.child, IEveEffectChildrenOwner)?.RemoveFromEffectChildrenList(child);
+    BeClasses.DynamicCast(this.child, IEveEffectChildrenOwner)?.RemoveFromEffectChildrenList(child);
   }
 
   /**
@@ -434,7 +434,7 @@ export class EveChildRef extends EveChildTransform
 
   PlayCurveSet(name, rangeName = "")
   {
-    const owner = CjsGraph.cast(this.child, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.PlayCurveSet(name, rangeName);
   }
 
@@ -447,7 +447,7 @@ export class EveChildRef extends EveChildTransform
 
   StopCurveSet(name)
   {
-    const owner = CjsGraph.cast(this.child, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.StopCurveSet(name);
   }
 
@@ -460,7 +460,7 @@ export class EveChildRef extends EveChildTransform
 
   UpdateCurveSet(name, time)
   {
-    const owner = CjsGraph.cast(this.child, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.UpdateCurveSet(name, time);
   }
 
@@ -475,7 +475,7 @@ export class EveChildRef extends EveChildTransform
 
   GetCurveSetDuration(name)
   {
-    const owner = CjsGraph.cast(this.child, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.GetCurveSetDuration(name);
     return 0;
   }
@@ -489,7 +489,7 @@ export class EveChildRef extends EveChildTransform
 
   GetRangeDuration(name, rangeName)
   {
-    const owner = CjsGraph.cast(this.child, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.GetRangeDuration(name, rangeName);
     return 0;
   }
@@ -503,7 +503,7 @@ export class EveChildRef extends EveChildTransform
 
   PlayAllCurveSets()
   {
-    const owner = CjsGraph.cast(this.child, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2CurveSetOwner);
     if (owner) owner.PlayAllCurveSets();
   }
 
@@ -560,7 +560,7 @@ export class EveChildRef extends EveChildTransform
 
   SetInheritProperties(colorSet)
   {
-    const owner = this.child ? CjsGraph.cast(this.child, IEveInheritPropertiesOwner) : null;
+    const owner = this.child ? BeClasses.DynamicCast(this.child, IEveInheritPropertiesOwner) : null;
     if (owner) owner.SetInheritProperties(colorSet);
   }
 
@@ -583,7 +583,7 @@ export class EveChildRef extends EveChildTransform
 
   FindSoundEmitter(name)
   {
-    const owner = CjsGraph.cast(this.child, ITr2SoundEmitterOwner);
+    const owner = BeClasses.DynamicCast(this.child, ITr2SoundEmitterOwner);
     return owner === null ? null : owner.FindSoundEmitter(name);
   }
 
@@ -649,14 +649,14 @@ export class EveChildRef extends EveChildTransform
    *
    * Carbon: EveChildRef::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp:322-328).
    *
-   * @adapted CjsGraph.cast supplies the native dynamic_cast; options use the existing JavaScript Set.
+   * @adapted BeClasses.DynamicCast supplies the native dynamic_cast; options use the existing JavaScript Set.
    * @param {Set<string>} options Caller-owned debug options.
    * @returns {void}
    * @carbon
    */
   GetDebugOptions(options)
   {
-    const renderable = CjsGraph.cast(this.child, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.child, ITr2DebugRenderable);
     if (renderable) renderable.GetDebugOptions(options);
   }
 
@@ -665,7 +665,7 @@ export class EveChildRef extends EveChildTransform
    *
    * Carbon: EveChildRef::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp:330-340).
    *
-   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast.
+   * @adapted BeClasses.DynamicCast supplies Carbon's dynamic_cast.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
    * @carbon
@@ -673,7 +673,7 @@ export class EveChildRef extends EveChildTransform
   RenderDebugInfo(renderer)
   {
     if (!this.display) return;
-    const renderable = CjsGraph.cast(this.child, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.child, ITr2DebugRenderable);
     if (renderable) renderable.RenderDebugInfo(renderer);
   }
 }

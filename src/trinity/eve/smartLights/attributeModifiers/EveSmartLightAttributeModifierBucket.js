@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { IInitialize, INotify, BlueList } from "#blue";
 import { EveSmartLightBaseAttributeModifier } from "./EveSmartLightBaseAttributeModifier.js";
 import { IEveSmartLightGroupAttributeModifier } from "./IEveSmartLightGroupAttributeModifier.js";
@@ -154,7 +154,7 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
   {
     for (const attributeModifier of this.attributeModifiers)
     {
-      const attributeMod = CjsGraph.cast(attributeModifier, EveSmartLightBaseAttributeModifier);
+      const attributeMod = BeClasses.DynamicCast(attributeModifier, EveSmartLightBaseAttributeModifier);
       if (attributeMod)
       {
         const isActive = parentActive && this.active;

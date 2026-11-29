@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2ExternalParameter.h
 // Source: trinity/trinity/Tr2ExternalParameter.cpp
 // Source: trinity/trinity/Tr2ExternalParameter_Blue.cpp
@@ -493,7 +493,7 @@ export class Tr2ExternalParameter extends IInitialize
    */
   static _notify(object, name)
   {
-    const notify = CjsGraph.cast(object, INotify);
+    const notify = BeClasses.DynamicCast(object, INotify);
     if (notify) notify.OnModified(name);
   }
 

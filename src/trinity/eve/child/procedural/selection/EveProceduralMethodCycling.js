@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodCycling.h
@@ -173,7 +173,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
     }
 
     this._selectedChildModified = false;
-    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
+    const param = BeClasses.DynamicCast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
 
     if (param)
     {
@@ -205,7 +205,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
       return;
     }
 
-    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
+    const param = BeClasses.DynamicCast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
     if (param)
     {
       const elapsedTime = CcpTime.timeAsFloat(blue.os.GetCurrentFrameTime() - this._startTime);

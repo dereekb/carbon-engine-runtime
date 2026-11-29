@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -214,7 +214,7 @@ export class SpawnDrones extends IBehavior
 
     if (this.time > this.seconds && this.seconds >= 0)
     {
-      const behavior = CjsGraph.cast(group.GetBehaviorByName("ProcessLifetime"), ProcessLifetime);
+      const behavior = BeClasses.DynamicCast(group.GetBehaviorByName("ProcessLifetime"), ProcessLifetime);
       if (behavior)
       {
         const spawnPoints = behavior.GetEntrancePoints();

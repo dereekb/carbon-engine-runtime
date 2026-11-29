@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildSocket.h
@@ -295,7 +295,7 @@ export class EveChildSocket extends EveChildTransform
       // Native typed loading also returns null on resource failure.
     }
     if (request !== this._loadRequest) return false;
-    const plug = CjsGraph.cast(object, EveChildPlug);
+    const plug = BeClasses.DynamicCast(object, EveChildPlug);
     if (!plug)
     {
       this._pendingPlugCalls = null;
@@ -546,7 +546,7 @@ export class EveChildSocket extends EveChildTransform
     {
       return;
     }
-    const renderable = CjsGraph.cast(this.plug, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.plug, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.GetDebugOptions(options);
@@ -567,7 +567,7 @@ export class EveChildSocket extends EveChildTransform
     {
       return;
     }
-    const renderable = CjsGraph.cast(this.plug, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.plug, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.RenderDebugInfo(renderer);

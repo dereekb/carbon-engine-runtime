@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { BlueList } from "#blue";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
@@ -413,13 +413,13 @@ export class EveEllipseSet extends EveChildTransform
       {
         case BLUELISTEVENT.BELIST_INSERTED:
         {
-          const ellipse = CjsGraph.cast(value, EveEllipseDefinition);
+          const ellipse = BeClasses.DynamicCast(value, EveEllipseDefinition);
           if (ellipse) this._BindEllipse(ellipse);
           break;
         }
         case BLUELISTEVENT.BELIST_REMOVED:
         {
-          const ellipse = CjsGraph.cast(value, EveEllipseDefinition);
+          const ellipse = BeClasses.DynamicCast(value, EveEllipseDefinition);
           if (ellipse) ellipse.SetDirtyFlag(null);
           break;
         }

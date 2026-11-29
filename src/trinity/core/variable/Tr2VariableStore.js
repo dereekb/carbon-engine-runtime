@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Tr2VariableStore.h
@@ -170,7 +170,7 @@ export class Tr2VariableStore extends IRoot
   {
     const variable = Tr2VariableStore.globalStore().GetVariable(name);
     const reference = variable.GetType() === TriVariableContentType.TRIVARIABLE_TEXTURE_RES
-      ? CjsGraph.cast(variable.GetValue(), Tr2TextureReference) : null;
+      ? BeClasses.DynamicCast(variable.GetValue(), Tr2TextureReference) : null;
     const target = reference || new Tr2TextureReference();
     const copy = new Tr2TextureAL({ copy: texture });
     target.texture.Destroy();

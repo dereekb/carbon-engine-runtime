@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.h
@@ -728,7 +728,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   GetAverageColor__Map(map)
   {
     if (!map || !map.GetResource()) return WHITE;
-    const resource = CjsGraph.cast(map.GetResource(), TriTextureRes);
+    const resource = BeClasses.DynamicCast(map.GetResource(), TriTextureRes);
     if (!resource) return WHITE;
     return resource.GetAverageColor();
   }

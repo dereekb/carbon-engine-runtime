@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/EveSpaceScene.h
 // Source: trinity/trinity/Eve/EveSpaceScene.cpp
 import { exposure as be } from "#be";
@@ -9,7 +8,7 @@ import { exposure as be } from "#be";
 // EveSpaceScene::Update and the scene-owned EveUpdateContext member (Carbon
 // m_updateContext - protected, so absent from the Blue schema scan).
 import { type, SettingCategory } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource } from "#blue";
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
@@ -1283,20 +1282,20 @@ export class EveSpaceScene extends ITr2Scene
     if (this._shLightingManager)
     {
       for (const planet of this.planets)
-        CjsGraph.cast(planet, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
+        BeClasses.DynamicCast(planet, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
       for (const object of this.objects)
       {
-        CjsGraph.cast(object, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-        CjsGraph.cast(object, ITr2ShLightingReceiver)?.ClearShLighting();
+        BeClasses.DynamicCast(object, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
+        BeClasses.DynamicCast(object, ITr2ShLightingReceiver)?.ClearShLighting();
       }
     }
     this._shLightingManager = manager;
     if (manager)
     {
       for (const planet of this.planets)
-        CjsGraph.cast(planet, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(manager);
+        BeClasses.DynamicCast(planet, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(manager);
       for (const object of this.objects)
-        CjsGraph.cast(object, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(manager);
+        BeClasses.DynamicCast(object, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(manager);
     }
   }
 
@@ -1350,7 +1349,7 @@ export class EveSpaceScene extends ITr2Scene
       const visible = this.GetPickingObjectsToRender(renderContext);
       for (const renderable of visible)
       {
-        const pickable = CjsGraph.cast(renderable, ITr2Pickable);
+        const pickable = BeClasses.DynamicCast(renderable, ITr2Pickable);
         if (pickable) request.collisionSet.push([pickable, renderable]);
       }
       const batches = this._pickingBatches;
@@ -1503,7 +1502,7 @@ export class EveSpaceScene extends ITr2Scene
             }
             for (const renderable of visible)
             {
-              const pickable = CjsGraph.cast(renderable, ITr2Pickable);
+              const pickable = BeClasses.DynamicCast(renderable, ITr2Pickable);
               if (!pickable) continue;
               const pointer = request.RetainObject(pickable);
               const data = renderable.GetPerObjectData(batches);
@@ -2041,7 +2040,7 @@ export class EveSpaceScene extends ITr2Scene
 
     for (const object of objects)
     {
-      const receiver = CjsGraph.cast(object, ITr2ShLightingReceiver);
+      const receiver = BeClasses.DynamicCast(object, ITr2ShLightingReceiver);
       if (!receiver)
       {
         continue;
@@ -2396,14 +2395,14 @@ export class EveSpaceScene extends ITr2Scene
     // list-insert registration (OnListChanged, cpp:3455-3470) has no array
     // event to hang on: objects pushed after Initialize join through
     // ReregisterEntities, which does both registrations.
-    // Carbon's BlueCastPtr<EveEntity> is CjsGraph.cast.
+    // Carbon's BlueCastPtr<EveEntity> is BeClasses.DynamicCast.
     const quadRenderer = Tr2QuadRenderer.Instance();
     for (const object of this.objects)
     {
-      CjsGraph.cast(object, EveEntity)?.Register(this.componentRegistry);
+      BeClasses.DynamicCast(object, EveEntity)?.Register(this.componentRegistry);
       object?.RegisterWithQuadRenderer(quadRenderer);
     }
-    CjsGraph.cast(this.cameraAttachmentParent, EveEntity)?.Register(this.componentRegistry);
+    BeClasses.DynamicCast(this.cameraAttachmentParent, EveEntity)?.Register(this.componentRegistry);
     this.cameraAttachmentParent?.RegisterWithQuadRenderer(quadRenderer);
     for (const object of this.uiObjects) object?.RegisterWithQuadRenderer(quadRenderer);
 
@@ -2427,7 +2426,7 @@ export class EveSpaceScene extends ITr2Scene
     // resource holds nothing to renew.
     for (const provider of [ this.envMap1, this.envMap2, this.envMap3, this._staticEnvMapTextureRes, this._envMapTextureRes ])
     {
-      const resource = CjsGraph.cast(provider, IBlueResource);
+      const resource = BeClasses.DynamicCast(provider, IBlueResource);
       if (resource) resource.KeepAlive();
     }
     this._envMap1Handle.SetValue(this.envMap1);
@@ -4948,7 +4947,7 @@ export class EveSpaceScene extends ITr2Scene
    * renderer, and an entity in objects, backgroundObjects or planets joins the
    * component registry; a removed one leaves the manager (its SH lighting
    * cleared) and the registry; unloading a list does the same for all of it.
-   * Casts are Carbon's BlueCastPtr, CjsGraph.cast.
+   * Casts are Carbon's BlueCastPtr, BeClasses.DynamicCast.
    *
    * The subscribed BlueList raises these events from Append/Remove;
    * a plain array push raises none, and ReregisterEntities joins such late
@@ -4973,35 +4972,35 @@ export class EveSpaceScene extends ITr2Scene
         {
           for (const item of list)
           {
-            CjsGraph.cast(item, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-            CjsGraph.cast(item, ITr2ShLightingReceiver)?.ClearShLighting();
+            BeClasses.DynamicCast(item, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
+            BeClasses.DynamicCast(item, ITr2ShLightingReceiver)?.ClearShLighting();
           }
         }
         if (entityList && this.componentRegistry)
         {
-          for (const item of list) CjsGraph.cast(item, EveEntity)?.UnRegister(this.componentRegistry);
+          for (const item of list) BeClasses.DynamicCast(item, EveEntity)?.UnRegister(this.componentRegistry);
         }
         break;
       case BLUELISTEVENT.BELIST_INSERTED:
         if (this._shLightingManager)
         {
-          CjsGraph.cast(value, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(this._shLightingManager);
+          BeClasses.DynamicCast(value, ITr2SecondaryLightSource)?.RegisterSecondaryLightSource(this._shLightingManager);
         }
-        CjsGraph.cast(value, IEveSpaceObject2)?.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
+        BeClasses.DynamicCast(value, IEveSpaceObject2)?.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
         if (entityList && this.componentRegistry)
         {
-          CjsGraph.cast(value, EveEntity)?.Register(this.componentRegistry);
+          BeClasses.DynamicCast(value, EveEntity)?.Register(this.componentRegistry);
         }
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
         if (this._shLightingManager)
         {
-          CjsGraph.cast(value, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
-          CjsGraph.cast(value, ITr2ShLightingReceiver)?.ClearShLighting();
+          BeClasses.DynamicCast(value, ITr2SecondaryLightSource)?.UnregisterSecondaryLightSource(this._shLightingManager);
+          BeClasses.DynamicCast(value, ITr2ShLightingReceiver)?.ClearShLighting();
         }
         if (entityList && this.componentRegistry)
         {
-          CjsGraph.cast(value, EveEntity)?.UnRegister(this.componentRegistry);
+          BeClasses.DynamicCast(value, EveEntity)?.UnRegister(this.componentRegistry);
         }
         break;
       default:
@@ -5031,7 +5030,7 @@ export class EveSpaceScene extends ITr2Scene
       for (const object of collection)
       {
         // Carbon casts to IEveSpaceObject2 (BlueCastPtr, cpp:3462).
-        CjsGraph.cast(object, IEveSpaceObject2)?.RegisterWithQuadRenderer(quadRenderer);
+        BeClasses.DynamicCast(object, IEveSpaceObject2)?.RegisterWithQuadRenderer(quadRenderer);
         if (object instanceof EveEntity)
         {
           this.componentRegistry.ReRegister(object);

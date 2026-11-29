@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodAttributeMap.h
 import { exposure as be } from "#be";
 import { IsMatch, BlueList } from "#blue";
@@ -133,7 +133,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
     }
 
     this._selectedChildModified = false;
-    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodAttributeMapParameter);
+    const param = BeClasses.DynamicCast(this.parameters[this.selectedChild], EveProceduralMethodAttributeMapParameter);
 
     if (param)
     {

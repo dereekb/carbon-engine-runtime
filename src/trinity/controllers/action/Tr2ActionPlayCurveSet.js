@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayCurveSet.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayCurveSet.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayCurveSet_Blue.cpp
@@ -73,7 +73,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
   Start(controller)
   {
     this._duration = 0;
-    const owner = CjsGraph.cast(controller.GetOwner(), ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2CurveSetOwner);
     if (!owner)
     {
       return;
@@ -98,7 +98,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
   Stop(controller)
   {
     controller.UnRegisterUpdateable(this);
-    const owner = CjsGraph.cast(controller.GetOwner(), ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(controller.GetOwner(), ITr2CurveSetOwner);
     if (owner)
     {
       owner.StopCurveSet(this.curveSetName);

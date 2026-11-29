@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer.h
 import { exposure as be } from "#be";
 import { INotify } from "../../../blue/exposure/INotify.js";
@@ -210,7 +210,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     if (shadowFrustum.IsVisible(cameraFrustum, WORLD_SPHERE))
     {
       let sphere = WORLD_SPHERE;
-      if (CjsGraph.cast(this.mesh, Tr2InstancedMesh))
+      if (BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
       {
         if (!mat4.invert(INVERSE_WORLD, this.worldTransform)) mat4.identity(INVERSE_WORLD);
         vec3.transformMat4(LOCAL_EYE, shadowFrustum.GetEyePos(), INVERSE_WORLD);
@@ -282,7 +282,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     // Carbon caches the downcast - m_instancedMesh = BlueCastPtr(m_mesh),
     // EveChildMesh.cpp:203 - and skips when it is null. The skip is the donor
     // behaviour, not a hedge: a non-instanced mesh has no instances to place.
-    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
+    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
     {
       return;
     }
@@ -338,7 +338,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
   ConfigureInstanceData()
   {
-    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
+    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
     {
       return null;
     }
@@ -570,13 +570,13 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
   UpdateInstanceData(instances)
   {
-    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
+    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
     {
       return false;
     }
 
     let resource = this.mesh.GetInstanceGeometryResource();
-    if (!CjsGraph.cast(resource, Tr2RuntimeInstanceData))
+    if (!BeClasses.DynamicCast(resource, Tr2RuntimeInstanceData))
     {
       resource = this.ConfigureInstanceData();
     }

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodRandom.h
@@ -219,7 +219,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
     }
 
     this._selectedChildModified = false;
-    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodRandomParameter);
+    const param = BeClasses.DynamicCast(this.parameters[this.selectedChild], EveProceduralMethodRandomParameter);
 
     if (param)
     {

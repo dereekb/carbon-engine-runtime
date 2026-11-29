@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget.h
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget.cpp
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget_Blue.cpp
@@ -81,11 +81,11 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   {
     if (destination)
     {
-      const renderTarget = CjsGraph.cast(destination, Tr2RenderTarget);
+      const renderTarget = BeClasses.DynamicCast(destination, Tr2RenderTarget);
       if (renderTarget) this.Destination = renderTarget;
       else
       {
-        const texture = CjsGraph.cast(destination, TriTextureRes);
+        const texture = BeClasses.DynamicCast(destination, TriTextureRes);
         if (texture) this.destinationTexture = texture;
       }
     }

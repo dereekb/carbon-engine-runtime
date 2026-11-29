@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { EveEntity } from "../../EveEntity.js";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
@@ -14,7 +13,7 @@ import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { INotify, IsMatch, CcpTime, BlueList } from "#blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
 import { EveComponentType } from "../../EntityComponents.js";
@@ -207,7 +206,7 @@ export class EveStretch extends IEveFiringEffectElement
     if (this.destObject && this._displayDestination) this.destObject.Update(context);
     // Carbon dynamic_cast<Tr2AudioStretchBase*>( m_audio ) (EveStretch.cpp:111-114); the audio layer registers the class.
     const audioBase = getRegisteredConstructor("Tr2AudioStretchBase");
-    const stretchAudioBase = audioBase ? CjsGraph.cast(this.audio, audioBase) : null;
+    const stretchAudioBase = audioBase ? BeClasses.DynamicCast(this.audio, audioBase) : null;
     if (stretchAudioBase) stretchAudioBase.Update(this._sourcePosition, this._destinationPosition);
     if (this.stretchAudio)
     {
@@ -362,7 +361,7 @@ export class EveStretch extends IEveFiringEffectElement
       if (!this._negativeZ) vec3.negate(vec3_0, vec3_0);
       quat.arcFromForwardCarbon(quat_0, vec3_0);
       vec3.copy(vec3_1, this._sourcePosition);
-      const progressCurve = CjsGraph.cast(this.progressCurve, Tr2CurveScalar);
+      const progressCurve = BeClasses.DynamicCast(this.progressCurve, Tr2CurveScalar);
       if (this.progressCurve)
       {
         const progress = progressCurve ? progressCurve.GetCurrentValue() : 0;
@@ -797,7 +796,7 @@ export class EveStretch extends IEveFiringEffectElement
   static _GetAutoAudio(audio)
   {
     const autoType = getRegisteredConstructor("Tr2AudioStretchAuto");
-    return autoType ? CjsGraph.cast(audio, autoType) : null;
+    return autoType ? BeClasses.DynamicCast(audio, autoType) : null;
   }
 
   static _sphere = vec4.create();

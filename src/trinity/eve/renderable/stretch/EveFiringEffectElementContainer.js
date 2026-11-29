@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.h
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp
 import { exposure as be } from "#be";
@@ -280,9 +280,9 @@ export class EveFiringEffectElementContainer extends EveEntity
   SetElement(element)
   {
     const registry = this.GetComponentRegistry();
-    CjsGraph.cast(this._element, EveEntity)?.UnRegister(registry);
+    BeClasses.DynamicCast(this._element, EveEntity)?.UnRegister(registry);
     this._element = element ?? null;
-    CjsGraph.cast(this._element, EveEntity)?.Register(registry);
+    BeClasses.DynamicCast(this._element, EveEntity)?.Register(registry);
   }
 
   /**

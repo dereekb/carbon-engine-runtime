@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/TriVariable.h
@@ -272,7 +272,7 @@ export class TriVariable extends ITr2EffectValue
 
     const texture = provider.GetTexture();
 
-    if (texture || !renderContext || !CjsGraph.cast(provider, IBlueResource)) return texture;
+    if (texture || !renderContext || !BeClasses.DynamicCast(provider, IBlueResource)) return texture;
 
     return RealizeTexture(provider, renderContext);
   }

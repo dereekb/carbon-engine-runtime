@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
@@ -1064,7 +1064,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
       out.fill(0);
       return out;
     }
-    const resource = CjsGraph.cast(parameter.GetResource(), TriTextureRes);
+    const resource = BeClasses.DynamicCast(parameter.GetResource(), TriTextureRes);
     if (!resource)
     {
       out.fill(0);

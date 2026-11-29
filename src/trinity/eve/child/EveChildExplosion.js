@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.h
@@ -577,7 +577,7 @@ export class EveChildExplosion extends EveChildContainer
   static updateEmitter(dest, transform)
   {
     // Carbon BlueCastPtr to Tr2SphereShapeAttributeGeneratorPtr (cpp:438): the copier visits every copied object.
-    const generator = CjsGraph.cast(dest, Tr2SphereShapeAttributeGenerator);
+    const generator = BeClasses.DynamicCast(dest, Tr2SphereShapeAttributeGenerator);
     if (!generator) return;
 
     const position = vec3.create();

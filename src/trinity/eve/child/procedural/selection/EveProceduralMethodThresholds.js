@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodThresholds.h
 import { exposure as be } from "#be";
 import { BlueList, IsMatch, INotify, IListNotify } from "#blue";
@@ -202,7 +202,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
     }
 
     this._selectedChildModified = false;
-    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodThresholdParameter);
+    const param = BeClasses.DynamicCast(this.parameters[this.selectedChild], EveProceduralMethodThresholdParameter);
 
     if (param)
     {

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
@@ -785,8 +785,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
         if (shader.GetResource("LightMap"))
         {
           const param = this.effect.GetResourceByName("DensityMap");
-          const textureParam = CjsGraph.cast(param, TriTextureParameter);
-          const animationParam = CjsGraph.cast(param, Tr2TextureAnimationParameter);
+          const textureParam = BeClasses.DynamicCast(param, TriTextureParameter);
+          const animationParam = BeClasses.DynamicCast(param, Tr2TextureAnimationParameter);
           let texture = null;
           if (textureParam)
           {

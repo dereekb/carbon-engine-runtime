@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildLink.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -144,7 +144,7 @@ export class EveChildLink extends EveChildMesh
       params.spaceObjectParent.GetLocalToWorldTransform(this.worldTransform);
       // Carbon queries the EveSpaceObject2 interface for GetShapeEllipsoid
       // (EveChildLink.cpp:96-101); other parents keep the zero center.
-      const spaceObject = CjsGraph.cast(params.spaceObjectParent, EveSpaceObject2);
+      const spaceObject = BeClasses.DynamicCast(params.spaceObjectParent, EveSpaceObject2);
       if (spaceObject) spaceObject.GetShapeEllipsoid(shieldEllipsoidCenter, EveChildLink._shieldEllipsoidRadii);
     }
     else

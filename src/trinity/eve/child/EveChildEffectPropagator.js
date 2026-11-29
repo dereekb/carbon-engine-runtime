@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
@@ -826,7 +826,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
     let locators = null;
 
-    const spaceObject = CjsGraph.cast(parent, EveSpaceObject2);
+    const spaceObject = BeClasses.DynamicCast(parent, EveSpaceObject2);
     if (spaceObject)
     {
       locators = spaceObject.GetLocatorsForSet(this.locatorSetName);

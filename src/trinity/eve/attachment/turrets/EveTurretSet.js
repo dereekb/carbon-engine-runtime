@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { IShaderConfigurer } from "../../../shader/IShaderConfigurer.js";
@@ -9,7 +8,7 @@ import { ITr2DebugRenderable, ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectR
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
 import { ITr2ControllerOwner } from "../../../controllers/ITr2ControllerOwner.js";
@@ -946,7 +945,7 @@ export class EveTurretSet extends EveEntity
       // Carbon derives it from ITriEffectParameter and ITriReroutable
       // (Tr2Vector4Parameter.h:13-16); this class does the same, but the
       // interface that selects only the vec4 entries is not declared, so it asks the leaf class.
-      if (!CjsGraph.cast(parameter, Tr2Vector4Parameter))
+      if (!BeClasses.DynamicCast(parameter, Tr2Vector4Parameter))
       {
         continue;
       }
@@ -1086,7 +1085,7 @@ export class EveTurretSet extends EveEntity
         {
           const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
           const contract = getRegisteredConstructor("ITr2AudEmitter");
-          const emitter = contract ? CjsGraph.cast(observer, contract) : null;
+          const emitter = contract ? BeClasses.DynamicCast(observer, contract) : null;
           if (emitter) emitter.SendEvent(this.targetingToIdleMovementAudioEvent);
         }
         break;
@@ -1603,7 +1602,7 @@ export class EveTurretSet extends EveEntity
     const ambientEffect = this.GetAmbientEffectOrGeneratedEffect();
     if (ambientEffect)
     {
-      const debuggable = CjsGraph.cast(ambientEffect, ITr2DebugRenderable);
+      const debuggable = BeClasses.DynamicCast(ambientEffect, ITr2DebugRenderable);
       if (debuggable)
       {
         debuggable.RenderDebugInfo(renderer);
@@ -1638,7 +1637,7 @@ export class EveTurretSet extends EveEntity
     const ambientEffect = this.GetAmbientEffectOrGeneratedEffect();
     if (ambientEffect)
     {
-      const debuggable = CjsGraph.cast(ambientEffect, ITr2DebugRenderable);
+      const debuggable = BeClasses.DynamicCast(ambientEffect, ITr2DebugRenderable);
       if (debuggable)
       {
         debuggable.GetDebugOptions(options);
@@ -2049,7 +2048,7 @@ export class EveTurretSet extends EveEntity
     {
       const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
       const contract = getRegisteredConstructor("ITr2AudEmitter");
-      const emitter = contract ? CjsGraph.cast(observer, contract) : null;
+      const emitter = contract ? BeClasses.DynamicCast(observer, contract) : null;
       if (emitter) emitter.SendEvent(this.idleToTargetingMovementAudioEvent);
     }
     this.SetTargetScale();

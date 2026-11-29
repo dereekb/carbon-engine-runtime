@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { blue } from "#blue";
 
 import { exposure as be } from "#be";
@@ -58,7 +58,7 @@ const NO_BONES = Object.freeze({ bones: null, boneCount: 0 });
  */
 function RenewAnimationResource(resource, target)
 {
-  const owner = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
+  const owner = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
   if (owner) owner.IsGood(target);
 }
 
@@ -115,7 +115,7 @@ const cmfScale = vec3.create();
 function isSlotPrepared(value)
 {
   if (value === null) return false;
-  const resource = CjsGraph.cast(value, TriGeometryRes) ?? CjsGraph.cast(value, TriGrannyRes);
+  const resource = BeClasses.DynamicCast(value, TriGeometryRes) ?? BeClasses.DynamicCast(value, TriGrannyRes);
   return resource ? resource.IsPrepared() : true;
 }
 
@@ -435,7 +435,7 @@ export class Tr2GrannyAnimation extends IInitialize
     this._resolvedPath = "";
     if ((resource ?? null) !== this.grannyRes) this.Cleanup();
     this._ReplaceGrannyRes(resource ?? null);
-    const attached = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
+    const attached = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
     this._attachedPath = attached ? attached.GetPath() : "";
     this._attachedExt = attached ? attached.GetExt() : "";
     return this.RebuildCachedData();
@@ -553,7 +553,7 @@ export class Tr2GrannyAnimation extends IInitialize
   _ReplaceGrannyRes(resource)
   {
     if (resource === this.grannyRes) return;
-    const previous = CjsGraph.cast(this.grannyRes, TriGeometryRes) ?? CjsGraph.cast(this.grannyRes, TriGrannyRes);
+    const previous = BeClasses.DynamicCast(this.grannyRes, TriGeometryRes) ?? BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
     if (previous) blue.resMan.notify.Remove(this, previous);
     this.grannyRes = resource;
     if (previous)
@@ -567,7 +567,7 @@ export class Tr2GrannyAnimation extends IInitialize
         }
       }
     }
-    const current = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
+    const current = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
     if (current) blue.resMan.notify.Add(this, current);
   }
 
@@ -1565,7 +1565,7 @@ export class Tr2GrannyAnimation extends IInitialize
       return false;
     }
     const previous = this._secondaryResources.get(path);
-    const oldResource = CjsGraph.cast(previous, TriGeometryRes) ?? CjsGraph.cast(previous, TriGrannyRes);
+    const oldResource = BeClasses.DynamicCast(previous, TriGeometryRes) ?? BeClasses.DynamicCast(previous, TriGrannyRes);
     // Carbon LoadSecondaryResPath (Tr2GrannyAnimation.cpp:345-359) only drops the old resource's notify target;
     // releasing cached data here cleaned up the whole rig, so re-setting a clip left the palette empty.
     if (oldResource)
@@ -1581,7 +1581,7 @@ export class Tr2GrannyAnimation extends IInitialize
         if (other === oldResource && otherPath !== path) held = true;
       if (held) blue.resMan.notify.Add(this, oldResource);
     }
-    const current = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
+    const current = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
     if (current)
     {
       this._secondaryExts.set(path, current.GetExt());
@@ -2465,8 +2465,8 @@ export class Tr2GrannyAnimation extends IInitialize
    */
   _getSource(resource)
   {
-    const geometry = CjsGraph.cast(resource, TriGeometryRes);
-    const granny = CjsGraph.cast(resource, TriGrannyRes);
+    const geometry = BeClasses.DynamicCast(resource, TriGeometryRes);
+    const granny = BeClasses.DynamicCast(resource, TriGrannyRes);
     // A geometry read as Granny keeps granny_file_info; the sampler reads its shared projection.
     let value = geometry ? (geometry.IsUsingCMF() ? geometry.GetGrannyInfo() : geometry.GetGrannySharedInfo()) : granny ? granny.GetGrannyFile() : resource;
     const seen = new Set();

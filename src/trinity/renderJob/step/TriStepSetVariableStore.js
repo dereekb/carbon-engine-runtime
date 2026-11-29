@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/RenderJob/TriStepSetVariableStore.h
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
@@ -117,11 +117,11 @@ export class TriStepSetVariableStore extends TriRenderStep
    */
   static _ExtractVariableType(value)
   {
-    if (CjsGraph.cast(value, ITr2TextureProvider) || CjsGraph.cast(value, TriTextureRes))
+    if (BeClasses.DynamicCast(value, ITr2TextureProvider) || BeClasses.DynamicCast(value, TriTextureRes))
     {
       return TriVariable.getVariableType__ITr2TextureProvider();
     }
-    if (CjsGraph.cast(value, ITr2GpuBuffer)) return TriVariable.getVariableType__ITr2GpuBuffer();
+    if (BeClasses.DynamicCast(value, ITr2GpuBuffer)) return TriVariable.getVariableType__ITr2GpuBuffer();
     if (typeof value === "boolean") return TriVariable.getVariableType__int();
     if (typeof value === "number")
     {

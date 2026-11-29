@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.h
 import { exposure as be } from "#be";
 import { INotify } from "../../../../blue/exposure/INotify.js";
@@ -205,7 +205,7 @@ export class EveChildProceduralContainer extends EveChildTransform
     }
 
     const registry = this.GetComponentRegistry();
-    const previous = CjsGraph.cast(this.selectedObject, EveEntity);
+    const previous = BeClasses.DynamicCast(this.selectedObject, EveEntity);
     if (previous)
     {
       previous.UnRegister(registry);
@@ -215,7 +215,7 @@ export class EveChildProceduralContainer extends EveChildTransform
     this.selectedObject = child;
 
     this.RegisterChild(this.selectedObject);
-    const next = CjsGraph.cast(this.selectedObject, EveEntity);
+    const next = BeClasses.DynamicCast(this.selectedObject, EveEntity);
     if (next)
     {
       next.Register(registry);
@@ -514,7 +514,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   PlayCurveSet(name, rangeName = "")
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.PlayCurveSet(name, rangeName);
   }
 
@@ -527,7 +527,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   StopCurveSet(name)
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.StopCurveSet(name);
   }
 
@@ -540,7 +540,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   UpdateCurveSet(name, time)
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.UpdateCurveSet(name, time);
   }
 
@@ -553,7 +553,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   GetCurveSetDuration(name)
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     return owner ? Math.max(0, owner.GetCurveSetDuration(name)) : 0;
   }
 
@@ -566,7 +566,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   GetRangeDuration(name, rangeName)
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     return owner ? Math.max(0, owner.GetRangeDuration(name, rangeName)) : 0;
   }
 
@@ -579,7 +579,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   PlayAllCurveSets()
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.PlayAllCurveSets();
   }
 
@@ -592,7 +592,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   StopAllCurveSets()
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.StopAllCurveSets();
   }
 
@@ -618,7 +618,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   FindSoundEmitter(name)
   {
-    const owner = CjsGraph.cast(this.selectedObject, ITr2SoundEmitterOwner);
+    const owner = BeClasses.DynamicCast(this.selectedObject, ITr2SoundEmitterOwner);
     return owner ? owner.FindSoundEmitter(name) : null;
   }
 
@@ -657,7 +657,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   SetInheritProperties(colorSet)
   {
-    if (CjsGraph.cast(this.selectedObject, IEveInheritPropertiesOwner)) this.selectedObject.SetInheritProperties(colorSet);
+    if (BeClasses.DynamicCast(this.selectedObject, IEveInheritPropertiesOwner)) this.selectedObject.SetInheritProperties(colorSet);
   }
 
   /**
@@ -750,14 +750,14 @@ export class EveChildProceduralContainer extends EveChildTransform
    *
    * Carbon: EveChildProceduralContainer::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.cpp:351-358).
    *
-   * @adapted CjsGraph.cast supplies the native dynamic_cast; options use the existing JavaScript Set.
+   * @adapted BeClasses.DynamicCast supplies the native dynamic_cast; options use the existing JavaScript Set.
    * @param {Set<string>} options Caller-owned debug options.
    * @returns {void}
    * @carbon
    */
   GetDebugOptions(options)
   {
-    const renderable = CjsGraph.cast(this.selectedObject, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.selectedObject, ITr2DebugRenderable);
     if (renderable) renderable.GetDebugOptions(options);
     options.add("ProceduralVolumes");
   }
@@ -767,7 +767,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    *
    * Carbon: EveChildProceduralContainer::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.cpp:360-384).
    *
-   * @adapted CjsGraph.cast supplies Carbon's dynamic_cast.
+   * @adapted BeClasses.DynamicCast supplies Carbon's dynamic_cast.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
    * @carbon
@@ -775,7 +775,7 @@ export class EveChildProceduralContainer extends EveChildTransform
   RenderDebugInfo(renderer)
   {
     if (!this.display) return;
-    const renderable = CjsGraph.cast(this.selectedObject, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.selectedObject, ITr2DebugRenderable);
     if (renderable) renderable.RenderDebugInfo(renderer);
     if (renderer.HasOption(this, "ProceduralVolumes") && this.selectionMethod)
     {

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { BlueList } from "#blue";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh.h
 import { exposure as be } from "#be";
@@ -271,7 +271,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 
     // Carbon caches the downcast (m_instancedMesh) and skips a non-instanced
     // mesh; the skip is the donor behaviour.
-    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
+    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
     {
       return;
     }

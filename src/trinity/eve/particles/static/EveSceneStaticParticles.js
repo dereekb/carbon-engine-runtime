@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -495,7 +495,7 @@ export class EveSceneStaticParticles extends IInitialize
    * Gets the mesh's concrete runtime instance data, or null on a failed cast.
    * Source: trinity/trinity/Eve/Renderable/EveSceneStaticParticles.cpp:200-218
    *
-   * @adapted CjsGraph.cast represents QueryInterface and the logging channel
+   * @adapted BeClasses.DynamicCast represents QueryInterface and the logging channel
    *   is explicit because JavaScript modules have no native module-name linker symbol.
    * @private
    * @returns {Tr2RuntimeInstanceData|null} The accepted instance-data receiver.
@@ -506,7 +506,7 @@ export class EveSceneStaticParticles extends IInitialize
   {
     if (!this.mesh) return null;
     const instanceData = this.mesh.GetInstanceGeometryResource();
-    const data = CjsGraph.cast(instanceData, Tr2RuntimeInstanceData);
+    const data = BeClasses.DynamicCast(instanceData, Tr2RuntimeInstanceData);
     if (!data)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "EveSceneStaticParticles: instance data is not of correct type!");

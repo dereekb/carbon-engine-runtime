@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2DebugRenderer.h
 // Source: trinity/trinity/Tr2DebugRenderer.cpp
 // Source: trinity/trinity/Tr2DebugRenderer_Blue.cpp
@@ -212,7 +212,7 @@ function PackVertices(geometry)
 export function GetDebugRenderOptions(object)
 {
   const result = [];
-  const renderable = CjsGraph.cast(object, ITr2DebugRenderable);
+  const renderable = BeClasses.DynamicCast(object, ITr2DebugRenderable);
   if (renderable)
   {
     const options = new Set();

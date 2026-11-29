@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { blue } from "#blue";
 
 import { exposure as be } from "#be";
@@ -203,7 +203,7 @@ export class Tr2GrannyTrack extends ITriFunction
   UpdateValue(time)
   {
     if (!this.grannyRes && this.grannyResPath && !this._destroyed) this.SetGrannyResource();
-    const resource = CjsGraph.cast(this.grannyRes, TriGrannyRes);
+    const resource = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
     if (resource) resource.IsGood(this);
 
     if (!this.TracksReady())
@@ -245,7 +245,7 @@ export class Tr2GrannyTrack extends ITriFunction
       return;
     }
     // Carbon reads m_grannyRes->GetGrannyFile() (Tr2GrannyTrack.cpp:116).
-    const resource = CjsGraph.cast(this.grannyRes, TriGrannyRes);
+    const resource = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
     const source = CjsGrannyCurves.getTrackSource(resource ? resource.GetGrannyFile() : this.grannyRes);
     if (!source)
     {

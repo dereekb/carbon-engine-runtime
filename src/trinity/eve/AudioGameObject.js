@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 
 import { exposure as be } from "#be";
 import { INotify } from "../../blue/exposure/INotify.js";
@@ -14,7 +13,7 @@ import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
 
@@ -356,7 +355,7 @@ export class AudioGameObject extends IWorldPosition
   {
     options.add("Audio Speaker");
 
-    const tmp = CjsGraph.cast(this.audioEmitter, ITr2DebugRenderable);
+    const tmp = BeClasses.DynamicCast(this.audioEmitter, ITr2DebugRenderable);
     if (tmp)
     {
       tmp.GetDebugOptions(options);
@@ -390,7 +389,7 @@ export class AudioGameObject extends IWorldPosition
         Tr2DebugColor.create__Uint32(0xffff00ff));
     }
 
-    const tmp = CjsGraph.cast(this.audioEmitter, ITr2DebugRenderable);
+    const tmp = BeClasses.DynamicCast(this.audioEmitter, ITr2DebugRenderable);
     if (tmp)
     {
       tmp.RenderDebugInfo(renderer);

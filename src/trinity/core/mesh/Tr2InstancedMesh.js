@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2InstancedMesh.h
 // Source: trinity/trinity/Tr2InstancedMesh.cpp
 // Source: trinity/trinity/Tr2InstancedMesh_Blue.cpp
@@ -336,9 +336,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
     // its readiness: readiness is false until preparing has run, and stays a pure query, as Carbon's const
     // IsInstanceDataReady is. A provider that owns device objects is a Tr2DeviceResource (Tr2DirectInstanceData.h,
     // Tr2RuntimeInstanceData.h, Tr2ParticleSystem.h); a geometry resource is not and is skipped.
-    const deviceProvider = CjsGraph.cast(provider, Tr2DeviceResource);
+    const deviceProvider = BeClasses.DynamicCast(provider, Tr2DeviceResource);
     if (deviceProvider) deviceProvider.IsGood();
-    const instanceGeometry = CjsGraph.cast(provider, TriGeometryRes);
+    const instanceGeometry = BeClasses.DynamicCast(provider, TriGeometryRes);
     const providerGood = instanceGeometry ? instanceGeometry.IsGood() : true;
     if (!geometryGood || !providerGood || !provider.IsInstanceDataReady()) return false;
     if (instanceGeometry && !CreateLodAllocations(instanceGeometry, this.instanceMeshIndex,
@@ -398,7 +398,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
     if (!Tr2Renderer.IsResourceCreationAllowed()) return;
     const provider = this.GetInstanceGeometryResource();
     if (!provider || !provider.IsInstanceDataReady()) return;
-    const instanceGeometry = CjsGraph.cast(provider, TriGeometryRes);
+    const instanceGeometry = BeClasses.DynamicCast(provider, TriGeometryRes);
     if (instanceGeometry && provider.GetInstanceBufferVertexDeclaration(this.instanceMeshIndex) === Tr2EffectStateManager.Unknown &&
       !CreateLodAllocations(instanceGeometry, this.instanceMeshIndex,
         instanceGeometry.GetMeshLod__ScreenSize(this.instanceMeshIndex, Infinity), Tr2RenderContext_GetMainThreadRenderContext())) return;

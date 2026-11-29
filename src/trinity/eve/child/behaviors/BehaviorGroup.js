@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.h
@@ -1136,7 +1136,7 @@ export class BehaviorGroup extends EveEntity
   SetPlayFXBehavior()
   {
     // PlayFX is an EveEntity, so Carbon's BlueCastPtr to one (cpp:977, 982) only tests for null.
-    const behavior = CjsGraph.cast(this.GetBehaviorByName("PlayFX"), PlayFX);
+    const behavior = BeClasses.DynamicCast(this.GetBehaviorByName("PlayFX"), PlayFX);
     if (behavior)
     {
       const registry = this.GetComponentRegistry();

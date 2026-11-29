@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/TriObserverLocal.h
 // Source: trinity/trinity/TriObserverLocal.cpp
 // Source: trinity/trinity/TriObserverLocal_Blue.cpp
@@ -6,7 +5,7 @@ import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { ITriObserverLocal } from "../../../blue/interfaces/ITriObserverLocal.js";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2DebugRenderable } from "#interfaces";
 
 
@@ -150,7 +149,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   GetDebugOptions(options)
   {
-    const renderable = CjsGraph.cast(this.observer, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.observer, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.GetDebugOptions(options);
@@ -168,7 +167,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   RenderDebugInfo(renderer)
   {
-    const renderable = CjsGraph.cast(this.observer, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this.observer, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.RenderDebugInfo(renderer);
@@ -266,7 +265,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
     this._mute = next;
     const contract = getRegisteredConstructor("ITr2AudEmitter");
-    const emitter = contract ? CjsGraph.cast(this.observer, contract) : null;
+    const emitter = contract ? BeClasses.DynamicCast(this.observer, contract) : null;
     if (emitter)
     {
       if (next) emitter.Mute();
@@ -324,7 +323,7 @@ export function SendEventToAudEmitter(observer, audioEvent)
 {
   if (!observer) return;
   const contract = getRegisteredConstructor("ITr2AudEmitter");
-  const emitter = contract ? CjsGraph.cast(observer.GetObserver(), contract) : null;
+  const emitter = contract ? BeClasses.DynamicCast(observer.GetObserver(), contract) : null;
   if (emitter) emitter.SendEvent(audioEvent);
 }
 

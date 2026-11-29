@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildPlug.h
@@ -188,19 +188,19 @@ export class EveChildPlug extends EveChildTransform
     // Carbon casts to EveEntityPtr before registering (cpp:82-96).
     if (masked === BLUELISTEVENT.BELIST_INSERTED)
     {
-      const entity = CjsGraph.cast(value, EveEntity);
+      const entity = BeClasses.DynamicCast(value, EveEntity);
       if (entity) entity.Register(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const entity = CjsGraph.cast(value, EveEntity);
+      const entity = BeClasses.DynamicCast(value, EveEntity);
       if (entity) entity.UnRegister(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
       for (const child of this.objects)
       {
-        const entity = CjsGraph.cast(child, EveEntity);
+        const entity = BeClasses.DynamicCast(child, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -218,7 +218,7 @@ export class EveChildPlug extends EveChildTransform
   {
     if (this.IsInRegistry())
     {
-      const entity = CjsGraph.cast(child, EveEntity);
+      const entity = BeClasses.DynamicCast(child, EveEntity);
       if (entity) entity.Register(this.GetComponentRegistry());
     }
     this.objects.Append(child);
@@ -239,7 +239,7 @@ export class EveChildPlug extends EveChildTransform
     {
       if (this.IsInRegistry())
       {
-        const entity = CjsGraph.cast(this.objects[index], EveEntity);
+        const entity = BeClasses.DynamicCast(this.objects[index], EveEntity);
         if (entity) entity.UnRegister(this.GetComponentRegistry());
       }
       this.objects.Remove(index);
@@ -320,7 +320,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.PlayAllCurveSets();
     }
   }
@@ -336,7 +336,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.StopAllCurveSets();
     }
   }
@@ -352,7 +352,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(name, rangeName);
     }
   }
@@ -368,7 +368,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(name);
     }
   }
@@ -384,7 +384,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(name, time);
     }
   }
@@ -401,7 +401,7 @@ export class EveChildPlug extends EveChildTransform
     let duration = 0;
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetCurveSetDuration(name));
     }
     return duration;
@@ -419,7 +419,7 @@ export class EveChildPlug extends EveChildTransform
     let duration = 0;
     for (const object of this.objects)
     {
-      const owner = CjsGraph.cast(object, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(object, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(name, rangeName));
     }
     return duration;
@@ -509,7 +509,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable)
       {
         renderable.GetDebugOptions(options);
@@ -533,7 +533,7 @@ export class EveChildPlug extends EveChildTransform
     }
     for (const child of this.objects)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable)
       {
         renderable.RenderDebugInfo(renderer);
@@ -552,7 +552,7 @@ export class EveChildPlug extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2SoundEmitterOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
       if (owner)
       {
         const emitter = owner.FindSoundEmitter(name);

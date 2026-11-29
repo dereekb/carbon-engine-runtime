@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
@@ -19,7 +18,7 @@ import { ITr2ImpostorSource } from "../../core/mesh/ITr2ImpostorSource/ITr2Impos
 import "#consts/graphics/trinityEnums";
 import "#consts/trinity";
 import { meta, type, SettingCategory } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { blue, BlueClasses } from "#blue";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
@@ -1274,11 +1273,11 @@ export class EveSpaceObject2 extends EveEntity
     const properties = this.inheritProperties.GetProperties();
     for (const child of this.effectChildren)
     {
-      if (CjsGraph.cast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(properties);
+      if (BeClasses.DynamicCast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(properties);
     }
     for (const light of this.lights)
     {
-      if (CjsGraph.cast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(properties);
+      if (BeClasses.DynamicCast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(properties);
     }
   }
 
@@ -1345,12 +1344,12 @@ export class EveSpaceObject2 extends EveEntity
         value.SetOwner(this);
         EveSpaceObject2._ApplyControllerVariables(value, this._controllerVariables, "SetControllerVariable");
         // Carbon casts to EveEntityPtr before registering (cpp:333-341).
-        const inserted = registry ? CjsGraph.cast(value, EveEntity) : null;
+        const inserted = registry ? BeClasses.DynamicCast(value, EveEntity) : null;
         if (inserted) inserted.Register(registry);
       }
       else if (masked === BLUELISTEVENT.BELIST_REMOVED)
       {
-        const removed = registry ? CjsGraph.cast(value, EveEntity) : null;
+        const removed = registry ? BeClasses.DynamicCast(value, EveEntity) : null;
         if (removed) removed.UnRegister(registry);
         value.SetOwner(null);
       }
@@ -1358,7 +1357,7 @@ export class EveSpaceObject2 extends EveEntity
       {
         for (const child of this.effectChildren)
         {
-          const entity = registry ? CjsGraph.cast(child, EveEntity) : null;
+          const entity = registry ? BeClasses.DynamicCast(child, EveEntity) : null;
           if (entity) entity.UnRegister(registry);
           child.SetOwner(null);
         }
@@ -1373,7 +1372,7 @@ export class EveSpaceObject2 extends EveEntity
     // child or light however it arrived (cpp:389-411).
     if (masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
       && (list === this.effectChildren || list === this.lights)
-      && CjsGraph.cast(value, IEveInheritPropertiesOwner))
+      && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
@@ -2128,7 +2127,7 @@ export class EveSpaceObject2 extends EveEntity
     {
       // Carbon dynamic_cast<ITr2AudEmitter*>( observer->GetObserver() ) (cpp UpdateVisibility); the
       // audio layer registers the interface, so it is resolved by name.
-      const emitter = emitterType ? CjsGraph.cast(observer.GetObserver(), emitterType) : null;
+      const emitter = emitterType ? BeClasses.DynamicCast(observer.GetObserver(), emitterType) : null;
       if (emitter) emitter.SetVisibility(this.isVisible);
     }
     for (const child of this.effectChildren)
@@ -3065,7 +3064,7 @@ export class EveSpaceObject2 extends EveEntity
     for (const child of this.effectChildren)
     {
       // Carbon dynamic_cast<ITr2SoundEmitterOwner*> (cpp:4404).
-      const owner = CjsGraph.cast(child, ITr2SoundEmitterOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
       const emitter = owner ? owner.FindSoundEmitter(target) : null;
       if (emitter)
       {
@@ -4172,7 +4171,7 @@ export class EveSpaceObject2 extends EveEntity
     {
       for (const child of list)
       {
-        const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+        const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
         if (owner) yield owner;
       }
     }
@@ -5685,7 +5684,7 @@ export class EveSpaceObject2 extends EveEntity
    *
    * Carbon: EveSpaceObject2::GetDebugOptions (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:801-844).
    *
-   * @adapted CjsGraph.cast supplies dynamic_cast and options use a JavaScript Set.
+   * @adapted BeClasses.DynamicCast supplies dynamic_cast and options use a JavaScript Set.
    * @param {Set<string>} options Caller-owned options.
    * @returns {void}
    * @carbon
@@ -5713,7 +5712,7 @@ export class EveSpaceObject2 extends EveEntity
     for (const attachment of this.attachments) attachment.GetDebugOptions(options);
     for (const child of this.effectChildren)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     }
   }

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Shader/Parameter/Tr2GeometryBufferParameter.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -106,7 +106,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
     if (this.resourcePath)
     {
       this.gpuBuffer = null;
-      this.gpuBuffer = CjsGraph.cast(blue.resMan.GetResource(this.resourcePath), ITr2GpuBuffer);
+      this.gpuBuffer = BeClasses.DynamicCast(blue.resMan.GetResource(this.resourcePath), ITr2GpuBuffer);
     }
     return true;
   }

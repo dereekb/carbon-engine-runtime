@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.h
@@ -662,12 +662,12 @@ export class EveChildContainer extends EveChildTransform
     }
 
     if (list === this.objects && masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
-      && CjsGraph.cast(value, IEveInheritPropertiesOwner))
+      && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
     if (list === this.lights && masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
-      && CjsGraph.cast(value, IEveInheritPropertiesOwner))
+      && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
@@ -701,19 +701,19 @@ export class EveChildContainer extends EveChildTransform
     // Carbon casts to EveEntityPtr before registering (cpp:152-176).
     if (masked === BLUELISTEVENT.BELIST_INSERTED)
     {
-      const entity = CjsGraph.cast(value, EveEntity);
+      const entity = BeClasses.DynamicCast(value, EveEntity);
       if (entity) entity.Register(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const entity = CjsGraph.cast(value, EveEntity);
+      const entity = BeClasses.DynamicCast(value, EveEntity);
       if (entity) entity.UnRegister(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
       for (const member of members)
       {
-        const entity = CjsGraph.cast(member, EveEntity);
+        const entity = BeClasses.DynamicCast(member, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -1410,13 +1410,13 @@ export class EveChildContainer extends EveChildTransform
 
       for (const object of this.objects)
       {
-        const entity = CjsGraph.cast(object, EveEntity);
+        const entity = BeClasses.DynamicCast(object, EveEntity);
         if (entity) entity.Register(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        const entity = CjsGraph.cast(attachment, EveEntity);
+        const entity = BeClasses.DynamicCast(attachment, EveEntity);
         if (entity) entity.Register(registry);
       }
     }
@@ -1439,13 +1439,13 @@ export class EveChildContainer extends EveChildTransform
     {
       for (const object of this.objects)
       {
-        const entity = CjsGraph.cast(object, EveEntity);
+        const entity = BeClasses.DynamicCast(object, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        const entity = CjsGraph.cast(attachment, EveEntity);
+        const entity = BeClasses.DynamicCast(attachment, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -1486,7 +1486,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(target, rangeName);
     }
   }
@@ -1516,7 +1516,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(target);
     }
   }
@@ -1542,7 +1542,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(target, time);
     }
   }
@@ -1559,7 +1559,7 @@ export class EveChildContainer extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayAllCurveSets();
     }
     for (const curveSet of this.curveSets)
@@ -1579,7 +1579,7 @@ export class EveChildContainer extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) owner.StopAllCurveSets();
     }
     for (const curveSet of this.curveSets)
@@ -1615,7 +1615,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetCurveSetDuration(target));
     }
     return duration;
@@ -1648,7 +1648,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(target, rangeName));
     }
     return duration;
@@ -1669,7 +1669,7 @@ export class EveChildContainer extends EveChildTransform
     const key = String(name ?? "");
     for (const candidate of this.controllers)
     {
-      const controller = CjsGraph.cast(candidate, ITr2ActionController);
+      const controller = BeClasses.DynamicCast(candidate, ITr2ActionController);
       if (!controller) continue;
       const value = controller.GetFloatVariableByName(key);
       if (value !== undefined && value !== null)
@@ -1780,11 +1780,11 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      if (CjsGraph.cast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(colorSet);
+      if (BeClasses.DynamicCast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(colorSet);
     }
     for (const light of this.lights)
     {
-      if (CjsGraph.cast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(colorSet);
+      if (BeClasses.DynamicCast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(colorSet);
     }
   }
 
@@ -1811,7 +1811,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsGraph.cast(child, ITr2SoundEmitterOwner);
+      const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
       if (owner)
       {
         const emitter = owner.FindSoundEmitter(target);
@@ -1933,7 +1933,7 @@ export class EveChildContainer extends EveChildTransform
    *
    * Carbon: EveChildContainer::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.cpp:849-869).
    *
-   * @adapted CjsGraph.cast supplies dynamic_cast and options use a JavaScript Set.
+   * @adapted BeClasses.DynamicCast supplies dynamic_cast and options use a JavaScript Set.
    * @param {Set<string>} options Caller-owned options.
    * @returns {void}
    * @carbon
@@ -1942,7 +1942,7 @@ export class EveChildContainer extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     }
     options.add("Lights");
@@ -1955,7 +1955,7 @@ export class EveChildContainer extends EveChildTransform
    *
    * Carbon: EveChildContainer::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.cpp:871-913).
    *
-   * @adapted CjsGraph.cast supplies dynamic_cast; getBoneList returns the native output pointer/count as a pair.
+   * @adapted BeClasses.DynamicCast supplies dynamic_cast; getBoneList returns the native output pointer/count as a pair.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
    * @returns {void}
    * @carbon
@@ -1966,7 +1966,7 @@ export class EveChildContainer extends EveChildTransform
     for (const observer of this.observers) observer.RenderDebugInfo(renderer);
     for (const child of this.objects)
     {
-      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(child, ITr2DebugRenderable);
       if (renderable) renderable.RenderDebugInfo(renderer);
     }
     if (renderer.HasOption(this, "Lights"))

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { blue as blueService } from "#blue/blue";
 // Source: trinity/trinity/Resources/Tr2ImageRes.h
 // Source: trinity/trinity/Resources/Tr2ImageRes.cpp
@@ -64,7 +64,7 @@ export class Tr2ImageRes extends BlueAsyncRes
   async _DoLoad()
   {
     const value = await blueService.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
-    const bitmap = CjsGraph.cast(value, HostBitmap);
+    const bitmap = BeClasses.DynamicCast(value, HostBitmap);
     if (!bitmap) throw resourcePayloadError("Tr2ImageRes", "Expected an ImageIO::HostBitmap.", "bitmap");
     this.bitmap.Destroy();
     this.bitmap = bitmap;

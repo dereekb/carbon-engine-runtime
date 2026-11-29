@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Shader/Parameter/Tr2RuntimeTextureParameter.h
 // Source: trinity/trinity/Shader/Parameter/Tr2RuntimeTextureParameter.cpp
 // Source: trinity/trinity/Shader/Parameter/Tr2RuntimeTextureParameter_Blue.cpp
@@ -175,7 +175,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
     const texture = provider.GetTexture();
     // Only a cached resource can be realized; Carbon's BlueCastPtr to a
     // resource, as in KeepAlive below.
-    const resource = CjsGraph.cast(provider, IBlueResource);
+    const resource = BeClasses.DynamicCast(provider, IBlueResource);
 
     if (texture || !renderContext || !resource) return texture;
 
@@ -282,14 +282,14 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    */
   KeepAlive()
   {
-    const resource = CjsGraph.cast(this.texture, IBlueResource);
+    const resource = BeClasses.DynamicCast(this.texture, IBlueResource);
     if (resource)
     {
       resource.KeepAlive();
       return;
     }
 
-    const deviceResource = CjsGraph.cast(this.texture, Tr2DeviceResource);
+    const deviceResource = BeClasses.DynamicCast(this.texture, Tr2DeviceResource);
     if (deviceResource) deviceResource.KeepAlive();
   }
 

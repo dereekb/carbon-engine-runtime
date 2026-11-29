@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { BlueList, IListNotify } from "#blue";
 
 import { exposure as be } from "#be";
@@ -184,7 +184,7 @@ export class FollowASpline extends IBehavior
     if (kind !== BLUELISTEVENT.BELIST_INSERTED && kind !== BLUELISTEVENT.BELIST_REMOVED && kind !== BLUELISTEVENT.BELIST_LOADFINISHED) return;
 
     // Carbon BlueCastPtr<SplineTunnelGroup>( value ) (FollowASpline.cpp:44-58).
-    const handler = CjsGraph.cast(value, SplineTunnelGroup);
+    const handler = BeClasses.DynamicCast(value, SplineTunnelGroup);
     if (handler)
     {
       handler.SetSystemTunnelFunctionReferenceAndColor(() => this.UpdateTunnelRegistry(), 0xFF5555AA);
@@ -599,7 +599,7 @@ export class FollowASpline extends IBehavior
   _CheckForAndUpdateFormation(agents, group, scratchData, tunnel, tunnelPoint)
   {
     // Carbon dynamic_cast<Formation*>( group.GetBehaviorByName( "Formation" ) ) (FollowASpline.cpp:297-304).
-    const formation = CjsGraph.cast(group.GetBehaviorByName("Formation"), Formation);
+    const formation = BeClasses.DynamicCast(group.GetBehaviorByName("Formation"), Formation);
 
     if (formation && formation.InFormation())
     {
