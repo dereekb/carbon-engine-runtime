@@ -50,7 +50,7 @@ meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", members: [
   ] });
 
 const declared = name => memberRows(ObjectArrayOwner).find(member => member.name === name);
-const graphRow = name => CjsGraph.getClassInfo(ObjectArrayOwner).compiled.members.find(member => member.name === name);
+const graphRow = name => ClassInfo.exposeToBlue(ObjectArrayOwner).compiled.members.find(member => member.name === name);
 
 test("an object type's array declares an array whose item is that object type", () =>
 {
@@ -122,7 +122,7 @@ test("the graph writes a set's storage as the schema's compile does, so the read
     [ meta.ATTR, "items", be.PERSIST ]
   ] });
   const row = ClassInfo.exposeToBlue(ObjectSetOwner).entriesWithOurs.get("items");
-  assert.equal(row, CjsGraph.getClassInfo(ObjectSetOwner).compiled.members.find(member => member.name === "items"));
+  assert.equal(row, ClassInfo.exposeToBlue(ObjectSetOwner).compiled.members.find(member => member.name === "items"));
   assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind }, { vartype: VARTYPE.IROOT, collection: "set", edgeKind: "ref" });
 });
 
@@ -182,7 +182,7 @@ test("a std::vector is the graph's array, and its item row says what it holds", 
     [ "counted", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ],
     [ "raw", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ]
   ]);
-  const colors = CjsGraph.getClassInfo(ObjectArrayValuesOwner).compiled.members.find(member => member.name === "colors");
+  const colors = ClassInfo.exposeToBlue(ObjectArrayValuesOwner).compiled.members.find(member => member.name === "colors");
   assert.equal(CjsGraph._handlerOf(colors).constructor.className, "CjsGraphTypeArray");
   assert.equal(colors.edgeKind, null);
   assert.equal(colors.type, VARTYPE.STD_VECTOR);

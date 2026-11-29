@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "@carbonenginejs/runtime/blue";
 import { type, meta } from "@carbonenginejs/runtime/schema";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -80,7 +80,7 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   assert.equal(blue.classes.GetClassRegistration("IList").type, IList);
   assert.equal(getRegisteredConstructor("BlueList"), null);
   // Exposed and not registered (skipRegistration), as BlueList_Impl's ExposeToBlue is (BlueListUtil.h:236-242).
-  assert.deepEqual(CjsGraph.getClassInfo(BlueList).interfaceTable, [ "IRoot", "BlueList", "IList", "ICopierCustomAssignment" ]);
+  assert.deepEqual(ClassInfo.exposeToBlue(BlueList).interfaceTable, [ "IRoot", "BlueList", "IList", "ICopierCustomAssignment" ]);
   for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt", "FindKey", "Swap", "Sort", "SetNotify", "Move", "GetAllItems" ])
   {
     assert.equal(MarkerTag("IList", name), "abstract");
@@ -88,8 +88,8 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   }
   const list = MakeList();
   assert.equal(Array.isArray(list), true);
-  assert.equal(CjsGraph.cast(list, IList), list);
-  assert.equal(CjsGraph.cast(list, ICopierCustomAssignment), list);
+  assert.equal(BeClasses.DynamicCast(list, IList), list);
+  assert.equal(BeClasses.DynamicCast(list, ICopierCustomAssignment), list);
   assert.deepEqual(Array.from(exposedInterfaces(BlueList)), [ExposureRoot, BlueList, IList, ICopierCustomAssignment]);
   assert.equal("SetValues" in list, false);
   assert.equal("Initialize" in list, false);
@@ -138,7 +138,7 @@ test("admission uses native exposure rather than ordinary inheritance and reject
   const list = MakeList([ a ]);
   const observer = new Observer();
   list.SetNotify(observer);
-  assert.equal(CjsGraph.cast(wrong, Item), wrong);
+  assert.equal(BeClasses.DynamicCast(wrong, Item), wrong);
   for (const value of [ wrong, null, undefined, {}, 1 ])
   {
     assert.equal(list.Insert(-1, value), false);

@@ -7,7 +7,8 @@ import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
 import { type, meta } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -65,8 +66,8 @@ test("without its own table a class answers with its JS parent's; its own table 
   assert.equal(exposedInterfaces(Child).has(IInitialize), false, "a listed class is one IID, not an exposure parent");
   assert.equal(child.Initialize(), true, "ordinary method inheritance remains intact");
   assert.equal(child.Ping(), "composed");
-  assert.equal(CjsGraph.cast(child, Parent), child);
-  assert.equal(CjsGraph.cast(child, AdditionalBase), child);
+  assert.equal(BeClasses.DynamicCast(child, Parent), child);
+  assert.equal(BeClasses.DynamicCast(child, AdditionalBase), child);
   assert.deepEqual([...exposedInterfaces(Parent)], [ExposureRoot, Parent, IInitialize]);
 });
 

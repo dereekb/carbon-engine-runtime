@@ -135,7 +135,7 @@ test("Find reaches the target, as ref does", () =>
 
 test("the graph holds the member on its own edge, which only a walk that asks for it follows", () =>
 {
-  const member = Holder => CjsGraph._FindEntry(CjsGraph.getClassInfo(Holder), "target");
+  const member = Holder => CjsGraph._FindEntry(ClassInfo.exposeToBlue(Holder), "target");
   assert.equal(member(OwnedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).edgeKind, "refWeak");
   assert.equal(CjsGraph._handlerOf(member(UnownedHolder)), CjsGraph._handlerOf(member(OwnedHolder)));

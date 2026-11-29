@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
@@ -35,7 +36,7 @@ test("IRoot exposes root identity and shared concrete class metadata", () =>
     assert.equal(new Type().ClassType(), info);
     assert.notEqual(info, Type);
     assert.equal(value.GetRootObject(), value);
-    assert.equal(CjsGraph.cast(value, IRoot), value);
+    assert.equal(BeClasses.DynamicCast(value, IRoot), value);
     assert.equal(value.QueryInterface(IRoot), value);
     assert.equal(classes.QueryThisInterface(value, IRoot, value.constructor), value);
     assert.equal(value.QueryInterface(Type), value);

@@ -13,7 +13,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ITriFunction as DirectFunction } from "../../src/blue/interfaces/ITriFunction.js";
 import { ITriScalarFunction as DirectScalar } from "../../src/blue/interfaces/ITriScalarFunction.js";
 import { ITriVectorFunction as DirectVector } from "../../src/blue/interfaces/ITriVectorFunction.js";
@@ -112,8 +112,8 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     class Composed {}
     meta.define(Composed, { name: `TestCurvePrerequisiteMissing${name}`, inherit: [ Contract ] });
     const composed = new Composed();
-    assert.equal(CjsGraph.cast(composed, Contract), composed);
-    if (base) assert.equal(CjsGraph.cast(composed, base), composed);
+    assert.equal(BeClasses.DynamicCast(composed, Contract), composed);
+    if (base) assert.equal(BeClasses.DynamicCast(composed, base), composed);
     assert.deepEqual(Array.from(exposedInterfaces(Composed)), []);
     for (const instance of [ new Contract(), new Derived() ])
     {
@@ -184,11 +184,11 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     meta.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}`, interfaces: [ Contract ], inherit: [ Contract ] });
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
-    assert.equal(CjsGraph.cast(instance, Contract), instance);
+    assert.equal(BeClasses.DynamicCast(instance, Contract), instance);
     assert.deepEqual(Array.from(exposedInterfaces(Consumer)), [ExposureRoot, Consumer, Contract]);
     if (base)
     {
-      assert.equal(CjsGraph.cast(instance, base), instance);
+      assert.equal(BeClasses.DynamicCast(instance, base), instance);
       assert.equal(exposedInterfaces(Consumer).has(base), false);
     }
     assert.deepEqual(calls, []);
@@ -237,7 +237,7 @@ test("curve method names alone grant no nominal or query identities", () =>
   }
   meta.define(Decoy, { name: "TestCurvePrerequisiteDecoy" });
   const decoy = new Decoy();
-  for (const { Contract } of contracts) assert.equal(CjsGraph.cast(decoy, Contract), null);
+  for (const { Contract } of contracts) assert.equal(BeClasses.DynamicCast(decoy, Contract), null);
   assert.deepEqual(Array.from(exposedInterfaces(Decoy)), []);
 });
 

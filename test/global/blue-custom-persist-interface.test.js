@@ -10,7 +10,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { ICustomPersist as DirectPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -61,7 +61,7 @@ test("ICustomPersist composition records identity without installing methods", (
   class MissingPersist {}
   meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing", inherit: [ ICustomPersist ] });
   const instance = new MissingPersist();
-  assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
+  assert.equal(BeClasses.DynamicCast(instance, ICustomPersist), instance);
   assert.equal(exposedInterfaces(MissingPersist).has(ICustomPersist), false);
   for (const method of methods)
   {
@@ -106,9 +106,9 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
   meta.define(Persist, { name: "TestBlueCustomPersistProvider", interfaces: [ ICustomPersist ], inherit: [ ICustomPersist ] });
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
-  assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
+  assert.equal(BeClasses.DynamicCast(instance, ICustomPersist), instance);
   assert.deepEqual(Array.from(exposedInterfaces(Persist)), [ExposureRoot, Persist, ICustomPersist]);
-  assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
+  assert.equal(BeClasses.DynamicCast(instance, ICustomPersist), instance);
   assert.deepEqual(calls, [], "nominal/query declarations must not invoke persistence callbacks");
 
   // Opaque arguments exercise preservation, without defining a shared output adapter.
@@ -140,7 +140,7 @@ test("matching persistence method names alone grant neither nominal nor query id
   }
   meta.define(Decoy, { name: "TestBlueCustomPersistDecoy" });
   const instance = new Decoy();
-  assert.equal(CjsGraph.cast(instance, ICustomPersist), null);
+  assert.equal(BeClasses.DynamicCast(instance, ICustomPersist), null);
   assert.equal(exposedInterfaces(Decoy).has(ICustomPersist), false);
   assert.equal(calls, 0);
 });

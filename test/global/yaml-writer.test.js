@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
@@ -225,7 +226,7 @@ test("mapped binary persistence writes and releases buffers without native ances
     [ be.ATTR_BINARY, "binary" ]
   ] });
   const root = new Root();
-  assert.equal(CjsGraph.cast(root, ICustomPersist), null, "interface exposure does not imply a native base");
+  assert.equal(BeClasses.DynamicCast(root, ICustomPersist), null, "interface exposure does not imply a native base");
   assert.equal(parse(write(root)).binary, "AQID");
   assert.equal(root.releases, 1);
   root.binary = new Uint8Array(0);

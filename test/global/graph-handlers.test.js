@@ -186,7 +186,7 @@ test("a name's rows are listed derived first", () =>
     ]
   })(Derived);
 
-  const info = CjsGraph.getClassInfo(Derived), { compiled } = info;
+  const info = ClassInfo.exposeToBlue(Derived), { compiled } = info;
   assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived", "base" ]);
   assert.equal(CjsGraph._FindEntry(info, "quiet").flags, EDITFLAGS.READWRITE);
   assert.equal(CjsGraph._FindEntry(info, "skipped").flags, GraphMemberFlags.RUNTIMEONLY);

@@ -8,11 +8,11 @@ const { type, meta } = await ImportDist("global/blueexposure/index.js");
 const { exposure: be } = await ImportDist("global/blueexposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
-const { CjsGraph, GraphMemberFlags } = await ImportDist("global/graph/index.js");
+const { GraphMemberFlags } = await ImportDist("global/graph/index.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
 
 /** The graph's row for a member of a defined class. */
-const graphRow = (Class, name) => CjsGraph.getClassInfo(Class).compiled.ownMembers.find(row => row.name === name);
+const graphRow = (Class, name) => ClassInfo.exposeToBlue(Class).compiled.ownMembers.find(row => row.name === name);
 
 test("a counted typed array is one flat array, its count on the row Blue and the graph share", () =>
 {

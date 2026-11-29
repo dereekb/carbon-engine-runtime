@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 // blue/blue is raw source (no decorators), so its own tests import src.
@@ -63,7 +63,7 @@ test("BlueObjectProxy is registered as Carbon's Blue class with its exposure", (
   assert.equal(blue.classes.FindClsid("BlueObjectProxy"), "BlueObjectProxy");
   const proxy = blue.classes.CreateInstance("BlueObjectProxy");
   assert.equal(getRegisteredClassName(proxy.constructor), "BlueObjectProxy");
-  assert.equal(CjsGraph.cast(proxy, IBlueObjectProxy), proxy);
+  assert.equal(BeClasses.DynamicCast(proxy, IBlueObjectProxy), proxy);
   assert.equal(ClassInfo.exposeToBlue(BlueObjectProxy).blue, true);
   // BlueObjectProxy_Blue.cpp:17-59: object/builder/objectMarker/temporary read-write, isResident read-only.
     const edit = name => [ ...propertyRows(BlueObjectProxy), ...memberRows(BlueObjectProxy) ].find(field => field.name === name).flags;

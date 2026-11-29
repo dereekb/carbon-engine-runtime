@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
 import { Fixture } from "../support/blackFixture.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
 
 // Exercise the production declarations without a generated tree. Only decorated source modules
 // need transformation; imports keep their original URLs and share one registration identity.
@@ -83,8 +84,8 @@ await test("registered legacy materials satisfy the effect edge without acquirin
   assert.equal(material.constructor, Tr2ShaderMaterial);
   const query = target => blue.classes.QueryThisInterface(material, target, material.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
   assert.equal(query(Tr2Effect), material);
-  assert.equal(CjsGraph.cast(material, Tr2Effect), null, "interface admission does not grant native effect ancestry");
-  assert.equal(CjsGraph.cast(material, Tr2ShaderMaterial), material);
+  assert.equal(BeClasses.DynamicCast(material, Tr2Effect), null, "interface admission does not grant native effect ancestry");
+  assert.equal(BeClasses.DynamicCast(material, Tr2ShaderMaterial), material);
   assert.equal(query(IInitialize), null);
   assert.equal(query(INotify), null);
   assert.equal(material.IsGood(), false);

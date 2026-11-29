@@ -70,7 +70,7 @@ test("the graph reads late registration and the first remaining factory from the
 {
   class Record {}
   meta.define({ name: "FactoryLate" })(Record);
-  const info = CjsGraph.getClassInfo(Record);
+  const info = ClassInfo.exposeToBlue(Record);
   assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
   const second = new Record();
   ClassInfo.registerClassInfo({ name: "FactoryLateAlias", type: Record, createFn: () => second });
@@ -82,7 +82,7 @@ test("the graph reads late registration and the first remaining factory from the
     unregisterClass("FactoryLateAlias");
     assert.equal(info.createFn, null);
     assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
-    assert.equal(CjsGraph.getClassInfo(Record), info);
+    assert.equal(ClassInfo.exposeToBlue(Record), info);
   }
   finally
   {
@@ -104,7 +104,7 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
   {
     assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
     assert.equal(CjsGraph.from(null, { _type: alias }), special);
-    assert.equal(CjsGraph.isType(special, alias), true);
+    assert.equal(CjsGraph._isType(special, alias), true);
 
     aliasFactory = () => null;
     assert.equal(CjsGraph._create(alias), null);
@@ -115,7 +115,7 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
 
     assert.equal(unregisterClass(alias), true);
     assert.throws(() => CjsGraph.from(null, { _type: alias }), /Unknown graph class: FactoryExactAlias/);
-    assert.throws(() => CjsGraph.isType(special, alias), /Unknown graph class: FactoryExactAlias/);
+    assert.throws(() => CjsGraph._isType(special, alias), /Unknown graph class: FactoryExactAlias/);
     assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
   }
   finally

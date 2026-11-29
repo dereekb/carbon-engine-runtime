@@ -2,6 +2,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 
@@ -22,10 +23,10 @@ for (const late of [ false ])
         [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ]
       ]
     })(Root);
-    const childInfo = CjsGraph.getClassInfo(Child);
+    const childInfo = ClassInfo.exposeToBlue(Child);
     const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
-    const baseInfo = CjsGraph.getClassInfo(Base);
-    assert.equal(CjsGraph.getClassInfo(Child), childInfo);
+    const baseInfo = ClassInfo.exposeToBlue(Base);
+    assert.equal(ClassInfo.exposeToBlue(Child), childInfo);
     assert.deepEqual([...baseInfo.compiled.interfaces], []);
     assert.equal(childInfo.compiled.interfaces.has(baseName), false);
     assert.equal(childInfo.parentClassInfo, baseInfo);
@@ -57,7 +58,7 @@ test("native ancestry alone remains inadmissible even when the declared record h
   })(Root);
   const root = new Root();
   root.child = new Native();
-  assert.equal(CjsGraph.cast(root.child, Base), root.child);
+  assert.equal(BeClasses.DynamicCast(root.child, Base), root.child);
   assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
   const selection = CjsGraph.compileSelection({ matchClass: info => info.ctor === Native });
   assert.deepEqual(Select(root, selection), []);

@@ -2,6 +2,8 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { GraphOperation, VARTYPE } from "../../src/global/blueexposure/graphTraits.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
@@ -24,13 +26,13 @@ test("graph cast compiles secondary bases on use", () =>
   meta.define({ name: "CastDiscoveredChild" })(Child);
   const info = ClassInfo.getData(Child);
   const child = new Child();
-  assert.equal(CjsGraph.cast(child, First), child);
+  assert.equal(BeClasses.DynamicCast(child, First), child);
   assert.equal(info.lifetime, null);
   assert.deepEqual(info.compiled.bases, [ Intermediate, Parent, First ]);
   // The cast reads bases; the interface table is the class's own (BlueClasses.cpp:376-400), and a name-only define has none.
   assert.equal(info.compiled.interfaces.has("CastInheritedInterface"), false);
   const bases = info.compiled.bases, revision = ClassInfo._revision;
-  assert.equal(CjsGraph.cast(child, First), child);
+  assert.equal(BeClasses.DynamicCast(child, First), child);
   assert.equal(info.compiled.bases, bases);
   assert.equal(ClassInfo._revision, revision);
 });
@@ -41,15 +43,15 @@ test("unwired graph cast preserves null, native/unregistered and invalid-contrac
   class NativeChild extends NativeParent {}
   class Missing {}
   const child = new NativeChild(), error = new TypeError("probe");
-  assert.equal(CjsGraph.cast(null, null), null);
-  assert.equal(CjsGraph.cast(undefined, null), null);
-  assert.throws(() => CjsGraph.cast(child, {}), /contract class/);
-  assert.throws(() => CjsGraph.cast(child, () => {}), /contract class/);
-  assert.equal(CjsGraph.cast(child, NativeParent), child);
-  assert.equal(CjsGraph.cast(error, Error), error);
-  assert.equal(CjsGraph.cast(child, Missing), null, "a class that is not Blue answers no interface");
-  assert.equal(CjsGraph.cast(Object.create(null), Missing), null);
-  assert.equal(CjsGraph.cast(3, Number), null);
+  assert.equal(BeClasses.DynamicCast(null, null), null);
+  assert.equal(BeClasses.DynamicCast(undefined, null), null);
+  assert.throws(() => BeClasses.DynamicCast(child, {}), /contract class/);
+  assert.throws(() => BeClasses.DynamicCast(child, () => {}), /contract class/);
+  assert.equal(BeClasses.DynamicCast(child, NativeParent), child);
+  assert.equal(BeClasses.DynamicCast(error, Error), error);
+  assert.equal(BeClasses.DynamicCast(child, Missing), null, "a class that is not Blue answers no interface");
+  assert.equal(BeClasses.DynamicCast(Object.create(null), Missing), null);
+  assert.equal(BeClasses.DynamicCast(3, Number), null);
   assert.equal(ClassInfo.getData(NativeChild), null);
 });
 
@@ -143,11 +145,11 @@ test("a class's define and its compiled members share one stable class record", 
   const built = info.compiled;
   assert.deepEqual(built.members.map(member => member.name), [ "value" ]);
 
-  const resolved = CjsGraph.getClassInfo("GraphInfoExample");
+  const resolved = ClassInfo.exposeToBlue(getRegisteredConstructor("GraphInfoExample"));
   assert.equal(resolved, info);
   assert.equal(CjsGraph._FindEntry(resolved, "value").key, "storedValue");
   assert.equal(CjsGraph._FindEntry(resolved, "value").type, VARTYPE.FLOAT);
-  assert.equal(CjsGraph.getClassInfo(Example).compiled, built);
+  assert.equal(ClassInfo.exposeToBlue(Example).compiled, built);
   assert.equal(constructions, 0);
   assert.equal(reads, 0);
 });
@@ -179,11 +181,11 @@ test("compilation preserves derived precedence and authored member order", () =>
   })(Derived);
   const info = ClassInfo.getData(Derived);
   ClassInfo.rebuild();
-  const compiled = CjsGraph.getClassInfo(Derived).compiled;
+  const compiled = ClassInfo.exposeToBlue(Derived).compiled;
   assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "shared", "baseOnly"]);
   assert.equal(CjsGraph._FindEntry(info, "shared").key, "derivedValue");
   assert.equal(CjsGraph._FindEntry(info, "shared").owner, info);
-  assert.equal(CjsGraph._FindEntry(info, "baseOnly").owner, CjsGraph.getClassInfo(Base));
+  assert.equal(CjsGraph._FindEntry(info, "baseOnly").owner, ClassInfo.exposeToBlue(Base));
   assert.equal(CjsGraph._FindEntry(info, "missing"), undefined);
   assert.equal(info.compiled.ownMembers.length, 2);
 });
@@ -217,7 +219,7 @@ test("untyped members refuse every write", () =>
     [ meta.ATTR, "second", meta.READWRITE | meta.PERSIST ]
   ] })(Untyped);
   ClassInfo.rebuild();
-  const members = CjsGraph.getClassInfo(Untyped).compiled.members;
+  const members = ClassInfo.exposeToBlue(Untyped).compiled.members;
   assert.equal(members[0].type, VARTYPE.INVALID);
   assert.equal(members[0].variable, members[1].variable);
   assert.throws(() => CjsGraph.valueWrite({}, "first", 1, members[0]), /Invalid value for graph member: .*first/);
@@ -236,7 +238,7 @@ test("a member lookup accepts object-prototype names without collision", () =>
     ]
   })(Names);
   ClassInfo.rebuild();
-  const info = CjsGraph.getClassInfo(Names);
+  const info = ClassInfo.exposeToBlue(Names);
   assert.equal(CjsGraph._FindEntry(info, "__proto__").name, "__proto__");
   assert.equal(CjsGraph._FindEntry(info, "constructor").name, "constructor");
   assert.equal(CjsGraph._FindEntry(info, "toString"), undefined);
@@ -273,7 +275,7 @@ test("policy can skip a hidden derived candidate without losing the visible base
     ]
   })(Hidden);
   ClassInfo.rebuild();
-  const candidates = CjsGraph.getClassInfo(Hidden).compiled.members.filter(member => member.name === "x");
+  const candidates = ClassInfo.exposeToBlue(Hidden).compiled.members.filter(member => member.name === "x");
   assert.deepEqual(candidates.map(member => member.key), ["derived", "base"]);
   assert.equal(candidates.find(member => (member.flags & EDITFLAGS.HIDDEN) === 0).key, "base");
 });

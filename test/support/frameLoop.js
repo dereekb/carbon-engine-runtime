@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 // TEST HELPER, not a runtime API.
 //
 // The host's frame loop. Prepares run only in resMan's per-frame Update, as
@@ -16,7 +16,7 @@ let held = 0;
 const frame = setInterval(() =>
 {
   // A test may install a stub manager; only a real one is ticked.
-  if (held === 0 && CjsGraph.cast(blue.resMan, BlueResMan)) blue.resMan.Update();
+  if (held === 0 && BeClasses.DynamicCast(blue.resMan, BlueResMan)) blue.resMan.Update();
 }, 1);
 after(() => clearInterval(frame));
 

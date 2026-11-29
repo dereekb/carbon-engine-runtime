@@ -12,7 +12,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { IBlueEventListener as DirectListener } from "../../src/blue/interfaces/IBlueEventListener.js";
 import { IBluePlacementObserver as DirectObserver } from "../../src/blue/interfaces/IBluePlacementObserver.js";
@@ -113,8 +113,8 @@ test("multi-placement composition preserves the caller's ordered records without
   assert.equal(received[0][1], second);
   assert.equal(first.pos_x, 12);
   assert.equal(second.pos_y, -5);
-  assert.equal(CjsGraph.cast(observer, IBlueMultiPlacementObserver), observer);
-  assert.equal(CjsGraph.cast({ UpdatePlacements() {} }, IBlueMultiPlacementObserver), null);
+  assert.equal(BeClasses.DynamicCast(observer, IBlueMultiPlacementObserver), observer);
+  assert.equal(BeClasses.DynamicCast({ UpdatePlacements() {} }, IBlueMultiPlacementObserver), null);
   assert.deepEqual(exposedInterfaces(MultiObserver), new Set([ExposureRoot, MultiObserver, IBlueMultiPlacementObserver]));
 });
 
@@ -140,9 +140,9 @@ test("Blue observer composition retains concrete calls and requires explicit que
   const observer = new Observer();
   assert.equal(Observer.prototype.HandleEvent, handleEvent);
   assert.equal(Observer.prototype.UpdatePlacement, updatePlacement);
-  assert.equal(CjsGraph.cast(observer, IBlueEventListener), observer);
-  assert.equal(CjsGraph.cast(observer, IBluePlacementObserver), observer);
-  assert.equal(CjsGraph.cast({ HandleEvent() {} }, IBlueEventListener), null);
+  assert.equal(BeClasses.DynamicCast(observer, IBlueEventListener), observer);
+  assert.equal(BeClasses.DynamicCast(observer, IBluePlacementObserver), observer);
+  assert.equal(BeClasses.DynamicCast({ HandleEvent() {} }, IBlueEventListener), null);
 
   const eventName = "音楽_\u{1f3b5}";
   const front = vec3.fromValues(0, 0, 1);

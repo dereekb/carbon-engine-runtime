@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -94,7 +94,7 @@ function setup(t)
 test("BlueAsyncRes registers Carbon's exposure block", () =>
 {
   assert.equal(getRegisteredClassName(BlueAsyncRes), "BlueAsyncRes");
-  assert.equal(CjsGraph.cast(new TestRes(), IBlueResource) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new TestRes(), IBlueResource) !== null, true);
   const members = memberRows(BlueAsyncRes);
   for (const [ key, name ] of [ [ "_path", "path" ], [ "_ext", "ext" ] ])
   {

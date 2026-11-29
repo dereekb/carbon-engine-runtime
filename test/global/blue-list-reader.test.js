@@ -1,5 +1,5 @@
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
@@ -126,7 +126,7 @@ test("native Append rejection skips wrong nominal exposure and continues to comp
 {
   const { owner, list, observer } = Setup();
   const wrong = new WrongItem();
-  assert.equal(CjsGraph.cast(wrong, Item), wrong, "ordinary inheritance is insufficient admission");
+  assert.equal(BeClasses.DynamicCast(wrong, Item), wrong, "ordinary inheritance is insufficient admission");
   new DictReader().ReadIRoot(owner, { items: [ wrong, { value: 3 }, { _type: "BlueListReaderWrongItem", value: 4 } ] });
   assert.deepEqual(list.map(item => item.value), [ 3 ]);
   assert.deepEqual(Events(observer), [ BELIST_UNLOADSTART, BELIST_LOADFINISHED ]);

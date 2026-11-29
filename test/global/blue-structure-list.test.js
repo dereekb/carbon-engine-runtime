@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BlueStructureDataType as DT, VARTYPE } from "../../src/global/consts/blue.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { BlueStructureDefinition } from "../../src/global/blueexposure/BlueStructureDefinition.js";
@@ -58,7 +58,7 @@ function LocatorList()
 
 test("BlueStructureList registers as Carbon's class with its interfaces", () =>
 {
-  const info = CjsGraph.getClassInfo(BlueStructureList);
+  const info = ClassInfo.exposeToBlue(BlueStructureList);
   assert.equal(info.classId, "BlueStructureList");
   for (const name of [ "IBlueStructureList", "ICopierCustomAssignment" ]) assert.ok(info.compiled.interfaces.has(name), name);
 });

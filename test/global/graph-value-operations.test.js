@@ -99,7 +99,7 @@ test("value operations honor explicit row origins through nested objects and cac
   assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false, allowedOrigins: [ ClassInfo.Origin.CJS ] }), { privateValue: 3 });
 
   assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), CjsGraph.get(value, exposed));
-  assert.equal(CjsGraph.getClassInfo(OriginValue).compiled.members.find(row => row.name === "privateValue").origin, ClassInfo.Origin.CJS);
+  assert.equal(ClassInfo.exposeToBlue(OriginValue).compiled.members.find(row => row.name === "privateValue").origin, ClassInfo.Origin.CJS);
   const defaultTarget = new OriginValue();
   CjsGraph.set(defaultTarget, { native: 1, extra: 2, privateValue: 3, child: { native: 4, extra: 5, privateValue: 6 } });
   assert.deepEqual([ defaultTarget.child.native, defaultTarget.child.extra, defaultTarget.child.privateValue ], [ 4, 5, 0 ]);

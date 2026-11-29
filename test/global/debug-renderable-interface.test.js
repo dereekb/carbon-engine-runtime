@@ -10,7 +10,8 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { vec4 } from "@carbonenginejs/runtime/math/vec4";
 import { mat4 } from "@carbonenginejs/runtime/math/mat4";
@@ -79,8 +80,8 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   const renderable = new DebugRenderable();
   assert.equal(DebugRenderable.prototype.GetDebugOptions, getDebugOptions);
   assert.equal(DebugRenderable.prototype.RenderDebugInfo, renderDebugInfo);
-  assert.equal(CjsGraph.cast(renderable, ITr2DebugRenderable), renderable);
-  assert.equal(CjsGraph.cast({ GetDebugOptions() {}, RenderDebugInfo() {} }, ITr2DebugRenderable), null);
+  assert.equal(BeClasses.DynamicCast(renderable, ITr2DebugRenderable), renderable);
+  assert.equal(BeClasses.DynamicCast({ GetDebugOptions() {}, RenderDebugInfo() {} }, ITr2DebugRenderable), null);
 
   const options = new Set(["Other provider"]);
   const renderer = {};
@@ -218,7 +219,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   ]);
   assert.equal(calls[0][1], owner);
   assert.equal(calls[4][2], color);
-  assert.equal(CjsGraph.cast(renderer, ITr2DebugRenderer2), renderer);
+  assert.equal(BeClasses.DynamicCast(renderer, ITr2DebugRenderer2), renderer);
   assert.deepEqual(exposedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));
   assert.throws(() => renderer.DrawAxis(owner, mat4.create(), 0), /TestSharedDebugRendererQueries does not implement ITr2DebugRenderer2\.DrawAxis\(owner, transform, effect\)/u);
   assert.equal("GetRawRoot" in renderer, false);

@@ -311,8 +311,7 @@ test("a lifetime-only record is no class the graph walks", () =>
   const calls = [];
   class Owner { value = 3; }
   CjsGraph.defineLifetime(Owner, { name: "LifetimeOnly", destructor() { calls.push(this.value); } });
-  assert.equal(CjsGraph.isDefined(Owner), false);
-  assert.throws(() => CjsGraph.getClassInfo(Owner), /Unknown graph class/);
+  assert.equal(ClassInfo.getData(Owner).exposed, false);
   CjsGraph.finalDelete(new Owner());
   assert.deepEqual(calls, [ 3 ]);
 });

@@ -27,9 +27,9 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
         [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
         [ be.PROP_PERSISTED, "saved" ]
     ] })(Host);
-    assert.equal(CjsGraph.isDefined(Host), true);
+    assert.equal(ClassInfo.getData(Host).exposed, true);
     const info = ClassInfo.exposeToBlue(Host);
-    assert.equal(CjsGraph.getClassInfo(Host), info);
+    assert.equal(ClassInfo.exposeToBlue(Host), info);
     const byName = new Map(info.compiled.ownMembers.map(row => [ row.name, row ]));
     // The member table's rows, then the typed field no row maps.
     assert.deepEqual([...byName.keys()], [ "value", "saved", "privateValue" ]);
@@ -64,7 +64,7 @@ test("a lifetime-only record is not defined", () =>
     class LifetimeOnly {}
     CjsGraph.defineLifetime(LifetimeOnly, { name: "GraphPublishedLifetimeOnly" });
     assert.equal(CjsGraph.hasLifetime(LifetimeOnly), true);
-    assert.equal(CjsGraph.isDefined(LifetimeOnly), false);
+    assert.equal(ClassInfo.getData(LifetimeOnly).exposed, false);
 });
 
 test("operational errors have no class records or Blue registrations", () =>

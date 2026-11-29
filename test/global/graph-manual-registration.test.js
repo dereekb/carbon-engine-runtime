@@ -17,11 +17,11 @@ test("importing Blue does not publish graph values for manual class registration
         class Standalone {}
         ClassInfo.registerClassInfo({ name: "ManualBridgeEarly", type: Early });
         meta.define({ name: "ManualBridgeStandalone" })(Standalone);
-        const info = CjsGraph.getClassInfo(Standalone);
+        const info = ClassInfo.exposeToBlue(Standalone);
         const checkEarly = () =>
         {
             assert.equal(createInstance("ManualBridgeEarly").constructor, Early);
-            assert.equal(CjsGraph.isDefined(Early), false);
+            assert.equal(ClassInfo.getData(Early).exposed, false);
         };
         assert.equal(BeClasses, null);
         assert.deepEqual(CjsGraph.get(CjsGraph.from(Standalone, { __bluemetadata__: { note: "no store yet" } }), { full: true }), {});
@@ -32,8 +32,8 @@ test("importing Blue does not publish graph values for manual class registration
 
         ClassInfo.registerClassInfo({ name: "ManualBridgeLate", type: Late });
         assert.equal(createInstance("ManualBridgeLate").constructor, Late);
-        assert.equal(CjsGraph.isDefined(Late), false);
-        assert.equal(CjsGraph.getClassInfo(Standalone), info);
+        assert.equal(ClassInfo.getData(Late).exposed, false);
+        assert.equal(ClassInfo.exposeToBlue(Standalone), info);
 
         const metadata = { note: "importing Blue installs its store" };
         const make = () => CjsGraph.from(Standalone, { __bluemetadata__: metadata });

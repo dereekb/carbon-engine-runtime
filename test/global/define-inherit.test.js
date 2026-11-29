@@ -3,10 +3,12 @@ import { test } from "node:test";
 
 import { meta, be } from "#schema";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
 
-// A bag's `inherit` is Carbon's C++ base list: the define records it on the class's record, which CjsGraph.cast
+// A bag's `inherit` is Carbon's C++ base list: the define records it on the class's record, which BeClasses.DynamicCast
 // answers from. A bag adds no behavior: JavaScript extends and explicit methods supply it.
 // These tests keep the cast record separate from the actual prototype contract.
 
@@ -20,8 +22,8 @@ test("cast follows the bag's bases transitively while its interfaces stay distin
   meta.define({ name: "LiveCastMiddle", inherit: [ Leaf ] })(Middle);
   meta.define({ name: "LiveCastConcrete", inherit: [ Middle ], interfaces: [ MappedOnly ] })(Concrete);
   const value = new Concrete();
-  assert.equal(CjsGraph.cast(value, Leaf), value);
-  assert.equal(CjsGraph.cast(value, MappedOnly), null);
+  assert.equal(BeClasses.DynamicCast(value, Leaf), value);
+  assert.equal(BeClasses.DynamicCast(value, MappedOnly), null);
   assert.deepEqual(ClassInfo.getData(Concrete).interfaceTable, [ "IRoot", "LiveCastConcrete", "LiveCastMappedOnly" ]);
 });
 
@@ -35,7 +37,7 @@ test("casting during a walk preserves its revision, but a definition invalidates
   meta.define({ name: "LiveCastTraversalRoot" })(Root);
   meta.define({ name: "LiveCastTraversalParent", inherit: [ First ] })(Parent);
   const child = new Child(), root = new Root(), revision = ClassInfo._revision;
-  assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsGraph.cast(child, First), child); }), 1);
+  assert.equal(CjsGraph.traverse(root, () => { assert.equal(BeClasses.DynamicCast(child, First), child); }), 1);
   assert.equal(ClassInfo._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "a lookup never makes a record for the undeclared subclass");
   assert.throws(() => CjsGraph.traverse(root, () => {
@@ -73,7 +75,7 @@ test("a bag records bases without adding their methods or accessors", () =>
   assert.deepEqual(Object.getOwnPropertyDescriptors(Thing.prototype), own);
   assert.equal("Ping" in Thing.prototype, false);
   assert.equal("Value" in Thing.prototype, false);
-  assert.equal(CjsGraph.cast(new Thing(), Contract).constructor, Thing);
+  assert.equal(BeClasses.DynamicCast(new Thing(), Contract).constructor, Thing);
 });
 
 test("the extends chain keeps its own member", () =>
@@ -122,8 +124,8 @@ test("an explicit delegation selects its base and preserves receiver, arguments 
   meta.define({ name: "ExplicitBaseSelection", inherit: [ Second, First ] })(Thing);
   const thing = new Thing();
   assert.equal(thing.Ping(0, null), result);
-  assert.equal(CjsGraph.cast(thing, First), thing);
-  assert.equal(CjsGraph.cast(thing, Second), thing);
+  assert.equal(BeClasses.DynamicCast(thing, First), thing);
+  assert.equal(BeClasses.DynamicCast(thing, Second), thing);
 });
 
 test("an explicit delegation can reach a secondary base's existing ancestor", () =>
@@ -229,7 +231,7 @@ test("cast answers for a class whose bag names the base", () =>
   meta.define({ name: "CastComposedThing", inherit: [ Contract ] })(Thing);
 
   const thing = new Thing();
-  assert.equal(CjsGraph.cast(thing, Contract), thing);
+  assert.equal(BeClasses.DynamicCast(thing, Contract), thing);
 });
 
 test("cast returns null for a base the bag does not name", () =>
@@ -238,7 +240,7 @@ test("cast returns null for a base the bag does not name", () =>
   class Thing extends Base {}
   meta.define({ name: "CastNotComposedThing", inherit: [ Contract ] })(Thing);
 
-  assert.equal(CjsGraph.cast(new Thing(), Other), null);
+  assert.equal(BeClasses.DynamicCast(new Thing(), Other), null);
 });
 
 test("cast answers for a subclass that has no define of its own", () =>
@@ -248,7 +250,7 @@ test("cast answers for a subclass that has no define of its own", () =>
   class Sub extends Thing {}
 
   const sub = new Sub();
-  assert.equal(CjsGraph.cast(sub, Contract), sub, "the nearest record answers");
+  assert.equal(BeClasses.DynamicCast(sub, Contract), sub, "the nearest record answers");
 });
 
 test("a subclass's bases do not reach back into its parent", () =>
@@ -261,9 +263,9 @@ test("a subclass's bases do not reach back into its parent", () =>
   class Child extends Parent {}
   meta.define({ name: "CastReachChild", inherit: [ Other ] })(Child);
 
-  assert.ok(CjsGraph.cast(new Child(), Other), "the child has both");
-  assert.ok(CjsGraph.cast(new Child(), Contract), "including the inherited one");
-  assert.equal(CjsGraph.cast(new Parent(), Other), null, "the parent is unchanged");
+  assert.ok(BeClasses.DynamicCast(new Child(), Other), "the child has both");
+  assert.ok(BeClasses.DynamicCast(new Child(), Contract), "including the inherited one");
+  assert.equal(BeClasses.DynamicCast(new Parent(), Other), null, "the parent is unchanged");
 });
 
 test("cast falls back to instanceof, so brand contracts still answer", () =>
@@ -276,7 +278,7 @@ test("cast falls back to instanceof, so brand contracts still answer", () =>
   }
 
   const branded = { [BRAND]: true };
-  assert.equal(CjsGraph.cast(branded, Branded), branded);
+  assert.equal(BeClasses.DynamicCast(branded, Branded), branded);
 });
 
 test("cast falls back to ordinary extends lineage", () =>
@@ -284,14 +286,14 @@ test("cast falls back to ordinary extends lineage", () =>
   class Thing extends Base {}
   const thing = new Thing();
 
-  assert.equal(CjsGraph.cast(thing, Base), thing);
+  assert.equal(BeClasses.DynamicCast(thing, Base), thing);
 });
 
 test("cast is null-safe and refuses a non-contract", () =>
 {
-  assert.equal(CjsGraph.cast(null, Contract), null);
-  assert.equal(CjsGraph.cast(undefined, Contract), null);
-  assert.throws(() => CjsGraph.cast({}, null), TypeError);
+  assert.equal(BeClasses.DynamicCast(null, Contract), null);
+  assert.equal(BeClasses.DynamicCast(undefined, Contract), null);
+  assert.throws(() => BeClasses.DynamicCast({}, null), TypeError);
 });
 
 test("a named base casts through its own bases, as dynamic_cast walks them", () =>
@@ -312,13 +314,13 @@ test("a named base casts through its own bases, as dynamic_cast walks them", () 
   assert.equal("Beta" in impl, false);
   assert.equal("Gamma" in impl, false);
 
-  assert.equal(CjsGraph.cast(impl, ILeaf), impl);
-  assert.equal(CjsGraph.cast(impl, IMid), impl, "the middle base answers");
-  assert.equal(CjsGraph.cast(impl, IBase), impl, "and so does the root");
+  assert.equal(BeClasses.DynamicCast(impl, ILeaf), impl);
+  assert.equal(BeClasses.DynamicCast(impl, IMid), impl, "the middle base answers");
+  assert.equal(BeClasses.DynamicCast(impl, IBase), impl, "and so does the root");
 
   // The walk stops before Object, so an unrelated class is still refused.
   class Unrelated {}
-  assert.equal(CjsGraph.cast(impl, Unrelated), null);
+  assert.equal(BeClasses.DynamicCast(impl, Unrelated), null);
 });
 
 test("a CONCRETE ancestor of a base casts too, because Carbon really derives that way", () =>
@@ -338,8 +340,8 @@ test("a CONCRETE ancestor of a base casts too, because Carbon really derives tha
   assert.equal("Heavy" in impl, false, "a concrete base in the bag installs no methods");
   assert.equal("Verb" in impl, false);
 
-  assert.equal(CjsGraph.cast(impl, IFace), impl);
-  assert.equal(CjsGraph.cast(impl, ConcreteBase), impl, "and it is castable to the concrete base");
+  assert.equal(BeClasses.DynamicCast(impl, IFace), impl);
+  assert.equal(BeClasses.DynamicCast(impl, ConcreteBase), impl, "and it is castable to the concrete base");
 });
 
 test("a define's base list reaches its bases' own, with no destructor", () =>
@@ -361,7 +363,7 @@ test("a base cycle fails when the record compiles", () =>
   class Second { SecondOnly() {} }
   meta.define({ name: "CycleFirst", inherit: [ Second ] })(First);
   meta.define({ name: "CycleSecond", inherit: [ First ] })(Second);
-  assert.throws(() => CjsGraph.cast(new Second(), First), /cycl/i);
+  assert.throws(() => BeClasses.DynamicCast(new Second(), First), /cycl/i);
 });
 
 test("a bag's inherit gives the transitive base facts", () =>

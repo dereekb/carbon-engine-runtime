@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { blue, BlueClasses } from "../../src/blue/index.js";
 import { type, meta } from "../../src/global/blueexposure/index.js";
-import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -76,7 +76,7 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   assert.equal(info.compiled.interfaces, interfaces, "a warm query reuses the published closure");
   assert.equal(classes.QueryThisInterface(explicit, First, Explicit, silent), null);
-  assert.equal(CjsGraph.cast(explicit, Parent), explicit);
+  assert.equal(BeClasses.DynamicCast(explicit, Parent), explicit);
   assert.equal(classes.QueryThisInterface(explicit, Parent, Explicit, silent), null, "native bases do not bypass the own table");
   assert.equal(classes.QueryThisInterface(explicit, First, Parent, silent), explicit, "the supplied type controls the query");
   assert.equal(classes.QueryThisInterface(value, Later, Child, silent), value);

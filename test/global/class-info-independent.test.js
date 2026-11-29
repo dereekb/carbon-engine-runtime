@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { meta } from "../../src/global/blueexposure/index.js";
 
@@ -66,11 +67,10 @@ test("ClassInfo can populate and compile with imports of the define and Graph fo
 
 test("class identity cannot be duplicated or updated after definition", async () =>
 {
-  const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
   class Registered {}
   class Direct {}
   meta.define({ name: "ClassInfoStoreRegistered" })(Registered);
-  const held = CjsGraph.getClassInfo(Registered);
+  const held = ClassInfo.exposeToBlue(Registered);
   assert.throws(() => new ClassInfo(Registered, { name: "AnotherClassId" }), /constructor is already defined/);
   // A second class under a taken name keeps the first, as BlueClasses::RegisterSingleClass does (BlueClasses.cpp:266-280).
   new ClassInfo(Direct, { name: "ClassInfoStoreRegistered" });
@@ -79,7 +79,7 @@ test("class identity cannot be duplicated or updated after definition", async ()
   assert.equal(ClassInfo.getData(Unnamed), null);
   for (const data of [ { classId: "AnotherClassId" }, { iid: "AnotherIID" }, { ctor: Direct } ])
     assert.throws(() => ClassInfo.setData(Registered, data), /identity is established/);
-  assert.equal(CjsGraph.getClassInfo("ClassInfoStoreRegistered"), held);
+  assert.equal(ClassInfo.exposeToBlue(getRegisteredConstructor("ClassInfoStoreRegistered")), held);
   assert.equal(ClassInfo.getData("ClassInfoStoreRegistered"), held);
   assert.equal(held.ctor, Registered);
   assert.equal(held.classId, "ClassInfoStoreRegistered");

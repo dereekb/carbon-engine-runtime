@@ -3,6 +3,9 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { meta, type } from "../../src/global/blueexposure/index.js";
 
 test("typed edges require exact class or interface membership while unconstrained edges retain registered objects", () =>
@@ -21,10 +24,10 @@ test("typed edges require exact class or interface membership while unconstraine
   meta.define({ name: "WalkAdmissionAnyRoot", members: [ [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ] ] })(AnyRoot);
   const root = new Root();
   root.child = new NativeOnly();
-  assert.equal(CjsGraph.cast(root.child, Base), root.child);
+  assert.equal(BeClasses.DynamicCast(root.child, Base), root.child);
   assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
   root.child = new Mapped();
-  assert.equal(CjsGraph.cast(root.child, Base), null);
+  assert.equal(BeClasses.DynamicCast(root.child, Base), null);
   assert.equal(CjsGraph.traverse(root, () => {}), 2);
   const any = new AnyRoot();
   any.child = new NativeOnly();
@@ -52,10 +55,10 @@ test("exact declared records without an IID admit constructor, name and union ta
     root.child = new Record();
     assert.equal(CjsGraph.traverse(root, () => {}), 2);
     root.child = new Derived();
-    assert.equal(CjsGraph.cast(root.child, Record), root.child);
+    assert.equal(BeClasses.DynamicCast(root.child, Record), root.child);
     assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
   }
-  assert.equal(CjsGraph.getClassInfo(Record).compiled.interfaces.size, 0, "admission does not invent an IID");
+  assert.equal(ClassInfo.exposeToBlue(Record).compiled.interfaces.size, 0, "admission does not invent an IID");
 });
 
 
@@ -208,7 +211,7 @@ test("failure and pruning release reusable state and subsequent calls remain ind
   // An idle depth keeps its member lists, which hold class records, and no graph object.
   for (const state of CjsGraphTraversal._traversals)
   {
-    for (const info of state.classes.keys()) assert.equal(info, CjsGraph.getClassInfo(info.ctor));
+    for (const info of state.classes.keys()) assert.equal(info, ClassInfo.exposeToBlue(info.ctor));
     for (const frame of state.frames)
     {
       assert.equal(frame.object, null);
