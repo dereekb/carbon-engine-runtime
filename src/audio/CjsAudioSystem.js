@@ -1,4 +1,5 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 // CarbonEngineJS original (no Carbon counterpart). The audio system
 // composition root: owns the AudManager + AudStaticDataRepository + WebAudio
 // backend and wires them into the AudGameObjResource realization seams.
@@ -590,11 +591,11 @@ export class CjsAudioSystem
             if (seen.has(value)) continue;
             seen.add(value);
 
-            if (CjsGraph.cast(value, AudGameObjResource))
+            if (BeClasses.DynamicCast(value, AudGameObjResource))
             {
                 adopted.push(this.AdoptEmitter(value));
             }
-            else if (CjsGraph.cast(value, AudioCurveSetDriver))
+            else if (BeClasses.DynamicCast(value, AudioCurveSetDriver))
             {
                 adopted.push(this.AdoptCurveSetDriver(value));
             }
@@ -659,11 +660,11 @@ export class CjsAudioSystem
             if (seen.has(value)) continue;
             seen.add(value);
 
-            if (CjsGraph.cast(value, AudGameObjResource) && this.ReleaseEmitter(value))
+            if (BeClasses.DynamicCast(value, AudGameObjResource) && this.ReleaseEmitter(value))
             {
                 released.push(value);
             }
-            else if (CjsGraph.cast(value, AudioCurveSetDriver) && this.ReleaseCurveSetDriver(value))
+            else if (BeClasses.DynamicCast(value, AudioCurveSetDriver) && this.ReleaseCurveSetDriver(value))
             {
                 released.push(value);
             }

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 // Source: audio/src/Components/StretchAudio.h + StretchAudio.cpp
@@ -288,7 +288,7 @@ export class StretchAudio extends IStretchAudio
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const renderable = CjsGraph.cast(emitter, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(emitter, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     }
   }
@@ -306,7 +306,7 @@ export class StretchAudio extends IStretchAudio
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const renderable = CjsGraph.cast(emitter, ITr2DebugRenderable);
+      const renderable = BeClasses.DynamicCast(emitter, ITr2DebugRenderable);
       if (renderable) renderable.RenderDebugInfo(renderer);
     }
   }

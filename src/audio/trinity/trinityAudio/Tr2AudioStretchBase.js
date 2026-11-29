@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Audio/Tr2AudioStretchBase.h
 import { exposure as be } from "#be";
 // Promoted from generated output 2026-07-18; now hand-owned by the audio
@@ -136,7 +136,7 @@ export class Tr2AudioStretchBase extends IInitialize
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const debug = CjsGraph.cast(emitter, ITr2DebugRenderable);
+      const debug = BeClasses.DynamicCast(emitter, ITr2DebugRenderable);
       if (debug) debug.GetDebugOptions(options);
     }
   }
@@ -152,7 +152,7 @@ export class Tr2AudioStretchBase extends IInitialize
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const debug = CjsGraph.cast(emitter, ITr2DebugRenderable);
+      const debug = BeClasses.DynamicCast(emitter, ITr2DebugRenderable);
       if (debug) debug.RenderDebugInfo(renderer);
     }
   }

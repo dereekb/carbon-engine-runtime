@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 
 import { coerceNonNegativeInteger } from "#utils/validation";
 import { CjsError } from "#utils/errors";
@@ -76,7 +76,7 @@ export class CjsAudioRes extends BlueAsyncRes
         byteLength = null,
     } = {})
     {
-        if (!(CjsGraph.cast(backing, CjsAudioBufferRes)))
+        if (!(BeClasses.DynamicCast(backing, CjsAudioBufferRes)))
         {
             throw new TypeError(
                 "CjsAudioRes backing must be a CjsAudioBufferRes",
