@@ -1,4 +1,3 @@
-import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { blue } from "../blue/index.js";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
@@ -863,11 +862,9 @@ export class CjsLibrary
   /**
    * Acquires a live DNA graph through SOF, or an object/resource through resMan.
    *
-   * Application routing belongs to the composition root; Blue only holds the services.
+   * Application routing belongs to the composition root; Blue only holds the services. The SOF returns the
+   * object; how it builds it is the SOF's.
    *
-   * @adapted TEMPORARY: SOF emits values. Hydrate them here until the new type
-   *   handlers replace CjsGraph.from, then direct SOF construction replaces the
-   *   intermediate graph. Keep this bridge in one place; service values builds stay unchanged.
    * @param {string} value DNA or resource path.
    * @param {object} [options] Options forwarded to the selected service, except `awaitResources`.
    * @param {boolean} [options.awaitResources=false] Resolve only once every resource the result
@@ -889,10 +886,9 @@ export class CjsLibrary
     {
       if (!blue.sof) throw new Error("SOF is not configured");
       // SOF output declares audio emitters (TriObserverLocal/AudEmitter); their
-      // classes register on import, and hydration resolves them by name.
+      // classes register on import, so the SOF can build them by name.
       await (sofAudioClasses ??= import("../audio/trinity/index.js"));
-      const values = await blue.sof.BuildFromDNA(value, options);
-      return values === null ? null : CjsGraph.from(null, values);
+      return blue.sof.BuildFromDNA(value, options);
     }
 
     return blue.resMan.Fetch(value, options);

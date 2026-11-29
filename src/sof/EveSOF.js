@@ -719,8 +719,8 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Acquires a DNA build through the configured async SOF resource boundary.
-   * Custom: direct SOF service access retains the values-building contract.
+   * Acquires a DNA build through the configured async SOF resource boundary: the space object, as
+   * BuildFromDNA returns it. `BuildValuesFromDNAAsync` gives the values.
    */
   async Fetch(dna, options = {})
   {
@@ -918,10 +918,8 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Carbon's three-name build: delegates to BuildFromDNA with the joined DNA.
-   *
-   * @adapted returns what BuildFromDNA returns (model values for now), not
-   *   Carbon's live space-object instance.
+   * Carbon's three-name build: delegates to BuildFromDNA with the joined DNA, so it returns the space
+   * object and needs Blue composed as BuildFromDNA does. `BuildValues` gives the values.
    */
   async Build(hullName, factionName, raceName, options = {})
   {
@@ -1349,16 +1347,22 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Carbon's DNA build. Layout options may be passed directly or under an
-   * `options.layout` object.
+   * Carbon's DNA build: the space object. Layout options may be passed directly
+   * or under an `options.layout` object. `BuildValuesFromDNA` gives the values.
    *
-   * @adapted returns model values (BuildValuesFromDNA), not Carbon's live
-   *   space-object instance; no object build is ported yet. The SOF may build
-   *   objects, and must keep returning values as a service.
+   * The object build needs the whole of Blue: every class the values name registered, and resMan, as
+   * CjsLibrary composes them. A standalone SOF gives values only; an unregistered class throws
+   * "Unknown graph class" here, and a caller that wants values calls `BuildValuesFromDNA`.
+   *
+   * @adapted the object is hydrated from this SOF's values, since no direct object build is ported yet.
+   * @param {string} dnaString The DNA.
+   * @param {object} [options] Build options.
+   * @returns {Promise<?object>} The space object, or null when the DNA builds nothing.
    */
   async BuildFromDNA(dnaString, options = {})
   {
-    return this.BuildValuesFromDNA(dnaString, options);
+    const values = await this.BuildValuesFromDNA(dnaString, options);
+    return values === null ? null : CjsGraph.from(null, values);
   }
 
   /**
