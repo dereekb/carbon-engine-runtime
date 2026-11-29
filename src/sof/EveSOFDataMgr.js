@@ -6,6 +6,7 @@ import { ccpHashFnv1 } from "#utils";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr_Blue.cpp
 import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { blue, BeObjectMetadata } from "#blue";
 import * as CcpLog from "../global/logging/ccpLog.js";
@@ -109,7 +110,7 @@ export class EveSOFDataMgr extends IRoot
     CcpLog.CCP_LOGNOTICE("SOF: start loading data from: %s", filePath);
 
     // load via resman
-    const dbData = CjsGraph.cast(await blue.resMan.LoadObject(filePath), EveSOFData);
+    const dbData = BeClasses.DynamicCast(await blue.resMan.LoadObject(filePath), EveSOFData);
     if (!dbData)
     {
       CcpLog.CCP_LOGERR("Couldn't find SOF db data resource file %s or it is not of correct type!", filePath);
