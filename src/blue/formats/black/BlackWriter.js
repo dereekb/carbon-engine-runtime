@@ -12,14 +12,6 @@ import { IRootWriter } from "../../format/IRootWriter.js";
 /** Carbon's live-object writer for version 1 Black files. */
 export class BlackWriter extends IRootWriter
 {
-  /**
-   * IRootWriter's: the name of the variable's method that gives a member's value; the primitives take Carbon-typed
-   * values, so `ConvertToCarbon`.
-   *
-   * @type {string}
-   */
-  _convertToName = "ConvertToCarbon";
-
   /** Native MemStream replaced by the existing little-endian memory cursor. */
   _outputStream = null;
   /** @carbon */

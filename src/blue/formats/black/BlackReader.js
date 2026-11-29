@@ -60,14 +60,6 @@ export class BlackReader extends IRootReaderBase
     static className = "BlackReader";
 
     /**
-     * IRootReaderBase's: the name of the variable's method that stores a value read; the Read functions return
-     * Carbon-typed values, so `ConvertFromCarbon`.
-     *
-     * @type {string}
-     */
-    _convertFromName = "ConvertFromCarbon";
-
-    /**
      * `m_errorMessage`: the last error.
      *
      * @carbon

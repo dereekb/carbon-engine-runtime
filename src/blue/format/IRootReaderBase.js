@@ -93,6 +93,14 @@ export class IRootReaderBase
     _loggedNonFinite = false;
 
     /**
+     * Ours: the name of the variable's method `_Assign` stores a value read with. Carbon's base stores natively
+     * (IRootReader.cpp:121-149), so `ConvertFromCarbon`; GraphReader's doors name the values or JSON pair.
+     *
+     * @type {string}
+     */
+    _convertFromName = "ConvertFromCarbon";
+
+    /**
      * Ours: the float arrays a stream reader decodes a float array member into before the member's variable stores
      * it, one per count, reused for every member of that count.
      *

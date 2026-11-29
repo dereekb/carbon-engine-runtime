@@ -25,14 +25,6 @@ const YAML_WRITER_METADATA_KEYS = new Set([
 
 export class YamlWriter extends IRootWriter
 {
-  /**
-   * IRootWriter's: the name of the variable's method that gives a member's value; the primitives take Carbon-typed
-   * values, so `ConvertToCarbon`.
-   *
-   * @type {string}
-   */
-  _convertToName = "ConvertToCarbon";
-
   /** m_classEventMap: source identities to their first mapping events. @carbon */
   _classEventMap = new Map();
 

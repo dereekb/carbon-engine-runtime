@@ -36,14 +36,6 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 export class YamlReader extends IRootReaderBase
 {
-  /**
-   * IRootReaderBase's: the name of the variable's method that stores a value read; the Read functions return
-   * Carbon-typed values, so `ConvertFromCarbon`.
-   *
-   * @type {string}
-   */
-  _convertFromName = "ConvertFromCarbon";
-
   /** @carbon */
   _event = null;
 

@@ -23,6 +23,14 @@ export class IRootWriter extends IRoot
   /** m_skipDefaults: compare against an uninitialized factory instance. @carbon */
   _skipDefaults = true;
 
+  /**
+   * Ours: the name of the variable's method that gives a member's value to the primitives. Carbon's writers read
+   * members natively, so `ConvertToCarbon`; GraphWriter's doors name the values or JSON pair.
+   *
+   * @type {string}
+   */
+  _convertToName = "ConvertToCarbon";
+
   /** Ours: native rows by default; values mode explicitly admits authored rows. */
   allowedOrigins = ClassInfo.blueOrigins;
 

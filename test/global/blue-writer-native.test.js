@@ -99,7 +99,6 @@ test("native member tables visit a repeated persisted base name independently", 
   be.define({name:"NativeWriterChild",inherit:[Base],chainTo:Base,members:[[be.ATTR,"same",be.PERSIST,"childValue"]]})(Child);
   class Writer extends IRootWriter
   {
-    _convertToName="ConvertToCarbon";
     events=[];
     _skipDefaults=false;
     _WriteMemberName(name) {this.events.push(name);}
