@@ -8,8 +8,7 @@ import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement } from "../../
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 import { Tr2LightProfileRes } from "../../npm/dist/resource/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
-import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 
 /**
  * The rank-1 light-profiles chain: bake -> resource -> shared array ->
@@ -227,7 +226,6 @@ test("a lightProfilePath of one space loads with a null profile, as Carbon's doe
   const { CjsBlackFormat } = await import("../../npm/dist/blue/formats/black/CjsBlackFormat.js");
   const CcpLog = await import("../../npm/dist/global/logging/ccpLog.js");
   const { Fixture } = await import("../support/blackFixture.js");
-  const { CjsGraph } = await import("../../npm/dist/global/graph/CjsGraph.js");
 
   const f = new Fixture();
   const bytes = f.Finish(f.Object(1, "Tr2SpotLight", [ [ "lightProfilePath", f.W(" ") ] ]));
