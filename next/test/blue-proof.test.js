@@ -1923,6 +1923,9 @@ const SOF_TODO = "held: the Graph writer and reader have no case for one of our 
 const SOF_HELD = new Set();
 const SOF_HELD_COUNT = 833;
 
+/** How many Black comparisons after Graph differed only in zeros' signs, so left their data sections out. */
+const SIGNS_ONLY = { count: 0 };
+
 /** The classes the fresh set puts over the library's, which resMan and the stages create by name. */
 const FRESH = { BlackReader, BlackWriter, YamlReader, YamlWriter, GraphReader, GraphWriter };
 
@@ -2016,7 +2019,8 @@ function Counts(t, counts, expected)
  * One file's stages with the registered readers and writers: the load through resMan, then Black, Red, and Red to
  * Black, each write, read, write, with B3 against B1; in the fresh pass, the fresh YamlReader on the library's R1,
  * and Graph, write, read, write, with its read written as Black and Red and R1's read written as Graph; then, for a
- * file of INITIALIZED, with Initialize, the load and R1's read, written as Black. `library` is the library pass's
+ * file of INITIALIZED, with Initialize, the load and R1's read, written as Black, and in the fresh pass G1's read
+ * against the load's. `library` is the library pass's
  * result for the file in the fresh pass, null in the library pass. Answers what each stage wrote, null where it
  * failed; the objects are not kept.
  */
@@ -2124,6 +2128,19 @@ async function Stages(t, counts, resMan, path, library)
     out.b3i = WriteBlack(reader.CreateObjectFromString(out.r1));
   });
 
+  // In the fresh pass, G1 read with GraphReader doInitialize, written as Black, is the initialized load's (zeros as one).
+  if (library !== null && !SOF_HELD.has(path))
+  {
+    await Stage(t, counts, "initialized graph", path, undefined, () =>
+    {
+      const reader = BeClasses.CreateInstance("GraphReader");
+      reader.SetDoInitialize(true);
+      const initialized = reader.ReadFromStream(Buffer.from(out.g1));
+      assert.notEqual(initialized, null, reader.GetErrorMessage());
+      assert.deepEqual(BlackDifferences(WriteBlack(initialized), out.b1i, true), []);
+    });
+  }
+
   // Initialize loads the objects' textures, geometry and effects into resMan, which keeps them (no auto purge): they
   // go with the file, their pending loads cancelled (a controller logs that its load was cancelled).
   resMan.Clear();
@@ -2141,11 +2158,18 @@ async function Pass(t, resMan, results, library)
   const stages = [ "load", "black", "red", "red to black", ...(library === null ? [] : [ "red of the library", "graph", "red to graph" ]) ];
   const read = PATHS.length - SOF_HELD_COUNT;
   const graphRead = library === null ? {} : { "graph to black": read, "graph to red": read, "black, graph, red, graph, black": read };
-  if (library !== null) t.diagnostic("held by our SOF's rows: " + SOF_HELD.size + " files");
+  if (library !== null)
+  {
+    t.diagnostic("held by our SOF's rows: " + SOF_HELD.size + " files");
+    t.diagnostic("Black comparisons after Graph that differ only in zeros' signs, data section not compared: " + SIGNS_ONLY.count);
+    assert.equal(SOF_HELD.size, SOF_HELD_COUNT, "files held by our SOF's rows");
+  }
+  const initializedGraph = library === null ? {} : { "initialized graph": [ ...INITIALIZED ].filter(path => !SOF_HELD.has(path)).length };
   Counts(t, counts, {
     ...Object.fromEntries(stages.map(stage => [ stage, PATHS.length ])),
     ...graphRead,
-    initialized: INITIALIZED.size
+    initialized: INITIALIZED.size,
+    ...initializedGraph
   });
 }
 
@@ -2175,6 +2199,14 @@ function Ids(record, ids = new Map())
  */
 function RecordDifferences(a, b, ids, ordered, unsigned, path, out, pairs)
 {
+  for (const [ side, value ] of [ [ 0, a ], [ 1, b ] ])
+  {
+    if (value !== null && typeof value === "object" && Object.hasOwn(value, "_ref") && !ids[side].has(value._ref))
+    {
+      out.push(path + ": _ref " + value._ref + " names no record");
+      return out;
+    }
+  }
   if (a !== null && typeof a === "object" && Object.hasOwn(a, "_ref")) a = ids[0].get(a._ref);
   if (b !== null && typeof b === "object" && Object.hasOwn(b, "_ref")) b = ids[1].get(b._ref);
   if (out.length >= 20 || Object.is(a, b) || (unsigned && a === 0 && b === 0)) return out;
@@ -2245,6 +2277,7 @@ function BlackDifferences(fresh, library, unsigned = false)
   const records = Records(fresh, library, true, unsigned);
   if (records.length) return records;
   const signsOnly = unsigned && Records(fresh, library, true).length > 0;
+  if (signsOnly) SIGNS_ONLY.count++;
   const a = Sections(fresh), b = Sections(library);
   const sections = [ "strings", "wstrings", ...(signsOnly ? [] : [ "data" ]) ].filter(name => Buffer.compare(a[name], b[name]) !== 0);
   return sections.length ? [ "same records; differing sections: " + sections.join(", ") ] : [];
