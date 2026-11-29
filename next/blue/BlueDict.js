@@ -339,25 +339,14 @@ export class BlueDict extends IBlueDict
    * reference counts, so nothing is released here.
    *
    * @adapted the receiver stands in for `self`, the call's arguments for Python's tuple, so a third is ignored where
-   *   Python refuses it, and None is null. `PyArg_ParseTuple`'s "s" refusals are thrown: a TypeError for a key that is
-   *   not a string, a RangeError for Python's ValueError on an embedded null character.
+   *   Python refuses it, and None is null; `PyArg_ParseTuple`'s checks are Python's and are not made, as in
+   *   BlueStructureList
    * @param {string} key The name.
    * @param {*} [defaultValue=null] What a missing name gives.
    * @returns {*} The object, or `defaultValue`.
-   * @throws {TypeError} When the key is not a string.
-   * @throws {RangeError} When the key holds a null character.
    */
   PyGet(key, defaultValue = null)
   {
-    if (typeof key !== "string")
-    {
-      throw new TypeError("argument 1 must be str");
-    }
-    if (key.includes("\0"))
-    {
-      throw new RangeError("embedded null character");
-    }
-
     const p = this.Subscript(key);
     if (p !== null)
     {

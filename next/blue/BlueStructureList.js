@@ -137,7 +137,9 @@ export class BlueStructureList extends Array
    * Carbon: BlueStructureList::SetStructureDefinition (blueexposure/include/BlueStructureList.h:77-88)
    *
    * @adapted the definition is a JavaScript array, which carries its length and has no terminating record
-   *   (BlueStructureDefinition), so the count is its length where Carbon counts up to the record with no name
+   *   (BlueStructureDefinition), so the count is its length where Carbon counts up to the record with no name;
+   *   member i is reached through the item class's layout field i, where Carbon reaches it at its `m_offset`, so the
+   *   definition must be the item class's, which is the one Carbon's owners set (Tr2CurveQuaternion.cpp:31)
    * @param {import("../../npm/dist/global/blueexposure/BlueStructureDefinition.js").BlueStructureDefinition[]} sd The definition.
    * @returns {void}
    */
@@ -262,7 +264,7 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList::Insert (blueexposure/include/BlueStructureList.h:136-143)
    *
-   * @implemented
+   * @adapted past the end, where C++ leaves the insert undefined, the Array's `splice` appends
    * @param {number} ix The index.
    * @param {object} val The item copied.
    * @returns {boolean} True.
@@ -280,7 +282,7 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList::Remove (blueexposure/include/BlueStructureList.h:145-152)
    *
-   * @implemented
+   * @adapted the observer is given the removed item itself, which is no longer the list's, where Carbon gives a copy
    * @param {number} ix The index.
    * @returns {boolean} True.
    */
@@ -900,9 +902,10 @@ export class BlueStructureList extends Array
    *
    * Carbon: BlueStructureList_PyGetStructureDefinition (blueexposure/BlueStructureList.cpp:501-526)
    *
-   * @adapted a tuple is an array and None null (class). A member with a chooser throws: Carbon converts it with
-   *   ConvertStructureDefinitionToBeVar (:308-348) and PyGetChooserInfo (TypeInfo.cpp:28-68), and the library has
-   *   neither; no definition the library builds has a chooser (ClassInfo leaves `chooser` null).
+   * @adapted a tuple is an array and None null (class)
+   * @notImplemented a member with a chooser throws: Carbon converts it with ConvertStructureDefinitionToBeVar (:308-348)
+   *   and PyGetChooserInfo (TypeInfo.cpp:28-68), which is not in the library; no definition the library builds has a
+   *   chooser (ClassInfo leaves `chooser` null)
    * @param {object} structureList The list (IBlueStructureList).
    * @returns {Array<Array<*>>} The members.
    * @throws {Error} For a member with a chooser table.

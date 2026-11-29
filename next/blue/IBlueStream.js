@@ -80,11 +80,11 @@ export class IBlueStream extends IRoot
   GetSize() {}
 
   /** `ICcpStream::SeekOrigin` (core/include/ICcpStream.h:10-15). */
-  static SeekOrigin = Object.freeze({
+  static SeekOrigin = {
     SO_BEGIN: 0,
     SO_CURRENT: 1,
     SO_END: 2
-  });
+  };
 }
 
 for (const method of [ "LockData", "UnlockData", "Read", "Write", "Seek", "GetPosition", "GetSize" ])

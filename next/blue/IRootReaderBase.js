@@ -107,7 +107,7 @@ export class IRootReaderBase
 
     if (notify !== null && (entry.editFlags & EDITFLAGS.NOTIFY))
     {
-      notify.OnModified(entry.key);
+      notify.OnModified(entry.name);
     }
   }
 

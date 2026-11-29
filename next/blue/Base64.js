@@ -63,7 +63,7 @@ export function toBase64(pSrc, nLenSrc, pDst, nLenDst)
   let src = 0;
   let dst = 0;
   let nLenOut = 0;
-  while (nLenSrc > 0)
+  while ((nLenSrc | 0) > 0)
   {
     if (nLenOut + 4 > nLenDst) return 0; // error
 

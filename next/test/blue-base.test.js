@@ -13,7 +13,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
-import "../../npm/dist/trinity/eve/spaceObject/EveEffectRoot2.js";
+import "../../npm/dist/trinity/eve/child/EveChildSpherePin.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { CjsBlueResOutputMemory } from "../../npm/dist/blue/io/CjsBlueResOutputMemory.js";
 
@@ -141,13 +141,14 @@ test("IRootReaderBase lets a format fill fewer floats, leaving the member's othe
   assert.deepEqual(Array.from(transform.overrideBoundsMin), [ 5, 6, 9 ]);
 });
 
-test("IRootReaderBase tells notify about a NOTIFY member, by name", () =>
+test("IRootReaderBase tells notify about a NOTIFY member, by its exposed name, not its field", () =>
 {
-  const root = BeClasses.CreateInstance("EveEffectRoot2");
+  // EveChildSpherePin's "color" is held in the field `pinColor`; OnModified compares exposed names (IsMatch).
+  const pin = BeClasses.CreateInstance("EveChildSpherePin");
   const modified = [];
-  new QueueReader([ false ]).read(root, "display", { OnModified: name => modified.push(name) });
-  assert.equal(root.display, false);
-  assert.deepEqual(modified, [ "display" ]);
+  new QueueReader([ [ 1, 0.5, 0.25, 1 ] ]).read(pin, "color", { OnModified: name => modified.push(name) });
+  assert.deepEqual(Array.from(pin.pinColor), [ 1, 0.5, 0.25, 1 ]);
+  assert.deepEqual(modified, [ "color" ]);
 });
 
 test("IRootWriter.WriteMembers writes only members that differ from a new instance, unless told otherwise", () =>

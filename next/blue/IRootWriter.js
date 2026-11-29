@@ -18,6 +18,8 @@ import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { VARTYPE, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IBlueDict } from "./IBlueDict.js";
+// WriteObjectToFile creates a MemStream by name, which this registers.
+import "./MemStream.js";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
@@ -73,7 +75,7 @@ export class IRootWriter extends IRoot
    *
    * @adapted the bytes are written to a MemStream and handed to Blue's outputs (`blue.outputs.Write`), which write
    *   files; Carbon writes to a ResFile it creates. So it is async, and a missing output throws as `Write` does, where
-   *   Carbon returns "Couldn't create file".
+   *   Carbon returns "Couldn't create file". The file holds what was written whatever the result, as Carbon's does.
    * @param {object} root The object.
    * @param {string} fileName The file's path.
    * @returns {Promise<string|null>} The writer's error message, or null.
@@ -85,11 +87,8 @@ export class IRootWriter extends IRoot
     const file = BeClasses.CreateInstance("MemStream");
 
     const result = this.WriteObjectToStream(root, file);
-    if (result === null)
-    {
-      await blue.outputs.Write(fileName, file.LockData(file.GetSize()).slice(0, file.GetSize()));
-      file.UnlockData();
-    }
+    await blue.outputs.Write(fileName, file.LockData(file.GetSize()).slice(0, file.GetSize()));
+    file.UnlockData();
     return result;
   }
 
@@ -288,6 +287,9 @@ export class IRootWriter extends IRoot
    *
    * Carbon: IRootWriter::WriteMembers (blue/src/IRootWriter.cpp:14-221)
    *
+   * Bug (IRootWriter.cpp:213-220; Carbon known defect CE-260): a member it cannot write writes "Error" and returns
+   * before the only `Unlock` of the comparison instance.
+   *
    * @adapted a value comes from the member's BlueVariable (`ConvertTo`) where Carbon reads the member; an object
    *   member is the object itself in every format (BLUE_FORMAT.CARBON); a wrapped math member, which holds our storage
    *   in place of Carbon's embedded wrapper object, is written as its wrapper's record (27 November ruling). The error
@@ -483,6 +485,7 @@ export class IRootWriter extends IRoot
       {
         CcpLog.CCP_LOGERR("Writer writing member '%s' of class %s", entry.name, type.classId);
         this._WriteChar("Error");
+        // CE-260: returns without the comparison instance's Unlock, as Carbon's.
         return;
       }
     }

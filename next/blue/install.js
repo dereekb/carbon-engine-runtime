@@ -1,6 +1,8 @@
 // Ours: registers the fresh classes in place of the library's classes of the same names, through Blue's class
-// registry, so everything Blue creates or casts by those names is the fresh class. Classes whose names the library
-// does not use register when their modules load; these skip registration (`skipRegistration`) until this runs.
+// registry, so everything Blue creates or casts by those names is the fresh class. It does not reach what is made
+// without the registry: the library's owners construct their structure lists directly (`new BlueStructureList(Item)`),
+// so those stay the library's. Classes whose names the library does not use register when their modules load; these
+// skip registration (`skipRegistration`) until this runs.
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IRootWriter } from "./IRootWriter.js";

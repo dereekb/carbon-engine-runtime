@@ -170,8 +170,6 @@ test("The Python methods take and give plain JavaScript values", () =>
   assert.equal(dict.PyGet("a", 5), a);
   assert.equal(dict.PyGet("missing"), null);
   assert.equal(dict.PyGet("missing", 5), 5);
-  assert.throws(() => dict.PyGet(1), TypeError);
-  assert.throws(() => dict.PyGet("a\0b"), RangeError);
 
   assert.equal(dict.PyClear(), null);
   assert.equal(dict.GetLength(), 0);

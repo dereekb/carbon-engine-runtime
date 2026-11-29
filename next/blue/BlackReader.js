@@ -73,10 +73,10 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::YR_YIELD_BEHAVIOR (blue/src/BlackReader.h:58)
    */
-  static YR_YIELD_BEHAVIOR = Object.freeze({
+  static YR_YIELD_BEHAVIOR = {
     YR_DONT_ALLOW_YIELD: 0,
     YR_ALLOW_YIELD: 1
-  });
+  };
 
   /**
    * IRootReaderBase's (ours): the `BLUE_FORMAT` the values read are in, as BlueVariable takes them. Declared here, as

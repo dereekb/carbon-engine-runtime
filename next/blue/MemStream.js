@@ -147,6 +147,7 @@ export class MemStream extends IBlueMemStream
     {
       count = this._size - this._position;
     }
+    // CCP_ASSERT( count >= 0 ) is compiled out of the release build.
     dest.set(this._data.subarray(this._position, this._position + count));
     this._position += count;
     return count;
@@ -186,8 +187,8 @@ export class MemStream extends IBlueMemStream
    * Bug (BlueMemStream.cpp:159-160; Carbon known defect CE-263): from the end, the distance is subtracted, the
    * opposite of the other origins. The second past-the-end check (:168-172) cannot hold after the first.
    *
-   * @adapted Carbon's position is a `size_t`, so a negative one wraps past the end and fails to grow; a negative
-   *   position is not checked here
+   * @adapted a negative position is kept as it is: Carbon's is a `size_t`, so it wraps to near 2^64, which an owned
+   *   buffer cannot grow to (-1) and a provided one takes as its size; no buffer of that size exists here
    * @param {number} distance The distance.
    * @param {number} method An `IBlueStream.SeekOrigin`.
    * @returns {number} The new position, or -1.

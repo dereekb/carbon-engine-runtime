@@ -247,10 +247,10 @@ export class GraphReader extends IBlueObjectBuilder
   /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
    */
-  static YR_YIELD_BEHAVIOR = Object.freeze({
+  static YR_YIELD_BEHAVIOR = {
     YR_DONT_ALLOW_YIELD: 0,
     YR_ALLOW_YIELD: 1
-  });
+  };
 
   /**
    * Drops what was read for caching.
