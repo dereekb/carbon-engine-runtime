@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Interior/Tr2InteriorLightSet.h
 import { meta } from "#schema";
 import { Tr2InteriorPerObjectLightData } from "../../generated/interior/Tr2InteriorPerObjectLightData.js";
@@ -72,7 +72,7 @@ export class Tr2InteriorLightSet
       const instance = this._lightInstances[i];
       if (i < 4)
       {
-        const source = CjsGraph.cast(instance.lightSource, Tr2InteriorLightSource);
+        const source = BeClasses.DynamicCast(instance.lightSource, Tr2InteriorLightSource);
         perObjectPSData.SetWithoutTransposingIndex("spotLights", i, source.viewProjection);
       }
       if (!instance.lightDataValid)

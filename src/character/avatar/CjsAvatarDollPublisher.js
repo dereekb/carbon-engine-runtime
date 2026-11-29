@@ -1,6 +1,6 @@
 import { meta, type, SettingApplies, SettingBackend, SettingCategory } from "#schema";
 import { blue } from "#blue";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { Tr2HostBitmap } from "../../trinity/core/Tr2HostBitmap.js";
@@ -408,7 +408,7 @@ export class CjsAvatarDollPublisher
             let shader = null;
             for (const resource of effect.resources)
             {
-                const parameter = CjsGraph.cast(resource, TriTextureParameter);
+                const parameter = BeClasses.DynamicCast(resource, TriTextureParameter);
                 if (parameter === null) continue;
                 const bound = owner.GetBound(parameter);
                 if (bound !== texture && (other === null || bound !== other)) continue;
@@ -454,7 +454,7 @@ export class CjsAvatarDollPublisher
         {
             for (const resource of effect.resources)
             {
-                const parameter = CjsGraph.cast(resource, TriTextureParameter);
+                const parameter = BeClasses.DynamicCast(resource, TriTextureParameter);
                 if (parameter !== null && owner.GetBound(parameter) === from) owner.BindParameter(parameter, to);
             }
         }

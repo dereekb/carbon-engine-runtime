@@ -1,7 +1,7 @@
 import { normalizeResourcePath, normalizeResPath } from "#utils/path";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import { TriBatchType } from "#consts/graphics";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
@@ -49,12 +49,12 @@ export class CjsAvatarModelData
         const authored = { textures: {}, parameters: {} }, floats = new Set(), others = new Set();
         for (const resource of effect.resources)
         {
-            const texture = CjsGraph.cast(resource, TriTextureParameter);
+            const texture = BeClasses.DynamicCast(resource, TriTextureParameter);
             if (texture !== null) authored.textures[texture.name] = texture.resourcePath;
         }
         for (const parameter of effect.parameters)
         {
-            const vector = CjsGraph.cast(parameter, Tr2Vector4Parameter), scalar = CjsGraph.cast(parameter, Tr2FloatParameter);
+            const vector = BeClasses.DynamicCast(parameter, Tr2Vector4Parameter), scalar = BeClasses.DynamicCast(parameter, Tr2FloatParameter);
             if (vector !== null) authored.parameters[parameter.name] = Array.from(vector.value);
             else if (scalar !== null)
             {
@@ -127,8 +127,8 @@ export class CjsAvatarModelData
      */
     static getModelAreaData(path, model, category, generic, areaShaders, roles)
     {
-        if (CjsGraph.cast(model, Tr2Effect) !== null) return { model: path, meshes: [] };
-        const skinned = CjsGraph.cast(model, Tr2SkinnedModel);
+        if (BeClasses.DynamicCast(model, Tr2Effect) !== null) return { model: path, meshes: [] };
+        const skinned = BeClasses.DynamicCast(model, Tr2SkinnedModel);
         if (skinned === null) throw new Error("Unsupported character model " + path);
 
         const meshes = [];
@@ -204,7 +204,7 @@ export class CjsAvatarModelData
         if (named.length !== 1 || named[0].GetAreas(batchType).length === 0) throw new Error("No one eye-wet area " + facts.eyeWetMesh + " in " + headPath);
         const wet = named[0];
 
-        const object = CjsGraph.cast(reference, Tr2IntSkinnedObject);
+        const object = BeClasses.DynamicCast(reference, Tr2IntSkinnedObject);
         if (object === null) throw new Error("The eye-wet reference " + facts.eyeWetReference + " is not a Tr2IntSkinnedObject");
         const geometry = normalizeResourcePath(wet.geometryResPath);
         const matching = object.visualModel.meshes.filter(mesh => mesh.meshIndex === wet.meshIndex && normalizeResourcePath(mesh.geometryResPath) === geometry);

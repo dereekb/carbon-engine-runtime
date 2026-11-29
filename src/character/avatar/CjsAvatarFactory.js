@@ -4,7 +4,7 @@ import { normalizeResourcePath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
 import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimation.js";
@@ -2488,7 +2488,7 @@ export class CjsAvatarFactory
         const meshes = [];
         for (const item of built)
         {
-            const mesh = CjsGraph.cast(item, Tr2Mesh);
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null) meshes.push(mesh);
         }
         return meshes;
@@ -2806,7 +2806,7 @@ export class CjsAvatarFactory
             for (const [ name, path ] of Object.entries(setup.textures))
             {
                 const existing = resources.find(parameter => parameter.name === name);
-                let parameter = existing === undefined ? null : CjsGraph.cast(existing, TriTextureParameter);
+                let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, TriTextureParameter);
                 if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
                 if (parameter === null)
                 {
@@ -2819,7 +2819,7 @@ export class CjsAvatarFactory
             for (const [ name, value ] of Object.entries(setup.parameters))
             {
                 const existing = parameters.find(parameter => parameter.name === name);
-                let parameter = existing === undefined ? null : CjsGraph.cast(existing, Tr2Vector4Parameter);
+                let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, Tr2Vector4Parameter);
                 if (existing !== undefined && parameter === null) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
                 if (parameter === null)
                 {

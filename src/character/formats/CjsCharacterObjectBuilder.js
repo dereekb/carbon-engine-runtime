@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
 import { CjsLoadingObject } from "../../blue/resman/CjsLoadingObject.js";
@@ -93,7 +93,7 @@ export class CjsCharacterObjectBuilder
                 return item;
             });
         }
-        const existing = CjsGraph.cast(raw, Constructor);
+        const existing = BeClasses.DynamicCast(raw, Constructor);
         const object = existing || new Constructor();
         if (!existing)
         {

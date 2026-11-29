@@ -4,6 +4,7 @@ import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
@@ -516,7 +517,7 @@ export class CjsAvatarDoll
             slot.joined = true;
             for (const item of slot.built)
             {
-                const mesh = CjsGraph.cast(item, Tr2Mesh);
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh === null) continue;
                 this.model.AddMesh(mesh);
                 changed = true;
@@ -562,7 +563,7 @@ export class CjsAvatarDoll
             if (slot === undefined || !slot.joined) continue;
             for (const item of slot.built)
             {
-                const mesh = CjsGraph.cast(item, Tr2Mesh);
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh !== null) meshes.push(mesh);
             }
         }
@@ -607,7 +608,7 @@ export class CjsAvatarDoll
     {
         for (const item of slot.built)
         {
-            const mesh = CjsGraph.cast(item, Tr2Mesh);
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null) out.push(mesh);
         }
     }
@@ -646,7 +647,7 @@ export class CjsAvatarDoll
             }
             for (const item of slot.built)
             {
-                const mesh = CjsGraph.cast(item, Tr2Mesh);
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh === null) continue;
                 const index = model.meshes.FindKey(mesh);
                 // `Remove(-1)` empties the list (`BlueList.Remove`), so a missing mesh would take every other with it.
@@ -665,7 +666,7 @@ export class CjsAvatarDoll
         {
             for (const item of slot.built)
             {
-                const mesh = CjsGraph.cast(item, Tr2Mesh), geometry = mesh === null ? null : mesh.GetGeometryResource();
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh), geometry = mesh === null ? null : mesh.GetGeometryResource();
                 if (geometry) this._MarkBakesDrawing(geometry);
             }
         }
@@ -679,7 +680,7 @@ export class CjsAvatarDoll
      */
     static _HasMeshes(slot)
     {
-        for (const item of slot.built) if (CjsGraph.cast(item, Tr2Mesh) !== null) return true;
+        for (const item of slot.built) if (BeClasses.DynamicCast(item, Tr2Mesh) !== null) return true;
         return false;
     }
 
@@ -707,7 +708,7 @@ export class CjsAvatarDoll
         const parameters = new Set(), effects = new Set();
         for (const item of slot.built)
         {
-            const mesh = CjsGraph.cast(item, Tr2Mesh);
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null)
             {
                 if (slot.joined)
@@ -730,7 +731,7 @@ export class CjsAvatarDoll
                 }
             }
 
-            const area = CjsGraph.cast(item, Tr2MeshArea);
+            const area = BeClasses.DynamicCast(item, Tr2MeshArea);
             if (area !== null)
             {
                 if (area.effect !== null)
@@ -746,7 +747,7 @@ export class CjsAvatarDoll
 
             // A resource refuses graph Destruct (`BlueAsyncRes.OnDestruct`: resMan ends a shared one); the geometry a
             // morph bake made is pathless and the doll's alone, so its destructor runs as the last reference dropping.
-            if (CjsGraph.cast(item, TriGeometryRes) !== null) CjsGraph.finalDelete(item);
+            if (BeClasses.DynamicCast(item, TriGeometryRes) !== null) CjsGraph.finalDelete(item);
             else item.Destruct();
         }
 
@@ -1063,7 +1064,7 @@ export class CjsAvatarDoll
         {
             for (const item of slot.built)
             {
-                const mesh = CjsGraph.cast(item, Tr2Mesh);
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh !== null) for (const area of mesh.GetAllAreas()) if (area.effect !== null) slots.set(area.effect, name);
             }
         }
@@ -1071,7 +1072,7 @@ export class CjsAvatarDoll
         {
             for (const item of slot.built)
             {
-                const area = CjsGraph.cast(item, Tr2MeshArea);
+                const area = BeClasses.DynamicCast(item, Tr2MeshArea);
                 if (area !== null && area.effect !== null) slots.set(area.effect, name);
             }
         }
@@ -1125,7 +1126,7 @@ export class CjsAvatarDoll
      */
     _AddDebugBind(binds, entries, effect, name, path)
     {
-        const parameter = CjsGraph.cast(effect.GetResourceByName(name), TriTextureParameter);
+        const parameter = BeClasses.DynamicCast(effect.GetResourceByName(name), TriTextureParameter);
         if (parameter === null) return;
 
         let entry = entries.get(path) ?? this._debugTextures.get(path);
@@ -1281,7 +1282,7 @@ export class CjsAvatarDoll
             if (!slot.good) continue;
             for (const item of slot.built)
             {
-                const mesh = CjsGraph.cast(item, Tr2Mesh);
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh === null || !this._morphBakes.has(mesh.geometryResPath)) continue;
                 const source = this._slots.get(mesh.geometryResPath);
                 if (source === undefined || source.good) continue;
@@ -1346,7 +1347,7 @@ export class CjsAvatarDoll
         let good = true;
         for (const item of slot.built)
         {
-            const mesh = CjsGraph.cast(item, Tr2Mesh);
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null && !this._IsMeshGood(mesh)) good = false;
         }
         if (!good) slot.good = false;
@@ -1711,9 +1712,9 @@ export class CjsAvatarDoll
             {
                 for (const item of slot.built)
                 {
-                    const mesh = CjsGraph.cast(item, Tr2Mesh);
+                    const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                     if (mesh !== null) for (const area of mesh.GetAllAreas()) CjsAvatarDoll._AddTextureParameters(area.effect, out);
-                    const area = CjsGraph.cast(item, Tr2MeshArea);
+                    const area = BeClasses.DynamicCast(item, Tr2MeshArea);
                     if (area !== null) CjsAvatarDoll._AddTextureParameters(area.effect, out);
                 }
             }
@@ -1736,7 +1737,7 @@ export class CjsAvatarDoll
         if (effect === null) return;
         for (const resource of effect.resources)
         {
-            const parameter = CjsGraph.cast(resource, TriTextureParameter);
+            const parameter = BeClasses.DynamicCast(resource, TriTextureParameter);
             if (parameter !== null) out.push(parameter);
         }
     }

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Incarna: retired from Carbon. Donor: trinity a198e5da~1, Shader/Tr2ShaderMaterial.h and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
 import { blue } from "#blue";
@@ -111,7 +111,7 @@ export class Tr2ShaderMaterial extends IRoot
     for (const parameter of this.parameters.values())
     {
       if (!parameter) continue;
-      if (CjsGraph.cast(parameter, ITriEffectResourceParameter)) effect.resources.push(parameter);
+      if (BeClasses.DynamicCast(parameter, ITriEffectResourceParameter)) effect.resources.push(parameter);
       else effect.parameters.push(parameter);
     }
     this.parameters.clear();
@@ -196,7 +196,7 @@ export class Tr2ShaderMaterial extends IRoot
     {
       load = resourceManager.LoadObject(Tr2ShaderMaterial.shaderLibraryPath).then(object =>
       {
-        const library = CjsGraph.cast(object, Tr2ShaderManager);
+        const library = BeClasses.DynamicCast(object, Tr2ShaderManager);
         if (!library) throw new TypeError(`Shader library ${Tr2ShaderMaterial.shaderLibraryPath} is not a Tr2ShaderManager`);
         loadedLibraries.set(resourceManager, library);
         return library;

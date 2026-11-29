@@ -1,7 +1,7 @@
 import { meta, SettingApplies, SettingCategory } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
@@ -398,7 +398,7 @@ export class CjsAvatarBuildLayer
                 // An area that authors no slot of the name gets one, as Carbon's SetResourceTexture2D adds the texture
                 // parameter an effect lacks (Tr2Effect.cpp:2287-2298); a resource of the name that is no texture stays.
                 if (effect.GetResourceByName(row.parameter) === null) effect.SetResourceTexture2D(row.parameter);
-                const parameter = CjsGraph.cast(effect.GetResourceByName(row.parameter), TriTextureParameter);
+                const parameter = BeClasses.DynamicCast(effect.GetResourceByName(row.parameter), TriTextureParameter);
                 if (parameter === null) continue;
                 parameter.SetResource(texture);
                 bound.add(parameter);
@@ -411,7 +411,7 @@ export class CjsAvatarBuildLayer
             {
                 for (const name of generic.materialMaps)
                 {
-                    const parameter = CjsGraph.cast(effect.GetResourceByName(name), TriTextureParameter);
+                    const parameter = BeClasses.DynamicCast(effect.GetResourceByName(name), TriTextureParameter);
                     if (parameter !== null && !bound.has(parameter) && parameter.resourcePath !== "") doll.SetMaterialExpansion(parameter.resourcePath, parameter, generic);
                 }
             }

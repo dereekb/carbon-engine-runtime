@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { ITr2VisualizationModeRenderer } from "../../../trinity/core/ITr2VisualizationModeRenderer.js";
@@ -260,7 +260,7 @@ export class Tr2InteriorScene extends IInitialize
     else if (list === this.cells) return;
     else if (list === this.dynamics && !(event & BLUELISTEVENT.BELIST_LOADING) && value)
     {
-      const dynamic = CjsGraph.cast(value, ITr2InteriorDynamic);
+      const dynamic = BeClasses.DynamicCast(value, ITr2InteriorDynamic);
       if (!dynamic) return;
       const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
       if (masked === BLUELISTEVENT.BELIST_REMOVED)
@@ -1094,7 +1094,7 @@ export class Tr2InteriorScene extends IInitialize
       this.visibilityResults.AddVisibilityEvent(event);
     else if (this._visibilityQueryType === VisibilityQueryType.PICKING_QUERY)
     {
-      const renderable = CjsGraph.cast(cullable, ITr2Renderable);
+      const renderable = BeClasses.DynamicCast(cullable, ITr2Renderable);
       if (renderable) this._visibleObjects.push(renderable);
     }
   }
@@ -1121,8 +1121,8 @@ export class Tr2InteriorScene extends IInitialize
    */
   _DoInstanceVisible(event)
   {
-    const interior = CjsGraph.cast(event.userData, ITr2Interior);
-    const renderable = CjsGraph.cast(event.userData, ITr2Renderable);
+    const interior = BeClasses.DynamicCast(event.userData, ITr2Interior);
+    const renderable = BeClasses.DynamicCast(event.userData, ITr2Renderable);
     if (!interior || !renderable) return;
     const batches = this._primaryRenderBatches;
     const data = interior.GetPerObjectDataWithPerInstanceLighting(batches, this._activeLightSet, event.objectToWorldMatrix);
@@ -1312,7 +1312,7 @@ export class Tr2InteriorScene extends IInitialize
       {
         // The render target might not be created yet (cpp:754-758).
         if (i >= this.lightRenderTargets.length) return;
-        const light = CjsGraph.cast(this.lights[i], Tr2InteriorLightSource);
+        const light = BeClasses.DynamicCast(this.lights[i], Tr2InteriorLightSource);
         if (!light || light.coneAlphaOuter >= 90) continue;
 
         const fov = light.coneAlphaOuter * Math.PI / 90;
@@ -1392,7 +1392,7 @@ export class Tr2InteriorScene extends IInitialize
     let character = null;
     for (const dynamic of this.dynamics)
     {
-      const found = CjsGraph.cast(dynamic, Tr2SkinnedObject);
+      const found = BeClasses.DynamicCast(dynamic, Tr2SkinnedObject);
       if (!found) continue;
       if (character) return;
       character = found;
@@ -1728,7 +1728,7 @@ export class Tr2InteriorScene extends IInitialize
     {
       for (const light of this.lights)
       {
-        const renderable = CjsGraph.cast(light, ITr2DebugRenderable);
+        const renderable = BeClasses.DynamicCast(light, ITr2DebugRenderable);
         if (renderable)
         {
           renderable.RenderDebugInfo(this.debugRenderer);
@@ -1736,7 +1736,7 @@ export class Tr2InteriorScene extends IInitialize
       }
       for (const dynamic of this.dynamics)
       {
-        const renderable = CjsGraph.cast(dynamic, ITr2DebugRenderable);
+        const renderable = BeClasses.DynamicCast(dynamic, ITr2DebugRenderable);
         if (renderable)
         {
           renderable.RenderDebugInfo(this.debugRenderer);
@@ -1767,11 +1767,11 @@ export class Tr2InteriorScene extends IInitialize
 
   RenderDebugInfo(contextOrRenderer)
   {
-    if (CjsGraph.cast(contextOrRenderer, Tr2RenderContext))
+    if (BeClasses.DynamicCast(contextOrRenderer, Tr2RenderContext))
     {
       return this.RenderDebugInfo__RenderContext(contextOrRenderer);
     }
-    if (CjsGraph.cast(contextOrRenderer, ITr2DebugRenderer2))
+    if (BeClasses.DynamicCast(contextOrRenderer, ITr2DebugRenderer2))
     {
       return this.RenderDebugInfo__Renderer(contextOrRenderer);
     }

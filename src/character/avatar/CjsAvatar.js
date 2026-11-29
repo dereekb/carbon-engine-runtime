@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { blue } from "#blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2GrannyAnimationOwner.js";
@@ -610,7 +610,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this.animationUpdater.TogglePauseAnimations(pause);
         for (let i = 0; i < this.controllers.length; i++)
         {
-            const timeline = CjsGraph.cast(this.controllers[i], Tr2TimelineController);
+            const timeline = BeClasses.DynamicCast(this.controllers[i], Tr2TimelineController);
             if (timeline === null) continue;
             if (pause) timeline.Pause();
             else timeline.Resume();
