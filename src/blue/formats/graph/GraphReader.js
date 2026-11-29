@@ -9,7 +9,7 @@ import { getClassRegistration } from "../../../global/blueexposure/registry.js";
 import { getGraphClassInfo, readGraphMember } from "../../../global/graph/graphClassInfo.js";
 import { isPlainObject } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
-import { VARTYPE, BLUELISTEVENT, EDITFLAGS, BLUE_FORMAT } from "../../../global/consts/blue.js";
+import { VARTYPE, BLUELISTEVENT, EDITFLAGS } from "../../../global/consts/blue.js";
 import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "../../../global/blueexposure/graphTraits.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
@@ -30,12 +30,13 @@ export class GraphReader extends IRootReaderBase
   /** @override */
   _propertyHandlers = HANDLERS;
   /**
-   * IRootReaderBase's: the Read functions return the source, which the member's variable converts and stores. Each
-   * public door sets it: a bag is `VALUES` (`CreateObject`), a Graph file `JSON` (`CreateObjectFromString`).
+   * IRootReaderBase's: the name of the variable's method that converts and stores the source the Read functions
+   * return. Each public door sets it: `ConvertFromValues` for a bag (`CreateObject`), `ConvertFromJSON` for a Graph
+   * file (`CreateObjectFromString`).
    *
-   * @type {number}
+   * @type {string}
    */
-  _format = BLUE_FORMAT.VALUES;
+  _convertFromName = "ConvertFromValues";
   /** Current member's input, replacing the current YAML event. */
   _currentSource = null;
   /** Operation-local IDs, including caller-supplied external references. */
@@ -56,7 +57,7 @@ export class GraphReader extends IRootReaderBase
   _rootId = undefined;
 
   /**
-   * Creates a values graph, its members read in `BLUE_FORMAT.VALUES`, and resolves its operation-local identities.
+   * Creates a values graph, its members read by `ConvertFromValues`, and resolves its operation-local identities.
    * @adapted YamlReader::ReadFromStream receives an already decoded bag; no live-object discovery pass follows.
    * @param {object} source Values bag.
    * @param {Function|string|null} [Declared=null] Root type when _type is omitted.
@@ -65,12 +66,12 @@ export class GraphReader extends IRootReaderBase
    */
   CreateObject(source, Declared = null, options = {})
   {
-    this._format = BLUE_FORMAT.VALUES;
+    this._convertFromName = "ConvertFromValues";
     return this._CreateObject(source, Declared, options);
   }
 
   /**
-   * Parses JSON only at the format boundary, and reads its members in `BLUE_FORMAT.JSON`.
+   * Parses JSON only at the format boundary, and reads its members by `ConvertFromJSON`.
    * @adapted JSON parsing replaces YAML event parsing.
    * @param {string} text JSON text.
    * @param {Function|string|null} [Declared=null] Optional root type.
@@ -79,12 +80,12 @@ export class GraphReader extends IRootReaderBase
    */
   CreateObjectFromString(text, Declared = null, options = {})
   {
-    this._format = BLUE_FORMAT.JSON;
+    this._convertFromName = "ConvertFromJSON";
     return this._CreateObject(GraphReader.parseJSON(text), Declared, options);
   }
 
   /**
-   * Creates a graph from a decoded bag in this reader's format (`_format`, which each public door sets), and resolves
+   * Creates a graph from a decoded bag in the form `_convertFromName` names, which each public door sets, and resolves
    * its operation-local identities.
    * @adapted YamlReader::ReadFromStream receives an already decoded bag; no live-object discovery pass follows.
    * @param {object} source Decoded bag.
@@ -450,7 +451,7 @@ export class GraphReader extends IRootReaderBase
    * @param {ArrayLike<number>} values The member's current storage.
    * @param {number} count The member's count.
    * @param {object} entry Declared row.
-   * @returns {ArrayLike<number|string>} The source, in this reader's format.
+   * @returns {ArrayLike<number|string>} The source, in this reader's form.
    */
   ReadFloatArray(values, count, entry)
   {

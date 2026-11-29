@@ -7,7 +7,7 @@ import { meta } from "../../../global/blueexposure/meta.js";
 import { getGraphObjectInfo } from "../../../global/graph/graphClassInfo.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { VARTYPE, BLUE_FORMAT } from "../../../global/consts/blue.js";
+import { VARTYPE } from "../../../global/consts/blue.js";
 
 /** The native YAML port's public-safe metadata keys, retained by its values adaptation. */
 const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHullName", "sof_source_id"]);
@@ -20,12 +20,12 @@ const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHul
 export class GraphWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: the primitives take the values the member's variable gives in this format, which each public door
-   * sets: `VALUES` for a bag (`WriteObject`), `JSON` for a Graph file (`WriteObjectToString`).
+   * IRootWriter's: the name of the variable's method that gives the values the primitives take. Each public door sets
+   * it: `ConvertToValues` for a bag (`WriteObject`), `ConvertToJSON` for a Graph file (`WriteObjectToString`).
    *
-   * @type {number}
+   * @type {string}
    */
-  _format = BLUE_FORMAT.VALUES;
+  _convertToName = "ConvertToValues";
 
   /** Source identities to their first output mappings, as YamlWriter's m_classEventMap. */
   _classEventMap = new Map();
@@ -51,7 +51,7 @@ export class GraphWriter extends IRootWriter
   allowedOrigins = ClassInfo.valuesOrigins;
 
   /**
-   * Writes one operation's values, its members in `BLUE_FORMAT.VALUES`.
+   * Writes one operation's values, its members by `ConvertToValues`.
    * @adapted YamlWriter::WriteObjectToString returns a values bag instead of YAML text.
    * @param {object} root Object to write.
    * @param {object} [options={}] skipDefaults defaults to true; allowedOrigins selects declared rows.
@@ -59,12 +59,12 @@ export class GraphWriter extends IRootWriter
    */
   WriteObject(root, options = {})
   {
-    this._format = BLUE_FORMAT.VALUES;
+    this._convertToName = "ConvertToValues";
     return this._WriteObject(root, options);
   }
 
   /**
-   * Serializes at the format boundary, its members written in `BLUE_FORMAT.JSON`.
+   * Serializes at the format boundary, its members written by `ConvertToJSON`.
    * @adapted JSON text replaces YamlWriter's libyaml output.
    * @param {object} root Object to write.
    * @param {object} [options={}] Writer options.
@@ -72,12 +72,12 @@ export class GraphWriter extends IRootWriter
    */
   WriteObjectToString(root, options = {})
   {
-    this._format = BLUE_FORMAT.JSON;
+    this._convertToName = "ConvertToJSON";
     return GraphWriter.stringifyJSON(this._WriteObject(root, options));
   }
 
   /**
-   * Writes one operation in this writer's format (`_format`, which each public door sets), releasing its identity map
+   * Writes one operation in the form `_convertToName` names, which each public door sets, releasing its identity map
    * even on failure.
    * @adapted YamlWriter::WriteObjectToString returns a decoded bag instead of YAML text.
    * @param {object} root Object to write.
@@ -308,7 +308,7 @@ export class GraphWriter extends IRootWriter
       {
         const stored = item[field.key];
         const value = field.index < 0 ? stored : stored[field.index];
-        record[field.name] = field.variable.ConvertTo(this._format, field, value);
+        record[field.name] = field.variable[this._convertToName](field, value);
       }
       values.push(record);
     }
@@ -376,7 +376,7 @@ export class GraphWriter extends IRootWriter
    */
   _WriteEmbedded(value, defaults, entry)
   {
-    if (entry.wrappedClass !== null) return this._WriteFloatArray(entry.variable.ConvertTo(this._format, entry, value), entry.length);
+    if (entry.wrappedClass !== null) return this._WriteFloatArray(entry.variable[this._convertToName](entry, value), entry.length);
     super._WriteEmbedded(value, defaults, entry);
   }
 

@@ -10,7 +10,7 @@ import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { type } from "../../src/global/blueexposure/type.js";
 import { meta } from "../../src/global/blueexposure/meta.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType as T, VARTYPE, BLUE_FORMAT } from "../../src/global/consts/blue.js";
+import { BlueStructureDataType as T, VARTYPE } from "../../src/global/consts/blue.js";
 
 // A test-local TriMatrix (the real one is decorated, so src cannot load it): its sixteen FLOAT members and the statics
 // a wrapped member forwards to.
@@ -99,7 +99,7 @@ test("native member tables visit a repeated persisted base name independently", 
   be.define({name:"NativeWriterChild",inherit:[Base],chainTo:Base,members:[[be.ATTR,"same",be.PERSIST,"childValue"]]})(Child);
   class Writer extends IRootWriter
   {
-    _format=BLUE_FORMAT.CARBON;
+    _convertToName="ConvertToCarbon";
     events=[];
     _skipDefaults=false;
     _WriteMemberName(name) {this.events.push(name);}

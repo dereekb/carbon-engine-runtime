@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 import { type } from "../../../global/blueexposure/type.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType as T, BLUE_FORMAT } from "../../../global/consts/blue.js";
+import { BlueStructureDataType as T } from "../../../global/consts/blue.js";
 import { CjsByteWriter } from "../../../resource/format/CjsByteWriter.js";
 import { IRootWriter } from "../../format/IRootWriter.js";
 
@@ -13,11 +13,12 @@ import { IRootWriter } from "../../format/IRootWriter.js";
 export class BlackWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: the primitives take Carbon-typed values, which the member's variable gives.
+   * IRootWriter's: the name of the variable's method that gives a member's value; the primitives take Carbon-typed
+   * values, so `ConvertToCarbon`.
    *
-   * @type {number}
+   * @type {string}
    */
-  _format = BLUE_FORMAT.CARBON;
+  _convertToName = "ConvertToCarbon";
 
   /** Native MemStream replaced by the existing little-endian memory cursor. */
   _outputStream = null;

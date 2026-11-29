@@ -46,11 +46,12 @@ The native Red writer handles actual lists; the current Red reader still require
 Thus Red comparisons cover matching layout/value output and declared-row reads, not an actual-list Red round trip.
 
 `CreateObjectFromString` and `WriteObjectToString` handle JSON at the boundary (`GraphReader.parseJSON`,
-`GraphWriter.stringifyJSON`) and convert members in `BLUE_FORMAT.JSON`; `CreateObject` and `WriteObject` use
-`BLUE_FORMAT.VALUES`, whose floats are plain numbers, NaN and the infinities included. Exact 64-bit integers become
-decimal strings in JSON and return through their declared integer converter. In JSON a float member's non-finite
-number is the text `String` gives it ("NaN", "Infinity", "-Infinity"); a read converts it back, then the reader's
-rule replaces it with 0 and logs it. Blue metadata remains `bluemetadata`, distinct from document-format metadata.
+`GraphWriter.stringifyJSON`) and convert members with each row variable's `ConvertFromJSON` and `ConvertToJSON`;
+`CreateObject` and `WriteObject` use `ConvertFromValues` and `ConvertToValues`, whose floats are plain numbers, NaN
+and the infinities included. Exact 64-bit integers become decimal strings in JSON and return through their declared
+integer converter. In JSON a float member's non-finite number is the text `String` gives it ("NaN", "Infinity",
+"-Infinity"); a read converts it back, then the reader's rule replaces it with 0 and logs it. Blue metadata remains
+`bluemetadata`, distinct from document-format metadata.
 
 The explicit `CjsGraph.fromValues/getValues` doors resolve these registered classes. The old `from/get` callers
 have not yet migrated; no legacy algorithm is used as fallback by these new doors. Live updates and Copier are

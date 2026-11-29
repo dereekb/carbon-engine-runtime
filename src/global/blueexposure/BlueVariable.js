@@ -12,7 +12,7 @@
 // `value`), and a holder and key where Carbon writes (`holder`, `key`; `dst`, `src`, `key` for Copy): the holder
 // beMapMemberOffset gives and the row's slot (blueUtil.js).
 import * as CcpLog from "../logging/ccpLog.js";
-import { VARTYPE, BLUE_FORMAT } from "../consts/blue.js";
+import { VARTYPE } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { getRegisteredConstructor } from "./registry.js";
 
@@ -34,10 +34,10 @@ const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
  *
  * Carbon: BlueVariable (blueexposure/include/BlueVariable.h:20-31)
  *
- * @adapted `ConvertFromPython` and `ConvertToPython` are `ConvertFrom` and `ConvertTo`, one pair per `BLUE_FORMAT`:
- *   values (Carbon's Python form, as plain JavaScript data) and Carbon's native form, which Carbon's readers write
- *   directly (IRootReader.cpp:121-149), and JSON, the values form Graph files carry. `ConvertFromValues` and
- *   `ConvertToValues` name the values pair. Each takes the row first, as Carbon's do.
+ * @adapted Carbon's one conversion pair (Python) is three named pairs, because our readers and writers also convert
+ *   through the variable: Carbon's readers store into members through their own handlers (IRootReader.cpp:121-149),
+ *   ours through the row's variable in the native form, and Graph files carry JSON. `_define` assigns each pair; a
+ *   caller names its form.
  */
 export class BlueVariable
 {
@@ -49,18 +49,24 @@ export class BlueVariable
   AreEqual = BlueVariable.areEqual;
 
   /**
-   * `ConvertFromPython(var, value, v)` for each `BLUE_FORMAT`, indexed by it. Ours: one function per format.
+   * `ConvertFromPython(var, value, v)`: stores a values value into `holder[key]` as the row holds it, and returns
+   * false for a value the type does not take, which the caller throws. Values are Carbon's Python form as JavaScript
+   * data, what values bags, `getValues` and DictReader carry: numbers (NaN and the infinities included), bigints,
+   * strings, arrays; they are not JSON-safe. The options are `extractArgument` for Carbon's dict path, or the Copier
+   * for IROOT.
    *
-   * @type {Array<function(object, object, (string|number), *, *=): boolean>}
+   * @adapted values are plain JavaScript data, the form Python objects take in Carbon
+   * @type {function(object, object, (string|number), *, *=): boolean}
    */
-  _convertFrom = [ BlueVariable.convertFromValues, BlueVariable.convertFromValues, BlueVariable.convertFromValues ];
+  ConvertFromValues = BlueVariable.convertFromValues;
 
   /**
-   * `ConvertToPython(entry, value, ret)` for each `BLUE_FORMAT`, indexed by it. Ours: one function per format.
+   * `ConvertToPython(entry, value, ret)`: a stored value as values.
    *
-   * @type {Array<function(object, *, *=): *>}
+   * @adapted values are plain JavaScript data, the form Python objects take in Carbon
+   * @type {function(object, *): *}
    */
-  _convertTo = [ BlueVariable.convertToValues, BlueVariable.convertToValues, BlueVariable.convertToValues ];
+  ConvertToValues = BlueVariable.convertToValues;
 
   /**
    * `Copy(entry, dst, src, copier)`: copies `src[key]` into `dst[key]`; false fails the copy.
@@ -70,67 +76,37 @@ export class BlueVariable
   Copy = BlueVariable.copy;
 
   /**
-   * Writes a value of the given format into `holder[key]`, as the row stores it: Carbon's `ConvertFromPython`, for
-   * any format.
+   * Ours: `ConvertFromValues` for the native form, shared by Black and Red, whose readers decode to it: a number
+   * (non-finite included), an integer already decoded by its width and sign (a bigint for 64 bits), a string or null,
+   * a float list. The values one unless the type gives its own.
    *
-   * @adapted one conversion per format (`BLUE_FORMAT`): the type system is the one place values enter JavaScript
-   *   storage; Carbon's readers write the member themselves (IRootReader.cpp:121-149)
-   * @param {number} format A `BLUE_FORMAT`.
-   * @param {object} entry The row.
-   * @param {object} holder The holder.
-   * @param {string|number} key The slot.
-   * @param {*} value The value, in that format.
-   * @param {*} [options] The conversion's options: `extractArgument` for Carbon's dict path, the Copier for IROOT.
-   * @returns {boolean} False for a value the type does not take, which the caller throws.
+   * @type {function(object, object, (string|number), *, *=): boolean}
    */
-  ConvertFrom(format, entry, holder, key, value, options)
-  {
-    return this._convertFrom[format](entry, holder, key, value, options);
-  }
+  ConvertFromCarbon = BlueVariable.convertFromValues;
 
   /**
-   * A stored value in the given format: Carbon's `ConvertToPython`, for any format.
+   * Ours: `ConvertToValues` for the native form, shared by Black and Red, whose writers encode it. The values one
+   * unless the type gives its own.
    *
-   * @adapted one conversion per format (`BLUE_FORMAT`); Carbon's writers read the member themselves
-   * @param {number} format A `BLUE_FORMAT`.
-   * @param {object} entry The row.
-   * @param {*} value The stored value.
-   * @param {*} [options] The conversion's options.
-   * @returns {*} The value, in that format.
+   * @type {function(object, *): *}
    */
-  ConvertTo(format, entry, value, options)
-  {
-    return this._convertTo[format](entry, value, options);
-  }
+  ConvertToCarbon = BlueVariable.convertToValues;
 
   /**
-   * `ConvertFromPython(var, value, v)`: `ConvertFrom` with values.
+   * Ours: `ConvertFromValues` for the form Graph files carry: values, except that a float member's non-finite number is
+   * text ("NaN", "Infinity", "-Infinity", what `String` gives and `Number` reads). Only the float types give their own;
+   * every other type's is its values one.
    *
-   * @adapted values are plain JavaScript data, the form Python objects take in Carbon
-   * @param {object} entry The row.
-   * @param {object} holder The holder.
-   * @param {string|number} key The slot.
-   * @param {*} value The value.
-   * @param {*} [options] The conversion's options.
-   * @returns {boolean} False for a value the type does not take.
+   * @type {function(object, object, (string|number), *, *=): boolean}
    */
-  ConvertFromValues(entry, holder, key, value, options)
-  {
-    return this.ConvertFrom(BLUE_FORMAT.VALUES, entry, holder, key, value, options);
-  }
+  ConvertFromJSON = BlueVariable.convertFromValues;
 
   /**
-   * `ConvertToPython(entry, value, ret)`: `ConvertTo` with values.
+   * Ours: `ConvertToValues` for the form Graph files carry, as `ConvertFromJSON`.
    *
-   * @adapted values are plain JavaScript data, the form Python objects take in Carbon
-   * @param {object} entry The row.
-   * @param {*} value The stored value.
-   * @returns {*} The value in values form.
+   * @type {function(object, *): *}
    */
-  ConvertToValues(entry, value)
-  {
-    return this.ConvertTo(BLUE_FORMAT.VALUES, entry, value);
-  }
+  ConvertToJSON = BlueVariable.convertToValues;
 
   // ---- The default templates (BlueVariable.cpp:111-133).
 
@@ -1392,10 +1368,10 @@ export class BlueVariable
    * @param {Function} convertFromValues ConvertFromPython.
    * @param {Function} convertToValues ConvertToPython.
    * @param {Function} copy Copy.
-   * @param {Function} [convertFromCarbon] ConvertFrom for `BLUE_FORMAT.CARBON`.
-   * @param {Function} [convertToCarbon] ConvertTo for `BLUE_FORMAT.CARBON`.
-   * @param {Function} [convertFromJSON] ConvertFrom for `BLUE_FORMAT.JSON`.
-   * @param {Function} [convertToJSON] ConvertTo for `BLUE_FORMAT.JSON`.
+   * @param {Function} [convertFromCarbon] ConvertFromCarbon.
+   * @param {Function} [convertToCarbon] ConvertToCarbon.
+   * @param {Function} [convertFromJSON] ConvertFromJSON.
+   * @param {Function} [convertToJSON] ConvertToJSON.
    * @returns {BlueVariable} The variable.
    */
   static _define(areEqual, convertFromValues, convertToValues, copy, convertFromCarbon = convertFromValues, convertToCarbon = convertToValues,
@@ -1403,13 +1379,13 @@ export class BlueVariable
   {
     const variable = new BlueVariable();
     variable.AreEqual = areEqual;
-    variable._convertFrom[BLUE_FORMAT.CARBON] = convertFromCarbon;
-    variable._convertFrom[BLUE_FORMAT.VALUES] = convertFromValues;
-    variable._convertFrom[BLUE_FORMAT.JSON] = convertFromJSON;
-    variable._convertTo[BLUE_FORMAT.CARBON] = convertToCarbon;
-    variable._convertTo[BLUE_FORMAT.VALUES] = convertToValues;
-    variable._convertTo[BLUE_FORMAT.JSON] = convertToJSON;
+    variable.ConvertFromValues = convertFromValues;
+    variable.ConvertToValues = convertToValues;
     variable.Copy = copy;
+    variable.ConvertFromCarbon = convertFromCarbon;
+    variable.ConvertToCarbon = convertToCarbon;
+    variable.ConvertFromJSON = convertFromJSON;
+    variable.ConvertToJSON = convertToJSON;
     return variable;
   }
 

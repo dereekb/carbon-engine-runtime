@@ -12,9 +12,9 @@
 // so a handler takes a holder and a key instead, and stores through the row's
 // BlueVariable (`_Assign`): the type system is the one place a value enters
 // JavaScript storage, and each format only decodes. A Read function returns the
-// value in its reader's format (`_format`): Black and Red a Carbon-typed one,
-// GraphReader and DictReader the source itself (JSON for a Graph file, values
-// otherwise).
+// value in the form its reader stores it with: Black and Red a Carbon-typed one
+// (`_convertFromName`), GraphReader the source itself (JSON for a Graph file,
+// values otherwise), and DictReader the values source, in its own `_Assign`.
 //
 // WHAT A MEMBER IS. Carbon casts the destination to choose list, dict or
 // structure list (IRootReader.cpp:161-188). Ours mostly can too, but a member
@@ -112,9 +112,9 @@ export class IRootReaderBase
     }
 
     /**
-     * Stores a value read into a member through the member's variable, in this reader's format: `_format`, a
-     * `BLUE_FORMAT` each reader sets (Black and Red `CARBON`, DictReader `VALUES`, GraphReader `VALUES` for a bag and
-     * `JSON` for a Graph file).
+     * Stores a value read into a member through the member's variable, by the method `_convertFromName` names, which
+     * each reader sets (Black and Red `ConvertFromCarbon`, GraphReader `ConvertFromValues` for a bag and
+     * `ConvertFromJSON` for a Graph file; DictReader has its own `_Assign`).
      *
      * Ours: Carbon's handler writes the member itself (IRootReader.cpp:121-149); here the type system stores it, so
      * no reader assigns member storage.
@@ -127,7 +127,7 @@ export class IRootReaderBase
      */
     _Assign(entry, holder, key, value)
     {
-        if (!entry.variable.ConvertFrom(this._format, entry, holder, key, value))
+        if (!entry.variable[this._convertFromName](entry, holder, key, value))
         {
             throw new IRootReaderException(`Invalid value for ${entry.name}`);
         }
@@ -833,7 +833,7 @@ export class IRootReaderBase
     ReadBinaryBlock(customPersist, propertyName) {}
 
     /**
-     * `ReadFloatArray( float* values, size_t numValues )`: the next float array, in this reader's format, for the
+     * `ReadFloatArray( float* values, size_t numValues )`: the next float array, in this reader's form, for the
      * handler to store (`_Assign`).
      *
      * @adapted returns the array read instead of filling `values`, the member's current storage: a stream reader

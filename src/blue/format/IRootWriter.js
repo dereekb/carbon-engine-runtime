@@ -105,7 +105,7 @@ export class IRootWriter extends IRoot
   /**
    * Dispatches the native WriteMembers switch; extra numeric/container storage keeps the existing JS adaptation.
    * @adapted Shared VarEntry fields replace native union reads, and a plain value is fetched through the row's
-   *   variable in this writer's format (`_format`, a `BLUE_FORMAT`) before its primitive: the type system is the one
+   *   variable by the method this writer's `_convertToName` names before its primitive: the type system is the one
    *   place a value leaves JavaScript storage, and each format only encodes. Values containers recurse through their
    *   item rows; objects, lists and dictionaries stay with the writer.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
@@ -115,25 +115,25 @@ export class IRootWriter extends IRoot
    */
   _WriteMember(entry, value, defaults)
   {
-    const variable = entry.variable, format = this._format;
+    const variable = entry.variable, convertTo = this._convertToName;
     switch (entry.type)
     {
-      case VARTYPE.LONG: this._WriteInt32(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.ULONG: this._WriteUInt32(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.BYTE: this._WriteInt8(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.SHORT: this._WriteInt16(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.FLOAT: this._WriteFloat(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.FLOATARRAY: this._WriteFloatArray(variable.ConvertTo(format, entry, value), entry.GetFloatArraySize()); break;
-      case VARTYPE.DOUBLE: this._WriteDouble(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.BOOL: this._WriteInt8(variable.ConvertTo(format, entry, value)); break;
+      case VARTYPE.LONG: this._WriteInt32(variable[convertTo](entry, value)); break;
+      case VARTYPE.ULONG: this._WriteUInt32(variable[convertTo](entry, value)); break;
+      case VARTYPE.BYTE: this._WriteInt8(variable[convertTo](entry, value)); break;
+      case VARTYPE.SHORT: this._WriteInt16(variable[convertTo](entry, value)); break;
+      case VARTYPE.FLOAT: this._WriteFloat(variable[convertTo](entry, value)); break;
+      case VARTYPE.FLOATARRAY: this._WriteFloatArray(variable[convertTo](entry, value), entry.GetFloatArraySize()); break;
+      case VARTYPE.DOUBLE: this._WriteDouble(variable[convertTo](entry, value)); break;
+      case VARTYPE.BOOL: this._WriteInt8(variable[convertTo](entry, value)); break;
       case VARTYPE.IROOT: this._WriteEmbedded(value, defaults, entry); break;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF: this._WriteIRoot__Pointer(value); break;
       case VARTYPE.CSTRING: case VARTYPE.REFERENCE: case VARTYPE.STDSTRING: case VARTYPE.SHAREDSTRING:
-        this._WriteChar(variable.ConvertTo(format, entry, value)); break;
+        this._WriteChar(variable[convertTo](entry, value)); break;
       case VARTYPE.WCSTRING: case VARTYPE.WREFERENCE: case VARTYPE.STDWSTRING: case VARTYPE.SHAREDSTRINGW:
-        this._WriteWChar(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.INT64: this._WriteInt64(variable.ConvertTo(format, entry, value)); break;
-      case VARTYPE.UINT64: this._WriteUInt64(variable.ConvertTo(format, entry, value)); break;
+        this._WriteWChar(variable[convertTo](entry, value)); break;
+      case VARTYPE.INT64: this._WriteInt64(variable[convertTo](entry, value)); break;
+      case VARTYPE.UINT64: this._WriteUInt64(variable[convertTo](entry, value)); break;
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR: return false;
       default: return this._WriteValuesMember(entry, value);
     }
@@ -220,7 +220,7 @@ export class IRootWriter extends IRoot
 
   /**
    * Writes the already-supported JavaScript typed-array and values-container rows without schema descriptors.
-   * A typed array is fetched through the row's variable in this writer's format, as _WriteMember fetches a value.
+   * A typed array is fetched through the row's variable in this writer's form, as _WriteMember fetches a value.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value Its storage.
    * @returns {boolean} Whether this is a supported JavaScript storage type.
@@ -233,7 +233,7 @@ export class IRootWriter extends IRoot
       case VARTYPE.INT8ARRAY: case VARTYPE.UINT8ARRAY: case VARTYPE.UINT8CLAMPEDARRAY:
       case VARTYPE.INT16ARRAY: case VARTYPE.UINT16ARRAY: case VARTYPE.UINT32ARRAY:
       {
-        const values = entry.variable.ConvertTo(this._format, entry, value);
+        const values = entry.variable[this._convertToName](entry, value);
         this._WriteVectorBegin(values.length);
         for (const item of values)
         {

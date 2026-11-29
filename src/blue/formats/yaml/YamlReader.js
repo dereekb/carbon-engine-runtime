@@ -24,7 +24,7 @@ import { IList } from "../../exposure/IList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
-import { BLUELISTEVENT, BLUE_FORMAT } from "#consts/blue";
+import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 /**
@@ -37,11 +37,12 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 export class YamlReader extends IRootReaderBase
 {
   /**
-   * IRootReaderBase's: the Read functions return Carbon-typed values, which the member's variable stores.
+   * IRootReaderBase's: the name of the variable's method that stores a value read; the Read functions return
+   * Carbon-typed values, so `ConvertFromCarbon`.
    *
-   * @type {number}
+   * @type {string}
    */
-  _format = BLUE_FORMAT.CARBON;
+  _convertFromName = "ConvertFromCarbon";
 
   /** @carbon */
   _event = null;

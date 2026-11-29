@@ -33,14 +33,16 @@ test("a row holds its type's variable from the compile (VarEntry.variable)", () 
   }
 });
 
-test("every Carbon VARTYPE and ours has a variable with the four functions (BlueVariable.cpp:1104-1137)", () =>
+test("every VARTYPE has a variable with Carbon's four functions and our four (BlueVariable.cpp:1104-1137)", () =>
 {
+  const methods = [ "AreEqual", "ConvertFromValues", "ConvertToValues", "Copy", "ConvertFromCarbon", "ConvertToCarbon",
+    "ConvertFromJSON", "ConvertToJSON" ];
   for (const [ name, type ] of Object.entries(VARTYPE))
   {
     if (name === "VARTYPE_MAX" || name === "VARTYPE_FORCELONG") continue;
     const variable = BlueVariable.getBlueVariableFromVarType(type);
     assert.ok(variable instanceof BlueVariable, name);
-    for (const method of [ "AreEqual", "ConvertFromValues", "ConvertToValues", "Copy" ]) assert.equal(typeof variable[method], "function", `${name}.${method}`);
+    for (const method of methods) assert.equal(typeof variable[method], "function", `${name}.${method}`);
   }
   assert.ok(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOAT) === BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOAT), "one per type");
 });

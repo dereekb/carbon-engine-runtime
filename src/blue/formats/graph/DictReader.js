@@ -4,7 +4,7 @@
 //
 // Carbon's DictReader on Carbon's reader base (IRootReaderBase, blue/format): it reads a values bag as Carbon's reads
 // a Python dict. The base finds each member and calls the handler for its VARTYPE; the reader converts nothing itself:
-// each value goes to the row's variable in values form (`_Assign`, `BLUE_FORMAT.VALUES`) with `{ extractArgument: true }`,
+// each value goes to the row's variable in values form (`_Assign`, `ConvertFromValues`) with `{ extractArgument: true }`,
 // the option that gives Carbon's dict path where it differs from setattr (BlueExtractArgument). `CjsGraph.from` is to
 // become CreateObject (graph plan step 6b).
 //
@@ -21,7 +21,7 @@ import { exposure as be } from "../../../global/blueexposure/be.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { type, isPlainObject } from "../../../global/blueexposure/type.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { EDITFLAGS, BLUELISTEVENT, VARTYPE, BLUE_FORMAT } from "../../../global/consts/blue.js";
+import { EDITFLAGS, BLUELISTEVENT, VARTYPE } from "../../../global/consts/blue.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
@@ -114,14 +114,6 @@ export class DictReader extends IRoot
 
   /** IRootReaderBase's: whether this read has logged a non-finite number. */
   _loggedNonFinite = false;
-
-  /**
-   * IRootReaderBase's: the Read functions return the values-form source, which the member's variable converts and
-   * stores (`_Assign`).
-   *
-   * @type {number}
-   */
-  _format = BLUE_FORMAT.VALUES;
 
   /**
    * IRootReaderBase's: a stream reader's reusable float arrays; a values reader returns its source instead.
@@ -417,7 +409,7 @@ export class DictReader extends IRoot
    */
   _Assign(entry, holder, key, value)
   {
-    if (!entry.variable.ConvertFrom(this._format, entry, holder, key, value, DictReader._extractArgument))
+    if (!entry.variable.ConvertFromValues(entry, holder, key, value, DictReader._extractArgument))
     {
       this.ThrowError(DictReader._expected.get(entry.type) ?? `Invalid value for ${entry.name}`);
     }
