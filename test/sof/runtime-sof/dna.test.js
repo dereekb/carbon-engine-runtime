@@ -433,7 +433,7 @@ test("an unknown faction logs Carbon's error naming the faction, and the build r
       valid: false,
       error: "unknown-faction",
     });
-    assert.equal(await sof.BuildFromDNA("rifter:nosuchfaction:minmatar"), null);
+    assert.equal(await sof.BuildValuesFromDNA("rifter:nosuchfaction:minmatar"), null);
   }
   finally
   {
@@ -517,7 +517,7 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const root = rootNode(document);
   assert.equal(root._type, "EveSwarm");
   assert.equal(root.mass, 1);
@@ -1235,7 +1235,7 @@ test("SOF emits and hydrates non-instanced, instanced, and shared layout placeme
     return null;
   }));
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar:layout?graph"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?graph"));
   const root = rootNode(document);
   assert.deepEqual(root.boundingSphereCenter, [3.5, 0, 0]);
   assert.equal(root.boundingSphereRadius, 4.5);
@@ -1479,7 +1479,7 @@ test("SOF locator sets apply Carbon placement matrix order and retain authored m
   const dna = "rifter:minmatar:minmatar:layout?locator-transform";
   const plan = (await sof.PlanLayoutFromDNA(dna, { offsets: [nestedOffset] }));
   assert.deepEqual(plan.placements[0].transform.slice(12, 15), [110, 22, 30]);
-  const document = (await sof.BuildFromDNA(dna, { offsets: [nestedOffset] }));
+  const document = (await sof.BuildValuesFromDNA(dna, { offsets: [nestedOffset] }));
   // A non-instanced placement no longer bakes its locators into the root
   // sets: the child owns them UNTRANSFORMED and the object merges through
   // the child's live transform at runtime (Carbon EveSOF.cpp:4171-4174).
@@ -1601,7 +1601,7 @@ test("SOF applies Carbon row transforms to placed attachments, audio, and instan
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar:layout?placed-transforms"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?placed-transforms"));
   const root = rootNode(document);
   const containers = root.effectChildren.map(ref => referencedNode(document, ref));
   const layouts = containers.find(node => node.name === "layouts");
@@ -1790,7 +1790,7 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
     resolved.push([path, context.sof6]);
     return { kind: "EveTransform", target: "children", fields: {} };
   }));
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   assert.deepEqual(resolved, [["res:/visible-transform.red", false]]);
   assert.equal(root.children.length, 1);
@@ -1849,7 +1849,7 @@ test("SOF6 child sets apply primary visibility and standalone filters", async ()
     resolved.push(path);
     return { kind: "EveChildRef", target: "effectChildren", fields: { resPath: path } };
   }));
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   assert.deepEqual(resolved, ["res:/primary.red"]);
   assert.equal(root.children.length, 0);
@@ -1881,7 +1881,7 @@ test("SOF child sets hash authored empty visibility groups like Carbon", async (
     resolved.push(path);
     return { kind: "EveChildRef", target: "effectChildren", fields: { resPath: path } };
   }));
-  assert.ok((await sof.Build("rifter", "minmatar", "minmatar")));
+  assert.ok((await sof.BuildValues("rifter", "minmatar", "minmatar")));
   // The faction authorizes only the empty-string group; the absent-value set
   // still resolves to "primary" and stays unplaced.
   assert.deepEqual(resolved, ["res:/empty-group.red"]);
@@ -1903,13 +1903,13 @@ test("SOF booster trails take the injected volumetric trail path", async () => {
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(makeData()), true);
-  const trails = findTrails((await sof.Build("rifter", "minmatar", "minmatar")));
+  const trails = findTrails((await sof.BuildValues("rifter", "minmatar", "minmatar")));
   assert.ok(trails);
   assert.equal(trails.geometryResPath, "");
 
   const configured = (await new EveSOF().Register({ volumetricTrailPath: "res:/trail.gr2" }));
   assert.equal(configured.dataMgr.SetData(makeData()), true);
-  const configuredTrails = findTrails((await configured.Build("rifter", "minmatar", "minmatar")));
+  const configuredTrails = findTrails((await configured.BuildValues("rifter", "minmatar", "minmatar")));
   assert.ok(configuredTrails);
   assert.equal(configuredTrails.geometryResPath, "res:/trail.gr2");
 });
@@ -1919,10 +1919,10 @@ test("SOF child resolver is explicit and synchronous", async () => {
   data.hull[0].children = [{ redFilePath: "res:/child.red" }];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  assert.deepEqual(rootNode((await sof.Build("rifter", "minmatar", "minmatar"))).children, []);
+  assert.deepEqual(rootNode((await sof.BuildValues("rifter", "minmatar", "minmatar"))).children, []);
   (await assert.rejects(async () => (await sof.SetChildResourceResolver({})), /function or null/));
   (await sof.SetChildResourceResolver(() => Promise.resolve(null)));
-  (await assert.rejects(async () => (await sof.Build("rifter", "minmatar", "minmatar")), /must be synchronous/));
+  (await assert.rejects(async () => (await sof.BuildValues("rifter", "minmatar", "minmatar")), /must be synchronous/));
 });
 
 test("SOF async builds collect and deduplicate selected child resources", async () => {
@@ -1943,7 +1943,7 @@ test("SOF async builds collect and deduplicate selected child resources", async 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const document = await sof.BuildAsync("rifter", "minmatar", "minmatar");
+  const document = await sof.BuildValuesAsync("rifter", "minmatar", "minmatar");
   const root = rootNode(document);
   assert.equal(loads, 1);
   assert.equal(root.children.length, 2);
@@ -2009,7 +2009,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
   }));
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const asyncDocument = await sof.BuildFromDNAAsync("rifter:minmatar:minmatar");
+  const asyncDocument = await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
   assert.deepEqual(loaded.sort(), [
     "res:/child.red",
     "res:/controller.red",
@@ -2026,7 +2026,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
   (await sync.SetChildResourceResolver(path => written.get(normalizeTestResourcePath(path)) ?? null));
   (await sync.SetObjectResourceResolver(path => written.get(normalizeTestResourcePath(path)) ?? null));
   (await sync.SetResourceExistsResolver(path => normalizeTestResourcePath(path) === "res:/x/insert/ship_insert_d.dds"));
-  assert.deepEqual(asyncDocument, (await sync.BuildFromDNA("rifter:minmatar:minmatar")));
+  assert.deepEqual(asyncDocument, (await sync.BuildValuesFromDNA("rifter:minmatar:minmatar")));
 
   const root = rootNode(asyncDocument);
   assert.equal(root.children.length, 3);
@@ -2060,7 +2060,7 @@ test("SOF async document requests deduplicate one normalized path across consume
   });
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = await sof.BuildFromDNAAsync("rifter:minmatar:minmatar");
+  const document = await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
   const root = rootNode(document);
   assert.equal(loads, 1);
   assert.equal(root.children.length, 1);
@@ -2098,7 +2098,7 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
       ? { kind: "Tr2Effect", target: "effectChildren", fields: {} }
       : { kind: "EveTransform", fields: {} };
   }));
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   assert.deepEqual(resolved, ["res:/wrong.red"]);
   assert.equal(root.children.length, 0);
@@ -2122,7 +2122,7 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
   (await curveSof.SetObjectResourceResolver(path => path.includes("rotation")
     ? { kind: "Tr2CurveScalar", fields: {} }
     : { kind: "CjsCustomCurve", implements: ["ITriVectorFunction"], fields: {} }));
-  const curveDocument = (await curveSof.Build("rifter", "minmatar", "minmatar"));
+  const curveDocument = (await curveSof.BuildValues("rifter", "minmatar", "minmatar"));
   const curveRoot = rootNode(curveDocument);
   assert.equal(curveRoot.modelRotationCurve, null);
   assert.ok(curveRoot.modelTranslationCurve, "implements claim satisfies the gate");
@@ -2147,9 +2147,27 @@ test("SOF enforces Carbon resource interfaces at the resolver boundary", async (
   (await sof6.SetChildResourceResolver(path => path === "res:/wrong.red"
     ? { kind: "Tr2Effect", target: "effectChildren", fields: {} }
     : { kind: "EveChildMesh", fields: {} }));
-  const sof6Root = rootNode((await sof6.Build("rifter", "minmatar", "minmatar")));
+  const sof6Root = rootNode((await sof6.BuildValues("rifter", "minmatar", "minmatar")));
   assert.equal(sof6Root.children.length, 0);
   assert.equal(sof6Root.effectChildren.length, 0);
+});
+
+test("BuildFromDNA returns the space object and throws for a class Blue has not registered", {
+  skip: !hasHydrationConsumerBundles,
+}, async () => {
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(createData()), true);
+  const object = await sof.BuildFromDNA("rifter:minmatar:minmatar");
+  assert.equal(getRegisteredClassName(object.constructor), "EveShip2");
+
+  // The values name a class nothing registered: the values build gives them, the object build cannot.
+  const curveData = createData();
+  curveData.hull[0].modelTranslationCurvePath = "res:/translation.red";
+  const curveSof = new EveSOF();
+  assert.equal(curveSof.dataMgr.SetData(curveData), true);
+  (await curveSof.SetObjectResourceResolver(() => ({ kind: "CjsCustomCurve", implements: ["ITriVectorFunction"], fields: {} })));
+  assert.ok(rootNode(await curveSof.BuildValuesFromDNA("rifter:minmatar:minmatar")).modelTranslationCurve);
+  await assert.rejects(curveSof.BuildFromDNA("rifter:minmatar:minmatar"), /Unknown graph class: CjsCustomCurve/);
 });
 
 test("SOF async builds isolate concurrent descriptor and existence results", async () => {
@@ -2196,8 +2214,8 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
   (await sof.SetResourceExistsResolver(() => false));
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const firstPending = sof.BuildFromDNAAsync("rifter:minmatar:minmatar");
-  const secondPending = sof.BuildFromDNAAsync("rifter:minmatar:minmatar");
+  const firstPending = sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
+  const secondPending = sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
   await new Promise(setImmediate);
   assert.equal(documentResolvers.length, 2);
   assert.equal(existenceResolvers.length, 2);
@@ -2226,7 +2244,7 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
   assert.equal(existenceCall, 2);
   assert.equal(sof.allowFileCaching, false);
   (await sof.Register({ resources: { exists: null } }));
-  const postBuild = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const postBuild = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   assert.equal(findTextureResourcePath(postBuild, "DiffuseMap"), "res:/x/ship_d.dds");
   assert.equal(referencedNode(postBuild, rootNode(postBuild).children[0]).name, "latest-sync");
 });
@@ -2249,7 +2267,7 @@ test("SOF async dependency failures are stable and null remains optional", async
   RegisterLogEcho(echo, LogType.LOGTYPE_ERR);
   try
   {
-    const built = rootNode(await sof.BuildFromDNAAsync("rifter:minmatar:minmatar"));
+    const built = rootNode(await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar"));
     assert.equal(built.controllers.length, 0);
     assert.equal(errors.filter(message => message.includes("res:/broken.red") && message.includes("adapter failed")).length, 1);
   }
@@ -2259,7 +2277,7 @@ test("SOF async dependency failures are stable and null remains optional", async
   installSofResMan(() => null);
   const optional = new EveSOF();
   assert.equal(optional.dataMgr.SetData(data), true);
-  assert.deepEqual(rootNode(await optional.BuildFromDNAAsync("rifter:minmatar:minmatar")).children, []);
+  assert.deepEqual(rootNode(await optional.BuildValuesFromDNAAsync("rifter:minmatar:minmatar")).children, []);
 
   installSofResMan(() => { throw cause; });
   const dataLoad = (await new EveSOF().Register({ dataPath: "RES:\\SOF\\BROKEN.BLACK" }));
@@ -2278,7 +2296,7 @@ test("SOF async dependency failures are stable and null remains optional", async
     resources: { exists: async () => { throw cause; } },
   }));
   assert.equal(existsFailure.dataMgr.SetData(existsData), true);
-  await assert.rejects(existsFailure.BuildFromDNAAsync("rifter:minmatar:minmatar"), error => {
+  await assert.rejects(existsFailure.BuildValuesFromDNAAsync("rifter:minmatar:minmatar"), error => {
     assert.equal(error.code, "EVE_SOF_RESOURCE_RESOLUTION_FAILED");
     assert.equal(error.path, "res:/x/insert/ship_insert_d.dds");
     assert.equal(error.role, "exists");
@@ -2310,7 +2328,7 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
   const requests = installSofResMan(() => documentObject(modelValues("EveTransform", { children: [] }))).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  await sof.BuildFromDNAAsync("rifter:minmatar:minmatar:layout?skip");
+  await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar:layout?skip");
   assert.deepEqual(requests, ["res:/selected.red"]);
 });
 
@@ -2338,7 +2356,7 @@ test("synchronous existence resolution rejects promise results", async () => {
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   (await sof.SetResourceExistsResolver(() => Promise.resolve(true)));
-  (await assert.rejects(async () => (await sof.BuildFromDNA("rifter:minmatar:minmatar")), /must be synchronous/));
+  (await assert.rejects(async () => (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar")), /must be synchronous/));
 
 });
 
@@ -2379,7 +2397,7 @@ test("a child resolver returning a carbon.document is refused", async () => {
     const sof = new EveSOF();
     assert.equal(sof.dataMgr.SetData(data), true);
     (await sof.SetChildResourceResolver(() => descriptor));
-    (await assert.rejects(async () => (await sof.Build("rifter", "minmatar", "minmatar")), /requires a root kind/));
+    (await assert.rejects(async () => (await sof.BuildValues("rifter", "minmatar", "minmatar")), /requires a root kind/));
   }
 });
 
@@ -2533,7 +2551,7 @@ test("legacy child animations bind through self-describing model-values fragment
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   (await sof.SetChildResourceResolver(() => ({ values: fragment, target: "effectChildren" })));
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   const curveSet = referencedNode(document, root.curveSets[0]);
   assert.equal(curveSet.curves.length, 1);
@@ -2586,7 +2604,7 @@ test("SOF emits first-hull audio, filtered controllers, and model curve resource
     if (context.role === "modelRotationCurve") return { kind: "Tr2RotationAdapter", fields: {} };
     return { kind: "Tr2TranslationAdapter", fields: {} };
   }));
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   assert.deepEqual(resolved, [
     ["res:/standalone-controller.red", "controller"],
@@ -2645,7 +2663,7 @@ test("SOF controllers are filtered by their visibility group, primary by default
       if (context.role === "controller") resolved.push(path);
       return { kind: "Tr2ControllerReference", fields: { path } };
     }));
-    await sof.Build("rifter", "minmatar", "minmatar");
+    await sof.BuildValues("rifter", "minmatar", "minmatar");
     return resolved;
   };
 
@@ -2668,7 +2686,7 @@ test("SOF object resource resolution is explicit and synchronous", async () => {
   const requests = installSofResMan(() => null).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const unresolvedDocument = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const unresolvedDocument = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const unresolved = rootNode(unresolvedDocument);
   // Without a configured resolver the documents load through resMan; one it cannot load is skipped, as
   // Carbon's null LoadObject is (EveSOF.cpp:2257), and the authored animation still builds the curve.
@@ -2678,7 +2696,7 @@ test("SOF object resource resolution is explicit and synchronous", async () => {
   assert.equal((await sof.CreateDna("rifter:minmatar:minmatar")).GetModelTranslationCurvePath(), null);
   (await assert.rejects(async () => (await sof.SetObjectResourceResolver(false)), /function or null/));
   (await sof.SetObjectResourceResolver(() => Promise.resolve(null)));
-  (await assert.rejects(async () => (await sof.Build("rifter", "minmatar", "minmatar")), /must be synchronous/));
+  (await assert.rejects(async () => (await sof.BuildValues("rifter", "minmatar", "minmatar")), /must be synchronous/));
 });
 
 test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
@@ -2763,7 +2781,7 @@ test("SOF emits and hydrates Carbon decal sets with uint32 static indices", {
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const decalNode = referencedNode(document, rootNode(document).decals[0]);
   assert.deepEqual(decalNode.position, [1, 2, 3]);
   assert.equal(decalNode.parentBoneIndex, 7);
@@ -2824,7 +2842,7 @@ test("SOF selects multi-hull decal indices by the lowercased combined geometry p
   data.generic.decalShaders = [];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const decals = rootNode(document).decals.map(ref => referencedNode(document, ref));
   assert.deepEqual(decals[0].staticIndexBuffers, [[9, 8, 7]]);
   assert.deepEqual(decals[1].staticIndexBuffers, []);
@@ -2886,7 +2904,7 @@ test("SOF emits and hydrates Carbon sprite sets with SOF6 light metadata", {
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
   assert.equal(dna.GetHullSpriteSets(0)[0].visibilityGroup > 0, true);
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.equal(attachments.length, 2);
   assert.deepEqual(attachments.map(node => node._type), ["EveSpriteSet", "EveSpriteSet"]);
@@ -3005,7 +3023,7 @@ test("SOF emits and hydrates Carbon SOF6 spotlight sets with public typed lights
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
   assert.equal(dna.GetHullSpotlightSets(0)[0].items[0].colorType, 12);
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(attachments.map(node => node._type), ["EveSpotlightSet", "EveSpotlightSet"]);
   assert.equal(attachments[0].skinned, true);
@@ -3088,7 +3106,7 @@ test("SOF legacy spotlight sets use faction groups without SOF6 visibility filte
   const dna = (await sof.CreateDna("rifter:minmatar:minmatar"));
   assert.deepEqual(dna.GetFactionSpotlightSetData(7).coneColor, [1, 2, 3, 4]);
   assert.equal(dna.GetFactionSpotlightSetData(-1), null);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const attachment = referencedNode(document, rootNode(document).attachments[0]);
   assert.equal(attachment._type, "EveSpotlightSet");
   assert.equal(attachment.spotlightItems.length, 1);
@@ -3161,7 +3179,7 @@ test("SOF emits and hydrates Carbon SOF6 plane sets with public typed blink and 
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter;rifter2:minmatar:minmatar"));
   assert.equal(dna.GetHullPlaneSets(0)[0].items[0].dutyCycle, 1);
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(attachments.map(node => node._type), ["EvePlaneSet", "EvePlaneSet"]);
   assert.equal(attachments[0].skinned, true);
@@ -3232,7 +3250,7 @@ test("SOF legacy hangar-video plane sets use faction colors without SOF6 visibil
   const dna = (await sof.CreateDna("rifter:minmatar:minmatar"));
   assert.deepEqual(dna.GetFactionPlaneSetData(7).color, [2, 3, 4, 5]);
   assert.equal(dna.GetFactionPlaneSetData(-1), null);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const attachment = referencedNode(document, rootNode(document).attachments[0]);
   assert.equal(attachment._type, "EvePlaneSet");
   assert.equal(attachment.pickBufferID, 100);
@@ -3292,7 +3310,7 @@ test("SOF emits Carbon sprite-line sets with shared effects and per-sprite SOF6 
   assert.equal(sof.dataMgr.SetData(data), true);
   const dna = (await sof.CreateDna("rifter:minmatar:minmatar"));
   assert.equal(dna.GetHullSpriteLineSets(0)[0].visibilityGroup > 0, true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(attachments.map(node => node._type), ["EveSpriteSet", "EveSpriteLineSet"]);
   assert.equal(referencedNode(document, attachments[0].effect), referencedNode(document, attachments[1].effect));
@@ -3337,7 +3355,7 @@ test("SOF applies sprite-line visibility filtering to legacy hulls", async () =>
   data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   assert.deepEqual(rootNode(document).attachments, []);
 });
 
@@ -3399,7 +3417,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   const dna = new EveSOFDNA();
   dna.Setup("rifter:minmatar:minmatar", sof.dataMgr);
   assert.equal(dna.GetHullHazeSets(0)[0].visibilityGroup > 0, true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const attachments = rootNode(document).attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(attachments.map(node => node._type), ["EveHazeSet", "EveHazeSet", "EveHazeSet"]);
   assert.equal(referencedNode(document, attachments[0].effect), referencedNode(document, attachments[1].effect));
@@ -3486,7 +3504,7 @@ test("SOF applies haze visibility filtering to legacy hulls", async () => {
   data.faction[0].colorSet = { Primary: [1, 1, 1, 1] };
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   assert.deepEqual(rootNode(document).attachments, []);
 });
 
@@ -3535,7 +3553,7 @@ test("SOF emits and hydrates legacy banners with external texture bindings", {
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const root = rootNode(document);
   assert.equal(root.attachments.length, 1);
   assert.equal(root.externalParameters.length, 1);
@@ -3609,7 +3627,7 @@ test("SOF6 banner sets group usages numerically and preserve optional lights", {
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const root = rootNode(document);
   const sets = root.attachments.map(ref => referencedNode(document, ref));
   assert.deepEqual(sets.map(set => set.key), [
@@ -3697,7 +3715,7 @@ test("SOF emits and hydrates visible Carbon hull light types with cumulative hul
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const lights = rootNode(document).lights.map(ref => referencedNode(document, ref));
   assert.deepEqual(lights.map(node => node._type), [
     "Tr2PointLight",
@@ -3803,7 +3821,7 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const overlayNode = referencedNode(document, rootNode(document).impactOverlay);
   const shieldMesh = referencedNode(document, overlayNode.mesh);
   assert.equal(shieldMesh.geometryResPath, "res:/shield.gr2");
@@ -3845,14 +3863,14 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
   hullData.generic.hullDamage = data.generic.hullDamage;
   const hullSof = new EveSOF();
   assert.equal(hullSof.dataMgr.SetData(hullData), true);
-  const hullDocument = (await hullSof.Build("rifter", "minmatar", "minmatar"));
+  const hullDocument = (await hullSof.BuildValues("rifter", "minmatar", "minmatar"));
   const hullOverlay = referencedNode(hullDocument, rootNode(hullDocument).impactOverlay);
   assert.equal(hullOverlay.mesh, null);
   assert.equal(hullOverlay.shieldIsEllipsoid, false);
 
   const noneSof = new EveSOF();
   assert.equal(noneSof.dataMgr.SetData(createData()), true);
-  assert.equal(rootNode((await noneSof.Build("rifter", "minmatar", "minmatar"))).impactOverlay, null);
+  assert.equal(rootNode((await noneSof.BuildValues("rifter", "minmatar", "minmatar"))).impactOverlay, null);
 });
 
 test("EveSOFDataMgr normalizes impact damage records and DNA selectors", () => {
@@ -4021,7 +4039,7 @@ test("EveSOF emits the minimal GPU-free Trinity graph slice", async () => {
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(createData()), true);
 
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const graph = rootNode(document);
   const mesh = referencedNode(document, graph.mesh);
   assert.equal(document.schema, undefined);
@@ -4037,7 +4055,7 @@ test("EveSOF emits the minimal GPU-free Trinity graph slice", async () => {
   assert.equal("meshResPath" in fieldsOf(mesh), false);
   assert.deepEqual(graph.effectChildren, []);
   assert.equal((await sof.ValidateDNA("rifter:minmatar:minmatar")), true);
-  assert.equal((await sof.BuildFromDNA("missing:minmatar:minmatar")), null);
+  assert.equal((await sof.BuildValuesFromDNA("missing:minmatar:minmatar")), null);
 });
 
 test("EveSOF stamps Carbon mesh-area shadow, depth, and LOD state", async () => {
@@ -4066,7 +4084,7 @@ test("EveSOF stamps Carbon mesh-area shadow, depth, and LOD state", async () => 
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(makeData()), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const mesh = referencedNode(document, rootNode(document).mesh);
   const areaFields = (list, index = 0) => fieldsOf(referencedNode(document, mesh[list][index]));
 
@@ -4091,7 +4109,7 @@ test("EveSOF stamps Carbon mesh-area shadow, depth, and LOD state", async () => 
 
   const enabled = (await new EveSOF().Register({ alphaCutoutShadowsEnabled: true }));
   assert.equal(enabled.dataMgr.SetData(makeData()), true);
-  const enabledDocument = (await enabled.BuildFromDNA("rifter:minmatar:minmatar"));
+  const enabledDocument = (await enabled.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const enabledMesh = referencedNode(enabledDocument, rootNode(enabledDocument).mesh);
   const enabledDecal = fieldsOf(referencedNode(enabledDocument, enabledMesh.opaqueAreas[1]));
   assert.equal(enabledDecal.castsShadows, true);
@@ -4150,7 +4168,7 @@ test("EveSOF composes multi-hull bounds, mesh indices, and locator graphs", asyn
   assert.equal(dna.GetHullAudioPosition(0), null);
   assert.deepEqual(dna.GetHullBoundingSphere(), [4.5, 0, 0, 6.5]);
 
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const graph = rootNode(document);
   const mesh = referencedNode(document, graph.mesh);
   assert.deepEqual([graph.boundingSphereCenter, graph.boundingSphereRadius], [[4.5, 0, 0], 6.5]);
@@ -4233,7 +4251,7 @@ test("EveSOF emits mesh areas, effects, parameters, resources, and depth clones"
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar:material?rust;none"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:material?rust;none"));
   const mesh = referencedNode(document, rootNode(document).mesh);
 
   assert.equal(mesh.opaqueAreas.length, 1);
@@ -4295,7 +4313,7 @@ test("EveSOF routes all five Carbon hull-area batches", async () => {
   }));
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const mesh = referencedNode(document, rootNode(document).mesh);
 
   assert.equal(mesh.opaqueAreas.length, 2);
@@ -4366,7 +4384,7 @@ test("EveSOFDataMgr and EveSOFDNA resolve legacy and SOF6 pattern applications",
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar:pattern?legacy;none;none"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:pattern?legacy;none;none"));
   const masks = rootNode(document).customMasks.map(ref => referencedNode(document, ref));
   assert.equal(masks.length, 1);
   assert.deepEqual(fieldsOf(masks[0]), {
@@ -4446,7 +4464,7 @@ test("EveSOF emits SOF6 PPT resources and Carbon sampler overrides", async () =>
   }];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const effect = referencedNode(
     document,
     referencedNode(document, referencedNode(document, rootNode(document).mesh).opaqueAreas[0]).effect,
@@ -4583,7 +4601,7 @@ test("EveSOF emits and hydrates Carbon's extension-root placement branch", {
   }];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA(
+  const document = (await sof.BuildValuesFromDNA(
     "rifter:minmatar:minmatar:pattern?legacy;none;none:layout?extension-layout",
   ));
   const root = rootNode(document);
@@ -4687,7 +4705,7 @@ test("EveSOF degrades missing generic shaders to partial meshes with diagnostics
   ];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   assert.ok(document, "build continues despite the missing shader record");
   const mesh = referencedNode(document, rootNode(document).mesh);
   // The area appended before the failure stays; the failed source stops there.
@@ -4707,7 +4725,7 @@ test("EveSOF degrades missing generic shaders to partial meshes with diagnostics
   data.hull[0].opaqueAreas = [area("Good", 0, "ship.fx")];
   const clean = new EveSOF();
   assert.equal(clean.dataMgr.SetData(data), true);
-  assert.ok((await clean.Build("rifter", "minmatar", "minmatar")));
+  assert.ok((await clean.BuildValues("rifter", "minmatar", "minmatar")));
   assert.deepEqual((await clean.GetBuildDiagnostics()), []);
 });
 
@@ -4727,7 +4745,7 @@ test("EveSOF extension builds continue when a placed hull shader is missing", as
   data.generic.areaShaders = [];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   assert.ok(document, "Carbon-aligned extension build degrades instead of aborting");
   assert.equal(
     (await sof.GetBuildDiagnostics()).some(entry => entry.code === "missing-generic-shader"),
@@ -4758,7 +4776,7 @@ test("EveSOF placement routing preserves root transform children without a Solo 
   } : null));
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   const extension = referencedNode(document, root.effectChildren.at(-1));
   assert.equal(root.children.length, 1);
@@ -4821,7 +4839,7 @@ test("EveSOF routes animated extension children through Solo Placement", {
       : null
   )));
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   const extension = referencedNode(document, root.effectChildren.at(-1));
   assert.equal(extension.name, "Extension Container");
@@ -5143,7 +5161,7 @@ test("SOF emits and hydrates Carbon instanced attachments with public CPU instan
   const sof = new EveSOF();
   (await sof.SetResourceExistsResolver(path => path.includes("/insert/")));
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const root = rootNode(document);
   assert.equal(root.effectChildren.length, 1);
   const mainContainer = referencedNode(document, root.effectChildren[0]);
@@ -5331,7 +5349,7 @@ test("SOF projects, emits, and hydrates multi-hull Carbon boosters", {
   assert.equal(dna.GetRaceBoosterData().glowColor[0], 0.1);
   assert.equal(dna.GetHullBoosterData(0).items[0].transform[12], 1);
 
-  const document = (await sof.BuildFromDNA("rifter;rifter2:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter;rifter2:minmatar:minmatar"));
   const root = rootNode(document);
   const booster = referencedNode(document, root.boosters);
   assert.equal(booster._type, "EveBoosterSet2");
@@ -5543,7 +5561,7 @@ test("SOF values hydrate through the sibling Trinity and audio consumers", {
   }];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.Build("rifter", "minmatar", "minmatar"));
+  const document = (await sof.BuildValues("rifter", "minmatar", "minmatar"));
   const hydrated = { root: CjsGraph.from(document._type, document) };
 
   assert.equal(getRegisteredClassName(hydrated.root.constructor), "EveShip2");
@@ -5615,7 +5633,7 @@ test("banners only attach to space-object roots, never layout children", async (
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar:layout?graph"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?graph"));
   const root = rootNode(document);
   const bannerSets = valueModels(document).filter(node => node._type === "EveBannerSet");
   assert.equal(bannerSets.length, 1);
@@ -5694,7 +5712,7 @@ test("editor mode records Carbon placement metadata on layout children", async (
 
   const editor = (await new EveSOF().Register({ editorMode: true }));
   assert.equal(editor.dataMgr.SetData(makeData()), true);
-  const document = (await editor.BuildFromDNA("rifter:minmatar:minmatar:layout?graph"));
+  const document = (await editor.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?graph"));
   const children = layoutChildren(document);
   const ordinary = children.find(node => node.name === "Hull");
   const instanced = children.find(node => node.name === "Instanced Hull");
@@ -5711,7 +5729,7 @@ test("editor mode records Carbon placement metadata on layout children", async (
 
   const plain = new EveSOF();
   assert.equal(plain.dataMgr.SetData(makeData()), true);
-  const plainChildren = layoutChildren((await plain.BuildFromDNA("rifter:minmatar:minmatar:layout?graph")));
+  const plainChildren = layoutChildren((await plain.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?graph")));
   for (const child of plainChildren)
   {
     assert.equal(child.sofDna, "");
@@ -6036,7 +6054,7 @@ test("SOF builds load documents through resMan and diagnose failed resolution", 
   const requests = installSofResMan(() => null).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const root = rootNode((await sof.Build("rifter", "minmatar", "minmatar")));
+  const root = rootNode((await sof.BuildValues("rifter", "minmatar", "minmatar")));
   assert.deepEqual(requests.sort(), ["res:/child.red", "res:/controller.red", "res:/translation.red"]);
   assert.equal(root.children.length, 0);
   assert.equal(root.effectChildren.length, 0);
@@ -6048,7 +6066,7 @@ test("SOF builds load documents through resMan and diagnose failed resolution", 
   assert.equal(resolving.dataMgr.SetData(data), true);
   (await resolving.SetChildResourceResolver(() => null));
   (await resolving.SetObjectResourceResolver(() => null));
-  const resolved = rootNode((await resolving.Build("rifter", "minmatar", "minmatar")));
+  const resolved = rootNode((await resolving.BuildValues("rifter", "minmatar", "minmatar")));
   assert.equal(resolved.effectChildren.length, 0);
   assert.equal(resolved.controllers.length, 0);
   assert.deepEqual(
@@ -6115,7 +6133,7 @@ test("EveSOF.Create instantiates from the catalog object only", async () => {
     console.warn = originalWarn;
   }
   assert.equal(warnings.length, 0);
-  const bareDocument = (await bare.BuildFromDNA("rifter:minmatar:minmatar"));
+  const bareDocument = (await bare.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   assert.equal(findTextureResourcePath(bareDocument, "DiffuseMap"), "res:/x/ship_d.dds");
 
   // A plain (case-insensitive) file list is the whole existence oracle.
@@ -6123,7 +6141,7 @@ test("EveSOF.Create instantiates from the catalog object only", async () => {
     data: makeData(),
     resFileIndex: ["RES:/X/INSERT/SHIP_INSERT_D.DDS"],
   }));
-  const indexedDocument = (await indexed.BuildFromDNA("rifter:minmatar:minmatar"));
+  const indexedDocument = (await indexed.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   assert.equal(findTextureResourcePath(indexedDocument, "DiffuseMap"), "res:/x/insert/ship_insert_d.dds");
 });
 
@@ -6156,7 +6174,7 @@ test("resPathInsert existence goes through BePaths, as Carbon's FileExists does"
   };
   const files = new Set([ "res:/x/insert/ship_insert_d.dds", "res:/x/named/ship_named_d.dds" ]);
   const paths = { FileExists: path => files.has(path) };
-  const diffuse = async (sof, dna) => findTextureResourcePath((await sof.BuildFromDNA(dna)), "DiffuseMap");
+  const diffuse = async (sof, dna) => findTextureResourcePath((await sof.BuildValuesFromDNA(dna)), "DiffuseMap");
 
   // A factory given its own paths service.
   const own = (await (await EveSOF.Create({ data: makeData("insert") })).Register({ paths }));
@@ -6233,13 +6251,13 @@ test("SOF stamps the injected buildTime on nested light data, and leaves hull li
 
   const deterministic = new EveSOF();
   assert.equal(deterministic.dataMgr.SetData(makeData()), true);
-  const zeroTimes = findStartTimes((await deterministic.BuildFromDNA("rifter:minmatar:minmatar")));
+  const zeroTimes = findStartTimes((await deterministic.BuildValuesFromDNA("rifter:minmatar:minmatar")));
   assert.equal(zeroTimes.some(([type]) => !type.endsWith(".lightData")), false, "hull lights carry no startTime");
   assert.ok(zeroTimes.every(([, value]) => value === 0));
 
   const clocked = (await new EveSOF().Register({ buildTime: 42.5 }));
   assert.equal(clocked.dataMgr.SetData(makeData()), true);
-  const stamped = findStartTimes((await clocked.BuildFromDNA("rifter:minmatar:minmatar")));
+  const stamped = findStartTimes((await clocked.BuildValuesFromDNA("rifter:minmatar:minmatar")));
   assert.equal(stamped.length, zeroTimes.length);
   assert.ok(stamped.every(([, value]) => value === 42.5), JSON.stringify(stamped));
 });
@@ -6357,7 +6375,7 @@ test("mesh area parameters resolve faction materials into Mtl shader values", as
     },
   }), true);
 
-  const document = (await sof.BuildFromDNA("rifter:minmatar:minmatar"));
+  const document = (await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
   const models = valueModels(document);
   const parameters = models
     .filter(node => node._type === "Tr2ConstantEffectParameter")

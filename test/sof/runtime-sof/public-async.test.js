@@ -4,6 +4,10 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
+// The object builds (Build, BuildFromDNA) need every class the SOF names registered, as CjsLibrary's Blue has
+// them; the values builds need none.
+import "../../../npm/dist/trinity/index.js";
+import "../../../npm/dist/audio/trinity/index.js";
 
 const DNA = "test:neutral:neutral";
 const BASE = "res:/dx9/model/spaceobjectfactory";

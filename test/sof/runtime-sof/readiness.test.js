@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+// The object builds (Fetch, BuildFromDNAAsync, BuildAsync) need every class the SOF names registered, as
+// CjsLibrary's Blue has them; the values builds need none.
+import "../../../npm/dist/trinity/index.js";
+import "../../../npm/dist/audio/trinity/index.js";
 
 const DNA = "test:neutral:neutral";
 const DATA_PATH = "res:/sof/data.black";
@@ -26,10 +32,16 @@ function deferred()
   return { promise, resolve, reject };
 }
 
+// Each object build is a new graph, so the object entries compare what the objects hold.
+function objectValues(object)
+{
+  assert.equal(getRegisteredClassName(object.constructor), "EveShip2");
+  return CjsGraph.get(object, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+}
 const builds = {
-  Fetch: sof => sof.Fetch(DNA),
-  BuildFromDNAAsync: sof => sof.BuildFromDNAAsync(DNA),
-  BuildAsync: sof => sof.BuildAsync("test", "neutral", "neutral"),
+  Fetch: async sof => objectValues(await sof.Fetch(DNA)),
+  BuildFromDNAAsync: async sof => objectValues(await sof.BuildFromDNAAsync(DNA)),
+  BuildAsync: async sof => objectValues(await sof.BuildAsync("test", "neutral", "neutral")),
   BuildValuesFromDNAAsync: sof => sof.BuildValuesFromDNAAsync(DNA),
   BuildValuesAsync: sof => sof.BuildValuesAsync("test", "neutral", "neutral")
 };
