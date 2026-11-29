@@ -154,6 +154,8 @@ function bytesOf(size, set)
 const i16 = value => bytesOf(2, view => view.setInt16(0, value, true));
 const i32 = value => bytesOf(4, view => view.setInt32(0, value, true));
 const f32 = value => bytesOf(4, view => view.setFloat32(0, value, true));
+const i64 = value => bytesOf(8, view => view.setBigInt64(0, value, true));
+const f64 = value => bytesOf(8, view => view.setFloat64(0, value, true));
 
 /** A Tr2CurveScalar with two keys. */
 function scalarCurve()
@@ -321,6 +323,40 @@ test("BlackWriter writes null as reference 0, and a string up to its first NUL",
   assert.equal(read(write(writer, transform).bytes).name, "abc");
 });
 
+test("BlackWriter writes 65537 strings with their count and the last one's index cut to 16 bits (CE-267)", () =>
+{
+  // BlackWriter.cpp:37 casts the count to int16_t, and :327 the index to uint16_t: 65537 is written as 1, and the
+  // 65537th string, index 65536, as 0. The strings: Tr2Effect, constParameters, then 65535 parameter names.
+  const fx = BeClasses.CreateInstance("Tr2Effect");
+  for (let i = 0; i < 65535; i++)
+  {
+    const parameter = BeClasses.CreateInstance("Tr2ConstantEffectParameter");
+    parameter.name = "p" + i;
+    fx.constParameters.Append(parameter);
+  }
+  const writer = freshWriter();
+  const { result, bytes } = write(writer, fx);
+  assert.equal(result, null);
+  const strings = writer.GetStrings();
+  assert.equal(strings.length, 65537);
+  assert.deepEqual([ strings[0], strings[1], strings[2], strings[65536] ], [ "Tr2Effect", "constParameters", "p0", "p65534" ]);
+
+  // The table's count, then every string.
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(view.getUint16(12, true), 1);
+  const stringTableDataSize = view.getInt32(8, true);
+  assert.equal(new TextDecoder().decode(bytes.subarray(14, 12 + stringTableDataSize)).split("\0").length - 1, 65537);
+
+  // Each record's name is its index in 8 zeroed bytes: p0's is 2, p65533's 65535, p65534's 0.
+  const head = [ ...i16(1), ...i32(65535), ...i16(24) ];
+  const at = bytes.findIndex((_, i) => head.every((byte, j) => bytes[i + j] === byte));
+  assert.ok(at > 0);
+  const record = k => Array.from(bytes.subarray(at + head.length + 24 * k, at + head.length + 24 * k + 8));
+  assert.deepEqual(record(0), [ ...i16(2), 0, 0, 0, 0, 0, 0 ]);
+  assert.deepEqual(record(65533), [ 0xff, 0xff, 0, 0, 0, 0, 0, 0 ]);
+  assert.deepEqual(record(65534), [ 0, 0, 0, 0, 0, 0, 0, 0 ]);
+});
+
 test("BlackWriter writes a shared object once, then as its reference index", () =>
 {
   const transform = BeClasses.CreateInstance("EveTransform");
@@ -443,9 +479,12 @@ test("BlackWriter writes a wrapped matrix member as an embedded TriMatrix record
   assert.ok(data.some((_, i) => member.every((byte, j) => data[i + j] === byte)));
 });
 
-test("BlackWriter writes wide strings, an int64 and a double", () =>
+test("BlackWriter writes wide strings, an int64 above 2^53 and a double, byte for byte", () =>
 {
   const set = curveSet();
+  // TriVectorSequencer.start is an INT64 row, Tr2QuaternionLerpCurve.start a DOUBLE one in the library (Carbon's
+  // m_start is a Be::Time, an int64_t: Tr2QuaternionLerpCurve.h:16).
+  set.curves[2].start = 2n ** 53n + 1n;
   const writer = freshWriter();
   const { bytes } = write(writer, set);
   assert.deepEqual(differences(bytes, write(libraryWriter(), set).bytes), []);
@@ -454,11 +493,18 @@ test("BlackWriter writes wide strings, an int64 and a double", () =>
   assert.deepEqual(writer.GetWStrings(), file.wstrings);
   assert.ok(file.wstrings.includes("wide é") && file.wstrings.includes("seq") && file.wstrings.includes("start"));
 
+  // BlackWriter.cpp:142-145, 167-170: the member's name, then the value's 8 bytes.
+  const start = i16(writer.GetStrings().indexOf("start"));
+  const data = [ ...file.data ];
+  const holds = member => data.some((_, i) => member.every((byte, j) => data[i + j] === byte));
+  assert.ok(holds([ ...start, ...i64(2n ** 53n + 1n) ]));
+  assert.ok(holds([ ...start, ...f64(1.0000001) ]));
+
   const copy = read(bytes);
   const curves = copy.curves;
   assert.equal(curves[1].value, "wide é");
   assert.deepEqual(curves[1].keys.map(key => [ key.time, key.value ]), [ [ 0.5, "start" ], [ 1.5, "wide é" ] ]);
-  assert.equal(Number(curves[2].start), 1234567890123);
+  assert.equal(BigInt(curves[2].start), 2n ** 53n + 1n);
   assert.equal(curves[4].start, 1.0000001);
   assert.equal(curves[4].startCurve, curves[3]);
   assert.equal(curves[4].endCurve, curves[3]);

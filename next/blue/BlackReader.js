@@ -30,7 +30,8 @@ const {
 
 /**
  * Ours: a narrow string's bytes as text. Carbon keeps them as `char`s, which Python's exposure reads as UTF-8; a BOM is
- * kept as a character, as Carbon keeps the bytes, and an invalid sequence reads as U+FFFD.
+ * kept as a character, as Carbon keeps the bytes, and an invalid sequence reads as U+FFFD, so it is not written back
+ * as its bytes (BlackWriter writes U+FFFD's three).
  *
  * @type {TextDecoder}
  */
@@ -287,7 +288,9 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Bug (BlackReader.cpp:90-129; Carbon known defect CE-273): it does not clean up first, so a second read on the
    * same reader leaks the first file's data and keeps its marker 0, from which `CreateObject( 0 )` reads the first
-   * file's bytes against the second file's tables. Here a marker is an offset in `_data`, so it reads the second file.
+   * file's bytes against the second file's tables. Not reproduced: Carbon's bounds check (:146) then compares a
+   * pointer into the first buffer with the second's end, so whether it reads or throws depends on where the allocator
+   * put the two, which JavaScript has no form for. Here a marker is an offset in `_data`, so it reads the second file.
    *
    * @adapted the objects' bytes are the stream's own, in place (`m_data`); JavaScript catches every error, and testing
    *   its class is C++'s catch of IRootReaderException
@@ -984,10 +987,11 @@ export class BlackReader extends IBlueObjectBuilder
 
     const dataSize = numItems * structureSize;
     const src = this._curData;
+    // Every item is of the list's one item class.
+    const fields = numItems === 0 ? [] : ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
     for (let i = 0; i < numItems; ++i)
     {
       const dst = structureList.GetAt(i);
-      const fields = ClassInfoCompile.structureLayout(dst.constructor).fields;
       for (let m = 0; m < fields.length; ++m)
       {
         const field = fields[m];
@@ -1009,7 +1013,8 @@ export class BlackReader extends IBlueObjectBuilder
    * Carbon: BlackReader::ReadBinaryBlock (blue/src/BlackReader.cpp:600-614)
    *
    * Bug (BlackReader.cpp:604-613; Carbon known defect CE-271): it does not check that the block is within the
-   * data, so a corrupt size reads past it; here the view throws a RangeError.
+   * data, so a corrupt size reads past it; here too, up to the end of the buffer the file's bytes are a view of, and a
+   * RangeError past that.
    *
    * @adapted `memcpy` is the buffer's `set` from the block's bytes
    * @param {object} cPersist The object's ICustomPersist.
@@ -1086,7 +1091,7 @@ export class BlackReader extends IBlueObjectBuilder
    * IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
    *
    * @adapted 27 November ruling: the wrapper class (`entry.wrapped`) is never instantiated, so its record is read in
-   *   place of Carbon's ReadIRoot into it, and the base's HandlePropertyIRoot gives it to the wrapper's `readWrapped`.
+   *   place of Carbon's ReadIRoot into it, and `_ReadWrapped` gives it to the wrapper's `readWrapped`.
    *   With no object there is no INotify to tell, and no Initialize: Carbon's wrappers map no IInitialize (TriMatrix,
    *   trinity/trinity/TriMatrix_Blue.cpp:12-15)
    * @param {object} entry The wrapped member's row.
@@ -1115,9 +1120,14 @@ export class BlackReader extends IBlueObjectBuilder
         throw new InvalidAttributeException("Invalid attribute: " + attributeName);
       }
 
+      const read = embeddedReaders[memberEntry.type];
+      if (read === undefined)
+      {
+        throw new IRootReaderException("Invalid attribute type: " + attributeName);
+      }
       try
       {
-        record[attributeName] = this._ReadRecordValue(memberEntry, attributeName);
+        record[attributeName] = read.call(this);
       }
       catch (exc)
       {
@@ -1128,46 +1138,6 @@ export class BlackReader extends IBlueObjectBuilder
     }
 
     return record;
-  }
-
-  /**
-   * Ours: one member of a wrapped member's record, read as its type's handler reads it (the handler table,
-   * blue/src/IRootReader.cpp:23-43): the value types a wrapper's members hold.
-   *
-   * Modelled on: IRootReaderBase's handlers for LONG, ULONG, FLOAT, DOUBLE, BOOL, INT64, UINT64, BYTE and SHORT
-   * (blue/src/IRootReader.cpp:121-159, 275-283)
-   *
-   * @param {object} memberEntry The member's row in the wrapper class.
-   * @param {string} attributeName The member's name.
-   * @returns {number|boolean|bigint} The value.
-   * @throws {IRootReaderException} For a type a record cannot hold, as HandleAttribute throws for a type with no
-   *   handler (:92-99).
-   */
-  _ReadRecordValue(memberEntry, attributeName)
-  {
-    switch (memberEntry.type)
-    {
-      case VARTYPE.LONG:
-        return this._ReadValue__Int32();
-      case VARTYPE.ULONG:
-        return this._ReadValue__UInt32();
-      case VARTYPE.FLOAT:
-        return this._ReadValue__Float();
-      case VARTYPE.DOUBLE:
-        return this._ReadValue__Double();
-      case VARTYPE.BOOL:
-        return this._ReadValue__Bool();
-      case VARTYPE.INT64:
-        return this._ReadValue__Int64();
-      case VARTYPE.UINT64:
-        return this._ReadValue__UInt64();
-      case VARTYPE.BYTE:
-        return this._ReadValue__UInt8();
-      case VARTYPE.SHORT:
-        return this._ReadValue__UInt16();
-      default:
-        throw new IRootReaderException("Invalid attribute type: " + attributeName);
-    }
   }
 
   /**
@@ -1256,7 +1226,8 @@ export class BlackReader extends IBlueObjectBuilder
    * that ends inside the table's header leaves its size or count unset; the size is checked against the whole stream,
    * not what is left of it, and the table's read is not checked either, so a table longer than the rest of the stream
    * is partly unset bytes. Here an unread value is null, and an unread byte undefined. Each string's scan reads a byte
-   * before checking that it is within the table (:709), so it reads one byte past an unterminated last string.
+   * before checking that it is within the table (:709), so it reads one byte past an unterminated last string, and
+   * Carbon's string, a pointer into the table, then runs on to the next NUL past it; here it ends at the table's end.
    *
    * @adapted the table is the stream's own bytes, in place (`m_stringData`), and each string is decoded from them
    *   (UTF8), where Carbon points into them; an allocation that fails throws in JavaScript, so `!m_stringData` is not
@@ -1811,7 +1782,7 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: IRootReaderBase::HandlePropertyBinaryBlock (blue/src/IRootReader.cpp:285-288)
    *
-   * @implemented
+   * @adapted IRootReaderBase's method, declared here because IRootReaderBase is not the JavaScript parent
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -2013,3 +1984,21 @@ be.define({
   // The library registers its own BlackReader under this name; the install registers this one in its place.
   skipRegistration: true
 })(BlackReader);
+
+/**
+ * Ours: the reader's method for a member of an embedded record, by the VARTYPE of the wrapper class's row: the method
+ * IRootReaderBase's handler for that type calls (blue/src/IRootReader.cpp:121-159, 275-283).
+ *
+ * @type {Object<number, function(): *>}
+ */
+const embeddedReaders = {
+  [VARTYPE.LONG]: BlackReader.prototype._ReadValue__Int32,
+  [VARTYPE.ULONG]: BlackReader.prototype._ReadValue__UInt32,
+  [VARTYPE.BYTE]: BlackReader.prototype._ReadValue__UInt8,
+  [VARTYPE.SHORT]: BlackReader.prototype._ReadValue__UInt16,
+  [VARTYPE.FLOAT]: BlackReader.prototype._ReadValue__Float,
+  [VARTYPE.DOUBLE]: BlackReader.prototype._ReadValue__Double,
+  [VARTYPE.BOOL]: BlackReader.prototype._ReadValue__Bool,
+  [VARTYPE.INT64]: BlackReader.prototype._ReadValue__Int64,
+  [VARTYPE.UINT64]: BlackReader.prototype._ReadValue__UInt64
+};

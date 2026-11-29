@@ -6,6 +6,7 @@ import test, { before, after } from "node:test";
 import { BlackReader } from "../blue/BlackReader.js";
 import { BlueStructureList } from "../blue/BlueStructureList.js";
 import "../blue/MemStream.js";
+import "../blue/BlueDict.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/blue/exposure/BlueClasses.js";
 import { IRootReader } from "../../npm/dist/blue/format/IRootReader.js";
@@ -28,7 +29,8 @@ import "../../npm/dist/trinity/eve/locator/EveLocatorSets.js";
 import "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
-import { BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
+import { BLUE_FORMAT, BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 // The interiors' Trinity classes are the character layer's.
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/character/index.js";
@@ -541,7 +543,157 @@ test("BlackReader answers its interfaces as BlackReader_Blue.cpp maps them", () 
   }
 });
 
-test("BlackReader and the library's BlackReader read the same bytes to the same objects, except where listed", () =>
+test("BlackReader.ReadDict reads a count, then each entry's name and object, and leaves a null entry out", () =>
+{
+  // BlackReader.cpp:513-533, into Carbon's Dict. "b" is null; "c" is the object of "a", by its reference index.
+  // 0 a, 1 b, 2 c, 3 EveTransform, 4 name, 5 first
+  const file = blackFile([ "a", "b", "c", "EveTransform", "name", "first" ], [], [
+    ...i32(3),
+    ...u16(0), ...blackObject(1, 3, [ ...u16(4), ...u16(5) ]),
+    ...u16(1), ...i32(0),
+    ...u16(2), ...i32(1)
+  ]);
+  const reader = freshReader();
+  assert.equal(reader.ReadForCachingFromStream(file), true);
+  const dict = BeClasses.CreateInstance("Dict");
+  reader._ReadDict(dict);
+
+  assert.equal(reader._curData, reader._dataSize);
+  assert.equal(dict.GetLength(), 2);
+  assert.equal(dict.Subscript("a").name, "first");
+  assert.equal(dict.Subscript("c"), dict.Subscript("a"));
+  assert.equal(dict.Subscript("b"), null);
+});
+
+test("BlackReader reads a dictionary member of a class, Tr2MaterialParameterStore's parameters", {
+  todo: "the library's Tr2MaterialParameterStore.parameters is a Map, where Carbon's is a BlueDict " +
+    "(Tr2MaterialParameterStore.h:55): HandlePropertyIRoot's casts (IRootReader.cpp:161-188) all fail, so ReadDict " +
+    "is not reached and ReadIRoot throws a TypeError on the Map"
+}, () =>
+{
+  // 0 Tr2MaterialParameterStore, 1 parameters, 2 Glow, 3 Tr2FloatParameter, 4 name, 5 value
+  const file = blackFile([ "Tr2MaterialParameterStore", "parameters", "Glow", "Tr2FloatParameter", "name", "value" ], [],
+    blackObject(1, 0, [ ...u16(1), ...i32(1),
+      ...u16(2), ...blackObject(2, 3, [ ...u16(4), ...u16(2), ...u16(5), ...f32(2.5) ]) ]));
+  const reader = freshReader();
+  reader.SetDoInitialize(false);
+  const store = reader.ReadFromStream(file);
+  assert.equal(reader.GetErrorMessage(), "");
+  const parameter = store.FindParameter("Glow");
+  assert.equal(parameter.ClassType().classId, "Tr2FloatParameter");
+  assert.equal(parameter.value, 2.5);
+});
+
+test("BlackReader hands a binary block to the object's ICustomPersist, and reads on from its end", () =>
+{
+  // BlackReader.cpp:600-614, from IRootReader.cpp:78-89: the block's size, then its bytes, which
+  // EveSOFDataDecalIndexBuffer keeps as uint32 indices (EveSOFData.cpp:973-984).
+  // 0 EveSOFDataDecalIndexBuffer, 1 indexBuffer
+  const file = blackFile([ "EveSOFDataDecalIndexBuffer", "indexBuffer" ], [],
+    blackObject(1, 0, [ ...u16(1), ...i32(12), ...u32(3), ...u32(1), ...u32(0x10002) ]));
+  const reader = freshReader();
+  const read = reader.ReadFromStream(file);
+  assert.equal(reader.GetErrorMessage(), "");
+  assert.deepEqual(read.GetIndices(), [ 3, 1, 0x10002 ]);
+  assert.equal(reader._curData, reader._dataSize);
+});
+
+test("BlackReader fails a string index past its table: a class name, a member name, a narrow and a wide value", () =>
+{
+  // BlackReader.cpp:449-481. HandleAttribute names the member for a value's (IRootReader.cpp:106-112).
+  const reader = freshReader();
+  const wide = reader.ReadFromStream(blackFile([ "TriVectorSequencer", "name" ], [ "seq" ], blackObject(1, 0, [ ...u16(1), ...u16(0) ])));
+  assert.equal(wide.name, "seq");
+
+  for (const [ file, message ] of [
+    [ blackFile([ "EveTransform" ], [], blackObject(1, 1, [])), "Invalid string index" ],
+    [ blackFile([ "EveTransform" ], [], blackObject(1, 0, [ ...u16(1) ])), "Invalid string index" ],
+    [ blackFile([ "EveTransform", "name" ], [], blackObject(1, 0, [ ...u16(1), ...u16(2) ])), "name: Invalid string index" ],
+    [ blackFile([ "TriVectorSequencer", "name" ], [ "seq" ], blackObject(1, 0, [ ...u16(1), ...u16(1) ])), "name: Invalid string index" ]
+  ])
+  {
+    assert.equal(reader.ReadFromStream(file), null);
+    assert.equal(reader.GetErrorMessage(), message);
+  }
+});
+
+test("BlackReader fails a value that runs past the data: Reading out of bounds", () =>
+{
+  // BlackReader.cpp:142-150: a reference index of 2 bytes, then a float member of 2, named by HandleAttribute.
+  const reader = freshReader();
+  assert.equal(reader.ReadFromStream(blackFile([], [], [ 1, 0 ])), null);
+  assert.equal(reader.GetErrorMessage(), "Reading out of bounds");
+
+  // 0 EveTransform, 1 visibilityThreshold
+  assert.equal(reader.ReadFromStream(blackFile([ "EveTransform", "visibilityThreshold" ], [],
+    blackObject(1, 0, [ ...u16(1), 0, 0 ]))), null);
+  assert.equal(reader.GetErrorMessage(), "visibilityThreshold: Reading out of bounds");
+});
+
+test("BlackReader fails a proxy that holds a member other than its object, and reads an empty one", () =>
+{
+  // BlackReader.cpp:358-389: a proxy's record holds "object", or nothing.
+  const reader = freshReader();
+  assert.equal(reader.ReadFromStream(blackFile([ "BlueObjectProxy", "name" ], [], blackObject(1, 0, [ ...u16(1) ]))), null);
+  assert.equal(reader.GetErrorMessage(), "Invalid property: name");
+
+  const empty = reader.ReadFromStream(blackFile([ "BlueObjectProxy" ], [], blackObject(1, 0, [])));
+  assert.equal(reader.GetErrorMessage(), "");
+  assert.equal(empty.ClassType().classId, "BlueObjectProxy");
+  assert.equal(empty.builder, null);
+});
+
+test("BlackReader fills a list without telling its observer, then tells it once: LOADFINISHED", () =>
+{
+  // BlackReader.cpp:483-511. Tr2Mesh observes its area lists (Tr2MeshBase.cpp:31-42); the null entry is left out.
+  // 0 Tr2Mesh, 1 opaqueAreas, 2 Tr2MeshArea, 3 name, 4 a, 5 b
+  const file = blackFile([ "Tr2Mesh", "opaqueAreas", "Tr2MeshArea", "name", "a", "b" ], [],
+    blackObject(1, 0, [ ...u16(1), ...i32(3),
+      ...blackObject(2, 2, [ ...u16(3), ...u16(4) ]), ...i32(0), ...blackObject(3, 2, [ ...u16(3), ...u16(5) ]) ]));
+
+  // Each notification, with the observer and the list's size then.
+  let owner = BeClasses.GetClassRegistration("Tr2Mesh").type.prototype;
+  while (!Object.hasOwn(owner, "OnListModified")) owner = Object.getPrototypeOf(owner);
+  const original = owner.OnListModified;
+  const calls = [];
+  owner.OnListModified = function(event, key, key2, value, list)
+  {
+    calls.push([ this, event, key, key2, value, list, list.GetSize() ]);
+    return original.call(this, event, key, key2, value, list);
+  };
+  try
+  {
+    const reader = freshReader();
+    reader.SetDoInitialize(false);
+    const mesh = reader.ReadFromStream(file);
+    assert.deepEqual(Array.from(mesh.opaqueAreas, area => area.name), [ "a", "b" ]);
+    assert.deepEqual(calls.map(([ self, event, key, key2, value, list, size ]) =>
+      [ self === mesh, event, key, key2, value, list === mesh.opaqueAreas, size ]),
+    [ [ true, BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, true, 2 ] ]);
+    const info = {};
+    mesh.opaqueAreas.GetInfo(info);
+    assert.equal(info.notify, mesh);
+
+    // Into a mesh whose list holds an area: Remove( -1 ) runs before SetNotify( NULL ), so the mesh is told of it.
+    const existing = BeClasses.CreateInstance("Tr2Mesh");
+    existing.opaqueAreas.Append(BeClasses.CreateInstance("Tr2MeshArea"));
+    calls.length = 0;
+    const embedded = freshReader();
+    embedded.SetDoInitialize(false);
+    assert.equal(embedded.ReadForCachingFromStream(file), true);
+    embedded._curData = 4;
+    embedded._ReadIRoot(existing);
+    assert.deepEqual(calls.map(([ , event, , , , , size ]) => [ event, size ]), [
+      [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_LOADFINISHED, 2 ]
+    ]);
+  }
+  finally
+  {
+    owner.OnListModified = original;
+  }
+});
+
+test("BlackReader and the library's BlackReader read the same bytes to the same objects and the same failures, case by case", () =>
 {
   const differences = [];
 
@@ -587,5 +739,5 @@ test("BlackReader and the library's BlackReader read the same bytes to the same 
     }
   }
 
-  console.log("BlackReader differences from the library's:", JSON.stringify(differences, null, 1));
+  assert.deepEqual(differences, []);
 });

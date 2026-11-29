@@ -613,8 +613,10 @@ export class BlackWriter extends IRootWriter
    */
   _WriteWrapped(entry, member, defaultMember)
   {
-    this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
-      ClassInfo.exposeToBlue(entry.wrapped));
+    // The embedded object's own class name, as WriteIRoot writes `instance.ClassType()`'s.
+    const definition = ClassInfo.exposeToBlue(entry.wrapped);
+    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+      definition);
   }
 
   /**
@@ -626,7 +628,8 @@ export class BlackWriter extends IRootWriter
    *
    * @adapted the wrapper class is never instantiated (27 November ruling), so its record is written in place of
    *   WriteIRoot of the embedded wrapper; each member is its row's, by exposed name, and its value is what the row's
-   *   BlueVariable gives for the record's (`ConvertTo`, native form)
+   *   BlueVariable gives for the record's (`ConvertTo`, native form). The failure log names the class without a
+   *   module, which a JavaScript class does not have
    * @param {string} className The wrapper class's registered name.
    * @param {Object<string, number>} record The members to write, by exposed name, in member order.
    * @param {object} definition The wrapper class's ClassInfo.
