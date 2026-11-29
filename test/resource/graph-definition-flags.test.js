@@ -36,7 +36,7 @@ meta.define(Thing, { name: "GraphFlagsThing", inherit: [ Face ], chainTo: Chaine
 ] });
 
 // Nothing here defines a class to the graph: each define above did, the bases before the class that names them.
-const info = CjsGraph.getClassInfo(Thing);
+const info = ClassInfo.exposeToBlue(Thing);
 const flagsOf = name => CjsGraph._FindEntry(info, name).flags;
 
 test("a member's flags are Carbon's EDITFLAGS, with the bits that are ours above EDMASK", () =>
@@ -63,9 +63,9 @@ test("PERSISTONLY stays readable, and RPERSIST loads without being written back"
 
 test("the base list and the exposure chain are separate facts", () =>
 {
-  const info = CjsGraph.getClassInfo(Thing);
+  const info = ClassInfo.exposeToBlue(Thing);
   assert.deepEqual([ Object.getPrototypeOf(Thing), ...info.baseList ], [ Parent, Face ]);
-  assert.equal(info.parentClassInfo, CjsGraph.getClassInfo(Chained));
-  assert.deepEqual(ClassInfoCompile.getExposureChain(CjsGraph.getClassInfo(Thing)), [ CjsGraph.getClassInfo(Thing), CjsGraph.getClassInfo(Chained) ],
+  assert.equal(info.parentClassInfo, ClassInfo.exposeToBlue(Chained));
+  assert.deepEqual(ClassInfoCompile.getExposureChain(ClassInfo.exposeToBlue(Thing)), [ ClassInfo.exposeToBlue(Thing), ClassInfo.exposeToBlue(Chained) ],
     "member lookup follows the chain, never the base list");
 });

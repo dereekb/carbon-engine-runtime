@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import test from "node:test";
@@ -28,8 +29,8 @@ for(const [Class,components,Base,interfaces] of cases)
         const curve=blue.classes.CreateInstanceFromName(name);
         assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
         assert.deepEqual([...exposedInterfaces(Class)],[ExposureRoot, Class, ...interfaces]);
-        for(const Interface of interfaces) assert.equal(CjsGraph.cast(curve,Interface),curve);
-        if(Class===Tr2CurveVector2) assert.equal(CjsGraph.cast(curve,ITriVectorFunction),null);
+        for(const Interface of interfaces) assert.equal(BeClasses.DynamicCast(curve,Interface),curve);
+        if(Class===Tr2CurveVector2) assert.equal(BeClasses.DynamicCast(curve,ITriVectorFunction),null);
         const reset=t.mock.method(ITriFunction.prototype,"Reset");
         assert.equal(Object.hasOwn(Class.prototype,"Reset"),true);
         assert.equal(curve.Reset(),undefined);

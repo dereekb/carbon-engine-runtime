@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -61,9 +62,9 @@ test("SOF behavior records construct without model APIs and expose self-only nat
     for (const name of ["GetValues", "SetValues", "Copy", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
     assert.equal("from" in Class, false);
     assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
-    assert.equal(CjsGraph.cast(record, Class), record);
-    assert.equal(CjsGraph.cast(record, IInitialize), null);
-    assert.equal(CjsGraph.cast(record, INotify), null);
+    assert.equal(BeClasses.DynamicCast(record, Class), record);
+    assert.equal(BeClasses.DynamicCast(record, IInitialize), null);
+    assert.equal(BeClasses.DynamicCast(record, INotify), null);
     assert.deepEqual(GetResources(record, []), []);
   }
 });

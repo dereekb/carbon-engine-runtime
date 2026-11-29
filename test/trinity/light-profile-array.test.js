@@ -8,6 +8,8 @@ import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement } from "../../
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 import { Tr2LightProfileRes } from "../../npm/dist/resource/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
+import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 
 /**
  * The rank-1 light-profiles chain: bake -> resource -> shared array ->
@@ -240,7 +242,7 @@ test("a lightProfilePath of one space loads with a null profile, as Carbon's doe
     resMan.RegisterObjectBuilder("black", CjsBlackFormat.createBlackObjectBuilder);
 
     const light = await resMan.LoadObject("res:/data/space_profile_light.black");
-    assert.equal(CjsGraph.cast(light, Tr2SpotLight), light, "the load did not complete");
+    assert.equal(BeClasses.DynamicCast(light, Tr2SpotLight), light, "the load did not complete");
     assert.equal(light.lightProfilePath, " ");
     assert.equal(light.lightProfile, null);
     assert.equal(messages.filter(message => message.startsWith("No factory found for extension ( , lp)")).length, 1);

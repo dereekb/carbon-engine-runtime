@@ -3,7 +3,7 @@ import test from "node:test";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { type } from "../../npm/dist/global/blueexposure/index.js";
-import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2DeviceResource, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2BaseDeviceResourceAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
@@ -43,7 +43,7 @@ function onStub(t, body)
 }
 
 const candidates = getClassRegistrations().filter(({ type }) =>
-  (type === Tr2DeviceResource || CjsGraph.cast(type.prototype, Tr2DeviceResource) !== null) &&
+  (type === Tr2DeviceResource || BeClasses.DynamicCast(type.prototype, Tr2DeviceResource) !== null) &&
   !(((ClassInfo.getData(type)?.flags ?? 0) & 1) !== 0));
 
 test("discovery finds sweepable device resources, and every skip names one", () =>

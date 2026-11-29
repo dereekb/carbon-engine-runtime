@@ -1,11 +1,10 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, IRoot } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -23,12 +22,12 @@ test("variable records remove model behavior and retain exact native base/query 
   for (const Type of [Tr2ExpressionTermInfo, TriFloat, TriVariable])
   {
     assert.deepEqual([...exposedInterfaces(Type)], [IRoot, Type]);
-    assert.equal(CjsGraph.cast(new Type(), IInitialize), null);
+    assert.equal(BeClasses.DynamicCast(new Type(), IInitialize), null);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
   }
   const variable = new TriVariable();
-  assert.equal(CjsGraph.cast(variable, ITr2EffectValue), variable);
+  assert.equal(BeClasses.DynamicCast(variable, ITr2EffectValue), variable);
   assert.equal(exposedInterfaces(TriVariable).has(ITr2EffectValue), false);
 });
 
@@ -95,7 +94,7 @@ test("float reader and Copier keep scalar storage independent", () =>
 {
   const source = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject({ _type: "TriFloat", value: 12 });
   const copy = new Copier().CopyTo(source);
-  assert.equal(CjsGraph.cast(copy, TriFloat), copy);
+  assert.equal(BeClasses.DynamicCast(copy, TriFloat), copy);
   assert.equal(copy.value, 12);
   copy.value = 20;
   assert.equal(source.value, 12);
@@ -106,7 +105,7 @@ test("real variable store retains model-free local value behavior and native val
 {
   const store = new Tr2VariableStore();
   const variable = store.RegisterVariableInternal("phase2LocalFloat", TriVariableContentType.TRIVARIABLE_FLOAT, 2.5);
-  assert.equal(CjsGraph.cast(variable, TriVariable), variable);
+  assert.equal(BeClasses.DynamicCast(variable, TriVariable), variable);
   assert.equal(variable.GetValue(), 2.5);
   assert.equal(variable.GetType(), TriVariable.ContentType.TRIVARIABLE_FLOAT);
   assert.equal(variable.GetValueSize(), 4);

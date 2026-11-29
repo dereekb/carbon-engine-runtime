@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
@@ -57,12 +58,12 @@ test("real authored texture assignment only forwards providers for dynamic resou
   const provider = new Tr2TextureReference();
   parameter.SetResource(provider);
   const authored = new TriTextureParameter();
-  CjsGraph.cast(parameter, ICopierCustomAssignment).AssignTo(authored, null);
+  BeClasses.DynamicCast(parameter, ICopierCustomAssignment).AssignTo(authored, null);
   assert.notEqual(authored.resource, provider,
     "Negative control: a persisted resource path must not copy a runtime provider");
   parameter.resourcePath = "";
   const dynamic = new TriTextureParameter();
-  CjsGraph.cast(parameter, ICopierCustomAssignment).AssignTo(dynamic, null);
+  BeClasses.DynamicCast(parameter, ICopierCustomAssignment).AssignTo(dynamic, null);
   assert.equal(dynamic.resource, provider);
   assert.equal(parameter.name, values.name);
 });

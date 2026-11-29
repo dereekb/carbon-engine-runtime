@@ -5,7 +5,7 @@ import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';
@@ -34,7 +34,7 @@ function setup(t) {
   al.CreateDevice();al.BeginScene();context.SetRenderContextAL(al);Tr2Renderer.SetViewTransform(mat4.create());blue.resMan=new StubResMan();
   t.after(()=>{
     for(const resource of TriDevice.GetResourcesRegistered().filter(x=>!before.has(x))) {
-      if(CjsGraph.cast(resource,EveSpherePin))resource.Destruct();
+      if(BeClasses.DynamicCast(resource,EveSpherePin))resource.Destruct();
       else {resource.ReleaseResources();Tr2DeviceResource.prototype.Destruct.call(resource);}
     }
     SharedGeometryBuffer(context).ReleaseResources();context.SetRenderContextAL(prior);blue.resMan=manager;al.Destroy();
@@ -99,7 +99,7 @@ test('index source uses LOD zero and truncates native output to uint16',()=>{
 test('pin hydration and per-member notifications apply every changed native branch once',t=>{
   const {manager}=setup(t);const g=geometry();manager.resources.set('res:/sphere.gr2',g);
   const p=CjsGraph.from('EveSpherePin', {geometryResPath:'res:/sphere.gr2',pinEffectResPath:'res:/initial.fx',centerNormal:[1,0,0]});
-  assert.equal(CjsGraph.cast(p,IInitialize),p);assert.equal(CjsGraph.cast(p,INotify),p);assert.equal(p._geometryResource,g);
+  assert.equal(BeClasses.DynamicCast(p,IInitialize),p);assert.equal(BeClasses.DynamicCast(p,INotify),p);assert.equal(p._geometryResource,g);
   assert.equal(manager.requests.some(r=>r.path==='res:/initial.fx'),false,'native Initialize does not apply effect path');
   const notify=t.mock.method(p,'OnModified'),effect=t.mock.method(p.pinEffect,'SetEffectPathName');
   CjsGraph.set(p, {geometryResPath:'res:/other.gr2',pinEffectResPath:'res:/other.fx',centerNormal:[0,1,0],pinRadius:0.4,color:[0.2,0.3,0.4,0.5]});

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
@@ -52,9 +52,9 @@ test("controller callbackCount remains computed, getter-only and numeric", () =>
 test("controller composes the native observer without replacing its own handler", () =>
 {
   const controller = new Tr2Controller();
-  assert.equal(CjsGraph.cast(controller, IListNotify), controller);
-  assert.equal(CjsGraph.cast(controller, ITr2ActionController), controller);
-  assert.equal(CjsGraph.cast(controller, EveThrottleable), controller);
+  assert.equal(BeClasses.DynamicCast(controller, IListNotify), controller);
+  assert.equal(BeClasses.DynamicCast(controller, ITr2ActionController), controller);
+  assert.equal(BeClasses.DynamicCast(controller, EveThrottleable), controller);
   assert.equal(Object.hasOwn(Tr2Controller.prototype, "OnListModified"), true);
   assert.notEqual(controller.OnListModified, IListNotify.prototype.OnListModified);
 
@@ -88,7 +88,7 @@ test("controller exposure follows its explicit EveThrottleable parent table", ()
   for (const Interface of parentTable)
   {
     assert.equal(exposedInterfaces(Tr2Controller).has(Interface), true, Interface.name);
-    assert.equal(CjsGraph.cast(controller, Interface), controller, Interface.name);
+    assert.equal(BeClasses.DynamicCast(controller, Interface), controller, Interface.name);
   }
 });
 

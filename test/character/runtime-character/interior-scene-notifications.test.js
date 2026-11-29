@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { blue, INotify, IInitialize } from '../../../npm/dist/blue/index.js';
@@ -20,7 +21,7 @@ function fillLights(s,count){s.lights.ReplaceItems(Array.from({length:count},()=
 
 test('interior scene initialization acquires cubemap and native white shadows and preserves the assigned effect',t=>{
   const {scene,manager}=setup(t),s=scene(),effect={};s.backgroundCubemapPath='res:/environment.dds';s.backgroundEffect=effect;
-  assert.equal(CjsGraph.cast(s,IInitialize),s);assert.equal(CjsGraph.cast(s,INotify),s);assert.equal(s.Initialize(),true);
+  assert.equal(BeClasses.DynamicCast(s,IInitialize),s);assert.equal(BeClasses.DynamicCast(s,INotify),s);assert.equal(s.Initialize(),true);
   assert.equal(s.backgroundCubemapRes,manager.resources.get('res:/environment.dds'));
   // Carbon requests by path alone; the extension picks the factory (Tr2InteriorScene.cpp:181,1399).
   assert.equal(manager.requests[0].path,'res:/environment.dds');assert.equal(s.backgroundEffect,effect);

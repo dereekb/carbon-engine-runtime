@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -11,7 +10,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { be } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -130,10 +129,10 @@ for (const { name, Type, nominal, query, modelFree = false } of cases)
     const item = new Type();
     assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
     assert.equal(getRegisteredConstructor(name), Type);
-    assert.equal(CjsGraph.cast(item, Type), item);
+    assert.equal(BeClasses.DynamicCast(item, Type), item);
     assert.equal("GetValues" in item, false);
     for (const Interface of [A, U, N, I, P])
-      assert.equal(CjsGraph.cast(item, Interface), nominal.includes(Interface) ? item : null, interfaceNames.get(Interface));
+      assert.equal(BeClasses.DynamicCast(item, Interface), nominal.includes(Interface) ? item : null, interfaceNames.get(Interface));
   });
 
   // Keep admission reachable independently of the table equality assertion.
@@ -172,8 +171,8 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
   class UnexposedControllerAction extends Tr2ActionCallback {}
   be.define({ name: "ControllerActionDeclarationsUnexposed" })(UnexposedControllerAction);
   const nominalOnly = new UnexposedControllerAction();
-  assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
-  assert.equal(CjsGraph.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
+  assert.equal(BeClasses.DynamicCast(nominalOnly, Tr2ActionCallback), nominalOnly);
+  assert.equal(BeClasses.DynamicCast(nominalOnly, ITr2ControllerAction), nominalOnly);
   assert.deepEqual([...exposedInterfaces(UnexposedControllerAction)], [ExposureRoot, UnexposedControllerAction]);
 
   const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
@@ -192,7 +191,7 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
 test("PlayCurveSet is nominally updateable without exposing the updateable query identity", () =>
 {
   const item = new Tr2ActionPlayCurveSet();
-  assert.equal(CjsGraph.cast(item, ITr2Updateable), item);
+  assert.equal(BeClasses.DynamicCast(item, ITr2Updateable), item);
   assert.equal(exposedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
   const updates = new BlueList(ITr2Updateable, { className: null, listOps: 0 });
   const exposed = new Tr2ActionAnimateCurveSet();
@@ -320,7 +319,7 @@ test("all action tables have a null chain: a table on the JavaScript parent is n
   be.define({ name: "ControllerActionDeclarationsChild", interfaces: [ ITr2ControllerAction ] })(Child);
   assert.equal(exposedInterfaces(MappedParent).has(ParentOnlyInterface), true);
   assert.deepEqual([...exposedInterfaces(Child)], [ExposureRoot, Child, ITr2ControllerAction]);
-  assert.equal(CjsGraph.cast(new Child(), ParentOnlyInterface), null);
+  assert.equal(BeClasses.DynamicCast(new Child(), ParentOnlyInterface), null);
 
   for (const { name, Type, query } of cases)
   {

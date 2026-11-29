@@ -12,7 +12,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
@@ -52,7 +52,7 @@ async function realMissile(t)
   assert.equal(warhead.children.length, 0);
   assert.equal(warhead.spriteSet.sprites.length, 2);
   assert.equal(warhead.particleEmitters.length, 2);
-  for (const emitter of warhead.particleEmitters) assert.ok(CjsGraph.cast(emitter, Tr2GpuSharedEmitter));
+  for (const emitter of warhead.particleEmitters) assert.ok(BeClasses.DynamicCast(emitter, Tr2GpuSharedEmitter));
   for (const sprite of warhead.spriteSet.sprites)
   {
     assert.deepEqual(Array.from(sprite.position), [0, 0, -0.5584071278572083]);

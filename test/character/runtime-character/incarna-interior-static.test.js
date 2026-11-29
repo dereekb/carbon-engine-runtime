@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { prepareResourceFixture } from "../../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -70,10 +70,10 @@ test("the static is Carbon's: an interior renderable that is picked, never a dyn
   renderSetup(t);
   const value = staticWith([ mesh(0) ]);
 
-  assert.equal(CjsGraph.cast(value, ITr2Interior), value);
-  assert.equal(CjsGraph.cast(value, ITr2Renderable), value);
-  assert.equal(CjsGraph.cast(value, ITr2Pickable), value);
-  assert.equal(CjsGraph.cast(value, ITr2InteriorDynamic), null, "it reaches the scene through a cell, not as a dynamic");
+  assert.equal(BeClasses.DynamicCast(value, ITr2Interior), value);
+  assert.equal(BeClasses.DynamicCast(value, ITr2Renderable), value);
+  assert.equal(BeClasses.DynamicCast(value, ITr2Pickable), value);
+  assert.equal(BeClasses.DynamicCast(value, ITr2InteriorDynamic), null, "it reaches the scene through a cell, not as a dynamic");
 
   // Carbon's defaults (Interior/Tr2InteriorStatic.cpp:19-44 at trinity 24d033fa~1).
   assert.deepEqual([ ...value.worldPosition ], [ 0, 0, 0 ]);

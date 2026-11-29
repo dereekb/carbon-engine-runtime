@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 // EveChildPlug / EveChildSocket: Carbon's ITr2DebugRenderable, IShaderConfigurer
 // and ITr2SoundEmitterOwner bases (EveChildPlug.h:21-32, EveChildSocket.h:21-31).
 import test from "node:test";
@@ -12,8 +12,8 @@ test("plug and socket carry Carbon's three missing bases", () =>
   for (const Class of [ EveChildPlug, EveChildSocket ])
   {
     const object = new Class();
-    assert.ok(CjsGraph.cast(object, ITr2DebugRenderable), `${Class.name} is ITr2DebugRenderable`);
-    assert.ok(CjsGraph.cast(object, ITr2SoundEmitterOwner), `${Class.name} is ITr2SoundEmitterOwner`);
+    assert.ok(BeClasses.DynamicCast(object, ITr2DebugRenderable), `${Class.name} is ITr2DebugRenderable`);
+    assert.ok(BeClasses.DynamicCast(object, ITr2SoundEmitterOwner), `${Class.name} is ITr2SoundEmitterOwner`);
   }
 });
 

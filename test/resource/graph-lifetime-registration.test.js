@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 test("Blue declares own destructors with the class's definition, without copying a second base's", () =>
 {
@@ -14,7 +15,7 @@ test("Blue declares own destructors with the class's definition, without copying
   meta.define("LifetimeBridgeSecondary")(Secondary);
   meta.define({ name: "LifetimeBridgeOwner", capabilities: [ "destruct" ], inherit: [ Secondary ] })(Owner);
   // The define declared the class to the graph, lifetime and members together.
-  assert.equal(CjsGraph.isDefined(Owner), true);
+  assert.equal(ClassInfo.getData(Owner).exposed, true);
   const object = new Owner();
   CjsGraph.destruct(object, argument);
   assert.deepEqual(calls, [ [ "owner", 0 ], [ "secondary", 0 ], [ "primary", 0 ] ], "a destructor takes no arguments");

@@ -16,6 +16,7 @@ import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue }
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2GrannyStateRes, Tr2ImageRes } from "../../../npm/dist/resource/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
@@ -97,7 +98,7 @@ test("texels and graphs load as resMan's resources on ex raw: Tr2ImageRes, Tr2Gr
     assert.equal(await mgr.LoadSculptZoneData(), true);
     for (const map of generic.sculptZoneMaps)
     {
-        const image = CjsGraph.cast(resMan.Lookup(map.zoneMap, { ex: "raw" }), Tr2ImageRes);
+        const image = BeClasses.DynamicCast(resMan.Lookup(map.zoneMap, { ex: "raw" }), Tr2ImageRes);
         assert.notEqual(image, null, map.zoneMap + " is resMan's Tr2ImageRes");
         assert.equal(image.IsGood(), true);
         assert.equal(mgr._sculptZoneData.get(map.zoneMap), image, "the catalogue holds the resource, not its texels");
@@ -108,7 +109,7 @@ test("texels and graphs load as resMan's resources on ex raw: Tr2ImageRes, Tr2Gr
     assert.equal(await mgr.LoadAnimationData("female"), true);
     for (const path of new Set(generic.animationLayers.filter(row => row.sex === "female").map(row => row.graph)))
     {
-        const graph = CjsGraph.cast(resMan.GetResource(path, { ex: "raw" }), Tr2GrannyStateRes);
+        const graph = BeClasses.DynamicCast(resMan.GetResource(path, { ex: "raw" }), Tr2GrannyStateRes);
         assert.notEqual(graph, null, path + " is a Tr2GrannyStateRes");
         assert.equal(graph.IsGood(), true, path);
         assert.notEqual(graph.GetStateMachine(), null);

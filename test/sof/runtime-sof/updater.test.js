@@ -3,6 +3,7 @@ import test from "node:test";
 import { EveSOF, EveSOFDNA, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
 import { type } from "../../../npm/dist/global/blueexposure/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { BeObjectMetadata } from "../../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
@@ -236,7 +237,7 @@ test("faction edits preserve externally supplied banner images and content-deriv
     }] }];
     options.data.generic.bannerShader = { shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] };
   });
-  const banner = ship.attachments.find(value => CjsGraph.isType(value, "EveBannerSet"));
+  const banner = ship.attachments.find(value => BeClasses.DynamicCast(value, getRegisteredConstructor("EveBannerSet")));
   const texture = ship.externalParameters[0].destinationObject;
   texture.resourcePath = "res:/user-banner.dds";
   banner.lights[0].lightData.color.set([0.5, 0.25, 0.75, 1]);

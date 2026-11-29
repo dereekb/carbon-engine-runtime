@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2DeviceResource, Tr2Renderer, Tr2TextureArray, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
@@ -54,7 +54,7 @@ test("AddElement registers the array and the device tick builds its texture", t 
 {
   const { device } = setup(t);
   const array = new Tr2TextureArray();
-  assert.equal(CjsGraph.cast(array, Tr2DeviceResource), array);
+  assert.equal(BeClasses.DynamicCast(array, Tr2DeviceResource), array);
   assert.equal(array.GetTexture(), null, "no texture before the first element");
 
   let changes = 0;

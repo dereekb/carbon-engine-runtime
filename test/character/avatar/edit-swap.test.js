@@ -20,6 +20,7 @@ import {
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2VisibilityResults } from "../../../npm/dist/trinity/core/context/Tr2VisibilityResults/Tr2VisibilityResults.js";
@@ -205,7 +206,7 @@ function Shape(doll)
 /** The meshes among what a slot built; none for no slot. */
 function Meshes(slot)
 {
-    return slot === null ? [] : slot.built.filter(item => CjsGraph.cast(item, Tr2Mesh) !== null);
+    return slot === null ? [] : slot.built.filter(item => BeClasses.DynamicCast(item, Tr2Mesh) !== null);
 }
 
 /** Whether a model draws exactly the meshes listed, in order. */

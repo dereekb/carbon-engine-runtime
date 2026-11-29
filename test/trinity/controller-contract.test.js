@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -83,10 +83,10 @@ test("the contract is nominal, so an object literal is not a controller", () =>
     }
   }
 
-  assert.equal(CjsGraph.cast(new Real(), ITr2Controller) !== null, true);
-  assert.equal(CjsGraph.cast({ Update() {} }, ITr2Controller) !== null, false);
-  assert.equal(CjsGraph.cast(null, ITr2Controller) !== null, false);
-  assert.equal(CjsGraph.cast(undefined, ITr2Controller) !== null, false);
+  assert.equal(BeClasses.DynamicCast(new Real(), ITr2Controller) !== null, true);
+  assert.equal(BeClasses.DynamicCast({ Update() {} }, ITr2Controller) !== null, false);
+  assert.equal(BeClasses.DynamicCast(null, ITr2Controller) !== null, false);
+  assert.equal(BeClasses.DynamicCast(undefined, ITr2Controller) !== null, false);
 });
 
 test("an action controller is also a controller, and the reverse is not true", () =>
@@ -110,10 +110,10 @@ test("an action controller is also a controller, and the reverse is not true", (
     }
   }
 
-  assert.equal(CjsGraph.cast(new Action(), ITr2Controller) !== null, true);
-  assert.equal(CjsGraph.cast(new Action(), ITr2ActionController) !== null, true);
-  assert.equal(CjsGraph.cast(new Plain(), ITr2Controller) !== null, true);
-  assert.equal(CjsGraph.cast(new Plain(), ITr2ActionController) !== null, false);
+  assert.equal(BeClasses.DynamicCast(new Action(), ITr2Controller) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new Action(), ITr2ActionController) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new Plain(), ITr2Controller) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new Plain(), ITr2ActionController) !== null, false);
 });
 
 test("the eleven action verbs have no defaults and say so", () =>

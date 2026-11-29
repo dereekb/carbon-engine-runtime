@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 // Curve-set ownership: every class whose Carbon donor derives from ITr2CurveSetOwner answers the cast and forwards
 // play/stop/duration calls the way its donor does (EveChildPlug.cpp:272-353, EveChildSocket.cpp:344-400,
 // EveChildInstanceContainer.cpp:579-657, EveSpaceObject2.cpp:3901-4047).
@@ -38,7 +38,7 @@ test("every Carbon curve-set owner answers the ITr2CurveSetOwner cast", () =>
     EveChildProceduralContainer, EveEffectRoot2, EveSpaceObject2, EveTransform ])
   {
     const value = new Class();
-    assert.equal(CjsGraph.cast(value, ITr2CurveSetOwner), value, Class.name);
+    assert.equal(BeClasses.DynamicCast(value, ITr2CurveSetOwner), value, Class.name);
   }
 });
 

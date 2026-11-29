@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -43,7 +43,7 @@ test("record query tables match the three native exposures", () =>
   {
     assert.deepEqual([...exposedInterfaces(Class)], expected.length ? [ExposureRoot, ...expected] : []);
     const key = new Class();
-    for (const Interface of expected) assert.equal(CjsGraph.cast(key, Interface), key);
+    for (const Interface of expected) assert.equal(BeClasses.DynamicCast(key, Interface), key);
   }
 });
 

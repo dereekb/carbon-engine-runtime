@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueResMan, IBlueResource, ICacheable } from "../../../npm/dist/blue/index.js";
@@ -35,9 +35,9 @@ test("extension plus ex selects the factory without changing the source file", a
   const texture = manager.GetResource(path);
   const raw = manager.GetResource(path, { ex: "raw" });
   const light = manager.GetResource(path, { ex: "lp" });
-  assert.ok(CjsGraph.cast(texture, TriTextureRes));
-  assert.ok(CjsGraph.cast(raw, Tr2ImageRes));
-  assert.ok(CjsGraph.cast(light, Tr2LightProfileRes));
+  assert.ok(BeClasses.DynamicCast(texture, TriTextureRes));
+  assert.ok(BeClasses.DynamicCast(raw, Tr2ImageRes));
+  assert.ok(BeClasses.DynamicCast(light, Tr2LightProfileRes));
   await Promise.all([ manager.Ready(texture), manager.Ready(raw), manager.Ready(light) ]);
   assert.ok(paths.length);
   assert.ok(paths.every(value => value === path));
@@ -106,7 +106,7 @@ test("a suffixed handle keeps its identity through manager readiness", async () 
   const raw = manager.GetResource("res:/profile.dds", { ex: "raw" });
   await manager.Ready(raw);
   assert.equal(raw.GetExt(), "raw");
-  assert.ok(CjsGraph.cast(raw, Tr2ImageRes));
+  assert.ok(BeClasses.DynamicCast(raw, Tr2ImageRes));
   assert.equal(manager.Lookup("res:/profile.dds", { ex: "lp" }), null);
 });
 

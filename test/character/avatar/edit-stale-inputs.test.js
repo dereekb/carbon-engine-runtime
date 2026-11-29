@@ -17,7 +17,7 @@ import { CjsAvatarCompositor, CjsAvatarStepComposeInputs, CjsAvatarController, C
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { TriTextureParameter } from "../../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2VisibilityResults } from "../../../npm/dist/trinity/core/context/Tr2VisibilityResults/Tr2VisibilityResults.js";
@@ -277,7 +277,7 @@ function Parameters(doll)
         effects.push(entry.effect);
         if (entry.bake !== null) effects.push(entry.bake.effectOverride);
     }
-    return effects.flatMap(effect => effect.resources).map(parameter => CjsGraph.cast(parameter, TriTextureParameter)).filter(parameter => parameter !== null && parameter.resourcePath !== "");
+    return effects.flatMap(effect => effect.resources).map(parameter => BeClasses.DynamicCast(parameter, TriTextureParameter)).filter(parameter => parameter !== null && parameter.resourcePath !== "");
 }
 
 /** Every resource the doll's slot entries hold, each linked to the doll. */

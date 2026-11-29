@@ -17,6 +17,7 @@ import {
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
@@ -109,7 +110,7 @@ test("every light rig and backdrop answers as today's, and each answer is the ca
     for (const name of all)
     {
         const rig = mgr.GetLightData(name), today = answers.rigs[name];
-        assert.ok(CjsGraph.cast(rig, CjsCharacterLightRig), name);
+        assert.ok(BeClasses.DynamicCast(rig, CjsCharacterLightRig), name);
         assert.equal(rig._pdpID, name);
         assert.deepEqual(Float32Values(Values(rig)), Float32Values(today), name);
     }

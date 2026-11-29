@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -199,8 +200,8 @@ test("real gc3_t1 SOF ship prepares direct instance providers without an abstrac
     for (const key of Object.keys(value)) stack.push(value[key]);
   }
   const meshes = [ ...found ].filter(resource =>
-    CjsGraph.cast(resource, Tr2InstancedMesh) &&
-    CjsGraph.cast(resource.GetInstanceGeometryResource(), Tr2DirectInstanceData));
+    BeClasses.DynamicCast(resource, Tr2InstancedMesh) &&
+    BeClasses.DynamicCast(resource.GetInstanceGeometryResource(), Tr2DirectInstanceData));
   assert.equal(meshes.length, 4, "real ship's authored direct-provider meshes");
   for (const mesh of meshes)
   {

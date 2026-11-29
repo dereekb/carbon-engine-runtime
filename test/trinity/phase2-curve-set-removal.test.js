@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -10,7 +9,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -67,7 +66,7 @@ test("curve-set and range have native bases and exact exposure without model con
   assert.equal(Object.getPrototypeOf(Tr2CurveSetRange.prototype), ExposureRoot.prototype);
   assert.deepEqual([...exposedInterfaces(TriCurveSet)], [ExposureRoot, TriCurveSet, IInitialize, ITr2Updateable]);
   assert.deepEqual([...exposedInterfaces(Tr2CurveSetRange)], [ExposureRoot, Tr2CurveSetRange]);
-  assert.equal(CjsGraph.cast(set, ISimTimeRebaseNotify), set);
+  assert.equal(BeClasses.DynamicCast(set, ISimTimeRebaseNotify), set);
   assert.equal(exposedInterfaces(TriCurveSet).has(ISimTimeRebaseNotify), false);
   for (const value of [set, range])
     for (const name of ["SetValues", "GetValues", "Traverse", "GetResources", "OnEvent"])

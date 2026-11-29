@@ -19,6 +19,7 @@ import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from 
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../../npm/dist/trinity/core/mesh/Tr2MeshArea.js";
@@ -204,7 +205,7 @@ function DrawnEffects(doll)
     {
         for (const item of slot.built)
         {
-            const mesh = CjsGraph.cast(item, Tr2Mesh);
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
             if (mesh !== null) for (const area of mesh.GetAllAreas()) if (area.effect !== null) slots.set(area.effect, name);
         }
     }
@@ -212,7 +213,7 @@ function DrawnEffects(doll)
     {
         for (const item of slot.built)
         {
-            const area = CjsGraph.cast(item, Tr2MeshArea);
+            const area = BeClasses.DynamicCast(item, Tr2MeshArea);
             if (area !== null && area.effect !== null) slots.set(area.effect, name);
         }
     }
@@ -222,7 +223,7 @@ function DrawnEffects(doll)
 /** An effect's texture parameter of a name, or null. */
 function Texture(effect, name)
 {
-    return CjsGraph.cast(effect.GetResourceByName(name), TriTextureParameter);
+    return BeClasses.DynamicCast(effect.GetResourceByName(name), TriTextureParameter);
 }
 
 /** What every texture parameter of every drawn area's effect holds, by parameter. */
@@ -233,7 +234,7 @@ function Bindings(doll)
     {
         for (const resource of effect.resources)
         {
-            const parameter = CjsGraph.cast(resource, TriTextureParameter);
+            const parameter = BeClasses.DynamicCast(resource, TriTextureParameter);
             if (parameter !== null) bindings.set(parameter, parameter.resource);
         }
     }
@@ -305,7 +306,7 @@ function SameBindings(a, b)
             if (p[j].effect === null) continue;
             for (const resource of p[j].effect.resources)
             {
-                const parameter = CjsGraph.cast(resource, TriTextureParameter);
+                const parameter = BeClasses.DynamicCast(resource, TriTextureParameter);
                 if (parameter === null) continue;
                 const other = Texture(q[j].effect, parameter.name);
                 if (other === null || Binding(a, parameter.resource) !== Binding(b, other.resource)) return false;

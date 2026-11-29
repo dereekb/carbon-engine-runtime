@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -10,11 +10,11 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 test("audio geometry and position retain native nominal interfaces without model helpers", () =>
 {
   const geometry = new AudGeometry();
-  assert.equal(CjsGraph.cast(geometry, ITr2AudGeometry), geometry);
-  assert.equal(CjsGraph.cast({ SetGeometry() {}, SetGeometryTransform() {}, RemoveGeometry() {} }, ITr2AudGeometry), null);
+  assert.equal(BeClasses.DynamicCast(geometry, ITr2AudGeometry), geometry);
+  assert.equal(BeClasses.DynamicCast({ SetGeometry() {}, SetGeometryTransform() {}, RemoveGeometry() {} }, ITr2AudGeometry), null);
   assert.deepEqual([...exposedInterfaces(AudGeometry)], [ExposureRoot, AudGeometry, ITr2AudGeometry]);
   const position = new AudPosition();
-  assert.equal(CjsGraph.cast(position, IBluePlacementObserver), position);
+  assert.equal(BeClasses.DynamicCast(position, IBluePlacementObserver), position);
   assert.equal(exposedInterfaces(AudPosition).has(INotify), false);
   assert.equal(exposedInterfaces(AudPosition).has(IInitialize), false);
   position.UpdatePlacement([1, 0, 0], [0, 1, 0], [4, 5, 6]);

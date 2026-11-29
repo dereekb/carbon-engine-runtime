@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tr2Sprite2d, Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2dTexture, Tr2Sprite2dD3DVertex, ITr2Sprite2dTexture } from '../../npm/dist/trinity/index.js';
@@ -43,7 +43,7 @@ test('texture replacements detach old notifications and propagate dirty to ances
 {
   const sprite = new Tr2Sprite2d(), parent = new Tr2Sprite2dContainer();
   const first = new Tr2Sprite2dTexture(), second = new Tr2Sprite2dTexture();
-  assert.equal(CjsGraph.cast(first, ITr2Sprite2dTexture), first);
+  assert.equal(BeClasses.DynamicCast(first, ITr2Sprite2dTexture), first);
   parent.children.Append(sprite);
   sprite.texturePrimary = first;
   sprite.isDirty = parent.isDirty = false;

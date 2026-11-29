@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {existsSync,readFileSync} from 'node:fs';
 import { INotify } from '../../npm/dist/blue/index.js';
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {Tr2Sprite2dTexture} from '../../npm/dist/trinity/index.js';
 
 test('sprite texture edits notify native targets once per changed member, after the writes',()=>{
   const texture=new Tr2Sprite2dTexture(),seen=[];
-  assert.equal(CjsGraph.cast(texture,INotify),texture);
+  assert.equal(BeClasses.DynamicCast(texture,INotify),texture);
   texture.RegisterForChangeNotification({Sprite2dTextureChanged(changed){
     seen.push({changed,rotation:changed.rotation,translation:Array.from(changed.translation),useTransform:changed.useTransform});
   }});

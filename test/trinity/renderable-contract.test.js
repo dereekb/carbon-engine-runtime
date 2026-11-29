@@ -1,7 +1,6 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {
   ITr2Renderable,
   Tr2Transform,
@@ -37,13 +36,13 @@ test("ITr2Renderable publishes Carbon's default and throwing required surface", 
 
 test("only Carbon renderable providers inherit the nominal identity", () =>
 {
-  assert.equal(CjsGraph.cast(new EveEntity(), ITr2Renderable) !== null, false);
-  assert.equal(CjsGraph.cast(new Tr2Transform(), ITr2Renderable) !== null, true);
-  assert.equal(CjsGraph.cast(new EveSpaceObject2(), ITr2Renderable) !== null, true);
-  assert.equal(CjsGraph.cast(new EveChildCloud(), ITr2Renderable) !== null, true);
-  assert.equal(CjsGraph.cast(new Tr2InteriorPlaceable(), ITr2Renderable) !== null, true);
-  assert.equal(CjsGraph.cast(new Tr2SkinnedObject(), ITr2Renderable) !== null, true);
-  assert.equal(CjsGraph.cast({ GetBatches() {} }, ITr2Renderable) !== null, false);
+  assert.equal(BeClasses.DynamicCast(new EveEntity(), ITr2Renderable) !== null, false);
+  assert.equal(BeClasses.DynamicCast(new Tr2Transform(), ITr2Renderable) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new EveSpaceObject2(), ITr2Renderable) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new EveChildCloud(), ITr2Renderable) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new Tr2InteriorPlaceable(), ITr2Renderable) !== null, true);
+  assert.equal(BeClasses.DynamicCast(new Tr2SkinnedObject(), ITr2Renderable) !== null, true);
+  assert.equal(BeClasses.DynamicCast({ GetBatches() {} }, ITr2Renderable) !== null, false);
 });
 
 test("batch collection calls the owned renderable contract directly", () =>

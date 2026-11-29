@@ -22,7 +22,7 @@ import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2Controller, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, Tr2TimelineController, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { TriGrannyRes } from "../../../npm/dist/trinity/resources/geometry/granny/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
@@ -326,7 +326,7 @@ function QuatAngle(a, b)
  */
 function Movement(avatar)
 {
-    const movement = avatar.controllers.map(value => CjsGraph.cast(value, Tr2Controller)).find(value => value !== null);
+    const movement = avatar.controllers.map(value => BeClasses.DynamicCast(value, Tr2Controller)).find(value => value !== null);
     return { movement, machine: movement.stateMachines[0] };
 }
 
@@ -381,7 +381,7 @@ test("the movement is the file's, read through resMan, built into Carbon's contr
         const turning = machine.GetStateByName(idle.transitions[7].name);
         assert.equal(turning.finalizer !== null, sex === "female", "a transition with a clip holds until it ends");
         assert.equal(turning.transitions[0].name, "FORWARD");
-        assert.deepEqual(avatar.controllers.slice(1).map(value => CjsGraph.cast(value, Tr2TimelineController).name), [ "exit", "enter" ]);
+        assert.deepEqual(avatar.controllers.slice(1).map(value => BeClasses.DynamicCast(value, Tr2TimelineController).name), [ "exit", "enter" ]);
         assert.deepEqual(controller.GetMovementListData(), { state: "IDLE", waiting: null, states: [ "IDLE", "FORWARD", "EMOTE" ], sequences: [ "exit", "enter" ], saveSequence: "exit", loadSequence: "enter" });
     }
 });
@@ -615,7 +615,7 @@ test("a fade keeps the pose before the producers after it: a head turn they add 
     const { controller, mgr } = Controller();
     const { avatar, scene } = await LoadDefault(t, device, controller, "female");
     const drive = Driver(device, clock, scene, avatar), { movement } = Movement(avatar), updater = avatar.animationUpdater;
-    const fade = CjsGraph.cast(movement.eventHandlers[0].actions[0], CjsAvatarActionCrossFade);
+    const fade = BeClasses.DynamicCast(movement.eventHandlers[0].actions[0], CjsAvatarActionCrossFade);
     assert.ok(fade !== null, "the clip pick's action is the movement's fade");
     drive.Run(() => drive.frame > 10);
 

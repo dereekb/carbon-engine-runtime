@@ -19,7 +19,7 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -149,7 +149,7 @@ test("the stage defaults and the rig and backdrop menus equal Graphene's, on rea
     // The default rig reads as a rig.
     assert.equal(await controller.LoadLightData([ defaults.rig ]), true);
     const rig = controller.GetLightData(defaults.rig);
-    assert.ok(CjsGraph.cast(rig, CjsCharacterLightRig));
+    assert.ok(BeClasses.DynamicCast(rig, CjsCharacterLightRig));
     assert.ok(rig.lights.length > 0, "the default rig has lights");
 
     // Every backdrop: Graphene's label, and its name leads to the path Graphene's option held.

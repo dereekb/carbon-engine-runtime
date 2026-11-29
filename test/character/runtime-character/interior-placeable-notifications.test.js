@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 import { prepareResourceFixture, pendingResourceFixture, purgeResourceFixture, failResourceFixture } from "../../support/resourceFixtures.js";
 import assert from "node:assert/strict";
@@ -61,9 +62,9 @@ test("reader initialization uses nominal lifecycle after path population and pub
   const { owner, manager } = setup(t, () => request.promise), value = owner();
   value.placeableResPath = "res:/interior/placeable.black";
   value.isUnique = true;
-  assert.equal(CjsGraph.cast(value, IInitialize), value);
-  assert.equal(CjsGraph.cast(value, INotify), value);
-  assert.equal(CjsGraph.cast(result, WodPlaceableRes), result);
+  assert.equal(BeClasses.DynamicCast(value, IInitialize), value);
+  assert.equal(BeClasses.DynamicCast(value, INotify), value);
+  assert.equal(BeClasses.DynamicCast(result, WodPlaceableRes), result);
   const clone = t.mock.method(blue.classes, "CloneTo");
   value.Initialize();
   assert.equal(manager.requests.length, 1);

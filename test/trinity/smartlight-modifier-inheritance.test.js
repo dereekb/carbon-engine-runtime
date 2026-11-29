@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot } from "../../npm/dist/blue/index.js";
@@ -18,7 +17,7 @@ test("smart-light interface is stateless and concrete modifiers keep native base
 {
   assert.equal(Object.getPrototypeOf(Contract.prototype), IRoot.prototype);
   const contract = new Contract();
-  assert.equal(CjsGraph.cast(contract, Base), null);
+  assert.equal(BeClasses.DynamicCast(contract, Base), null);
   for (const key of ["active", "playTime", "activationOverLifetime", "_isChangingActivation"])
     assert.equal(key in contract, false, key);
   assert.equal(contract.ResetPlayTime, undefined);
@@ -30,7 +29,7 @@ test("smart-light interface is stateless and concrete modifiers keep native base
   {
     const value = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), Base.prototype);
-    assert.equal(CjsGraph.cast(value, Base), value);
+    assert.equal(BeClasses.DynamicCast(value, Base), value);
     assert.equal(BeClasses.QueryThisInterface(value, Contract, Type), value);
   }
 });

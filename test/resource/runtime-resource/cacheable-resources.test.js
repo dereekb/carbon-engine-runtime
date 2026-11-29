@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 // Every resource class Carbon makes ICacheable maps it here too, and reports the
 // memory use Carbon's GetMemoryUsage does, so MotherLode can size it.
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ import { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } from "./format/carb
 function assertCacheable(instance)
 {
   assert.equal(IRoot.prototype.QueryInterface.call(instance, ICacheable, 0x1), instance);
-  assert.equal(CjsGraph.cast(instance, ICacheable), instance);
+  assert.equal(BeClasses.DynamicCast(instance, ICacheable), instance);
 }
 
 /** A four-body synthetic effect container. */

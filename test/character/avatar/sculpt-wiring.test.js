@@ -17,6 +17,7 @@ import {
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2VisibilityResults } from "../../../npm/dist/trinity/core/context/Tr2VisibilityResults/Tr2VisibilityResults.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -227,7 +228,7 @@ test("the controller's highlight: shown on the doll, kept by a sculpt and a colo
 
         // The avatar holds its own highlight, made from the generic.
         const overlay = avatar._sculptOverlay;
-        assert.ok(CjsGraph.cast(overlay, CjsAvatarSculptOverlay) !== null, sex + ": the controller handed the avatar a highlight");
+        assert.ok(BeClasses.DynamicCast(overlay, CjsAvatarSculptOverlay) !== null, sex + ": the controller handed the avatar a highlight");
         const generic = mgr.GetGenericData(), effects = Array.from(overlay.transparentEffects);
         assert.equal(effects.length, generic.sculptZoneMaps.length);
         await Until(gpu.device, () => effects.every(effect => effect.IsGood()), sex + "'s highlight effects");

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IWorldPosition } from "../../npm/dist/trinity/core/IWorldPosition.js";
@@ -30,7 +30,7 @@ function MakeMesh(name)
 function AssertMeshCopy(copy, source)
 {
   assert.ok(copy);
-  assert.equal(CjsGraph.cast(copy, Tr2Mesh), copy);
+  assert.equal(BeClasses.DynamicCast(copy, Tr2Mesh), copy);
   assert.notEqual(copy, source);
   assert.equal(copy.name, source.name);
 }
@@ -61,7 +61,7 @@ test("transform exposure distinguishes Root from ordinary transforms and inherit
   {
     assert.equal(rootInterfaces.has(Interface), false);
   }
-  assert.equal(CjsGraph.cast(root, EveTransform), root);
+  assert.equal(BeClasses.DynamicCast(root, EveTransform), root);
   assert.equal(root.Initialize, EveTransform.prototype.Initialize);
 });
 

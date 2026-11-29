@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
@@ -7,7 +6,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize } from "../../../npm/dist/blue/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
@@ -33,8 +32,8 @@ test("light attachments retain self-only queries without model or lifecycle beha
     const value = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
     assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type]);
-    assert.equal(CjsGraph.cast(value, Type), value);
-    assert.equal(CjsGraph.cast(value, IInitialize), null);
+    assert.equal(BeClasses.DynamicCast(value, Type), value);
+    assert.equal(BeClasses.DynamicCast(value, IInitialize), null);
     assert.equal(getRegisteredConstructor(getRegisteredClassName(Type)), Type);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources", "Initialize", "OnModified", "Destroy"])
       assert.equal(method in value, false, getRegisteredClassName(Type) + "." + method);

@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -45,7 +46,7 @@ test("Scene declaration order, stored aliases and list identities match native s
  assert.equal(VarEntry.typeNameOf(memberRows(Tr2Sprite2dScene).find(f=>f.name==="name")),"wstring");for(const name of ["displayX","displayY"]){const f=memberRows(Tr2Sprite2dScene).find(f=>f.name===name);assert.equal(f.key,"translation");assert.equal(f.index,name==="displayX"?0:1);assert.equal(f.flags&(EDITFLAGS.READWRITE|EDITFLAGS.PERSIST),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);}
  assert.deepEqual([...scene.backgroundColor],[0,0,1,0]);assert.equal(scene.captureIndexDataCapacity,1536);assert.equal(scene.ubershader2d.effectFilePath,"res:/Graphics/Effect/UI/UberShader.fx");assert.equal(scene.ubershader3d.effectFilePath,"res:/Graphics/Effect/UI/UberShader3d.fx");
  assert.ok(scene.children instanceof BlueList);assert.ok(scene.background instanceof BlueList);assert.ok(scene.curveSets instanceof BlueList);assert.equal(scene.children.Append(new Tr2Sprite2dRenderJob()),true);assert.equal(scene.children.Append({}),false);
- assert.equal(CjsGraph.cast(scene.children[0],ITr2SpriteObject),scene.children[0]);
+ assert.equal(BeClasses.DynamicCast(scene.children[0],ITr2SpriteObject),scene.children[0]);
 });
 
 test("actual step forwards both raw clocks to real curve sets; the view is the main-thread context's",()=>{

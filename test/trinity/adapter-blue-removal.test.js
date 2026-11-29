@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +35,7 @@ for (const [name,Class,Base,table] of cases)
         assert.equal(instance.constructor,Class);
         assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
         assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
-        assert.equal(CjsGraph.cast(instance,Base),instance);
+        assert.equal(BeClasses.DynamicCast(instance,Base),instance);
         assert.equal(instance.Reset,ITriFunction.prototype.Reset);
         assert.equal(instance.Reset(),undefined);
         for (const method of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])

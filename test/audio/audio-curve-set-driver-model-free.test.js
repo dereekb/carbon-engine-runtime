@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -10,7 +9,7 @@ import { ICurveSetDriver } from "../../npm/dist/blue/interfaces/ICurveSetDriver.
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
@@ -33,8 +32,8 @@ test("native driver bases and mappings require no model or values instance machi
         const backend = AudGameObjResource.backend;
         const driver = new AudioCurveSetDriver();
         assert.equal(Object.getPrototypeOf(AudioCurveSetDriver.prototype), ICurveSetDriver.prototype);
-        assert.equal(CjsGraph.cast(driver, ICurveSetDriver), driver);
-        assert.equal(CjsGraph.cast(driver, IInitialize), driver);
+        assert.equal(BeClasses.DynamicCast(driver, ICurveSetDriver), driver);
+        assert.equal(BeClasses.DynamicCast(driver, IInitialize), driver);
         assert.deepEqual([...exposedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
         assert.equal(getRegisteredConstructor("AudioCurveSetDriver"), AudioCurveSetDriver);
         assert.equal(AudioCurveSetDriver.from, undefined);
@@ -253,5 +252,5 @@ test("native exposure ends at the driver instead of traversing the primary base 
     // (blueexposure/BlueClasses.cpp:388-400), whatever its JavaScript parent's table holds.
     assert.equal(ClassInfo.exposeToBlue(AudioCurveSetDriver).parentClassInfo, null);
     assert.deepEqual([...exposedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
-    assert.equal(CjsGraph.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
+    assert.equal(BeClasses.DynamicCast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
 });

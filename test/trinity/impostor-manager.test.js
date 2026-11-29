@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {blue,IInitialize,INotify} from '../../npm/dist/blue/index.js';
@@ -26,7 +27,7 @@ function object(priority=1) {
 
 test('impostor constructor registers distinct effects, native globals and interfaces without allocating an atlas',t=>{
   const {manager,quad}=setup(t),m=manager(),other=manager();
-  assert.equal(CjsGraph.cast(m,IInitialize),m);assert.equal(CjsGraph.cast(m,INotify),m);
+  assert.equal(BeClasses.DynamicCast(m,IInitialize),m);assert.equal(BeClasses.DynamicCast(m,INotify),m);
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2ImpostorManager, 'width')),'uint32');
   assert.equal(m.itemWidth,32);assert.equal(m.itemHeight,32);assert.equal(m.atlas.IsValid(),false);assert.equal(m.Add(object(),hash()),false);
   assert.notEqual(m._effectKey,other._effectKey);assert.equal(quad.GetEffectRecords().size,2);

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLUELISTEVENT as E } from '../../npm/dist/global/consts/blue.js';
@@ -18,7 +18,7 @@ class TestDynamic extends ITr2InteriorDynamic { static className = "TestDynamic"
 
 function observer(owner, name)
 {
-  assert.ok(CjsGraph.cast(owner, IListNotify));
+  assert.ok(BeClasses.DynamicCast(owner, IListNotify));
   const info = {};
   owner[name].GetInfo(info);
   assert.equal(info.notify, owner);

@@ -19,6 +19,7 @@ import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory,
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Mesh, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2RenderUtils, Tr2Renderer, Tr2VariableStore, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
 import { TriTextureParameter } from "../../../npm/dist/trinity/shader/parameter/TriTextureParameter.js";
@@ -406,7 +407,7 @@ test("a bare effect fills each unbound reflection input from the scene's map; an
     const own = await Bare(device, "skinnedavatarbrdflinear.fx", { ClothingReflectionCube: authored });
     t.after(() => own.Destruct());
     const parameter = own.GetResourceByName("ClothingReflectionCube");
-    assert.ok(CjsGraph.cast(parameter, TriTextureParameter) !== null && parameter.resourcePath === authored);
+    assert.ok(BeClasses.DynamicCast(parameter, TriTextureParameter) !== null && parameter.resourcePath === authored);
     const sources = Sources(own, "ClothingReflectionCube");
     assert.ok(sources.length > 0 && sources.every(source => source === parameter), "the authored texture is bound, not the store");
     t.diagnostic("frame " + Sources(frame, "ClothingReflectionCube").length + " bindings, lens " + Sources(lens, "GlassReflectionCube").length);
@@ -432,8 +433,8 @@ function Effects(doll, partTypeName)
     const effects = new Set();
     for (const object of slot.built)
     {
-        if (CjsGraph.cast(object, Tr2Effect) !== null) effects.add(object);
-        else if (CjsGraph.cast(object, Tr2Mesh) !== null) for (const area of object.GetAllAreas()) if (area.effect !== null) effects.add(area.effect);
+        if (BeClasses.DynamicCast(object, Tr2Effect) !== null) effects.add(object);
+        else if (BeClasses.DynamicCast(object, Tr2Mesh) !== null) for (const area of object.GetAllAreas()) if (area.effect !== null) effects.add(area.effect);
     }
     return Array.from(effects);
 }

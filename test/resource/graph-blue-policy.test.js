@@ -5,6 +5,7 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { meta, be } from "../../npm/dist/global/blueexposure/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -99,7 +100,7 @@ test("a member keeps the class it declares, though that class is defined after i
     ]
   })(GraphPolicyHolder);
 
-  assert.deepEqual(CjsGraph._FindEntry(CjsGraph.getClassInfo(GraphPolicyHolder), "held").edgeType, [ "GraphPolicyLate" ]);
+  assert.deepEqual(CjsGraph._FindEntry(ClassInfo.exposeToBlue(GraphPolicyHolder), "held").edgeType, [ "GraphPolicyLate" ]);
 
   // A class nothing defines is not answered by "any object": the member refuses what it is given.
   const holder = new GraphPolicyHolder();
@@ -142,7 +143,7 @@ test("a Map and a member of two classes keep what they declare, and set and diff
     ]
   })(GraphPolicyBag);
 
-  const info = CjsGraph.getClassInfo(GraphPolicyBag);
+  const info = ClassInfo.exposeToBlue(GraphPolicyBag);
   assert.deepEqual(CjsGraph._FindEntry(info, "byName").edgeType, [ "GraphPolicyMapped" ]);
   assert.deepEqual(CjsGraph._FindEntry(info, "either").edgeType, [ "Tr2MeshArea", "GraphPolicyMapped" ]);
 
@@ -197,7 +198,7 @@ test("a member declared by a Carbon alias names the class it stands for, and a p
 test("a member that declares a Carbon interface holds a class that maps it", () =>
 {
   // ITriTextureRes and ITr2WorldTransformUpdater are Carbon interfaces (BLUE_INTERFACE), defined like any class.
-  for (const name of [ "ITriTextureRes", "ITr2WorldTransformUpdater" ]) assert.equal(CjsGraph.isDefined(blue.classes.GetClassRegistration(name)?.type ?? null), true, name);
+  for (const name of [ "ITriTextureRes", "ITr2WorldTransformUpdater" ]) assert.equal(ClassInfo.getData(getRegisteredConstructor(name)).exposed, true, name);
 
   // TriTextureRes maps ITriTextureRes (TriTextureRes_Blue.cpp:138), so a reflection probe's custom source holds one.
   const probe = create("Tr2ReflectionProbe");
@@ -391,7 +392,7 @@ test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its ar
 
 test("instance data publishes its own-values capability at class definition", () =>
 {
-  assert.equal(CjsGraph.getClassInfo("Tr2RuntimeInstanceData").ctor.ownValues, true);
+  assert.equal(ClassInfo.exposeToBlue(getRegisteredConstructor("Tr2RuntimeInstanceData")).ctor.ownValues, true);
 });
 
 test("Graph construction retains instance-data layout and rows", () =>

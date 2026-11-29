@@ -16,7 +16,7 @@ const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo
 function persisted(type)
 {
   const byName = Object.create(null);
-  for (const member of CjsGraph.getClassInfo(type).compiled.members)
+  for (const member of ClassInfo.exposeToBlue(type).compiled.members)
   {
     if ((member.flags & (EDITFLAGS.PERSIST | GraphMemberFlags.RUNTIMEONLY)) !== 0 && !Object.hasOwn(byName, member.name)) byName[member.name] = member;
   }
@@ -50,7 +50,7 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
 
   for (const { name, type } of getClassRegistrations())
   {
-    const info = CjsGraph.getClassInfo(type);
+    const info = ClassInfo.exposeToBlue(type);
     for (const row of info.compiled.ownMembers)
     {
       if (row.owner === info) own++;
@@ -81,7 +81,7 @@ test("a name a class declares again is answered by its own row in every table, o
 
   for (const { name, type } of getClassRegistrations())
   {
-    const info = CjsGraph.getClassInfo(type);
+    const info = ClassInfo.exposeToBlue(type);
 
     for (const member of new Set(info.compiled.members.map(row => row.name)))
     {

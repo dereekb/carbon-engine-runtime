@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import test from "node:test";
 import { UpdateContext } from "../support/eveUpdateContext.js";
@@ -9,7 +8,7 @@ import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/index.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
   EveChildContainer,
@@ -753,9 +752,9 @@ test("Carbon bounding-box providers publish local, world, mesh, and planet bound
 
   const min = vec3.create();
   const max = vec3.create();
-  assert.equal(CjsGraph.cast(new EveEntity(), ITr2BoundingBox) !== null, false);
+  assert.equal(BeClasses.DynamicCast(new EveEntity(), ITr2BoundingBox) !== null, false);
   const effect = new EveEffectRoot2();
-  assert.equal(CjsGraph.cast(effect, ITr2BoundingBox) !== null, true);
+  assert.equal(BeClasses.DynamicCast(effect, ITr2BoundingBox) !== null, true);
   vec3.set(effect.boundingSphereCenter, 1, 2, 3);
   effect._boundingSphere[3] = 2;
   vec3.set(effect.translation, 10, 0, 0);
@@ -769,7 +768,7 @@ test("Carbon bounding-box providers publish local, world, mesh, and planet bound
   assert.equal(effect.IsBoundingBoxReady(), true);
 
   const transform = new EveTransform();
-  assert.equal(CjsGraph.cast(transform, ITr2BoundingBox) !== null, true);
+  assert.equal(BeClasses.DynamicCast(transform, ITr2BoundingBox) !== null, true);
   vec3.set(transform.overrideBoundsMin, -1, -2, -3);
   vec3.set(transform.overrideBoundsMax, 1, 2, 3);
   vec3.set(transform.translation, 5, 6, 7);
@@ -798,7 +797,7 @@ test("Carbon bounding-box providers publish local, world, mesh, and planet bound
   assertVectorClose(max, [ rotatedRadius, rotatedRadius, rotatedRadius ], "rotating mesh maximum");
 
   const planet = new EvePlanet();
-  assert.equal(CjsGraph.cast(planet, ITr2BoundingBox) !== null, true);
+  assert.equal(BeClasses.DynamicCast(planet, ITr2BoundingBox) !== null, true);
   planet.radius = 2000000;
   planet.translationCurve = {
     Update__Ticks(_time, out)

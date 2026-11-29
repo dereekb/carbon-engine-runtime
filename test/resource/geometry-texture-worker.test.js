@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import { createDdsBitmap } from "../../npm/dist/resource/formats/dds/ddsBitmap.js";
 import assert from "node:assert/strict";
@@ -114,8 +114,8 @@ test("DDS worker preserves native BC cube and short-file output and resource bit
     image.bitmap = createDdsBitmap(packet);
     image.width = image.bitmap.GetWidth();
     image.height = image.bitmap.GetHeight();
-    assert.ok(CjsGraph.cast(texture.GetBitmap(),HostBitmap));
-    assert.ok(CjsGraph.cast(image.GetBitmap(),HostBitmap));
+    assert.ok(BeClasses.DynamicCast(texture.GetBitmap(),HostBitmap));
+    assert.ok(BeClasses.DynamicCast(image.GetBitmap(),HostBitmap));
     assert.equal(image.GetBitmap().GetArraySize(),options.cube ? 6 : 1);
     assert.deepEqual(image.GetBitmap().GetRawData(),packet.data);
     image.GetBitmap().GetRawData()[0] ^= 255;
@@ -130,8 +130,8 @@ test("DDS texture and image routes execute in the worker", async t =>
   await configureResourceManager(manager);
   const texture = await manager.FetchResource("res:/test.dds");
   const image = await manager.FetchResource("res:/test.dds", {ex:"raw"});
-  assert.ok(CjsGraph.cast(texture,TriTextureRes));
-  assert.ok(CjsGraph.cast(image,Tr2ImageRes));
+  assert.ok(BeClasses.DynamicCast(texture,TriTextureRes));
+  assert.ok(BeClasses.DynamicCast(image,Tr2ImageRes));
   assert.ok(messages.some(x=>x.operation === "format.read"));
 });
 

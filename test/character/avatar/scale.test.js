@@ -17,7 +17,7 @@ import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache }
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2Controller, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -187,7 +187,7 @@ function HipsWorld(avatar)
  */
 function Machine(avatar)
 {
-    return avatar.controllers.map(value => CjsGraph.cast(value, Tr2Controller)).find(value => value !== null).stateMachines[0];
+    return avatar.controllers.map(value => BeClasses.DynamicCast(value, Tr2Controller)).find(value => value !== null).stateMachines[0];
 }
 
 /**

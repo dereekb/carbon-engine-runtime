@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import assert from "node:assert/strict";
@@ -125,7 +125,7 @@ test("dynamic:/gradient_1d resolves through the resource manager without a sourc
 
   const path = gradientPath(2, [ rampChannel, emptyChannel, emptyChannel, emptyChannel ]);
   const texture = resMan.GetResource(path);
-  assert.equal(CjsGraph.cast(texture, TriTextureRes), texture);
+  assert.equal(BeClasses.DynamicCast(texture, TriTextureRes), texture);
   assert.equal(texture.IsGood(), true);
   assert.equal(texture.GetBitmap().GetWidth(), 2);
   assert.equal(texture.width, 2);

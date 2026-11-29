@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -20,7 +20,7 @@ test("a playlist resolves to one shared texture per name and reads no source", (
   });
 
   const inSpace = resMan.GetResource("dynamic:/inspacevideos");
-  assert.equal(CjsGraph.cast(inSpace, TriTextureRes), inSpace);
+  assert.equal(BeClasses.DynamicCast(inSpace, TriTextureRes), inSpace);
   assert.equal(inSpace.IsGood(), true);
   // Shared: every plane naming the list gets the same texture.
   assert.equal(resMan.GetResource("dynamic:/inspacevideos"), inSpace);
@@ -39,7 +39,7 @@ test("each list is shuffled once at registration, and an empty list unregisters 
   };
   // random() = 0 swaps every element with the first: [a, b, c] -> [b, c, a].
   RegisterVideoPlaylists(recording, { list: [ "a", "b", "c" ], gone: [] }, { random: () => 0 });
-  assert.deepEqual(CjsGraph.cast(registered.get("list"), VideoPlaylistController).playlist, [ "b", "c", "a" ]);
+  assert.deepEqual(BeClasses.DynamicCast(registered.get("list"), VideoPlaylistController).playlist, [ "b", "c", "a" ]);
   assert.equal(registered.get("gone"), null);
 
   RegisterVideoPlaylists(resMan, { list: [ "res:/video/a.webm" ] });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
 import { Tr2ShaderOption } from "../../npm/dist/trinity/shader/reflection/Tr2ShaderOption.js";
 import { Tr2ConstantEffectParameter } from "../../npm/dist/trinity/shader/parameter/Tr2ConstantEffectParameter.js";
@@ -25,7 +26,7 @@ for (const [ name, Record ] of records)
 {
   test(`${name} admits its exact declared record without a self IID in full and pruned walks`, () =>
   {
-    const info = CjsGraph.getClassInfo(Record), value = new Record();
+    const info = ClassInfo.exposeToBlue(Record), value = new Record();
     assert.equal(info.classId, name);
     assert.equal(info.compiled.interfaces.has(name), false);
     // The member's class as a constructor, then as its name.

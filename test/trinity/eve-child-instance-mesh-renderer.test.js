@@ -9,6 +9,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
   EveBaseDistributionMethod,
@@ -438,7 +439,7 @@ test("SOF faction colors resolve across groups, modifiers, and faction lights", 
 test("smart-light list notifications preserve exact Carbon insertion and registry events", () =>
 {
   const interfaceModifier = new IEveSmartLightGroupAttributeModifier();
-  assert.equal(CjsGraph.cast(interfaceModifier, EveSmartLightBaseAttributeModifier), null);
+  assert.equal(BeClasses.DynamicCast(interfaceModifier, EveSmartLightBaseAttributeModifier), null);
   assert.equal(Object.getPrototypeOf(EveSmartLightAttributeModifierColor.prototype), EveSmartLightBaseAttributeModifier.prototype);
   assert.doesNotThrow(() => interfaceModifier.SetControllerVariable("Intensity", 1));
   assert.doesNotThrow(() => interfaceModifier.SetInheritProperties([]));

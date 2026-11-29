@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -112,8 +112,8 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   assert.equal(Array.isArray(machine.states), true);
   assert.deepEqual([...exposedInterfaces(Tr2StateMachineState)], [ExposureRoot, Tr2StateMachineState, IListNotify, INotify]);
   assert.equal("GetValues" in state, false);
-  assert.equal(CjsGraph.cast(state, IListNotify), state);
-  assert.equal(CjsGraph.cast(state, INotify), state);
+  assert.equal(BeClasses.DynamicCast(state, IListNotify), state);
+  assert.equal(BeClasses.DynamicCast(state, INotify), state);
   assert.equal(machine.states.Append(state), true);
   assert.equal(machine.states.GetAt(0), state);
   assert.equal(machine.states.Append({}), false);
@@ -295,7 +295,7 @@ test("state payload admission requires exact query exposure even for nominal sub
   const machine = new Tr2StateMachine(), state = new UnexposedState();
   Linked(t, machine, [state]);
   const calls = TraceStates([[state, "state"]]);
-  assert.equal(CjsGraph.cast(state, Tr2StateMachineState), state);
+  assert.equal(BeClasses.DynamicCast(state, Tr2StateMachineState), state);
   const duck = {
     Link() { assert.fail("duck Link must not run"); },
     Unlink() { assert.fail("duck Unlink must not run"); },

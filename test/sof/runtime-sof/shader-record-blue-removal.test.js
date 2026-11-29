@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -47,7 +48,7 @@ test("shader records retain exact native tables, exposure order, flags and indep
     assert.equal(a.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in a, false);
     assert.equal("from" in Class, false); assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
-    assert.equal(CjsGraph.cast(a, Class), a); assert.equal(CjsGraph.cast(a, IInitialize), null); assert.equal(CjsGraph.cast(a, INotify), null);
+    assert.equal(BeClasses.DynamicCast(a, Class), a); assert.equal(BeClasses.DynamicCast(a, IInitialize), null); assert.equal(BeClasses.DynamicCast(a, INotify), null);
     assert.deepEqual(GetResources(a, []), []);
     assert.deepEqual(memberRows(Class).map(field => field.name), names);
     assert.deepEqual(propertyRows(Class), []);

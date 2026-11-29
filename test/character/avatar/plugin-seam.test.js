@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarPoseModifier, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { ITr2PoseModifier } from "../../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -283,8 +283,8 @@ test("the factory gives the avatar a pose modifier with no producers, not hooked
     for (const sex of SEXES)
     {
         const { avatar } = await LoadDefault(t, device, sex);
-        assert.ok(CjsGraph.cast(avatar.poseModifier, CjsAvatarPoseModifier) === avatar.poseModifier, sex);
-        assert.ok(CjsGraph.cast(avatar.poseModifier, ITr2PoseModifier) === avatar.poseModifier, sex);
+        assert.ok(BeClasses.DynamicCast(avatar.poseModifier, CjsAvatarPoseModifier) === avatar.poseModifier, sex);
+        assert.ok(BeClasses.DynamicCast(avatar.poseModifier, ITr2PoseModifier) === avatar.poseModifier, sex);
         assert.ok(SameItems(avatar.poseModifier.producers, []), sex);
         assert.equal(avatar.animationUpdater.GetPoseModifier(), null, sex + ": nothing registered, no modifier");
     }

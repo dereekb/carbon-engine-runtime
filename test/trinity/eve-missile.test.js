@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import test from "node:test";
 import { CjsPerObjectLayouts } from "../../src/trinity/core/rawData/CjsPerObjectLayouts.js";
@@ -7,7 +6,7 @@ import { existsSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import {
   EveLocator2,
   EveLocatorSets,
@@ -36,7 +35,7 @@ test("missile, transform, and mobile classes are maintained Carbon graph owners"
   {
     assert.equal(getRegisteredConstructor(getRegisteredClassName(constructor)), constructor);
   }
-  assert.ok(CjsGraph.cast(new EveMissileWarhead(), EveTransform));
+  assert.ok(BeClasses.DynamicCast(new EveMissileWarhead(), EveTransform));
   for (const name of ["EveTransform", "EveMissileWarhead", "EveMissile", "EveMobile"])
   {
     assert.equal(existsSync(new URL(`../../src/trinity/generated/eve/spaceObject/${name}.js`, import.meta.url)), false, name);

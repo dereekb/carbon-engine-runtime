@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { CjsCharacterDataListForm } from "../../npm/dist/character/avatar/data/CjsCharacterDataListForm.js";
 import { CjsCharacterDataListFormPositional } from "../../npm/dist/character/avatar/data/CjsCharacterDataListFormPositional.js";
@@ -16,12 +17,12 @@ import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 test("real character list forms map the base they chain to, so QI admits both forms", () =>
 {
   class Root { forms = []; }
-  const base = CjsGraph.getClassInfo(CjsCharacterDataListForm);
+  const base = ClassInfo.exposeToBlue(CjsCharacterDataListForm);
   assert.deepEqual([...base.compiled.interfaces], [ "IRoot", "CjsCharacterDataListForm" ]);
   const root = new Root();
   for (const Type of [ CjsCharacterDataListFormPositional, CjsCharacterDataListFormRecords ])
   {
-    const info = CjsGraph.getClassInfo(Type), value = new Type();
+    const info = ClassInfo.exposeToBlue(Type), value = new Type();
     assert.equal(info.parentClassInfo, base);
     assert.equal(info.compiled.interfaces.has(base.classId), true);
     assert.equal(new BlueClasses().QueryThisInterface(value, CjsCharacterDataListForm, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT), value);

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -32,10 +32,10 @@ test("texture reference has exact nominal provider and native self-provider quer
 {
   const reference = new Tr2TextureReference();
   assert.equal(Object.getPrototypeOf(Tr2TextureReference.prototype), ITr2TextureProvider.prototype);
-  assert.equal(CjsGraph.cast(reference, ITr2TextureProvider), reference);
+  assert.equal(BeClasses.DynamicCast(reference, ITr2TextureProvider), reference);
   assert.deepEqual([...exposedInterfaces(Tr2TextureReference)], [ExposureRoot, Tr2TextureReference, ITr2TextureProvider]);
-  assert.equal(CjsGraph.cast(reference, INotify), null);
-  assert.equal(CjsGraph.cast(reference, IInitialize), null);
+  assert.equal(BeClasses.DynamicCast(reference, INotify), null);
+  assert.equal(BeClasses.DynamicCast(reference, IInitialize), null);
   for (const name of ["SetValues", "UpdateValues", "OnEvent", "GetResources", "Traverse", "Initialize"])
     assert.equal(name in reference, false, name);
 });
@@ -135,7 +135,7 @@ test("effect owner reuses its provider and releases only its own AL value share"
   const effect = new Tr2Effect(), first = textureValue(), second = textureValue();
   effect.SetParameter__TextureAL("InputTexture", first.value);
   const parameter = effect.GetResourceByName("InputTexture"), reference = parameter.GetTextureProvider();
-  assert.equal(CjsGraph.cast(reference, ITr2TextureProvider), reference);
+  assert.equal(BeClasses.DynamicCast(reference, ITr2TextureProvider), reference);
   const events = [];
   const listener = { Changed() { events.push(reference.GetTexture().IsValid()); } };
   reference.OnTextureChange().RegisterListener(listener, listener.Changed);

@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +11,7 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
@@ -44,9 +43,9 @@ test("AudParameter has exactly its native INotify base and exposure without mode
   const parameter = new AudParameter();
   assert.strictEqual(Object.getPrototypeOf(AudParameter.prototype), INotify.prototype);
   assert.deepEqual([...exposedInterfaces(AudParameter)], [ExposureRoot, AudParameter, INotify]);
-  assert.strictEqual(CjsGraph.cast(parameter, INotify), parameter);
-  assert.strictEqual(CjsGraph.cast(parameter, AudParameter), parameter);
-  assert.equal(CjsGraph.cast(parameter, IInitialize), null);
+  assert.strictEqual(BeClasses.DynamicCast(parameter, INotify), parameter);
+  assert.strictEqual(BeClasses.DynamicCast(parameter, AudParameter), parameter);
+  assert.equal(BeClasses.DynamicCast(parameter, IInitialize), null);
   assert.strictEqual(getRegisteredConstructor("AudParameter"), AudParameter);
   assert.equal(AudParameter.from, undefined);
   for (const name of ["__state", "SetValues", "GetValues", "UpdateValues", "Traverse", "Initialize", "Dispose"])

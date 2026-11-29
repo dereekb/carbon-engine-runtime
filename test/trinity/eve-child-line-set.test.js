@@ -6,6 +6,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
 import {CjsGraph} from '../../npm/dist/global/graph/CjsGraph.js';
+import { BeClasses } from '../../npm/dist/global/blueexposure/registry.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
@@ -78,7 +79,7 @@ test('child line hydration initializes nested paths and dispatches deferred noti
   setup(t);
   const c=CjsGraph.from('EveChildLineSet', {brightness:2,baseColor:[0.2,0.4,0.6,0.8],additiveBatches:true,
     lines:[{_type:'EveCircle',numSegments:4,circleRadius:2}]});
-  assert.equal(CjsGraph.cast(c,IInitialize),c);assert.equal(CjsGraph.cast(c,INotify),c);
+  assert.equal(BeClasses.DynamicCast(c,IInitialize),c);assert.equal(BeClasses.DynamicCast(c,INotify),c);
   assert.equal(c.lines[0].GetPointCount(),4);assert.equal(c.lineSet.lines.length,4);
   near(c.lineSet.lines[0].color1,[0.4,0.8,1.2,1.6]);
   assert.equal(c.lineSet.additive,false,'native Initialize does not copy the loaded additive flag');
