@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 // Source: blueexposure/include/BlueScriptCallback.h
 //   blueexposure/BlueScriptCallback.cpp
 //
@@ -37,7 +37,7 @@ export class BlueScriptCallback
      */
     constructor(callback = null)
     {
-        const source = CjsGraph.cast(callback, BlueScriptCallback);
+        const source = BeClasses.DynamicCast(callback, BlueScriptCallback);
         this._callback = source ? source._callback : callback ?? null;
     }
 
@@ -56,7 +56,7 @@ export class BlueScriptCallback
     static from(value)
     {
         if (value === null || value === undefined) return null;
-        const callback = CjsGraph.cast(value, BlueScriptCallback);
+        const callback = BeClasses.DynamicCast(value, BlueScriptCallback);
         if (callback) return callback;
         if (typeof value === "function") return new BlueScriptCallback(value);
         throw new TypeError("A script callback must be a function or a BlueScriptCallback.");

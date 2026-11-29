@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { requireRegisteredClassName } from "../../global/blueexposure/className.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
@@ -2159,7 +2160,7 @@ export class BlueResMan extends IBlueResMan
       return null;
     }
     const resource = constructor.GetResource(query);
-    if (!CjsGraph.cast(resource, IBlueResource)) return null;
+    if (!BeClasses.DynamicCast(resource, IBlueResource)) return null;
     if (notifications) notifications.OnResourceCreated(resource);
     this._dynamicResources.add(resource);
 
@@ -2718,7 +2719,7 @@ export class BlueResMan extends IBlueResMan
     {
       for (const [, resource] of lode.Entries())
       {
-        if (CjsGraph.cast(resource, IBlueResource)) resource.CancelPendingLoad();
+        if (BeClasses.DynamicCast(resource, IBlueResource)) resource.CancelPendingLoad();
       }
       lode.Clear();
     }
@@ -2954,7 +2955,7 @@ export class BlueResMan extends IBlueResMan
   CreateResource(Constructor, path, ext, options = {}, extensionRoute = null, notifications = null)
   {
     const resource = new Constructor();
-    if (!CjsGraph.cast(resource, IBlueResource)) throw new TypeError("Resource factory must implement IBlueResource.");
+    if (!BeClasses.DynamicCast(resource, IBlueResource)) throw new TypeError("Resource factory must implement IBlueResource.");
     if (extensionRoute)
     {
       this._resourceExtensionRoutes.set(resource, extensionRoute);

@@ -105,7 +105,7 @@ export class BlueWrapper
    */
   static getIRoot(obj)
   {
-    const wrap = CjsGraph.cast(obj, BlueWrapper);
+    const wrap = BeClasses.DynamicCast(obj, BlueWrapper);
     return wrap === null ? null : wrap.Object();
   }
 

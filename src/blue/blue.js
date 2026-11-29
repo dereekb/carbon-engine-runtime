@@ -1,4 +1,4 @@
-import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 // Source: blue/include/IBlueResMan.h:135, blue/include/IBluePaths.h:49,
 //   blue/include/IBlueOS.h:226, blue/src/BlueResMan.cpp:99-124.
 // Shared definitions are available before application startup. Each enum
@@ -61,8 +61,8 @@ export function installBlueServices(services = {}, running = true)
     {
       if (!Object.hasOwn(services, name)) continue;
       const value = services[name];
-      if (!CjsGraph.cast(value, Contract)
-        || (name === "resMan" && !CjsGraph.cast(value, IBlueEvents)))
+      if (!BeClasses.DynamicCast(value, Contract)
+        || (name === "resMan" && !BeClasses.DynamicCast(value, IBlueEvents)))
         throw new TypeError(`Blue service ${name} does not implement its required interfaces.`);
       next[name] = value;
     }

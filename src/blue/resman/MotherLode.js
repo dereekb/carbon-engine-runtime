@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { blue as blueService } from "../blue.js";
 
@@ -1367,7 +1367,7 @@ export class MotherLode
    */
   static _CastResource(resource)
   {
-    return CjsGraph.cast(resource, IBlueResource);
+    return BeClasses.DynamicCast(resource, IBlueResource);
   }
 
   /**

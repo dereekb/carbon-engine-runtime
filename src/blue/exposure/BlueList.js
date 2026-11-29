@@ -310,7 +310,7 @@ export class BlueList extends Array
    */
   SetNotify(notify)
   {
-    if (notify !== null && !CjsGraph.cast(notify, IListNotify))
+    if (notify !== null && !BeClasses.DynamicCast(notify, IListNotify))
       throw new TypeError("BlueList.SetNotify requires IListNotify or null.");
     this._notify = notify;
   }
