@@ -78,17 +78,17 @@ test("a model from another copy of this package is still recognised as a model",
 });
 
 
-test("the graph's _isType answers for a named class and its bases, and refuses an unknown name", () =>
+test("isType answers for a named class and its bases, and refuses an unknown name", () =>
 {
     class Derived extends Observed {}
     meta.define(Derived, { name: "ObjectRefTestDerived" });
     const derived = new Derived();
 
-    assert.equal(CjsGraph._isType(derived, "ObjectRefTestDerived"), true);
-    assert.equal(CjsGraph._isType(derived, "ObjectRefTestObserved"), true, "a base class must match too");
-    assert.equal(CjsGraph._isType(derived, "ObjectRefTestObserver"), false);
-    assert.equal(CjsGraph._isType({ name: "bag" }, "ObjectRefTestDerived"), false);
-    assert.throws(() => CjsGraph._isType(derived, ""), /Unknown graph class/u);
+    assert.equal(CjsGraph.isType(derived, "ObjectRefTestDerived"), true);
+    assert.equal(CjsGraph.isType(derived, "ObjectRefTestObserved"), true, "a base class must match too");
+    assert.equal(CjsGraph.isType(derived, "ObjectRefTestObserver"), false);
+    assert.equal(CjsGraph.isType({ name: "bag" }, "ObjectRefTestDerived"), false);
+    assert.throws(() => CjsGraph.isType(derived, ""), /Unknown graph class/u);
 });
 
 test("a rootRef to an interface throws on a plain bag with no class", () =>

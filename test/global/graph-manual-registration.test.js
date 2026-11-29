@@ -24,6 +24,8 @@ test("importing Blue does not publish graph values for manual class registration
             assert.equal(ClassInfo.getData(Early).exposed, false);
         };
         assert.equal(BeClasses, null);
+        const standalone = new Standalone();
+        assert.equal(CjsGraph.cast(standalone, Standalone), standalone, "the deprecated cast answers without Blue");
         assert.deepEqual(CjsGraph.get(CjsGraph.from(Standalone, { __bluemetadata__: { note: "no store yet" } }), { full: true }), {});
         checkEarly();
 

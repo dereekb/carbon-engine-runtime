@@ -3,6 +3,7 @@ import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphState } from "../../src/global/graph/index.js";
+import { getGraphClassInfo } from "../../src/global/graph/graphClassInfo.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 
 test("Destruct calls the most derived OnDestruct, which reaches its parents through super, arguments intact", () =>
@@ -312,6 +313,7 @@ test("a lifetime-only record is no class the graph walks", () =>
   class Owner { value = 3; }
   CjsGraph.defineLifetime(Owner, { name: "LifetimeOnly", destructor() { calls.push(this.value); } });
   assert.equal(ClassInfo.getData(Owner).exposed, false);
+  assert.throws(() => getGraphClassInfo(Owner), /Unknown graph class/);
   CjsGraph.finalDelete(new Owner());
   assert.deepEqual(calls, [ 3 ]);
 });

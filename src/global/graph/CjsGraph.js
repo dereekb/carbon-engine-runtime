@@ -45,16 +45,20 @@ export class CjsGraph
   static _noTeardown = { destruct: false, onDestruct: false, destructors: [] };
 
   /**
-   * Forwards to `BeClasses.DynamicCast`, until Graphene moves to it.
+   * `BeClasses.DynamicCast`, and the same test when Blue is not loaded (`BeClasses` null), until Graphene moves.
    *
-   * @deprecated Use `BeClasses.DynamicCast` (global/blueexposure/registry.js).
+   * @deprecated Use `BeClasses.DynamicCast` (global/blueexposure/registry.js); it needs Blue loaded.
    * @param {*} value The value to test.
    * @param {Function} Contract The base constructor.
    * @returns {*} The value on a match, otherwise null.
    */
   static cast(value, Contract)
   {
-    return BeClasses.DynamicCast(value, Contract);
+    if (BeClasses !== null) return BeClasses.DynamicCast(value, Contract);
+    if (value === null || value === undefined) return null;
+    if (typeof Contract !== "function" || !Contract.prototype) throw new TypeError("CjsGraph.cast requires a contract class.");
+    if (value instanceof Contract) return value;
+    return ClassInfo.findNearest(value.constructor)?.compiled.bases.includes(Contract) ? value : null;
   }
 
   /**
@@ -76,12 +80,7 @@ export class CjsGraph
    */
   static _findTypeInfo(Constructor)
   {
-    for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
-    {
-      const info = ClassInfo.getData(type);
-      if (info !== null) return ClassInfo.ready(info);
-    }
-    return null;
+    return ClassInfo.findNearest(Constructor);
   }
 
   /**
@@ -115,7 +114,7 @@ export class CjsGraph
   /**
    * Whether a constructor has a definition of its own (`ClassInfo.define`), which makes it a class the graph walks.
    *
-   * @deprecated Ask the record: `ClassInfo.getData(ctor)?.exposed === true`. Kept until Graphene moves.
+   * @deprecated Use `ClassInfo.getData(ctor)?.exposed === true`, the same test.
    * @param {Function} ctor The constructor.
    * @returns {boolean} True when its record is exposed.
    */
@@ -172,7 +171,10 @@ export class CjsGraph
    *
    * Accepts a registered constructor or stable declared name; unknown classes fail.
    *
-   * @deprecated Use `ClassInfo.exposeToBlue(Class)`, or the registry for a name. Kept until Graphene moves.
+   * @deprecated Use `ClassInfo.exposeToBlue(Class)`, or `ClassInfo.exposeToBlue(getRegisteredConstructor(name))`.
+   *   Those answer the nearest record of any kind, a lifetime-only one included, and resolve a name through the
+   *   registry; this answers the nearest exposed record, resolves a name through ClassInfo's name map, and throws
+   *   "Unknown graph class" otherwise.
    * @param {Function|string} type Constructor or declared name.
    * @returns {ClassInfo} The ready class record.
    */
@@ -654,7 +656,7 @@ export class CjsGraph
       if (changes === false) changes = {}; // alloc: only once something differs.
 
       if (member.edgeKind !== null && member.collection === null && stored !== null && value !== null
-        && this.isPlain(value) && value._ref === undefined && (value._type === undefined || this._isType(stored, value._type)))
+        && this.isPlain(value) && value._ref === undefined && (value._type === undefined || this.isType(stored, value._type)))
         changes[name] = this._diffObject(stored, value, member.edgeType, options);
       else changes[name] = value;
     }
@@ -788,7 +790,7 @@ export class CjsGraph
   {
     const info = this._getObjectInfo(object, type);
 
-    if (values._type !== undefined && !this._isType(object, values._type))
+    if (values._type !== undefined && !this.isType(object, values._type))
       throw new TypeError(`Expected ${info.classId} but got _type ${values._type}`);
 
     const initialize = options.initialize, declined = options.declined;
@@ -855,30 +857,19 @@ export class CjsGraph
   }
 
   /**
-   * Forwards to `_isType`, until Graphene moves.
+   * Whether an object is an instance of a named class: its prototype chain holds the class's prototype. The value
+   * doors test a bag's `_type` with it (setObject, isObjectLike, the object handler).
    *
-   * @deprecated Use `BeClasses.DynamicCast(object, getRegisteredConstructor(typeName))`.
+   * Resolves the name through the registry, then a declared but unregistered definition; an unknown name throws.
+   *
+   * @deprecated Outside the graph, use `BeClasses.DynamicCast(object, getRegisteredConstructor(typeName))`. It also
+   *   answers the record's second C++ bases, resolves the name through the registry only, and gives null, not an
+   *   error, for a null object with an unknown name.
    * @param {*} object The value.
    * @param {string} typeName A registered or declared class name.
    * @returns {boolean} Whether the object is one.
    */
   static isType(object, typeName)
-  {
-    return this._isType(object, typeName);
-  }
-
-  /**
-   * Whether an object is an instance of a named class: the graph's own test of a bag's `_type` against the object it
-   * reads into.
-   *
-   * Resolves through the class libraries; an unknown name is an error. It stays inside the graph, which runs without
-   * Blue's `BeClasses`.
-   *
-   * @param {*} object The value.
-   * @param {string} typeName A registered or declared class name.
-   * @returns {boolean} Whether the object is one.
-   */
-  static _isType(object, typeName)
   {
     return this._getClass(typeName).prototype.isPrototypeOf(object);
   }
@@ -971,7 +962,7 @@ export class CjsGraph
       if (referenced !== undefined) this._getObjectInfo(referenced, type);
       return referenced === object;
     }
-    if (value._type !== undefined && !this._isType(object, value._type)) return false;
+    if (value._type !== undefined && !this.isType(object, value._type)) return false;
 
     const info = this._getObjectInfo(object, type);
     if (value._id !== undefined) this._setAnchor(value._id, object, options);
