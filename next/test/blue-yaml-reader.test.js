@@ -231,6 +231,29 @@ test("YamlReader warns about a member the class does not persist and goes on, wi
   assert.equal(strict.error, "Line 1: Error handling attribute 'bogus' - skipping it");
 });
 
+test("YamlReader logs a warning holding a % as its text and goes on, where Carbon's log reads it as a format (CE-278)", () =>
+{
+  let result;
+  const warnings = warningsOf(() =>
+  {
+    result = read("type: EveTransform\n100%done: 1\nname: a\n");
+  });
+  assert.equal(result.error, "");
+  assert.equal(result.object.name, "a");
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0], /Error handling attribute '100%done' - skipping it$/);
+});
+
+test("YamlReader refuses bytes that are not UTF-8, as libyaml refuses them", () =>
+{
+  const bytes = Uint8Array.from([ ...utf8.encode("type: EveTransform\nname: \"s"), 0xE9, ...utf8.encode("\"\n") ]);
+  withFreshReader(reader =>
+  {
+    assert.equal(reader.ReadFromStream(bytes), null);
+    assert.notEqual(reader.GetErrorMessage(), "");
+  });
+});
+
 test("YamlReader warns about an unknown class and skips the object", () =>
 {
   let result;

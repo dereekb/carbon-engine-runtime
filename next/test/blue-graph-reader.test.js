@@ -293,7 +293,7 @@ test("GraphReader calls Initialize when doInitialize is set, and not otherwise",
   }
 });
 
-test("GraphReader reads a binary block, a structure list, older float objects and __bluemetadata__ as Red does", () =>
+test("GraphReader reads a binary block, a structure list, older float objects and __bluemetadata__", () =>
 {
   const binary = read({ _type: "EveSOFDataDecalIndexBuffer", indexBuffer: "AQAAAAIAAAADAAAA" });
   assert.equal(binary.error, "");
@@ -317,13 +317,22 @@ test("GraphReader reads a binary block, a structure list, older float objects an
   const withMetadata = read({ _type: "EveTransform", __bluemetadata__: { author: "someone" }, name: "m" });
   assert.equal(withMetadata.object.name, "m");
   assert.equal(BeObjectMetadata.Get(withMetadata.object, "author"), "someone");
+
+  // A metadata value is read as its text, as Red's is: a null does not end the metadata.
+  const nullValue = read({ _type: "EveTransform", __bluemetadata__: { a: null, b: "c" }, name: "n" });
+  assert.equal(nullValue.object.name, "n");
+  assert.equal(BeObjectMetadata.Get(nullValue.object, "a"), "null");
+  assert.equal(BeObjectMetadata.Get(nullValue.object, "b"), "c");
 });
 
-test("GraphReader fails with a message: no _type, a _ref before its _id, text that is not JSON, nothing to read", () =>
+test("GraphReader fails with a message: no _type first, a _ref before its _id, text that is not JSON, nothing to read", () =>
 {
-  const noType = read({ name: "a", _type: "EveTransform" });
+  const noType = read({ name: "a" });
   assert.equal(noType.object, null);
   assert.equal(noType.error, "Type of object is not specified");
+
+  // A _type that is not the first key is not the type.
+  assert.equal(read({ name: "a", _type: "EveTransform" }).error, "Type of object is not specified");
 
   // Red's `type` is not Graph's key.
   assert.equal(read({ type: "EveTransform" }).error, "Type of object is not specified");

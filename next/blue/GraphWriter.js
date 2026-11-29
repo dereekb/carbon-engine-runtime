@@ -15,7 +15,6 @@ import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js
 import { BlueStructureDataType, BLUE_FORMAT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
-import { BlueStructureList } from "./BlueStructureList.js";
 import { toBase64 } from "./Base64.js";
 import "./MemStream.js";
 
@@ -108,7 +107,8 @@ export class GraphWriter extends IRootWriter
 
   /**
    * The one `JSON.stringify` of Graph files: a bigint is written as its decimal text, which its declared integer row
-   * reads back. The library's GraphWriter has the same static, which this one replaces.
+   * reads back. A negative zero is written 0, so Graph loses a zero's sign, an accepted loss (cppctamber, 29 November;
+   * the plan's known departures). The library's GraphWriter has the same static, which this one replaces.
    *
    * Ours: Carbon's YamlWriter writes YAML (YamlWriter.cpp).
    *
@@ -382,20 +382,14 @@ export class GraphWriter extends IRootWriter
    * Carbon: YamlWriter::WriteWChar (blue/src/YamlWriter.cpp:246-265)
    *
    * @adapted a JavaScript string is already its characters, which become UTF-8 when the document is written; Carbon
-   *   converts the wide string to UTF-8 here. Graph: none is JSON's null, where Red writes YAML's plain `null`.
+   *   converts the wide string to UTF-8 here. Graph: the string, or none as JSON's null, is handed on in one call, where
+   *   Red writes YAML's plain `null` for none and a quoted scalar for a string.
    * @param {string|null} value The string.
    * @returns {void}
    */
   _WriteWChar(value)
   {
-    if (value !== null)
-    {
-      this._AddScalarEvent(value);
-    }
-    else
-    {
-      this._AddScalarEvent(null);
-    }
+    this._AddScalarEvent(value);
   }
 
   /**
@@ -682,9 +676,9 @@ export class GraphWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteFloatArray (blue/src/YamlWriter.cpp:416-428)
    *
-   * @adapted Graph: the JSON value, an array of the floats (a non-finite one as its text), or null for a nullable
-   *   member holding none, is handed on as JSON, where Red starts a sequence and writes each with WriteFloat
-   * @param {Array<number|string>|null} values The values.
+   * @adapted Graph: the JSON value, an array of the floats (a non-finite one as its text), is handed on as JSON, where
+   *   Red starts a sequence and writes each with WriteFloat
+   * @param {Array<number|string>} values The values.
    * @param {number} numValues How many; the array has them.
    * @returns {void}
    */
@@ -852,7 +846,9 @@ export class GraphWriter extends IRootWriter
           case DT_FLOAT16:
             for (let compIx = 0; compIx < size; ++compIx)
             {
-              this._WriteFloat(BlueStructureList.blueFloat16To32(Component(member, size, compIx)));
+              // Graph: the field's JSON value is handed on, as GraphReader's ReadFloat16 takes it; Red's text is
+              // the half float's bits made a float (BlueFloat16To32).
+              this._WriteFloat(Component(member, size, compIx));
             }
             break;
           case DT_SHAREDSTRING:
@@ -925,6 +921,7 @@ export class GraphWriter extends IRootWriter
 
 // m_skipDefaults is IRootWriter's (IRootWriter.h:87-89); GraphWriter exposes it, as YamlWriter does (YamlWriter_Blue.cpp:15-21).
 meta.decorateField(GraphWriter, "_skipDefaults", type.boolean);
+// Graph is ours, so its class and rows are declared with `meta` where Red's, a Carbon class, use `be`.
 meta.define({
   name: "GraphWriter",
   inherit: [ IRootWriter ],

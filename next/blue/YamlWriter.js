@@ -15,7 +15,7 @@ import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
-import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
 import { BlueStructureList } from "./BlueStructureList.js";
@@ -329,7 +329,7 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt8 (blue/src/YamlWriter.cpp:196-199)
    *
-   * Quirk (IRootWriter.cpp:84-85; Carbon known defect CE-275): a BYTE member's value is a `uint8_t`
+   * Bug (IRootWriter.cpp:84-85; Carbon known defect CE-275): a BYTE member's value is a `uint8_t`
    * (BlueTypes.h:269) and the parameter an `int8_t`, so 128 to 255 is written as -128 to -1; the reader casts it back.
    *
    * @adapted the parameter is an `int8_t`, so the number is cast to one first, as C++ converts the argument (a bool is
@@ -347,7 +347,7 @@ export class YamlWriter extends IRootWriter
    *
    * Carbon: YamlWriter::WriteInt16 (blue/src/YamlWriter.cpp:201-204)
    *
-   * Quirk (IRootWriter.cpp:88-89; Carbon known defect CE-275): a SHORT member's value is a `uint16_t`
+   * Bug (IRootWriter.cpp:88-89; Carbon known defect CE-275): a SHORT member's value is a `uint16_t`
    * (BlueTypes.h:270) and the parameter an `int16_t`, so 32768 to 65535 is written as -32768 to -1; the reader casts it
    * back.
    *
@@ -975,22 +975,24 @@ export class YamlWriter extends IRootWriter
    */
   _WriteWrapped(entry, member, defaultMember)
   {
-    this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
-      ClassInfo.exposeToBlue(entry.wrapped));
+    // The embedded object's own class name, as WriteIRoot writes `instance.ClassType()`'s.
+    const definition = ClassInfo.exposeToBlue(entry.wrapped);
+    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+      definition);
   }
 
   /**
    * Ours: a wrapped math member's record, written as Carbon writes the member's embedded wrapper object, WriteIRoot of
    * it: a mapping of the wrapper's `type`, then each member the record holds, in the wrapper's row order, written as
-   * WriteMembers writes its type. A wrapper's members are FLOAT (TriMatrix_Blue.cpp:18-33), which WriteMembers writes
-   * with WriteFloat (IRootWriter.cpp:92-94).
+   * WriteMembers writes its type (IRootWriter.cpp:71-218), as YamlReader's `embeddedReaders` reads it.
    *
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
    *
    * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives stands for the
    *   embedded object, its members less those equal to the default's when defaults are skipped, as WriteMembers skips
    *   them. The object has no metadata, and nothing refers to it, so it has no place in `_classEventMap`. A value
-   *   comes from its row's BlueVariable (`ConvertTo`), as WriteMembers' do.
+   *   comes from its row's BlueVariable (`ConvertTo`), as WriteMembers' do. The failure log names the class without a
+   *   module, which a JavaScript class does not have.
    * @param {string} className The wrapper class's name.
    * @param {Object<string, number>} record The members to write, by exposed name.
    * @param {object} definition The wrapper class's ClassInfo.
@@ -1006,10 +1008,53 @@ export class YamlWriter extends IRootWriter
     for (const it = BlueMemberIterator.create__ClassInfo(definition); !it.Eof(); it.Next())
     {
       const entry = it.Entry();
-      if (entry.name in record)
+      if (!(entry.name in record))
       {
-        this._WriteMemberName(entry.name);
-        this._WriteFloat(entry.variable.ConvertTo(this._blueFormat, entry, record[entry.name]));
+        continue;
+      }
+      this._WriteMemberName(entry.name);
+
+      const value = entry.variable.ConvertTo(this._blueFormat, entry, record[entry.name]);
+      let ok = true;
+      switch (entry.type)
+      {
+        case VARTYPE.LONG:
+          this._WriteInt32(value);
+          break;
+        case VARTYPE.ULONG:
+          this._WriteUInt32(value);
+          break;
+        case VARTYPE.BYTE:
+        case VARTYPE.BOOL:
+          this._WriteInt8(value);
+          break;
+        case VARTYPE.SHORT:
+          this._WriteInt16(value);
+          break;
+        case VARTYPE.FLOAT:
+          this._WriteFloat(value);
+          break;
+        case VARTYPE.DOUBLE:
+          this._WriteDouble(value);
+          break;
+        case VARTYPE.INT64:
+          this._WriteInt64(value);
+          break;
+        case VARTYPE.UINT64:
+          this._WriteUInt64(value);
+          break;
+        default:
+          CcpLog.CCP_LOGERR("Unknown blue type in member %s", entry.name);
+
+          ok = false;
+          break;
+      }
+
+      if (!ok)
+      {
+        CcpLog.CCP_LOGERR("Writer writing member '%s' of class %s", entry.name, className);
+        this._WriteChar("Error");
+        break;
       }
     }
 

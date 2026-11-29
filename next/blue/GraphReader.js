@@ -19,7 +19,6 @@ import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { BlueStructureDefinition } from "../../npm/dist/global/blueexposure/BlueStructureDefinition.js";
 import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
@@ -309,10 +308,9 @@ export class GraphReader extends IBlueObjectBuilder
    *
    * @adapted the stream is the file's bytes, parsed whole here (class). The documents' roots are side by side in the
    *   stream, with none of libyaml's DOCUMENT_START and DOCUMENT_END events between them, so a read that has lost its
-   *   place at the end of a document goes on into the next, where Carbon's stops at the DOCUMENT_END: with `m` a
-   *   float array member of a size other than 3 or 4, `type: X`, `bogus: m`, `--- name`, `--- foo` sets `name` to
-   *   "foo" here and leaves it in Carbon; and a message that names the event says STREAM_END_EVENT where Carbon says
-   *   DOCUMENT_END_EVENT
+   *   place at the end of a document goes on into the next, where Carbon's stops at the DOCUMENT_END. Graph: a file is
+   *   one JSON value, so it has one document, and a message that names the event says STREAM_END_EVENT where Red's
+   *   Carbon says DOCUMENT_END_EVENT
    * @param {Uint8Array} stream The file's bytes.
    * @returns {object|null} The object, or null.
    */
@@ -512,9 +510,8 @@ export class GraphReader extends IBlueObjectBuilder
    *
    * Carbon: YamlReader::ConstructMessage (blue/src/YamlReader.cpp:350-381)
    *
-   * @adapted the line is where the node last taken starts, or where the mapping or sequence whose end was last taken
-   *   ends; Carbon's is where libyaml's scanner has got to, a token ahead. Both count from 0, so the first line gives
-   *   none. As in Carbon there is none in a cached read, whose parser is gone or has read nothing
+   * @adapted Graph: JSON text has no lines here (`markLine` gives 0), so no message names one; Carbon's is where
+   *   libyaml's scanner has got to
    * @param {string} message The message.
    * @returns {string} The whole message.
    */
@@ -556,9 +553,11 @@ export class GraphReader extends IBlueObjectBuilder
    * Carbon: YamlReader::ReportWarning (blue/src/YamlReader.cpp:383-394)
    *
    * Bug (YamlReader.cpp:392; Carbon known defect CE-278): the message is passed to the log as its format string, so
-   * a `%` in it, from a member's or a class's name, is read as a format.
+   * a `%` in it, from a member's or a class's name, is read as a conversion, which has no argument and whose output C
+   * leaves undefined; the read goes on.
    *
-   * @implemented
+   * @adapted the message is logged as its text: what C prints for the conversion is undefined, and ccpLog throws for
+   *   one with no argument, which would end the read Carbon goes on with
    * @param {string} message The message.
    * @returns {void}
    * @throws {IRootReaderException} When the reader is strict.
@@ -572,7 +571,7 @@ export class GraphReader extends IBlueObjectBuilder
     else
     {
       const finalMessage = this._ConstructMessage(message);
-      CcpLog.CCP_LOGWARN(finalMessage);
+      CcpLog.CCP_LOGWARN("%s", finalMessage);
     }
   }
 
@@ -704,13 +703,13 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * `ReadValueImpl<T>(dst)`: the next scalar as an `int`, which each caller narrows to its own type.
+   * `ReadValueImpl<T>(dst)`: the next scalar's JSON value, which each caller hands on.
    *
    * Carbon: YamlReader::ReadValueImpl (blue/src/YamlReader.cpp:485-499)
    * Graph: the scalar is the JSON value, where Red parses its text (`_atoi_l`).
    *
-   * @adapted JavaScript has no templates: the `int` `_atoi_l` gives is returned, and the caller narrows it to T
-   * @returns {number} The `int`.
+   * @adapted JavaScript has no templates: the value is returned for every T
+   * @returns {*} The JSON value.
    */
   _ReadValueImpl()
   {
@@ -728,9 +727,10 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadValue(int32_t& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:501-504)
+   * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__Int32()
   {
@@ -744,7 +744,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the scalar is the JSON value, where Red parses its text (`_strtoul_l`).
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__UInt32()
   {
@@ -766,7 +766,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__UInt16()
   {
@@ -780,7 +780,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__UInt8()
   {
@@ -917,7 +917,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the scalar is the JSON value, where Red parses its text (`_atof_l`).
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__Double()
   {
@@ -932,13 +932,13 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * `ReadValue(float& dst)`: a double, rounded to a float.
+   * `ReadValue(float& dst)`.
    *
    * Carbon: YamlReader::ReadValue (blue/src/YamlReader.cpp:637-642)
    * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__Float()
   {
@@ -953,7 +953,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__Int16()
   {
@@ -967,7 +967,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the JSON value is handed on with no cast, for the member's BlueVariable to take or refuse.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The value.
+   * @returns {*} The JSON value.
    */
   _ReadValue__Int8()
   {
@@ -1004,13 +1004,13 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * `ReadFloat16(dst)`: a double, as a half float's bits.
+   * `ReadFloat16(dst)`: a half float.
    *
    * Carbon: YamlReader::ReadFloat16 (blue/src/YamlReader.cpp:664-669)
    * Graph: the JSON value is handed on, a number, where Red makes a half float's bits of it.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {number} The bits (a uint16_t).
+   * @returns {*} The JSON value.
    */
   _ReadFloat16()
   {
@@ -1154,9 +1154,7 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadWString()`: the next scalar as a wide string, or null for a block scalar.
    *
    * Carbon: YamlReader::ReadWString (blue/src/YamlReader.cpp:800-833)
-   *
-   * Bug (YamlReader.cpp:811-816; Carbon known defect CE-279): a literal or folded scalar gives NULL, which Carbon's
-   * handlers then copy or assign (IRootReader.cpp:270-273, 297-302) and crash; here the null is what is stored.
+   * Graph: JSON has no literal or folded scalar, so Red's CE-279 (YamlReader.cpp:811-816) does not arise.
    *
    * @adapted a JavaScript string is already wide, and JavaScript frees it (`m_allocatedStrings`)
    * @returns {string|null} The string.
@@ -1184,9 +1182,7 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadString()`: the next scalar as a string, or null for a block scalar.
    *
    * Carbon: YamlReader::ReadString (blue/src/YamlReader.cpp:835-858)
-   *
-   * Bug (YamlReader.cpp:846-851; Carbon known defect CE-279): a literal or folded scalar gives NULL, which Carbon's
-   * handlers then copy or assign (IRootReader.cpp:248-258, 290-295) and crash; here the null is what is stored.
+   * Graph: JSON has no literal or folded scalar, so Red's CE-279 (YamlReader.cpp:846-851) does not arise.
    *
    * @adapted JavaScript frees the string (`m_allocatedStrings`)
    * @returns {string|null} The string.
@@ -1354,7 +1350,7 @@ export class GraphReader extends IBlueObjectBuilder
    *
    * Quirk (YamlReader.cpp:1034-1037; Carbon known defect CE-210): the anchor is kept only once the object is read, so
    * an alias to the object itself, or to one that holds it, does not resolve.
-   * Quirk (YamlReader.cpp:988-995; Carbon known defect CE-270): the anchor of a proxy's `object` is read from the
+   * Bug (YamlReader.cpp:988-995; Carbon known defect CE-270): the anchor of a proxy's `object` is read from the
    * event whatever its type, and an alias event holds the name it refers to, so `object: *name` sets that anchor's
    * object to null.
    *
@@ -1624,7 +1620,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Graph: the key is `_type`, where Red's is `type`.
    *
    * @adapted the value is the return value in place of Carbon's output reference
-   * @returns {string|null} The type, or null when the first key is not `type`.
+   * @returns {string|null} The type, or null when the first key is not `_type`.
    */
   _ReadClassType()
   {
@@ -1670,6 +1666,8 @@ export class GraphReader extends IBlueObjectBuilder
    * `ReadScalar(scalar)`: the next event's text; it must be a scalar.
    *
    * Carbon: YamlReader::ReadScalar (blue/src/YamlReader.cpp:1220-1235)
+   * Graph: the text is the JSON value as text, as Red's is the scalar's text: a type or a metadata value that is null,
+   *   a number or a boolean must not read as "no scalar".
    *
    * @adapted the value is the return value in place of Carbon's output reference
    * @returns {string|null} The text.
@@ -1682,7 +1680,7 @@ export class GraphReader extends IBlueObjectBuilder
 
     if (this._VerifyEvent(YAML_SCALAR_EVENT))
     {
-      return GraphReader.scalarValue(this._event);
+      return String(GraphReader.scalarValue(this._event));
     }
     else
     {
@@ -2234,7 +2232,8 @@ export class GraphReader extends IBlueObjectBuilder
    * @adapted the member's value goes to its BlueVariable, which stores it (class), where Carbon writes each component
    *   at `m_offset`, stepping by `TypeSize`: one component is its value, more are an array of them, and Vector4
    *   components are their floats in one array, as the record's bytes lie. A dropped item's member is not stored. A
-   *   non-finite float reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0")
+   *   non-finite FLOAT32 or FLOAT32x4 float reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0"); a
+   *   FLOAT16 member is kept as read, and no layout has one yet
    * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition for a dropped item.
    * @param {object|null} item The item, or null for one that is dropped.
    * @param {function(): *} conversionFunc The reader's method that reads one component.
@@ -2338,13 +2337,13 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * `CreateObjectFromString(s, obj)`: the object a string of YAML describes.
+   * `CreateObjectFromString(s, obj)`: the object a string of JSON describes.
    *
    * Carbon: YamlReader::CreateObjectFromString (blue/src/YamlReader.cpp:1708-1714)
    *
    * @adapted the stream is the string's UTF-8 bytes, where Carbon sets them as a MemStream's buffer; the output `obj`
    *   is returned and a failed `Be::Result` is thrown
-   * @param {string} s The YAML.
+   * @param {string} s The JSON.
    * @returns {object} The object.
    * @throws {Error} When no object could be created.
    */
@@ -2355,7 +2354,7 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * `CreateObjectFromStream(stream, obj)`: the object a file's YAML describes.
+   * `CreateObjectFromStream(stream, obj)`: the object a file's JSON describes.
    *
    * Carbon: YamlReader::CreateObjectFromStream (blue/src/YamlReader.cpp:1716-1734)
    * Graph: the message says JSON.
@@ -2384,7 +2383,7 @@ export class GraphReader extends IBlueObjectBuilder
   }
 
   /**
-   * `CreateObjectFromFile(filename, obj)`: the object the YAML in a file describes.
+   * `CreateObjectFromFile(filename, obj)`: the object the JSON in a file describes.
    *
    * Carbon: YamlReader::CreateObjectFromFile (blue/src/YamlReader.cpp:1736-1751)
    *
@@ -2722,7 +2721,7 @@ export class GraphReader extends IBlueObjectBuilder
    *
    * Carbon: IRootReaderBase::HandlePropertyBinaryBlock (blue/src/IRootReader.cpp:285-288)
    *
-   * @implemented
+   * @adapted IRootReaderBase's method, declared here because IRootReaderBase is not the JavaScript parent
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -2777,11 +2776,10 @@ export class GraphReader extends IBlueObjectBuilder
    * @adapted IRootReaderBase's method with its adaptations, declared here because IRootReaderBase is not the JavaScript parent
    * @param {string} name The member's name.
    * @param {object} type The class's ClassInfo.
-   * @param {boolean} [includeImposters=false] Whether our exposed rows are found too.
    * @returns {object|null} The row, or null.
    * @delegates IRootReaderBase#_FindEntry
    */
-  _FindEntry(name, type, includeImposters = false)
+  _FindEntry(name, type)
   {
     return IRootReaderBase.prototype._FindEntry.call(this, name, type, true);
   }
@@ -2814,7 +2812,7 @@ export class GraphReader extends IBlueObjectBuilder
     let problem = null;
     try
     {
-      nodes.push(GraphReader.parseJSON(new TextDecoder().decode(stream)));
+      nodes.push(GraphReader.parseJSON(new TextDecoder("utf-8", { fatal: true }).decode(stream)));
     }
     catch (e)
     {
@@ -2954,6 +2952,7 @@ export class GraphReader extends IBlueObjectBuilder
 
 meta.decorateField(GraphReader, "_isStrict", type.boolean);
 meta.decorateField(GraphReader, "_doInitialize", type.boolean);
+// Graph is ours, so its class and rows are declared with `meta` where Red's, a Carbon class, use `be`.
 meta.define({
   name: "GraphReader",
   inherit: [ IBlueObjectBuilder, ICacheable, IRootReader, IRootReaderBase ],

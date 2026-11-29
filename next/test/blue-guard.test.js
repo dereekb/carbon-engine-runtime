@@ -168,6 +168,9 @@ const files = modulesIn(blueDir);
 
 test("every fresh file imports only what the plan allows", () =>
 {
+  // The guard reads the folder it means to: an empty or wrong folder would pass every test.
+  for (const name of [ "BlackReader.js", "YamlWriter.js", "GraphReader.js", "BlueStructureList.js" ]) assert.ok(files.includes(name), name);
+
   const refused = [];
   for (const file of files)
   {
@@ -204,9 +207,11 @@ test("a fresh file uses only blue.paths and blue.outputs of Blue's service insta
   for (const file of files)
   {
     const code = codeOf(fs.readFileSync(path.join(blueDir, file), "utf8"), true);
-    for (const match of code.matchAll(/(?<![.\w$])blue\.(\w+)/gu))
+    for (const line of code.split("\n"))
     {
-      if (match[1] !== "paths" && match[1] !== "outputs") found.push(`${file}: blue.${match[1]}`);
+      // The import names it; any other use must be `.paths` or `.outputs` (no `blue[...]`, no `{ ... } = blue`).
+      if (/^\s*import\b/u.test(line)) continue;
+      if (/(?<![.\w$])blue\b(?!\.(?:paths|outputs)\b)/u.test(line)) found.push(`${file}: ${line.trim()}`);
     }
   }
   assert.deepEqual(found, []);

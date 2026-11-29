@@ -308,6 +308,7 @@ test("Round trip, Red: a wrapped matrix (Tr2InteriorPlaceable.transform) as Carb
   const placeable = Placeable();
   const red = RoundTrip("YamlWriter", "YamlReader", placeable);
   assert.notEqual(red.read, null, red.error);
+  assert.match(red.text, /transform:\s+type: TriMatrix/);
   assert.equal(red.again, red.text);
   assert.deepEqual(Array.from(red.read.transform), Array.from(placeable.transform));
 });

@@ -573,9 +573,11 @@ export class YamlReader extends IBlueObjectBuilder
    * Carbon: YamlReader::ReportWarning (blue/src/YamlReader.cpp:383-394)
    *
    * Bug (YamlReader.cpp:392; Carbon known defect CE-278): the message is passed to the log as its format string, so
-   * a `%` in it, from a member's or a class's name, is read as a format.
+   * a `%` in it, from a member's or a class's name, is read as a conversion, which has no argument and whose output C
+   * leaves undefined; the read goes on.
    *
-   * @implemented
+   * @adapted the message is logged as its text: what C prints for the conversion is undefined, and ccpLog throws for
+   *   one with no argument, which would end the read Carbon goes on with
    * @param {string} message The message.
    * @returns {void}
    * @throws {IRootReaderException} When the reader is strict.
@@ -589,7 +591,7 @@ export class YamlReader extends IBlueObjectBuilder
     else
     {
       const finalMessage = this._ConstructMessage(message);
-      CcpLog.CCP_LOGWARN(finalMessage);
+      CcpLog.CCP_LOGWARN("%s", finalMessage);
     }
   }
 
@@ -1436,7 +1438,7 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * Quirk (YamlReader.cpp:1034-1037; Carbon known defect CE-210): the anchor is kept only once the object is read, so
    * an alias to the object itself, or to one that holds it, does not resolve.
-   * Quirk (YamlReader.cpp:988-995; Carbon known defect CE-270): the anchor of a proxy's `object` is read from the
+   * Bug (YamlReader.cpp:988-995; Carbon known defect CE-270): the anchor of a proxy's `object` is read from the
    * event whatever its type, and an alias event holds the name it refers to, so `object: *name` sets that anchor's
    * object to null.
    *
@@ -2312,7 +2314,8 @@ export class YamlReader extends IBlueObjectBuilder
    * @adapted the member's value goes to its BlueVariable, which stores it (class), where Carbon writes each component
    *   at `m_offset`, stepping by `TypeSize`: one component is its value, more are an array of them, and Vector4
    *   components are their floats in one array, as the record's bytes lie. A dropped item's member is not stored. A
-   *   non-finite float reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0")
+   *   non-finite FLOAT32 or FLOAT32x4 float reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0"); a
+   *   FLOAT16 member is its half float's bits by then, kept as read, and no layout has one yet
    * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition for a dropped item.
    * @param {object|null} item The item, or null for one that is dropped.
    * @param {function(): *} conversionFunc The reader's method that reads one component.
@@ -2799,7 +2802,7 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * Carbon: IRootReaderBase::HandlePropertyBinaryBlock (blue/src/IRootReader.cpp:285-288)
    *
-   * @implemented
+   * @adapted IRootReaderBase's method, declared here because IRootReaderBase is not the JavaScript parent
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -2882,7 +2885,8 @@ export class YamlReader extends IBlueObjectBuilder
    * `yaml_parser_set_input` (blue/src/YamlReader.cpp:118-119) and all of libyaml's parsing. As libyaml's events, the
    * tree keeps every scalar as its text and ignores its tag (the failsafe schema, no known tags resolved), and keeps
    * every key of a mapping, repeated or not. The bytes are decoded as libyaml decodes them
-   * (`yaml_parser_determine_encoding`): UTF-16 in the byte order a byte-order mark gives, UTF-8 otherwise.
+   * (`yaml_parser_determine_encoding`): UTF-16 in the byte order a byte-order mark gives, UTF-8 otherwise; bytes not
+   * of that encoding fail to parse, as libyaml refuses them (`yaml_parser_update_buffer`).
    *
    * @param {Uint8Array} stream The file's bytes.
    * @returns {YamlReaderParser} The parsed file, at its start.
@@ -2891,7 +2895,16 @@ export class YamlReader extends IBlueObjectBuilder
   {
     const encoding = stream[0] === 0xFF && stream[1] === 0xFE ? "utf-16le" : stream[0] === 0xFE && stream[1] === 0xFF ? "utf-16be" : "utf-8";
     const lineCounter = new LineCounter();
-    const documents = parseAllDocuments(new TextDecoder(encoding).decode(stream), { schema: "failsafe", resolveKnownTags: false, uniqueKeys: false, lineCounter });
+    let text;
+    try
+    {
+      text = new TextDecoder(encoding, { fatal: true }).decode(stream);
+    }
+    catch (e)
+    {
+      return { position: { node: null, nodes: [], index: 0, end: YAML_STREAM_END_EVENT, parent: null }, problem: e.message, lineCounter };
+    }
+    const documents = parseAllDocuments(text, { schema: "failsafe", resolveKnownTags: false, uniqueKeys: false, lineCounter });
 
     const nodes = [];
     let problem = null;
