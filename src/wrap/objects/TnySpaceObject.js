@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta, type } from "#schema";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
@@ -552,7 +552,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     static fromWrapped(object, { name = null, dna = null } = {})
     {
         const className = ClassInfo.exposeToBlue(this).classId;
-        if (!CjsGraph.cast(object, this.wrappedClass))
+        if (!BeClasses.DynamicCast(object, this.wrappedClass))
             throw new TypeError(`${className} requires a live ${ClassInfo.exposeToBlue(this.wrappedClass).classId}.`);
         const wrapper = new this();
         wrapper.wrapped = object;

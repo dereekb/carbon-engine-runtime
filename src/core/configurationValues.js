@@ -1,4 +1,4 @@
-import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
 import { ICjsBlueResOutput } from "../blue/interfaces/ICjsBlueResOutput.js";
@@ -68,9 +68,9 @@ export function ValidateConfiguration(configuration)
         valid = typeof Handler === "function" && !!Handler.resourceHandlerMode;
       }
       else if (section === "imageHandlers") valid = typeof value === "function";
-      else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsGraph.cast(value, IBlueDynamicResourceConstructor);
-      else if (section === "paths") valid = !!CjsGraph.cast(value, IBlueResFileSystem);
-      else if (section === "outputs") valid = !!CjsGraph.cast(value, ICjsBlueResOutput);
+      else if (section === "resourceConstructors") valid = typeof value === "function" || !!BeClasses.DynamicCast(value, IBlueDynamicResourceConstructor);
+      else if (section === "paths") valid = !!BeClasses.DynamicCast(value, IBlueResFileSystem);
+      else if (section === "outputs") valid = !!BeClasses.DynamicCast(value, ICjsBlueResOutput);
       else if (section === "settings") valid = ["string", "boolean", "number"].includes(typeof value)
         && (typeof value !== "number" || Number.isFinite(value));
       else if (section === "callbackModules") valid = typeof value === "string" && value !== "";

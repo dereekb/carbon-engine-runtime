@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta, type } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
@@ -270,7 +270,7 @@ export class TnySlot extends ICjsGraphRoot
     async _Load(library, path, Type = null)
     {
         const loaded = await library.Fetch(path);
-        if (Type && !CjsGraph.cast(loaded, Type)) throw new TypeError(`${path} is not an ${ClassInfo.exposeToBlue(Type).classId}.`);
+        if (Type && !BeClasses.DynamicCast(loaded, Type)) throw new TypeError(`${path} is not an ${ClassInfo.exposeToBlue(Type).classId}.`);
         return new Copier().CloneTo(loaded);
     }
 

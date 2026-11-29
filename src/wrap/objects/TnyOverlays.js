@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 
 import { Copier } from "../../blue/exposure/Copier.js";
 import { CjsLibrary } from "../../core/CjsLibrary.js";
@@ -61,7 +61,7 @@ export class TnyOverlays
     {
         const library = CjsLibrary.instance;
         if (!library) throw new Error("TnyOverlays requires an initialized CjsLibrary.");
-        const loaded = CjsGraph.cast(await library.Fetch(path), EveMeshOverlayEffect);
+        const loaded = BeClasses.DynamicCast(await library.Fetch(path), EveMeshOverlayEffect);
         if (!loaded) throw new TypeError(`${path} is not an EveMeshOverlayEffect.`);
 
         // The library's object is shared through resMan's cache; bindings are per object.

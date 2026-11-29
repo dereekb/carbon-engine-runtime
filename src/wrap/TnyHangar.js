@@ -1,4 +1,4 @@
-import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 import { parseEnumValues } from "#utils/text";
 import { meta } from "#schema";
 import { vec3 } from "#math/vec3";
@@ -151,7 +151,7 @@ export class TnyHangar extends TnyScene
         if (!ENTRIES.includes(entry)) throw new RangeError(`TnyHangar entry must be one of ${ENTRIES.join(", ")}.`);
         if (bay !== undefined && !this._bays[bay]) throw new RangeError(`TnyHangar has no bay ${bay}.`);
         const wrapper = typeof ship === "string" ? await this.Fetch({ dna: ship }) : ship;
-        if (!CjsGraph.cast(wrapper, TnyShip)) throw new TypeError("TnyHangar.SetShip requires a TnyShip or ship DNA.");
+        if (!BeClasses.DynamicCast(wrapper, TnyShip)) throw new TypeError("TnyHangar.SetShip requires a TnyShip or ship DNA.");
         this.AddObject(wrapper);
 
         const current = this._bays.find(record => record.ship === wrapper);
