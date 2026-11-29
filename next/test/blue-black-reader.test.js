@@ -29,7 +29,7 @@ import "../../npm/dist/trinity/eve/locator/EveLocatorSets.js";
 import "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
-import { BLUE_FORMAT, BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 // The interiors' Trinity classes are the character layer's.
 import "../../npm/dist/trinity/index.js";
@@ -365,15 +365,15 @@ test("BlackReader stores each structure record member through its layout field's
 {
   const fields = ClassInfoCompile.structureLayout("Locator").fields;
   const calls = [];
-  // The variables are shared by every row of their type; each records only the layout's fields, then forwards.
-  const variables = new Set(fields.map(field => field.variable));
-  for (const variable of variables)
+  // The variables are shared by every row of their type; each records only the layout's fields, then forwards. Black
+  // stores in the native form, so each variable's ConvertFromCarbon is patched, and put back after.
+  const originals = new Map(fields.map(field => [ field.variable, field.variable.ConvertFromCarbon ]));
+  for (const [ variable, original ] of originals)
   {
-    const original = variable.ConvertFrom;
-    variable.ConvertFrom = function(format, entry, holder, key, value)
+    variable.ConvertFromCarbon = function(entry, holder, key, value)
     {
-      if (fields.includes(entry)) calls.push([ entry.name, format, key, Array.isArray(value) ? value.length : value ]);
-      return original.call(this, format, entry, holder, key, value);
+      if (fields.includes(entry)) calls.push([ entry.name, key, Array.isArray(value) ? value.length : value ]);
+      return original.call(this, entry, holder, key, value);
     };
   }
   try
@@ -382,12 +382,12 @@ test("BlackReader stores each structure record member through its layout field's
   }
   finally
   {
-    for (const variable of variables) delete variable.ConvertFrom;
+    for (const [ variable, original ] of originals) variable.ConvertFromCarbon = original;
   }
   // Two records of four members each: partTag is past the 44-byte record, so it is not stored.
   assert.deepEqual(calls.slice(0, 4), [
-    [ "position", BLUE_FORMAT.CARBON, "position", 3 ], [ "direction", BLUE_FORMAT.CARBON, "direction", 4 ],
-    [ "scale", BLUE_FORMAT.CARBON, "scale", 3 ], [ "boneIndex", BLUE_FORMAT.CARBON, "boneIndex", 5 ]
+    [ "position", "position", 3 ], [ "direction", "direction", 4 ],
+    [ "scale", "scale", 3 ], [ "boneIndex", "boneIndex", 5 ]
   ]);
   assert.equal(calls.length, 8);
 });

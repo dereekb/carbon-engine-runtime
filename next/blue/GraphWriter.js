@@ -12,7 +12,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
-import { BlueStructureDataType, BLUE_FORMAT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
 import { toBase64 } from "./Base64.js";
@@ -38,11 +38,11 @@ const {
 export class GraphWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: Graph writes values in the JSON form, which the member's BlueVariable gives as JSON values.
+   * IRootWriter's: Graph writes values in the JSON form, which the member's BlueVariable gives by `ConvertToJSON`.
    *
-   * @type {number}
+   * @type {string}
    */
-  _blueFormat = BLUE_FORMAT.JSON;
+  _convertToName = "ConvertToJSON";
 
   /**
    * `m_dataStream`: the stream written to, while a write runs.
@@ -719,9 +719,9 @@ export class GraphWriter extends IRootWriter
    *
    * @adapted the definition's length ends each walk, where Carbon stops at the record with no name. A member's value is
    *   its field's in the item class's layout (ClassInfoCompile.structureLayout), through the field's variable
-   *   (`ConvertTo`), where Carbon reads the item at `m_offset`: a value, or an array of its components (a FLOAT32x4
-   *   component is four of its floats). The layout has no FLOAT16 or FLOAT32x4 field yet, so those cases are not
-   *   reached. Graph: a start event is a JSON array, and its end pops it.
+   *   (`ConvertToJSON`), where Carbon reads the item at `m_offset`: a value, or an array of its components (a
+   *   FLOAT32x4 component is four of its floats). The layout has no FLOAT16 or FLOAT32x4 field yet, so those cases
+   *   are not reached. Graph: a start event is a JSON array, and its end pops it.
    * @param {object} structureList The structure list (IBlueStructureList).
    * @returns {void}
    */
@@ -779,7 +779,7 @@ export class GraphWriter extends IRootWriter
         const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
         const field = fields[ix];
         const holder = field.index < 0 ? item : item[field.key];
-        const member = field.variable.ConvertTo(this._blueFormat, field, holder[field.index < 0 ? field.key : field.index]);
+        const member = field.variable.ConvertToJSON(field, holder[field.index < 0 ? field.key : field.index]);
 
         if (size > 1)
         {
@@ -903,7 +903,7 @@ export class GraphWriter extends IRootWriter
   _WriteWrapped(entry, member, defaultMember)
   {
     // The FLOATARRAY variable is the type system's storage form for a wrapped row (27 November ruling).
-    this._AddScalarEvent(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertTo(this._blueFormat, entry, member));
+    this._AddScalarEvent(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertToJSON(entry, member));
   }
 
   /**

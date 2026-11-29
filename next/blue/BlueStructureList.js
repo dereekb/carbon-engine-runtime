@@ -13,7 +13,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BlueStructureDataType, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
+import { BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
 
 const {
   DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
@@ -35,8 +35,8 @@ const Event = IBlueStructureListNotify.Event;
  *   An item's values are reached through the item class's layout (`ClassInfoCompile.structureLayout`), whose fields
  *   say where each member's value lives and carry its BlueVariable, the one place values enter and leave an item: items
  *   are copied by value with each field's `Copy` (CopyItem), and the Python conversions store and read values with its
- *   `ConvertFrom` and `ConvertTo` in values (`BLUE_FORMAT.VALUES`), our stand-in for Python, except that strings are
- *   read in native form (`BLUE_FORMAT.CARBON`), whose value is Carbon's. Where a variable's values are
+ *   `ConvertFromValues` and `ConvertToValues`, values being our stand-in for Python, except that strings are
+ *   read in native form (`ConvertToCarbon`), whose value is Carbon's. Where a variable's values are
  *   not Carbon's, Carbon's conversion stays, and the site says why. The Array's own mutators and index writes reach
  *   the array without Carbon's methods, so they neither copy nor notify. The Python methods are instance methods: `self` is
  *   `this` and the argument tuple's items are the parameters (PyArg_ParseTuple's checks are Python's and are not made).
@@ -1228,7 +1228,7 @@ function GetComponent(member, size, dataType, compIx)
 
 /**
  * Ours: writes the component at `compIx` of the item's member, as Carbon writes each component in turn. A member with
- * a layout field is stored by the field's variable (`ConvertFrom`, in values), which takes the whole member: the
+ * a layout field is stored by the field's variable (`ConvertFromValues`), which takes the whole member: the
  * member's components with this one replaced. A member without one, a FLOAT16 or FLOAT32x4 member, is written in
  * GetComponent's layout under the definition's `key`.
  *
@@ -1251,11 +1251,11 @@ function SetComponent(item, memberDef, field, size, dataType, compIx, compVal)
     {
       const value = Array.from(holder[slot]);
       value[compIx] = compVal;
-      field.variable.ConvertFrom(BLUE_FORMAT.VALUES, field, holder, slot, value);
+      field.variable.ConvertFromValues(field, holder, slot, value);
     }
     else
     {
-      field.variable.ConvertFrom(BLUE_FORMAT.VALUES, field, holder, slot, compVal);
+      field.variable.ConvertFromValues(field, holder, slot, compVal);
     }
   }
   else if (dataType === "Vector4")
@@ -1288,7 +1288,7 @@ function FieldValue(item, field)
 }
 
 /**
- * Ours: a layout field's value in the item, as its variable gives it in values (`ConvertTo`, `BLUE_FORMAT.VALUES`).
+ * Ours: a layout field's value in the item, as its variable gives it in values (`ConvertToValues`).
  *
  * @param {object} item The item.
  * @param {object} field The layout field.
@@ -1296,11 +1296,11 @@ function FieldValue(item, field)
  */
 function FieldToValues(item, field)
 {
-  return field.variable.ConvertTo(BLUE_FORMAT.VALUES, field, FieldValue(item, field));
+  return field.variable.ConvertToValues(field, FieldValue(item, field));
 }
 
 /**
- * Ours: a layout field's value in the item, as its variable gives it in native form (`ConvertTo`, `BLUE_FORMAT.CARBON`),
+ * Ours: a layout field's value in the item, as its variable gives it in native form (`ConvertToCarbon`),
  * for a read whose values form would differ from Carbon's: a string.
  *
  * @param {object} item The item.
@@ -1309,7 +1309,7 @@ function FieldToValues(item, field)
  */
 function FieldToCarbon(item, field)
 {
-  return field.variable.ConvertTo(BLUE_FORMAT.CARBON, field, FieldValue(item, field));
+  return field.variable.ConvertToCarbon(field, FieldValue(item, field));
 }
 
 /**
@@ -1472,8 +1472,8 @@ function PyBool_AsBool(boolean)
  * Carbon: GetStructureElement (blueexposure/BlueStructureList.cpp:154-219)
  *
  * @adapted the member is read through its layout field, where Carbon reads at `m_offset`. An integer, a bool or a
- *   float comes through the field's variable (`ConvertTo`, in values), which gives Carbon's value. A string is read in
- *   native form (`ConvertTo`, in `BLUE_FORMAT.CARBON`), because the STDSTRING variable's values give a string past a
+ *   float comes through the field's variable (`ConvertToValues`), which gives Carbon's value. A string is read in
+ *   native form (`ConvertToCarbon`), because the STDSTRING variable's values give a string past a
  *   NUL. No layout type holds a FLOAT16 or a FLOAT32x4 member, so those have no field and are read under the
  *   definition's `key`.
  * @param {object} item The item.

@@ -17,7 +17,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BLUE_FORMAT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import "../../npm/dist/trinity/core/mesh/Tr2MeshArea.js";
@@ -111,7 +111,7 @@ function MemberValue(entry, value, seen)
             return ClassInfoCompile.structureLayout(item.constructor).fields.map(field =>
             {
               const holder = field.index < 0 ? item : item[field.key];
-              return field.variable.ConvertTo(BLUE_FORMAT.VALUES, field, holder[field.index < 0 ? field.key : field.index]);
+              return field.variable.ConvertToValues(field, holder[field.index < 0 ? field.key : field.index]);
             });
           });
         }
@@ -119,11 +119,11 @@ function MemberValue(entry, value, seen)
       }
     case VARTYPE.IROOTPTR:
     case VARTYPE.IROOTWEAKREF:
-      return Members(entry.variable.ConvertTo(BLUE_FORMAT.CARBON, entry, value), seen);
+      return Members(entry.variable.ConvertToCarbon(entry, value), seen);
     case VARTYPE.BINARYBLOCK:
       return Array.from(value);
     default:
-      return entry.variable.ConvertTo(BLUE_FORMAT.VALUES, entry, value);
+      return entry.variable.ConvertToValues(entry, value);
   }
 }
 

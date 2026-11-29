@@ -23,7 +23,7 @@ import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCo
 import { BlueStructureDefinition } from "../../npm/dist/global/blueexposure/BlueStructureDefinition.js";
 import { BlueVariable } from "../../npm/dist/global/blueexposure/BlueVariable.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
-import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { IRootReaderException } from "./IRootReaderException.js";
@@ -236,12 +236,20 @@ export class GraphReader extends IBlueObjectBuilder
   _allowYield = false;
 
   /**
-   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the `BLUE_FORMAT` the
-   * values read are in. Graph's are JSON.
+   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
+   * BlueVariable method that stores a value read, for the form the values read are in. Graph's are JSON.
    *
-   * @type {number}
+   * @type {string}
    */
-  _blueFormat = BLUE_FORMAT.JSON;
+  _convertFromName = "ConvertFromJSON";
+
+  /**
+   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
+   * BlueVariable method that gives a member's stored value in that form.
+   *
+   * @type {string}
+   */
+  _convertToName = "ConvertToJSON";
 
   /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
@@ -1294,7 +1302,7 @@ export class GraphReader extends IBlueObjectBuilder
    * Modelled on: YamlReader._ReadWrapped (YamlReader.js)
    *
    * @adapted Graph: wrapped members are in their storage form, as matrices are written flat; the FLOATARRAY
-   *   variable, in the reader's format, is the type system's storage form for a wrapped row. A non-finite number is
+   *   variable, in JSON form, is the type system's storage form for a wrapped row. A non-finite number is
    *   read as 0 after this, by IRootReaderBase's rule for a wrapped member in every format
    * @param {object} entry The wrapped member's row.
    * @param {object} holder The member's holder.
@@ -1305,7 +1313,7 @@ export class GraphReader extends IBlueObjectBuilder
   {
     const values = Array.from(holder[key]); // alloc: the member's floats, filled
     this._ReadFloatArray(values, entry.length);
-    if (!BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertFrom(this._blueFormat, entry, holder, key, values))
+    if (!BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertFromJSON(entry, holder, key, values))
     {
       throw new IRootReaderException("Incorrect type for member");
     }
@@ -2790,7 +2798,7 @@ export class GraphReader extends IBlueObjectBuilder
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in `_blueFormat`.
+   * @param {*} value The value, in the form `_convertFromName` names.
    * @returns {void}
    * @delegates IRootReaderBase#_Store
    */

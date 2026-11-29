@@ -15,7 +15,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { VARTYPE, BLUE_FORMAT } from "../../npm/dist/global/consts/blue.js";
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IBlueDict } from "./IBlueDict.js";
 // WriteObjectToFile creates a MemStream by name, which this registers.
@@ -28,7 +28,7 @@ const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
  *
  * Carbon: IRootWriter (blue/src/IRootWriter.h:18-90)
  *
- * @adapted the values written come from the member's BlueVariable (`ConvertTo`, in `_blueFormat`), where Carbon's
+ * @adapted the values written come from the member's BlueVariable (the method `_convertToName` names), where Carbon's
  *   writer reads the member's storage; a `Be::Result<std::string>` is its message, null on success.
  */
 export class IRootWriter extends IRoot
@@ -49,12 +49,12 @@ export class IRootWriter extends IRoot
   _skipDefaults = true;
 
   /**
-   * Ours: the `BLUE_FORMAT` a writer writes values in, as BlueVariable gives them. Carbon's writers read storage
-   * directly.
+   * Ours: the name of the BlueVariable method that gives a member's value in the form a writer writes. Carbon's
+   * writers read storage directly.
    *
-   * @type {number}
+   * @type {string}
    */
-  _blueFormat = BLUE_FORMAT.CARBON;
+  _convertToName = "ConvertToCarbon";
 
   /**
    * Empty, as Carbon's.
@@ -290,10 +290,10 @@ export class IRootWriter extends IRoot
    * Bug (IRootWriter.cpp:213-220; Carbon known defect CE-260): a member it cannot write writes "Error" and returns
    * before the only `Unlock` of the comparison instance.
    *
-   * @adapted a value comes from the member's BlueVariable (`ConvertTo`) where Carbon reads the member; an object
-   *   member is the object itself in every format (BLUE_FORMAT.CARBON); a wrapped math member, which holds our storage
-   *   in place of Carbon's embedded wrapper object, is written as its wrapper's record (27 November ruling). The error
-   *   log names the class without a module, which a JavaScript class does not have.
+   * @adapted a value comes from the member's BlueVariable (`_convertToName`) where Carbon reads the member; an
+   *   object member is the object itself, by `ConvertToCarbon` in every form; a wrapped math member, which holds our
+   *   storage in place of Carbon's embedded wrapper object, is written as its wrapper's record (27 November ruling).
+   *   The error log names the class without a module, which a JavaScript class does not have.
    * @param {object} instance The object.
    * @param {object|null} defaultInstance The object it is compared with, or null for a new instance of its class.
    * @returns {void}
@@ -358,33 +358,33 @@ export class IRootWriter extends IRoot
       switch (entry.type)
       {
         case VARTYPE.LONG:
-          this._WriteInt32(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteInt32(entry.variable[this._convertToName](entry, holder[key]));
           break;
         case VARTYPE.ULONG:
-          this._WriteUInt32(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteUInt32(entry.variable[this._convertToName](entry, holder[key]));
           break;
         case VARTYPE.BYTE:
-          this._WriteInt8(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteInt8(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.SHORT:
-          this._WriteInt16(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteInt16(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.FLOAT:
-          this._WriteFloat(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteFloat(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.FLOATARRAY:
-          this._WriteFloatArray(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]), entry.GetFloatArraySize());
+          this._WriteFloatArray(entry.variable[this._convertToName](entry, holder[key]), entry.GetFloatArraySize());
           break;
 
         case VARTYPE.DOUBLE:
-          this._WriteDouble(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteDouble(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.BOOL:
-          this._WriteInt8(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteInt8(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.IROOT:
@@ -425,11 +425,11 @@ export class IRootWriter extends IRoot
           break;
 
         case VARTYPE.IROOTWEAKREF:
-          this._WriteIRoot(entry.variable.ConvertTo(BLUE_FORMAT.CARBON, entry, holder[key]));
+          this._WriteIRoot(entry.variable.ConvertToCarbon(entry, holder[key]));
           break;
 
         case VARTYPE.IROOTPTR:
-          this._WriteIRoot(entry.variable.ConvertTo(BLUE_FORMAT.CARBON, entry, holder[key]));
+          this._WriteIRoot(entry.variable.ConvertToCarbon(entry, holder[key]));
           break;
 
         case VARTYPE.CHARARRAY:
@@ -438,28 +438,28 @@ export class IRootWriter extends IRoot
 
         case VARTYPE.CSTRING:
         case VARTYPE.REFERENCE:
-          this._WriteChar(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteChar(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.STDSTRING:
-          this._WriteChar(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteChar(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.STDWSTRING:
-          this._WriteWChar(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteWChar(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.WCSTRING:
         case VARTYPE.WREFERENCE:
-          this._WriteWChar(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteWChar(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.INT64:
-          this._WriteInt64(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteInt64(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.UINT64:
-          this._WriteUInt64(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteUInt64(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.PYOBJECTPTR:
@@ -467,11 +467,11 @@ export class IRootWriter extends IRoot
           break;
 
         case VARTYPE.SHAREDSTRING:
-          this._WriteChar(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteChar(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         case VARTYPE.SHAREDSTRINGW:
-          this._WriteWChar(entry.variable.ConvertTo(this._blueFormat, entry, holder[key]));
+          this._WriteWChar(entry.variable[this._convertToName](entry, holder[key]));
           break;
 
         default:

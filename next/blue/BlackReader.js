@@ -16,7 +16,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BLUELISTEVENT, BLUE_FORMAT, VARTYPE, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, VARTYPE, BlueStructureDataType } from "../../npm/dist/global/consts/blue.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { IRootReaderException } from "./IRootReaderException.js";
 import { InvalidAttributeException } from "./InvalidAttributeException.js";
@@ -80,12 +80,20 @@ export class BlackReader extends IBlueObjectBuilder
   };
 
   /**
-   * IRootReaderBase's (ours): the `BLUE_FORMAT` the values read are in, as BlueVariable takes them. Declared here, as
-   * nothing copies a second base's fields.
+   * IRootReaderBase's (ours): the name of the BlueVariable method that stores a value read, for the form the values
+   * read are in. Declared here, as nothing copies a second base's fields.
    *
-   * @type {number}
+   * @type {string}
    */
-  _blueFormat = BLUE_FORMAT.CARBON;
+  _convertFromName = "ConvertFromCarbon";
+
+  /**
+   * IRootReaderBase's (ours): the name of the BlueVariable method that gives a member's stored value in that form.
+   * Declared here, as nothing copies a second base's fields.
+   *
+   * @type {string}
+   */
+  _convertToName = "ConvertToCarbon";
 
   /**
    * `m_filename`: the file read, for messages (BlackReader.h:103).
@@ -1853,7 +1861,7 @@ export class BlackReader extends IBlueObjectBuilder
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in `_blueFormat`.
+   * @param {*} value The value, in the form `_convertFromName` names.
    * @returns {void}
    * @throws {IRootReaderException} When the member's type does not take the value.
    * @delegates IRootReaderBase#_Store

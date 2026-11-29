@@ -11,7 +11,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
-import { BlueStructureDataType, BLUE_FORMAT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootWriter } from "./IRootWriter.js";
 import "./MemStream.js";
@@ -628,7 +628,7 @@ export class BlackWriter extends IRootWriter
    *
    * @adapted the wrapper class is never instantiated (27 November ruling), so its record is written in place of
    *   WriteIRoot of the embedded wrapper; each member is its row's, by exposed name, and its value is what the row's
-   *   BlueVariable gives for the record's (`ConvertTo`, native form). The failure log names the class without a
+   *   BlueVariable gives for the record's (`ConvertToCarbon`). The failure log names the class without a
    *   module, which a JavaScript class does not have
    * @param {string} className The wrapper class's registered name.
    * @param {Object<string, number>} record The members to write, by exposed name, in member order.
@@ -651,7 +651,7 @@ export class BlackWriter extends IRootWriter
       const entry = definition.entries.get(names[i]);
       this._WriteMemberName(entry.name);
 
-      const value = entry.variable.ConvertTo(BLUE_FORMAT.CARBON, entry, record[names[i]]);
+      const value = entry.variable.ConvertToCarbon(entry, record[names[i]]);
       let ok = true;
       switch (entry.type)
       {
@@ -739,8 +739,8 @@ export class BlackWriter extends IRootWriter
    *
    * Carbon: BlackWriter::PatchStringsInStructureList (blue/src/BlackWriter.cpp:257-284)
    *
-   * @adapted the string is the record's member as its layout field's BlueVariable gives it (`ConvertTo`, native
-   *   form), where Carbon reads it from the bytes copied (`src->c_str()`), which here hold no pointer. The layout
+   * @adapted the string is the record's member as its layout field's BlueVariable gives it (`ConvertToCarbon`), where
+   *   Carbon reads it from the bytes copied (`src->c_str()`), which here hold no pointer. The layout
    *   (ClassInfoCompile.structureLayout) is the item class's, field for field the list's definition, from which both
    *   lists take it. The definition's length ends the walk, where Carbon stops at the record with no name.
    * @param {object} structureList The list (IBlueStructureList).
@@ -766,7 +766,7 @@ export class BlackWriter extends IRootWriter
           const item = structureList.GetAt(i);
           const holder = field.index < 0 ? item : item[field.key];
           const slot = field.index < 0 ? field.key : field.index;
-          const member = field.variable.ConvertTo(BLUE_FORMAT.CARBON, field, holder[slot]);
+          const member = field.variable.ConvertToCarbon(field, holder[slot]);
           for (let j = 0; j < size; ++j)
           {
             const stringAddress =
@@ -964,7 +964,7 @@ function CopyStructures(structureList, data)
       const field = fields[m];
       const holder = field.index < 0 ? item : item[field.key];
       const slot = field.index < 0 ? field.key : field.index;
-      const member = field.variable.ConvertTo(BLUE_FORMAT.CARBON, field, holder[slot]);
+      const member = field.variable.ConvertToCarbon(field, holder[slot]);
       const address = structureSize * i + sd[m].offset;
       for (let j = 0; j < size; ++j)
       {

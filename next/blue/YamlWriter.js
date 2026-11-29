@@ -791,9 +791,9 @@ export class YamlWriter extends IRootWriter
    *
    * @adapted the definition's length ends each walk, where Carbon stops at the record with no name. A member's value is
    *   its field's in the item class's layout (ClassInfoCompile.structureLayout), through the field's variable
-   *   (`ConvertTo`), where Carbon reads the item at `m_offset`: a value, or an array of its components (a FLOAT32x4
-   *   component is four of its floats). The layout has no FLOAT16 or FLOAT32x4 field yet, so those cases are not
-   *   reached. A start event is a sequence node, and its end pops it.
+   *   (`ConvertToCarbon`), where Carbon reads the item at `m_offset`: a value, or an array of its components (a
+   *   FLOAT32x4 component is four of its floats). The layout has no FLOAT16 or FLOAT32x4 field yet, so those cases
+   *   are not reached. A start event is a sequence node, and its end pops it.
    * @param {object} structureList The structure list (IBlueStructureList).
    * @returns {void}
    */
@@ -854,7 +854,7 @@ export class YamlWriter extends IRootWriter
         const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
         const field = fields[ix];
         const holder = field.index < 0 ? item : item[field.key];
-        const member = field.variable.ConvertTo(this._blueFormat, field, holder[field.index < 0 ? field.key : field.index]);
+        const member = field.variable.ConvertToCarbon(field, holder[field.index < 0 ? field.key : field.index]);
 
         if (size > 1)
         {
@@ -991,8 +991,8 @@ export class YamlWriter extends IRootWriter
    * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives stands for the
    *   embedded object, its members less those equal to the default's when defaults are skipped, as WriteMembers skips
    *   them. The object has no metadata, and nothing refers to it, so it has no place in `_classEventMap`. A value
-   *   comes from its row's BlueVariable (`ConvertTo`), as WriteMembers' do. The failure log names the class without a
-   *   module, which a JavaScript class does not have.
+   *   comes from its row's BlueVariable (`ConvertToCarbon`), as WriteMembers' do. The failure log names the class
+   *   without a module, which a JavaScript class does not have.
    * @param {string} className The wrapper class's name.
    * @param {Object<string, number>} record The members to write, by exposed name.
    * @param {object} definition The wrapper class's ClassInfo.
@@ -1014,7 +1014,7 @@ export class YamlWriter extends IRootWriter
       }
       this._WriteMemberName(entry.name);
 
-      const value = entry.variable.ConvertTo(this._blueFormat, entry, record[entry.name]);
+      const value = entry.variable.ConvertToCarbon(entry, record[entry.name]);
       let ok = true;
       switch (entry.type)
       {

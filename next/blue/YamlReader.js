@@ -26,7 +26,7 @@ import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCo
 import { BlueStructureDefinition } from "../../npm/dist/global/blueexposure/BlueStructureDefinition.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
-import { BLUELISTEVENT, BLUE_FORMAT, BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { BLUELISTEVENT, BlueStructureDataType, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { IRootReaderException } from "./IRootReaderException.js";
@@ -254,12 +254,20 @@ export class YamlReader extends IBlueObjectBuilder
   _allowYield = false;
 
   /**
-   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the `BLUE_FORMAT` the
-   * values read are in.
+   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
+   * BlueVariable method that stores a value read, for the form the values read are in.
    *
-   * @type {number}
+   * @type {string}
    */
-  _blueFormat = BLUE_FORMAT.CARBON;
+  _convertFromName = "ConvertFromCarbon";
+
+  /**
+   * IRootReaderBase's field, declared here because IRootReaderBase is not the JavaScript parent: the name of the
+   * BlueVariable method that gives a member's stored value in that form.
+   *
+   * @type {string}
+   */
+  _convertToName = "ConvertToCarbon";
 
   /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
@@ -2871,7 +2879,7 @@ export class YamlReader extends IBlueObjectBuilder
    * @param {object} entry The member's row.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
-   * @param {*} value The value, in `_blueFormat`.
+   * @param {*} value The value, in the form `_convertFromName` names.
    * @returns {void}
    * @delegates IRootReaderBase#_Store
    */
