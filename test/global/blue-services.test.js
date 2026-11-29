@@ -105,15 +105,13 @@ test("CjsLibrary initializes once, rejects a second root and restores borrowed p
   t.after(() => library.Shutdown());
   t.after(() => second.Shutdown());
   const os = new BlueOS(), audio = new CjsWwiseSoundEngineStub();
-  const result = {_type: "Tr2FloatParameter", value: 7}, sof = {BuildFromDNA: () => result};
+  const result = {}, sof = {BuildFromDNA: () => result};
   t.mock.method(audio, "Init", () => assert.fail("borrowed audio remains unstarted"));
   const first = library.Initialize({os, sof, audio});
   assert.deepEqual(await Promise.all([first, library.Initialize()]), [library, library]);
   await assert.rejects(second.Initialize(), /already active/);
   assert.equal(os.IsRegisteredForTicks(blue.resMan), true);
-  const built = await library.Fetch("a:b:c");
-  assert.equal(getRegisteredClassName(built.constructor), "Tr2FloatParameter");
-  assert.equal(built.value, 7);
+  assert.equal(await library.Fetch("a:b:c"), result);
   assert.equal(await library.Initialize(), library);
   await library.Shutdown();
   for (const [key, value] of Object.entries(original)) assert.equal(blue[key], value, key);

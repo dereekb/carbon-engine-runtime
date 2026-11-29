@@ -2,26 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
-import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 
-test("library routes DNA itself, hydrates its emitted type and preserves resource requests", async t =>
+test("library routes DNA itself, returns the SOF's object and preserves resource requests", async t =>
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  const options = { privateOption: {} }, calls = [];
+  const options = { privateOption: {} }, calls = [], built = {};
   const sof = { BuildFromDNA(dna, received)
   {
     calls.push([dna, received]);
-    return { _type: "Tr2FloatParameter", name: "value", value: 7 };
+    return built;
   } };
   await library.Initialize({ sof });
   t.mock.method(blue, "Fetch", () => assert.fail("library owns routing"));
   for (const dna of ["h:f:r", "h:f:r:layout?test"])
   {
-    const object = await library.Fetch(dna, options);
-    assert.equal(getRegisteredClassName(object.constructor), "Tr2FloatParameter");
-    assert.equal(object.value, 7);
+    assert.equal(await library.Fetch(dna, options), built);
     assert.deepEqual(calls.pop(), [dna, options]);
   }
 
@@ -38,16 +35,13 @@ test("library routes DNA itself, hydrates its emitted type and preserves resourc
   }
 });
 
-test("library preserves null builds and propagates SOF and hydration failures", async t =>
+test("library preserves null builds and propagates SOF failures", async t =>
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  let result = null;
-  const sof = { BuildFromDNA() { return result; } };
+  const sof = { BuildFromDNA() { return null; } };
   await library.Initialize({ sof });
   assert.equal(await library.Fetch("h:f:r"), null);
-  result = { _type: "UnregisteredSofFetchFixture" };
-  await assert.rejects(library.Fetch("h:f:r"), /UnregisteredSofFetchFixture/);
   const failure = new Error("catalog failed");
   t.mock.method(sof, "BuildFromDNA", () => { throw failure; });
   await assert.rejects(library.Fetch("h:f:r"), error => error === failure);
@@ -87,7 +81,7 @@ test("default library SOF loads lazily and creates independent live graphs witho
   assert.equal(second.constructor, EveShip2);
   assert.notEqual(first, second);
   assert.notEqual(first.mesh, second.mesh);
-  assert.equal(initialize.mock.callCount(), 2, "each root initializes once, through the temporary bridge");
+  assert.equal(initialize.mock.callCount(), 2, "each root initializes once");
   assert.deepEqual(values, before);
   assert.deepEqual(await blue.sof.BuildValuesFromDNAAsync(dna), before, "Tools Core keeps the values service");
   assert.equal(values._type, "EveShip2");
