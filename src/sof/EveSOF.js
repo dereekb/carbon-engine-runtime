@@ -719,8 +719,8 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Acquires a DNA build through the configured async SOF resource boundary: the space object, as
-   * BuildFromDNA returns it. `BuildValuesFromDNAAsync` gives the values.
+   * Custom: Carbon's EveSOF has no Fetch. Acquires a DNA build through the configured async SOF resource
+   * boundary: the space object, as BuildFromDNA returns it. `BuildValuesFromDNAAsync` gives the values.
    */
   async Fetch(dna, options = {})
   {
@@ -920,6 +920,8 @@ export class EveSOF extends IRoot
   /**
    * Carbon's three-name build: delegates to BuildFromDNA with the joined DNA, so it returns the space
    * object and needs Blue composed as BuildFromDNA does. `BuildValues` gives the values.
+   *
+   * @adapted async with an options bag, because the catalogs load asynchronously and BuildFromDNA is async.
    */
   async Build(hullName, factionName, raceName, options = {})
   {

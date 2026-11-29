@@ -21,9 +21,6 @@ import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 
 let activeLibrary = null;
 
-/** The audio Trinity barrel, imported once by the first DNA Fetch. */
-let sofAudioClasses = null;
-
 /**
  * Settings this library holds at a fixed value, with the reason. A requested
  * value is still recorded (and an application may still save it); the owner
@@ -716,6 +713,9 @@ export class CjsLibrary
           await import("../sof/index.js");
           await createdSof.Register({ paths: blue.paths, lazyData: true });
         }
+        // SOF output declares audio emitters (TriObserverLocal/AudEmitter); their classes register on import,
+        // so the SOF's object builds can name them once the library has composed Blue.
+        if (blue.sof) await import("../audio/trinity/index.js");
 
         this._StartCallbackMan();
         blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
@@ -885,9 +885,6 @@ export class CjsLibrary
       && value.split(":").length >= 3)
     {
       if (!blue.sof) throw new Error("SOF is not configured");
-      // SOF output declares audio emitters (TriObserverLocal/AudEmitter); their
-      // classes register on import, so the SOF can build them by name.
-      await (sofAudioClasses ??= import("../audio/trinity/index.js"));
       return blue.sof.BuildFromDNA(value, options);
     }
 
