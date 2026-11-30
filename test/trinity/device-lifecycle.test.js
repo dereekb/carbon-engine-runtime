@@ -9,9 +9,11 @@ import {
   Tr2RenderContext_GetMainThreadRenderContext,
   Tr2Renderer,
   TriDevice, TriCurveSet,
-  Tr2GpuParticleSystem, EveSpaceScene, EveUpdateContext, EveShip2, Tr2Effect
+  Tr2GpuParticleSystem, EveSpaceScene, EveUpdateContext, EveShip2, Tr2Effect,
+  Tr2OcclusionBuffer, Tr2VariableStore, GetGlobalGpuResourcePool, GpuResourceHandle
 } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -168,7 +170,7 @@ test("an invalidated device loses its render context; the tick stays Trinity's",
     device.InvalidateAndUnregisterForTicks();
     assert.equal(device.DeviceExists(), false, "the render context went with it");
 
-    // Carbon unregisters the device here (TriDevice.cpp:688); Trinity owns the
+    // Carbon unregisters the device here (TriDevice.cpp:690); Trinity owns the
     // tick and stops it in Shutdown, so the pump still reaches the device.
     blue.os.PumpOS();
     assert.equal(Tr2Renderer.GetCurrentFrameCounter(), before + 2);
@@ -209,6 +211,61 @@ test("the device resource registry is prepared and released with the device", ()
   }
 
   assert.equal(TriDevice.GetResourcesRegistered().includes(resource), false);
+});
+
+
+test("device release reaches the occlusion buffer, the global pool and the shadow publications; each owner lives on", () =>
+{
+  withDevice((device, renderContext) =>
+  {
+    device.CreateSimpleDevice({ canvas: true }, 64, 64);
+
+    // Carbon's function-local statics (EveOccluder.cpp:59-63, Tr2GpuResourcePool.cpp:331-335). Both are
+    // process-wide, so the test reads the state it finds rather than assuming a fresh one. AllocateOffset registers
+    // the occlusion buffer (its first KeepAlive) and grows it when no slot is free. Its GPU-writable AL buffer is
+    // never made on the stub, which refuses a buffer nothing can write (Tr2BufferALStub.Create), so only the
+    // registry walk is checked for it here; the shadow texture below covers DestroyDeviceResources.
+    const occlusion = Tr2OcclusionBuffer.getInstance();
+    const offset = occlusion.AllocateOffset();
+    const slots = [];
+    for (let i = 0; i < occlusion.size; i += Tr2OcclusionBuffer.ELEMENT_SIZE) slots.push(i);
+    assert.ok(slots.length > 0);
+    occlusion.clear.length = 0;
+
+    const pool = GetGlobalGpuResourcePool().SetRenderContext(renderContext.GetRenderContextAL());
+    pool.Free(pool.GetTempTexture__WidthHeight("t", 4, 4, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, Tr2GpuUsage.RENDER_TARGET));
+    assert.ok(pool.DebugGetAllTempTextures().length > 0);
+
+    // The store creates and keeps the shadow publications' references (Tr2VariableStore.cpp:219-237).
+    const empty = () => new GpuResourceHandle();
+    EveSpaceScene.registerWithVariableStore({
+      shadowMap: empty(),
+      cascadedShadowDepth: empty(),
+      pointLightShadowMap: empty(),
+      pointLightShadowDepth: empty()
+    }, pool);
+    const shadowReference = Tr2VariableStore.globalStore().FindVariable("EveSpaceSceneShadowMap").GetValue();
+    const shadowTexture = shadowReference.GetTexture().TrinityALImpl_GetObject();
+    assert.equal(shadowReference.GetTexture().IsValid(), true);
+
+    const registered = TriDevice.GetResourcesRegistered();
+    for (const resource of [ occlusion, pool ]) assert.ok(registered.includes(resource));
+
+    device.InvalidateAndUnregisterForTicks();
+
+    // ReleaseResources( TRISTORAGE_ALL ) on each (TriDevice.cpp:484, :515): the occlusion buffer requeues every
+    // slot (EveOccluder.cpp:81-91), the pool drops its records (Tr2GpuResourcePool.cpp:314-323), and the shadow
+    // texture goes with every other device object (DestroyDeviceResources, TriDevice.cpp:592).
+    assert.deepEqual(occlusion.clear, slots);
+    assert.equal(pool.DebugGetAllTempTextures().length, 0);
+    assert.equal(shadowTexture.IsRegistered(), false);
+    assert.equal(Tr2VariableStore.globalStore().FindVariable("EveSpaceSceneShadowMap").GetValue(), shadowReference);
+
+    assert.equal(Tr2OcclusionBuffer.getInstance(), occlusion);
+    assert.equal(GetGlobalGpuResourcePool(), pool);
+    assert.equal(Tr2VariableStore.globalStore().FindVariable("FlareOcclusionBuffer").GetValue(), occlusion.buffer);
+    occlusion.DestroyOffset(offset);
+  });
 });
 
 

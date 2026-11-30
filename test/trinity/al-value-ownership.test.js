@@ -102,20 +102,6 @@ test('render-target final disposal releases an attachment retained by operationa
  target.Dispose();target.Dispose();assert.equal(backend.IsRegistered(),false);
  al.Destroy();
 });
-test('device final teardown releases the occlusion singleton without creating a replacement',async()=>{
- const {Tr2OcclusionBuffer}=await import('../../npm/dist/trinity/eve/effect/lensflare/Tr2OcclusionBuffer.js');
- const {Tr2VariableStore}=await import('../../npm/dist/trinity/index.js');
- const {StubContext}=await import('../support/stubContext.js');
- Tr2OcclusionBuffer.ReleaseStaticResources();
- const renderContext=StubContext(),instance=Tr2OcclusionBuffer.getInstance();
- assert.equal(instance.buffer.Create(4,PixelFormat.PIXEL_FORMAT_R32_UINT,1,renderContext),ALResult.S_OK);
- const backend=instance.buffer.GetGpuBuffer().TrinityALImpl_GetObject();
- Tr2OcclusionBuffer.ReleaseStaticResources();Tr2OcclusionBuffer.ReleaseStaticResources();
- assert.equal(Tr2OcclusionBuffer._instance,null);
- assert.equal(backend.IsRegistered(),false);
- assert.equal(Tr2VariableStore.globalStore().FindVariable('FlareOcclusionBuffer'),null);
- renderContext.Destruct();
-});
 
 test('effect replacement and resource removal release internally minted provider shares',()=>{
  const al=context(),first=texture(al),second=texture(al),effect=new Tr2Effect();

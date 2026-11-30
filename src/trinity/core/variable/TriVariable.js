@@ -52,6 +52,15 @@ export class TriVariable extends ITr2EffectValue
   value = null;
 
   /**
+   * The Tr2TextureReference the store created for this variable (Tr2VariableStore.cpp:234-236), which only this
+   * variable holds. Carbon's ITr2TextureProviderPtr m_texture (TriVariable.h:171) frees it when the value is replaced
+   * or cleared; JavaScript has no reference count, so the variable ends it then (_ReleaseOwnedTexture).
+   *
+   * @type {import("../Tr2TextureReference.js").Tr2TextureReference|null}
+   */
+  _ownedTexture = null;
+
+  /**
    * The registered variable name, which the store also uses as its key.
    *
    * @implemented
@@ -95,6 +104,7 @@ export class TriVariable extends ITr2EffectValue
 
   SetValue(value)
   {
+    this._ReleaseOwnedTexture(value);
     const length = TriVariable._componentCounts[this.contentType];
     if (!length || !value || typeof value.length !== "number")
     {
@@ -151,6 +161,7 @@ export class TriVariable extends ITr2EffectValue
 
   Invalidate()
   {
+    this._ReleaseOwnedTexture(null);
     this.value = null;
     this.contentType = TriVariableContentType.TRIVARIABLE_INVALID;
   }
@@ -167,6 +178,7 @@ export class TriVariable extends ITr2EffectValue
 
   Clear()
   {
+    this._ReleaseOwnedTexture(null);
     const value = this.value;
     if (value && typeof value.length === "number" && typeof value.fill === "function")
     {
@@ -180,6 +192,21 @@ export class TriVariable extends ITr2EffectValue
     {
       this.value = null;
     }
+  }
+
+  /**
+   * Ends the store-created reference when `next` replaces it, as Carbon's m_texture smart pointer releases its last
+   * hold (TriVariable.h:152-157; Clear, TriVariable.cpp:153). Ours: JavaScript has no reference count.
+   *
+   * @param {*} next The value about to be stored.
+   * @returns {void}
+   */
+  _ReleaseOwnedTexture(next)
+  {
+    const owned = this._ownedTexture;
+    if (owned === null || owned === next) return;
+    this._ownedTexture = null;
+    owned.Destruct();
   }
 
   /**

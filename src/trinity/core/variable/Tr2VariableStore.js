@@ -158,6 +158,11 @@ export class Tr2VariableStore extends IRoot
    * Carbon quirk, reproduced: the existing variable is looked up in
    * GlobalStore even on a local store (cpp:222).
    *
+   * A reference it creates is held only by the variable, as Carbon's
+   * Tr2TextureReferencePtr hands its only hold to the variable's smart
+   * pointer; the variable ends it when its value is replaced or cleared
+   * (TriVariable._ReleaseOwnedTexture).
+   *
    * @adapted explicit copy construction replaces C++ value assignment, which
    *   JavaScript assignment would alias.
    * @param {string} name Local variable name.
@@ -177,7 +182,8 @@ export class Tr2VariableStore extends IRoot
     target.texture = copy;
     if (reference) return variable;
     const registered = this.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, target);
-    if (!registered) target.texture.Destroy();
+    if (registered) registered._ownedTexture = target;
+    else target.Destruct();
     return registered;
   }
 

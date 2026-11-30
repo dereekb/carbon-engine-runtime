@@ -2270,13 +2270,11 @@ export class EveSpaceScene extends ITr2Scene
    * 1x1 R8 "EmptyShadow" stands in, and a white R8_UINT "EmptyShadowUint" for
    * the point-light indices, so an unshadowed frame samples "fully lit"
    * rather than the backend's zero dummy. The two depth atlases go in as they
-   * are, empty included.
+   * are, empty included. Each goes through the store's texture overload, which
+   * creates the name's Tr2TextureReference once and keeps it
+   * (Tr2VariableStore.cpp:219-237).
    *
-   * A texture variable holds a provider here, not a bare AL texture, so each
-   * name is published through its own Tr2TextureReference, as the driver
-   * publishes DepthMap.
-   *
-   * @adapted
+   * @adapted the empty-shadow handle is freed once published, where Carbon's temporary handle releases itself.
    * @param {object} shadowResources Carbon's EveSpaceScene::ShadowResources:
    *   `shadowMap`, `cascadedShadowDepth`, `pointLightShadowMap` and
    *   `pointLightShadowDepth`, each a GpuResourceHandle, empty when absent.
@@ -2286,13 +2284,7 @@ export class EveSpaceScene extends ITr2Scene
   static registerWithVariableStore(shadowResources, gpuResourcePool)
   {
     const store = Tr2VariableStore.globalStore();
-    const references = EveSpaceScene._shadowReferences;
-
-    const publish = (name, texture) =>
-    {
-      references[name].SetTexture(texture);
-      store.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, references[name]);
-    };
+    const publish = (name, texture) => store.RegisterVariable__TextureAL(name, texture);
 
     const emptyShadow = (name, format, publication) =>
     {
@@ -2315,20 +2307,6 @@ export class EveSpaceScene extends ITr2Scene
     else emptyShadow("EmptyShadowUint", PixelFormat.PIXEL_FORMAT_R8_UINT, "EveSpaceSceneDynamicShadowMap");
     publish("ShadowMapAtlas", shadowResources.pointLightShadowDepth.Get());
   }
-
-  /** Device-owned final release of the static shadow publications. */
-  static ReleaseStaticResources()
-  {
-    for (const reference of Object.values(EveSpaceScene._shadowReferences)) reference.SetTexture(null);
-  }
-
-  /** The providers registerWithVariableStore publishes through, one per name. */
-  static _shadowReferences = {
-    EveSpaceSceneShadowMap: new Tr2TextureReference(),
-    EveSpaceSceneCascadedShadowMap: new Tr2TextureReference(),
-    EveSpaceSceneDynamicShadowMap: new Tr2TextureReference(),
-    ShadowMapAtlas: new Tr2TextureReference()
-  };
 
   /**
    * m_envMapTextureRes / m_staticEnvMapTextureRes, set by Initialize.

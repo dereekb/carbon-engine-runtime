@@ -109,3 +109,40 @@ test("an effect built after a Tr2ShadowMap and before the first frame binds the 
     Tr2VariableStore.setGlobalStore(previous);
   }
 });
+
+test("a new Tr2ShadowMap's empty registration ends the store's reference and its texture share (Tr2ShadowMap.cpp:43-44, TriVariable.h:152-157)", () =>
+{
+  const previous = Tr2VariableStore.globalStore();
+  Tr2VariableStore.setGlobalStore();
+  try
+  {
+    const store = Tr2VariableStore.globalStore();
+    const pool = Pool();
+    const shadows = noShadows();
+    shadows.shadowMap = EveSpaceSceneRenderDriver.getEmptySSAO(pool);
+    const backend = shadows.shadowMap.Get().TrinityALImpl_GetObject();
+    EveSpaceScene.registerWithVariableStore(shadows, pool);
+    const reference = store.FindVariable("EveSpaceSceneShadowMap").GetValue();
+    assert.equal(reference.GetTexture().IsValid(), true);
+
+    // The null provider replaces the store's reference, which, as Carbon's smart pointer lets it go, ends.
+    new Tr2ShadowMap();
+    assert.equal(store.FindVariable("EveSpaceSceneShadowMap").GetValue(), null);
+    assert.equal(reference.GetTexture().IsValid(), false, "the replaced reference released its share");
+
+    // With the pool's share gone too, nothing holds the texture.
+    pool.Free(shadows.shadowMap);
+    pool.Destruct();
+    assert.equal(backend.IsRegistered(), false);
+
+    // The next frame's publication creates a fresh reference.
+    const next = Pool();
+    EveSpaceScene.registerWithVariableStore(noShadows(), next);
+    assert.notEqual(store.FindVariable("EveSpaceSceneShadowMap").GetValue(), reference);
+    next.Destruct();
+  }
+  finally
+  {
+    Tr2VariableStore.setGlobalStore(previous);
+  }
+});

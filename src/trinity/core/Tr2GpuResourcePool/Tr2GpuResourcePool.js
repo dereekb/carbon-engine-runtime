@@ -526,7 +526,8 @@ function SameDescription(left, right)
 let globalPool = null;
 
 /**
- * Carbon's `GetGlobalGpuResourcePool`.
+ * Carbon's `GetGlobalGpuResourcePool` (Tr2GpuResourcePool.cpp:331-335): a function-local static that lives until
+ * the process exits. Its constructor registers it with TriDevice, so the device's release reaches it.
  *
  * @returns {Tr2GpuResourcePool} The process-wide pool.
  */
@@ -535,11 +536,4 @@ export function GetGlobalGpuResourcePool()
   globalPool ??= new Tr2GpuResourcePool();
 
   return globalPool;
-}
-
-/** Device final shutdown releases the global pool; individual drivers never call this. */
-export function DestroyGlobalGpuResourcePool()
-{
-  if (globalPool) globalPool.Destruct();
-  globalPool = null;
 }

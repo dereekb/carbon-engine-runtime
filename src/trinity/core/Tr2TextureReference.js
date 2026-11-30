@@ -173,6 +173,17 @@ export class Tr2TextureReference extends ITr2TextureProvider
   }
 
   /**
+   * Releases this reference's share of its texture.
+   *
+   * Carbon: ~Tr2TextureReference, implicit: m_texture (trinity/trinity/Tr2TextureReference.h:40).
+   * @implemented
+   */
+  _Destructor()
+  {
+    this.texture.Destroy();
+  }
+
+  /**
    * Existing compatibility wrapper for callers awaiting direct native value mutation.
    * This method has no Tr2TextureReference donor (only Tr2TransientTextureReference
    * has SetTexture); cloud owners use GetTexture().Create/Destroy and Broadcast.

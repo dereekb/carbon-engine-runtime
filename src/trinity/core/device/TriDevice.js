@@ -7,7 +7,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // class and calls the AL from it.
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { meta, SettingApplies, SettingCategory, type } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import {
   convertProjectionCoordToWorldPickRay,
@@ -28,19 +28,17 @@ import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
 
-// Carbon's TriDevice.cpp includes the classes (:6, :7, :15; Tr2RenderContext.h through StdAfx.h).
-// DestroyGlobalGpuResourcePool is ours: Carbon's pool is a function-local static that lives until the process
-// exits (Tr2GpuResourcePool.cpp:331-335). Each module leads back to a Tr2DeviceResource, whose module imports this
-// one, so the Trinity index hands them in (TriDevice.registerClasses).
-let Tr2GpuResourcePool, DestroyGlobalGpuResourcePool, TriGeometryRes;
+// Carbon's TriDevice.cpp includes the classes (:6, :7, :15; Tr2RenderContext.h through StdAfx.h). Each module leads
+// back to a Tr2DeviceResource, whose module imports this one, so the Trinity index hands them in
+// (TriDevice.registerClasses).
+let Tr2GpuResourcePool, TriGeometryRes;
 let Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer;
 
 /**
- * The classes and functions the Trinity index hands to TriDevice: Carbon's, and our DestroyGlobalGpuResourcePool.
+ * The classes and functions the Trinity index hands to TriDevice, under Carbon's names.
  *
  * @typedef {object} TriDeviceClasses
  * @property {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").Tr2GpuResourcePool} Tr2GpuResourcePool
- * @property {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").DestroyGlobalGpuResourcePool} DestroyGlobalGpuResourcePool
  * @property {typeof import("../../resources/geometry/TriGeometryRes.js").TriGeometryRes} TriGeometryRes
  * @property {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext} Tr2RenderContext
  * @property {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext_GetMainThreadRenderContext} Tr2RenderContext_GetMainThreadRenderContext
@@ -151,13 +149,12 @@ export class TriDevice extends IRoot
    * import its own device resources in a cycle. Named as Blue's class registration (BlueClasses::RegisterClasses,
    * BlueClasses.cpp:296-302).
    *
-   * @param {TriDeviceClasses} classes The classes under Carbon's names, and our DestroyGlobalGpuResourcePool.
+   * @param {TriDeviceClasses} classes The classes under Carbon's names.
    */
   static registerClasses(classes)
   {
     ({
       Tr2GpuResourcePool,
-      DestroyGlobalGpuResourcePool,
       TriGeometryRes,
       Tr2RenderContext,
       Tr2RenderContext_GetMainThreadRenderContext,
@@ -610,25 +607,14 @@ export class TriDevice extends IRoot
   }
 
   /**
-   * Tears the device down and stops it being ticked (`TriDevice.cpp:687-691`).
+   * Tears the device down and forgets its window and size (`TriDevice.cpp:687-692`).
    *
-   * @adapted also releases the scene's and occlusion buffer's static GPU
-   *   resources, which Carbon leaves to process exit. Both classes are reached
-   *   by registered name, not imported: EveSpaceScene is a Tr2DeviceResource,
-   *   whose module imports this one, so a static import here is a cycle. A
-   *   class that was never loaded created no statics.
+   * @adapted no tick to unregister: Trinity, not the device, holds the Blue tick and stops it in Shutdown.
    * @returns {TriDevice} This device.
    * @carbon
    */
   InvalidateAndUnregisterForTicks()
   {
-    // Carbon unregisters the device's tick here (TriDevice.cpp:688); Trinity owns the tick.
-    for (const name of [ "EveSpaceScene", "Tr2OcclusionBuffer" ])
-    {
-      const Constructor = getRegisteredConstructor(name);
-      if (Constructor) Constructor.ReleaseStaticResources();
-    }
-    DestroyGlobalGpuResourcePool();
     this.DestroyRenderContext();
     this._hwnd = null;
     this.width = 0;

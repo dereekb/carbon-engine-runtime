@@ -227,26 +227,6 @@ export class Tr2OcclusionBuffer extends Tr2DeviceResource
   }
 
   /**
-   * Releases the function-static owner's GPU value and effect at final device shutdown.
-   * Adapted: explicit teardown replaces the C++ static shared_ptr destructor.
-   * Individual scene drivers never release this device-wide owner.
-   */
-  static ReleaseStaticResources()
-  {
-    const instance = Tr2OcclusionBuffer._instance;
-    if (!instance) return;
-    Tr2OcclusionBuffer._instance = null;
-    const store = Tr2VariableStore.globalStore();
-    const published = store.FindVariable("FlareOcclusionBuffer");
-    if (published && published.GetValue() === instance.buffer) store.UnregisterVariable("FlareOcclusionBuffer");
-    instance.management.Destruct();
-    instance.buffer.Destruct();
-    instance.clear.length = 0;
-    instance.free.length = 0;
-    instance.size = 0;
-  }
-
-  /**
    * Carbon GetInstance (cpp:59-63).
    *
    * @implemented

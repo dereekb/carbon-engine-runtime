@@ -47,14 +47,12 @@ import {
   Tr2RenderContext_GetMainThreadRenderContext,
   Tr2Renderer
 } from "./core/index.js";
-import { DestroyGlobalGpuResourcePool } from "./core/Tr2GpuResourcePool/Tr2GpuResourcePool.js";
 import { TriGeometryRes } from "./resources/index.js";
 
 // Ours (TriDevice.registerClasses): C++ links every class, so Carbon's TriDevice includes them; an ES module that imported
 // them would import its own device resources in a cycle. ESM runs this body after every import above has evaluated.
 TriDevice.registerClasses({
   Tr2GpuResourcePool,
-  DestroyGlobalGpuResourcePool,
   TriGeometryRes,
   Tr2RenderContext,
   Tr2RenderContext_GetMainThreadRenderContext,
