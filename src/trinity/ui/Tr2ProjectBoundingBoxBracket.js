@@ -233,6 +233,7 @@ function clampProjectedSize(size, minSize, maxSize)
     [ be.ATTR, "projectedHeight", be.READ ],
     [ be.ATTR, "cameraDistance", be.READ ],
     [ be.ATTR, "integerCoordinates", be.READWRITE ],
+    [ be.ATTR, "debugDraw", be.READWRITE ],
     [ be.ATTR, "screenMargin", be.READWRITE ],
     [ be.ATTR, "isProjectionValid", be.READ ],
     [ be.ATTR, "containsCamera", be.READ ],
@@ -243,14 +244,13 @@ function clampProjectedSize(size, minSize, maxSize)
 export class Tr2ProjectBoundingBoxBracket extends ITriFunction
 {
   /**
-   * Carbon UpdateValue (Tr2ProjectBoundingBoxBracket.cpp:319-358): projects
-   * the object's world bounding box through the renderer's view, projection
-   * and viewport.
+   * Carbon UpdateValue (Tr2ProjectBoundingBoxBracket.cpp:360-413, trinity a0d47196): projects the object's bounding
+   * box through the renderer's view, projection and viewport.
    *
    * The view position, view, projection and viewport are the Tr2Renderer
-   * statics (cpp:329, 339).
+   * statics (cpp:379, 382, 389).
    *
-   * @implemented
+   * @notImplemented projects the world AABB from GetWorldBoundingBox where Carbon projects the oriented bounds from GetOrientedBoundingBox (cpp:364-371; unabsorbed c4fd6af4), and draws no debug bounds
    * @carbon
    */
 
@@ -265,6 +265,9 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
     center[0] = (boundsMax[0] + boundsMin[0]) * 0.5;
     center[1] = (boundsMax[1] + boundsMin[1]) * 0.5;
     center[2] = (boundsMax[2] + boundsMin[2]) * 0.5;
+    // @notImplemented if( m_debugDraw && g_debugRenderer ) DrawDebugObb( obb ) (cpp:373-377): DrawDebugObb is not
+    // ported, and UpdateValue has no path to the render context's debug renderer.
+
     const viewPosition = Tr2Renderer.GetViewPosition();
     this.cameraDistance = Math.hypot(
       viewPosition[0] - center[0],
@@ -298,6 +301,9 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
     this.coversViewport = projectedBounds.coversViewport;
     this._ConstrainProjection(center, viewProjection, viewport);
     this._PublishProjection(viewport);
+
+    // @notImplemented if( debugDraw && m_isProjectionValid ) DrawDebugRect( ... ) (cpp:409-412): DrawDebugRect is not
+    // ported, and UpdateValue has no path to the render context's debug renderer.
   }
 
   /**
@@ -397,8 +403,9 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
   }
 
   /**
-   * Validates and publishes the current projected rectangle.
+   * Validates and publishes the current projected rectangle. Carbon: PublishProjection (cpp:489-514).
    *
+   * @implemented
    * @carbon
    */
 
@@ -411,8 +418,9 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
     }
     this.isProjectionValid = true;
     this.UpdateBracket();
-    // Carbon may print optional debug text here through a process-global debug
-    // renderer. Debug realization is not ported yet and does not change results.
+
+    // @notImplemented if( m_debugDraw && g_debugRenderer ) g_debugRenderer->Printf( ... ) (cpp:506-513): the name and
+    // size are not printed, as _PublishProjection has no path to the render context's debug renderer.
   }
 
   /** Clips the projected rectangle to the configured screen margin. */
@@ -446,6 +454,14 @@ export class Tr2ProjectBoundingBoxBracket extends ITriFunction
 
   @type.boolean
   integerCoordinates = true;
+
+  /**
+   * m_debugDraw (Tr2ProjectBoundingBoxBracket.h:43; false, cpp:349): with a debug renderer set, draws the consumed
+   * bounds, the published rect, and the bracket's name and size.
+   * @type {boolean}
+   */
+  @type.boolean
+  debugDraw = false;
 
   @type.float32
   maxProjectedHeight = 0;

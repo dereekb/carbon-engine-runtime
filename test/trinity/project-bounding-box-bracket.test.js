@@ -13,7 +13,7 @@ import { TriCurveSet } from "../../npm/dist/trinity/curves/index.js";
 import { Tr2ProjectBoundingBoxBracket } from "../../npm/dist/trinity/ui/index.js";
 import { Tr2SpriteObjectBase } from "../../npm/dist/trinity/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
-const { fieldRow } = classRows(ClassInfo);
+const { fieldRow, rowsOf } = classRows(ClassInfo);
 
 
 function almostEqual(actual, expected, epsilon = 1e-4)
@@ -75,6 +75,18 @@ test("Tr2ProjectBoundingBoxBracket is maintained with the rewritten Carbon defau
   assert.equal(
     existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2ProjectBoundingBoxBracket.js", import.meta.url)),
     false
+  );
+});
+
+
+test("Tr2ProjectBoundingBoxBracket maps debugDraw READWRITE after integerCoordinates (Tr2ProjectBoundingBoxBracket_Blue.cpp:102-122)", () =>
+{
+  assert.equal(new Tr2ProjectBoundingBoxBracket().debugDraw, false);
+  assert.equal(fieldRow(Tr2ProjectBoundingBoxBracket, "debugDraw").editFlags, EDITFLAGS.READWRITE);
+  const names = rowsOf(Tr2ProjectBoundingBoxBracket).map(row => row.name);
+  assert.deepEqual(
+    names.slice(names.indexOf("integerCoordinates"), names.indexOf("integerCoordinates") + 3),
+    [ "integerCoordinates", "debugDraw", "screenMargin" ]
   );
 });
 
