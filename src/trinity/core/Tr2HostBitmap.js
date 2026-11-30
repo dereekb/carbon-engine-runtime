@@ -4,12 +4,13 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 // Maintained promotion: native ImageIO storage replaces the generated model snapshots.
-// Async saving and the explicit unimplemented Trinity methods remain unsupported.
+// Saving (Save, PySaveAsync) and the explicit unimplemented Trinity methods remain unsupported.
 import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { PixelFormat, TextureType, GetBytesPerPixel } from "#consts/render-context";
-import { HostBitmap, LoadParameters } from "#imageio";
+import { BitmapDimensions, EMPTY, HostBitmap, LoadParameters } from "#imageio";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { Tr2AsyncSave } from "../resources/Tr2AsyncSave.js";
 import { ALResult } from "../../trinityal/ALResult.js";
 import { ImageIO } from "../../resource/imageio/ImageIO.js";
 import { compressBitmapAsync } from "#resource/codecs/bcn";
@@ -55,14 +56,14 @@ function parseIntTuple(tuple, count)
  *
  * Carbon: Tr2HostBitmap (trinity/trinity/Tr2HostBitmap.h:20-85)
  *
- * The attribute rows name members of the ImageIO bases, which declare their types: `_name` on HostBitmap,
- * the rest on BitmapDimensions.
+ * Its first base is IRoot. ImageIO's HostBitmap (with its own base, BitmapDimensions) and Tr2AsyncSave are second
+ * bases: their members are declared here and their methods forwarded. The attribute rows name members of the ImageIO
+ * bases, whose types are on this class's copies.
  */
 @be.define({
   name: "Tr2HostBitmap",
-  // Tr2HostBitmap.h:21-22: the C++ base list, in Carbon's order, less Tr2AsyncSave (h:22). Tr2AsyncSave is dropped
-  // (trinity/dropped), not ported.
-  inherit: [ IRoot, HostBitmap ],
+  // Tr2HostBitmap.h:21-22: the C++ base list, in Carbon's order.
+  inherit: [ IRoot, HostBitmap, Tr2AsyncSave ],
   capabilities: [ "destruct" ],
   // Tr2HostBitmap_Blue.cpp:438-660, in Carbon's order; MAP_INTERFACE( IRoot ) and ( Tr2HostBitmap ) are the implicit entries.
   members: [
@@ -106,23 +107,154 @@ function parseIntTuple(tuple, count)
     [ be.METHOD, "ChangeFormat", be.WRAP, "ChangeFormatFromScript" ]
   ]
 })
-export class Tr2HostBitmap extends HostBitmap
+export class Tr2HostBitmap extends IRoot
 {
-  /**
-   * IRoot's runtime graph state, declared here because IRoot is this class's second base and nothing copies a second
-   * base's fields (see `IRoot.__cjs`).
-   *
-   * @type {?object}
-   */
-  __cjs = null;
+  // Inherited from BitmapDimensions (imageio/include/BitmapDimensions.h:69-75), HostBitmap's base. Its constructor's
+  // initializer list (h:85-94) gives these values. Tr2HostBitmap_Blue.cpp:550-555 maps width, height, mipCount,
+  // imageType and format, so their types are on these copies.
 
   /**
-   * Carbon: ~Tr2HostBitmap (trinity/trinity/Tr2HostBitmap.cpp:20-29): calls Destroy.
-   * @adapted SaveAsync is unsupported and acquires no queue callbacks; inherited ImageIO Destroy releases the bitmap bytes and invalidates its format.
+   * `m_width`: width of mip zero.
+   * @type {number}
+   * @carbon
+   */
+  @type.uint32
+  _width = 0;
+
+  /**
+   * `m_height`: height of mip zero.
+   * @type {number}
+   * @carbon
+   */
+  @type.uint32
+  _height = 0;
+
+  /**
+   * `m_volumeDepth`: 1 for anything that is not a volume texture.
+   * @type {number}
+   * @carbon
+   */
+  _depth = 0;
+
+  /**
+   * `m_mipCount`: the declared mip count; zero means a full chain.
+   * @type {number}
+   * @carbon
+   */
+  @type.uint32
+  _mipCount = 0;
+
+  /**
+   * `m_arraySize`: slices; six for a cube.
+   * @type {number}
+   * @carbon
+   */
+  _arraySize = 1;
+
+  /**
+   * `m_type`: a `TextureType` value.
+   * @type {number}
+   * @carbon
+   */
+  @type.int32
+  @type.enum("trinity.ImageIO.TextureType")
+  _type = TextureType.TEX_TYPE_INVALID;
+
+  /**
+   * `m_format`: a `PixelFormat` value.
+   * @type {number}
+   * @carbon
+   */
+  @type.int32
+  @type.enum("trinity.ImageIO.PixelFormat")
+  _format = PixelFormat.PIXEL_FORMAT_UNKNOWN;
+
+  // Inherited from HostBitmap (imageio/include/HostBitmap.h:66-68). Its constructor is empty (HostBitmap.cpp:47-49).
+  // Tr2HostBitmap_Blue.cpp:548 maps name, so its type is on this copy.
+
+  /**
+   * `m_name`: never set by ImageIO; only swapped by the moves.
+   * @type {string}
+   * @carbon
+   */
+  @type.string
+  _name = "";
+
+  /**
+   * `m_data`: the bytes; empty means invalid.
+   * @type {Uint8Array}
+   * @carbon
+   */
+  _data = EMPTY;
+
+  // Inherited from Tr2AsyncSave (trinity/trinity/Resources/Tr2AsyncSave.h:33, 52-57). Its constructor's initializer
+  // list (Tr2AsyncSave.cpp:9-12) gives these values.
+
+  /**
+   * `m_saveFilename`: the file the current save writes.
+   * @type {string}
+   * @carbon
+   */
+  _saveFilename = "";
+
+  /**
+   * `m_isSaving`: a save was started and has not finished.
+   * @type {boolean}
+   * @carbon
+   */
+  _isSaving = false;
+
+  /**
+   * `m_isSavePrepared`: the main-queue preparation finished and the write is queued.
+   * @type {boolean}
+   * @carbon
+   */
+  _isSavePrepared = false;
+
+  /**
+   * `m_saveSucceeded`: the last save, or cleanup, did not fail.
+   * @type {boolean}
+   * @carbon
+   */
+  _saveSucceeded = false;
+
+  /**
+   * `m_saveCbId`: the background-queue entry, while the write is scheduled.
+   * @type {number}
+   * @carbon
+   */
+  _saveCbId = 0;
+
+  /**
+   * `m_prepareSaveCbId`: the main-queue entry, while the preparation is scheduled.
+   * @type {number}
+   * @carbon
+   */
+  _prepareSaveCbId = 0;
+
+  /**
+   * Carbon: ~Tr2HostBitmap (trinity/trinity/Tr2HostBitmap.cpp:20-23): calls Destroy.
+   * @implemented
    */
   _Destructor()
   {
     this.Destroy();
+  }
+
+  /**
+   * Cancels any save in flight, then releases the bitmap's bytes and invalidates its format.
+   *
+   * Carbon: Tr2HostBitmap::Destroy (trinity/trinity/Tr2HostBitmap.cpp:25-29; Tr2HostBitmap.h:30), overriding
+   * `ImageIO::HostBitmap::Destroy`.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  Destroy()
+  {
+    this._CleanupAsyncSave(false);
+    HostBitmap.prototype.Destroy.call(this);
   }
 
   /** Native bitmap format storage. */
@@ -179,43 +311,71 @@ export class Tr2HostBitmap extends HostBitmap
   }
 
   /**
-   * Uses the inherited ImageIO bitmap allocation exposed by Tr2HostBitmap_Blue.cpp:453-459.
+   * Copies the edge pixels of the inner block, (margin, margin) to (width - margin, height - margin), outward into
+   * the border, for a clamping effect. The corners are not written.
+   *
+   * Carbon: Tr2HostBitmap::PopulateMargin (trinity/trinity/Tr2HostBitmap.cpp:387-443; Tr2HostBitmap.h:38). Exposed
+   * as "PopulateMargin" (Tr2HostBitmap_Blue.cpp:541-546, MAP_METHOD_AND_WRAP). It hides
+   * `ImageIO::HostBitmap::PopulateMargin`, which also requires a single 2D image.
    *
    * @implemented
+   * @param {number} margin Margin width in pixels.
+   * @returns {boolean} False for an invalid, compressed or mipped bitmap, or a margin of half the size or more.
+   * @carbon
    */
-  Create(width, height, mipCount, format)
+  PopulateMargin(margin)
   {
-    return super.Create(width, height, mipCount, format);
-  }
+    if (!this.IsValid() || this.IsCompressed() || this._mipCount !== 1 || 2 * margin >= this.GetWidth() || 2 * margin >= this.GetHeight())
+    {
+      return false;
+    }
 
-  /**
-   * Uses the inherited ImageIO cube allocation exposed by Tr2HostBitmap_Blue.cpp:461-466.
-   *
-   * @implemented
-   */
-  CreateCube(width, mipCount, format)
-  {
-    return super.CreateCube(width, mipCount, format);
-  }
+    const bytesPerPixel = GetBytesPerPixel(this.GetFormat());
+    const bytesPerMargin = bytesPerPixel * margin;
 
-  /**
-   * Uses the inherited ImageIO volume allocation exposed by Tr2HostBitmap_Blue.cpp:468-475.
-   *
-   * @implemented
-   */
-  CreateVolume(width, height, depth, mipCount, format)
-  {
-    return super.CreateVolume(width, height, depth, mipCount, format);
-  }
+    const width = this.GetWidth() - 2 * margin;
+    const height = this.GetHeight() - 2 * margin;
 
-  /**
-   * Carbon method PopulateMargin (MAP_METHOD_AND_WRAP).
-   *
-   * @notImplemented
-   */
-  PopulateMargin(...args)
-  {
-    throw new Error("Tr2HostBitmap.PopulateMargin is not implemented in CarbonEngineJS.");
+    // top margin
+    let src = this.GetRawData(margin, margin);
+    for (let i = 0; i !== margin; ++i)
+    {
+      this.GetRawData(margin, i).set(src.subarray(0, bytesPerPixel * width));
+    }
+
+    // bottom margin
+    src = this.GetRawData(margin, height + margin - 1);
+    for (let i = 0; i !== margin; ++i)
+    {
+      this.GetRawData(margin, height + margin + i).set(src.subarray(0, bytesPerPixel * width));
+    }
+
+    for (let y = 0; y !== height; ++y)
+    {
+      // left margin
+      src = this.GetRawData(margin, y + margin);
+      let dst = this.GetRawData(0, y + margin);
+      for (let i = 0; i !== margin; ++i)
+      {
+        for (let j = 0; j !== bytesPerPixel; ++j)
+        {
+          dst[i * bytesPerPixel + j] = src[j];
+        }
+      }
+
+      // right margin
+      src = src.subarray((width - 1) * bytesPerPixel);
+      dst = dst.subarray(width * bytesPerPixel + bytesPerMargin);
+      for (let i = 0; i !== margin; ++i)
+      {
+        for (let j = 0; j !== bytesPerPixel; ++j)
+        {
+          dst[i * bytesPerPixel + j] = src[j];
+        }
+      }
+    }
+
+    return true;
   }
 
   /**
@@ -226,16 +386,6 @@ export class Tr2HostBitmap extends HostBitmap
   SaveAsync(...args)
   {
     throw new Error("Tr2HostBitmap.SaveAsync is not implemented in CarbonEngineJS.");
-  }
-
-  /**
-   * Carbon method WaitForSave (MAP_METHOD_AND_WRAP).
-   *
-   * @notImplemented
-   */
-  WaitForSave(...args)
-  {
-    throw new Error("Tr2HostBitmap.WaitForSave is not implemented in CarbonEngineJS.");
   }
 
   /**
@@ -336,9 +486,7 @@ export class Tr2HostBitmap extends HostBitmap
    * with `blue.paths.GetStreamFromPath` (bytes form), because `BluePaths` does not provide
    * `GetFileContentsWithYield`; a file no file system has, a path with no protocol and a
    * protocol no file system serves are all Carbon's "Error opening file". The image is decoded by
-   * `ImageIO.readImageAsync` with the handlers the host registered. Carbon's
-   * `CleanupAsyncSave( false )` (cpp:488) is omitted: asynchronous saving (`SaveAsync`) is not
-   * implemented, so no save can be pending.
+   * `ImageIO.readImageAsync` with the handlers the host registered.
    *
    * @adapted
    * @param {string} file Res path or file path of an image the registered handlers read.
@@ -347,6 +495,7 @@ export class Tr2HostBitmap extends HostBitmap
    */
   async CreateFromFile(file)
   {
+    this._CleanupAsyncSave(false);
     this.Destroy();
 
     if (!file) return false;
@@ -675,36 +824,6 @@ export class Tr2HostBitmap extends HostBitmap
   }
 
   /**
-   * Uses the inherited ImageIO crop exposed by Tr2HostBitmap_Blue.cpp:622-629.
-   *
-   * @implemented
-   */
-  Crop(left, top, right, bottom)
-  {
-    return super.Crop(left, top, right, bottom);
-  }
-
-  /**
-   * Uses the inherited ImageIO downsample exposed by Tr2HostBitmap_Blue.cpp:617-620.
-   *
-   * @implemented
-   */
-  Downsample2x2()
-  {
-    return super.Downsample2x2();
-  }
-
-  /**
-   * Carbon method IsSaveSucceeded (MAP_METHOD_AND_WRAP).
-   *
-   * @notImplemented
-   */
-  IsSaveSucceeded(...args)
-  {
-    throw new Error("Tr2HostBitmap.IsSaveSucceeded is not implemented in CarbonEngineJS.");
-  }
-
-  /**
    * Carbon method __init__ -> PyInit (MAP_METHOD).
    *
    * @notImplemented
@@ -712,46 +831,6 @@ export class Tr2HostBitmap extends HostBitmap
   __init__(...args)
   {
     throw new Error("Tr2HostBitmap.__init__ is not implemented in CarbonEngineJS.");
-  }
-
-  /**
-   * Carbon method IsSaveCompleted (MAP_METHOD_AND_WRAP).
-   *
-   * @notImplemented
-   */
-  IsSaveCompleted(...args)
-  {
-    throw new Error("Tr2HostBitmap.IsSaveCompleted is not implemented in CarbonEngineJS.");
-  }
-
-  /**
-   * Carbon method IsSaving (MAP_METHOD_AND_WRAP).
-   *
-   * @notImplemented
-   */
-  IsSaving(...args)
-  {
-    throw new Error("Tr2HostBitmap.IsSaving is not implemented in CarbonEngineJS.");
-  }
-
-  /**
-   * Uses the inherited ImageIO storage-validity predicate exposed by the native Blue table.
-   *
-   * @implemented
-   */
-  IsValid()
-  {
-    return super.IsValid();
-  }
-
-  /**
-   * Uses the inherited ImageIO compression predicate exposed by the native Blue table.
-   *
-   * @implemented
-   */
-  IsCompressed()
-  {
-    return super.IsCompressed();
   }
 
   /**
@@ -863,7 +942,7 @@ export class Tr2HostBitmap extends HostBitmap
    * Tr2AsyncSave hook: nothing to prepare.
    *
    * Carbon: Tr2HostBitmap::DoPrepareAsyncSave (trinity/trinity/Tr2HostBitmap.cpp:472-475;
-   * Tr2HostBitmap.h:81).
+   * Tr2HostBitmap.h:82).
    *
    * @implemented
    * @returns {boolean} Always true.
@@ -878,23 +957,22 @@ export class Tr2HostBitmap extends HostBitmap
    * Tr2AsyncSave hook: saves the file on the worker.
    *
    * Carbon: Tr2HostBitmap::DoExecuteAsyncSave (trinity/trinity/Tr2HostBitmap.cpp:477-480;
-   * Tr2HostBitmap.h:82). It is `Save( m_saveFilename )`; neither `Save` nor the `Tr2AsyncSave`
-   * base that holds `m_saveFilename` (see trinity/dropped/README.md) is ported.
+   * Tr2HostBitmap.h:83). `Save` is not implemented, so this throws there.
    *
-   * @notImplemented
-   * @throws {Error} Always.
+   * @implemented
+   * @returns {boolean} Whether the file was written.
    * @carbon
    */
   _DoExecuteAsyncSave()
   {
-    throw new Error("Tr2HostBitmap.DoExecuteAsyncSave is not implemented in CarbonEngineJS.");
+    return this.Save(this._saveFilename);
   }
 
   /**
    * Tr2AsyncSave hook: nothing to clean up.
    *
    * Carbon: Tr2HostBitmap::DoCleanupAsyncSave (trinity/trinity/Tr2HostBitmap.cpp:482-484;
-   * Tr2HostBitmap.h:83). The body is empty in Carbon.
+   * Tr2HostBitmap.h:84). The body is empty in Carbon.
    *
    * @implemented
    * @returns {void}
@@ -1166,166 +1244,852 @@ export class Tr2HostBitmap extends HostBitmap
     throw new Error("Tr2HostBitmap.CopyFromTextureRes is not implemented in CarbonEngineJS.");
   }
 
+  // Inherited from BitmapDimensions (imageio/include/BitmapDimensions.h:43-66), unchanged.
+
   /**
-   * Uses the inherited ImageIO 3:4-strip volume conversion exposed by Tr2HostBitmap_Blue.cpp:631-634.
+   * Width of mip zero.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetWidth (imageio/include/BitmapDimensions.h:43, 146-149).
    *
    * @implemented
+   * @returns {number} Width in pixels.
+   * @carbon
+   * @delegates BitmapDimensions#GetWidth
+   */
+  GetWidth()
+  {
+    return BitmapDimensions.prototype.GetWidth.call(this);
+  }
+
+  /**
+   * Height of mip zero.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetHeight (imageio/include/BitmapDimensions.h:44, 151-154).
+   *
+   * @implemented
+   * @returns {number} Height in pixels.
+   * @carbon
+   * @delegates BitmapDimensions#GetHeight
+   */
+  GetHeight()
+  {
+    return BitmapDimensions.prototype.GetHeight.call(this);
+  }
+
+  /**
+   * Volume depth.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetDepth (imageio/include/BitmapDimensions.h:45, 156-159).
+   *
+   * @implemented
+   * @returns {number} Depth in slices.
+   * @carbon
+   * @delegates BitmapDimensions#GetDepth
+   */
+  GetDepth()
+  {
+    return BitmapDimensions.prototype.GetDepth.call(this);
+  }
+
+  /**
+   * The pixel format.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetFormat (imageio/include/BitmapDimensions.h:46, 161-164).
+   *
+   * @implemented
+   * @returns {number} A `PixelFormat` value.
+   * @carbon
+   * @delegates BitmapDimensions#GetFormat
+   */
+  GetFormat()
+  {
+    return BitmapDimensions.prototype.GetFormat.call(this);
+  }
+
+  /**
+   * The declared mip count, which may be zero.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipCount (imageio/include/BitmapDimensions.h:47, 166-169).
+   *
+   * @implemented
+   * @returns {number} Mip levels as declared.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipCount
+   */
+  GetMipCount()
+  {
+    return BitmapDimensions.prototype.GetMipCount.call(this);
+  }
+
+  /**
+   * The mip count in effect: a declared zero counts the levels the size allows.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetTrueMipCount (imageio/include/BitmapDimensions.h:48, 171-185).
+   *
+   * @implemented
+   * @returns {number} Mip levels.
+   * @carbon
+   * @delegates BitmapDimensions#GetTrueMipCount
+   */
+  GetTrueMipCount()
+  {
+    return BitmapDimensions.prototype.GetTrueMipCount.call(this);
+  }
+
+  /**
+   * Whether the format stores blocks rather than pixels. Exposed as "IsCompressed" (Tr2HostBitmap_Blue.cpp:448-451).
+   *
+   * Carbon: ImageIO::BitmapDimensions::IsCompressed (imageio/include/BitmapDimensions.h:49, 187-190).
+   *
+   * @implemented
+   * @returns {boolean} True for the BC family.
+   * @carbon
+   * @delegates BitmapDimensions#IsCompressed
+   */
+  IsCompressed()
+  {
+    return BitmapDimensions.prototype.IsCompressed.call(this);
+  }
+
+  /**
+   * Whether the texture has anything but exactly one level.
+   *
+   * Carbon: ImageIO::BitmapDimensions::HasMipmap (imageio/include/BitmapDimensions.h:50, 192-195).
+   *
+   * @implemented
+   * @returns {boolean} True when the texture is mipped.
+   * @carbon
+   * @delegates BitmapDimensions#HasMipmap
+   */
+  HasMipmap()
+  {
+    return BitmapDimensions.prototype.HasMipmap.call(this);
+  }
+
+  /**
+   * Width of one mip; a compressed mip rounds up to a whole block.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipWidth (imageio/include/BitmapDimensions.h:52, 197-210).
+   *
+   * @implemented
+   * @param {number} level Mip level.
+   * @returns {number} Width, or zero past the end of the chain.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipWidth
+   */
+  GetMipWidth(level)
+  {
+    return BitmapDimensions.prototype.GetMipWidth.call(this, level);
+  }
+
+  /**
+   * Height of one mip; a compressed mip rounds up to a whole block.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipHeight (imageio/include/BitmapDimensions.h:53, 212-225).
+   *
+   * @implemented
+   * @param {number} level Mip level.
+   * @returns {number} Height, or zero past the end of the chain.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipHeight
+   */
+  GetMipHeight(level)
+  {
+    return BitmapDimensions.prototype.GetMipHeight.call(this, level);
+  }
+
+  /**
+   * Depth of one mip; only a volume texture has more than one.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipDepth (imageio/include/BitmapDimensions.h:54, 227-240).
+   *
+   * @implemented
+   * @param {number} level Mip level.
+   * @returns {number} Depth, or zero past the end of the chain.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipDepth
+   */
+  GetMipDepth(level)
+  {
+    return BitmapDimensions.prototype.GetMipDepth.call(this, level);
+  }
+
+  /**
+   * Bytes in one row of a mip; for a compressed format, one row of blocks.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipPitch (imageio/include/BitmapDimensions.h:55, 242-255).
+   *
+   * @implemented
+   * @param {number} level Mip level.
+   * @returns {number} Pitch in bytes.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipPitch
+   */
+  GetMipPitch(level)
+  {
+    return BitmapDimensions.prototype.GetMipPitch.call(this, level);
+  }
+
+  /**
+   * Bytes in one mip.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipSize (imageio/include/BitmapDimensions.h:56, 257-265).
+   *
+   * @implemented
+   * @param {number} level Mip level.
+   * @returns {number} Size in bytes.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipSize
+   */
+  GetMipSize(level)
+  {
+    return BitmapDimensions.prototype.GetMipSize.call(this, level);
+  }
+
+  /**
+   * Slices in the array.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetArraySize (imageio/include/BitmapDimensions.h:58, 267-270).
+   *
+   * @implemented
+   * @returns {number} Array size.
+   * @carbon
+   * @delegates BitmapDimensions#GetArraySize
+   */
+  GetArraySize()
+  {
+    return BitmapDimensions.prototype.GetArraySize.call(this);
+  }
+
+  /**
+   * Rows to copy for a mip: block rows when compressed, pixel rows otherwise.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetMipNumRows (imageio/include/BitmapDimensions.h:62, 272-275).
+   *
+   * @implemented
+   * @param {number} level Mip level.
+   * @returns {number} Row count.
+   * @carbon
+   * @delegates BitmapDimensions#GetMipNumRows
+   */
+  GetMipNumRows(level)
+  {
+    return BitmapDimensions.prototype.GetMipNumRows.call(this, level);
+  }
+
+  /**
+   * The texture type.
+   *
+   * Carbon: ImageIO::BitmapDimensions::GetType (imageio/include/BitmapDimensions.h:64, 277-280).
+   *
+   * @implemented
+   * @returns {number} A `TextureType` value.
+   * @carbon
+   * @delegates BitmapDimensions#GetType
+   */
+  GetType()
+  {
+    return BitmapDimensions.prototype.GetType.call(this);
+  }
+
+  /**
+   * Whether two descriptions name the same texture layout.
+   *
+   * Carbon: ImageIO::BitmapDimensions::operator== (imageio/include/BitmapDimensions.h:66, 282-291).
+   *
+   * @implemented
+   * @param {BitmapDimensions} other The description to compare with.
+   * @returns {boolean} True when every field matches.
+   * @carbon
+   * @delegates BitmapDimensions#Equals
+   */
+  Equals(other)
+  {
+    return BitmapDimensions.prototype.Equals.call(this, other);
+  }
+
+  // Inherited from HostBitmap (imageio/include/HostBitmap.h:21-70), unchanged; Destroy, PopulateMargin and GetPixel's
+  // name are this class's own (Tr2HostBitmap.h:30, 38, 50).
+
+  /**
+   * Exchanges dimensions, name and data with another bitmap.
+   *
+   * Carbon: ImageIO::HostBitmap::operator=( HostBitmap&& ) (imageio/include/HostBitmap.h:21; HostBitmap.cpp:63-69).
+   *
+   * @adapted JavaScript has no moves, so the move assignment is a named swap.
+   * @param {HostBitmap} other The bitmap to exchange with.
+   * @returns {Tr2HostBitmap} This bitmap.
+   * @carbon
+   * @delegates HostBitmap#Swap
+   */
+  Swap(other)
+  {
+    return HostBitmap.prototype.Swap.call(this, other);
+  }
+
+  /**
+   * Whether the bitmap holds data. Exposed as "IsValid" (Tr2HostBitmap_Blue.cpp:443-446).
+   *
+   * Carbon: ImageIO::HostBitmap::IsValid (imageio/include/HostBitmap.h:23; HostBitmap.cpp:230-233).
+   *
+   * @implemented
+   * @returns {boolean} Whether it is valid.
+   * @carbon
+   * @delegates HostBitmap#IsValid
+   */
+  IsValid()
+  {
+    return HostBitmap.prototype.IsValid.call(this);
+  }
+
+  /**
+   * A 2D bitmap with one array element. Exposed as "Create" (Tr2HostBitmap_Blue.cpp:453-459).
+   *
+   * Carbon: ImageIO::HostBitmap::Create (imageio/include/HostBitmap.h:26; HostBitmap.cpp:71-110).
+   *
+   * @adapted catchable JavaScript allocation RangeErrors replace Carbon's null-allocation check.
+   * @param {number} width Width of mip 0.
+   * @param {number} height Height of mip 0.
+   * @param {number} mipCount Mip count; 0 means the full chain.
+   * @param {number} format A `PixelFormat` value.
+   * @returns {boolean} Whether it was created.
+   * @carbon
+   * @delegates HostBitmap#Create
+   */
+  Create(width, height, mipCount, format)
+  {
+    return HostBitmap.prototype.Create.call(this, width, height, mipCount, format);
+  }
+
+  /**
+   * A 2D array bitmap.
+   *
+   * Carbon: ImageIO::HostBitmap::Create2DArray (imageio/include/HostBitmap.h:27; HostBitmap.cpp:112-151).
+   *
+   * @adapted catchable JavaScript allocation RangeErrors replace Carbon's null-allocation check.
+   * @param {number} width Width of mip 0.
+   * @param {number} height Height of mip 0.
+   * @param {number} mipCount Mip count; 0 means the full chain.
+   * @param {number} arraySize Array elements.
+   * @param {number} format A `PixelFormat` value.
+   * @returns {boolean} Whether it was created.
+   * @carbon
+   * @delegates HostBitmap#Create2DArray
+   */
+  Create2DArray(width, height, mipCount, arraySize, format)
+  {
+    return HostBitmap.prototype.Create2DArray.call(this, width, height, mipCount, arraySize, format);
+  }
+
+  /**
+   * A cube bitmap: six square faces. Exposed as "CreateCube" (Tr2HostBitmap_Blue.cpp:461-466).
+   *
+   * Carbon: ImageIO::HostBitmap::CreateCube (imageio/include/HostBitmap.h:28; HostBitmap.cpp:153-182).
+   *
+   * @implemented
+   * @param {number} width Face width and height.
+   * @param {number} mipCount Mip count; 0 means the full chain.
+   * @param {number} format A `PixelFormat` value.
+   * @returns {boolean} Whether it was created.
+   * @carbon
+   * @delegates HostBitmap#CreateCube
+   */
+  CreateCube(width, mipCount, format)
+  {
+    return HostBitmap.prototype.CreateCube.call(this, width, mipCount, format);
+  }
+
+  /**
+   * A volume bitmap. Exposed as "CreateVolume" (Tr2HostBitmap_Blue.cpp:468-475).
+   *
+   * Carbon: ImageIO::HostBitmap::CreateVolume (imageio/include/HostBitmap.h:29; HostBitmap.cpp:184-213).
+   *
+   * @adapted height and depth are validated too, where Carbon checks the width only (issue 15).
+   * @param {number} width Width of mip 0.
+   * @param {number} height Height of mip 0.
+   * @param {number} depth Depth of mip 0.
+   * @param {number} mipCount Mip count; 0 means the full chain.
+   * @param {number} format A `PixelFormat` value.
+   * @returns {boolean} Whether it was created.
+   * @carbon
+   * @delegates HostBitmap#CreateVolume
+   */
+  CreateVolume(width, height, depth, mipCount, format)
+  {
+    return HostBitmap.prototype.CreateVolume.call(this, width, height, depth, mipCount, format);
+  }
+
+  /**
+   * Takes a description and allocates its bytes.
+   *
+   * Carbon: ImageIO::HostBitmap::CreateFromBitmapDimensions (imageio/include/HostBitmap.h:30; HostBitmap.cpp:215-228).
+   *
+   * @implemented
+   * @param {BitmapDimensions} dimensions Description to copy.
+   * @returns {boolean} Whether it was created.
+   * @carbon
+   * @delegates HostBitmap#CreateFromBitmapDimensions
+   */
+  CreateFromBitmapDimensions(dimensions)
+  {
+    return HostBitmap.prototype.CreateFromBitmapDimensions.call(this, dimensions);
+  }
+
+  /**
+   * The pitch of mip 0 in bytes; for a compressed format, the bytes in one row of blocks.
+   *
+   * Carbon: ImageIO::HostBitmap::GetPitch (imageio/include/HostBitmap.h:32; HostBitmap.cpp:477-489).
+   *
+   * @implemented
+   * @returns {number} Pitch.
+   * @carbon
+   * @delegates HostBitmap#GetPitch
+   */
+  GetPitch()
+  {
+    return HostBitmap.prototype.GetPitch.call(this);
+  }
+
+  /**
+   * The bytes, or a view from one pixel of mip 0 onward.
+   *
+   * Carbon: ImageIO::HostBitmap::GetRawData (imageio/include/HostBitmap.h:34-37; HostBitmap.cpp:491-522).
+   *
+   * @adapted Carbon's two overloads are one method told apart by argument count, and a pointer is a view.
+   * @param {number} [x] Column.
+   * @param {number} [y] Row.
+   * @returns {Uint8Array|null} The bytes, a view into them, or null.
+   * @carbon
+   * @delegates HostBitmap#GetRawData
+   */
+  GetRawData(x, y)
+  {
+    return HostBitmap.prototype.GetRawData.call(this, x, y);
+  }
+
+  /**
+   * The byte size of the data.
+   *
+   * Carbon: ImageIO::HostBitmap::GetRawDataSize (imageio/include/HostBitmap.h:38; HostBitmap.cpp:524-527).
+   *
+   * @implemented
+   * @returns {number} Byte size.
+   * @carbon
+   * @delegates HostBitmap#GetRawDataSize
+   */
+  GetRawDataSize()
+  {
+    return HostBitmap.prototype.GetRawDataSize.call(this);
+  }
+
+  /**
+   * The byte size of one array element.
+   *
+   * Carbon: ImageIO::HostBitmap::GetArrayElementSize (imageio/include/HostBitmap.h:39; HostBitmap.cpp:529-532).
+   *
+   * @implemented
+   * @returns {number} Byte size.
+   * @carbon
+   * @delegates HostBitmap#GetArrayElementSize
+   */
+  GetArrayElementSize()
+  {
+    return HostBitmap.prototype.GetArrayElementSize.call(this);
+  }
+
+  /**
+   * The bytes of one mip of one array element.
+   *
+   * Carbon: ImageIO::HostBitmap::GetMipRawData (imageio/include/HostBitmap.h:41-42; HostBitmap.cpp:437-470).
+   *
+   * @adapted the pointer Carbon returns is a view from that mip to the end of the buffer, or null.
+   * @param {number} level Mip level.
+   * @param {number} [arrayIndex=0] Array element.
+   * @returns {Uint8Array|null} View of the mip's bytes onward.
+   * @carbon
+   * @delegates HostBitmap#GetMipRawData
+   */
+  GetMipRawData(level, arrayIndex = 0)
+  {
+    return HostBitmap.prototype.GetMipRawData.call(this, level, arrayIndex);
+  }
+
+  /**
+   * Copies one byte channel from another bitmap of the same shape.
+   *
+   * Carbon: ImageIO::HostBitmap::CopyChannel (imageio/include/HostBitmap.h:46; HostBitmap.cpp:597-643).
+   *
+   * @implemented
+   * @param {HostBitmap} source Source bitmap.
+   * @param {number} srcChannel Source byte index within a pixel.
+   * @param {number} dstChannel Destination byte index within a pixel.
+   * @returns {boolean} Whether the channel was copied.
+   * @carbon
+   * @delegates HostBitmap#CopyChannel
+   */
+  CopyChannel(source, srcChannel, dstChannel)
+  {
+    return HostBitmap.prototype.CopyChannel.call(this, source, srcChannel, dstChannel);
+  }
+
+  /**
+   * Halves the bitmap in place with a 2x2 box filter. Exposed as "Downsample2x2" (Tr2HostBitmap_Blue.cpp:617-620).
+   *
+   * Carbon: ImageIO::HostBitmap::Downsample2x2 (imageio/include/HostBitmap.h:48; HostBitmap.cpp:645-743).
+   *
+   * @adapted the level count is the true mip count (issue 12).
+   * @returns {boolean} Whether it was downsampled.
+   * @carbon
+   * @delegates HostBitmap#Downsample2x2
+   */
+  Downsample2x2()
+  {
+    return HostBitmap.prototype.Downsample2x2.call(this);
+  }
+
+  /**
+   * Crops a single-mip 2D bitmap in place; `right` and `bottom` are exclusive. Exposed as "Crop"
+   * (Tr2HostBitmap_Blue.cpp:622-629).
+   *
+   * Carbon: ImageIO::HostBitmap::Crop (imageio/include/HostBitmap.h:49; HostBitmap.cpp:745-781).
+   *
+   * @adapted an empty rectangle returns false and leaves the bitmap, where Carbon destroys it and returns true (issue 14).
+   * @param {number} left Left column.
+   * @param {number} top Top row.
+   * @param {number} right Right column, exclusive.
+   * @param {number} bottom Bottom row, exclusive.
+   * @returns {boolean} Whether it was cropped.
+   * @carbon
+   * @delegates HostBitmap#Crop
+   */
+  Crop(left, top, right, bottom)
+  {
+    return HostBitmap.prototype.Crop.call(this, left, top, right, bottom);
+  }
+
+  /**
+   * Rotates one face clockwise by a multiple of 90 degrees.
+   *
+   * Carbon: ImageIO::HostBitmap::RotateFaceClockwise (imageio/include/HostBitmap.h:51; HostBitmap.cpp:787-868).
+   *
+   * @adapted it requires exactly one mip level, where Carbon lets a full-chain bitmap through (issue 17).
+   * @param {number} face Array element.
+   * @param {number} times Quarter turns.
+   * @returns {boolean} Whether it was rotated.
+   * @carbon
+   * @delegates HostBitmap#RotateFaceClockwise
+   */
+  RotateFaceClockwise(face, times)
+  {
+    return HostBitmap.prototype.RotateFaceClockwise.call(this, face, times);
+  }
+
+  /**
+   * Converts a 3:4 cross map into a cube.
+   *
+   * Carbon: ImageIO::HostBitmap::ConvertCrossmapToCubemap (imageio/include/HostBitmap.h:52; HostBitmap.cpp:874-953).
+   *
+   * @implemented
+   * @returns {boolean} Whether it was converted.
+   * @carbon
+   * @delegates HostBitmap#ConvertCrossmapToCubemap
+   */
+  ConvertCrossmapToCubemap()
+  {
+    return HostBitmap.prototype.ConvertCrossmapToCubemap.call(this);
+  }
+
+  /**
+   * Converts a horizontal strip of square slices into a cubic volume. Exposed as "ConvertToVolume"
+   * (Tr2HostBitmap_Blue.cpp:631-634).
+   *
+   * Carbon: ImageIO::HostBitmap::ConvertToVolume (imageio/include/HostBitmap.h:53; HostBitmap.cpp:960-1023).
+   *
+   * @adapted a block-compressed bitmap is refused, where Carbon's row pitch corrupts the volume (issue 16).
+   * @returns {boolean} Whether it was converted.
+   * @carbon
+   * @delegates HostBitmap#ConvertToVolume
    */
   ConvertToVolume()
   {
-    return super.ConvertToVolume();
+    return HostBitmap.prototype.ConvertToVolume.call(this);
+  }
+
+  /**
+   * Relabels the format without touching the bytes.
+   *
+   * Carbon: ImageIO::HostBitmap::ChangeFormat (imageio/include/HostBitmap.h:55; HostBitmap.cpp:242-255).
+   *
+   * @implemented
+   * @param {number} format A `PixelFormat` value of the same byte size.
+   * @returns {boolean} Whether the label changed.
+   * @carbon
+   * @delegates HostBitmap#ChangeFormat
+   */
+  ChangeFormat(format)
+  {
+    return HostBitmap.prototype.ChangeFormat.call(this, format);
+  }
+
+  /**
+   * Generates the mip chain from mip 0 with a 2x2 box filter.
+   *
+   * Carbon: ImageIO::HostBitmap::GenerateMipMaps (imageio/include/HostBitmap.h:57; HostBitmap.cpp:1036-1130).
+   *
+   * @adapted it checks validity and keeps the mip count when it refuses, where Carbon leaves it at 0 (issue 13).
+   * @param {number} [levels=0] Total levels to keep; 0 means the full chain.
+   * @returns {boolean} Whether the mips were generated.
+   * @carbon
+   * @delegates HostBitmap#GenerateMipMaps
+   */
+  GenerateMipMaps(levels = 0)
+  {
+    return HostBitmap.prototype.GenerateMipMaps.call(this, levels);
+  }
+
+  /**
+   * Keeps mip 0 of every array element and drops the rest.
+   *
+   * Carbon: ImageIO::HostBitmap::DropMipMaps (imageio/include/HostBitmap.h:58; HostBitmap.cpp:1176-1198).
+   *
+   * @implemented
+   * @returns {boolean} False only for an invalid bitmap.
+   * @carbon
+   * @delegates HostBitmap#DropMipMaps
+   */
+  DropMipMaps()
+  {
+    return HostBitmap.prototype.DropMipMaps.call(this);
+  }
+
+  /**
+   * Converts the bytes to another format, for the transitions Carbon supports.
+   *
+   * Carbon: ImageIO::HostBitmap::ConvertFormat (imageio/include/HostBitmap.h:59; HostBitmap.cpp:270-403).
+   *
+   * @adapted R8 output reads the red byte where Carbon keeps byte 0.
+   * @param {number} format A `PixelFormat` value.
+   * @returns {boolean} Whether the conversion was done.
+   * @carbon
+   * @delegates HostBitmap#ConvertFormat
+   */
+  ConvertFormat(format)
+  {
+    return HostBitmap.prototype.ConvertFormat.call(this, format);
+  }
+
+  /**
+   * The average colour of a single 2D image, sampled on a grid over its smallest mip.
+   *
+   * Carbon: ImageIO::HostBitmap::GetAverageColor (imageio/include/HostBitmap.h:60; HostBitmap.cpp:1200-1301).
+   *
+   * @adapted the four out-parameters are a returned `{r, g, b, a}`, or null where Carbon returns false.
+   * @returns {{r: number, g: number, b: number, a: number}|null} The colour.
+   * @carbon
+   * @delegates HostBitmap#GetAverageColor
+   */
+  GetAverageColor()
+  {
+    return HostBitmap.prototype.GetAverageColor.call(this);
+  }
+
+  /**
+   * One pixel of mip 0 of a 2D image, as 0..1 floats. In Carbon, Tr2HostBitmap's own `GetPixel`
+   * (`GetPixel__Data` here) hides this overload.
+   *
+   * Carbon: ImageIO::HostBitmap::GetPixel (imageio/include/HostBitmap.h:61; HostBitmap.cpp:1303-1357).
+   *
+   * @adapted the four out-parameters are a returned `{r, g, b, a}`, or null where Carbon returns false.
+   * @param {number} x Column.
+   * @param {number} y Row.
+   * @returns {{r: number, g: number, b: number, a: number}|null} The colour.
+   * @carbon
+   * @delegates HostBitmap#GetPixel
+   */
+  GetPixel(x, y)
+  {
+    return HostBitmap.prototype.GetPixel.call(this, x, y);
+  }
+
+  /**
+   * Whether another description can take this bitmap's data. Protected in Carbon.
+   *
+   * Carbon: ImageIO::HostBitmap::CheckForMatch (imageio/include/HostBitmap.h:64; HostBitmap.cpp:405-435).
+   *
+   * @adapted Carbon returns bool and writes `alphaConvert` through a reference; this returns both.
+   * @param {BitmapDimensions} bd Description to compare with.
+   * @param {boolean} checkDimensions Whether width and height must match.
+   * @param {string} log Prefix included in diagnostic messages.
+   * @returns {{match: boolean, alphaConvert: boolean}} The answer.
+   * @carbon
+   * @delegates HostBitmap#_CheckForMatch
+   */
+  _CheckForMatch(bd, checkDimensions, log)
+  {
+    return HostBitmap.prototype._CheckForMatch.call(this, bd, checkDimensions, log);
+  }
+
+  /**
+   * One mip from the one above it, a 2x2 box per byte. Private in Carbon.
+   *
+   * Carbon: ImageIO::HostBitmap::GenerateMipLevel (imageio/include/HostBitmap.h:70; HostBitmap.cpp:1132-1167).
+   *
+   * @implemented
+   * @param {Uint8Array} source The source mip.
+   * @param {number} width Source width.
+   * @param {number} height Source height.
+   * @param {Uint8Array} destination The destination mip.
+   * @returns {boolean} Always true.
+   * @carbon
+   * @delegates HostBitmap#_GenerateMipLevel
+   */
+  _GenerateMipLevel(source, width, height, destination)
+  {
+    return HostBitmap.prototype._GenerateMipLevel.call(this, source, width, height, destination);
+  }
+
+  /**
+   * Resizes the data, keeping its prefix; HostBitmap's own helper for `m_data.resize`.
+   *
+   * Modelled on: CcpMallocBuffer::resize (core/include/CcpMemory.h:176-193)
+   *
+   * @adapted a JavaScript allocation failure throws, where a null CCP_REALLOC clears the buffer.
+   * @param {number} size New byte size.
+   * @returns {void}
+   * @delegates HostBitmap#_Resize
+   */
+  _Resize(size)
+  {
+    return HostBitmap.prototype._Resize.call(this, size);
+  }
+
+  // Inherited from Tr2AsyncSave (trinity/trinity/Resources/Tr2AsyncSave.h:12-50), unchanged; the three Do* hooks are
+  // this class's own (Tr2HostBitmap.h:82-84).
+
+  /**
+   * Whether a save is prepared or queued. Exposed as "IsSaving" (Tr2HostBitmap_Blue.cpp:647).
+   *
+   * Carbon: Tr2AsyncSave::IsSaving (trinity/trinity/Resources/Tr2AsyncSave.h:12-15).
+   *
+   * @implemented
+   * @returns {boolean} True while a save is in flight.
+   * @carbon
+   * @delegates Tr2AsyncSave#IsSaving
+   */
+  IsSaving()
+  {
+    return Tr2AsyncSave.prototype.IsSaving.call(this);
+  }
+
+  /**
+   * Whether no save is running. Exposed as "IsSaveCompleted" (Tr2HostBitmap_Blue.cpp:648).
+   *
+   * Carbon: Tr2AsyncSave::IsSaveCompleted (trinity/trinity/Resources/Tr2AsyncSave.h:16-19).
+   *
+   * @implemented
+   * @returns {boolean} True once the last save finished, or when none was started.
+   * @carbon
+   * @delegates Tr2AsyncSave#IsSaveCompleted
+   */
+  IsSaveCompleted()
+  {
+    return Tr2AsyncSave.prototype.IsSaveCompleted.call(this);
+  }
+
+  /**
+   * Whether the last save succeeded. Exposed as "IsSaveSucceeded" (Tr2HostBitmap_Blue.cpp:649).
+   *
+   * Carbon: Tr2AsyncSave::IsSaveSucceeded (trinity/trinity/Resources/Tr2AsyncSave.h:20-23).
+   *
+   * @implemented
+   * @returns {boolean} True when it did not fail.
+   * @carbon
+   * @delegates Tr2AsyncSave#IsSaveSucceeded
+   */
+  IsSaveSucceeded()
+  {
+    return Tr2AsyncSave.prototype.IsSaveSucceeded.call(this);
+  }
+
+  /**
+   * Waits until the save completes. Exposed as "WaitForSave" (Tr2HostBitmap_Blue.cpp:650).
+   *
+   * Carbon: Tr2AsyncSave::WaitForSave (trinity/trinity/Resources/Tr2AsyncSave.h:24; Tr2AsyncSave.cpp:19-27).
+   *
+   * @adapted a JavaScript thread cannot block: the wait is a Promise that yields to the event loop where Carbon calls PyOS->Yield.
+   * @returns {Promise<void>} Settles once IsSaveCompleted is true.
+   * @carbon
+   * @delegates Tr2AsyncSave#WaitForSave
+   */
+  WaitForSave()
+  {
+    return Tr2AsyncSave.prototype.WaitForSave.call(this);
+  }
+
+  /**
+   * Starts a save: records the file and queues the preparation on resMan's main queue. Protected in Carbon.
+   *
+   * Carbon: Tr2AsyncSave::StartAsyncSave (trinity/trinity/Resources/Tr2AsyncSave.h:29; Tr2AsyncSave.cpp:29-46).
+   *
+   * @implemented
+   * @param {string} filename The file to write.
+   * @returns {boolean} False when a save is already in flight.
+   * @carbon
+   * @delegates Tr2AsyncSave#_StartAsyncSave
+   */
+  _StartAsyncSave(filename)
+  {
+    return Tr2AsyncSave.prototype._StartAsyncSave.call(this, filename);
+  }
+
+  /**
+   * Cancels or cleans up a save and records its outcome. Protected in Carbon.
+   *
+   * Carbon: Tr2AsyncSave::CleanupAsyncSave (trinity/trinity/Resources/Tr2AsyncSave.h:31; Tr2AsyncSave.cpp:85-117).
+   *
+   * @implemented
+   * @param {boolean} failed Whether the save failed.
+   * @param {boolean} [fromDestructor=false] Called from the destructor: the cleanup hook is not run.
+   * @returns {void}
+   * @carbon
+   * @delegates Tr2AsyncSave#_CleanupAsyncSave
+   */
+  _CleanupAsyncSave(failed, fromDestructor = false)
+  {
+    return Tr2AsyncSave.prototype._CleanupAsyncSave.call(this, failed, fromDestructor);
+  }
+
+  /**
+   * Prepares the save on the main queue, then queues the write. Private in Carbon.
+   *
+   * Carbon: Tr2AsyncSave::PrepareSave (trinity/trinity/Resources/Tr2AsyncSave.h:46; Tr2AsyncSave.cpp:54-70).
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates Tr2AsyncSave#_PrepareSave
+   */
+  _PrepareSave()
+  {
+    return Tr2AsyncSave.prototype._PrepareSave.call(this);
+  }
+
+  /**
+   * Writes the file on the background queue and cleans up with its outcome. Private in Carbon.
+   *
+   * Carbon: Tr2AsyncSave::DoSave (trinity/trinity/Resources/Tr2AsyncSave.h:50; Tr2AsyncSave.cpp:78-83).
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates Tr2AsyncSave#_DoSave
+   */
+  _DoSave()
+  {
+    return Tr2AsyncSave.prototype._DoSave.call(this);
   }
 
   static PixelFormat = PixelFormat;
 
   static TextureType = TextureType;
-
-
-  /**
-   * Ends this object, once: its OnDestruct, then its C++ destruction.
-   *
-   * Thin forward to the graph, which holds the steps and the state.
-   *
-   * @param {*} [options] Handed to OnDestruct unchanged.
-   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
-   * @delegates IRoot#Destruct
-   */
-  Destruct(options)
-  {
-    return IRoot.prototype.Destruct.call(this, options);
-  }
-
-  /**
-   * Whether this object is being destructed or has been.
-   *
-   * Thin forward to the graph.
-   *
-   * @returns {boolean} False for an object with no state.
-   * @delegates IRoot#IsDestructed
-   */
-  IsDestructed()
-  {
-    return IRoot.prototype.IsDestructed.call(this);
-  }
-
-  /**
-   * `ClassType()`: the class's Blue type information, from the class-info
-   * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the
-   * `Be::ClassInfo` its exposure macros built.
-   *
-   * @carbon
-   * @adapted Carbon's is generated per class by `EXPOSE_TO_BLUE`; one body
-   *   serves every class here, keyed by the object's constructor.
-   * @returns {ClassInfo} The concrete class's information.
-   * @delegates IRoot#ClassType
-   */
-  ClassType()
-  {
-    return IRoot.prototype.ClassType.call(this);
-  }
-
-  /**
-   * `QueryInterface( riid, ppv, options )`: `RootQIImpl` forwards to
-   * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )`
-   * (BlueClass.h:38-40), and so does this.
-   *
-   * @carbon
-   * @adapted the object or null is the return value in place of Carbon's
-   *   out-pointer and bool, and the class itself stands for `ClassType_()`, as
-   *   `BlueClasses.QueryThisInterface` takes it.
-   * @param {Function} riid Requested interface identity.
-   * @param {number} [options=0] `BLUEQIOPT` flags; `BEQI_SILENT` suppresses the miss log.
-   * @returns {object|null} The object, or null.
-   * @delegates IRoot#QueryInterface
-   */
-  QueryInterface(riid, options = 0)
-  {
-    return IRoot.prototype.QueryInterface.call(this, riid, options);
-  }
-
-  /**
-   * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
-   * @returns {void}
-   * @delegates IRoot#Lock
-   */
-  Lock()
-  {
-    return IRoot.prototype.Lock.call(this);
-  }
-
-  /**
-   * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
-   * zero (BlueClass.h:91-98).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
-   * @returns {void}
-   * @delegates IRoot#Unlock
-   */
-  Unlock()
-  {
-    return IRoot.prototype.Unlock.call(this);
-  }
-
-  /**
-   * `GetFlags()`: the reference-lock flags (BlueClass.h:100-103).
-   *
-   * @carbon
-   * @notSupported the flags belong to the reference count, which garbage
-   *   collection replaces.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IRoot#GetFlags
-   */
-  GetFlags()
-  {
-    return IRoot.prototype.GetFlags.call(this);
-  }
-
-  /**
-   * `GetRefCount()` (BlueClass.h:105-108).
-   *
-   * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime
-   *   and reports no reference count.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IRoot#GetRefCount
-   */
-  GetRefCount()
-  {
-    return IRoot.prototype.GetRefCount.call(this);
-  }
-
-  /**
-   * `GetRootObject()`: the object's base pointer (BlueClass.h:42-45).
-   *
-   * @carbon
-   * @adapted JavaScript has one object identity, without base-pointer offsets.
-   * @returns {IRoot} This object.
-   * @delegates IRoot#GetRootObject
-   */
-  GetRootObject()
-  {
-    return IRoot.prototype.GetRootObject.call(this);
-  }
-
-  /**
-   * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a
-   * reference count reaches zero (BlueClass.h:146-161).
-   *
-   * @carbon
-   * @notSupported JavaScript garbage collection frees objects; nothing reaches
-   *   a zero count to delete.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IRoot#_FinalDelete
-   */
-  _FinalDelete()
-  {
-    return IRoot.prototype._FinalDelete.call(this);
-  }
 }

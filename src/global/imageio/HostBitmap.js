@@ -107,7 +107,8 @@ const EIGHT_BIT_FORMATS = new Set([
   PixelFormat.PIXEL_FORMAT_B8G8R8X8_UNORM_SRGB
 ]);
 
-const EMPTY = new Uint8Array(0);
+/** The empty `m_data` of an invalid bitmap, shared; Tr2HostBitmap's copy of the member starts from it too. */
+export const EMPTY = new Uint8Array(0);
 
 
 /**
@@ -144,13 +145,19 @@ export class HostBitmap extends BitmapDimensions
    */
   _Destructor()
   {
-    this.Destroy();
+    // Carbon's virtual `Destroy()` inside ~HostBitmap (HostBitmap.cpp:60) reaches HostBitmap::Destroy: a derived
+    // class's override (Tr2HostBitmap.cpp:25-29) is already destroyed by then.
+    HostBitmap.prototype.Destroy.call(this);
   }
 
   /**
    * Resize `_data`, keeping the prefix, as `CcpMallocBuffer::resize` does.
    *
+   * Modelled on: CcpMallocBuffer::resize (core/include/CcpMemory.h:176-193)
+   *
+   * @adapted a JavaScript allocation failure throws, where a null CCP_REALLOC clears the buffer.
    * @param {number} size New byte size.
+   * @returns {void}
    */
   _Resize(size)
   {
@@ -1541,7 +1548,7 @@ export class HostBitmap extends BitmapDimensions
 // Still stamped, not yet compared line by line: Downsample2x2, RotateFaceClockwise, ConvertCrossmapToCubemap, ConvertToVolume, GenerateMipMaps and
 // _GenerateMipLevel.
 // States against HostBitmap.cpp:645-1175. Adapted (each is a deliberate divergence from Carbon's defect, listed in the docs as a divergence to revisit): Downsample2x2 counts the true mip count (issue 12), RotateFaceClockwise needs exactly one mip (issue 17), ConvertToVolume refuses block-compressed input (issue 16), GenerateMipMaps validates and keeps the mip count on refusal (issue 13). ConvertCrossmapToCubemap (874-953) and the private GenerateMipLevel (1132-1167) are Carbon's.
-// m_name's type (HostBitmap.h:66), which Tr2HostBitmap's `name` row resolves through its base.
+// m_name's type (HostBitmap.h:66).
 meta.decorateField(HostBitmap, "_name", type.string);
 meta.define({
   name: "HostBitmap",

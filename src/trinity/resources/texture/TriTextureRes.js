@@ -1337,7 +1337,7 @@ be.define({
   // TriTextureRes.h:27-34: the C++ base list, in Carbon's order, less Tr2BitmapDimensions (h:33) and Tr2AsyncSave
   // (h:34). Tr2BitmapDimensions is ported as BitmapDimensions (global/imageio), but this class does not implement it:
   // listing it would install that class's 15 methods (GetDepth, GetFormat, GetType and the rest) and make a cast to it
-  // succeed. Tr2AsyncSave is dropped (trinity/dropped), not ported.
+  // succeed. Tr2AsyncSave is ported (trinity/resources) but not yet flattened in as this class's second base.
   inherit: [ BlueAsyncRes, ITr2TextureProvider, ICacheable, ITriTextureRes, Tr2DeviceResource ],
 })(TriTextureRes);
 // Its interface map in Carbon's order (TriTextureRes_Blue.cpp:138-142; the class's own line is the define above).

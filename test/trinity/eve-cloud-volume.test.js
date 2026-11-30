@@ -20,7 +20,7 @@ function ball() {
 }
 function pixel(bitmap) { return Array.from(bitmap.GetRawData().subarray(28, 32)); }
 
-test('Trinity host bitmap retains writable inherited volume storage and validity', () => {
+test('Trinity host bitmap keeps writable volume storage and validity from its HostBitmap base', () => {
   const bitmap = new Tr2HostBitmap();
   assert.equal(bitmap.IsValid(), false);
   assert.equal(bitmap.CreateVolume(2, 3, 4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM), true);

@@ -342,12 +342,14 @@ async function ReadJavaScriptClasses(directory)
           methods.add(name.charAt(0).toUpperCase() + name.slice(1));
           // A private static spelled `_Method` (the `#` to `_` pass) credits
           // Carbon's `Method` as `static #Method` did, including Carbon's
-          // occasional private camelCase.
+          // occasional private camelCase. A camelCase private static
+          // (`_staticSave`) credits Carbon's PascalCase `StaticSave`.
           if (name.startsWith("_"))
           {
             const privateName = name.slice(1);
             methods.add(privateName);
             methods.add(privateName.charAt(0).toLowerCase() + privateName.slice(1));
+            methods.add(privateName.charAt(0).toUpperCase() + privateName.slice(1));
           }
           continue;
         }

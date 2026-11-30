@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { BitmapDimensions, HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
+import { Tr2AsyncSave } from "../../npm/dist/trinity/resources/Tr2AsyncSave.js";
 
 test("Trinity bitmap destruction releases CPU bytes while retaining native dimensions and external views", () =>
 {
@@ -40,7 +43,11 @@ test("maintained Trinity host bitmap shares native storage with a decoded PNG", 
   const expected = [decoded.GetWidth(), decoded.GetHeight(), decoded.GetRawDataSize()];
   const bitmap = new Tr2HostBitmap();
   bitmap.Swap(decoded);
-  assert.ok(bitmap instanceof HostBitmap);
+  // Carbon's first base is IRoot (Tr2HostBitmap.h:21-22); HostBitmap, with its BitmapDimensions, is a second base.
+  assert.equal(Object.getPrototypeOf(Tr2HostBitmap.prototype), IRoot.prototype);
+  assert.equal(bitmap instanceof HostBitmap, false);
+  assert.equal(BeClasses.DynamicCast(bitmap, HostBitmap), bitmap);
+  assert.equal(BeClasses.DynamicCast(bitmap, BitmapDimensions), bitmap);
   assert.deepEqual([bitmap.width, bitmap.height, bitmap.GetRawDataSize()], expected);
   const values = CjsGraph.get(bitmap, { full: true, persistOnly: false });
   assert.equal(values.width, bitmap.GetWidth());
@@ -59,4 +66,32 @@ test("maintained Trinity host bitmap shares native storage with a decoded PNG", 
   const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(manifest.exports["./trinity/generated/trinityCore/Tr2HostBitmap.js"], null);
   assert.throws(() => control.SaveAsync(), /not implemented/);
+});
+
+test("PopulateMargin clamps the inner block's edge pixels into the border, as Tr2HostBitmap.cpp:387-443", () =>
+{
+  const bitmap = new Tr2HostBitmap();
+  assert.equal(bitmap.Create(4, 4, 1, Tr2HostBitmap.PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM), true);
+  const bytes = bitmap.GetRawData();
+  for (let i = 0; i < 16; i++) bytes[i * 4] = i;
+
+  assert.equal(bitmap.PopulateMargin(2), false, "a margin of half the width or more");
+  assert.equal(bitmap.PopulateMargin(1), true);
+  // Rows of the first byte of each pixel; the corners are not written.
+  assert.deepEqual(Array.from({ length: 16 }, (_, i) => bytes[i * 4]), [
+    0, 5, 6, 3,
+    5, 5, 6, 6,
+    9, 9, 10, 10,
+    12, 9, 10, 15
+  ]);
+});
+
+test("Tr2HostBitmap's Destroy cleans up through its Tr2AsyncSave base (Tr2HostBitmap.cpp:25-29)", () =>
+{
+  const bitmap = new Tr2HostBitmap();
+  assert.deepEqual([ bitmap.IsSaving(), bitmap.IsSaveCompleted(), bitmap.IsSaveSucceeded() ], [ false, true, false ]);
+  assert.equal(BeClasses.DynamicCast(bitmap, Tr2AsyncSave), bitmap);
+  bitmap.Destroy();
+  // CleanupAsyncSave( false ) records a save that did not fail (Tr2AsyncSave.cpp:114-116).
+  assert.deepEqual([ bitmap.IsSaving(), bitmap.IsSaveCompleted(), bitmap.IsSaveSucceeded() ], [ false, true, true ]);
 });

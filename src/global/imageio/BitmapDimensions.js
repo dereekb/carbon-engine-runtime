@@ -471,7 +471,7 @@ export class BitmapDimensions
 // that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-// The member types (BitmapDimensions.h:69-75), which Tr2HostBitmap's exposure rows resolve through its bases.
+// The member types (BitmapDimensions.h:69-75).
 meta.decorateField(BitmapDimensions, "_width", type.uint32);
 meta.decorateField(BitmapDimensions, "_height", type.uint32);
 meta.decorateField(BitmapDimensions, "_depth", type.uint32);
