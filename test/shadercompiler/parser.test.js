@@ -51,6 +51,18 @@ test("asfloat, asint and asuint keep their argument's shape (ParserState.cpp:50-
     assert.match(tree, /NT_FUNCTION_CALL 'asuint' #asuint : uint\n/u);
 });
 
+test("Gather methods type on cube textures and cube texture arrays (Type.cpp:192-195 at a0d47196)", () =>
+{
+    const { ok, state, messages } = parse([
+        "TextureCube<float4> tc; TextureCubeArray<float4> ta; SamplerState s;",
+        "float4 f( float3 d ) { return tc.Gather( s, d ) + ta.GatherAlpha( s, float4( d, 0 ) ); }"
+    ].join("\n"));
+    assert.equal(ok, true, messages.join(""));
+    const tree = dumpTree(state.GetTree());
+    assert.match(tree, /NT_POSTFIX_EXPRESSION '\.' : float4\n\s+NT_FUNCTION_CALL 'Gather'/u);
+    assert.match(tree, /NT_POSTFIX_EXPRESSION '\.' : float4\n\s+NT_FUNCTION_CALL 'GatherAlpha'/u);
+});
+
 test("a struct name scans as a type name once declared", () =>
 {
     const { ok, state } = parse("struct S { float a; }; S Make() { S s; s.a = 1; return s; } S g = (S)0;");

@@ -325,6 +325,8 @@ export class Type
         {
             case OP_TEXTURE2D:
             case OP_TEXTURE2DARRAY:
+            case OP_TEXTURECUBE:
+            case OP_TEXTURECUBEARRAY:
                 if (is("Gather", "GatherRed", "GatherGreen", "GatherBlue", "GatherAlpha"))
                 {
                     if (this.templateParameter)
@@ -347,10 +349,8 @@ export class Type
             // falls through
             case OP_TEXTURE1D:
             case OP_TEXTURE3D:
-            case OP_TEXTURECUBE:
             case OP_TEXTURE1DARRAY:
             case OP_TEXTURE3DARRAY:
-            case OP_TEXTURECUBEARRAY:
                 if (is("CalculateLevelOfDetail"))
                 {
                     returnType.FromTokenType(OP_FLOAT);
