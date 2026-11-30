@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { EveChildContainer, EveChildTransform } from "../../npm/dist/trinity/index.js";
+import { EveChildContainer } from "../../npm/dist/trinity/index.js";
 
 /** Checks retained-child detach, repeat teardown, and a separate parent's survival. */
-export function assertChildOwnerDestruct(owner, field, child = new EveChildTransform())
+export function assertChildOwnerDestruct(owner, field, child = new EveChildContainer())
 {
-  const peer = new EveChildContainer(), peerChild = new EveChildTransform();
+  const peer = new EveChildContainer(), peerChild = new EveChildContainer();
   owner.SetOwner(owner);
   peer.SetOwner(peer);
   owner[field] = child;

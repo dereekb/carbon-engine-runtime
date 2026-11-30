@@ -2,12 +2,19 @@
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { EveChildTransform } from "../EveChildTransform.js";
+import { IRoot } from "../../../../blue/exposure/IRoot.js";
 
 
-/** Required line-set path contract on the shared child-transform spine. */
-@be.interface("IEveLineSetPath")
-export class IEveLineSetPath extends EveChildTransform
+/**
+ * Carbon line-set path interface (IEveLineSetPath.h:5-23): an IRoot that generates, bounds, culls and buffers one
+ * path of an EveChildLineSet. EveBezierCurve, EveCircle and EveLineChildContainer implement it, each with
+ * EveChildTransform as its second base.
+ */
+@be.interface({
+  name: "IEveLineSetPath",
+  inherit: [ IRoot ]
+})
+export class IEveLineSetPath extends IRoot
 {
 
   /**

@@ -29,6 +29,7 @@ import {
   EveChildRef,
   EveChildSocket,
   EveChildTransform,
+  EveLocatorSets,
   EveSpaceObjectChild,
   EveUpdateContext,
   Tr2Effect,
@@ -63,7 +64,7 @@ test("Eve children rebuild the local transform as EveChildTransform does", () =>
   {
     const child = new Child();
     child.translation[0] = 8;
-    assert.equal(child.RebuildLocalTransform(), child.localTransform, Child.name);
+    assert.equal(child.RebuildLocalTransform(), undefined, Child.name);
     assert.equal(child.localTransform[12], 8, Child.name);
     child.translation[0] = 0;
     assert.equal(
@@ -309,7 +310,8 @@ test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () 
 
   child.SetParent(new EveSpaceObjectChild());
   assert.throws(() => parent.UnregisterChild(child), /another parent/);
-  assert.equal(new EveChildTransform() instanceof EveSpaceObjectChild, true);
+  // EveChildTransform has no base (EveChildTransform.h:9).
+  assert.equal(Object.getPrototypeOf(EveChildTransform.prototype), Object.prototype);
   assert.equal(new EveChildInstancedMeshes() instanceof EveSpaceObjectChild, true);
 
   assert.deepEqual(EveSpaceObjectChild.Origin, { SPACE: 0, SOF: 1 });
@@ -690,4 +692,20 @@ test("a propagated effect keeps its locator's bone, so it follows the hull's ani
   const [ modifier ] = container.instances[0].transformModifiers;
   assert.ok(modifier instanceof EveChildModifierAttachToBone);
   assert.equal(modifier.boneIndex, 0);
+});
+
+test("a staticTransform mesh collects its stored local transform and does not write it (EveChildMesh.cpp:2052, EveChildTransform.cpp:101-104)", () =>
+{
+  const mesh = new EveChildMesh();
+  mesh.staticTransform = true;
+  mat4.fromTranslation(mesh.localTransform, [ 1, 2, 3 ]);
+  mesh.translation[0] = 9;
+  const stored = Array.from(mesh.localTransform);
+  mesh.ownedLocatorSets.push(new EveLocatorSets());
+
+  const out = [];
+  mesh.CollectOwnedLocatorSets(mat4.create(), out);
+
+  assert.deepEqual(Array.from(out[0].childToObject), stored, "the stored matrix, not one recomposed from translation");
+  assert.deepEqual(Array.from(mesh.localTransform), stored, "ComputeLocalTransform is a const query");
 });

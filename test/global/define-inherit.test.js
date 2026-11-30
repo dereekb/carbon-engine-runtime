@@ -326,7 +326,7 @@ test("a named base casts through its own bases, as dynamic_cast walks them", () 
 test("a CONCRETE ancestor of a base casts too, because Carbon really derives that way", () =>
 {
   // IEveSpaceObjectAttachment, IEveSpaceObjectChild and IEveFiringEffectElement
-  // extend EveEntity; IEveLineSetPath extends EveChildTransform;
+  // extend EveEntity;
   // IEveSmartLightGroupAttributeModifier extends
   // EveSmartLightBaseAttributeModifier. `dynamic_cast<EveEntity*>` really
   // succeeds, so the walk does not stop at the first non-interface.

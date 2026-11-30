@@ -2060,18 +2060,18 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Contributes child-owned locator sets with the child-to-object transform.
+   * Contributes child-owned locator sets with the child-to-object transform (Carbon EveChildMesh.cpp:2045-2063).
    *
-   * @adapted
+   * @adapted Pushes plain records in place of EveChildLocatorSetsSource structs.
    * @carbon
    */
 
   CollectOwnedLocatorSets(parentTransform, out)
   {
     if (!this.ownedLocatorSets.length) return;
-    const local = this.RebuildLocalTransform();
-    const childToObject = mat4.create();
-    mat4.multiply(childToObject, parentTransform, local);
+    // Carbon (row-vector): localTransform * parentTransform - local first.
+    const childToObject = this.ComputeLocalTransform(mat4.create());
+    mat4.multiply(childToObject, parentTransform, childToObject);
     for (const sets of this.ownedLocatorSets)
     {
       out.push({ childToObject: mat4.clone(childToObject), owner: this, partTag: this.GetPartTag(), sets });
@@ -2080,10 +2080,10 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Contributes this child's geometry to the owner's merged raycast set
-   * (Carbon EveChildMesh.cpp:2061-2077): one record per mesh, its areas
+   * (Carbon EveChildMesh.cpp:2065-2081): one record per mesh, its areas
    * appended to the shared pool by batch type.
    *
-   * @implemented
+   * @adapted Pushes plain records in place of EveChildGeometry structs.
    * @carbon
    */
 
@@ -2091,9 +2091,9 @@ export class EveChildMesh extends EveSpaceObjectChild
   {
     const geometry = this.mesh ? this.mesh.GetGeometryResource() : null;
     if (!geometry) return;
-    const local = this.RebuildLocalTransform();
-    const childToObject = mat4.create();
-    mat4.multiply(childToObject, parentTransform, local);
+    // Carbon (row-vector): localTransform * parentTransform - local first.
+    const childToObject = this.ComputeLocalTransform(mat4.create());
+    mat4.multiply(childToObject, parentTransform, childToObject);
     const areaStart = areaPool.length;
     EveCollectAreas(type, this.mesh, areaPool);
     out.push({ geometry, childToObject, areaStart, areaCount: areaPool.length - areaStart });
@@ -2500,7 +2500,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * the SRT values when useSRT is set. EveChildMesh inherits it unchanged.
    *
    * @implemented
-   * @returns {Float32Array} The live local transform.
+   * @returns {void}
    * @delegates EveChildTransform#RebuildLocalTransform
    * @carbon
    */
@@ -2551,7 +2551,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Float32Array} parentTransform The parent's transform, read only.
-   * @returns {Float32Array} The live world transform.
+   * @returns {void}
    * @delegates EveChildTransform#UpdateTransform
    * @carbon
    */

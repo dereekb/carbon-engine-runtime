@@ -58,23 +58,39 @@ const DEBUG_POSITION = vec3.create();
 })
 export class EveBezierCurve extends IEveLineSetPath
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
+
   @type.string
   name = "";
 
   @type.boolean
   display = true;
-
-
-  @type.vec3
-  translation = vec3.create();
-
-
-  @type.quat
-  rotation = quat.create();
-
-
-  @type.vec3
-  scaling = vec3.fromValues(1, 1, 1);
 
   @type.boolean
   isVisible = true;
@@ -540,6 +556,105 @@ export class EveBezierCurve extends IEveLineSetPath
   static _transformPoint(point, transform)
   {
     return vec3.transformMat4(vec3.create(), point, transform);
+  }
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveBezierCurve
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveBezierCurve inherits it unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::Setup (EveChildTransform.cpp:27-45): applies the SRT values when useSRT is set.
+   * EveBezierCurve inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#Setup
+   * @carbon
+   */
+  Setup(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveBezierCurve inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveBezierCurve inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveBezierCurve inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {void}
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 }
 

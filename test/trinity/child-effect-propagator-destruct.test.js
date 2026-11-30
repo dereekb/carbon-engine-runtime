@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveChildEffectPropagator, EveChildTransform, Tr2Controller } from "../../npm/dist/trinity/index.js";
+import { EveChildEffectPropagator, EveChildContainer, Tr2Controller } from "../../npm/dist/trinity/index.js";
 import { assertChildOwnerDestruct } from "../support/childOwnerDestruct.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
@@ -14,7 +14,7 @@ test("effect-propagator teardown detaches its retained effect", () =>
 test("public propagator destruction runs its effect hook and inherited container cleanup", () =>
 {
   const owner = new EveChildEffectPropagator();
-  const effect = new EveChildTransform(), child = new EveChildTransform();
+  const effect = new EveChildContainer(), child = new EveChildContainer();
   const controller = new Tr2Controller();
   owner.SetOwner(owner);
   owner._effect = effect;

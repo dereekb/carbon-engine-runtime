@@ -15,7 +15,7 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
@@ -1264,7 +1264,7 @@ test("EveChildTransform rebuilds SRT and composes Carbon child transforms", () =
     vec3.fromValues(10, 11, 12),
     vec3.fromValues(3, 3, 3)
   );
-  assertEquals(child.UpdateTransform(parent), child.worldTransform);
+  assertEquals(child.UpdateTransform(parent), undefined);
   // Carbon (row-vector): world = local * parent - local first, which is
   // mat4.multiply(world, parent, local) in gl-matrix.
   assertMat4(child.worldTransform, mat4.multiply(mat4.create(), parent, expectedLocal));
@@ -1315,7 +1315,7 @@ test("EveChildTransform strips selected parent components and honors static tran
 test("EveCircle generates Carbon half-step circle points and line descriptions", () =>
 {
   const circle = new EveCircle();
-  assert(circle instanceof EveChildTransform);
+  assertEquals(BeClasses.DynamicCast(circle, EveChildTransform), circle);
   assertEquals(getRegisteredConstructor("EveCircle"), EveCircle);
   assertEquals(circle.circleRadius, 100);
   assertEquals(circle.numSegments, 64);
@@ -1433,7 +1433,7 @@ test("EveCircle updates animation, bounds, and visibility without renderer state
 test("EveBezierCurve generates Carbon quadratic points and terminal edge", () =>
 {
   const curve = new EveBezierCurve();
-  assert(curve instanceof EveChildTransform);
+  assertEquals(BeClasses.DynamicCast(curve, EveChildTransform), curve);
   assertEquals(getRegisteredConstructor("EveBezierCurve"), EveBezierCurve);
   assertEquals(curve.segments, 24);
   assertEquals(curve.scaleSegmentsByCompleteness, true);

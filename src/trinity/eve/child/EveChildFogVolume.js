@@ -401,7 +401,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @param {Float32Array|null} rotation
    * @param {Float32Array|null} translation
    * @param {number} lowestLodVisible
-   * @returns {Float32Array|undefined} What Setup returns.
+   * @returns {void}
    * @carbon
    * @delegates EveChildTransform#SetupWithStaticRotation
    */
@@ -419,7 +419,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * @param {Float32Array|null} rotation
    * @param {Float32Array|null} translation
    * @param {number} lowestLodVisible
-   * @returns {Float32Array|undefined} What Setup returns.
+   * @returns {void}
    * @carbon
    * @delegates EveChildTransform#SetupWithStaticTransform
    */
@@ -433,7 +433,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    * scale, rotation and translation when useSRT is set.
    *
    * @implemented
-   * @returns {Float32Array} The live local transform.
+   * @returns {void}
    * @carbon
    * @delegates EveChildTransform#RebuildLocalTransform
    */
@@ -463,7 +463,7 @@ export class EveChildFogVolume extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Float32Array} parentTransform - borrowed, read only
-   * @returns {Float32Array} The live world transform.
+   * @returns {void}
    * @carbon
    * @delegates EveChildTransform#UpdateTransform
    */

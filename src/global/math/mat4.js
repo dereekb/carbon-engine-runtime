@@ -258,6 +258,39 @@ mat4.decomposeCarbon = function (m, rotation, translation, scaling)
     return m;
 };
 
+// DecomposeMirrorAware's mirrored copy; private to synchronous calls in this module.
+const DECOMPOSE_MIRROR_AWARE_SCRATCH = glMat4.create();
+
+/**
+ * Carbon: DecomposeMirrorAware (trinity/trinity/Utilities/MatrixUtils.cpp:33-46)
+ *
+ * Carbon's `Decompose` (mat4.decomposeCarbon) for a matrix that is not mirrored (`IsMirrored`, a negative
+ * determinant, MatrixUtils.cpp:28-31). A mirrored matrix has its `mirrorAxis` basis row negated first, and that
+ * scale axis negated after, so the reflection comes back as a negative scale and a proper rotation. Carbon's
+ * `m.m[axis][0..2]` is `m[axis * 4 + 0..2]` in the shared byte layout; the determinant is the same in either reading.
+ *
+ * @param {mat4} m The matrix, read only.
+ * @param {quat} rotation Receives the rotation.
+ * @param {vec3} translation Receives the translation.
+ * @param {vec3} scaling Receives the scale, negative on `mirrorAxis` when the matrix is mirrored.
+ * @param {number} [mirrorAxis=0] The basis row to un-mirror (Carbon's default, MatrixUtils.h:33).
+ * @returns {mat4} m
+ */
+mat4.decomposeMirrorAware = function (m, rotation, translation, scaling, mirrorAxis = 0)
+{
+    if (!(glMat4.determinant(m) < 0))
+    {
+        return mat4.decomposeCarbon(m, rotation, translation, scaling);
+    }
+    const mirrored = glMat4.copy(DECOMPOSE_MIRROR_AWARE_SCRATCH, m);
+    mirrored[mirrorAxis * 4] = -mirrored[mirrorAxis * 4];
+    mirrored[mirrorAxis * 4 + 1] = -mirrored[mirrorAxis * 4 + 1];
+    mirrored[mirrorAxis * 4 + 2] = -mirrored[mirrorAxis * 4 + 2];
+    mat4.decomposeCarbon(mirrored, rotation, translation, scaling);
+    scaling[mirrorAxis] = -scaling[mirrorAxis];
+    return m;
+};
+
 /**
  * Carbon's `RotationQuaternion(const Matrix&)` on a 3x3 basis given row by row
  * (`mRC` is Carbon's `m.m[R][C]`). Carbon's own branch order and trace test are

@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  EveChildUpdateParams,
   EveSmartLightQuad,
   EveShip2,
   EveSpaceScene,
@@ -13,7 +14,6 @@ import {
   TriRenderBatchAccumulator,
   Tr2RenderContext_GetMainThreadRenderContext
 } from "../../npm/dist/trinity/index.js";
-import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { toHalfFloat } from "../../npm/dist/global/math/num.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -107,10 +107,10 @@ test("EveSmartLightQuad packs Carbon's 108-byte mixed-width instance record", ()
   const quad = new EveSmartLightQuad();
   quad.effect = effect;
   quad.brightness = 2.5;
-  quad.customColor.set([ 0.25, 0.5, 0.75, 1 ]);
+  quad.customColor.set([ 0.25, 0.5, 0.75, 0.5 ]);
   quad.Initialize();
   quad.RegisterWithQuadRenderer(renderer);
-  quad.UpdateAsyncronous(null, { localToWorldTransform: mat4.create() });
+  quad.UpdateAsyncronous__Distribution(null, new EveChildUpdateParams(), null);
 
   const placement = {
     initialScale: vec3.fromValues(2, 3, 4),
@@ -133,7 +133,8 @@ test("EveSmartLightQuad packs Carbon's 108-byte mixed-width instance record", ()
   assert.equal(view.getFloat32(0, true), 1, "parentTransform0.x is float32");
   assert.equal(view.getFloat32(60, true), 5, "localTransform0.w carries position.x");
   assert.equal(view.getUint16(96, true), toHalfFloat(0.25), "color.r is float16");
-  assert.equal(view.getUint16(102, true), toHalfFloat(1), "color.a is float16");
+  // CE-282: alpha is the quad's own m_color.a, constructed 1 and never written (EveSmartLightQuad.cpp:16, 162).
+  assert.equal(view.getUint16(102, true), toHalfFloat(1), "color.a is float16, the quad's own m_color.a, not the group colour's 0.5");
   assert.equal(view.getUint16(104, true), toHalfFloat(2.5), "brightness is float16");
   assert.equal(view.getUint16(106, true), toHalfFloat(0), "brightness padding is float16 zero");
 });

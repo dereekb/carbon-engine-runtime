@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EveChildPlug, EveChildTransform } from "../../npm/dist/trinity/index.js";
+import { EveChildPlug, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { assertControllerDestruct } from "../support/controllerDestruct.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 test("EveChildPlug teardown unlinks controllers and detaches retained children", () =>
 {
   const owner = new EveChildPlug(), peer = new EveChildPlug();
-  const child = new EveChildTransform(), peerChild = new EveChildTransform();
+  const child = new EveChildContainer(), peerChild = new EveChildContainer();
   owner.SetOwner(owner);
   peer.SetOwner(peer);
   owner.objects.push(child);

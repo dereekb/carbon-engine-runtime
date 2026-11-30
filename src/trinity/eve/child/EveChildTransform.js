@@ -4,7 +4,6 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { meta, type } from "#schema";
-import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 
 
 // Carbon's registered space-object children multiple-inherit EveEntity
@@ -33,20 +32,14 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
  * transforms, and the rules by which a child's world transform is derived from
  * its parent's each frame.
  *
+ * Carbon EveChildTransform (EveChildTransform.h:9-37) is a plain class with no base and no exposure block; each
+ * child maps its members in its own `_Blue.cpp`. The name-only record is what the children's `inherit` reaches, so
+ * their undecorated transform fields take their type facts from the decorated fields here.
+ *
  * @carbon
  */
-@meta.define({
-  name: "EveChildTransform",
-  members: [
-    [ meta.ATTR, "worldTransform", meta.READ ],
-    [ meta.ATTR, "staticTransform", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "useSRT", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "useStaticRotation", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "useStaticScale", meta.READWRITE | meta.PERSIST ]
-  ],
-  chainTo: EveSpaceObjectChild
-})
-export class EveChildTransform extends EveSpaceObjectChild
+@meta.define({ name: "EveChildTransform" })
+export class EveChildTransform
 {
   /** @carbon */
   @type.vec3
@@ -85,19 +78,13 @@ export class EveChildTransform extends EveSpaceObjectChild
   useStaticScale = false;
 
   /**
-   * Recomposes the local transform from the current scaling, rotation and
-   * translation; a child with useSRT off keeps its authored localTransform
-   * untouched.
-   */
-  /**
-   * Carbon ComputeLocalTransform (cpp:101-104): a CONST query - a static or
-   * non-SRT child answers its stored local transform; otherwise the SRT
-   * triple composes WITHOUT writing localTransform. Contrast
-   * RebuildLocalTransform below, which mutates and does not consult
-   * staticTransform. Carbon returns Matrix by value; the org out-last
-   * convention receives it.
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a const query. A static or
+   * non-SRT child answers its stored localTransform; otherwise the SRT values compose without writing localTransform.
+   * Contrast RebuildLocalTransform, which writes it and does not consult staticTransform.
    *
    * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
    * @carbon
    */
   ComputeLocalTransform(out)
@@ -110,10 +97,11 @@ export class EveChildTransform extends EveSpaceObjectChild
   }
 
   /**
-   * Rebuilds the local matrix from scale, rotation, and translation when useSRT
-   * is enabled, then returns it.
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes localTransform from the
+   * SRT values when useSRT is set.
    *
    * @implemented
+   * @returns {void}
    * @carbon
    */
   RebuildLocalTransform()
@@ -122,68 +110,77 @@ export class EveChildTransform extends EveSpaceObjectChild
     {
       EveChildTransform._compose(this.localTransform, this.scaling, this.rotation, this.translation);
     }
-    return this.localTransform;
   }
 
   /**
-   * Applies the supplied SRT components (each optional - omitted ones keep their current value) and rebuilds the local transform; a child with useSRT off returns its authored localTransform unchanged.
+   * Carbon EveChildTransform::Setup (EveChildTransform.cpp:27-45): when useSRT is set, takes each supplied SRT value
+   * (a null one keeps its current value) and recomposes localTransform. Not virtual in Carbon (h:14), so a class that
+   * holds EveChildTransform as a second base reaches it qualified.
    *
-   * @adapted
-   * @param {Number} [_lowestLodVisible] - accepted for Carbon signature parity, unused here
-   * @returns {Float32Array} the child's live local transform
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`; Carbon's body does not read it.
+   * @returns {void}
    * @carbon
    */
-  Setup(scale = null, rotation = null, translation = null, _lowestLodVisible = null)
+  Setup(scale, rotation, translation, lowestLodVisible)
   {
-    if (!this.useSRT)
+    if (this.useSRT)
     {
-      return this.localTransform;
+      if (scale)
+      {
+        vec3.copy(this.scaling, scale);
+      }
+      if (rotation)
+      {
+        quat.copy(this.rotation, rotation);
+      }
+      if (translation)
+      {
+        vec3.copy(this.translation, translation);
+      }
+      EveChildTransform._compose(this.localTransform, this.scaling, this.rotation, this.translation);
     }
-    if (scale)
-    {
-      vec3.copy(this.scaling, scale);
-    }
-    if (rotation)
-    {
-      quat.copy(this.rotation, rotation);
-    }
-    if (translation)
-    {
-      vec3.copy(this.translation, translation);
-    }
-    return this.RebuildLocalTransform();
   }
 
   /**
-   * Setup that also latches useStaticRotation, so from then on UpdateTransform
-   * strips the parent's rotation and the child keeps a fixed world orientation.
-   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51)
-   * calls EveChildTransform::Setup, which is not virtual (h:14), so a subclass's
-   * Setup never runs here.
-   *
-   * @adapted
-   * @carbon
-   */
-  SetupWithStaticRotation(scale = null, rotation = null, translation = null, lowestLodVisible = null)
-  {
-    this.useStaticRotation = true;
-    return EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
-  }
-
-  /**
-   * Setup that also latches staticTransform, so from then on UpdateTransform
-   * reuses the local transform as-is instead of recomposing it from the SRT
-   * values every frame. Carbon EveChildTransform::SetupWithStaticTransform
-   * (EveChildTransform.cpp:53-57) calls EveChildTransform::Setup, which is not
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, so
+   * from then on UpdateTransform strips the parent's rotation, then runs EveChildTransform::Setup, which is not
    * virtual (h:14), so a subclass's Setup never runs here.
    *
-   * @adapted
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
    * @carbon
    */
-  SetupWithStaticTransform(scale = null, rotation = null, translation = null, lowestLodVisible = null)
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    this.useStaticRotation = true;
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, so
+   * from then on UpdateTransform reuses localTransform as it is, then runs EveChildTransform::Setup, which is not
+   * virtual (h:14), so a subclass's Setup never runs here.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
   {
     this.staticTransform = true;
-    return EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   // Carbon: m_worldTransform = m_localTransform * parentTransform in
@@ -192,37 +189,51 @@ export class EveChildTransform extends EveSpaceObjectChild
   // EveTransform.UpdateViewDependentData.
 
   /**
-   * Recomputes the child's world transform from its parent for this frame - the single place a child's placement is driven. A staticTransform or non-SRT child reuses its local transform as-is; otherwise it is recomposed first, and when useStaticScale or useStaticRotation is set the parent is decomposed and rebuilt with unit scale and/or identity rotation before the two are combined.
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives worldTransform from the parent's
+   * for this frame. A staticTransform or non-SRT child uses localTransform as it is; otherwise localTransform is
+   * recomposed first, and when useStaticScale or useStaticRotation is set the parent is decomposed (mirror aware) and
+   * rebuilt with unit scale or no rotation before the two are combined.
    *
-   * @adapted
-   * @param {Float32Array} parentTransform - borrowed, read only
-   * @returns {Float32Array} the child's live world transform
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {void}
    * @carbon
    */
   UpdateTransform(parentTransform)
   {
     if (this.staticTransform || !this.useSRT)
     {
-      return mat4.multiply(this.worldTransform, parentTransform, this.localTransform);
+      mat4.multiply(this.worldTransform, parentTransform, this.localTransform);
+      return;
     }
-    this.RebuildLocalTransform();
+
+    EveChildTransform._compose(this.localTransform, this.scaling, this.rotation, this.translation);
     if (!this.useStaticRotation && !this.useStaticScale)
     {
-      return mat4.multiply(this.worldTransform, parentTransform, this.localTransform);
+      mat4.multiply(this.worldTransform, parentTransform, this.localTransform);
+      return;
     }
-    const scale = mat4.getScaling(vec3.create(), parentTransform);
-    const rotation = EveChildTransform._getRotation(quat.create(), parentTransform, scale);
-    const translation = mat4.getTranslation(vec3.create(), parentTransform);
+
+    const { scale, rotation, translation, modifiedParentTransform } = EveChildTransform._scratch;
+    mat4.decomposeMirrorAware(parentTransform, rotation, translation, scale);
+
     if (this.useStaticScale)
     {
       vec3.set(scale, 1, 1, 1);
     }
+
     if (this.useStaticRotation)
     {
-      quat.identity(rotation);
+      // Carbon (row-vector): ScalingMatrix( scale ) * TranslationMatrix( translation ) - scale first.
+      mat4.fromScaling(modifiedParentTransform, scale);
+      mat4.setTranslation(modifiedParentTransform, translation);
     }
-    const modifiedParentTransform = EveChildTransform._compose(mat4.create(), scale, rotation, translation);
-    return mat4.multiply(this.worldTransform, modifiedParentTransform, this.localTransform);
+    else
+    {
+      // Carbon (row-vector): RotationMatrix( rotation ) * TranslationMatrix( translation ) - rotation first.
+      mat4.fromRotationTranslation(modifiedParentTransform, rotation, translation);
+    }
+    mat4.multiply(this.worldTransform, modifiedParentTransform, this.localTransform);
   }
 
   /** Builds a transform matrix from a scale, rotation and translation triple. */
@@ -231,25 +242,13 @@ export class EveChildTransform extends EveSpaceObjectChild
     return mat4.fromRotationTranslationScale(out, rotation, translation, scale);
   }
 
-  /**
-   * Extracts the normalized rotation quaternion from a transform by dividing
-   * each basis column by the matching component of the supplied scale first, so
-   * non-uniform scaling does not skew the result.
-   */
-  static _getRotation(out, transform, scale)
-  {
-    const normalized = mat4.create();
-    for (let column = 0; column < 3; column++)
-    {
-      const divisor = scale[column];
-      for (let row = 0; row < 3; row++)
-      {
-        normalized[column * 4 + row] = divisor ? transform[column * 4 + row] / divisor : 0;
-      }
-    }
-    mat4.getRotation(out, normalized);
-    return quat.normalize(out, out);
-  }
+  /** UpdateTransform's decomposed parent and its rebuilt matrix; child updates run one at a time. */
+  static _scratch = {
+    scale: vec3.create(),
+    rotation: quat.create(),
+    translation: vec3.create(),
+    modifiedParentTransform: mat4.create()
+  };
 }
 
 // Module ping-pong scratch for the modifier fold (assume-dirty, never pooled;

@@ -58,3 +58,18 @@ test("mat4.decompose stays gl-matrix's stock function", () =>
     close(translation, [ 1, 2, 3 ], "translation");
     close(scale, [ 2, 2, 2 ], "scale");
 });
+
+test("decomposeMirrorAware returns a mirrored basis as a negative scale on the mirror axis (MatrixUtils.cpp:33-46)", () =>
+{
+    const rotationZ = quat.setAxisAngle(quat.create(), [ 0, 0, 1 ], Math.PI / 2);
+    const mirrored = mat4.fromRotationTranslationScale(mat4.create(), rotationZ, [ 4, 5, 6 ], [ -2, 3, 4 ]);
+    const rotation = quat.create(), translation = new Float32Array(3), scale = new Float32Array(3);
+    assert.equal(mat4.decomposeMirrorAware(mirrored, rotation, translation, scale), mirrored);
+    close(scale, [ -2, 3, 4 ], "scale");
+    close(translation, [ 4, 5, 6 ], "translation");
+    close(rotation, rotationZ, "rotation");
+
+    const plain = mat4.fromRotationTranslationScale(mat4.create(), rotationZ, [ 4, 5, 6 ], [ 2, 3, 4 ]);
+    mat4.decomposeMirrorAware(plain, rotation, translation, scale);
+    close(scale, [ 2, 3, 4 ], "an unmirrored matrix decomposes as Decompose does");
+});

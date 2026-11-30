@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightQuad.h
 import { exposure as be } from "#be";
-import { IsMatch, BlueList } from "#blue";
+import { IsMatch } from "#blue";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
@@ -9,7 +9,6 @@ import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 import { type } from "#schema";
 import { EveChildTransform } from "../child/EveChildTransform.js";
 import { EveChildQuad } from "../../eve/child/EveChildQuad.js";
-import { resolveGroupColor } from "../../eve/smartLights/EveSmartLightBaseGroup.js";
 import { Tr2Effect } from "../../shader/Tr2Effect.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { color } from "#math/color";
@@ -18,9 +17,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { TriBatchType } from "#consts/graphics";
-import { BLUELISTEVENT } from "#consts/blue";
 import { packQuadInstanceData, QUAD_INSTANCE_SIZE } from "../child/packQuadInstanceData.js";
-import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveSmartLightGroupAttributeModifier.js";
 
 /** A smart-light group member that places faction-colour-aware flare quads at each distribution placement and submits them to the quad renderer. */
 @be.define({
@@ -41,31 +38,35 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
   ],
   chainTo: EveSmartLightBaseGroup
 })
-export class EveSmartLightQuad extends EveChildTransform
+export class EveSmartLightQuad extends EveSmartLightBaseGroup
 {
-  // Inherited from EveSmartLightBaseGroup (EveSmartLightBaseGroup.h:29-33)
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
 
-  /** m_selectedColor (int32_t) */
-  factionColor = -1;
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
 
-  /** m_useFactionColor (bool) */
-  useFactionColor = false;
+  /** @carbon */
+  rotation = quat.create();
 
-  /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) */
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
+  /** @carbon */
+  localTransform = mat4.create();
 
-  /** m_color (Color) */
-  customColor = color.createLinear();
+  /** @carbon */
+  worldTransform = mat4.create();
 
-  /**
-   * m_parentColorSet (const Color*) - inherited faction color set, never persisted.
-   *
-   * @carbon
-   */
-  _parentColorSet = null;
+  /** @carbon */
+  staticTransform = false;
 
-  /** Caller-owned faction-colour result; never aliases the SOF model. */
-  _resolvedGroupColor = color.createLinear();
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 
@@ -121,102 +122,27 @@ export class EveSmartLightQuad extends EveChildTransform
    */
   _activationStrength = 1;
 
-  /** Last softQuad value the settle hook applied (JS-only change detection). */
+  /**
+   * m_color (Color) - Quad's own member, which hides EveSmartLightBaseGroup's m_color (customColor here).
+   * Bug (EveSmartLightQuad.h:62; EveSmartLightQuad.cpp:16, 140, 162; Carbon known defect CE-282): constructed
+   * (0, 0, 0, 1) and never written, so AddQuadsToQuadRenderer takes RGB from GetGroupColor but alpha from this,
+   * always 1.
+   *
+   * @carbon
+   */
+  _color = color.fromValues(0, 0, 0, 1);
 
   /**
-   * Carries the second base's constructor body, EveSmartLightBaseGroup's
-   * `m_attributeModifiers.SetNotify( this )` (EveSmartLightBaseGroup.cpp:13).
-   * Carbon's own EveSmartLightQuad constructor body, which creates the effect
-   * (EveSmartLightQuad.cpp:21-33), runs in Initialize here.
+   * Carbon EveSmartLightQuad constructor body (EveSmartLightQuad.cpp:21-33): creates the effect and sets its path by
+   * softQuad. EveSmartLightBaseGroup's constructor runs first, through `super()`.
    *
    * @implemented
    */
   constructor()
   {
     super();
-    this.attributeModifiers.SetNotify(this);
-  }
-
-  /**
-   * Faction-aware group color (Carbon base EveSmartLightBaseGroup.cpp:43-53).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface through the shared resolveGroupColor helper.
-   */
-  GetGroupColor()
-  {
-    return resolveGroupColor(
-      this.customColor,
-      this.useFactionColor,
-      this.factionColor,
-      this._parentColorSet,
-      this._resolvedGroupColor
-    );
-  }
-
-  /**
-   * Overwrites the custom color (Carbon base EveSmartLightBaseGroup.cpp:55-58).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetColor(color)
-  {
-    vec4.copy(this.customColor, color);
-  }
-
-  /**
-   * Stores the inherited faction color set and fans it out to the attribute
-   * modifiers (Carbon base EveSmartLightBaseGroup.cpp:30-41).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetInheritProperties(colorSet)
-  {
-    if (colorSet)
-    {
-      this._parentColorSet = colorSet;
-    }
-
-    for (const attributeModifier of this.attributeModifiers)
-    {
-      attributeModifier.SetInheritProperties(colorSet);
-    }
-  }
-
-  /**
-   * Fans a controller variable out to the attribute modifiers (Carbon base EveSmartLightBaseGroup.cpp:60-66).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetControllerVariable(name, value)
-  {
-    for (const attributeModifier of this.attributeModifiers)
-    {
-      attributeModifier.SetControllerVariable(name, value);
-    }
-  }
-
-  /**
-   * Newly inserted attribute modifiers inherit the parent color set (Carbon
-   * base EveSmartLightBaseGroup.cpp:16-28).
-   *
-   * @adapted The secondary base's list handling lives on this class and receives the Blue
-   *   list event, inserted value and owning array explicitly.
-   */
-  OnListModified(event, _key, _key2, value, list)
-  {
-    if (
-      list === this.attributeModifiers &&
-      Number(event) === BLUELISTEVENT.BELIST_INSERTED &&
-      this._parentColorSet &&
-      value
-    )
-    {
-      value.SetInheritProperties(this._parentColorSet);
-    }
+    this.effect = new Tr2Effect();
+    this._ApplyEffectPath();
   }
 
   /**
@@ -233,23 +159,28 @@ export class EveSmartLightQuad extends EveChildTransform
   }
 
   /**
-   * Creates the default flare-quad effect when none was authored (Carbon
-   * constructor, EveSmartLightQuad.cpp:10-34) and caches the effect key
-   * (EveSmartLightQuad.cpp:56-65).
+   * Carbon EveSmartLightQuad::Initialize (EveSmartLightQuad.cpp:56-65): caches the effect key and registers the effect
+   * with the shared quad renderer.
    *
-   * @adapted Caches the effect key here; registration with the supplied quad renderer occurs
-   *   through RegisterWithQuadRenderer.
+   * @implemented
+   * @returns {boolean} True.
    * @carbon
    */
-
   Initialize()
   {
-    if (!this.effect)
+    if (this.effect)
     {
-      this.effect = new Tr2Effect();
-      this._ApplyEffectPath();
+      this._effectKey = this.effect.GetHashValue();
+      Tr2QuadRenderer.Instance().RegisterEffect(
+        this._effectKey,
+        TriBatchType.TRIBATCHTYPE_ADDITIVE,
+        EveSmartLightQuad.QUAD_INSTANCE_SIZE,
+        1,
+        EveChildQuad.GetQuadDefinition(),
+        this.effect
+      );
     }
-    this._effectKey = Number(this.effect.GetHashValue()) >>> 0;
+
     return true;
   }
 
@@ -363,12 +294,11 @@ export class EveSmartLightQuad extends EveChildTransform
     const direction = statics._direction;
     const worldPosition = statics._worldPosition;
     const sphere = statics._sphere;
-    const color = statics._color;
+    const color = statics._rgb;
     const m = this.worldTransform;
     const groupColor = this.GetGroupColor();
-    const count = Math.min(Number(size ?? placements?.length ?? 0), placements?.length ?? 0);
 
-    for (let index = 0; index < count; index++)
+    for (let index = 0; index < size; index++)
     {
       const placement = placements[index];
 
@@ -399,7 +329,7 @@ export class EveSmartLightQuad extends EveChildTransform
       vec3.transformMat4(worldPosition, position, m);
       vec4.set(sphere, worldPosition[0], worldPosition[1], worldPosition[2], maxScale);
 
-      if (!frustum || frustum.IsSphereVisible(sphere))
+      if (frustum.IsSphereVisible(sphere))
       {
         const strength = this._activationStrength;
         vec3.set(color, groupColor[0] * strength, groupColor[1] * strength, groupColor[2] * strength);
@@ -415,7 +345,8 @@ export class EveSmartLightQuad extends EveChildTransform
         vec4.set(quad.localTransform0, scaleX, 0, 0, position[0]);
         vec4.set(quad.localTransform1, 0, scaleY, 0, position[1]);
         vec4.set(quad.localTransform2, 0, 0, scaleZ, position[2]);
-        vec4.set(quad.color, color[0], color[1], color[2], this.customColor[3]);
+        // CE-282: alpha is Quad's own m_color.a (EveSmartLightQuad.cpp:162), not the group colour's.
+        vec4.set(quad.color, color[0], color[1], color[2], this._color[3]);
         quad.brightness[0] = this.brightness;
         quad.brightness[1] = 0;
 
@@ -479,37 +410,107 @@ export class EveSmartLightQuad extends EveChildTransform
 
   static _sphere = vec4.create();
 
-  /** @carbon */
-  static _color = vec3.create();
+  /** AddQuadsToQuadRenderer's per-placement RGB (Carbon's local `color`, cpp:121). */
+  static _rgb = vec3.create();
 
 
   /**
-   * Reads the group color through this class's GetGroupColor implementation.
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveSmartLightQuad
+   * inherits it unchanged.
    *
-   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
-   *
-   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
-   * @returns {Float32Array} The active color.
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
    */
-  get activeColor()
+  ComputeLocalTransform(out)
   {
-    return this.GetGroupColor();
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
   }
 
   /**
-   * Carbon's empty default (IEveSmartLightGroup.h:20).
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveSmartLightQuad inherits it unchanged.
    *
    * @implemented
-   * @carbon
-   * @param {ITr2DebugRenderer2} _renderer Debug renderer.
-   * @param {PlacementDataWithIdentifierStructureList} _placements Group placements.
-   * @param {number} _size Placement count.
    * @returns {void}
-   * @delegates EveSmartLightBaseGroup#RenderDebugInfo
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
    */
-  RenderDebugInfo(_renderer, _placements, _size)
+  RebuildLocalTransform()
   {
-    return EveSmartLightBaseGroup.prototype.RenderDebugInfo.call(this, _renderer, _placements, _size);
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::Setup (EveChildTransform.cpp:27-45): applies the SRT values when useSRT is set.
+   * EveSmartLightQuad inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#Setup
+   * @carbon
+   */
+  Setup(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveSmartLightQuad inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveSmartLightQuad inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveSmartLightQuad inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {void}
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 }
 

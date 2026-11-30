@@ -820,7 +820,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * the SRT values when useSRT is set. EveChildParticleSystem inherits it unchanged.
    *
    * @implemented
-   * @returns {Float32Array} The live local transform.
+   * @returns {void}
    * @delegates EveChildTransform#RebuildLocalTransform
    * @carbon
    */
@@ -871,7 +871,7 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Float32Array} parentTransform The parent's transform, read only.
-   * @returns {Float32Array} The live world transform.
+   * @returns {void}
    * @delegates EveChildTransform#UpdateTransform
    * @carbon
    */

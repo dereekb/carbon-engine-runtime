@@ -15,7 +15,7 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
 /**
  * Faction-color resolution of EveSmartLightBaseGroup::GetGroupColor
  * (EveSmartLightBaseGroup.cpp:43-53), shared with the classes that still hold
- * EveSmartLightBaseGroup as a second base (EveSmartLightQuad, EveSmartLightMesh):
+ * EveSmartLightBaseGroup as a second base (EveSmartLightMesh):
  * the selected faction color when enabled and in range, otherwise the custom
  * color. Carbon's bound is SOFDataFactionColorChooser::TYPE_MAX; the inherited
  * colour set is Carbon's array, so its length is the bound. The resolved value
@@ -34,9 +34,9 @@ export function resolveGroupColor(customColor, useFactionColor, factionColor, pa
 
 /**
  * The faction-colour resolution and attribute-modifier surface every smart-light
- * group shares. ColorShareGroup, PointLight and SpotLight reach it through
- * `extends`; EveSmartLightQuad and EveSmartLightMesh still hold it as a second
- * base and declare its fields and methods themselves.
+ * group shares. ColorShareGroup, PointLight, SpotLight and Quad reach it through
+ * `extends`; EveSmartLightMesh still holds it as a second base and declares its
+ * fields and methods itself.
  */
 @be.define({
   name: "EveSmartLightBaseGroup",

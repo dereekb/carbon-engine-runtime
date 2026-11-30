@@ -281,7 +281,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    * the SRT values when useSRT is set. EveChildAudio inherits it unchanged.
    *
    * @implemented
-   * @returns {Float32Array} The live local transform.
+   * @returns {void}
    * @delegates EveChildTransform#RebuildLocalTransform
    * @carbon
    */
@@ -332,7 +332,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Float32Array} parentTransform The parent's transform, read only.
-   * @returns {Float32Array} The live world transform.
+   * @returns {void}
    * @delegates EveChildTransform#UpdateTransform
    * @carbon
    */

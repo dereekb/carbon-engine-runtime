@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { EveShip2, EveSpaceObject2, EveChildTransform, TriGeometryRes } from "../../npm/dist/trinity/index.js";
+import { EveShip2, EveChildContainer, EveSpaceObject2, TriGeometryRes } from "../../npm/dist/trinity/index.js";
 import { assertControllerDestruct } from "../support/controllerDestruct.js";
 
 test("space-object teardown closes only its raycast session and detaches controllers, notify and effect children", () =>
@@ -14,7 +14,7 @@ test("space-object teardown closes only its raycast session and detaches control
   try
   {
     const owner = new EveShip2(), peer = new EveShip2();
-    const child = new EveChildTransform(), peerChild = new EveChildTransform();
+    const child = new EveChildContainer(), peerChild = new EveChildContainer();
     owner._geometryResFromMesh = peer._geometryResFromMesh = geometry;
     manager.notify.Add(owner, geometry);
     manager.notify.Add(peer, geometry);
