@@ -1,8 +1,9 @@
 // Ours: a compiled walk plan for `blue.traversal` (blue-traversal-scheduler.md; graph-methods-review.md
-// § 2 and § 3, round 3). A plan says which rows a walk reads (the row mask), which classes it visits and what it
+// §§ 2-3). A plan says which rows a walk reads (the row mask), which classes it visits and what it
 // calls there, and whether its walk may stop and resume. Each class's part is compiled once, on first sight, into an
 // array by `ClassInfo.index`, and the array is dropped when a definition changes (`ClassInfo._revision`).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { VARTYPE } from "../../global/consts/blue.js";
 
 /**
  * One member a part reads, compiled from its row.
@@ -41,7 +42,7 @@ export class CjsBlueTraversalPlan
 
   /**
    * Whether the walk may stop when its budget runs out and resume on its next call; a walk that may not runs whole.
-   * A merged plan is resumable only if all its plans are (graph-methods-review.md § 3, round 3, point 7).
+   * A merged plan is resumable only if all its plans are (graph-methods-review.md § 3).
    *
    * @type {boolean}
    */
@@ -148,7 +149,7 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * Compiles a class's part and keeps it. A merged plan's is its plans' parts together.
+   * Compiles a class's part and keeps it once it is whole. A merged plan's is its plans' parts together.
    *
    * @param {ClassInfo} info The class.
    * @returns {CjsBlueTraversalPart} The part.
@@ -161,38 +162,26 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * A plan's own part: every row of its mask that holds objects and owns them, with Carbon's rule for which rows hold
-   * children, and its match.
-   *
-   * - A weak row (`type.object.weak`, `type.object.ref.weak`) is not owned and is not followed (graph-methods-review.md
-   *   § 3, round 3, point 9).
-   * - A property row is not read: Carbon's EnumerateChildren reads only rows with a size (Find.h:78), and a property
-   *   row has none (MAP_PROPERTY, BlueExposureMacrosPython.h:182-188).
-   * - A structure list is entered only when its record class is visited or has children of its own (§ 2): a record
-   *   holds no objects in Carbon (IBlueStructureList.h:15-24).
-   * - A member's rows of one key are read once.
+   * A plan's own part: the class's owned object rows (`_OwnedRows`), each key and element once, and its match. A
+   * structure list is entered only when its record class is visited or has owned object rows of its own
+   * (graph-methods-review.md § 2): a record holds no objects in Carbon (IBlueStructureList.h:15-24). The answer reads
+   * the record class's rows, not its part, so it does not depend on which class compiled first.
    *
    * @param {ClassInfo} info The class.
    * @returns {CjsBlueTraversalPart} The part.
    */
   _CompileOwnPart(info)
   {
-    const part = { members: [], matches: 0 };
-    // Kept before the members compile, so a structure list of its own class finds it.
-    this._parts[info.index] = part;
-    part.matches = this.match(info) ? 1 : 0;
-
-    const { objects, lists } = info.GetAllObjectMembers(this.mask);
-    for (const row of [ ...objects, ...lists ])
+    const members = [];
+    for (const row of this._OwnedRows(info))
     {
-      if (row.edgeKind === "weak" || row.edgeKind === "refWeak" || row.role === "property") continue;
-      if (part.members.some(member => member.key === row.key && member.index === row.index)) continue;
+      if (members.some(member => member.key === row.key && member.index === row.index)) continue;
       if (row.structClass !== null)
       {
-        const record = this.GetPart(CjsBlueTraversalPlan._resolve(row.structClass));
-        if (record.matches === 0 && record.members.length === 0) continue;
+        const record = CjsBlueTraversalPlan._resolve(row.structClass);
+        if (!this.match(record) && this._OwnedRows(record).length === 0) continue;
       }
-      part.members.push({
+      members.push({
         row,
         key: row.key,
         index: row.index,
@@ -201,7 +190,27 @@ export class CjsBlueTraversalPlan
         plainInfo: row.edgeType.length === 0 ? null : CjsBlueTraversalPlan._resolve(row.edgeType[0])
       });
     }
-    return part;
+    return { members, matches: this.match(info) ? 1 : 0 };
+  }
+
+  /**
+   * The rows of the plan's mask that hold objects a walk follows, as Carbon's EnumerateChildren picks them
+   * (Find.h:76-92) and our port of it does (CjsGraph._enumerateRow):
+   *
+   * - not a weak row (`type.object.weak`, `type.object.ref.weak`): it does not own its object
+   *   (graph-methods-review.md § 3);
+   * - not a property row: Carbon reads only rows with a size (Find.h:78), and MAP_PROPERTY has none
+   *   (BlueExposureMacrosPython.h:182-188);
+   * - not a raw struct, nor an embedded member of no declared class: they hold storage, not objects.
+   *
+   * @param {ClassInfo} info The class.
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows.
+   */
+  _OwnedRows(info)
+  {
+    return info.GetAllObjectMembers(this.mask).filter(row =>
+      row.edgeKind !== "weak" && row.edgeKind !== "refWeak" && row.role !== "property" && row.type !== VARTYPE.RAWSTRUCT
+      && !(row.edgeKind === "embed" && row.edgeType.length === 0));
   }
 
   /**
@@ -226,13 +235,14 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * A declared class, by registered name or constructor, as a row names it; null when it has no record.
+   * A declared class, by registered name or constructor, as a row names it. A row naming a class with no record is
+   * our bug, and fails where the record is read.
    *
    * @param {string|Function} type The class.
-   * @returns {ClassInfo|null} Its record, built.
+   * @returns {ClassInfo} Its record.
    */
   static _resolve(type)
   {
-    return typeof type === "string" ? ClassInfo._byName.get(type) ?? null : ClassInfo.findNearest(type);
+    return typeof type === "string" ? ClassInfo._byName.get(type) : ClassInfo.findNearest(type);
   }
 }

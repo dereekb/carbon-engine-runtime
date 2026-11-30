@@ -361,26 +361,19 @@ export class ClassInfo
   }
 
   /**
-   * Ours: the rows of the mask's kinds, along the exposure chain, that hold objects: `objects` holds a single object,
-   * `lists` a list, array, set, map or structure list of them. Weak rows are included; a walk decides what it follows.
-   * Built each call; a caller caches what it keeps.
+   * Ours: the rows of the mask's kinds, along the exposure chain, that hold objects: one object, or a list, array,
+   * set, map or structure list of them (`VarEntry.collection` says which). Weak rows are included; a walk decides
+   * what it follows. Built each call; a caller caches what it keeps.
    *
    * Carbon's EnumerateChildren picks the IROOT and IROOTPTR rows and the list and dict interfaces as it walks
    * (blueexposure/include/Find.h:72-135).
    *
    * @param {number} [mask=ClassInfo.RowMask.BLUE] The kinds of row, `ClassInfo.RowMask` bits.
-   * @returns {{objects: import("./VarEntry.js").VarEntry[], lists: import("./VarEntry.js").VarEntry[]}} The rows.
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows, in the class's order.
    */
   GetAllObjectMembers(mask = ClassInfo.RowMask.BLUE)
   {
-    const objects = [], lists = [];
-    for (const row of ClassInfo.ready(this).compiled.members)
-    {
-      if (row.edgeKind === null || (ClassInfo.RowMask[row.origin] & mask) === 0) continue;
-      if (row.collection === null) objects.push(row);
-      else lists.push(row);
-    }
-    return { objects, lists };
+    return ClassInfo.ready(this).compiled.members.filter(row => row.edgeKind !== null && (ClassInfo.RowMask[row.origin] & mask) !== 0);
   }
 
   /**
