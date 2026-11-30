@@ -2,13 +2,12 @@
 // Hand-maintained port of the plain struct Tr2TextureAtlas allocates its
 // rectangles from. Split out of Tr2TextureAtlas.js so the class is findable by
 // its own name.
+import { Tr2Rect } from "./view/Tr2Rect.js";
 
 /**
  * One rectangle of an atlas: free, or in use by a texture.
  *
- * Carbon's `struct Tr2TextureAtlasArea` (`Tr2TextureAtlas.h:15-32`). Carbon's
- * `rect` is a `Tr2Rect`; here it is still a plain `{ left, top, right, bottom }`
- * record, from when `Tr2Rect` was dropped.
+ * Carbon's `struct Tr2TextureAtlasArea` (`Tr2TextureAtlas.h:15-32`).
  */
 export class Tr2TextureAtlasArea
 {
@@ -25,8 +24,8 @@ export class Tr2TextureAtlasArea
   /** @type {number} `type`, a `Tr2TextureAtlasArea.Type` value. */
   type = Tr2TextureAtlasArea.Type.FREE;
 
-  /** @type {{left: number, top: number, right: number, bottom: number}} `rect`. */
-  rect = { left: 0, top: 0, right: 0, bottom: 0 };
+  /** @type {Tr2Rect} `rect`. */
+  rect = new Tr2Rect();
 
   /**
    * `tex`: Carbon's comment calls it a "weak reference to a texture object";

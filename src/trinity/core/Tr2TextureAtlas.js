@@ -31,6 +31,7 @@ import { TriStorageFlags } from "#consts/graphics";
 import { Tr2TextureAL, Tr2BitmapDimensions, Tr2TextureSubresource, Failed, Succeeded } from "#trinityal";
 import { Tr2AtlasTexture } from "./Tr2AtlasTexture.js";
 import { Tr2TextureAtlasArea } from "./Tr2TextureAtlasArea.js";
+import { Tr2Rect } from "./view/Tr2Rect.js";
 import { ITr2TextureProvider } from "./ITr2TextureProvider.js";
 import { Tr2Event } from "./Tr2Event.js";
 import { Tr2Renderer } from "./Tr2Renderer.js";
@@ -54,16 +55,25 @@ const OT_TEXTURE = 4;
  */
 let s_fillValue = 0;
 
+/** Carbon's stack-local `Tr2Rect newRect` in the collapse passes; its value is copied out, never kept. */
+const s_newRect = new Tr2Rect();
+
 
 /**
- * Copies a rectangle record.
+ * Copies a rectangle; Carbon copies `Tr2Rect` by value, as when pushing it
+ * onto a `std::list<Tr2Rect>`.
  *
- * @param {{left: number, top: number, right: number, bottom: number}} rect The rectangle.
- * @returns {{left: number, top: number, right: number, bottom: number}} A copy; Carbon copies `Tr2Rect` by value.
+ * @param {Tr2Rect} rect The rectangle.
+ * @returns {Tr2Rect} A copy.
  */
 function CopyRect(rect)
 {
-  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+  const copy = new Tr2Rect();
+  copy.left = rect.left;
+  copy.top = rect.top;
+  copy.right = rect.right;
+  copy.bottom = rect.bottom;
+  return copy;
 }
 
 
@@ -71,7 +81,7 @@ function CopyRect(rect)
  * `Squareness::Metric` (`Tr2TextureAtlas.cpp:234-245`), the local struct of
  * `ConsolidateFreeAreas`.
  *
- * @param {{left: number, top: number, right: number, bottom: number}} a The rectangle.
+ * @param {Tr2Rect} a The rectangle.
  * @returns {number} `(w - h)^2 / (w * h)`, or 0 for an empty rectangle.
  */
 function SquarenessMetric(a)
@@ -439,7 +449,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   _hasMipMaps = false;
 
   /**
-   * @type {Array<{left: number, top: number, right: number, bottom: number}>} m_dirtyMipRegions
+   * @type {Tr2Rect[]} m_dirtyMipRegions
    * @carbon
    */
   _dirtyMipRegions = [];
@@ -746,15 +756,15 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
           {
             if (rect_i.right === rect_j.right && rect_i.left === rect_j.left)
             {
-              const sum = {
-                left: rect_i.left,
-                right: rect_i.right,
-                top: Math.min(rect_i.top, rect_j.top),
-                bottom: Math.max(rect_i.bottom, rect_j.bottom)
-              };
+              const sum = new Tr2Rect();
+              sum.left = rect_i.left;
+              sum.right = rect_i.right;
+              sum.top = Math.min(rect_i.top, rect_j.top);
+              sum.bottom = Math.max(rect_i.bottom, rect_j.bottom);
 
               // quirk, CE-145: erase then ++j skips the next area (Tr2TextureAtlas.cpp:279).
               this._freeAreas.splice(j, 1);
+              // ( *i )->rect = sum is a value copy (Tr2TextureAtlas.cpp:280).
               Object.assign(rect_i, sum);
 
               this._PaintEmptyArea(this._freeAreas[i]);
@@ -763,8 +773,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
             }
             else if (rect_i.right === rect_j.right)
             {
-              const l = { left: 0, top: 0, right: 0, bottom: 0 };
-              const r = { left: 0, top: 0, right: 0, bottom: 0 };
+              const l = new Tr2Rect();
+              const r = new Tr2Rect();
               l.left = Math.min(rect_i.left, rect_j.left);
               l.right = Math.max(rect_i.left, rect_j.left);
               r.left = l.right;
@@ -795,8 +805,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
             }
             else if (rect_i.left === rect_j.left)
             {
-              const l = { left: 0, top: 0, right: 0, bottom: 0 };
-              const r = { left: 0, top: 0, right: 0, bottom: 0 };
+              const l = new Tr2Rect();
+              const r = new Tr2Rect();
               r.left = Math.min(rect_i.right, rect_j.right);
               r.right = Math.max(rect_i.right, rect_j.right);
               l.left = rect_i.left;
@@ -830,8 +840,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
           {
             if (rect_i.top === rect_j.top)
             {
-              const t = { left: 0, top: 0, right: 0, bottom: 0 };
-              const b = { left: 0, top: 0, right: 0, bottom: 0 };
+              const t = new Tr2Rect();
+              const b = new Tr2Rect();
               t.top = rect_i.top;
               t.bottom = Math.min(rect_i.bottom, rect_j.bottom);
               // bug, CE-143: rect_i.bottom where rect_j.left is meant (Tr2TextureAtlas.cpp:370).
@@ -864,8 +874,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
             }
             else if (rect_i.bottom === rect_j.bottom)
             {
-              const t = { left: 0, top: 0, right: 0, bottom: 0 };
-              const b = { left: 0, top: 0, right: 0, bottom: 0 };
+              const t = new Tr2Rect();
+              const b = new Tr2Rect();
               t.top = Math.min(rect_i.top, rect_j.top);
               t.bottom = Math.max(rect_i.top, rect_j.top);
               // bug, CE-143: rect_i.bottom where rect_j.left is meant (Tr2TextureAtlas.cpp:405).
@@ -946,22 +956,33 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
 
           if (area1.rect.right < area2.rect.left) break;
 
-          let newRect = null;
+          const newRect = s_newRect;
+          let isAdjacent = false;
           if (area1.rect.top === area2.rect.top && area1.rect.bottom === area2.rect.bottom)
           {
+            // Top/bottom matches, see if areas are adjacent left or right
             if (area1.rect.right === area2.rect.left)
             {
-              newRect = { left: area1.rect.left, right: area2.rect.right, top: area1.rect.top, bottom: area1.rect.bottom };
+              newRect.left = area1.rect.left;
+              newRect.right = area2.rect.right;
+              newRect.top = area1.rect.top;
+              newRect.bottom = area1.rect.bottom;
+              isAdjacent = true;
             }
             else if (area1.rect.left === area2.rect.right)
             {
-              newRect = { left: area2.rect.left, right: area1.rect.right, top: area1.rect.top, bottom: area1.rect.bottom };
+              newRect.left = area2.rect.left;
+              newRect.right = area1.rect.right;
+              newRect.top = area1.rect.top;
+              newRect.bottom = area1.rect.bottom;
+              isAdjacent = true;
             }
           }
 
-          if (newRect)
+          if (isAdjacent)
           {
-            area1.rect = newRect;
+            // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:555).
+            Object.assign(area1.rect, newRect);
             this._freeAreas.splice(candidate, 1);
 
             restartLoop = true;
@@ -992,22 +1013,33 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
 
           if (area1.rect.bottom < area2.rect.top) break;
 
-          let newRect = null;
+          const newRect = s_newRect;
+          let isAdjacent = false;
           if (area1.rect.left === area2.rect.left && area1.rect.right === area2.rect.right)
           {
+            // Left/right matches, see if areas are adjacent top or bottom
             if (area1.rect.bottom === area2.rect.top)
             {
-              newRect = { left: area1.rect.left, right: area1.rect.right, top: area1.rect.top, bottom: area2.rect.bottom };
+              newRect.left = area1.rect.left;
+              newRect.right = area1.rect.right;
+              newRect.top = area1.rect.top;
+              newRect.bottom = area2.rect.bottom;
+              isAdjacent = true;
             }
             else if (area1.rect.top === area2.rect.bottom)
             {
-              newRect = { left: area1.rect.left, right: area1.rect.right, top: area2.rect.top, bottom: area1.rect.bottom };
+              newRect.left = area1.rect.left;
+              newRect.right = area1.rect.right;
+              newRect.top = area2.rect.top;
+              newRect.bottom = area1.rect.bottom;
+              isAdjacent = true;
             }
           }
 
-          if (newRect)
+          if (isAdjacent)
           {
-            area1.rect = newRect;
+            // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:616).
+            Object.assign(area1.rect, newRect);
             this._freeAreas.splice(candidate, 1);
 
             restartLoop = true;
@@ -1035,34 +1067,54 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    */
   _CollapseAreas(area1, area2)
   {
-    let newRect = null;
+    const newRect = s_newRect;
+    let isAdjacent = false;
 
     if (area1.rect.left === area2.rect.left && area1.rect.right === area2.rect.right)
     {
+      // Left/right matches, see if areas are adjacent top or bottom
       if (area1.rect.bottom === area2.rect.top)
       {
-        newRect = { left: area1.rect.left, right: area1.rect.right, top: area1.rect.top, bottom: area2.rect.bottom };
+        newRect.left = area1.rect.left;
+        newRect.right = area1.rect.right;
+        newRect.top = area1.rect.top;
+        newRect.bottom = area2.rect.bottom;
+        isAdjacent = true;
       }
       else if (area1.rect.top === area2.rect.bottom)
       {
-        newRect = { left: area1.rect.left, right: area1.rect.right, top: area2.rect.top, bottom: area1.rect.bottom };
+        newRect.left = area1.rect.left;
+        newRect.right = area1.rect.right;
+        newRect.top = area2.rect.top;
+        newRect.bottom = area1.rect.bottom;
+        isAdjacent = true;
       }
     }
     else if (area1.rect.top === area2.rect.top && area1.rect.bottom === area2.rect.bottom)
     {
+      // Top/bottom matches, see if areas are adjacent left or right
       if (area1.rect.right === area2.rect.left)
       {
-        newRect = { left: area1.rect.left, right: area2.rect.right, top: area1.rect.top, bottom: area1.rect.bottom };
+        newRect.left = area1.rect.left;
+        newRect.right = area2.rect.right;
+        newRect.top = area1.rect.top;
+        newRect.bottom = area1.rect.bottom;
+        isAdjacent = true;
       }
       else if (area1.rect.left === area2.rect.right)
       {
-        newRect = { left: area2.rect.left, right: area1.rect.right, top: area1.rect.top, bottom: area1.rect.bottom };
+        newRect.left = area2.rect.left;
+        newRect.right = area1.rect.right;
+        newRect.top = area1.rect.top;
+        newRect.bottom = area1.rect.bottom;
+        isAdjacent = true;
       }
     }
 
-    if (newRect) area1.rect = newRect;
+    // area1->rect = newRect is a value copy (Tr2TextureAtlas.cpp:682).
+    if (isAdjacent) Object.assign(area1.rect, newRect);
 
-    return newRect !== null;
+    return isAdjacent;
   }
 
   /**
@@ -1735,7 +1787,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * (`Tr2TextureAtlas.cpp:1216-1228`).
    *
    * @implemented
-   * @returns {Array<{left: number, top: number, right: number, bottom: number}>} The rectangles.
+   * @returns {Tr2Rect[]} The rectangles.
    * @carbon
    */
   GetFreeAreas()
@@ -1751,7 +1803,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * (`Tr2TextureAtlas.cpp:1230-1245`). Collected textures are skipped.
    *
    * @implemented
-   * @returns {Array<{left: number, top: number, right: number, bottom: number}>} The rectangles.
+   * @returns {Tr2Rect[]} The rectangles.
    * @carbon
    */
   GetUsedAreas()
@@ -1832,7 +1884,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
 
     const texArea = tex._atlasArea;
 
-    const copyRect = { left: 0, top: 0, right: 0, bottom: 0 };
+    const copyRect = new Tr2Rect();
     copyRect.left = texArea.rect.left + this.margin;
     copyRect.top = texArea.rect.top + this.margin;
     copyRect.right = copyRect.left + tex.GetWidth();
@@ -2077,8 +2129,8 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
     }
 
     // Get a copy of the first mip level into system memory
-    const source = this._texture.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
-    if (Failed(source.result))
+    const mapping = this._texture.MapForReading(Tr2TextureSubresource.create__MipLevel(0), renderContext);
+    if (Failed(mapping.result))
     {
       CcpLog.CCP_LOGERR("Tr2TextureAtlas::UpdateMipMaps: Failed to read texture");
       return;
@@ -2087,7 +2139,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
     const buffer0 = new Uint8Array(this._texture.GetMipSize(0)); // alloc: variable-size mip 0 copy, Carbon's per-call std::vector buffer0 (Tr2TextureAtlas.cpp:1478)
     for (let i = 0; i < this._texture.GetHeight(); ++i)
     {
-      buffer0.set(source.data.subarray(i * source.pitch, i * source.pitch + textureWidth * 4), i * textureWidth * 4);
+      buffer0.set(mapping.data.subarray(i * mapping.pitch, i * mapping.pitch + textureWidth * 4), i * textureWidth * 4);
     }
     this._texture.UnmapForReading(renderContext);
     let sourcePitch = textureWidth * 4;
@@ -2102,13 +2154,21 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
       let updated = false;
       for (const it of this._dirtyMipRegions)
       {
-        const src = { left: it.left >> (i - 1), top: it.top >> (i - 1), right: it.right >> (i - 1), bottom: it.bottom >> (i - 1) };
-        const dest = { left: it.left >> i, top: it.top >> i, right: it.right >> i, bottom: it.bottom >> i };
+        const source = new Tr2Rect();
+        source.left = it.left >> (i - 1);
+        source.top = it.top >> (i - 1);
+        source.right = it.right >> (i - 1);
+        source.bottom = it.bottom >> (i - 1);
+        const dest = new Tr2Rect();
+        dest.left = it.left >> i;
+        dest.top = it.top >> i;
+        dest.right = it.right >> i;
+        dest.bottom = it.bottom >> i;
         const height = dest.bottom - dest.top;
         const width = dest.right - dest.left;
         if (height === 0 || width === 0) continue;
 
-        const srcBase = sourcePitch * src.top + src.left * 4;
+        const src = sourcePitch * source.top + source.left * 4;
         let dst = destPitch * dest.top + dest.left * 4;
 
         const region = Tr2TextureSubresource.create__MipLevel(i).SetRect(dest.left, dest.top, dest.right, dest.bottom);
@@ -2123,10 +2183,10 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
             {
               for (let ch = 0; ch < 4; ++ch)
               {
-                const s00 = prevMip[srcBase + y * 2 * sourcePitch + x * 2 * 4 + ch];
-                const s01 = prevMip[srcBase + y * 2 * sourcePitch + (x * 2 + 1) * 4 + ch];
-                const s10 = prevMip[srcBase + (y * 2 + 1) * sourcePitch + x * 2 * 4 + ch];
-                const s11 = prevMip[srcBase + (y * 2 + 1) * sourcePitch + (x * 2 + 1) * 4 + ch];
+                const s00 = prevMip[src + y * 2 * sourcePitch + x * 2 * 4 + ch];
+                const s01 = prevMip[src + y * 2 * sourcePitch + (x * 2 + 1) * 4 + ch];
+                const s10 = prevMip[src + (y * 2 + 1) * sourcePitch + x * 2 * 4 + ch];
+                const s11 = prevMip[src + (y * 2 + 1) * sourcePitch + (x * 2 + 1) * 4 + ch];
                 nextMip[dst + x * 4 + ch] = (s00 + s01 + s10 + s11) >> 2;
                 mapped.data[dstRow + x * 4 + ch] = nextMip[dst + x * 4 + ch];
               }
@@ -2155,7 +2215,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * (`Tr2TextureAtlas.cpp:1555-1559`).
    *
    * @implemented
-   * @param {{left: number, top: number, right: number, bottom: number}} rect The region.
+   * @param {Tr2Rect} rect The region.
    * @returns {void}
    * @carbon
    */
