@@ -23,4 +23,15 @@ float4 SkinPickingPS( SkinPickingVSOutput input ) : SV_Target0
     return PickingComponents.w != 0.0 ? withUV : withoutUV;
 }
 
+// The Picking technique, as shipped: written where the entry lists its techniques.
+#define SKIN_PICKING_TECHNIQUE \
+technique Picking \
+{ \
+    pass P0 \
+    { \
+        VertexShader = compile vs_5_0 SkinPickingVS(); \
+        PixelShader = compile ps_5_0 SkinPickingPS(); \
+    } \
+}
+
 #endif // SKIN_PICKING_FXH

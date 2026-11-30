@@ -78,13 +78,14 @@ PortraitBasicSurface GetPortraitBasicSurface( float4 texCoord, float3 normal, fl
 // where the light is in front, and the lobe wherever N.H is above 0, in front
 // of the surface or behind it.
 //
-// Quirk (shipped res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic;
-// Carbon known defect CE-287): where the specular power is 0 (SpecularMap.a or
-// MaterialSpecularCurve.y at 0) and N.H is 0 or less, the lobe is 0^0, NaN,
-// whatever the light's colour, and so is every sum it reaches. The shipped stage
-// writes black there, because D3D11's saturate takes the NaN to 0 before its
-// power of 1 / 2.2. Here what the pixel writes depends on the backend: WGSL
-// promises neither that the NaN propagates nor that clamp( NaN ) is 0.
+// Quirk of the shipped res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic,
+// kept as it falls out (avatar shaders plan, NaN): where the specular power is 0
+// (SpecularMap.a or MaterialSpecularCurve.y at 0) and N.H is 0 or less, the lobe
+// is 0^0, NaN, whatever the light's colour, and so is every sum it reaches. The
+// shipped stage writes black there, because D3D11's saturate takes the NaN to 0
+// before its power of 1 / 2.2. Here what the pixel writes depends on the
+// backend: neither WGSL nor GLSL ES defines pow( 0, 0 ), NaN propagation or
+// clamp( NaN ). No content is shown to reach it.
 float3 GetPortraitBasicLight( PortraitBasicSurface surface, float3 lightDirection, float3 lightColor )
 {
     float NdotL = saturate( dot( surface.normal, lightDirection ) );

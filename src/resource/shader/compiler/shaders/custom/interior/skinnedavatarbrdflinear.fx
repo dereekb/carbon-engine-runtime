@@ -33,6 +33,9 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
 
+// The sun and the tile's local lights through this effect's light response.
+AVATAR_SPACE_LIGHTS( AvatarLinearSurface, GetAvatarLinearLight )
+
 // --------------------------------------------------------------------------------------------------
 // Main
 // --------------------------------------------------------------------------------------------------
@@ -47,22 +50,7 @@ float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosit
     float3 ambient = GetAvatarSpaceAmbient( surface.normal );
     float3 color = surface.albedo * ambient;
 
-    // The sun is one more light, scaled by the interior's sun scale.
-    // Departure: the sun added, with its shadow.
-    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
-    color += GetAvatarLinearLight( surface, PerFramePS.SunDirection.xyz, sunColor );
-
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior lights, their falloff and cone, their four spot shadow maps and noise map.
-    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
-    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
-    {
-        ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
-        {
-            color += GetAvatarLinearLight( surface, light.lightDirection, light.lightColor );
-        }
-    }
+    color = GetAvatarSpaceLights( surface, color, worldPosition, vpos );
 
     // The material's own reflection, as shipped: not the scene's environment map.
     if( MaterialCubeReflection.x > 0.0 )
@@ -70,9 +58,7 @@ float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosit
         color += GetAvatarLinearReflection( surface );
     }
 
-    // The whole lit colour, before the glow, as the quad v5 stage.
-    // Departure: SSAO added.
-    color *= GetAmbientOcclusion( vpos );
+    color = ApplyAvatarSpaceOcclusion( color, vpos );
     // Departure from the quad v5 stage, which adds its glow after the fog: here the fog takes a share of the glow.
     return color + SkinGlowColor.rgb * surface.glow;
 }
@@ -83,10 +69,7 @@ AvatarSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
     float3 color = GetAvatarLinearSpaceColor( surface, input.worldPosition, input.position.xy );
 
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    if( DecalClip > 0.5 && alpha < 0.753 )
-    {
-        discard;
-    }
+    ClipCutMask( alpha, DecalClip > 0.5 );
 
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
@@ -107,10 +90,7 @@ float4 AvatarLinearDepthPS( SkinDepthVSOutput input ) : SV_Target0
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
     float alpha = CombineCutMaskAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    if( DecalClip > 0.5 && alpha < 0.753 )
-    {
-        discard;
-    }
+    ClipCutMask( alpha, DecalClip > 0.5 );
     return float4( normal * 0.5 + 0.5, 1.0 );
 }
 
@@ -126,10 +106,7 @@ float4 AvatarLinearDepthPS( SkinDepthVSOutput input ) : SV_Target0
 float4 AvatarLinearShadowPS( SkinShadowVSOutput input ) : SV_Target0
 {
     float alpha = CombineCutMaskAlpha( 1.0, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    if( DecalClip > 0.5 && alpha < 0.753 )
-    {
-        discard;
-    }
+    ClipCutMask( alpha, DecalClip > 0.5 );
     return float4( 0.0, 0.0, 0.0, 0.0 );
 }
 
@@ -155,25 +132,6 @@ technique Depth
     }
 }
 
-technique Picking
-{
-    pass P0
-    {
-        VertexShader = compile vs_5_0 SkinPickingVS();
-        PixelShader = compile ps_5_0 SkinPickingPS();
-    }
-}
+SKIN_PICKING_TECHNIQUE
 
-// Departure: the quad v5 Shadow pass's states; the shipped pass sets none.
-technique Shadow
-{
-    pass P0
-    {
-        CullMode = CW;
-        ColorWriteEnable = 0;
-        DepthBias = 1.0;
-        SlopeScaleDepthBias = 1.0;
-        VertexShader = compile vs_5_0 SkinShadowVS();
-        PixelShader = compile ps_5_0 AvatarLinearShadowPS();
-    }
-}
+AVATAR_SPACE_SHADOW_TECHNIQUE( SkinShadowVS, AvatarLinearShadowPS )

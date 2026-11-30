@@ -11,7 +11,7 @@
 //   others, so the ungated specular is reached from behind the surface.
 // - The ambient: the shipped scene ambient against our AmbientColor of the same linear value, scaled on both sides by
 //   the diffuse weight and ShadingOptions.x.
-// - CE-287: where the specular power is 0 and N.H is 0 or less, the shipped lobe is 0^0, NaN. Recorded and compared.
+// - The 0^0 quirk: where the specular power is 0 and N.H is 0 or less, the shipped lobe is 0^0, NaN. Recorded and compared.
 // - Negative controls change one input of ours and must differ.
 // - Main has no clip: the shipped Main and our Main and Depth cover every pixel.
 // - The Main vertex stage, which no other effect shares, on a skinned grid. The Picking stages are the skins'
@@ -68,7 +68,7 @@ function tapSaturate(pixel)
     return pixel.replace(write[0][0], `let swizzleWrite0 = ${sum[0][1]};`);
 }
 
-// Every ZERO_POWER-th pixel has SpecularMap.a 0 where a case asks for it: a specular power of 0 (the CE-287 case).
+// Every ZERO_POWER-th pixel has SpecularMap.a 0 where a case asks for it: a specular power of 0 (the 0^0 quirk).
 const ZERO_POWER = 5;
 
 /**
@@ -248,7 +248,7 @@ test("the ambient: the shipped scene ambient and our AmbientColor of the same li
     assert.ok(worstUnscaled > 1e-2, `unscaled: ${worstUnscaled}`);
 });
 
-test("CE-287: where the specular power is 0 and N.H is 0 or less, the shipped lobe is NaN; recorded and compared", { skip }, async () =>
+test("the 0^0 quirk: where the specular power is 0 and N.H is 0 or less, the shipped lobe is NaN; recorded and compared", { skip }, async () =>
 {
     const c = { ...behindCase(707, { light: LIGHTS[1], cull: 1 }), maps: makeMaps(707, { zeroPower: true }).maps };
     const { all, a, b } = await drawLit(c);
@@ -278,11 +278,11 @@ test("CE-287: where the specular power is 0 and N.H is 0 or less, the shipped lo
         zeroPower: count(zero), shippedNaN: count(shippedNaN), oursNaN: count(oursNaN), both,
         rest: all, shippedMain: written(shippedMain), oursMain: written(oursMain)
     };
-    measured.push([ "CE-287", 707, result ]);
+    measured.push([ "0^0", 707, result ]);
 
     // The case is reached, and only where the power is 0. On this device ours is NaN at the same pixels, as Dawn's
     // pow( 0, 0 ) is NaN as the shipped stage's exp and log are; WGSL does not promise it, so another backend may
-    // differ (CE-287). What each Main writes there, after its clamp or its fog and gamma, is recorded, not asserted.
+    // differ (the 0^0 quirk). What each Main writes there, after its clamp or its fog and gamma, is recorded, not asserted.
     assert.ok(result.shippedNaN > 50, `${result.shippedNaN} shipped NaN pixels`);
     assert.ok(shippedNaN.every((v, p) => !v || zero[p]));
     assert.deepEqual(oursNaN, shippedNaN);

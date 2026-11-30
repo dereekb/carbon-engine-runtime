@@ -37,6 +37,9 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
 
+// The sun and the tile's local lights through this effect's light response.
+AVATAR_SPACE_LIGHTS( PortraitBasicSurface, GetPortraitBasicLight )
+
 // --------------------------------------------------------------------------------------------------
 // vertex stages
 // --------------------------------------------------------------------------------------------------
@@ -57,48 +60,13 @@ struct PortraitBasicVSInput
 // texture coordinate in xy and 0 in zw.
 SkinVSOutput PortraitBasicVS( PortraitBasicVSInput input )
 {
-    SkinVSOutput output;
-
-    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
-
-    output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 );
-    output.normal = SkinWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
-    output.tangent = SkinWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
-    output.binormal = SkinWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
-
-    float3 eyeOffset = ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - worldPosition;
-    output.eyeOffset = float4( eyeOffset, length( eyeOffset ) );
-    output.worldPosition = worldPosition;
-
-    // Not in the shipped stage: the position skinned by last frame's joints and world transform,
-    // for the velocity map.
-    float4x3 jointsLast = PerObjectVS.JointMatLast[input.blendIndices.x] * input.blendWeights.x
-                        + PerObjectVS.JointMatLast[input.blendIndices.y] * input.blendWeights.y
-                        + PerObjectVS.JointMatLast[input.blendIndices.z] * input.blendWeights.z
-                        + PerObjectVS.JointMatLast[input.blendIndices.w] * input.blendWeights.w;
-    float3 worldPositionLast = SkinWorldPosition( input.position, jointsLast, PerObjectVS.WorldMatLast );
-    output.lastClipPosition = mul( float4( worldPositionLast, 1.0 ), PerFrameVS.ViewProjectionLast );
-
-    return output;
+    return GetSkinVSOutput( input.position, input.blendWeights, input.blendIndices, float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 ), input.normal, input.tangent, input.binormal );
 }
 
 // The Depth technique's vertex stage: what its pixel stage reads of PortraitBasicVS's outputs.
 SkinDepthVSOutput PortraitBasicDepthVS( PortraitBasicVSInput input )
 {
-    SkinDepthVSOutput output;
-
-    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
-
-    output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 );
-    output.normal = SkinWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
-    output.tangent = SkinWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
-    output.binormal = SkinWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
-
-    return output;
+    return GetSkinDepthVSOutput( input.position, input.blendWeights, input.blendIndices, float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 ), input.normal, input.tangent, input.binormal );
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -112,26 +80,9 @@ float3 GetPortraitBasicSpaceColor( PortraitBasicSurface surface, float3 worldPos
     // The shipped multiplier: the diffuse weight and ShadingOptions.x, which scales the ambient alone.
     float3 color = GetAvatarSpaceAmbient( surface.normal ) * surface.diffuseColor * ShadingOptions.x;
 
-    // The sun is one more light, scaled by the interior's sun scale.
-    // Departure: the sun added, with its shadow.
-    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
-    color += GetPortraitBasicLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+    color = GetAvatarSpaceLights( surface, color, worldPosition, vpos );
 
-    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior lights, their falloff and cone, their four spot shadow maps and noise map.
-    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
-    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
-    {
-        ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
-        {
-            color += GetPortraitBasicLight( surface, light.lightDirection, light.lightColor );
-        }
-    }
-
-    // The whole lit colour, as the quad v5 stage.
-    // Departure: SSAO added.
-    return color * GetAmbientOcclusion( vpos );
+    return ApplyAvatarSpaceOcclusion( color, vpos );
 }
 
 AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )
@@ -184,11 +135,4 @@ technique Depth
     }
 }
 
-technique Picking
-{
-    pass P0
-    {
-        VertexShader = compile vs_5_0 SkinPickingVS();
-        PixelShader = compile ps_5_0 SkinPickingPS();
-    }
-}
+SKIN_PICKING_TECHNIQUE

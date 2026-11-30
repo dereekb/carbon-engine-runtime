@@ -22,10 +22,7 @@ float4 SkinDepthPS( SkinDepthVSOutput input ) : SV_Target0
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
     float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
-    if( DecalClip > 0.5 && alpha < 0.753 )
-    {
-        discard;
-    }
+    ClipCutMask( alpha, DecalClip > 0.5 );
     return float4( normal * 0.5 + 0.5, 1.0 );
 }
 

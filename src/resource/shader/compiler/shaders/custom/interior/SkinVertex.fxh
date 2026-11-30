@@ -78,13 +78,23 @@ struct SkinPickingVSOutput
     float4 eyeOffset : TEXCOORD4;
 };
 
-// The four joints the vertex names, blended by its weights as given.
+// Four joints blended by the vertex's weights as given.
+float4x3 SkinBlend( float4x3 joint0, float4x3 joint1, float4x3 joint2, float4x3 joint3, float4 weights )
+{
+    return joint0 * weights.x + joint1 * weights.y + joint2 * weights.z + joint3 * weights.w;
+}
+
+// The four joints the vertex names, blended. They are read from the constant
+// buffer here rather than passed as an array, which the printers copy whole.
 float4x3 SkinBlendJoints( uint4 indices, float4 weights )
 {
-    return PerObjectVS.JointMat[indices.x] * weights.x
-         + PerObjectVS.JointMat[indices.y] * weights.y
-         + PerObjectVS.JointMat[indices.z] * weights.z
-         + PerObjectVS.JointMat[indices.w] * weights.w;
+    return SkinBlend( PerObjectVS.JointMat[indices.x], PerObjectVS.JointMat[indices.y], PerObjectVS.JointMat[indices.z], PerObjectVS.JointMat[indices.w], weights );
+}
+
+// The same of last frame's joints, for the velocity map.
+float4x3 SkinBlendJointsLast( uint4 indices, float4 weights )
+{
+    return SkinBlend( PerObjectVS.JointMatLast[indices.x], PerObjectVS.JointMatLast[indices.y], PerObjectVS.JointMatLast[indices.z], PerObjectVS.JointMatLast[indices.w], weights );
 }
 
 // A local position skinned by the blended joints and placed by the world transform. The world
@@ -109,18 +119,21 @@ float4 SkinTransformUV( float2 texCoord0, float2 texCoord1 )
     return float4( TransformUV0.xy + texCoord0 * scale, TransformUV0.xy + texCoord1 * scale );
 }
 
-SkinVSOutput SkinVS( SkinVSInput input )
+// The Main vertex stage's body for a vertex whose texture coordinates the
+// caller has already transformed: SkinVS here, and the entries whose shipped
+// stage takes no second set (portrait basic).
+SkinVSOutput GetSkinVSOutput( float3 position, float4 blendWeights, uint4 blendIndices, float4 texCoord, float3 normal, float3 tangent, float3 binormal )
 {
     SkinVSOutput output;
 
-    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
+    float4x3 joints = SkinBlendJoints( blendIndices, blendWeights );
+    float3 worldPosition = SkinWorldPosition( position, joints, PerObjectVS.WorldMat );
 
     output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord1 );
-    output.normal = SkinWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
-    output.tangent = SkinWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
-    output.binormal = SkinWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
+    output.texCoord = texCoord;
+    output.normal = SkinWorldDirection( normal, joints, PerObjectVS.WorldMat );
+    output.tangent = SkinWorldDirection( tangent, joints, PerObjectVS.WorldMat );
+    output.binormal = SkinWorldDirection( binormal, joints, PerObjectVS.WorldMat );
 
     float3 eyeOffset = ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - worldPosition;
     output.eyeOffset = float4( eyeOffset, length( eyeOffset ) );
@@ -128,30 +141,38 @@ SkinVSOutput SkinVS( SkinVSInput input )
 
     // Not in the shipped stage: the position skinned by last frame's joints and world transform,
     // for the velocity map.
-    float4x3 jointsLast = PerObjectVS.JointMatLast[input.blendIndices.x] * input.blendWeights.x
-                        + PerObjectVS.JointMatLast[input.blendIndices.y] * input.blendWeights.y
-                        + PerObjectVS.JointMatLast[input.blendIndices.z] * input.blendWeights.z
-                        + PerObjectVS.JointMatLast[input.blendIndices.w] * input.blendWeights.w;
-    float3 worldPositionLast = SkinWorldPosition( input.position, jointsLast, PerObjectVS.WorldMatLast );
+    float4x3 jointsLast = SkinBlendJointsLast( blendIndices, blendWeights );
+    float3 worldPositionLast = SkinWorldPosition( position, jointsLast, PerObjectVS.WorldMatLast );
     output.lastClipPosition = mul( float4( worldPositionLast, 1.0 ), PerFrameVS.ViewProjectionLast );
 
     return output;
 }
 
-SkinDepthVSOutput SkinDepthVS( SkinVSInput input )
+// The Depth vertex stage's body, as GetSkinVSOutput's.
+SkinDepthVSOutput GetSkinDepthVSOutput( float3 position, float4 blendWeights, uint4 blendIndices, float4 texCoord, float3 normal, float3 tangent, float3 binormal )
 {
     SkinDepthVSOutput output;
 
-    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
+    float4x3 joints = SkinBlendJoints( blendIndices, blendWeights );
+    float3 worldPosition = SkinWorldPosition( position, joints, PerObjectVS.WorldMat );
 
     output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord1 );
-    output.normal = SkinWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
-    output.tangent = SkinWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
-    output.binormal = SkinWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
+    output.texCoord = texCoord;
+    output.normal = SkinWorldDirection( normal, joints, PerObjectVS.WorldMat );
+    output.tangent = SkinWorldDirection( tangent, joints, PerObjectVS.WorldMat );
+    output.binormal = SkinWorldDirection( binormal, joints, PerObjectVS.WorldMat );
 
     return output;
+}
+
+SkinVSOutput SkinVS( SkinVSInput input )
+{
+    return GetSkinVSOutput( input.position, input.blendWeights, input.blendIndices, SkinTransformUV( input.texCoord0, input.texCoord1 ), input.normal, input.tangent, input.binormal );
+}
+
+SkinDepthVSOutput SkinDepthVS( SkinVSInput input )
+{
+    return GetSkinDepthVSOutput( input.position, input.blendWeights, input.blendIndices, SkinTransformUV( input.texCoord0, input.texCoord1 ), input.normal, input.tangent, input.binormal );
 }
 
 // Drawn once per sun cascade, with that cascade's view projection in PerFrameVS.ViewProjectionMat.

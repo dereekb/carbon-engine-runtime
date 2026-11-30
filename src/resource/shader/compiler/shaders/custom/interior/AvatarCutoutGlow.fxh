@@ -48,6 +48,16 @@ float CombineCutMaskAlpha( float alpha, float cutMask )
     return CutMaskInfluence < 1.0 ? lerp( alpha, cutMask, CutMaskInfluence ) : saturate( alpha + cutMask - 1.0 );
 }
 
+// The shipped stages' clip: where it applies, a pixel whose cut-mask alpha is
+// below 0.753 is discarded.
+void ClipCutMask( float alpha, bool applies )
+{
+    if( applies && alpha < 0.753 )
+    {
+        discard;
+    }
+}
+
 // MaterialCutoutColor's share at a pixel, from its DiffuseMap alpha.
 float GetMaterialCutout( float baseAlpha )
 {
