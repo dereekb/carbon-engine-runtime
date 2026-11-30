@@ -80,8 +80,21 @@ function updateBoundingSphere(cloud)
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildCloud extends EveSpaceObjectChild
+export class EveChildCloud extends ITr2Renderable
 {
+  // Inherited from EveSpaceObjectChild (trinity/trinity/Eve/SpaceObject/Children/EveSpaceObjectChild.h:404-409)
+  /** @carbon */
+  name = "";
+
+  /** @carbon */
+  _owner = null;
+
+  /** @carbon */
+  _parent = null;
+
+  /** @carbon */
+  partTag = 0;
+
   @type.float32
   sortingModifier = 1;
 
@@ -197,6 +210,7 @@ export class EveChildCloud extends EveSpaceObjectChild
   constructor()
   {
     super();
+    // EveSpaceObjectChild's constructor body is empty (EveSpaceObjectChild.cpp:8-10).
   }
 
   /**
@@ -503,10 +517,17 @@ export class EveChildCloud extends EveSpaceObjectChild
 
     mat4.fromRotationTranslationScale(
       this.localTransform, this.rotation, this.translation, this.scaling);
-    const parent = params.childParent ?? params.spaceObjectParent;
-    const parentTransform = parent.GetLocalToWorldTransform(PARENT_TRANSFORM);
+    // Carbon EveChildCloud.cpp:419-427: the child parent's transform, else the space object's.
+    if (params.childParent)
+    {
+      params.childParent.GetLocalToWorldTransform(PARENT_TRANSFORM);
+    }
+    else
+    {
+      params.spaceObjectParent.GetLocalToWorldTransform(PARENT_TRANSFORM);
+    }
     // Carbon row-vector local * parent maps to parent * local in gl-matrix.
-    mat4.multiply(this.worldTransform, parentTransform, this.localTransform);
+    mat4.multiply(this.worldTransform, PARENT_TRANSFORM, this.localTransform);
     updateBoundingSphere(this);
     this.hasUpdated = true;
   }
@@ -632,20 +653,6 @@ export class EveChildCloud extends EveSpaceObjectChild
 
 
   /**
-   * Carbon's default visibility answer for a renderable.
-   *
-   * @carbon
-   * @implemented
-   * @param {EveUpdateContext} _updateContext Frame update context.
-   * @returns {boolean} True for the base implementation.
-   * @delegates ITr2Renderable#IsVisible
-   */
-  IsVisible(_updateContext)
-  {
-    return ITr2Renderable.prototype.IsVisible.call(this, _updateContext);
-  }
-
-  /**
    * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
    * for device diagnostics.
    *
@@ -696,6 +703,479 @@ export class EveChildCloud extends EveSpaceObjectChild
   KeepAlive()
   {
     return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetName (EveSpaceObjectChild.cpp:12-15): the child's name. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @returns {string} The name.
+   * @delegates EveSpaceObjectChild#GetName
+   * @carbon
+   */
+  GetName()
+  {
+    return EveSpaceObjectChild.prototype.GetName.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetName (EveSpaceObjectChild.cpp:17-20): sets the child's name. EveChildCloud inherits
+   * it unchanged.
+   *
+   * @implemented
+   * @param {string} name The new name.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetName
+   * @carbon
+   */
+  SetName(name)
+  {
+    return EveSpaceObjectChild.prototype.SetName.call(this, name);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::RegisterWithQuadRenderer (EveSpaceObjectChild.cpp:35-37): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#RegisterWithQuadRenderer
+   * @carbon
+   */
+  RegisterWithQuadRenderer(quadRenderer)
+  {
+    return EveSpaceObjectChild.prototype.RegisterWithQuadRenderer.call(this, quadRenderer);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::AddQuadsToQuadRenderer (EveSpaceObjectChild.cpp:39-41): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {TriFrustum} frustum The culling frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#AddQuadsToQuadRenderer
+   * @carbon
+   */
+  AddQuadsToQuadRenderer(frustum, quadRenderer)
+  {
+    return EveSpaceObjectChild.prototype.AddQuadsToQuadRenderer.call(this, frustum, quadRenderer);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::IsAlwaysOn (EveSpaceObjectChild.cpp:55-58): false. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @returns {boolean} False.
+   * @delegates EveSpaceObjectChild#IsAlwaysOn
+   * @carbon
+   */
+  IsAlwaysOn()
+  {
+    return EveSpaceObjectChild.prototype.IsAlwaysOn.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::Setup (EveSpaceObjectChild.cpp:60-62): does nothing. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#Setup
+   * @carbon
+   */
+  Setup(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveSpaceObjectChild.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::ChangeLOD (EveSpaceObjectChild.cpp:64-66): does nothing. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @param {number} lod A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#ChangeLOD
+   * @carbon
+   */
+  ChangeLOD(lod)
+  {
+    return EveSpaceObjectChild.prototype.ChangeLOD.call(this, lod);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetControllerVariable (EveSpaceObjectChild.cpp:68-70): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {string} name The controller variable's name.
+   * @param {number} value The value.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetControllerVariable
+   * @carbon
+   */
+  SetControllerVariable(name, value)
+  {
+    return EveSpaceObjectChild.prototype.SetControllerVariable.call(this, name, value);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::HandleControllerEvent (EveSpaceObjectChild.cpp:72-74): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {string} name The controller event's name.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#HandleControllerEvent
+   * @carbon
+   */
+  HandleControllerEvent(name)
+  {
+    return EveSpaceObjectChild.prototype.HandleControllerEvent.call(this, name);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::StartControllers (EveSpaceObjectChild.cpp:76-78): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#StartControllers
+   * @carbon
+   */
+  StartControllers()
+  {
+    return EveSpaceObjectChild.prototype.StartControllers.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetProceduralContainerVariable (EveSpaceObjectChild.cpp:80-82): does nothing.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {string} name The procedural container variable's name.
+   * @param {number} value The value.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetProceduralContainerVariable
+   * @carbon
+   */
+  SetProceduralContainerVariable(name, value)
+  {
+    return EveSpaceObjectChild.prototype.SetProceduralContainerVariable.call(this, name, value);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetShaderOption (EveSpaceObjectChild.cpp:84-86): does nothing. EveChildCloud inherits
+   * it unchanged.
+   *
+   * @implemented
+   * @param {string} name The shader option's name.
+   * @param {string} value The value.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetShaderOption
+   * @carbon
+   */
+  SetShaderOption(name, value)
+  {
+    return EveSpaceObjectChild.prototype.SetShaderOption.call(this, name, value);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetOrigin (EveSpaceObjectChild.cpp:88-90): does nothing. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @param {number} origin An `EveSpaceObjectChild.Origin`.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetOrigin
+   * @carbon
+   */
+  SetOrigin(origin)
+  {
+    return EveSpaceObjectChild.prototype.SetOrigin.call(this, origin);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::AddTransformModifier (EveSpaceObjectChild.cpp:92-94): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {IEveChildTransformModifier} modifier The transform modifier.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#AddTransformModifier
+   * @carbon
+   */
+  AddTransformModifier(modifier)
+  {
+    return EveSpaceObjectChild.prototype.AddTransformModifier.call(this, modifier);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetMute (EveSpaceObjectChild.cpp:96-98): does nothing. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @param {boolean} isMuted Whether audio emitters are muted.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetMute
+   * @carbon
+   */
+  SetMute(isMuted)
+  {
+    return EveSpaceObjectChild.prototype.SetMute.call(this, isMuted);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetPartTag (EveSpaceObjectChild.cpp:100-103): the part tag. EveChildCloud inherits it
+   * unchanged.
+   *
+   * @implemented
+   * @returns {number} The part tag.
+   * @delegates EveSpaceObjectChild#GetPartTag
+   * @carbon
+   */
+  GetPartTag()
+  {
+    return EveSpaceObjectChild.prototype.GetPartTag.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetPartTag (EveSpaceObjectChild.cpp:105-108): sets the part tag. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} tag The part tag.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetPartTag
+   * @carbon
+   */
+  SetPartTag(tag)
+  {
+    return EveSpaceObjectChild.prototype.SetPartTag.call(this, tag);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetOwner (EveSpaceObjectChild.cpp:115-118): the owner space object. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @returns {IEveSpaceObject2|null} The owner, or null.
+   * @delegates EveSpaceObjectChild#GetOwner
+   * @carbon
+   */
+  GetOwner()
+  {
+    return EveSpaceObjectChild.prototype.GetOwner.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetOwner (EveSpaceObjectChild.cpp:110-113): sets the owner space object. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {IEveSpaceObject2|null} owner The owner, or null.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetOwner
+   * @carbon
+   */
+  SetOwner(owner)
+  {
+    return EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetParent (EveSpaceObjectChild.cpp:125-128): the parent child. EveChildCloud inherits
+   * it unchanged.
+   *
+   * @implemented
+   * @returns {EveSpaceObjectChild|null} The parent, or null.
+   * @delegates EveSpaceObjectChild#GetParent
+   * @carbon
+   */
+  GetParent()
+  {
+    return EveSpaceObjectChild.prototype.GetParent.call(this);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::SetParent (EveSpaceObjectChild.cpp:120-123): sets the parent child. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {EveSpaceObjectChild|null} parent The parent, or null.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#SetParent
+   * @carbon
+   */
+  SetParent(parent)
+  {
+    return EveSpaceObjectChild.prototype.SetParent.call(this, parent);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::CollectOwnedLocatorSets (EveSpaceObjectChild.cpp:130-132): does nothing.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform.
+   * @param {Array} out Receives the collected locator sets.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#CollectOwnedLocatorSets
+   * @carbon
+   */
+  CollectOwnedLocatorSets(parentTransform, out)
+  {
+    return EveSpaceObjectChild.prototype.CollectOwnedLocatorSets.call(this, parentTransform, out);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::CollectOwnedGeometry (EveSpaceObjectChild.cpp:134-136): does nothing. EveChildCloud
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} type A `TriBatchType`.
+   * @param {Float32Array} parentTransform The parent's transform.
+   * @param {Array} out Receives the collected geometries.
+   * @param {Array} areaPool Receives the collected geometries' areas.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#CollectOwnedGeometry
+   * @carbon
+   */
+  CollectOwnedGeometry(type, parentTransform, out, areaPool)
+  {
+    return EveSpaceObjectChild.prototype.CollectOwnedGeometry.call(this, type, parentTransform, out, areaPool);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetPartDamageOverlay (EveSpaceObjectChild.cpp:138-141): null. EveChildCloud inherits
+   * it unchanged.
+   *
+   * @implemented
+   * @param {number} partTag The part tag.
+   * @returns {null} Null.
+   * @delegates EveSpaceObjectChild#GetPartDamageOverlay
+   * @carbon
+   */
+  GetPartDamageOverlay(partTag)
+  {
+    return EveSpaceObjectChild.prototype.GetPartDamageOverlay.call(this, partTag);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::CreatePartDamageOverlay (EveSpaceObjectChild.cpp:143-145): does nothing.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} partTag The part tag.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#CreatePartDamageOverlay
+   * @carbon
+   */
+  CreatePartDamageOverlay(partTag)
+  {
+    return EveSpaceObjectChild.prototype.CreatePartDamageOverlay.call(this, partTag);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetPartArmorDamageShaderEffect (EveSpaceObjectChild.cpp:147-150): null.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} partTag The part tag.
+   * @returns {null} Null.
+   * @delegates EveSpaceObjectChild#GetPartArmorDamageShaderEffect
+   * @carbon
+   */
+  GetPartArmorDamageShaderEffect(partTag)
+  {
+    return EveSpaceObjectChild.prototype.GetPartArmorDamageShaderEffect.call(this, partTag);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::GetPartDamageLocatorAnimatedLocal (EveSpaceObjectChild.cpp:152-155): writes nothing
+   * and answers false. EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} partTag The part tag.
+   * @param {number} index The locator's index in the part's damage locator set.
+   * @param {Float32Array} position Receives the child-local position.
+   * @param {Float32Array} direction Receives the child-local direction.
+   * @returns {boolean} False.
+   * @delegates EveSpaceObjectChild#GetPartDamageLocatorAnimatedLocal
+   * @carbon
+   */
+  GetPartDamageLocatorAnimatedLocal(partTag, index, position, direction)
+  {
+    return EveSpaceObjectChild.prototype.GetPartDamageLocatorAnimatedLocal.call(this, partTag, index, position, direction);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::RegisterChild (EveSpaceObjectChild.cpp:182-193): gives a child this parent, the owner
+   * and a set part tag. EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {EveSpaceObjectChild|null} child The child, or null to do nothing.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#RegisterChild
+   * @carbon
+   */
+  RegisterChild(child)
+  {
+    return EveSpaceObjectChild.prototype.RegisterChild.call(this, child);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::UnregisterChild (EveSpaceObjectChild.cpp:195-204): clears a child's parent and owner.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {EveSpaceObjectChild|null} child The child, or null to do nothing.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#UnregisterChild
+   * @carbon
+   */
+  UnregisterChild(child)
+  {
+    return EveSpaceObjectChild.prototype.UnregisterChild.call(this, child);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::RegisterChildren (EveSpaceObjectChild.h:344-351): registers each child.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {Iterable<EveSpaceObjectChild>} children The children.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#RegisterChildren
+   * @carbon
+   */
+  RegisterChildren(children)
+  {
+    return EveSpaceObjectChild.prototype.RegisterChildren.call(this, children);
+  }
+
+  /**
+   * Carbon EveSpaceObjectChild::UnregisterChildren (EveSpaceObjectChild.h:357-364): unregisters each child.
+   * EveChildCloud inherits it unchanged.
+   *
+   * @implemented
+   * @param {Iterable<EveSpaceObjectChild>} children The children.
+   * @returns {void}
+   * @delegates EveSpaceObjectChild#UnregisterChildren
+   * @carbon
+   */
+  UnregisterChildren(children)
+  {
+    return EveSpaceObjectChild.prototype.UnregisterChildren.call(this, children);
   }
 }
 

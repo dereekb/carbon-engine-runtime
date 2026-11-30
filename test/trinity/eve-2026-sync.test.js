@@ -16,6 +16,7 @@ import {
   EveChildPartData,
   EveChildMesh,
   EveChildInstancedMeshes,
+  EveChildUpdateParams,
   EveDamageOverlay,
   EveDamageOverlayOwnerInfo,
   EveEntity,
@@ -699,7 +700,8 @@ test("EveChildCloud participates in the owned child contract", () =>
   cloud.SetOwner(owner);
   cloud.SetParent(parent);
   cloud.SetPartTag(7);
-  assert.equal(cloud instanceof EveSpaceObjectChild, true);
+  // EveChildCloud.h:22-28: EveSpaceObjectChild is a second base, so the cast answers, not the prototype chain.
+  assert.equal(BeClasses.DynamicCast(cloud, EveSpaceObjectChild), cloud);
   assert.equal(cloud.GetOwner(), owner);
   assert.equal(cloud.GetParent(), parent);
   assert.equal(cloud.GetPartTag(), 7);
@@ -719,7 +721,9 @@ test("EveChildCloud participates in the owned child contract", () =>
     IsSphereVisible: () => true,
     GetPixelSizeAccross: () => 20
   });
-  cloud.UpdateSyncronous(context, { childParent: null, spaceObjectParent: owner });
+  const params = new EveChildUpdateParams();
+  params.spaceObjectParent = owner;
+  cloud.UpdateSyncronous(context, params);
   assert.equal(volumeTime, 70_000_000);
   assert.equal(cloud.hasUpdated, true);
   assertVectorClose(

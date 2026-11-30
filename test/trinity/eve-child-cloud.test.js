@@ -7,7 +7,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4, quat, vec3 } from "../../npm/dist/global/math/index.js";
 import { RenderingMode, TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
-  EveChildCloud, EveUpdateContext, EveSpaceObject2, TriDevice, trinity, TriPoolAllocator,
+  EveChildCloud, EveChildLineSet, EveChildUpdateParams, EveUpdateContext, EveSpaceObject2, TriDevice, trinity, TriPoolAllocator,
   TriRenderBatchAccumulator, Tr2RenderContext_GetMainThreadRenderContext,
   Tr2EffectStateManager
 } from "../../npm/dist/trinity/index.js";
@@ -189,7 +189,9 @@ test("rotated nonuniform parent, visibility, sorting and pre-update collection",
   update.SetTime(123); update.SetLodFactor(2);
   let time = 0;
   cloud.volume = { Update(value) { time = value; } };
-  cloud.UpdateSyncronous(update, { spaceObjectParent: owner });
+  const params = new EveChildUpdateParams();
+  params.spaceObjectParent = owner;
+  cloud.UpdateSyncronous(update, params);
   assert.equal(time, 123);
   near(cloud.worldTransform.slice(12, 15), [4, 22, -18]);
   near(cloud.boundingSphere, [4, 22, -18, Math.sqrt(29) / 2]);
@@ -202,6 +204,22 @@ test("rotated nonuniform parent, visibility, sorting and pre-update collection",
   cloud.UpdateVisibility(update); cloud.PrepareResources(); cloud.GetRenderables(renderables);
   assert.deepEqual(renderables, [cloud]);
   assert.ok(Math.abs(cloud.GetSortValue(context) - (Math.hypot(4, 22, -18) - Math.sqrt(3))) < 0.00001);
+});
+
+test("a child parent's transform wins over the space object's (cpp:420-423)", () =>
+{
+  const cloud = new EveChildCloud(), owner = new EveSpaceObject2(), parent = new EveChildLineSet();
+  mat4.fromTranslation(owner.worldTransform, [100, 0, 0]);
+  // EveChildLineSet's GetLocalToWorldTransform writes its out matrix and returns nothing.
+  mat4.fromTranslation(parent.worldTransform, [10, 20, 30]);
+  vec3.set(cloud.translation, 1, 2, 3);
+  const params = new EveChildUpdateParams();
+  params.spaceObjectParent = owner;
+  params.childParent = parent;
+  cloud.UpdateSyncronous(new EveUpdateContext(), params);
+  near(cloud.worldTransform.slice(12, 15), [11, 22, 33]);
+  near(cloud.boundingSphere, [11, 22, 33, Math.sqrt(3) / 2]);
+  assert.equal(cloud.hasUpdated, true);
 });
 
 test("payload has nineteen registers, one GPU transpose and native clipped bounds", t =>
