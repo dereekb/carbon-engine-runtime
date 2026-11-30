@@ -58,7 +58,9 @@ PSOutput MainPS( VSOutput input )
 #if EVALUATE_SH
     float3 view = normalize( ExtractEyePosFromViewMatrix( PerFramePS.ViewInverseTransposeMat ) - input.worldPosition );
     color *= EvaluateShLighting( PerObjectPS.ShLighting, float4( normal, 1.0 ) );
-    color += EvaluateShLighting( PerObjectPS.ShLighting, float4( reflect( -view, normal ), 0.0 ) );
+    // The shipped stage rotates the reflection by EnvMapRotationMat before its SH lookup; the diffuse lookup is not rotated.
+    float3 reflection = mul( reflect( -view, normal ), (float3x3)PerFramePS.EnvMapRotationMat );
+    color += EvaluateShLighting( PerObjectPS.ShLighting, float4( reflection, 0.0 ) );
 #endif
 
     ShadowData shadowData = GetShadowData( input.position.xy, PerFramePS );
@@ -66,7 +68,7 @@ PSOutput MainPS( VSOutput input )
     while( node != 0 )
     {
         ComputedDynamicLight light;
-        if( GetSpaceObjectDynamicLight( shadowData, LightIndexBuffer[node], input.worldPosition, PerFramePS, LIGHT_FLAG_AFFECTS_SURFACE, light ) )
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], input.worldPosition, PerFramePS, light ) )
         {
             color += light.lightColor * saturate( dot( normal, light.lightDirection ) );
         }

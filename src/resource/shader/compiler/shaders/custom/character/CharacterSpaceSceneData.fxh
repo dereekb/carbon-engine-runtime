@@ -6,7 +6,8 @@
 //
 // An AutoRegister variable, as Carbon's scene values outside the per-frame
 // buffers are (OcclusionBufferOffset, include/Carbon/SpaceScene/EveOccluder.fxh:11,
-// registered by EveOccluder.cpp:158): whatever draws the characters of an
+// registered by EveOccluder.cpp:158; PickingComponents, registered by
+// Tr2InteriorScene.cpp:169): whatever draws the characters of an
 // interior scene inside a space scene registers it in the global variable
 // store under this name. Nothing registers it yet; the default is an
 // unmirrored view.

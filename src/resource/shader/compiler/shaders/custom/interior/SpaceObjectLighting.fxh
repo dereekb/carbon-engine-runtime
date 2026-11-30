@@ -1,72 +1,77 @@
-// Not in Carbon: the light a space object receives in a space scene, for our
-// character shaders drawn there. Reproduces what the shipped quad v5 pixel
-// stage (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth,
-// technique Main) does with the scene's local lights and the object's SH
-// lighting. It holds no BRDF: each character shader shades a light itself.
+// Not in Carbon: the local-light colour and the SH lookup of the shipped quad
+// v5 pixel stage (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth,
+// technique Main), for our character shaders drawn in a space scene, so local
+// lights reach them as they reach ships. The light colour is Carbon's
+// GetDynamicLight with what the shipped stage adds on top: a distance falloff
+// bounded by the light's radius, and a dimming by the light's fuzziness.
 //
-// Carbon's include/Carbon/SpaceScene/DynamicLighting.fxh gives the light
-// buffers, the tile list head and the per-light data; this file adds what the
-// shipped stage applies on top and Carbon's tree has no caller for.
-//
-// The shipped stage walks the opaque list of the pixel's tile. Each node is two
-// uints, the light's index into LightBuffer and the next node, 0 ending the
-// list (Carbon known defect CE-248: DynamicLighting.fxh:33-36 describes one):
+// Walking the lights. Carbon keeps one linked list of lights per 16-pixel
+// screen tile in LightIndexBuffer. GetDynamicLightingListHead gives the first
+// node of the pixel's tile; each node is two uints, the light's index into
+// LightBuffer and then the next node, and node 0 ends the list. (Carbon's own
+// description at DynamicLighting.fxh:33-36 says one uint per node; Carbon known
+// defect CE-248.) GetShadowData is read once per pixel and handed to every
+// light. A caller summing the diffuse light of the pixel's opaque list:
 //
 //     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
-//     uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE );
-//     while( node != 0 )
+//     float3 diffuse = 0;
+//     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE );
+//          node != 0;
+//          node = LightIndexBuffer[node + 1] )
 //     {
 //         ComputedDynamicLight light;
-//         if( GetSpaceObjectDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, LIGHT_FLAG_AFFECTS_SURFACE, light ) )
+//         if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
 //         {
-//             // shade with light.lightDirection, light.lightColor and light.roughnessIncrease
+//             diffuse += light.lightColor * saturate( dot( normal, light.lightDirection ) );
 //         }
-//         node = LightIndexBuffer[node + 1];
 //     }
+//
+// The shipped stage walks the same opaque list of the same tile.
 
 #ifndef SPACEOBJECTLIGHTING_FXH
 #define SPACEOBJECTLIGHTING_FXH
 
 #include "../../carbon/include/Carbon/SpaceScene/DynamicLighting.fxh"
 
-// Not in Carbon: a light's distance attenuation as the shipped quad v5 stage
-// computes it, 1 / 0.001 at the light and falling with the inverse of the
-// distance to 0 at the light's radius. DynamicLighting.fxh:376 names the
-// function; the shipped form reads no inner radius.
-float GetBoundedAttenuation( float distance, float radius )
+// Not in Carbon: the distance falloff the shipped quad v5 stage gives a local
+// light, an inverse-distance curve offset by 0.001 and rescaled so it reaches 0
+// at the light's radius; 1 / 0.001 where the lit point is on the light. It reads
+// no inner radius. Carbon's comment at DynamicLighting.fxh:376 names a
+// GetBoundedAttenuation that softens the core with the inner radius; Carbon
+// defines no such function and this one does not do that, so it does not take
+// the name.
+float GetLocalLightFalloff( float distance, float radius )
 {
-    const float EPSILON = 0.001;
-    float inverseEpsilon = 1.0 / EPSILON;
-    float inverseRadius = 1.0 / ( radius + EPSILON );
-    float inverseDistance = 1.0 / ( distance + EPSILON );
-    return saturate( ( inverseDistance - inverseRadius ) / ( inverseEpsilon - inverseRadius ) ) * inverseEpsilon;
+    const float offset = 0.001;
+    float atRadius = 1.0 / ( radius + offset );
+    return saturate( ( 1.0 / ( distance + offset ) - atRadius ) / ( 1.0 / offset - atRadius ) ) / offset;
 }
 
-// Not in Carbon: Carbon's GetDynamicLight (DynamicLighting.fxh:393-400) with
-// the light colour the shipped quad v5 stage shades with, which also carries
-// the distance attenuation and the dimming by the light's fuzziness. The
-// shipped stage tests LIGHT_FLAG_AFFECTS_SURFACE. Returns false when the light
-// does not reach litPosition or does not pass flags.
-bool GetSpaceObjectDynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, uint flags, out ComputedDynamicLight computedDynamicLight )
+// Not in Carbon: the colour the shipped quad v5 stage shades a surface with for
+// one light of the list, Carbon's GetDynamicLight (the overload that reads
+// LightBuffer[index]) for a light that affects surfaces, its colour then
+// scaled by GetLocalLightFalloff and by 1 minus the light's fuzziness.
+// lightDirection, distance, roughnessIncrease, radius and innerRadius are
+// Carbon's. Returns false for a light out of range or not affecting surfaces.
+bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, out ComputedDynamicLight computedDynamicLight )
 {
-    // Differs from the shipped stage, which has no shadow term for these lights:
-    // GetDynamicLight applies Carbon's shadow atlas to a light flagged as casting
-    // (Tr2LightManager clears the flag while useDynamicLightsShadows is off,
-    // Tr2LightManager.cpp:451-457) and the raytraced shadow mask when the scene
-    // renders one.
-    bool result = GetDynamicLight( shadowData, index, litPosition, perFramePS, flags, computedDynamicLight );
-    if( result )
+    // Departure: the shipped stage gives these lights no shadow; Carbon's
+    // GetDynamicLight applies the shadow atlas and the raytraced mask to a light
+    // flagged as casting (Tr2LightManager clears the flag while
+    // useDynamicLightsShadows is off, Tr2LightManager.cpp:451-456).
+    if( !GetDynamicLight( shadowData, index, litPosition, perFramePS, LIGHT_FLAG_AFFECTS_SURFACE, computedDynamicLight ) )
     {
-        // The shipped stage applies this before the spot and profile terms; here it
-        // follows them, which can differ in the last bit.
-        computedDynamicLight.lightColor *= GetBoundedAttenuation( computedDynamicLight.distance, computedDynamicLight.radius );
-
-        // Differs from DynamicLighting.fxh:376, which dropped this dimming: the
-        // shipped stage still scales by 1 - the fuzziness of DynamicLighting.fxh:281.
-        float pointLightFuzzyness = clamp( computedDynamicLight.innerRadius / computedDynamicLight.distance, 0.0, 0.8 );
-        computedDynamicLight.lightColor *= 1.0 - pointLightFuzzyness;
+        return false;
     }
-    return result;
+
+    // Carbon's fuzziness expression, DynamicLighting.fxh:281.
+    float pointLightFuzzyness = clamp( computedDynamicLight.innerRadius / computedDynamicLight.distance, 0.0, 0.8 );
+
+    // Departure in order only: the shipped stage multiplies the falloff in
+    // before Carbon's spot and profile terms; here it follows them.
+    computedDynamicLight.lightColor *= GetLocalLightFalloff( computedDynamicLight.distance, computedDynamicLight.radius );
+    computedDynamicLight.lightColor *= 1.0 - pointLightFuzzyness;
+    return true;
 }
 
 // Not in Carbon: evaluates an object's SH lighting in a direction, as the
@@ -77,9 +82,11 @@ bool GetSpaceObjectDynamicLight( ShadowData shadowData, uint index, float3 litPo
 // them): rows 0-2 hold each channel's linear band in xyz and its constant in
 // w, rows 3-5 each channel's xy, yz, zz and zx terms, row 6 the x*x - y*y term
 // of all three. direction.w weights the constant band: the shipped stage
-// passes 1 for its diffuse lookup along the normal and 0 for its lookup along
-// the reflection. The caller applies the shipped scales: 1 / pi on the diffuse
-// lookup, and on the reflection lookup r / ( 5 - 4 * r ), r a material value.
+// passes 1 for its diffuse lookup along the world normal and 0 for its lookup
+// along the reflection, which it first rotates by EnvMapRotationMat (as it
+// does for its environment-map sample; the diffuse lookups are not rotated).
+// The caller applies the shipped scales: 1 / pi on the diffuse lookup, and on
+// the reflection lookup r / ( 5 - 4 * r ), r a material value.
 float3 EvaluateShLighting( float4 shLighting[7], float4 direction )
 {
     float3 result;

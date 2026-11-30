@@ -53,6 +53,8 @@ float3 ApplyGammaBrightness( float3 color, EveSpaceSceneDataPS perFramePS )
 // Not in Carbon's headers: the linear-to-sRGB encode the shipped quad v5 stage
 // applies, Carbon's LinearToSRGB (Utility/TextureViewer.fx:114-122) on a float3
 // and without its saturate, which the shipped stage does not apply.
+// Differs from the shipped stage in the last bits (about 5e-8): it folds this
+// power into ApplyGammaBrightness's and offsets by float(1.055) - 1, not 0.055.
 float3 LinearToSRGB( float3 color )
 {
     float3 result;
