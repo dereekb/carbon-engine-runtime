@@ -171,7 +171,8 @@ for (const [ target, platform, create ] of TARGETS)
             // PerObjectPS.ShLighting, cb4 registers 15-21, is passed by value as a copy of its registers.
             const pixel = compiled.results[0].techniques[0].passes[0].stages.find(stage => stage.type === 1);
             const shaderData = typeof pixel.shaderData === "string" ? pixel.shaderData : new TextDecoder().decode(pixel.shaderData);
-            assert.ok(shaderData.includes(target === "WebGPU" ? "array<vec4<f32>, 7>(cb4[15], " : "vec4[7](ps_cb4[15], "));
+            const registers = [ 15, 16, 17, 18, 19, 20, 21 ].map(r => (target === "WebGPU" ? `cb4[${r}]` : `ps_cb4[${r}]`)).join(", ");
+            assert.ok(shaderData.includes(target === "WebGPU" ? `array<vec4<f32>, 7>(${registers})` : `vec4[7](${registers})`));
         });
     }
 }
