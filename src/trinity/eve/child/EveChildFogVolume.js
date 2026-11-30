@@ -9,6 +9,7 @@ import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { EveEntity } from "../EveEntity.js";
 import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -104,8 +105,37 @@ function createFroxelFogSettings()
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildFogVolume extends ITr2FroxelFogSettings
+export class EveChildFogVolume extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (EveChildTransform.h:20-33); its constructor body is empty (EveChildTransform.cpp:6-17).
+
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
+
   _fogIntensity = 0;
 
   _froxelFogSettings = createFroxelFogSettings();
@@ -278,7 +308,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
   }
 
   /**
-   * Carbon UpdateTransformFromParent (EveChildFogVolume.cpp:124-129): the fog
+   * Carbon UpdateTransformFromParent (EveChildFogVolume.cpp:126-131): the fog
    * volume ignores its own local offset chain and adopts the parent's world
    * matrix verbatim - the override that makes fog volumes track parents.
    *
@@ -346,15 +376,100 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
   }
 
   /**
-   * Applies the authored scale/rotation/translation through the shared child
-   * transform setup.
+   * Carbon EveChildFogVolume::Setup (cpp:137-141): calls EveChildTransform's
+   * Setup, which applies the given scale, rotation and translation.
    *
+   * @implemented
+   * @param {Float32Array|null} scale
+   * @param {Float32Array|null} rotation
+   * @param {Float32Array|null} translation
+   * @param {number} lowestLodVisible
    * @carbon
    */
 
   Setup(scale, rotation, translation, lowestLodVisible)
   {
-    return super.Setup(scale, rotation, translation, lowestLodVisible);
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): Setup that also latches
+   * useStaticRotation, so from then on UpdateTransform strips the parent's rotation.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale
+   * @param {Float32Array|null} rotation
+   * @param {Float32Array|null} translation
+   * @param {number} lowestLodVisible
+   * @returns {Float32Array|undefined} What Setup returns.
+   * @carbon
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): Setup that also latches
+   * staticTransform, so from then on UpdateTransform reuses the local transform as-is.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale
+   * @param {Float32Array|null} rotation
+   * @param {Float32Array|null} translation
+   * @param {number} lowestLodVisible
+   * @returns {Float32Array|undefined} What Setup returns.
+   * @carbon
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): rebuilds the local matrix from
+   * scale, rotation and translation when useSRT is set.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @carbon
+   * @delegates EveChildTransform#RebuildLocalTransform
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): the local transform without
+   * writing it: the stored one for a static or non-SRT child, otherwise composed from scale, rotation and translation.
+   *
+   * @implemented
+   * @param {Float32Array} out - caller-owned
+   * @returns {Float32Array} out
+   * @carbon
+   * @delegates EveChildTransform#ComputeLocalTransform
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): recomputes the world transform from the
+   * parent's for this frame.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform - borrowed, read only
+   * @returns {Float32Array} The live world transform.
+   * @carbon
+   * @delegates EveChildTransform#UpdateTransform
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 
   /**

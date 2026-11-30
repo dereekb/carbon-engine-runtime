@@ -46,7 +46,7 @@ test("TriRenderJob.Steps returns the mutable list itself (h:34-37)", () =>
   assert.equal(job.steps.length, 1);
 });
 
-test("EveChildFogVolume adopts the parent world matrix verbatim (cpp:124-129)", () =>
+test("EveChildFogVolume adopts the parent world matrix verbatim (cpp:126-131)", () =>
 {
   const volume = new EveChildFogVolume();
   const parentWorld = mat4.fromTranslation(mat4.create(), [ 7, 8, 9 ]);

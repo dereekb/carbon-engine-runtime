@@ -15,6 +15,7 @@ import * as generatedCore from "../../npm/dist/trinity/generated/trinityCore/ind
 import * as trinity from "../../npm/dist/trinity/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 const { fieldRow } = classRows(ClassInfo);
 
 
@@ -59,7 +60,8 @@ test("Tr2VolumetricsRenderer is maintained with Carbon defaults and scene owners
   assert.equal(trinity.Tr2VolumetricsRenderer, core.Tr2VolumetricsRenderer);
   assert.equal(trinity.ITr2FroxelFogSettings, eve.ITr2FroxelFogSettings);
   assert.equal("ITr2FroxelFogSettings" in generatedCore, false);
-  assert.ok(new eve.EveChildFogVolume() instanceof eve.ITr2FroxelFogSettings);
+  const fog = new eve.EveChildFogVolume();
+  assert.equal(BeClasses.DynamicCast(fog, eve.ITr2FroxelFogSettings), fog);
   const fogContract = new eve.ITr2FroxelFogSettings();
   assert.equal(isAbstractMethod(eve.ITr2FroxelFogSettings.prototype["GetFroxelFogSettings"]), true);
   assert.throws(() => fogContract.GetFroxelFogSettings(), /must be implemented/u);

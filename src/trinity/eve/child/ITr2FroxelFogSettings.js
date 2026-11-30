@@ -1,18 +1,18 @@
 // Source: trinity/trinity/Tr2VolumetricsRenderer.h
 import { exposure as be } from "#be";
-import { EveChildTransform } from "./EveChildTransform.js";
+import { IRoot } from "../../../blue/exposure/IRoot.js";
 
 
 /**
- * Nominal Carbon froxel-fog component contract.
- *
- * Carbon combines this interface with Eve child classes through multiple
- * inheritance. JavaScript flattens that single live implementation path onto
- * EveChildTransform so registry composition can validate the owned identity
- * once and hot paths can call it directly.
+ * Carbon froxel-fog component interface (Tr2VolumetricsRenderer.h:24-57): an
+ * IRoot that answers its FroxelFogSettings record. EveChildFogVolume is the
+ * implementer; it lists this interface as a second base.
  */
-@be.interface("ITr2FroxelFogSettings")
-export class ITr2FroxelFogSettings extends EveChildTransform
+@be.interface({
+  name: "ITr2FroxelFogSettings",
+  inherit: [ IRoot ]
+})
+export class ITr2FroxelFogSettings extends IRoot
 {
 
   /**
