@@ -14,9 +14,7 @@
 // diffuse and flattens the normal where DiffuseMap.a reaches it.
 //
 // Every material input is declared as the shipped container lists it: names,
-// types, defaults, annotations and sRGB flags. Our compiler takes a
-// constant's sRGB flag only from a Tr2sRGB annotation, so the two sRGB
-// constants carry one where the shipped container lists no annotation.
+// types, defaults, annotations (its per-parameter table) and sampler names.
 
 #ifndef SKINDOUBLESURFACE_FXH
 #define SKINDOUBLESURFACE_FXH
@@ -24,28 +22,28 @@
 // --------------------------------------------------------------------------------------------------
 // material
 // --------------------------------------------------------------------------------------------------
-float4 TransformUV0 = float4( 0.0, 0.0, 1.0, 1.0 );
-float4 MaterialSpecularCurve = float4( 0.0, 50.0, 0.0, 0.0 );
-float4 MaterialCutoutColor = float4( 0.0, 0.0, 0.0, 0.0 );
-float4 MaterialSpecularFactors = float4( 1.0, 0.0, 0.0, 0.0 );
-float4 WrinkleDarkeningFactor = float4( 1.0, 1.0, 0.0, 0.0 );
-float4 WrinkleNormalStrength1 = float4( 0.0, 0.0, 0.0, 0.0 );
-float4 WrinkleNormalStrength2 = float4( 0.0, 0.0, 0.0, 0.0 );
-float4 WrinkleNormalStrength3 = float4( 0.0, 0.0, 0.0, 0.0 );
-float4 WrinkleParams = float4( 1.0, 1.0, 0.0, 0.0 );
-float CutMaskInfluence = 0.0;
-float SkinGlowThreshold = 2.0;
-float SkinGlowSpecularAlpha = 0.0;
-float4 SkinGlowColor = float4( 1.0, 1.0, 1.0, 1.0 );
-float4 MaterialSpecularColor <bool Tr2sRGB = true;> = float4( 1.0, 1.0, 1.0, 1.0 );
-float4 MaterialLibraryID = float4( 0.0, 0.0, 0.0, 0.0 );
-float DecalClip = 0.0;
-float4 Material2SpecularFactors = float4( 0.5, 1.0, 0.0, 0.0 );
-float4 Material2SpecularCurve = float4( 5.0, 20.0, 1.0, 0.0 );
-float4 Material2SpecularColor = float4( 1.0, 1.0, 1.0, 1.0 );
-float4 Material2LibraryID = float4( 0.0, 0.0, 0.0, 0.0 );
+float4 TransformUV0 < string SasUiDescription = "Transformation data of UV set #0"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 1.0, 1.0 );
+float4 MaterialSpecularCurve < string Component1 = "Secondary Highlight Specular Power"; string Component2 = "Primary Highlight Specular Power"; string Component3 = "Secondary Highlight intensity"; string Component4 = "Specular power for black"; string Group = "Material"; string SasUiDescription = "( Secondary Highlight Specular Power, Primary Highlight Specular Power, Secondary Highlight intensity, Specular Power Gamma )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 50.0, 0.0, 0.0 );
+float4 MaterialCutoutColor < string Group = "Material"; string SasUiDescription = "The diffuse alpha fade out color"; bool SasUiVisible = true; string UIWidget = "Color"; > = float4( 0.0, 0.0, 0.0, 0.0 );
+float4 MaterialSpecularFactors < string Component2 = "Skin Specular strength"; string Component3 = "Specular alpha Gamma (do nothing = 0.0)"; string Group = "Material"; string SasUiDescription = "( unused, Specular strength, Specular Alpha Gamma, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 1.0, 0.0, 0.0, 0.0 );
+float4 WrinkleDarkeningFactor < string Component1 = "Wrinklemap alpha darkening"; string Component2 = "Correctionmap alpha darkening"; string Component3 = "-"; string Component4 = "-"; string Group = "Portrait Shader"; string SasUiDescription = "The wrinkle darkening factors"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 1.0, 1.0, 0.0, 0.0 );
+float4 WrinkleNormalStrength1 < string Group = "Portrait Shader"; bool SasUiVisible = true; > = float4( 0.0, 0.0, 0.0, 0.0 );
+float4 WrinkleNormalStrength2 < string Group = "Portrait Shader"; bool SasUiVisible = true; > = float4( 0.0, 0.0, 0.0, 0.0 );
+float4 WrinkleNormalStrength3 < string Group = "Portrait Shader"; bool SasUiVisible = true; > = float4( 0.0, 0.0, 0.0, 0.0 );
+float4 WrinkleParams < string Component1 = "Normal Wrinklemap multiplier"; string Component2 = "Normal Correctionmap multiplier"; string Component3 = "-"; string Component4 = "-"; string Group = "Portrait Shader"; string SasUiDescription = "( WrinkleMap, CorrectionMap, -, - )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 1.0, 1.0, 0.0, 0.0 );
+float CutMaskInfluence < string Group = "Cutmask"; string SasUiDescription = ""; bool SasUiVisible = true; > = 0.0;
+float SkinGlowThreshold < string Group = "SkinGlow"; string SasUiDescription = "Gloss map over this value becomes skin glow"; bool SasUiVisible = true; > = 2.0;
+float SkinGlowSpecularAlpha < string Group = "SkinGlow"; string SasUiDescription = "This is the glossiness value for glowing areas."; bool SasUiVisible = true; > = 0.0;
+float4 SkinGlowColor < string Group = "SkinGlow"; string SasUiDescription = "Skin Glow color"; bool SasUiVisible = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 MaterialSpecularColor < string Group = "Material"; string SasUiDescription = "The specular color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 MaterialLibraryID < string Component1 = "ID"; string Group = "Material"; string SasUiDescription = "( ID from Material Library, unused, unused, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 0.0, 0.0 );
+float DecalClip < string Group = "DecalClip"; string SasUiDescription = "Decal clipping = 1.0, Opaque clipping = 0.0"; bool SasUiVisible = true; > = 0.0;
+float4 Material2SpecularFactors < string Component1 = "Additive Factor"; string Component2 = "Mult Factor"; string Group = "Material2"; string SasUiDescription = "( Add factor, Mult factor, unused, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.5, 1.0, 0.0, 0.0 );
+float4 Material2SpecularCurve < string Component1 = "Specular1 Power"; string Component2 = "Specular2 Power"; string Component3 = "Specular1/Specular2 Ratio"; string Group = "Material2"; string SasUiDescription = "( Specular1 Power, Specular2 Power, Specular1/Specular2 ratio, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 5.0, 20.0, 1.0, 0.0 );
+float4 Material2SpecularColor < string Group = "Material2"; string SasUiDescription = "The specular color"; bool SasUiVisible = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 Material2LibraryID < string Component1 = "ID"; string Group = "Material2"; string SasUiDescription = "( ID from Material Library, unused, unused, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 0.0, 0.0 );
 // Read by the Shadow technique only, its alpha.
-float4 MaterialDiffuseColor <bool Tr2sRGB = true;> = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 MaterialDiffuseColor < string Group = "Material"; string SasUiDescription = "The material diffuse color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
 
 Texture2D NormalMap <bool SasUiVisible = true;>;
 Texture2D WrinkleNormalMap <bool SasUiVisible = true;>;
@@ -57,11 +55,11 @@ Texture2D DiffuseMap <bool SasUiVisible = true; bool Tr2sRGB = true;>;
 Texture2D FresnelLookupMap <bool SasUiVisible = true;>;
 Texture2D CutMaskMap <bool SasUiVisible = true;>;
 
-// The shipped container's three samplers for these maps, with their states:
-// an unnamed static one for most maps, DiffuseMapSampler (dynamic, the same
-// states) for DiffuseMap, and a static clamped one without mips for
-// FresnelLookupMap.
-SamplerState SkinSampler
+// The shipped container's three samplers for these maps, with their names and
+// states: GlowMapSampler (static) for most maps, DiffuseMapSampler (dynamic,
+// the same states) for DiffuseMap, and DiffuseScatterSampler (static, clamped,
+// no mips) for FresnelLookupMap.
+SamplerState GlowMapSampler
 {
     MinFilter = Anisotropic;
     MagFilter = Linear;
@@ -82,7 +80,7 @@ SamplerState DiffuseMapSampler
     MaxAnisotropy = 4;
     IsDynamic = true;
 };
-SamplerState FresnelLookupSampler
+SamplerState DiffuseScatterSampler
 {
     MinFilter = Linear;
     MagFilter = Linear;
@@ -95,12 +93,6 @@ SamplerState FresnelLookupSampler
 // --------------------------------------------------------------------------------------------------
 // surface
 // --------------------------------------------------------------------------------------------------
-
-// The vertex stages' texture coordinates: both sets through TransformUV0.
-float2 TransformSkinUV( float2 uv )
-{
-    return TransformUV0.xy + uv * ( TransformUV0.zw - TransformUV0.xy );
-}
 
 // The alpha the clip tests: an alpha and the cut mask combined by
 // CutMaskInfluence, a blend below 1 and their overlap at 1.
@@ -127,12 +119,12 @@ SkinWrinkles GetSkinWrinkles( float2 uv )
     SkinWrinkles wrinkles;
     wrinkles.rawUV = ( uv - TransformUV0.xy ) / ( TransformUV0.zw - TransformUV0.xy );
 
-    float4 creaseNormal = WrinkleNormalMap.Sample( SkinSampler, wrinkles.rawUV );
-    float4 creaseFix = WrinkleNormalCorrectionMap.Sample( SkinSampler, wrinkles.rawUV );
+    float4 creaseNormal = WrinkleNormalMap.Sample( GlowMapSampler, wrinkles.rawUV );
+    float4 creaseFix = WrinkleNormalCorrectionMap.Sample( GlowMapSampler, wrinkles.rawUV );
     float creaseU = wrinkles.rawUV.x / 3.0;
-    float4 creaseZoneA = WrinkleZoneMap.Sample( SkinSampler, float2( creaseU, wrinkles.rawUV.y ) );
-    float4 creaseZoneB = WrinkleZoneMap.Sample( SkinSampler, float2( creaseU + 1.0 / 3.0, wrinkles.rawUV.y ) );
-    float4 creaseZoneC = WrinkleZoneMap.Sample( SkinSampler, float2( creaseU + 2.0 / 3.0, wrinkles.rawUV.y ) );
+    float4 creaseZoneA = WrinkleZoneMap.Sample( GlowMapSampler, float2( creaseU, wrinkles.rawUV.y ) );
+    float4 creaseZoneB = WrinkleZoneMap.Sample( GlowMapSampler, float2( creaseU + 1.0 / 3.0, wrinkles.rawUV.y ) );
+    float4 creaseZoneC = WrinkleZoneMap.Sample( GlowMapSampler, float2( creaseU + 2.0 / 3.0, wrinkles.rawUV.y ) );
 
     wrinkles.amount = saturate( dot( creaseZoneA, WrinkleNormalStrength1 ) + dot( creaseZoneB, WrinkleNormalStrength2 ) + dot( creaseZoneC, WrinkleNormalStrength3 ) );
     float2 bend = ( creaseNormal.xy - 0.5 ) * wrinkles.amount * WrinkleParams.x + ( creaseFix.xy - 0.5 ) * wrinkles.amount * WrinkleParams.y;
@@ -158,7 +150,8 @@ float GetSkinCutout( float baseAlpha )
 // normalizes a zero vector and the normal, and every normal built from it, is
 // NaN. The shipped stage writes a finite colour there only because D3D11's
 // saturate takes NaN to 0 in its light terms; a backend that does not may
-// write NaN.
+// write NaN. In the V5 entry the NaN normal also reaches the environment-map
+// lookup direction and the SH, which the interior stage never fed with it.
 float3 GetSkinTangentNormal( float2 normalMap, SkinWrinkles wrinkles, float cutout )
 {
     float2 xy = ( normalMap - 0.002 ) * 2.0 - 1.0;
@@ -213,7 +206,7 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
 {
     SkinDoubleSurface surface;
 
-    float4 normalMap = NormalMap.Sample( SkinSampler, texCoord.xy );
+    float4 normalMap = NormalMap.Sample( GlowMapSampler, texCoord.xy );
     float m = normalMap.a;
     surface.material2 = m;
     surface.lobeFactors = lerp( MaterialSpecularFactors.xy, Material2SpecularFactors.xy, m );
@@ -232,15 +225,15 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
     surface.normal = normalize( perturbed );
     surface.scatterNormal = normalize( perturbed + texNormal.z * normalize( normal ) );
 
-    float2 fresnelLookup = FresnelLookupMap.Sample( FresnelLookupSampler, float2( abs( dot( surface.view, surface.normal ) ), materialRow * 0.03125 + 0.015625 ) ).xy;
+    float2 fresnelLookup = FresnelLookupMap.Sample( DiffuseScatterSampler, float2( abs( dot( surface.view, surface.normal ) ), materialRow * 0.03125 + 0.015625 ) ).xy;
 
     float3 albedo = lerp( diffuse.rgb, MaterialCutoutColor.rgb, cutout );
-    float3 creaseShade = WrinkleDiffuseMap.Sample( SkinSampler, wrinkles.rawUV ).rgb;
+    float3 creaseShade = WrinkleDiffuseMap.Sample( GlowMapSampler, wrinkles.rawUV ).rgb;
     albedo = lerp( albedo, 2.0 * creaseShade * albedo, wrinkles.amount );
     float creaseDim = lerp( 1.0, wrinkles.normalAlpha, wrinkles.amount * WrinkleDarkeningFactor.x ) * lerp( 1.0, wrinkles.correctionAlpha, wrinkles.amount * WrinkleDarkeningFactor.y );
     surface.albedo = albedo * creaseDim;
 
-    float4 specularMap = SpecularMap.Sample( SkinSampler, texCoord.xy );
+    float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord.xy );
     surface.specularColor = materialSpecular * ( ( 1.0 - cutout ) * specularMap.rgb );
     float gloss = specularMap.a >= SkinGlowThreshold ? SkinGlowSpecularAlpha : specularMap.a;
     surface.glow = saturate( ( specularMap.a - SkinGlowThreshold ) / max( 1.0 - SkinGlowThreshold, 0.001 ) );

@@ -633,6 +633,9 @@ function CollectConstants(state, stage, annotations, globalsStructs)
                     }
                 }
 
+                // Bug (EffectCompilerMetal.cpp:3660-3669; Carbon known defect CE-285): annotations, and with them isSRGB and
+                // isAutoregister, are read only the first time a constant's name is seen, so its entry in a later stage keeps
+                // both false.
                 if (!annotations.has(constant.name))
                 {
                     const paramAnnotations = new ParameterAnnotation();

@@ -19,7 +19,6 @@
 #ifndef SPACEOBJECTSHADOW_FXH
 #define SPACEOBJECTSHADOW_FXH
 
-#include "../../carbon/include/Carbon/System.fxh"
 
 // Declared as the shipped stage's container lists them: the shadow map
 // autoregistered, SSAOMap not.

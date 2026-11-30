@@ -1,4 +1,5 @@
-// Our V5 helper headers (SpaceObjectLighting.fxh, SpaceObjectOutput.fxh) against the shipped quadv5 Main pass, on Dawn.
+// Our V5 helper headers (SpaceObjectLighting.fxh, SpaceObjectOutput.fxh, SpaceObjectShadow.fxh) against the shipped
+// quadv5 Main pass, on Dawn.
 //
 // The shipped container is res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth with
 // SPACE_OBJECT_PPT_ENABLED=SOPPT_ENABLED and every other option at its default, translated to WGSL by the format
@@ -18,6 +19,7 @@ import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/co
 import { readEffectAnalysis } from "../../src/resource/formats/carbonEffect/index.js";
 import { CjsWebgpuFormat } from "../../src/resource/formats/webgpu/index.js";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
+import { mat4, vec3 } from "../../src/global/math/index.js";
 import { getDevice, releaseDevice } from "./support/dawn.js";
 import { clientResources } from "../support/clientResources.js";
 
@@ -29,10 +31,13 @@ const EFFECT = "/custom/interior/interior-v5-helpers-shipped.fx";
 
 // TEST_MODE 0: pre-fog colour is TestLitColor. 1: the SH diffuse lookup along the normal. 2: 0.75 of the SH reflection
 // lookup plus 0.25 of the diffuse. 3: the tile's light list through GetQuadV5DynamicLight. 4: the same list through
-// Carbon's GetDynamicLight with the fuzz dimming but not the falloff. Every mode writes GetVelocity to the second target.
+// Carbon's GetDynamicLight with the fuzz dimming but not the falloff. 5: the sun's colour times GetSunShadow and the
+// normal's cosine to the sun. Every mode multiplies by GetAmbientOcclusion before the fog and writes GetVelocity to the
+// second target.
 const SOURCE = `
 #include "SpaceObjectLighting.fxh"
 #include "SpaceObjectOutput.fxh"
+#include "SpaceObjectShadow.fxh"
 #include "../../carbon/include/Carbon/SpaceScene/PerObjectData.fxh"
 
 EveSpaceSceneDataVS PerFrameVS;
@@ -41,7 +46,6 @@ EveSpaceObjectDataVS PerObjectVS;
 EveSpaceObjectDataPS PerObjectPS;
 
 float4 TestLitColor;
-Texture2D SSAOMap;
 
 struct VSOutput
 {
@@ -105,10 +109,12 @@ PSOutput MainPS( VSOutput input )
         node = LightIndexBuffer[node + 1];
     }
 #endif
+#if TEST_MODE == 5
+    color = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( input.position.xy ) * saturate( dot( normal, PerFramePS.SunDirection.xyz ) );
+#endif
 
-    float ambientOcclusion = SSAOMap.Load( int3( input.position.xy, 0 ) ).x;
     float fogFactor = GetFogFactor( input.fogDepth, PerFramePS );
-    color = ApplyFog( color * ambientOcclusion, fogFactor, PerFramePS );
+    color = ApplyFog( color * GetAmbientOcclusion( input.position.xy ), fogFactor, PerFramePS );
 
     PSOutput output;
     output.color = float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
@@ -135,72 +141,44 @@ const f = Math.fround;
 const INV_PI = new Float32Array(new Uint32Array([ 0x3ea2f983 ]).buffer)[0];
 
 // ---------------------------------------------------------------- Carbon row-vector matrices, v * M
-const ident = () => [ [ 1, 0, 0, 0 ], [ 0, 1, 0, 0 ], [ 0, 0, 1, 0 ], [ 0, 0, 0, 1 ] ];
-const mul = (A, B) => A.map(row => [ 0, 1, 2, 3 ].map(j => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j] + row[3] * B[3][j]));
-const scaleM = (x, y, z) => [ [ x, 0, 0, 0 ], [ 0, y, 0, 0 ], [ 0, 0, z, 0 ], [ 0, 0, 0, 1 ] ];
-const transM = (x, y, z) => [ [ 1, 0, 0, 0 ], [ 0, 1, 0, 0 ], [ 0, 0, 1, 0 ], [ x, y, z, 1 ] ];
-const rotX = a => [ [ 1, 0, 0, 0 ], [ 0, Math.cos(a), Math.sin(a), 0 ], [ 0, -Math.sin(a), Math.cos(a), 0 ], [ 0, 0, 0, 1 ] ];
-const rotY = a => [ [ Math.cos(a), 0, -Math.sin(a), 0 ], [ 0, 1, 0, 0 ], [ Math.sin(a), 0, Math.cos(a), 0 ], [ 0, 0, 0, 1 ] ];
-const rotZ = a => [ [ Math.cos(a), Math.sin(a), 0, 0 ], [ -Math.sin(a), Math.cos(a), 0, 0 ], [ 0, 0, 1, 0 ], [ 0, 0, 0, 1 ] ];
-const sub = (a, b) => a.map((v, i) => v - b[i]);
-const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [ a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] ];
-const norm = a => a.map(v => v / Math.hypot(...a));
-const transpose = m => [ 0, 1, 2, 3 ].map(i => [ 0, 1, 2, 3 ].map(j => m[j][i]));
+// The runtime's gl-matrix math. Carbon's matrices share its flat layout, so a single matrix carries over unchanged and
+// every composition swaps its operands: Carbon A * B is mat4.multiply(out, B, A).
+const norm = a => vec3.normalize(vec3.create(), a);
 
 /**
- * A left-handed look-at view matrix.
- *
- * @param {number[]} eye The eye.
- * @param {number[]} at The target.
- * @param {number[]} up The up vector.
- * @returns {number[][]} The matrix.
- */
-function lookAtLH(eye, at, up)
-{
-    const z = norm(sub(at, eye)), x = norm(cross(up, z)), y = cross(z, x);
-    return [ [ x[0], y[0], z[0], 0 ], [ x[1], y[1], z[1], 0 ], [ x[2], y[2], z[2], 0 ], [ -dot3(x, eye), -dot3(y, eye), -dot3(z, eye), 1 ] ];
-}
-
-/**
- * A left-handed perspective matrix.
+ * D3DX's left-handed perspective: Carbon's right-handed PerspectiveFovMatrix with its z row negated, that is Carbon
+ * ScalingMatrix(1, 1, -1) * projection.
  *
  * @param {number} fovy The vertical field of view.
  * @param {number} aspect Width over height.
  * @param {number} zn The near plane.
  * @param {number} zf The far plane.
- * @returns {number[][]} The matrix.
+ * @returns {mat4} The matrix.
  */
 function perspLH(fovy, aspect, zn, zf)
 {
-    const ys = 1 / Math.tan(fovy / 2), xs = ys / aspect;
-    return [ [ xs, 0, 0, 0 ], [ 0, ys, 0, 0 ], [ 0, 0, zf / (zf - zn), 1 ], [ 0, 0, -zn * zf / (zf - zn), 0 ] ];
+    const projection = mat4.perspectiveFovCarbon(mat4.create(), fovy, aspect, zn, zf);
+    return mat4.scale(projection, projection, [ 1, 1, -1 ]);
 }
 
 /**
- * The inverse of a 4x4 matrix, by Gauss-Jordan elimination.
+ * Carbon's ScalingMatrix(s) * RotationX(x) * RotationY(y) * RotationZ(z) * TranslationMatrix(t); gl-matrix's chain
+ * applies its calls in the reverse order.
  *
- * @param {number[][]} m The matrix.
- * @returns {number[][]} Its inverse.
+ * @param {number[]} s The scale.
+ * @param {number} x The rotation about x.
+ * @param {number} y The rotation about y.
+ * @param {number} z The rotation about z.
+ * @param {number[]} t The translation.
+ * @returns {mat4} The matrix.
  */
-function inverse(m)
+function worldMatrix(s, x, y, z, t)
 {
-    const a = m.map((r, i) => [ ...r, ...ident()[i] ]);
-    for (let c = 0; c < 4; c++)
-    {
-        let p = c;
-        for (let r = c + 1; r < 4; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
-        [ a[c], a[p] ] = [ a[p], a[c] ];
-        const d = a[c][c];
-        for (let j = 0; j < 8; j++) a[c][j] /= d;
-        for (let r = 0; r < 4; r++)
-        {
-            if (r === c) continue;
-            const k = a[r][c];
-            for (let j = 0; j < 8; j++) a[r][j] -= k * a[c][j];
-        }
-    }
-    return a.map(r => r.slice(4));
+    const m = mat4.fromTranslation(mat4.create(), t);
+    mat4.rotateZ(m, m, z);
+    mat4.rotateY(m, m, y);
+    mat4.rotateX(m, m, x);
+    return mat4.scale(m, m, s);
 }
 
 /**
@@ -208,11 +186,11 @@ function inverse(m)
  *
  * @param {number[][]} rows The register rows.
  * @param {number} base The first register.
- * @param {number[][]} M The matrix.
+ * @param {mat4} M The matrix.
  */
 function putMatrix(rows, base, M)
 {
-    for (let i = 0; i < 4; i++) rows[base + i] = [ M[0][i], M[1][i], M[2][i], M[3][i] ];
+    for (let i = 0; i < 4; i++) rows[base + i] = [ M[i], M[4 + i], M[8 + i], M[12 + i] ];
 }
 
 /**
@@ -536,39 +514,42 @@ const outputSettings = [
  * The camera and object matrices of a frame, the last frame's moved by the given amount.
  *
  * @param {number} motion 0 none, 1 a small move, 2 a large one.
- * @returns {object} The matrices, in Carbon's row-vector layout.
+ * @returns {object} The matrices, Carbon's row-vector ones in gl-matrix storage.
  */
 function cameraSet(motion)
 {
     const proj = perspLH(0.9, W / H, 1, 5000);
-    const View = lookAtLH([ 2, 6, -12 ], [ 0, 0, 40 ], [ 0, 1, 0 ]);
-    const World = mul(mul(mul(scaleM(26, 17, 9), rotX(-0.95)), rotY(0.35)), transM(1.5, -2, 42));
+    const View = mat4.lookAtD3D(mat4.create(), [ 2, 6, -12 ], [ 0, 0, 40 ], [ 0, 1, 0 ]);
+    const World = worldMatrix([ 26, 17, 9 ], -0.95, 0.35, 0, [ 1.5, -2, 42 ]);
     let ViewLast = View, WorldLast = World;
     if (motion === 1)
     {
-        ViewLast = lookAtLH([ 2.4, 5.7, -12.6 ], [ 0.2, 0.1, 40 ], [ 0.02, 1, 0 ]);
-        WorldLast = mul(mul(mul(scaleM(26, 17, 9), rotX(-0.93)), rotY(0.37)), transM(1.2, -1.8, 42.4));
+        ViewLast = mat4.lookAtD3D(mat4.create(), [ 2.4, 5.7, -12.6 ], [ 0.2, 0.1, 40 ], [ 0.02, 1, 0 ]);
+        WorldLast = worldMatrix([ 26, 17, 9 ], -0.93, 0.37, 0, [ 1.2, -1.8, 42.4 ]);
     }
     if (motion === 2)
     {
-        ViewLast = lookAtLH([ -1, 8, -20 ], [ 3, -1, 38 ], [ 0.1, 1, 0.05 ]);
-        WorldLast = mul(mul(mul(mul(scaleM(26, 17, 9), rotX(-0.8)), rotY(0.55)), rotZ(0.12)), transM(4, -4.5, 45));
+        ViewLast = mat4.lookAtD3D(mat4.create(), [ -1, 8, -20 ], [ 3, -1, 38 ], [ 0.1, 1, 0.05 ]);
+        WorldLast = worldMatrix([ 26, 17, 9 ], -0.8, 0.55, 0.12, [ 4, -4.5, 45 ]);
     }
-    return { View, VP: mul(View, proj), VPL: mul(ViewLast, proj), World, WorldLast, VIT: transpose(inverse(View)) };
+    // Carbon View * proj, and Transpose( Inverse( View ) ).
+    const viewProjection = view => mat4.multiply(mat4.create(), proj, view);
+    const VIT = mat4.transpose(mat4.create(), mat4.invert(mat4.create(), View));
+    return { View, VP: viewProjection(View), VPL: viewProjection(ViewLast), World, WorldLast, VIT };
 }
 
 // The eye of the point-per-pixel scenes: an identity camera whose ViewInverseTranspose carries it in its last column.
 const EYE = [ 3, -2, -5 ];
 const pointCamera = () =>
 {
-    const VIT = ident();
-    EYE.forEach((v, i) => { VIT[i][3] = v; });
-    return { View: ident(), VP: ident(), VPL: ident(), World: ident(), WorldLast: ident(), VIT };
+    const VIT = mat4.create();
+    EYE.forEach((v, i) => { VIT[i * 4 + 3] = v; });
+    return { View: mat4.create(), VP: mat4.create(), VPL: mat4.create(), World: mat4.create(), WorldLast: mat4.create(), VIT };
 };
 
 const FORWARD = norm([ 0.05, -0.03, 1 ]);
-const RIGHT = norm(cross([ 0, 1, 0 ], FORWARD));
-const UP = cross(FORWARD, RIGHT);
+const RIGHT = norm(vec3.cross(vec3.create(), [ 0, 1, 0 ], FORWARD));
+const UP = vec3.cross(vec3.create(), FORWARD, RIGHT);
 
 /**
  * One storage record per pixel: the pixel, its world position and normal, the last-frame clip position and the eye
@@ -591,7 +572,7 @@ function makeRecords(seed, distMin, distMax)
             const P = EYE.map((v, k) => f(v + dir[k] * dist));
             const rnd = [ 1, 2, 3 ].map(k => hash(x, y, seed + k) * 2 - 1);
             const n = norm(dir.map((v, k) => -v + 1.1 * rnd[k]));
-            const toEye = sub(EYE, P), len = f(Math.hypot(...toEye));
+            const toEye = vec3.subtract(vec3.create(), EYE, P), len = f(Math.hypot(...toEye));
             const lastClip = [ (hash(x, y, seed + 4) * 2 - 1) * 1.3, (hash(x, y, seed + 5) * 2 - 1) * 1.3, 0.5, 0.5 + 2.5 * hash(x, y, seed + 6) ];
             data.set([ x + 0.5, y + 0.5, 0, 0, ...P, 1, ...n, 0, ...lastClip, ...toEye.map(v => v / len), len, 0.3 + 0.01 * x, 0.7 - 0.01 * y, 0.25, 0.75 ], (y * W + x) * 24);
         }
@@ -599,13 +580,15 @@ function makeRecords(seed, distMin, distMax)
     return data;
 }
 
+const SUN_DIRECTION = norm([ 0.3, 0.8, -0.5 ]);
+
 const frameRows = scene =>
 {
     const vs = [], ps = [];
     putMatrix(vs, 0, scene.VIT); putMatrix(vs, 4, scene.VP); putMatrix(vs, 28, scene.VPL);
-    putMatrix(ps, 0, scene.VIT); putMatrix(ps, 4, scene.View); putMatrix(ps, 8, ident());
-    ps[12] = [ ...norm([ 0.3, 0.8, -0.5 ]), 0 ];
-    ps[13] = [ 0, 0, 0, 0.5 ];
+    putMatrix(ps, 0, scene.VIT); putMatrix(ps, 4, scene.View); putMatrix(ps, 8, mat4.create());
+    ps[12] = [ ...SUN_DIRECTION, 0 ];
+    ps[13] = [ ...scene.sun.color, 0.5 ];
     ps[14] = [ 0, 0, 0, 0 ];
     ps[15] = [ ...scene.fogColor, scene.density ];
     ps[16] = [ 0, 0, W, H ];
@@ -637,7 +620,7 @@ function shippedResources(scene, lights)
     return {
         cb0: uniformBuffer(material, 24), cb1: uniformBuffer(frame.vs, 32), cb2: uniformBuffer(frame.ps, 22),
         cb3: uniformBuffer(object.vs, 26), cb4: uniformBuffer(object.ps, 27), cjsAddressModes: uniformBuffer([], 3),
-        t0: T.cubeZero, t1: scene.ao, t2: T.shadowOne, t3: T.half, t4: T.zero, t5: T.zero, t6: T.one, t7: T.zero, t8: T.zero,
+        t0: T.cubeZero, t1: scene.ao, t2: scene.sun.shadow, t3: T.half, t4: T.zero, t5: T.zero, t6: T.one, t7: T.zero, t8: T.zero,
         t9: T.zero, t10: T.zero, t11: T.zero, t12: T.zero, t13: lights.index, t14: lights.data, t15: T.profile,
         s0: nearest, s1: nearest, s2: nearest, s3: nearest
     };
@@ -651,7 +634,7 @@ function oursResources(scene, lights, variant = {})
     return {
         cb0: uniformBuffer([ [ ...s.litColor, 0 ] ], 1), cb1: uniformBuffer(frame.vs, 46), cb2: uniformBuffer(frame.ps, 118),
         cb3: uniformBuffer(object.vs, 29), cb4: uniformBuffer(object.ps, 29),
-        SSAOMap: s.ao, EveSpaceSceneDynamicShadowMap: T.uintZero, ShadowMapAtlasSampler: comparison, ShadowMapAtlas: T.depth,
+        SSAOMap: s.ao, EveSpaceSceneShadowMap: s.sun.shadow, EveSpaceSceneDynamicShadowMap: T.uintZero, ShadowMapAtlasSampler: comparison, ShadowMapAtlas: T.depth,
         LightProfileSampler: nearest, LightProfileArray: T.profile, LightBuffer: lights.data, LightIndexBuffer: lights.index
     };
 }
@@ -771,7 +754,7 @@ async function setup()
         real: await pipeline(translated.vertex, translated.pixel, shippedLayout, false),
         records: await pipeline(recordShippedVS, translated.pixel, [], true)
     };
-    for (const mode of [ 0, 1, 2, 3, 4 ])
+    for (const mode of [ 0, 1, 2, 3, 4, 5 ])
     {
         const compiled = compileOurs(mode);
         ours[mode] = { records: await pipeline(recordOursVS, compiled.pixel, [], true) };
@@ -789,6 +772,23 @@ const aoPattern = skip ? null : (() =>
     return texture2d("r32float", W, H, data, 4);
 })();
 const noLights = skip ? null : lightBuffers();
+// No sun: the scenes before the shadow test light by TestLitColor, the SH and the local lights alone.
+const noSun = skip ? null : { color: [ 0, 0, 0 ], shadow: T.shadowOne };
+
+/**
+ * A patterned r32float mask of the given size.
+ *
+ * @param {number} w The width.
+ * @param {number} h The height.
+ * @param {number[]} values The values the pattern cycles through.
+ * @returns {GPUTextureView} The texture.
+ */
+function maskPattern(w, h, values)
+{
+    const data = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[y * w + x] = values[(x * 5 + y * 11 + ((x * y) % 3)) % values.length];
+    return texture2d("r32float", w, h, data, 4);
+}
 
 /** A scene's litColor is the colour the shipped side takes in its material register; ours takes it times 1/pi. */
 const lit = c => c.map(v => f(f(v) * INV_PI));
@@ -825,7 +825,7 @@ async function drawRecords(mode, scene, records, lights, variant)
 }
 
 const outputScene = (camera, s) => ({
-    ...camera, ...s, sh: zeroSh.map((r, i) => (i < 3 ? [ 0, 0, 0, s.c[i] ] : r)), F0: 0, ao: aoPattern, litColor: lit(s.c)
+    ...camera, ...s, sh: zeroSh.map((r, i) => (i < 3 ? [ 0, 0, 0, s.c[i] ] : r)), F0: 0, ao: aoPattern, sun: noSun, litColor: lit(s.c)
 });
 
 // ---------------------------------------------------------------- the lights
@@ -915,7 +915,7 @@ test("GetVelocity zeroes the same sub-1/256-pixel moves as the shipped stage", {
             if (mag < VELOCITY_THRESHOLD) designedBelow++;
         }
     }
-    const scene = { ...pointCamera(), ...neutral, sh: zeroSh, F0: 0, ao: aoPattern, litColor: [ 0, 0, 0 ] };
+    const scene = { ...pointCamera(), ...neutral, sh: zeroSh, F0: 0, ao: aoPattern, sun: noSun, litColor: [ 0, 0, 0 ] };
     const r = await drawRecords(0, scene, new Uint32Array(data.buffer), noLights);
     assertMatch(r);
     assert.ok(r.velZero > 100 && r.velNonZero > 100, `${r.velZero} zero and ${r.velNonZero} non-zero velocities`);
@@ -939,7 +939,7 @@ test("EvaluateShLighting matches the shipped SH diffuse lookup", { skip }, async
     {
         for (const o of [ neutral, fogged ])
         {
-            assertMatch(await drawRecords(1, { ...pointCamera(), ...o, sh, F0: 0, ao: aoPattern, litColor: [ 0, 0, 0 ] }, records, noLights));
+            assertMatch(await drawRecords(1, { ...pointCamera(), ...o, sh, F0: 0, ao: aoPattern, sun: noSun, litColor: [ 0, 0, 0 ] }, records, noLights));
         }
     }
 });
@@ -951,7 +951,7 @@ test("EvaluateShLighting matches the shipped SH reflection lookup beside the dif
     {
         for (const o of [ neutral, fogged ])
         {
-            assertMatch(await drawRecords(2, { ...pointCamera(), ...o, sh, F0: 1, ao: aoPattern, litColor: [ 0, 0, 0 ] }, records, noLights));
+            assertMatch(await drawRecords(2, { ...pointCamera(), ...o, sh, F0: 1, ao: aoPattern, sun: noSun, litColor: [ 0, 0, 0 ] }, records, noLights));
         }
     }
 });
@@ -962,9 +962,34 @@ test("GetQuadV5DynamicLight matches the shipped local light colour, with spots, 
     const lights = packLights();
     for (const o of [ neutral, fogged ])
     {
-        const r = await drawRecords(3, { ...pointCamera(), ...o, sh: zeroSh, F0: 0, ao: aoPattern, litColor: [ 0, 0, 0 ] }, records, lights);
+        const r = await drawRecords(3, { ...pointCamera(), ...o, sh: zeroSh, F0: 0, ao: aoPattern, sun: noSun, litColor: [ 0, 0, 0 ] }, records, lights);
         assertMatch(r);
     }
+});
+
+test("GetSunShadow and GetAmbientOcclusion match the shipped sun shadow and SSAO, clamped to smaller and larger maps", { skip }, async t =>
+{
+    // The eye along the sun for every pixel, so the shipped sun term's Fresnel is its F0 of 0 and the sun reaches the
+    // colour as SunDiffuseColor times the shadow times the normal's cosine to the sun.
+    const data = makeRecords(41, 3, 120);
+    for (let p = 0; p < W * H; p++) data.set(SUN_DIRECTION, p * 24 + 16);
+    const records = new Uint32Array(data.buffer);
+    // Both masks are neither the target's size nor 1, so the load clamps to their last texel in one axis or both.
+    const sun = { color: [ 1.7, 0.9, 0.35 ], shadow: maskPattern(40, 56, [ 0, 0.06, 0.21, 0.35, 0.5, 0.64, 0.8, 0.93, 1 ]) };
+    const ao = maskPattern(52, 36, [ 0.12, 0.3, 0.47, 0.66, 0.81, 0.95, 1, 0.02 ]);
+    let worst = 0;
+    for (const o of [ neutral, fogged ])
+    {
+        const scene = { ...pointCamera(), ...o, sh: zeroSh, F0: 0, ao, sun, litColor: [ 0, 0, 0 ] };
+        const r = await drawRecords(5, scene, records, noLights);
+        assertMatch(r);
+        worst = Math.max(worst, r.maxColor);
+
+        // Our side with a white shadow map, or with the target-sized SSAO pattern, must differ.
+        assert.ok((await drawRecords(5, scene, records, noLights, { sun: { ...sun, shadow: T.shadowOne } })).maxColor > 1e-3);
+        assert.ok((await drawRecords(5, scene, records, noLights, { ao: aoPattern })).maxColor > 1e-3);
+    }
+    t.diagnostic(`largest colour difference ${worst}`);
 });
 
 test("negative controls: changing one input of our side makes it differ from the shipped output", { skip }, async () =>
@@ -983,13 +1008,13 @@ test("negative controls: changing one input of our side makes it differ from the
     // The SH rows of the two quadratic bands swapped.
     const swapped = SH_SETS[1].map(row => row.slice());
     [ swapped[3], swapped[4] ] = [ swapped[4], swapped[3] ];
-    const shScene = { ...pointCamera(), ...neutral, sh: SH_SETS[1], F0: 0, ao: aoPattern, litColor: [ 0, 0, 0 ] };
+    const shScene = { ...pointCamera(), ...neutral, sh: SH_SETS[1], F0: 0, ao: aoPattern, sun: noSun, litColor: [ 0, 0, 0 ] };
     const shRecords = new Uint32Array(makeRecords(23, 2, 80).buffer);
     assert.ok((await drawRecords(1, shScene, shRecords, noLights, { sh: swapped })).maxColor > 1e-3);
 
     // Carbon's light without the falloff the shipped stage applies: only the fuzz dimming, so the lights are too bright.
     const lights = packLights();
-    const lightScene = { ...pointCamera(), ...neutral, sh: zeroSh, F0: 0, ao: aoPattern, litColor: [ 0, 0, 0 ] };
+    const lightScene = { ...pointCamera(), ...neutral, sh: zeroSh, F0: 0, ao: aoPattern, sun: noSun, litColor: [ 0, 0, 0 ] };
     const lightRecords = new Uint32Array(makeRecords(37, 3, 95).buffer);
     assert.ok((await drawRecords(4, lightScene, lightRecords, lights)).maxColor > 1e-3);
 });

@@ -11,10 +11,6 @@
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
 // normal; Picking, as shipped; Shadow, the sun cascades' caster.
-//
-// Vertex stages skin as the shipped one does: four weights as given, each
-// joint's rows blended before they apply, normals, tangents and binormals by
-// the same linear part, not normalized and not inverse-transposed.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/SpaceScene/EnvironmentMap.fxh"
@@ -36,146 +32,8 @@ float objectId <bool AutoRegister = true;>;
 float areaId <bool AutoRegister = true;>;
 float4 PickingComponents <bool AutoRegister = true;>;
 
-// --------------------------------------------------------------------------------------------------
-// vertex stages
-// --------------------------------------------------------------------------------------------------
-struct SkinDoubleVSInput
-{
-    float3 position : POSITION;
-    float4 blendWeights : BLENDWEIGHT;
-    uint4 blendIndices : BLENDINDICES;
-    float2 texCoord0 : TEXCOORD0;
-    float3 normal : NORMAL;
-    float3 tangent : TANGENT;
-    float3 binormal : BINORMAL;
-    float2 texCoord1 : TEXCOORD1;
-};
-
-struct SkinDoubleVSOutput
-{
-    float4 position : SV_Position;
-    // The two transformed texture coordinates.
-    float4 texCoord : TEXCOORD0;
-    float3 normal : TEXCOORD1;
-    float3 tangent : TEXCOORD2;
-    float3 binormal : TEXCOORD3;
-    // The eye minus the position, and its length.
-    float4 eyeOffset : TEXCOORD4;
-    float3 worldPosition : TEXCOORD5;
-    // The position through last frame's joints, world transform and view projection.
-    float4 lastClipPosition : TEXCOORD6;
-};
-
-// The joints' 4x3 rows blended by the vertex's weights.
-float4x3 MixJointRows( float4 jointWeights, uint4 jointIndices )
-{
-    return PerObjectVS.JointMat[jointIndices.x] * jointWeights.x + PerObjectVS.JointMat[jointIndices.y] * jointWeights.y + PerObjectVS.JointMat[jointIndices.z] * jointWeights.z + PerObjectVS.JointMat[jointIndices.w] * jointWeights.w;
-}
-
-// The same blend of last frame's joints.
-float4x3 MixLastJointRows( float4 jointWeights, uint4 jointIndices )
-{
-    return PerObjectVS.JointMatLast[jointIndices.x] * jointWeights.x + PerObjectVS.JointMatLast[jointIndices.y] * jointWeights.y + PerObjectVS.JointMatLast[jointIndices.z] * jointWeights.z + PerObjectVS.JointMatLast[jointIndices.w] * jointWeights.w;
-}
-
-// A skinned position in the world.
-float3 SkinWorldPoint( float3 position, float4x3 jointRows, float4x4 world )
-{
-    return mul( world, float4( mul( float4( position, 1.0 ), jointRows ), 1.0 ) ).xyz;
-}
-
-// A skinned direction in the world.
-float3 SkinWorldVector( float3 direction, float4x3 jointRows, float4x4 world )
-{
-    return mul( (float3x3)world, mul( direction, (float3x3)jointRows ) );
-}
-
-SkinDoubleVSOutput SkinDoubleVS( SkinDoubleVSInput input )
-{
-    SkinDoubleVSOutput output;
-    float4x3 jointRows = MixJointRows( input.blendWeights, input.blendIndices );
-    float3 worldPosition = SkinWorldPoint( input.position, jointRows, PerObjectVS.WorldMat );
-    output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = float4( TransformSkinUV( input.texCoord0 ), TransformSkinUV( input.texCoord1 ) );
-    output.normal = SkinWorldVector( input.normal, jointRows, PerObjectVS.WorldMat );
-    output.tangent = SkinWorldVector( input.tangent, jointRows, PerObjectVS.WorldMat );
-    output.binormal = SkinWorldVector( input.binormal, jointRows, PerObjectVS.WorldMat );
-    float3 eyeOffset = ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - worldPosition;
-    output.eyeOffset = float4( eyeOffset, length( eyeOffset ) );
-    output.worldPosition = worldPosition;
-
-    // Departure: the velocity map, which the shipped interior stage has no target for.
-    float3 lastPosition = SkinWorldPoint( input.position, MixLastJointRows( input.blendWeights, input.blendIndices ), PerObjectVS.WorldMatLast );
-    output.lastClipPosition = mul( float4( lastPosition, 1.0 ), PerFrameVS.ViewProjectionLast );
-    return output;
-}
-
-struct SkinDoubleDepthVSOutput
-{
-    float4 position : SV_Position;
-    float4 texCoord : TEXCOORD0;
-    float3 normal : TEXCOORD1;
-    float3 tangent : TEXCOORD2;
-    float3 binormal : TEXCOORD3;
-};
-
-SkinDoubleDepthVSOutput SkinDoubleDepthVS( SkinDoubleVSInput input )
-{
-    SkinDoubleDepthVSOutput output;
-    float4x3 jointRows = MixJointRows( input.blendWeights, input.blendIndices );
-    float3 worldPosition = SkinWorldPoint( input.position, jointRows, PerObjectVS.WorldMat );
-    output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = float4( TransformSkinUV( input.texCoord0 ), TransformSkinUV( input.texCoord1 ) );
-    output.normal = SkinWorldVector( input.normal, jointRows, PerObjectVS.WorldMat );
-    output.tangent = SkinWorldVector( input.tangent, jointRows, PerObjectVS.WorldMat );
-    output.binormal = SkinWorldVector( input.binormal, jointRows, PerObjectVS.WorldMat );
-    return output;
-}
-
-struct SkinDoubleShadowVSOutput
-{
-    float4 position : SV_Position;
-    float4 texCoord : TEXCOORD0;
-};
-
-// The sun cascades draw Shadow with each cascade's view projection in
-// ViewProjectionMat (EveSpaceScene.cpp:801-810).
-SkinDoubleShadowVSOutput SkinDoubleShadowVS( SkinDoubleVSInput input )
-{
-    SkinDoubleShadowVSOutput output;
-    float4x3 jointRows = MixJointRows( input.blendWeights, input.blendIndices );
-    float3 worldPosition = SkinWorldPoint( input.position, jointRows, PerObjectVS.WorldMat );
-    output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = float4( TransformSkinUV( input.texCoord0 ), TransformSkinUV( input.texCoord1 ) );
-    return output;
-}
-
-// The shipped Picking vertex stage's inputs, in its order.
-struct SkinDoublePickingVSInput
-{
-    float3 position : POSITION;
-    float2 texCoord0 : TEXCOORD0;
-    float4 blendWeights : BLENDWEIGHT;
-    uint4 blendIndices : BLENDINDICES;
-};
-
-struct SkinDoublePickingVSOutput
-{
-    float4 position : SV_Position;
-    float2 texCoord : TEXCOORD0;
-    // The eye minus the position, and 1.
-    float4 eyeOffset : TEXCOORD4;
-};
-
-SkinDoublePickingVSOutput SkinDoublePickingVS( SkinDoublePickingVSInput input )
-{
-    SkinDoublePickingVSOutput output;
-    float3 worldPosition = SkinWorldPoint( input.position, MixJointRows( input.blendWeights, input.blendIndices ), PerObjectVS.WorldMat );
-    output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = TransformSkinUV( input.texCoord0 );
-    output.eyeOffset = float4( ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - worldPosition, 1.0 );
-    return output;
-}
+// The vertex stages (SkinDoubleVertex.fxh) read the per-frame and per-object data declared above.
+#include "SkinDoubleVertex.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -196,9 +54,11 @@ float3 GetEnvironmentDiffuse( float3 direction )
 // the tile's local lights, times the ambient occlusion; then the glow.
 float3 GetSkinDoubleSpaceColor( SkinDoubleSurface surface, float3 worldPosition, float2 vpos )
 {
-    // Ambient light as the quad v5 stage gathers it for diffuse: AmbientColor
-    // plus the environment map (weighted by AmbientColor.a) plus the SH, each
-    // looked up with the shading normal. Skin gets no environment reflection.
+    // Ambient light as cppctamber ruled (avatar shaders plan, Ambient):
+    // AmbientColor plus the environment map (weighted by AmbientColor.a) plus
+    // the SH, each looked up with the shading normal. The last two are the quad
+    // v5 stage's diffuse ambient; AmbientColor.rgb it does not read. Skin gets
+    // no environment reflection.
     // Departure: ambient from V5, in place of the interior scene's ambient colour.
     // Departure: no power of 2.2 on the ambient.
     float3 ambient = PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( surface.normal ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( surface.normal, 1.0 ) ) * ( 1.0 / PI );
@@ -224,6 +84,7 @@ float3 GetSkinDoubleSpaceColor( SkinDoubleSurface surface, float3 worldPosition,
     // The whole lit colour, before the glow, as the quad v5 stage.
     // Departure: SSAO added.
     color *= GetAmbientOcclusion( vpos );
+    // Departure from the quad v5 stage, which adds its glow after the fog: here the fog takes a share of the glow.
     return color + SkinGlowColor.rgb * surface.glow;
 }
 
@@ -238,7 +99,7 @@ SkinDoubleSpaceOutput SkinDoubleMainPS( SkinDoubleVSOutput input )
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     float3 color = GetSkinDoubleSpaceColor( surface, input.worldPosition, input.position.xy );
 
-    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( SkinSampler, input.texCoord.zw ).r );
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     if( DecalClip > 0.5 && alpha < 0.753 )
     {
         discard;
@@ -266,12 +127,12 @@ SkinDoubleSpaceOutput SkinDoubleMainPS( SkinDoubleVSOutput input )
 // Departure: a Depth technique, which the shipped effect does not have.
 float4 SkinDoubleDepthPS( SkinDoubleDepthVSOutput input ) : SV_Target0
 {
-    float2 normalMap = NormalMap.Sample( SkinSampler, input.texCoord.xy ).xy;
+    float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a;
     float3 texNormal = GetSkinTangentNormal( normalMap, GetSkinWrinkles( input.texCoord.xy ), GetSkinCutout( baseAlpha ) );
     float3 normal = normalize( GetSkinBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
-    float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( SkinSampler, input.texCoord.zw ).r );
+    float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     if( DecalClip > 0.5 && alpha < 0.753 )
     {
         discard;
@@ -305,7 +166,7 @@ float4 SkinDoublePickingPS( SkinDoublePickingVSOutput input ) : SV_Target0
 float4 SkinDoubleShadowPS( SkinDoubleShadowVSOutput input ) : SV_Target0
 {
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a * MaterialDiffuseColor.w;
-    float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( SkinSampler, input.texCoord.zw ).r );
+    float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     if( alpha < 0.753 )
     {
         discard;
@@ -320,7 +181,7 @@ technique Main
 {
     pass P0
     {
-        // Departure: the interior Main pass's blend states (a separate alpha blend keeping the target's alpha) dropped.
+        // Departure: the interior Main pass's blend states (a separate additive alpha blend, ONE/ONE) dropped.
         VertexShader = compile vs_5_0 SkinDoubleVS();
         PixelShader = compile ps_5_0 SkinDoubleMainPS();
     }
