@@ -28,6 +28,14 @@ import { Tr2PresentParametersAL } from "../../trinityal/Tr2PresentParametersAL.j
 export class Tr2PresentParameters extends Tr2PresentParametersAL
 {
   /**
+   * IRoot's runtime graph state, declared here because IRoot is this class's second base and nothing copies a second
+   * base's fields (see `IRoot.__cjs`).
+   *
+   * @type {?object}
+   */
+  __cjs = null;
+
+  /**
    * Reads mode.width: Carbon's MAP_ATTRIBUTE("backBufferWidth", mode.width,
    * Be::READWRITE) (Tr2PresentParameters_Blue.cpp:13): an attribute over this
    * accessor onto the nested AL record.

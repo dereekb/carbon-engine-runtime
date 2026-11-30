@@ -26,6 +26,13 @@ import { vec4 } from "#math/vec4";
 })
 export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
 {
+  /**
+   * IRoot's runtime graph state, declared here because IRoot is this class's second base and nothing copies a second
+   * base's fields (see `IRoot.__cjs`).
+   *
+   * @type {?object}
+   */
+  __cjs = null;
 
   /**
    * Blue `color` property: Carbon `MAP_PROPERTY( "color", GetColor, SetColor )`, READWRITE and not persisted

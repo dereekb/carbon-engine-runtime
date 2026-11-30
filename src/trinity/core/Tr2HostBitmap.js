@@ -108,6 +108,13 @@ function parseIntTuple(tuple, count)
 })
 export class Tr2HostBitmap extends HostBitmap
 {
+  /**
+   * IRoot's runtime graph state, declared here because IRoot is this class's second base and nothing copies a second
+   * base's fields (see `IRoot.__cjs`).
+   *
+   * @type {?object}
+   */
+  __cjs = null;
 
   /**
    * Carbon: ~Tr2HostBitmap (trinity/trinity/Tr2HostBitmap.cpp:20-29): calls Destroy.
