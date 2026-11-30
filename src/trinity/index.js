@@ -9,10 +9,10 @@
  * `trinity.Initialize({ renderContextAL })` with the backend it chose.
  *
  * This entry also hands TriDevice the classes it cannot import
- * (`TriDevice.registerClasses`). Only the entries that load it supply TriDevice: the
- * package root, `/trinity`, `/core` and `/wrap`. The focused subpaths do not, so
- * device-resource preparation and the device's own methods need one of those
- * entries loaded first.
+ * (`TriDevice.registerClasses`), here and nowhere else. Trinity loads before anything
+ * else: the package root, `/trinity`, `/core` and `/wrap` load this entry; a consumer
+ * of a focused subpath loads `/trinity` first, as device-resource preparation and the
+ * device's own methods need the classes it hands over.
  *
  * ```js
  * import { EveCamera } from "@carbonenginejs/runtime/trinity/eve";
