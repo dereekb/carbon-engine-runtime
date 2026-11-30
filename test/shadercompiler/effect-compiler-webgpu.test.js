@@ -173,7 +173,7 @@ test("every library effect compiles, every permutation, to WGSL that Dawn accept
     }
 });
 
-test("asfloat of a scalar reads as a scalar, though Carbon's table types it float2", async () =>
+test("asfloat of a scalar is a scalar (ParserState.cpp:50 at a0d47196)", async () =>
 {
     const { results } = compile("/specialfx/gpuparticles/update.fx");
     for (const pass of passesOf(results))

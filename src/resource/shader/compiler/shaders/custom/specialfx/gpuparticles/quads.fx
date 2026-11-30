@@ -56,7 +56,7 @@ QuadVSOutput QuadVS( uint vertexId : SV_VertexID )
     int3 texel = int3( int( slot % width ), int( slot / width ), 0 );
     uint4 word0 = ParticleState0.Load( texel );
     uint4 word1 = ParticleState1.Load( texel );
-    float age = WordToFloat( word0.w );
+    float age = asfloat( word0.w );
     if( age < 0.0 )
     {
         return output;
@@ -65,8 +65,8 @@ QuadVSOutput QuadVS( uint vertexId : SV_VertexID )
     uint emitter = word1.w & 65535;
     float seedWhole = float( word1.w >> 16 );
     float seed = seedWhole * 1.52590219e-05;
-    float3 world = float3( WordToFloat( word0.x ), WordToFloat( word0.y ), WordToFloat( word0.z ) );
-    float3 velocity = float3( WordToFloat( word1.x ), WordToFloat( word1.y ), WordToFloat( word1.z ) );
+    float3 world = asfloat( word0.xyz );
+    float3 velocity = asfloat( word1.xyz );
 
     float4 sizes = EmitterWords( emitter, 19 ); // xyz: over life, w: variance
     float3 view = mul( float4( world, 1.0 ), PerFrameVS.ViewMat ).xyz;

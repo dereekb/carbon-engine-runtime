@@ -12,19 +12,13 @@ Texture2D<uint4> ParticleState1 : register( t2 );
 // layout Tr2GpuParticleSystem packs for the `Emitters` structured buffer.
 Texture2D<uint4> EmitterParams : register( t3 );
 
-/** A word as a float. A plain asfloat is a float2 to this compiler, as Carbon's table has it (ParserState.cpp:50). */
-float WordToFloat( uint word )
-{
-    return asfloat( word ).x;
-}
-
 /** One word of an emitter's params. */
 float EmitterWord( uint emitter, uint word )
 {
     uint texel = emitter * 8 + word / 4;
     uint4 words = EmitterParams.Load( int3( int( texel & 2047 ), int( texel >> 11 ), 0 ) );
     uint value = words[word & 3];
-    return WordToFloat( value );
+    return asfloat( value );
 }
 
 /** Four consecutive words of an emitter's params. */

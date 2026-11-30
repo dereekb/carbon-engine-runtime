@@ -38,6 +38,19 @@ test("declarations, structs, swizzles and calls carry their types", () =>
     assert.match(tree, /NT_POSTFIX_EXPRESSION 'xyz' : float3/u);
 });
 
+test("asfloat, asint and asuint keep their argument's shape (ParserState.cpp:50-53 at a0d47196)", () =>
+{
+    const { ok, state, messages } = parse([
+        "uint u; float3 v; float x;",
+        "float f() { return asfloat( u ) + asint( v ).y + asuint( x ); }"
+    ].join("\n"));
+    assert.equal(ok, true, messages.join(""));
+    const tree = dumpTree(state.GetTree());
+    assert.match(tree, /NT_FUNCTION_CALL 'asfloat' #asfloat : float\n/u);
+    assert.match(tree, /NT_FUNCTION_CALL 'asint' #asint : int3\n/u);
+    assert.match(tree, /NT_FUNCTION_CALL 'asuint' #asuint : uint\n/u);
+});
+
 test("a struct name scans as a type name once declared", () =>
 {
     const { ok, state } = parse("struct S { float a; }; S Make() { S s; s.a = 1; return s; } S g = (S)0;");

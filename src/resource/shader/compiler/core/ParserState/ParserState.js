@@ -253,10 +253,10 @@ export class ParserState
         f.set("AllMemoryBarrierWithGroupSync", AddFunction(table, "AllMemoryBarrierWithGroupSync", FunctionDescription0(VOID, D11)));
         f.set("any", AddFunction(table, "any", FunctionDescription1(BOOL, D11, TypeSameAsArg(0), SAME0)));
         f.set("asdouble", AddFunction(table, "asdouble", FunctionDescription2(DOUBLE, D11, UINT, D11, UINT, D11)));
-        f.set("asfloat", AddFunction(table, "asfloat", FunctionDescription1(FLOAT, DimIs(2, 1), UINT, D11)));
+        f.set("asfloat", AddFunction(table, "asfloat", FunctionDescription1(FLOAT, SAME0, TypeSameAsArg(0), SAME0)));
         f.set("asin", AddFunction(table, "asin", unaryFloat));
-        f.set("asint", AddFunction(table, "asint", FunctionDescription1(INT, DimIs(2, 1), DOUBLE, D11)));
-        f.set("asuint", AddFunction(table, "asuint", FunctionDescription3(UINT, D11, DOUBLE, D11, UINT, D11, UINT, D11)));
+        f.set("asint", AddFunction(table, "asint", FunctionDescription1(INT, SAME0, TypeSameAsArg(0), SAME0)));
+        f.set("asuint", AddFunction(table, "asuint", FunctionDescription3(UINT, SAME0, TypeSameAsArg(0), SAME0, UINT, D11, UINT, D11)));
         f.set("atan", AddFunction(table, "atan", unaryFloat));
         f.set("atan2", AddFunction(table, "atan2", FunctionDescription2(FLOAT, CommonArgDim, FLOAT, CommonArgDim, FLOAT, CommonArgDim)));
         f.set("ceil", AddFunction(table, "ceil", unaryFloat));

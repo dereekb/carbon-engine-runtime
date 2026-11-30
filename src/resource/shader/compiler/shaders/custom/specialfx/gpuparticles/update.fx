@@ -62,15 +62,15 @@ UpdatePSOutput UpdatePS( UpdateVSOutput input )
         return output;
     }
 
-    float age = WordToFloat( word0.w );
+    float age = asfloat( word0.w );
     if( age < 0.0 )
     {
         return output;
     }
 
     float dt = UpdateTime.w;
-    float3 position = float3( WordToFloat( word0.x ), WordToFloat( word0.y ), WordToFloat( word0.z ) );
-    float3 velocity = float3( WordToFloat( word1.x ), WordToFloat( word1.y ), WordToFloat( word1.z ) );
+    float3 position = asfloat( word0.xyz );
+    float3 velocity = asfloat( word1.xyz );
     uint emitter = word1.w & 65535;
     float seed = float( word1.w >> 16 ) * 1.52590219e-05;
 
