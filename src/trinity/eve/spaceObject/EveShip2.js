@@ -113,6 +113,15 @@ export class EveShip2 extends EveMobile
   _acceleration = vec3.create();
 
   /**
+   * EveSpaceObject2's m_isAudioOccluder, which Carbon's EveShip2 constructor clears (EveShip2.cpp:33): a ship does
+   * not occlude audio. Redeclared here rather than in a constructor, as the class has none; the value is the same
+   * when construction ends.
+   *
+   * @carbon
+   */
+  _isAudioOccluder = false;
+
+  /**
    * Carbon EveShip2::UpdateSyncronous - base sync, then speed from the world
    * velocity, audio speed parameter, and booster acceleration from the
    * position curve's second derivative (EveShip2.cpp:16-45).

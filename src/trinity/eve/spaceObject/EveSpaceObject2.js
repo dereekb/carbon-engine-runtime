@@ -711,6 +711,14 @@ export class EveSpaceObject2 extends IInitialize
   _audioGeometry = null;
 
   /**
+   * m_isAudioOccluder (bool, protected, h:779): whether the object occludes audio, read by IsAudioOccluder. True by
+   * default; EveShip2's constructor clears it (EveShip2.cpp:33).
+   *
+   * @carbon
+   */
+  _isAudioOccluder = true;
+
+  /**
    * Carbon EveSpaceObject2 constructor (cpp:219-224).
    *
    * @implemented
@@ -5582,16 +5590,16 @@ export class EveSpaceObject2 extends IInitialize
 
 
   /**
-   * Whether this object occludes audio.
+   * Carbon EveSpaceObject2::IsAudioOccluder (h:784-787), overriding IEveSpaceObject2's: whether this object occludes
+   * audio, m_isAudioOccluder.
    *
    * @implemented
-   * @returns {boolean} False unless the object opts in.
+   * @returns {boolean} True unless the object opted out (a ship does).
    * @carbon
-   * @delegates IEveSpaceObject2#IsAudioOccluder
    */
   IsAudioOccluder()
   {
-    return IEveSpaceObject2.prototype.IsAudioOccluder.call(this);
+    return this._isAudioOccluder;
   }
 
   /**
