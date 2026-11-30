@@ -1,8 +1,11 @@
 // Not in Carbon: the vertex stages of the space versions of the shipped effects
-// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
-// and ..._single, whose Main, Shadow and Picking vertex stages are byte-identical.
+// under res:/graphics/effect.dx11/managed/interior/avatar/:
+// skinnedavatarbrdfsinglepassskin_double, ..._single and skinnedavatarbrdflinear,
+// whose Main, Shadow and Picking vertex stages are byte-identical, and the shared
+// Main and Depth bodies and the Picking stage that portraitbasic uses (its shipped
+// Main vertex stage differs only in taking no second texture-coordinate set).
 // Carbon's source tree has no avatar skin effect; this file reproduces what the shipped
-// Main, Shadow and Picking vertex stages compute, reading the space scene's per-frame data.
+// vertex stages compute, reading the space scene's per-frame data.
 //
 // The including effect declares, before it includes this file:
 // - EveSpaceSceneDataVS PerFrameVS;

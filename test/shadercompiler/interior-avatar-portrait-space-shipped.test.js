@@ -14,8 +14,9 @@
 // - The 0^0 quirk: where the specular power is 0 and N.H is 0 or less, the shipped lobe is 0^0, NaN. Recorded and compared.
 // - Negative controls change one input of ours and must differ.
 // - Main has no clip: the shipped Main and our Main and Depth cover every pixel.
-// - The Main vertex stage, which no other effect shares, on a skinned grid. The Picking stages are the skins'
-//   (SkinVertex.fxh, SkinPicking.fxh), whose shipped bytecode is this effect's too.
+// - The Main vertex stage on a skinned grid: its shipped bytecode is this effect's alone, though ours calls
+//   SkinVertex.fxh's shared body. The Picking stages are the skins' (SkinVertex.fxh, SkinPicking.fxh), whose shipped
+//   bytecode is this effect's too.
 //
 // Game files are never committed: the shipped container is read through tools-core's service and the file skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).

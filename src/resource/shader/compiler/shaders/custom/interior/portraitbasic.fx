@@ -15,8 +15,9 @@
 //
 // The shipped Main vertex stage takes no second texture-coordinate set and
 // writes 0 where the skins write it, so this effect has its own Main and Depth
-// vertex stages. Its Picking stages are byte-identical to the skins', so
-// SkinVertex.fxh and SkinPicking.fxh serve Picking.
+// vertex entry points, which call SkinVertex.fxh's shared bodies. Its Picking
+// stages are byte-identical to the skins', so SkinVertex.fxh and SkinPicking.fxh
+// serve Picking.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -36,9 +37,6 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
-
-// The sun and the tile's local lights through this effect's light response.
-AVATAR_SPACE_LIGHTS( PortraitBasicSurface, GetPortraitBasicLight )
 
 // --------------------------------------------------------------------------------------------------
 // vertex stages
@@ -80,7 +78,22 @@ float3 GetPortraitBasicSpaceColor( PortraitBasicSurface surface, float3 worldPos
     // The shipped multiplier: the diffuse weight and ShadingOptions.x, which scales the ambient alone.
     float3 color = GetAvatarSpaceAmbient( surface.normal ) * surface.diffuseColor * ShadingOptions.x;
 
-    color = GetAvatarSpaceLights( surface, color, worldPosition, vpos );
+    // The sun is one more light, scaled by the interior's sun scale.
+    // Departure: the sun added, with its shadow.
+    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    color += GetPortraitBasicLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+
+    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
+    {
+        ComputedDynamicLight light;
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        {
+            color += GetPortraitBasicLight( surface, light.lightDirection, light.lightColor );
+        }
+    }
 
     return ApplyAvatarSpaceOcclusion( color, vpos );
 }
@@ -135,4 +148,11 @@ technique Depth
     }
 }
 
-SKIN_PICKING_TECHNIQUE
+technique Picking
+{
+    pass P0
+    {
+        VertexShader = compile vs_5_0 SkinPickingVS();
+        PixelShader = compile ps_5_0 SkinPickingPS();
+    }
+}

@@ -70,6 +70,13 @@ float GetMaterialGloss( float specularAlpha )
     return specularAlpha >= SkinGlowThreshold ? SkinGlowSpecularAlpha : specularAlpha;
 }
 
+// The lit colour with the glow added, in SkinGlowColor.
+// Departure from the quad v5 stage, which adds its glow after the fog: here the fog takes a share of the glow.
+float3 ApplyMaterialGlow( float3 color, float glow )
+{
+    return color + SkinGlowColor.rgb * glow;
+}
+
 // The glow: how far SpecularMap.a is above SkinGlowThreshold, toward 1.
 float GetMaterialGlow( float specularAlpha )
 {
