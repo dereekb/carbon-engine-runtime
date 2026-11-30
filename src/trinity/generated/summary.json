@@ -3236,11 +3236,6 @@
     },
     {
       "family": "trinityCore",
-      "className": "Tr2PrimaryRenderContext",
-      "reason": "hand-maintained source exists"
-    },
-    {
-      "family": "trinityCore",
       "className": "Tr2PrimitiveScene",
       "reason": "hand-maintained source exists"
     },
@@ -3282,6 +3277,11 @@
     {
       "family": "trinityCore",
       "className": "Tr2RenderContext",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "trinityCore",
+      "className": "Tr2RenderContextBase",
       "reason": "hand-maintained source exists"
     },
     {

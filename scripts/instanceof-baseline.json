@@ -10,7 +10,7 @@
   "src/tools/fileindex/CjsFileIndex.js": 2,
   "src/tools/fileindex/CjsFileIndexLibrary.js": 4,
   "src/tools/fileindex/CjsFileIndexOverlay.js": 1,
-  "src/trinity/core/context/Tr2RenderContext.js": 3,
+  "src/trinity/core/context/Tr2RenderContext.js": 1,
   "src/trinity/core/rawData/perObjectData/Tr2PerObjectData.js": 1,
   "src/trinity/core/rawData/RawData.js": 1,
   "src/trinity/eve/smartLights/EveSmartLightMesh.js": 1,

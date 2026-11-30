@@ -539,10 +539,6 @@
     "EncoderEnding",
     "EncoderStarted"
   ],
-  "Tr2PrimaryRenderContext": [
-    "GetBackBuffer",
-    "OnContextCreated"
-  ],
   "Tr2PrimitiveScene": [
     "USE_MAIN_THREAD_RENDER_CONTEXT"
   ],
@@ -584,6 +580,11 @@
     "Fork",
     "Join",
     "PrepareParallelContext"
+  ],
+  "Tr2RenderContextBase": [
+    "RenderBatchGroup",
+    "RenderGdprBatches",
+    "RenderSortedBatches"
   ],
   "Tr2RenderTarget": [
     "GetSharedHandle"

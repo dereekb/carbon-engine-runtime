@@ -74,7 +74,7 @@
   "trinity/trinity/Tr2GrannyPrimitiveSet.h#TriangleVertex": "No exact live class declaration for struct TriangleVertex (trinity/trinity/Tr2GrannyPrimitiveSet.h:12); review missing port or explicit JS equivalent.",
   "trinity/trinity/Tr2Mesh.h#Tr2MeshItem": "No exact live class declaration for struct Tr2MeshItem (trinity/trinity/Tr2Mesh.h:112); review missing port or explicit JS equivalent.",
   "trinity/trinity/Tr2MeshArea.h#Tr2MeshAreaItem": "No exact live class declaration for struct Tr2MeshAreaItem (trinity/trinity/Tr2MeshArea.h:114); review missing port or explicit JS equivalent.",
-  "trinity/trinity/Tr2RenderContext.h#Tr2RenderContextBase": "No exact live class declaration for struct Tr2RenderContextBase (trinity/trinity/Tr2RenderContext.h:25); review missing port or explicit JS equivalent.",
+  "trinity/trinity/Tr2RenderContext.h#Tr2PrimaryRenderContext": "No exact live class declaration for class Tr2PrimaryRenderContext (trinity/trinity/Tr2RenderContext.h:126); review missing port or explicit JS equivalent.",
   "trinity/trinity/Tr2RenderUtils.h#Tr2ScreenVertex": "No exact live class declaration for struct Tr2ScreenVertex (trinity/trinity/Tr2RenderUtils.h:13); review missing port or explicit JS equivalent.",
   "trinity/trinity/Tr2RingBuffer.h#Tr2ChildBoosterInstanceData": "No exact live class declaration for struct Tr2ChildBoosterInstanceData (trinity/trinity/Tr2RingBuffer.h:19); review missing port or explicit JS equivalent.",
   "trinity/trinity/Tr2RingBuffer.h#Tr2MorphTargetAnimationData": "No exact live class declaration for struct Tr2MorphTargetAnimationData (trinity/trinity/Tr2RingBuffer.h:10); review missing port or explicit JS equivalent.",

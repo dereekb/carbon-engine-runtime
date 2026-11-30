@@ -1,1 +1,4 @@
-{}
+{
+  "Tr2RenderContext#method GetBackBufferFormat extra": "False positive: the lint reads the DirectX branch of the #if at Tr2RenderContext_Blue.cpp:315-328; without a primary context (every platform of ours) this row closes Tr2RenderContext's block (:335-338).",
+  "Tr2RenderContext#method GetDefaultBackBuffer extra": "False positive: the lint reads the DirectX branch of the #if at Tr2RenderContext_Blue.cpp:315-328; without a primary context (every platform of ours) this row closes Tr2RenderContext's block (:330-333)."
+}

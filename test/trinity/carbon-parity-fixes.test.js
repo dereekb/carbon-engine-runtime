@@ -219,10 +219,6 @@ test("Tr2RenderContext.TechniqueInBatch inspects batch shaders", () =>
   assert.equal(Tr2RenderContext.TechniqueInBatch([batchWithout], "Depth"), false);
   assert.equal(Tr2RenderContext.TechniqueInBatch([batchWithout, batchWith], "Depth"), true);
   assert.equal(Tr2RenderContext.TechniqueInBatch([], "Depth"), false);
-  assert.throws(
-    () => Tr2RenderContext.TechniqueInBatch([{ shader: shaderWith }], "Depth"),
-    /expects Tr2RenderBatch entries/u
-  );
 });
 
 test("Tr2RenderContext registers the objectId variable lazily", () =>

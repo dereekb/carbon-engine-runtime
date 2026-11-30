@@ -1,5 +1,8 @@
+// Tr2RenderContext.js first: Tr2RenderContextBase's imports (the state manager, per-object data, the ring buffer)
+// reach Tr2RenderContext_GetMainThreadRenderContext, so entering Base first would evaluate
+// `class Tr2RenderContext extends Tr2RenderContextBase` before Base exists.
 export * from "./Tr2RenderContext.js";
-export * from "./Tr2PrimaryRenderContext.js";
+export * from "./Tr2RenderContextBase.js";
 export * from "./Tr2VisibilityResults/index.js";
 export * from "./CjsDirectTrinityStepExecutor.js";
 export * from "./CjsTrinityStepExecutor.js";
