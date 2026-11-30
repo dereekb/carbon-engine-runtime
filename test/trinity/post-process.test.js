@@ -58,7 +58,7 @@ test("Tr2PostProcess owns Carbon's legacy stage graph", () =>
   assertEquals(MarkerTag("Tr2PostProcess", "Initialize"), "implemented");
 });
 
-test("post-process attributes expand Carbon's complete 114-field Blue surface", () =>
+test("post-process attributes expand Carbon's 114 attribute rows (of 115 with genericEffects)", () =>
 {
   const attributes = new Tr2PostProcessAttributes();
   const expected = ["priority", "intensity"];
@@ -108,7 +108,10 @@ test("post-process graph applies Carbon activity, quality, LUT, and mip-bias rul
 
   const generic = new Tr2PPGenericEffect();
   graph.SetGenericEffect(generic);
-  assertEquals(generic.quality, Tr2PostProcess2.MEDIUM);
+  // Tr2PPGenericEffect.h:32: m_quality = PostProcess::LOW, so every quality setting runs it.
+  assertEquals(generic.quality, Tr2PostProcess2.LOW);
+  assertEquals(graph.GetGenericEffectIfAvailable(Tr2PostProcess2.LOW), generic);
+  generic.quality = Tr2PostProcess2.MEDIUM;
   assertEquals(graph.GetGenericEffectIfAvailable(Tr2PostProcess2.LOW), null);
   assertEquals(graph.GetGenericEffectIfAvailable(Tr2PostProcess2.MEDIUM), generic);
 

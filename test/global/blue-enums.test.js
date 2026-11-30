@@ -342,6 +342,7 @@ test("post-process enum fields resolve through Blue with Carbon's choosers", asy
     // [ module under trinity/postProcess, field, identity, class static, Carbon exposedName ]
     const cases = [
         ["effect/Tr2PPGenericEffect", "quality", "trinity.PostProcess.Quality", "Quality", "PostProcessQuality"],
+        ["effect/Tr2PPGenericEffect", "executionSlot", "trinity.Tr2PPGenericEffect.ExecutionSlot", "ExecutionSlot", "Tr2PostProcessExecutionSlot"],
         ["Tr2PostProcessRenderer", "quality", "trinity.PostProcess.Quality", "Quality", "PostProcessQuality"],
         ["Tr2PostProcessRenderer", "bloomDebugMode", "trinity.Tr2PostProcessRenderer.BloomDebugMode", "BloomDebugMode", undefined],
         ["effect/Tr2PPDepthOfFieldEffect", "bokehShape", "trinity.Tr2Bokeh.Shape", "Shape", "BokehShapeType"],

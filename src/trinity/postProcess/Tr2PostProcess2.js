@@ -332,14 +332,20 @@ export class Tr2PostProcess2 extends IRoot
 
   /**
    * Returns the generic effect when it is active and the quality setting meets
-   * the floor the effect itself declares, otherwise null.
+   * the floor the effect itself declares, otherwise null. Carbon: Tr2PostProcess2::GetGenericEffectIfAvailable
+   * (Tr2PostProcess2.cpp:200-207).
    *
+   * @implemented
    * @carbon
    */
 
   GetGenericEffectIfAvailable(quality = Tr2PostProcess2.HIGH)
   {
-    return Tr2PostProcess2.GetIfAvailable(this.genericEffect, quality, Number(this.genericEffect?.quality ?? Tr2PostProcess2.MEDIUM));
+    if (this.genericEffect)
+    {
+      return Tr2PostProcess2.GetIfAvailable(this.genericEffect, quality, this.genericEffect.quality);
+    }
+    return null;
   }
 
   /**

@@ -29,6 +29,9 @@ import { IEveVolume } from "../volume/IEveVolume.js";
   interfaces: [ ITr2PostProcessOwner, EveEntity, EveSpaceObjectChild, IEveSpaceObjectChild, IInitialize ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "intensityMultiplier", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "minimumTransitionTime", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "boundingSphereCenter", be.READ ],
     [ be.ATTR, "boundingSphereRadius", be.READ ],
     [ be.ATTR, "volumes", be.READ | be.PERSIST ],
@@ -102,6 +105,30 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
 
   @type.string
   name = "";
+
+  /**
+   * m_enabled (bool) [READWRITE, PERSIST]: false drives the target intensity to zero, faded over
+   * minimumTransitionTime. Carbon: EveChildPostProcessVolume.cpp:15, used at cpp:94-97.
+   * @type {boolean}
+   */
+  @type.boolean
+  enabled = true;
+
+  /**
+   * m_intensityMultiplier (float) [READWRITE, PERSIST]: scales the target intensity. Carbon:
+   * EveChildPostProcessVolume.cpp:16, used at cpp:136,145.
+   * @type {number}
+   */
+  @type.float32
+  intensityMultiplier = 1;
+
+  /**
+   * m_minimumTransitionTime (float) [READWRITE, PERSIST]: seconds the intensity takes to move between its minimum and
+   * maximum; zero or less jumps straight to the target. Carbon: EveChildPostProcessVolume.cpp:17, used at cpp:138-149.
+   * @type {number}
+   */
+  @type.float32
+  minimumTransitionTime = 0;
 
   /** m_postProcessAttributes (Tr2PostProcessAttributesPtr) [READWRITE, PERSIST] */
 
@@ -202,12 +229,15 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   }
 
   /**
-   * Per-frame async update (EveChildPostProcessVolume.cpp:86-150): refresh
-   * the transform and bound, then resolve the post-process intensity from the
-   * camera position against the inclusion and exclusion volumes.
+   * Per-frame async update (EveChildPostProcessVolume.cpp:86-150): refresh the transform and bound, resolve the
+   * target intensity from enabled and the camera position against the inclusion and exclusion volumes, scale it by
+   * intensityMultiplier, then move the attributes' intensity to it, at once when minimumTransitionTime is zero or
+   * less, otherwise by at most the frame's delta over minimumTransitionTime times the lerp speed.
    *
-   * @adapted a singular world transform keeps the volume off for the frame,
-   *   where Carbon inverts unconditionally (cpp:101).
+   * @implemented
+   * @param {EveUpdateContext} updateContext This frame's update context; its GetDeltaT paces the transition.
+   * @param {EveChildUpdateParams} params This frame's update params.
+   * @returns {void}
    * @carbon
    */
 
@@ -217,57 +247,80 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
     this.RebuildBoundingSphere();
     const attributes = this._EnsureAttributes();
 
-    // Global postprocess volumes have no volumes, so they are always on
-    // (cpp:96-97).
-    if (this.volumes.length === 0)
-    {
-      attributes.intensity = 1;
-      return;
-    }
+    let targetIntensity = this.enabled ? 1 : 0;
 
-    attributes.intensity = 0;
-    const viewPosition = Tr2Renderer.GetViewPosition();
-    if (!mat4.invert(EveChildPostProcessVolume._inverseWorld, this.worldTransform))
+    // Global postprocess volumes have no volumes, so they are always on (cpp:96-97).
+    if (this.enabled && this.volumes.length !== 0)
     {
-      // JS-only guard: Carbon inverts unconditionally; a singular world
-      // transform keeps the volume off for the frame.
-      return;
-    }
-    const cameraInObjectSpace = vec3.transformMat4(EveChildPostProcessVolume._cameraInObjectSpace, viewPosition, EveChildPostProcessVolume._inverseWorld);
+      targetIntensity = 0;
 
-    // Sphere::IsPointInside with radiusEpsilon 1e-4 (Sphere_inline.h:107-117).
-    const sphere = this._boundingSphere;
-    const dx = cameraInObjectSpace[0] - sphere[0];
-    const dy = cameraInObjectSpace[1] - sphere[1];
-    const dz = cameraInObjectSpace[2] - sphere[2];
-    if (!(sphere[3] >= 0) || dx * dx + dy * dy + dz * dz > sphere[3] * sphere[3] + 1e-4)
-    {
-      return;
-    }
+      // Inverse( m_worldTransform ) (cpp:101), unconditional: a singular matrix comes back as itself.
+      const inverseWorldTransform = mat4.inverseCarbon(EveChildPostProcessVolume._inverseWorld, this.worldTransform);
 
-    // Find the intensity within the volumes (cpp:107-116).
-    for (const volume of this.volumes)
-    {
-      attributes.intensity = Math.max(attributes.intensity, Number(volume.GetIntensity(cameraInObjectSpace)) || 0);
-      if (attributes.intensity === 1)
+      // Transform( GetViewPosition(), inverseWorldTransform ).GetXYZ() (cpp:102; Matrix_inline.h:599-606): w is 1 and
+      // nothing divides by the result's w.
+      const viewPosition = Tr2Renderer.GetViewPosition();
+      const transformed = vec4.set(EveChildPostProcessVolume._cameraTransformed, viewPosition[0], viewPosition[1], viewPosition[2], 1);
+      vec4.transformMat4(transformed, transformed, inverseWorldTransform);
+      const cameraInObjectSpace = vec3.set(EveChildPostProcessVolume._cameraInObjectSpace, transformed[0], transformed[1], transformed[2]);
+
+      // Sphere::IsPointInside with radiusEpsilon 1e-4 (Sphere_inline.h:107-117).
+      const sphere = this._boundingSphere;
+      const dx = cameraInObjectSpace[0] - sphere[0];
+      const dy = cameraInObjectSpace[1] - sphere[1];
+      const dz = cameraInObjectSpace[2] - sphere[2];
+      if (sphere[3] >= 0 && dx * dx + dy * dy + dz * dz <= sphere[3] * sphere[3] + 1e-4)
       {
-        break;
-      }
-    }
-
-    if (attributes.intensity !== 0)
-    {
-      // Subtract the exclusion volumes' intensity (cpp:118-132).
-      let negativeIntensity = 0;
-      for (const volume of this.exclusionVolumes)
-      {
-        negativeIntensity = Math.max(negativeIntensity, Number(volume.GetIntensity(cameraInObjectSpace)) || 0);
-        if (negativeIntensity === 1)
+        // Find the intensity within the volumes (cpp:107-116). std::max( a, b ) is ( a < b ) ? b : a, so a NaN
+        // intensity keeps a.
+        for (const volume of this.volumes)
         {
-          break;
+          const intensity = volume.GetIntensity(cameraInObjectSpace);
+          targetIntensity = targetIntensity < intensity ? intensity : targetIntensity;
+          if (targetIntensity === 1)
+          {
+            break;
+          }
+        }
+
+        if (targetIntensity !== 0)
+        {
+          // Subtract the exclusion volumes' intensity (cpp:118-132).
+          let negativeIntensity = 0;
+          for (const volume of this.exclusionVolumes)
+          {
+            const intensity = volume.GetIntensity(cameraInObjectSpace);
+            negativeIntensity = negativeIntensity < intensity ? intensity : negativeIntensity;
+            if (negativeIntensity === 1)
+            {
+              break;
+            }
+          }
+          const remaining = targetIntensity - negativeIntensity;
+          targetIntensity = 0 < remaining ? remaining : 0;
         }
       }
-      attributes.intensity = Math.max(0, attributes.intensity - negativeIntensity);
+    }
+
+    targetIntensity *= this.intensityMultiplier;
+
+    // Rate-limited transition (cpp:138-149); max and min are std's (StdAfx.h:45-46), std::min( a, b ) being
+    // ( b < a ) ? b : a.
+    if (this.minimumTransitionTime <= 0)
+    {
+      attributes.intensity = targetIntensity;
+    }
+    else if (attributes.intensity !== targetIntensity)
+    {
+      let diff = targetIntensity - attributes.intensity;
+      const absMultiplier = Math.abs(this.intensityMultiplier);
+      const absDiff = Math.abs(diff);
+      const fastest = absMultiplier < absDiff ? absDiff : absMultiplier;
+      const lerpSpeed = fastest < 1 ? 1 : fastest;
+      const maxDiff = updateContext.GetDeltaT() * (1 / this.minimumTransitionTime) * lerpSpeed;
+      const upper = maxDiff < diff ? maxDiff : diff;
+      diff = -maxDiff < upper ? upper : -maxDiff;
+      attributes.intensity += diff;
     }
   }
 
@@ -481,6 +534,8 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
   static _debugExclusionColor = color.fromARGB(color.create(), 0xFFFF3333);
 
   static _cameraInObjectSpace = vec3.create();
+
+  static _cameraTransformed = vec4.create();
 
   /**
    * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers

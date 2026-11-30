@@ -17,7 +17,8 @@ import { Tr2PPLutEffect } from "./effect/Tr2PPLutEffect.js";
 import { Tr2PPSignalLossEffect } from "./effect/Tr2PPSignalLossEffect.js";
 import { Tr2PPVignetteEffect } from "./effect/Tr2PPVignetteEffect.js";
 import { AttributeType, Priority } from "../generated/postProcess/enums.js";
-import { blue } from "#blue";
+import { blue, BlueList } from "#blue";
+import { Tr2PPGenericEffect } from "./effect/Tr2PPGenericEffect.js";
 
 
 /**
@@ -29,7 +30,7 @@ import { blue } from "#blue";
   name: "Tr2PostProcessAttributes",
   // Tr2PostProcessAttributes.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
-  // Tr2PostProcessAttributes_Blue.cpp:36-115, in Carbon's order.
+  // Tr2PostProcessAttributes_Blue.cpp:33-116, in Carbon's order.
   members: [
     [ be.ATTR_CHOOSER, "priority", be.READWRITE | be.PERSIST | be.ENUM, "trinity.PostProcessEnums.Priority" ],
     [ be.ATTR, "intensity", be.READ ],
@@ -144,7 +145,8 @@ import { blue } from "#blue";
     [ be.ATTR, "colorGainEnabled", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "colorGain", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "colorOffsetEnabled", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "colorOffset", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "colorOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "genericEffects", be.READ | be.PERSIST ]
   ]
 })
 
@@ -954,6 +956,15 @@ export class Tr2PostProcessAttributes extends IRoot
   colorOffset = vec3.create();
 
   /**
+   * genericEffects (PTr2PPGenericEffectVector) [READ, PERSIST]: this volume's generic post-processing effects.
+   * Carbon: Tr2PostProcessAttributes.h:109; PARENTLOCK (Tr2PostProcessAttributes.cpp:52); MAP_ATTRIBUTE
+   * (Tr2PostProcessAttributes_Blue.cpp:114). Reset and FromPostProcess leave it as it is, as Carbon's do.
+   * @type {BlueList<Tr2PPGenericEffect>}
+   */
+  @type.list("Tr2PPGenericEffect")
+  genericEffects = new BlueList(Tr2PPGenericEffect);
+
+  /**
    * Reserved runtime LUT-priority scratch set, cleared by Reset. Native stores weight/path pairs; the current JS merge instead uses local records and does not populate this set.
    * @type {Set<unknown>}
    * @carbon
@@ -1533,7 +1544,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * These established non-update adapters do not claim renderer parity.
    * Rebuilds a post-process graph from blended attribute sources: every effect slot and the LUT list are cleared first, then only the effects whose driving attribute blended to a non-zero value are recreated, so a slot left empty means nothing asked for it.
    *
-   * @adapted
+   * @adapted dynamic attribute names and a Map of accumulated values; AccumulateGenericEffects (cpp:150) is not ported.
    * @param {Array} sources attribute sets ordered by priority, as Accumulate requires
    * @returns {object} the same post-process instance that was passed in
    * @carbon
@@ -1553,6 +1564,9 @@ export class Tr2PostProcessAttributes extends IRoot
     values.set("depthOfFieldTransparentDepth", transparentDepth && Tr2PostProcessAttributes.Accumulate("depthOfFieldTransparentDepth", sources, true, debugObserver));
     const lutPaths = Tr2PostProcessAttributes.AccumulateLuts(sources, debugObserver);
     const value = name => values.get(name);
+
+    // @notImplemented AccumulateGenericEffects( postprocess, sources ) (Tr2PostProcessAttributes.cpp:150; Tr2PPGenericEffect.cpp:299-362): the generic post-processing slots, which merge each source's genericEffects through CanBeMerged (Tr2PPGenericEffect.cpp:201-213), bucket them by executionSlot (cpp:355) and sort each slot by order (cpp:357-361), are not ported.
+
     postProcess.SetBloom(null);
     postProcess.SetDesaturate(null);
     postProcess.SetFade(null);
