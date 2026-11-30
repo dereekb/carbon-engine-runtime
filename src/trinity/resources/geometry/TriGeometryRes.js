@@ -8,7 +8,8 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
 // Source: trinity/trinity/Resources/TriGeometryRes_Blue.cpp
-import { type, meta } from "#schema";
+import { type, meta, SettingApplies, SettingCategory } from "#schema";
+import { TriSettingsRegistrar } from "../../core/TriSettingsRegistrar.js";
 import { box3 } from "#math/box3";
 import { triangleNormalTo } from "#math/mesh";
 import { ray3 } from "#math/ray3";
@@ -152,6 +153,18 @@ function HalfToFloat(h)
 
 export class TriGeometryRes extends BlueAsyncRes
 {
+  /**
+   * g_eveIsAudioOcclusionGeometryEnabled (TriGeometryRes.cpp:24-25): the
+   * "eveIsAudioOcclusionGeometryEnabled" setting, registered after the class (a resource class carries no decorators).
+   */
+  static eveIsAudioOcclusionGeometryEnabled = false;
+
+  /**
+   * g_eveAudioOcclusionLodFallback (TriGeometryRes.cpp:27-29): meshes without an authored audio
+   * occlusion mesh use their lowest LOD instead. The "eveAudioOcclusionLodFallback" setting, registered after the class.
+   */
+  static eveAudioOcclusionLodFallback = true;
+
   /**
    * The CMF data each Granny payload reads as, keyed by the payload, so a replaced or released payload never reuses
    * another's channels and a drag never converts a mesh again.
@@ -1295,6 +1308,51 @@ export class TriGeometryRes extends BlueAsyncRes
   GetMeshData(meshIndex = 0)
   {
     return this._meshes[meshIndex] ?? null;
+  }
+
+  /**
+   * Carbon GetAudioGeometry (TriGeometryRes.cpp:367-379): the mesh's audio geometry, or null while the
+   * "eveIsAudioOcclusionGeometryEnabled" setting is off or the mesh has none. No mesh has one yet, because
+   * extractAudioGeometry is not ported.
+   *
+   * @implemented
+   * @param {number} meshIx Mesh index.
+   * @returns {AudioGeometryResData|null} The audio geometry, or null.
+   * @carbon
+   */
+  GetAudioGeometry(meshIx)
+  {
+    if (!TriGeometryRes.eveIsAudioOcclusionGeometryEnabled)
+    {
+      return null;
+    }
+
+    const mesh = this.GetMeshData(meshIx);
+    if (!mesh || !mesh.audioGeometry)
+    {
+      return null;
+    }
+
+    return mesh.audioGeometry;
+  }
+
+  /**
+   * Carbon's file-static ExtractAudioGeometry (TriGeometryRes.cpp:2314-2373): a mesh's audio occlusion geometry, the
+   * authored audioOcclusionMesh, or the lowest loaded LOD's positions and indices when the file has none and the
+   * "eveAudioOcclusionLodFallback" setting is on (TriangleList only, at most 0xFFFF triangles); null otherwise.
+   * Carbon calls it per mesh from CreateMeshesFromCMFFile while "eveIsAudioOcclusionGeometryEnabled" is on
+   * (cpp:2395-2398), a call this port does not make (see _DoPrepare).
+   *
+   * @notImplemented audio geometry extraction from CMF is unported, and Tr2AudGeometryData belongs to the audio layer.
+   * @param {object} _cmfContents The CMF contents.
+   * @param {object} _cmfMesh The CMF mesh.
+   * @param {TriGeometryResMeshData} _mesh The mesh record.
+   * @returns {AudioGeometryResData|null} The audio geometry, or null.
+   * @carbon
+   */
+  static extractAudioGeometry(_cmfContents, _cmfMesh, _mesh)
+  {
+    throw new Error("TriGeometryRes.extractAudioGeometry: audio geometry extraction from CMF is not ported.");
   }
 
   /**
@@ -2727,11 +2785,13 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon DoPrepare (TriGeometryRes.cpp:607-673): ready once either reader has set up the meshes.
+   * Carbon DoPrepare (TriGeometryRes.cpp:611-677): ready once either reader has set up the meshes.
    *
-   * @adapted each LOD's buffers are made at its first draw (CreateLodAllocations), not here; and
-   *   the granny file is kept rather than freed when it has no animations or bone bindings
-   *   (cpp:650-668), since CPU readers (bounds, picking, decals) read it.
+   * @adapted each LOD's buffers are made at its first draw (CreateLodAllocations), not here, so
+   *   CreateMeshesFromCMFFile (cpp:631) does not run, nor its per-mesh extractAudioGeometry call
+   *   (cpp:2395-2398, not ported): no mesh has audio geometry. The granny file is kept rather than freed
+   *   when it has no animations or bone bindings (cpp:654-672), since CPU readers (bounds, picking, decals)
+   *   read it.
    * @carbon
    */
   _DoPrepare()
@@ -2740,7 +2800,7 @@ export class TriGeometryRes extends BlueAsyncRes
   }
 
   /**
-   * Carbon PrepareFromGrannyRes (TriGeometryRes.cpp:1302-1344): sets the meshes and skeletons
+   * Carbon PrepareFromGrannyRes (TriGeometryRes.cpp:1306-1348): sets the meshes and skeletons
    * up from the CMF data the TriGrannyRes holds, shared, not copied, and keeps the resource
    * (m_sourceGranny). Every geometry made from one resource reads the same data; each owns
    * only its mesh records and its device buffers, which is all a blendshape bake writes.
@@ -2748,9 +2808,10 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted Carbon takes m_useCMF from its TriGrannyRes and sets up from whichever data
    *   that holds. Ours holds the shared GR2 projection, so the data shared is that
    *   projection's CMF data (TriGeometryRes.canonicalMorphSource), and the geometry
-   *   reads as CMF. CreateMeshesFromCMFFile (cpp:1320) does not run here: each LOD's
+   *   reads as CMF. CreateMeshesFromCMFFile (cpp:1324) does not run here: each LOD's
    *   buffers are made from the shared data at its first draw or bake
-   *   (CreateLodAllocations), as for every geometry (see _DoPrepare).
+   *   (CreateLodAllocations), as for every geometry, and its per-mesh extractAudioGeometry
+   *   call (cpp:2395-2398) is skipped with it (see _DoPrepare).
    * @param {TriGrannyRes} resource Source Granny resource.
    * @returns {void}
    * @carbon
@@ -2882,3 +2943,14 @@ be.define({
 })(TriGeometryRes);
 // MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).
+
+// A resource class carries no decorators, so its settings register here (TriGeometryRes.cpp:24-29).
+new TriSettingsRegistrar(TriGeometryRes, "eveIsAudioOcclusionGeometryEnabled", {
+  name: "eveIsAudioOcclusionGeometryEnabled",
+  category: SettingCategory.AUDIO
+});
+new TriSettingsRegistrar(TriGeometryRes, "eveAudioOcclusionLodFallback", {
+  name: "eveAudioOcclusionLodFallback",
+  category: SettingCategory.AUDIO,
+  applies: SettingApplies.LOAD
+});

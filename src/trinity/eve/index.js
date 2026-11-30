@@ -4,6 +4,7 @@ export * from "./BackAndForthData.js";
 export * from "./EveChildUpdateParams.js";
 export * from "./EntityComponents.js";
 export * from "./EveCustomMask.js";
+export * from "./EveAudioOccluder.js";
 export * from "./EveImpactOverlay.js";
 export * from "./EveModularObjectModifier.js";
 export * from "./EveTriggerVolume.js";

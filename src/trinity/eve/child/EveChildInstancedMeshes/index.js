@@ -3,4 +3,5 @@
 export * from "./EveChildInstancedMeshArea.js";
 export * from "./EveChildInstancedMeshInstance.js";
 export * from "./EveChildInstancedMesh.js";
+export * from "./EveChildInstancedMeshAudioInstance.js";
 export * from "./EveChildInstancedMeshes.js";

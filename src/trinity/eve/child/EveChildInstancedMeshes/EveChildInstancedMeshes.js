@@ -35,6 +35,10 @@ import { IEveInstanceMeshProvider } from "../../instancedMeshManager/IEveInstanc
 import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/index.js";
 import { CarbonVertexElements } from "../../../core/vertex/vertexUsage.js";
 import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { TriGeometryRes } from "../../../resources/geometry/TriGeometryRes.js";
+import { EveAudioOccluder } from "../../EveAudioOccluder.js";
+import { EveChildInstancedMeshAudioInstance } from "./EveChildInstancedMeshAudioInstance.js";
 
 const POSITION_SCRATCH = vec3.create();
 const OVERLAY_LOCAL_SCRATCH = mat4.create();
@@ -43,9 +47,10 @@ const OVERLAY_WORLD_LAST_SCRATCH = mat4.create();
 const OVERLAY_INV_WORLD_SCRATCH = mat4.create();
 const OVERLAY_INV_LOCAL_SCRATCH = mat4.create();
 const OVERLAY_CLIP_SCRATCH = vec3.create();
+const AUDIO_WORLD_SCRATCH = mat4.create();
 
 /** Stand-in for an instance sphere the async pass has not built yet: Carbon
- * sizes instanceSpheres at AddMesh (cpp:559), JS fills it lazily. */
+ * sizes instanceSpheres at AddMesh (cpp:636), JS fills it lazily. */
 const EMPTY_SPHERE = { center: vec3.create(), radius: 0 };
 
 /**
@@ -65,15 +70,15 @@ function FindDamageLocators(sets)
  * Space-object child that hands batches of instanced meshes to the engine's
  * instanced mesh manager, owning their registration handles, instance flags and
  * world cull bounds.
- * Carbon: EveChildInstancedMeshes (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:16-24)
+ * Carbon: EveChildInstancedMeshes (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:17-25)
  *
- * No own teardown hook: Carbon's destructor (EveChildInstancedMeshes.cpp:30-52) removes its geometry notify
- * targets and deletes its raytracing meshes; neither is made here (IBlueAsyncResNotifyTarget and the
- * raytracing build are unported). The Tr2DeviceResource hook still unregisters it.
+ * Its _Destructor ports the first two calls of Carbon's destructor. The rest of it removes the geometry notify
+ * targets and deletes the raytracing meshes; neither is made here (IBlueAsyncResNotifyTarget and the
+ * raytracing build are unported). The Tr2DeviceResource level's destructor still unregisters it from the device.
  */
 @be.define({
   name: "EveChildInstancedMeshes",
-  // EveChildInstancedMeshes.h:16-24: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:19). That
+  // EveChildInstancedMeshes.h:17-25: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:20). That
   // interface is ported (blue/interfaces), but declaring it installs notify-target throwers this class does not implement.
   inherit: [ EveSpaceObjectChild, EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, EveEntity, IEveShadowCaster, ITr2Renderable ],
@@ -131,7 +136,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   _revision = 0;
 
   /**
-   * Carbon m_perObjectDataHandle (h:143) - manager registration handle.
+   * Carbon m_perObjectDataHandle (h:231) - manager registration handle.
    *
    * @carbon
    */
@@ -158,6 +163,43 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /** Engine manager that owns every currently retained opaque handle. */
   _meshManager = null;
 
+  /**
+   * m_audioGeometry (ITr2AudGeometryPtr, h:219): carbon-audio's geometry object, created on the
+   * first audio update that needs it.
+   *
+   * @carbon
+   */
+  _audioGeometry = null;
+
+  /**
+   * m_audioInstances (std::vector<AudioInstance>, h:220): one per instance of every mesh, rebuilt when dirty.
+   *
+   * @carbon
+   */
+  _audioInstances = [];
+
+  /**
+   * m_audioWorldTransform (Matrix, h:221): the world transform the occluders were last updated with.
+   *
+   * @carbon
+   */
+  _audioWorldTransform = mat4.create();
+
+  /**
+   * m_audioGeometryDirty (bool, h:222): the instances changed, so the audio instances are rebuilt.
+   *
+   * @carbon
+   */
+  _audioGeometryDirty = true;
+
+  /**
+   * m_audioGeometryPending (bool, h:223-224): a geometry resource is still loading, so its instances are not
+   * registered yet.
+   *
+   * @carbon
+   */
+  _audioGeometryPending = false;
+
   /** @carbon */
   _parentOverlayEffects = null;
 
@@ -167,7 +209,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /** @carbon */
   _lastInvLodFactor = 1;
 
-  /** Carbon m_partDamageOverlays (h:215): one damage overlay per part tag,
+  /** Carbon m_partDamageOverlays (h:234): one damage overlay per part tag,
    *
    * @carbon
    * created on first damage through CreatePartDamageOverlay. */
@@ -176,7 +218,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /** The damage locator list the current part's owner record resolves against; set per part during the async update. */
   _partDamageLocators = null;
 
-  /** Carbon cpp:349-356: an absent list or an out-of-range index resolves nothing and leaves out untouched. */
+  /** Carbon cpp:416-423: an absent list or an out-of-range index resolves nothing and leaves out untouched. */
   _getPartDamageLocatorPositionOS = (index, out) =>
   {
     const locators = this._partDamageLocators;
@@ -185,24 +227,24 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     return true;
   };
 
-  /** One owner record reused for every part; each overlay reads it during its own update only (Carbon cpp:335). */
+  /** One owner record reused for every part; each overlay reads it during its own update only (Carbon cpp:402). */
   static _partOwnerInfo = new EveDamageOverlayOwnerInfo();
 
   static _inverseScratch = mat4.create();
 
 
 
-  /** EVE_SPACEOBJECT_CUSTOWMASK_MAX (EveSpaceObject2.h:49). */
+  /** EVE_SPACEOBJECT_CUSTOWMASK_MAX (EveSpaceObject2.h:50). */
   static CUSTOM_MASK_COUNT = 2;
 
-  /** Carbon m_allRegistered (h:147) - the AddMeshesToManager retry latch:
+  /** Carbon m_allRegistered (h:238) - the AddMeshesToManager retry latch:
    * set optimistically each pass, cleared by ANY not-ready mesh/area so the
    *
    * @carbon
    * per-frame CollectMeshes retries until geometry streams in. */
   _allRegistered = false;
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildInstancedMeshes.h:16-24).
+  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildInstancedMeshes.h:17-25).
   // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
 
@@ -246,7 +288,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::UpdateVisibility (cpp:183-186) only caches
+   * Carbon EveChildInstancedMeshes::UpdateVisibility (cpp:254-258) only caches
    * the frame's camera frustum for later use; the JS port has no consumer for
    * that cache, so the frame hook does nothing.
    *
@@ -261,7 +303,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::GetRenderables (cpp:200-207): the base
+   * Carbon EveChildInstancedMeshes::GetRenderables (cpp:265-272): the base
    * hull draws through the instanced mesh manager, so this child is a
    * renderable only for overlay draws - inherited, own, or part damage.
    *
@@ -281,7 +323,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::GetBoundingSphere (cpp:192-195) always
+   * Carbon EveChildInstancedMeshes::GetBoundingSphere (cpp:274-277) always
    * returns false - the child publishes no bounds of its own, because each mesh
    * registers its own sphere group with the manager.
    *
@@ -295,7 +337,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::UpdateAsyncronous (cpp:204-238): the
+   * Carbon EveChildInstancedMeshes::UpdateAsyncronous (cpp:301-337): the
    * per-instance record is this child's own transforms plus the hull values it
    * inherits, flattened into ONE struct - EveSpacePerObjectData carries both
    * the VS and PS halves because the manager uploads it as a single instance.
@@ -309,7 +351,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     record.SetWithoutTransposing("worldTransformLast", record.Get("worldTransform"));
     record.SetAndTranspose("worldTransform", this.worldTransform);
 
-    // cpp:214 inverts the transposed matrix; by carbon-math-conventions F2 that
+    // cpp:313 inverts the transposed matrix; by carbon-math-conventions F2 that
     // equals the transpose of the logical inverse, which is what this produces.
     const inverse = EveChildInstancedMeshes._inverseScratch;
     if (!mat4.invert(inverse, this.worldTransform))
@@ -348,7 +390,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       record.SetIndex("customMaskTargets", slot, ps.GetIndex("customMaskTargets", slot));
     }
 
-    // cpp:238: the PS record's coefficients land in the record's shLighting.
+    // cpp:337: the PS record's coefficients land in the record's shLighting.
     record.Set("shLighting", ps.Get("shLightingCoefficients"));
 
     this._perObjectDataNoClip.CopyFrom(record);
@@ -360,9 +402,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Stamps the child's world transform from the parent's localToWorldTransform
-   * (Carbon cpp:197-200); every per-instance cull sphere the async pass builds
-   * is derived from it.
+   * Stamps the child's world transform from the parent's localToWorldTransform,
+   * then updates the audio geometry, allowed unless the space-object parent is
+   * not an audio occluder (Carbon cpp:279-299); every
+   * per-instance cull sphere the async pass builds is derived from the world
+   * transform.
    *
    * @implemented
    * @carbon
@@ -370,10 +414,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   UpdateSyncronous(updateContext, params)
   {
-    if (params?.localToWorldTransform?.length === 16)
-    {
-      mat4.copy(this.worldTransform, params.localToWorldTransform);
-    }
+    mat4.copy(this.worldTransform, params.localToWorldTransform);
+
+    this._UpdateAudioGeometry(!params.spaceObjectParent || params.spaceObjectParent.IsAudioOccluder());
 
     const time = updateContext.GetTime();
     for (const mesh of this.meshes)
@@ -381,24 +424,24 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       for (const overlay of mesh.ownOverlayEffects) overlay.Update(time, time);
     }
 
-    // Carbon cpp:228-231: every part's damage overlay publishes its block.
+    // Carbon cpp:295-298: every part's damage overlay publishes its block.
     for (const overlay of this._partDamageOverlays.values()) overlay.UpdateSyncronous(updateContext);
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::UpdateAsyncronous (cpp:234-413), the CPU
-   * half: per-mesh RENDER_IN_REFLECTION refresh (cpp:251), the mesh-local
-   * bounds sphere radius = |center| + radius (cpp:254-255), per-instance
+   * Carbon EveChildInstancedMeshes::UpdateAsyncronous (cpp:301-480), the CPU
+   * half: per-mesh RENDER_IN_REFLECTION refresh (cpp:356), the mesh-local
+   * bounds sphere radius = |center| + radius (cpp:359-360), per-instance
    * world cull spheres - position from the instance translation (Carbon reads
    * the packed rows' w = _41.._43, i.e. the transform translation) moved
    * through the child world transform, radius scaled by the instance's max
-   * basis length times the child worldScale (cpp:259-269; NOTE Carbon's two
+   * basis length times the child worldScale (cpp:364-375; NOTE Carbon's two
    * scale extractions deliberately differ - worldScale uses the world
    * transform's basis ROWS while the instance scale uses the packed rows'
    * xyz = the transpose's rows; equal under rotation + uniform scale,
    * ported exactly) - the world bounding sphere over all instance spheres
-   * (cpp:257-270), a live SetSphereGroupBounds refresh on registered handles
-   * (cpp:272-278), and the hasUpdated stamp (cpp:281).
+   * (cpp:362-376), a live SetSphereGroupBounds refresh on registered handles
+   * (cpp:378-384), and the hasUpdated stamp (cpp:433).
    *
    * @adapted Trinity fills the CPU per-object data; the raytracing mesh build is not ported.
    *   Bounds are read through GetMeshData, and entries without minBounds or maxBounds are
@@ -412,7 +455,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     mat4.transpose(previousWorldTransform, this._perObjectData.Get("worldTransform"));
     const parentRecords = this._UpdatePerObjectData(params?.spaceObjectParent ?? null);
     const w = this.worldTransform;
-    // cpp:240-242 - worldScale from the world transform's basis rows.
+    // cpp:345-347 - worldScale from the world transform's basis rows.
     const worldScale = Math.max(
       Math.hypot(w[0], w[1], w[2]),
       Math.hypot(w[4], w[5], w[6]),
@@ -427,7 +470,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         continue;
       }
 
-      // cpp:251 - refreshed every pass (set OR cleared).
+      // cpp:356 - refreshed every pass (set OR cleared).
       mesh.flags.SetRenderInReflections(EntityComponents.shouldReflect(mesh.reflectionMode));
 
       const meshData = geometry.GetMeshData(mesh.meshIndex);
@@ -437,7 +480,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       {
         continue;
       }
-      // cpp:254-255 - Sphere(AABB): center (min+max)/2, radius |max-min|/2;
+      // cpp:359-360 - Sphere(AABB): center (min+max)/2, radius |max-min|/2;
       // then radius = sphere.radius + |sphere.center| (origin-inclusive).
       const centerX = (minBounds[0] + maxBounds[0]) * 0.5;
       const centerY = (minBounds[1] + maxBounds[1]) * 0.5;
@@ -452,11 +495,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       for (let index = 0; index < mesh.instances.length; index++)
       {
         const transform = mesh.instances[index].transform;
-        // cpp:261 - packed rows' w = the transform translation (gl [12..14]).
+        // cpp:367 - packed rows' w = the transform translation (gl [12..14]).
         POSITION_SCRATCH[0] = transform[12];
         POSITION_SCRATCH[1] = transform[13];
         POSITION_SCRATCH[2] = transform[14];
-        // cpp:262-264 - instance scale from the packed rows' xyz (the
+        // cpp:368-370 - instance scale from the packed rows' xyz (the
         // transpose's rows: gl (t[0],t[4],t[8]) / (t[1],t[5],t[9]) /
         // (t[2],t[6],t[10])) - deliberately NOT the same extraction as
         // worldScale above.
@@ -481,7 +524,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       }
       if (mesh.instances.length)
       {
-        // cpp:270 - Sphere(worldBounds).
+        // cpp:376 - Sphere(worldBounds).
         const sphereCenter = mesh.worldBoundingSphere.center;
         sphereCenter[0] = (boundsMinX + boundsMaxX) * 0.5;
         sphereCenter[1] = (boundsMinY + boundsMaxY) * 0.5;
@@ -489,7 +532,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         mesh.worldBoundingSphere.radius =
           Math.hypot(boundsMaxX - boundsMinX, boundsMaxY - boundsMinY, boundsMaxZ - boundsMinZ) * 0.5;
 
-        // cpp:272-278 - live refresh of a registered sphere group.
+        // cpp:378-384 - live refresh of a registered sphere group.
         if (mesh.sphereHandle !== null)
         {
           this._meshManager.SetSphereGroupBounds(
@@ -503,7 +546,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       ? parent.overlayEffects
       : null;
 
-    // Carbon cpp:333-359: each part's overlay is aged against its own
+    // Carbon cpp:400-426: each part's overlay is aged against its own
     // instance - local mesh sphere, world instance sphere, and the part's own
     // bind-pose damage locators. A part whose mesh is not loaded gets Carbon's
     // default owner info, which resolves no locators.
@@ -605,7 +648,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
           pod.ps.Set("clipSphereFactor2", [ 0 ]);
         }
 
-        // Carbon cpp:1238-1242: a damaged part flickers and reads its own
+        // Carbon cpp:1324-1328: a damaged part flickers and reads its own
         // rows of the damage data texture.
         const damageOverlay = this._FindPartDamageOverlay(mesh.partTags[index]);
         if (damageOverlay)
@@ -653,7 +696,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Finds the mesh holding an instance of a part, and that instance's index
-   * (Carbon FindMeshByPartTag, cpp:1115-1132; the size_t* out-param becomes
+   * (Carbon FindMeshByPartTag, cpp:1201-1218; the size_t* out-param becomes
    * the returned record).
    * @returns {{mesh: EveChildInstancedMesh, instanceIndex: Number}|null}
    * @carbon
@@ -669,7 +712,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Returns a part's damage overlay, or null (Carbon FindPartDamageOverlay, cpp:1134-1142).
+   * Returns a part's damage overlay, or null (Carbon FindPartDamageOverlay, cpp:1220-1228).
    *
    * @carbon
    */
@@ -679,7 +722,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Reports whether any instance of a mesh belongs to a damaged part (Carbon cpp:1144-1158).
+   * Reports whether any instance of a mesh belongs to a damaged part (Carbon cpp:1230-1244).
    *
    * @carbon
    */
@@ -690,7 +733,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Reports whether a mesh needs per-instance overlay pods (Carbon cpp:1160-1163).
+   * Reports whether a mesh needs per-instance overlay pods (Carbon cpp:1246-1249).
    *
    * @carbon
    */
@@ -700,7 +743,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildInstancedMeshes.cpp:415-418): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildInstancedMeshes.cpp:482-485): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -714,7 +757,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::Setup (cpp:335-337) is an intentional no-op:
+   * Carbon EveChildInstancedMeshes::Setup (cpp:487-489) is an intentional no-op:
    * placement comes from the authored per-instance transforms, not from an SRT
    * setup.
    *
@@ -727,8 +770,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::ChangeLOD (cpp:339-341) is an intentional
-   * no-op; the child keeps no LOD state.
+   * Carbon EveChildInstancedMeshes no longer overrides ChangeLOD; it inherits
+   * EveSpaceObjectChild::ChangeLOD (EveSpaceObjectChild.cpp:64-66), a no-op.
    *
    * @implemented
    */
@@ -760,7 +803,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::SetShaderOption (cpp:343-359): flips the
+   * Carbon EveChildInstancedMeshes::SetShaderOption (cpp:491-507): flips the
    * option and refreshes the effect hash on every area, then removes any
    * registered mesh-group handle and clears the latch - so the groups
    * re-register with the NEW effectHash on the next AddMeshesToManager pass.
@@ -791,7 +834,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon AddMesh (cpp:443-590). Instances join an existing mesh with the same geometry, mesh index, shadow and reflection flags, areas (effect path, hash, batch type and range), SOF hull and locator set, and locator-set ownership (cpp:464-538): they are appended after its instances, the mesh's manager registrations are dropped, and the latch clears so they re-register. Otherwise a mesh is appended: the area ducks are normalized, the instance transforms copied with each instance's sphere index, mirroring and picking indices (cpp:557-567), CASTS_SHADOW plus one flag bit per area batch type stamped (cpp:583-590), and the latch cleared.
+   * Carbon AddMesh (cpp:510-669). Instances join an existing mesh with the same geometry, mesh index, shadow and reflection flags, areas (effect path, hash, batch type and range), SOF hull and locator set, and locator-set ownership (cpp:531-606): they are appended after its instances, the mesh's manager registrations are dropped, and the latch clears so they re-register. Otherwise a mesh is appended: the area ducks are normalized, the instance transforms copied with each instance's sphere index, mirroring and picking indices (cpp:625-636), CASTS_SHADOW plus one flag bit per area batch type stamped (cpp:651-667), and the latch cleared.
    *
    * @adapted
    * @param {Iterable} areas - area ducks ({effect, batchType, areaIndex, areaCount})
@@ -800,7 +843,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {Iterable} ownedLocatorSets - the part's hull-local EveLocatorSets, merged by the owner per instance
    * @param {Object|null} armorDamageShader - the part's armour damage Tr2Effect
    * @returns {Boolean} false when no areas or no instances were supplied (nothing is added)
-   * Carbon declaration: EveChildInstancedMeshes::AddMesh (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:86).
+   * Carbon declaration: EveChildInstancedMeshes::AddMesh (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:88).
    * @carbon
    */
   AddMesh(
@@ -824,7 +867,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       return false;
     }
 
-    // Carbon cpp:463: the new mesh's index, which every instance's picking
+    // Carbon cpp:530: the new mesh's index, which every instance's picking
     // hit decodes to.
     const pickingMeshIndex = this.meshes.length >>> 0;
     const normalizedAreas = sourceAreas.map(area => EveChildInstancedMeshes._CreateArea(area));
@@ -835,7 +878,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         throw new TypeError("EveChildInstancedMeshes instance transforms must contain 16 values");
       }
     }
-    // Carbon cpp:521-527 and 559-565: the per-instance record. IsMirrored is
+    // Carbon cpp:578-583 and 627-632: the per-instance record. IsMirrored is
     // Determinant( m ) < 0 (MatrixUtils.cpp:28-31); a transpose has the same
     // determinant, so gl-matrix's reads Carbon's bytes unchanged.
     const CreateInstance = (transform, sphereIndex, instanceMeshIndex, instanceIndex) =>
@@ -856,7 +899,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     const locatorSetName = String(sofLocatorSetName ?? "");
     const ownsLocatorSets = Array.from(ownedLocatorSets ?? []).length !== 0;
 
-    // Carbon cpp:464-538: merge into the first matching mesh.
+    // Carbon cpp:531-606: merge into the first matching mesh.
     for (let existingIndex = 0; existingIndex < this.meshes.length; existingIndex++)
     {
       const existing = this.meshes[existingIndex];
@@ -928,6 +971,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         this.GetOwner().InvalidateMergedLocators("structure");
       }
       this._allRegistered = false;
+      this._audioGeometryDirty = true;
       this._revision++;
       return true;
     }
@@ -946,14 +990,14 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     mesh.sofLocatorSetName = locatorSetName;
     mesh.ownedLocatorSets = Array.from(ownedLocatorSets ?? []);
     mesh.armorDamageShader = armorDamageShader ?? null;
-    // Carbon cpp:586-589: the owner merges this part's sets per instance.
+    // Carbon cpp:663-666: the owner merges this part's sets per instance.
     if (mesh.ownedLocatorSets.length && this.GetOwner())
     {
       this.GetOwner().InvalidateMergedLocators("structure");
     }
-    // Carbon (cpp:574-581): the CASTS_SHADOW flag and one bit per area batch
+    // Carbon (cpp:651-658): the CASTS_SHADOW flag and one bit per area batch
     // type are stamped at add time; RENDER_IN_REFLECTION is refreshed each
-    // async pass. cpp:590 clears the registration latch.
+    // async pass. cpp:667 clears the registration latch.
     if (mesh.castsShadow)
     {
       mesh.flags.SetCastsShadow(true);
@@ -964,6 +1008,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     }
     this.meshes.push(mesh);
     this._allRegistered = false;
+    this._audioGeometryDirty = true;
     this._revision++;
     return true;
   }
@@ -1000,6 +1045,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       }
       if (keptInstances.length === mesh.instances.length) continue;
       removedOwnedLocators ||= mesh.ownedLocatorSets.length !== 0;
+      this._audioGeometryDirty = true;
 
       if (mesh.sphereHandle !== null)
       {
@@ -1032,7 +1078,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       this._allRegistered = false;
       this._revision++;
     }
-    // Carbon cpp:659-663: the part's damage overlay goes with it, and the
+    // Carbon cpp:738-742: the part's damage overlay goes with it, and the
     // owner re-merges without the part's locators.
     this._partDamageOverlays.delete(tag);
     if (removedOwnedLocators && this.GetOwner())
@@ -1044,7 +1090,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Contributes every instance of every mesh to the owner's merged raycast set
-   * (Carbon EveChildInstancedMeshes.cpp:1279-1324): the type-matching areas
+   * (Carbon EveChildInstancedMeshes.cpp:1514-1559): the type-matching areas
    * are appended ONCE per mesh and shared by all of that mesh's instance
    * records via areaStart/areaCount; meshes with no matching areas contribute
    * nothing. Carbon row-vector instanceTransform * parentTransform maps to
@@ -1086,7 +1132,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Contributes each part's owned locator sets once per instance, tagged with
-   * that instance's part (Carbon EveChildInstancedMeshes.cpp:1473-1495).
+   * that instance's part (Carbon EveChildInstancedMeshes.cpp:1561-1583).
    * Carbon row-vector instanceTransform * parentTransform maps to gl-matrix
    * multiply(out, parentTransform, instanceTransform).
    *
@@ -1112,7 +1158,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Returns a part's damage overlay, or null while it has none (Carbon cpp:1497-1500).
+   * Returns a part's damage overlay, or null while it has none (Carbon cpp:1585-1588).
    *
    * @implemented
    * @carbon
@@ -1124,7 +1170,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Creates a part's damage overlay when it does not yet exist (Carbon cpp:1502-1509).
+   * Creates a part's damage overlay when it does not yet exist (Carbon cpp:1590-1597).
    *
    * @implemented
    * @carbon
@@ -1139,7 +1185,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Returns the armour damage shader of the mesh carrying a part (Carbon cpp:1511-1518).
+   * Returns the armour damage shader of the mesh carrying a part (Carbon cpp:1599-1606).
    *
    * @implemented
    * @carbon
@@ -1153,7 +1199,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Writes the part-local pose of one of a part's damage locators. Shared
    * instances carry no skeleton, so the pose is the authored one (Carbon
-   * cpp:1520-1534 passes a null animation updater).
+   * cpp:1608-1622 passes a null animation updater).
    *
    * @implemented
    * @carbon
@@ -1171,7 +1217,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Overwrites the transform and mirroring of every instance owned by a modular part with an
-   * ABSOLUTE new transform (Carbon EveChildInstancedMeshes.cpp:674-696,
+   * ABSOLUTE new transform (Carbon EveChildInstancedMeshes.cpp:744-767,
    * PLAT-11963). No handle teardown - the per-frame async pass refreshes the
    * cull spheres from the live transforms - but a part that owns locators
    * invalidates the owner's merged set. The per-part filter lives HERE, not at
@@ -1185,7 +1231,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   {
     const tag = Number(partTag) >>> 0;
     const transform = mat4.fromRotationTranslationScale(mat4.create(), rotation, translation, scale);
-    // Carbon cpp:678: IsMirrored( m ), Determinant( m ) < 0.
+    // Carbon cpp:748: IsMirrored( m ), Determinant( m ) < 0.
     const mirrored = mat4.determinant(transform) < 0;
     let movedOwnedLocators = false;
     for (const mesh of this.meshes)
@@ -1197,10 +1243,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
           mat4.copy(mesh.instances[index].transform, transform);
           mesh.instances[index].mirrored = mirrored;
           movedOwnedLocators ||= mesh.ownedLocatorSets.length !== 0;
+          this._audioGeometryDirty = true;
         }
       }
     }
-    // Carbon cpp:681-684: moved part-owned locators are re-merged.
+    // Carbon cpp:763-766: moved part-owned locators are re-merged.
     if (movedOwnedLocators && this.GetOwner())
     {
       this.GetOwner().InvalidateMergedLocators("partMoved");
@@ -1209,9 +1256,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Returns one [translation, rotation, scale] decomposition per instance of a
-   * mesh (Carbon EveChildInstancedMeshes.cpp:876-900, script-exposed tooling);
+   * mesh (Carbon EveChildInstancedMeshes.cpp:947-972, script-exposed tooling);
    * each comes from DecomposeMirrorAware on the instance's world transform
-   * (cpp:891), so a mirrored instance answers a negative X scale.
+   * (cpp:962), so a mirrored instance answers a negative X scale.
    *
    * @adapted Returns {translation, rotation, scale} objects for Carbon's Python tuples and throws RangeError for IndexError.
    */
@@ -1327,7 +1374,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::SetMeshDisplay (cpp:663-691): a toggle
+   * Carbon EveChildInstancedMeshes::SetMeshDisplay (cpp:1036-1064): a toggle
    * clears the latch; turning a mesh OFF eagerly removes its sphere and
    * mesh-group handles - which is why AddMeshesToManager's display-off skip
    * does NOT clear the latch (the handles are already gone).
@@ -1595,7 +1642,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
           : Infinity;
         const lod = geometry.GetMeshLod__ScreenSize(mesh.meshIndex, screenSize);
 
-        // Carbon cpp:1404-1413: the part's damage pass comes first, under
+        // Carbon cpp:1490-1501: the part's damage pass comes first, under
         // its own and the inherited overlays.
         if (hasDamageOverlays)
         {
@@ -1625,7 +1672,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::RegisterComponents (cpp:36-43):
+   * Carbon EveChildInstancedMeshes::RegisterComponents (cpp:56-63):
    * unconditional InstancedMeshProvider + ShadowCaster leaf
    * self-registration.
    *
@@ -1644,8 +1691,8 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::UnRegisterComponents (cpp:45-48) only
-   * calls UnregisterFromMeshManager; own components were already removed by
+   * Carbon EveChildInstancedMeshes::UnRegisterComponents (cpp:65-69)
+   * unregisters the audio geometry and calls UnregisterFromMeshManager; own components were already removed by
    * EveEntity::UnRegister (EveEntity.cpp:90).
    *
    * @implemented
@@ -1654,11 +1701,122 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   UnRegisterComponents()
   {
+    this._UnregisterAudioGeometry();
     this.UnregisterFromMeshManager();
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::UnregisterFromMeshManager (cpp:50-71):
+   * Carbon EveChildInstancedMeshes::UpdateAudioGeometry (cpp:71-120): with
+   * audio geometry allowed and the
+   * "eveIsAudioOcclusionGeometryEnabled" setting on, keeps one occluder per
+   * instance registered with carbon-audio. The occluders are rebuilt when the
+   * instances changed, and updated when the child moved or a geometry was
+   * still loading; otherwise the audio geometry is unregistered.
+   *
+   * @implemented
+   * @param {boolean} allowAudioGeometry Whether the parent lets this child occlude audio.
+   * @returns {void}
+   * @carbon
+   */
+  _UpdateAudioGeometry(allowAudioGeometry)
+  {
+    if (!allowAudioGeometry || !TriGeometryRes.eveIsAudioOcclusionGeometryEnabled)
+    {
+      this._UnregisterAudioGeometry();
+      return;
+    }
+
+    const moved = !mat4.exactEquals(this._audioWorldTransform, this.worldTransform);
+    if (!this._audioGeometryDirty && !this._audioGeometryPending && !moved)
+    {
+      return;
+    }
+
+    if (this._audioGeometryDirty)
+    {
+      let count = 0;
+      for (const mesh of this.meshes)
+      {
+        count += mesh.instances.length;
+      }
+
+      // std::vector::resize: the instances past the new size end, and new ones are default-constructed.
+      for (let i = count; i < this._audioInstances.length; ++i)
+      {
+        CjsGraph.finalDelete(this._audioInstances[i]);
+      }
+      this._audioInstances.length = Math.min(this._audioInstances.length, count);
+      while (this._audioInstances.length < count)
+      {
+        this._audioInstances.push(new EveChildInstancedMeshAudioInstance());
+      }
+
+      let slot = 0;
+      for (let meshIndex = 0; meshIndex < this.meshes.length; ++meshIndex)
+      {
+        for (const instance of this.meshes[meshIndex].instances)
+        {
+          const audioInstance = this._audioInstances[slot++];
+          audioInstance.mesh = meshIndex;
+          mat4.copy(audioInstance.localTransform, instance.transform);
+        }
+      }
+      this._audioGeometryDirty = false;
+    }
+
+    if (!this._audioGeometry)
+    {
+      this._audioGeometry = EveAudioOccluder.createAudioGeometry();
+    }
+
+    mat4.copy(this._audioWorldTransform, this.worldTransform);
+    this._audioGeometryPending = false;
+    for (const audioInstance of this._audioInstances)
+    {
+      const mesh = this.meshes[audioInstance.mesh];
+      const geometry = mesh.GetGeometryResource();
+      this._audioGeometryPending ||= geometry !== null && geometry.IsLoading();
+      // Carbon localTransform * m_worldTransform (row vectors): gl-matrix takes the operands swapped.
+      mat4.multiply(AUDIO_WORLD_SCRATCH, this.worldTransform, audioInstance.localTransform);
+      audioInstance.occluder.Update(this._audioGeometry, geometry, mesh.meshIndex, AUDIO_WORLD_SCRATCH);
+    }
+  }
+
+  /**
+   * Carbon EveChildInstancedMeshes::UnregisterAudioGeometry (cpp:122-126):
+   * ends every audio instance, which releases its occluder's registration,
+   * and marks the instances for a rebuild.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  _UnregisterAudioGeometry()
+  {
+    for (const audioInstance of this._audioInstances)
+    {
+      CjsGraph.finalDelete(audioInstance);
+    }
+    this._audioInstances.length = 0;
+    this._audioGeometryDirty = true;
+  }
+
+  /**
+   * Unregisters the audio geometry, then from the mesh manager.
+   * Carbon: ~EveChildInstancedMeshes (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:30-53).
+   *
+   * @adapted The notify-target removal and raytracing-mesh deletion that follow (cpp:34-52) are not ported: neither
+   *   IBlueAsyncResNotifyTarget nor the raytracing build is.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this._UnregisterAudioGeometry();
+    this.UnregisterFromMeshManager();
+  }
+
+  /**
+   * Carbon EveChildInstancedMeshes::UnregisterFromMeshManager (cpp:128-153):
    * every registered mesh-group / sphere-group / per-object handle is removed
    * through the manager that issued the opaque handles, then the latch clears.
    *
@@ -1700,7 +1858,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon: EveChildInstancedMeshes::ReleaseResources (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:1034-1040).
+   * Carbon: EveChildInstancedMeshes::ReleaseResources (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:1106-1112).
    * @implemented
    * @param {number} storage Native storage mask.
    * @carbon
@@ -1711,7 +1869,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon: EveChildInstancedMeshes::OnPrepareResources (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:1042-1045).
+   * Carbon: EveChildInstancedMeshes::OnPrepareResources (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:1114-1117).
    * @implemented
    * @returns {boolean} True; normal manager collection restores registration handles.
    * @carbon
@@ -1722,14 +1880,14 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::AddMeshesToManager (cpp:741-828), the
+   * Carbon EveChildInstancedMeshes::AddMeshesToManager (cpp:813-900), the
    * InstancedMeshProvider entry the engine's CollectMeshes drives
-   * (EveInstancedMeshManager.cpp:80-82; scene EveSpaceScene.cpp:1525).
+   * (EveInstancedMeshManager.cpp:116-118; scene EveSpaceScene.cpp:1375).
    * Contract quirks preserved: nothing registers before the first update
-   * pass (cpp:743); switching managers - read off the per-object handle's
-   * owner - tears EVERYTHING down BEFORE the latch early-out (cpp:747-754);
+   * pass (cpp:815-818); switching managers - read off the per-object handle's
+   * owner - tears EVERYTHING down BEFORE the latch early-out (cpp:819-826);
    * the no-clip per-object record registers inside the mesh loop, after a
-   * mesh passes the readiness checks (cpp:789-792); the latch is set optimistically and
+   * mesh passes the readiness checks (cpp:861-864); the latch is set optimistically and
    * cleared by ANY not-ready mesh/area so the per-frame caller retries until
    * geometry streams in - EXCEPT display-off meshes, which skip WITHOUT
    * clearing it (their handles were already removed by SetMeshDisplay);
@@ -1752,7 +1910,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     {
       return;
     }
-    // Carbon cpp:747: the manager switch is read off the per-object handle's owner.
+    // Carbon cpp:819: the manager switch is read off the per-object handle's owner.
     if (this._perObjectDataHandle !== null && this._perObjectDataHandle.owner !== manager)
     {
       this.UnregisterFromMeshManager();
@@ -1786,13 +1944,13 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       {
         this.RebuildCachedData(geometry);
       }
-      // Carbon cpp:766-770: no geometry or no combined declaration yet.
+      // Carbon cpp:840-844: no geometry or no combined declaration yet.
       if (!geometry || mesh.combinedVertexDeclaration === Tr2EffectStateManager.Unknown)
       {
         this._allRegistered = false;
         continue;
       }
-      // cpp:771-775.
+      // cpp:845-849.
       if (!geometry.IsGood())
       {
         this._allRegistered = false;
@@ -1809,7 +1967,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
         continue;
       }
 
-      // Carbon cpp:789-792: the no-clip record registers inside the loop, for
+      // Carbon cpp:861-864: the no-clip record registers inside the loop, for
       // the first mesh that is ready to register and opts out of the clip.
       if (!mesh.inheritOverlayEffects && this._perObjectDataNoClipHandle === null)
       {
@@ -1860,7 +2018,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::IsCastingShadow (cpp:73-76) always
+   * Carbon EveChildInstancedMeshes::IsCastingShadow (cpp:155-158) always
    * returns false (instanced shadows cull per instance group); presence
    * satisfies the "ShadowCaster" duck contract.
    *
@@ -1873,7 +2031,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::GetShadowBatches (cpp:78-80) is an
+   * Carbon EveChildInstancedMeshes::GetShadowBatches (cpp:160-162) is an
    * intentional no-op (the instanced mesh manager emits the batches).
    *
    * @adapted
@@ -1885,7 +2043,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::GetShadowPerObjectData (cpp:82-85)
+   * Carbon EveChildInstancedMeshes::GetShadowPerObjectData (cpp:164-167)
    * returns null (per-object data flows through the mesh manager).
    *
    * @implemented
@@ -1902,7 +2060,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * returning undefined so every public accessor fails loudly.
    */
   /**
-   * Carbon's static EveChildInstancedMeshes::RebuildOverlayAreaBlocks( Mesh& ) (cpp:1264-1286):
+   * Carbon's static EveChildInstancedMeshes::RebuildOverlayAreaBlocks( Mesh& ) (cpp:1336-1360):
    * rebuilds the mesh's own two cached overlay block lists from its authored area descriptors.
    *
    * @carbon
@@ -1969,7 +2127,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon RebuildCachedData (cpp:702-739): for each mesh drawing `resource`,
+   * Carbon RebuildCachedData (cpp:773-811): for each mesh drawing `resource`,
    * the combined vertex declaration - the mesh's own elements on stream 0
    * plus the instance record's inputs on stream 1 at step rate 1: three
    * FLOAT32_4 rows at TEXCOORD8-10, three more at TEXCOORD11-13, a UINT32_1
@@ -1977,7 +2135,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * keeps UNINITIALIZED_DECLARATION and does not register.
    *
    * Carbon quirk, reproduced: `m_nextOffset[1] = 0` after TEXCOORD10
-   * (cpp:719) restarts the stream-1 ledger, so TEXCOORD11-13 read the same
+   * (cpp:790) restarts the stream-1 ledger, so TEXCOORD11-13 read the same
    * bytes as TEXCOORD8-10 - a static instance record's world transform
    * stands in as its previous-frame transform. That looks deliberate (a
    * static record has no previous transform), so it is not a CE.
@@ -1985,7 +2143,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted the trigger, since IBlueAsyncResNotifyTarget is not ported (see
    *   AddMeshesToManager); the mesh's elements are the geometry payload's
    *   declaration (GetMeshVertexElements) rather than the handle Carbon's
-   *   loader stored; and the raytracing meshes Carbon frees here (cpp:729-737)
+   *   loader stored; and the raytracing meshes Carbon frees here (cpp:800-808)
    *   are not ported.
    * @param {TriGeometryRes} resource The geometry that finished loading.
    * @carbon
@@ -1998,6 +2156,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       {
         continue;
       }
+      this._audioGeometryDirty = true;
       mesh.combinedVertexDeclaration = Tr2EffectStateManager.Unknown;
 
       const meshElements = CarbonVertexElements(resource.GetMeshVertexElements(mesh.meshIndex));
@@ -2062,18 +2221,25 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstancedMeshes::MeshArea (public, EveChildInstancedMeshes.h:74-84).
+   * Carbon EveChildInstancedMeshes::MeshArea (public, EveChildInstancedMeshes.h:76-86).
    *
    * @carbon
    */
   static MeshArea = EveChildInstancedMeshArea;
 
   /**
-   * Carbon EveChildInstancedMeshes::Mesh (private, EveChildInstancedMeshes.h:142-188).
+   * Carbon EveChildInstancedMeshes::Mesh (private, EveChildInstancedMeshes.h:144-190).
    *
    * @carbon
    */
   static Mesh = EveChildInstancedMesh;
+
+  /**
+   * Carbon EveChildInstancedMeshes::AudioInstance (private, EveChildInstancedMeshes.h:209-214).
+   *
+   * @carbon
+   */
+  static AudioInstance = EveChildInstancedMeshAudioInstance;
 
 
   /**
@@ -2211,7 +2377,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Offers the shared instanced-mesh bounds diagnostic.
    *
-   * Carbon: EveChildInstancedMeshes::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:831-834).
+   * Carbon: EveChildInstancedMeshes::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:902-905).
    *
    * @adapted Options use the existing JavaScript Set.
    * @param {Set<string>} options Caller-owned options.
@@ -2226,7 +2392,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Draws each nonempty mesh sphere followed by its instance spheres when the option is enabled.
    *
-   * Carbon: EveChildInstancedMeshes::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:836-853).
+   * Carbon: EveChildInstancedMeshes::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:907-924).
    *
    * @adapted Named factories replace implicit debug-reference/color constructors; the sphere overload is explicit.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.
@@ -2254,7 +2420,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   /**
    * Declares the unported concrete Carbon override.
    *
-   * Carbon: EveChildInstancedMeshes::PushRtGeometry (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:110).
+   * Carbon: EveChildInstancedMeshes::PushRtGeometry (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.cpp:169-251).
    *
    * @notImplemented Native ray-tracing LOD records, per-object data and geometry submission are not ported.
    * @param {Tr2RaytracingManager} raytracingManager Geometry destination.
