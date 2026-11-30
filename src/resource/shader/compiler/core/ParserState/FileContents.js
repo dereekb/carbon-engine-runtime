@@ -1,4 +1,4 @@
-// Source: trinity/shadercompiler/ParserState.h:274-281
+// Source: trinity/shadercompiler/ParserState.h:276-283
 //
 // Carbon nests this struct privately in `ParserState` (`ParserState::FileContents`);
 // it is not exported from the folder's index.

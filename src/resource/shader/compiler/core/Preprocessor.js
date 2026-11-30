@@ -116,9 +116,7 @@ const rules = [
 
     ["shift_expression(A) ::= additive_expression(B).", ({ B }) => B],
     ["shift_expression(A) ::= shift_expression(B) PP_LEFT_OP additive_expression(D).", ({ B, D }) => B << D],
-    // Bug (Preprocessor.y, rule for PP_RIGHT_OP; Carbon known defect CE-57):
-    // `>>` shifts left. Reproduced.
-    ["shift_expression(A) ::= shift_expression(B) PP_RIGHT_OP additive_expression(D).", ({ B, D }) => B << D],
+    ["shift_expression(A) ::= shift_expression(B) PP_RIGHT_OP additive_expression(D).", ({ B, D }) => B >> D],
 
     ["relational_expression(A) ::= shift_expression(B).", ({ B }) => B],
     ["relational_expression(A) ::= relational_expression(B) PP_LESS shift_expression(D).", ({ B, D }) => (B < D ? 1 : 0)],

@@ -129,8 +129,9 @@ CjsFxLemon's tables to match exactly.
 ### Carbon defects
 
 The port reproduces Carbon's behaviour, defects included, and cites each one
-at its code site as "Carbon known defect CE-nn", from CE-57 to CE-96 (the
-organization's `research/carbon-known-defects.md`).
+at its code site as "Carbon known defect CE-nn", from CE-58 to CE-96 (the
+organization's `research/carbon-known-defects.md`). CE-57 and CE-68 are fixed
+upstream, and the port follows the fix.
 `test/shadercompiler/defects.test.js` reproduces each one except the latent CE-95.
 
 ## Shader library

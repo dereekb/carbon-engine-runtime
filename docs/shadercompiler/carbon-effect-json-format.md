@@ -83,7 +83,7 @@ The [container contract](../resource/formats/carbon-effect-container.md) owns he
 | Axis `name` | 772 | Text from native Permutation.name (ParserState.h:183). |
 | Axis `defaultOption` | 774–782 | Default **option index**, as stored in the container. Validate that it selects an existing option. |
 | Axis `description` | 783 | Text from native Permutation.description (ParserState.h:186). |
-| Axis `type` | 786 | Native permutation type byte (ParserState.h:187); ParserState.cpp:546–560 defines static/dynamic interpretation. |
+| Axis `type` | 786 | Native permutation type byte (ParserState.h:187); ParserState.cpp:565–579 defines static/dynamic interpretation. |
 | Axis `options` | 789–794 | Ordered option names, as stored in the container. |
 | `bodies` | 763–819, 833–844 | Proposed readable array, one complete body per logical permutation ordinal. The writer computes dense records, addresses and byte-identical alias sharing. No physical offsets are authored. |
 

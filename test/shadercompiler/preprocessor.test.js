@@ -36,6 +36,18 @@ test("#if evaluates C arithmetic and defined()", () =>
     assert.deepEqual(preprocess("#if 7 / 2 == 3 && 7 % 4 == 3 && -1 < 0\nc\n#endif").tokens, ["c"]);
 });
 
+test("macro arguments expand in the caller's context, as Carbon's PreprocessorTest.cpp checks", () =>
+{
+    const fma = "#define FMA( x, y, z ) ( ( x ) * ( y ) + ( z ) )\n#define ONE 1\n";
+    const holds = condition => preprocess(`${fma}#if ${condition}\nyes\n#endif`).tokens;
+    assert.deepEqual(holds("FMA( 2, 3, FMA( 1, 1, 1 ) ) == 8"), ["yes"]);
+    assert.deepEqual(holds("FMA( FMA( 1, 1, 1 ), 3, 1 ) == 7"), ["yes"]);
+    assert.deepEqual(holds("FMA( 2, 3, ONE + 1 ) == 8"), ["yes"]);
+    assert.deepEqual(holds("FMA( 2, 3, 1 + ONE ) == 8"), ["yes"]);
+    assert.deepEqual(preprocess("#define INNER( x, y ) ( ( x ) + ( y ) )\n#define OUTER( a ) INNER( a, 1 )\n#if OUTER( 5 ) == 6\nyes\n#endif").tokens, ["yes"]);
+    assert.deepEqual(preprocess("#define PLUS_ONE( x ) x 1\n#if PLUS_ONE() == 1\nyes\n#endif").tokens, ["yes"]);
+});
+
 test("#ifdef, #ifndef, #elif, #else and nesting select one branch", () =>
 {
     const source = [

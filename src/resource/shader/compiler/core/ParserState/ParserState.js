@@ -153,45 +153,45 @@ export class ParserState
     _messages = null;
 
     /**
-     * Carbon's `m_fileStack` (ParserState.h:282); the constructor pushes the
+     * Carbon's `m_fileStack` (ParserState.h:284); the constructor pushes the
      * source file.
      * @type {FileContents[]}
      */
     _fileStack = [];
 
-    /** Carbon's `m_pragmas` (ParserState.h:290). @type {Pragma[]} */
+    /** Carbon's `m_pragmas` (ParserState.h:292). @type {Pragma[]} */
     _pragmas = [];
 
-    /** Carbon's `m_symbols` (ParserState.h:292), created in the constructor body (ParserState.cpp:270). */
+    /** Carbon's `m_symbols` (ParserState.h:294), created in the constructor body (ParserState.cpp:270). */
     _symbols = new SymbolTable();
 
-    /** Carbon's `m_root( nullptr )` (ParserState.h:293, ParserState.cpp:253). @type {ASTNode|null} */
+    /** Carbon's `m_root( nullptr )` (ParserState.h:295, ParserState.cpp:253). @type {ASTNode|null} */
     _root = null;
 
     /**
-     * Carbon's `m_offlineStatements( nullptr )` (ParserState.h:294,
+     * Carbon's `m_offlineStatements( nullptr )` (ParserState.h:296,
      * ParserState.cpp:254); the constructor creates the block node.
      * @type {ASTNode|null}
      */
     _offlineStatements = null;
 
-    /** Carbon's `m_hasErrors( false )` (ParserState.h:295, ParserState.cpp:255). */
+    /** Carbon's `m_hasErrors( false )` (ParserState.h:297, ParserState.cpp:255). */
     _hasErrors = false;
 
-    /** Carbon's `m_inPreprocessorCondition( false )` (ParserState.h:296, ParserState.cpp:256). */
+    /** Carbon's `m_inPreprocessorCondition( false )` (ParserState.h:298, ParserState.cpp:256). */
     _inPreprocessorCondition = false;
 
-    /** Carbon's `m_inDiscoverMode( false )` (ParserState.h:297, ParserState.cpp:257). */
+    /** Carbon's `m_inDiscoverMode( false )` (ParserState.h:299, ParserState.cpp:257). */
     _inDiscoverMode = false;
 
-    /** Carbon's `m_strings` (ParserState.h:299): every string this state allocated; names count them. */
+    /** Carbon's `m_strings` (ParserState.h:301): every string this state allocated; names count them. */
     _strings = [];
 
-    /** Carbon's `m_dx9TextureFunctions` (ParserState.h:300). @type {Set<import("../SymbolTable/Symbol.js").Symbol>} */
+    /** Carbon's `m_dx9TextureFunctions` (ParserState.h:302). @type {Set<import("../SymbolTable/Symbol.js").Symbol>} */
     _dx9TextureFunctions = new Set();
 
     /**
-     * Carbon's `m_dx9Functions` (ParserState.h:301). Carbon keys this map by
+     * Carbon's `m_dx9Functions` (ParserState.h:303). Carbon keys this map by
      * string-literal address; here by name.
      * @type {Map<string, import("../SymbolTable/Symbol.js").Symbol>}
      */
@@ -421,41 +421,44 @@ export class ParserState
     }
 
     /**
+     * Carbon's `ParserState::JoinTokens`: a macro argument's text, its tokens
+     * joined by single spaces. The tokens are already macro-expanded and can
+     * come from different buffers, so the argument cannot be a range of the
+     * source text.
+     *
+     * @param {PreprocessorToken[]} tokens The argument's tokens.
+     * @returns {InlineString} The text, in storage this state owns.
+     * @meta.implemented
+     */
+    _JoinTokens(tokens)
+    {
+        let text = "";
+        for (const token of tokens)
+        {
+            if (text.length !== 0)
+            {
+                text += " ";
+            }
+            text += token.string.ToString();
+        }
+        return InlineString.makeInlineString__StartEnd(this.AllocateString(text), 0, text.length);
+    }
+
+    /**
      * Carbon's `ParserState::ParseMacroArguments`: reads `a, b, (c, d))`,
-     * after the opening parenthesis, into one range per argument. Arguments are
-     * macro-expanded while they are read.
+     * after the opening parenthesis, into one string per argument. Arguments
+     * are macro-expanded while they are read, and a comma inside parentheses
+     * stays in its argument.
      *
-     * Bug (ParserState.cpp:321,334; Carbon known defect CE-68): an argument's
-     * range runs from its first token's start to its last token's end. With
-     * no tokens that reads an empty vector, and with the two ends in different
-     * buffers (a macro's text, `__LINE__` or a `##` result) the range spans
-     * two allocations; both are undefined behaviour, and this port throws. Two
-     * ends in one buffer give a range over whatever lies between them, as in
-     * Carbon.
-     *
-     * @param {InlineString[]} args Receives the argument ranges.
+     * @param {InlineString[]} args Receives the arguments.
      * @returns {boolean} False after reporting an error.
+     * @meta.implemented
      */
     _ParseMacroArguments(args)
     {
         let argument = [];
         let parenDepth = 0;
         const depth = this._fileStack.length;
-        const flush = () =>
-        {
-            if (argument.length === 0)
-            {
-                throw new Error("ParserState: empty macro argument (Carbon known defect CE-68)");
-            }
-            const first = argument[0].string;
-            const last = argument[argument.length - 1].string;
-            if (first.buffer !== last.buffer)
-            {
-                throw new Error("ParserState: macro argument spans buffers (Carbon known defect CE-68)");
-            }
-            args.push(InlineString.makeInlineString__StartEnd(first.buffer, first.start, last.end));
-            argument = [];
-        };
         while (true)
         {
             const token = new PreprocessorToken();
@@ -481,9 +484,10 @@ export class ParserState
                 {
                     if (parenDepth === 0)
                     {
-                        flush();
+                        args.push(this._JoinTokens(argument));
+                        argument = [];
+                        continue;
                     }
-                    continue;
                 }
                 else if (c === 40)
                 {
@@ -493,7 +497,7 @@ export class ParserState
                 {
                     if (parenDepth === 0)
                     {
-                        flush();
+                        args.push(this._JoinTokens(argument));
                         return true;
                     }
                     parenDepth--;
@@ -589,7 +593,7 @@ export class ParserState
      */
     GetPreprocessorToken(token)
     {
-        // Quirk (ParserState.cpp:406-414; Carbon known defect CE-89): an
+        // Quirk (ParserState.cpp:425-433; Carbon known defect CE-89): an
         // inactive block is skipped token by token with the full scanner, so
         // a character the scanner rejects (HLSLScanner.re:737-741), such as
         // the apostrophe of `don't` inside `#if 0`, is still an error.
@@ -631,7 +635,7 @@ export class ParserState
                     const args = [];
                     if (found.parameters.length !== 0)
                     {
-                        // Quirk (ParserState.cpp:457-465; Carbon known defect
+                        // Quirk (ParserState.cpp:476-484; Carbon known defect
                         // CE-92): the `(` is looked for in the current frame
                         // only. When the macro name is the last token of
                         // another macro's body, the lookahead meets that
@@ -670,7 +674,7 @@ export class ParserState
             const depth = this._fileStack.length;
             if (this._FindConcatOperator(depth))
             {
-                // Quirk (ParserState.cpp:489-505, Carbon known defect CE-71):
+                // Quirk (ParserState.cpp:508-524, Carbon known defect CE-71):
                 // each `##` pastes one token as Carbon's scanner splits them,
                 // and that scanner reads `2D` as `2` then `D`, where C reads one
                 // pp-number; `Texture ## 2D` gives `Texture2` and `D`.
@@ -696,7 +700,7 @@ export class ParserState
      * Carbon's `ParserState::DiscoverPermutations`: preprocesses the whole
      * source and reads the `#pragma permutation` declarations.
      *
-     * Quirk (ParserState.cpp:667-670; Carbon known defect CE-86): the loop
+     * Quirk (ParserState.cpp:686-689; Carbon known defect CE-86): the loop
      * stops at the first pragma that is not a permutation, so permutations
      * declared after, say, `#pragma pack_matrix` are not found.
      *
@@ -815,7 +819,7 @@ export class ParserState
      * Carbon's `ParserState::EvaluatePreprocessorCondition`: evaluates the
      * text of an `#if` or `#elif` line, macros expanded.
      *
-     * Bug (ParserState.cpp:805-806, :817-827; Carbon known defect CE-87): on a
+     * Bug (ParserState.cpp:824-825, :836-846; Carbon known defect CE-87): on a
      * scan error Carbon returns without leaving condition mode or popping the
      * line's frame. A parse fails on the error, but permutation discovery
      * ignores it (:644-645), and `InSkipMode` then answers false until the next
@@ -1074,7 +1078,7 @@ export class ParserState
         {
             text = format(ERROR_MESSAGES[errorCode], args);
         }
-        // Bug (ParserState.cpp:1151; Carbon known defect CE-83): both parts are
+        // Bug (ParserState.cpp:1170; Carbon known defect CE-83): both parts are
         // formatted into 2048-character buffers. Past that MSVC's `sprintf_s`
         // aborts and `snprintf` truncates, so it throws here.
         if (head.length >= 2048 || text.length >= 2048)
@@ -1341,10 +1345,10 @@ export class ParserState
     /** Carbon's public nested `ParserState::SamplerDefinition`. */
     static SamplerDefinition = SamplerDefinition;
 
-    /** Carbon ParserState::FileContents (private, ParserState.h:274-281). */
+    /** Carbon ParserState::FileContents (private, ParserState.h:276-283). */
     static FileContents = FileContents;
 
-    /** Carbon ParserState::Pragma (private, ParserState.h:284-289). */
+    /** Carbon ParserState::Pragma (private, ParserState.h:286-291). */
     static Pragma = Pragma;
 
     // Source: trinity/shadercompiler/ParserState.h
@@ -1453,7 +1457,7 @@ const WARNINGS = new Set([
 /**
  * The `%04i` number of the `AllocateName` formats.
  *
- * Bug (ParserState.cpp:862-874, :905-930; Carbon known defect CE-83): the
+ * Bug (ParserState.cpp:881-893, :924-949; Carbon known defect CE-83): the
  * buffer is sized for exactly four digits. From the 10,000th allocated string
  * the name does not fit: MSVC's `sprintf_s` aborts, and `snprintf` on other
  * platforms truncates it to the name of an earlier symbol. Neither can be
@@ -1474,7 +1478,7 @@ function allocatedNumber(count)
 /**
  * Carbon's `IsPermutationPragma`: `permutation` followed by a non-alphanumeric.
  *
- * Quirk (ParserState.cpp:515-519; Carbon known defect CE-93): `_` is not
+ * Quirk (ParserState.cpp:534-538; Carbon known defect CE-93): `_` is not
  * alphanumeric, so `#pragma permutation_x` counts as a permutation pragma and
  * then fails to parse as one.
  *
@@ -1632,6 +1636,6 @@ function ConvertToPreprocessorToken(type)
     return TO_PREPROCESSOR.get(type) ?? 0;
 }
 
-// States against ParserState.cpp:347-363, 842-1095, 1195-1208, statement for statement. Adapted: AllocateString (the caller passes the text), GetStreamPosition (an offset plus SetStreamPosition stands for the const char*& reference), IncludeFile (the handler is the instance's, buffers are objects), GetPragma (the out string is a { value } object) and GetDX9Functions (keyed by name, where Carbon keys by const char* pointer).
+// States against ParserState.cpp:366-382, 861-1114, 1214-1227, statement for statement. Adapted: AllocateString (the caller passes the text), GetStreamPosition (an offset plus SetStreamPosition stands for the const char*& reference), IncludeFile (the handler is the instance's, buffers are objects), GetPragma (the out string is a { value } object) and GetDX9Functions (keyed by name, where Carbon keys by const char* pointer).
 
-// States against ParserState.cpp:404-840: GetPreprocessorToken (404-509), DiscoverPermutations (632-682) and Parse (684-745) are Carbon's flow including its known defects (CE-71, CE-86, CE-89, CE-92). EvaluatePreprocessorCondition (780-840) is adapted only in that the bool& result is a { value } object.
+// States against ParserState.cpp:423-859: GetPreprocessorToken (423-528), DiscoverPermutations (651-701) and Parse (703-764) are Carbon's flow including its known defects (CE-71, CE-86, CE-89, CE-92). EvaluatePreprocessorCondition (799-859) is adapted only in that the bool& result is a { value } object.

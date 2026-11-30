@@ -64,9 +64,9 @@ function discover(source)
     return { ok, permutations, messages: state._messages.GetMessages() };
 }
 
-test("CE-57: #if evaluates >> as a left shift", () =>
+test("CE-57, fixed upstream (fb7710ae): #if evaluates >> as a right shift", () =>
 {
-    assert.deepEqual(preprocess("#if (8 >> 1) == 16\nshiftedLeft\n#endif").tokens, ["shiftedLeft"]);
+    assert.deepEqual(preprocess("#if (8 >> 1) == 4\nshiftedRight\n#endif").tokens, ["shiftedRight"]);
 });
 
 test("CE-58: ParseString turns an octal escape into NUL and keeps the digits", () =>
@@ -137,18 +137,20 @@ test("CE-67: CreateGlobalsCB reads child 0 of an empty program", () =>
     assert.throws(() => ParserUtils.CreateGlobalsCB(state), /child 0 of 0/u);
 });
 
-test("CE-68: an empty macro argument, or one across buffers, is undefined in Carbon and throws here", () =>
+test("CE-68, fixed upstream (fb7710ae): an empty macro argument is empty, and one across buffers is its tokens", () =>
 {
-    assert.throws(() => preprocess("#define F(x) x\nF()"), /empty macro argument \(Carbon known defect CE-68\)/u);
-    assert.throws(() => preprocess("#define F(x) x\nF(__LINE__ + 1)"), /spans buffers \(Carbon known defect CE-68\)/u);
+    assert.deepEqual(preprocess("#define F(x) x 1\nF()").tokens, ["1"]);
+    assert.deepEqual(preprocess("#define F(x) x\nF(__LINE__ + 1)").tokens, ["2", "+", "1"]);
 });
 
-test("CE-68: an argument whose ends share a buffer spans the text between them", () =>
+test("CE-68, fixed upstream (fb7710ae): an argument starting in a macro is its expanded tokens", () =>
 {
-    // `A` expands from the #define line, `b` is read in place: the argument's
-    // range runs from the define's `x` to the `b` of the call.
-    const { tokens } = preprocess("#define A x\n#define F(a) [a]\nF(A b)\n");
-    assert.deepEqual(tokens.slice(0, 2), ["[", "x"]);
+    assert.deepEqual(preprocess("#define A x\n#define F(a) [a]\nF(A b)\n").tokens, ["[", "x", "b", "]"]);
+});
+
+test("fixed upstream (fb7710ae): a comma inside parentheses stays in its macro argument", () =>
+{
+    assert.deepEqual(preprocess("#define F(x, y) (x * y)\nF(g(a, b), c)").tokens, ["(", "g", "(", "a", ",", "b", ")", "*", "c", ")"]);
 });
 
 test("CE-69: the constant evaluator accepts a swizzle one past the vector, and matrix digits past its size", () =>
