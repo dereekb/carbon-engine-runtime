@@ -16,6 +16,9 @@ export class SpatialAudioSettings
   _spatialAudioGeometryEnabled = false;
 
   /** @carbon */
+  _spatialAudioRoomsEnabled = false;
+
+  /** @carbon */
   _movementThreshold = 100;
 
   /** @carbon */
@@ -77,6 +80,31 @@ export class SpatialAudioSettings
   SetSpatialAudioGeometryEnabled(value)
   {
     this._spatialAudioGeometryEnabled = Boolean(value);
+  }
+
+  /**
+   * Carbon method GetSpatialAudioRoomsEnabled (SpatialAudioSettings.cpp:28): whether spatial audio rooms are enabled.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} The setting.
+   */
+  GetSpatialAudioRoomsEnabled()
+  {
+    return this._spatialAudioRoomsEnabled;
+  }
+
+  /**
+   * Carbon method SetSpatialAudioRoomsEnabled (SpatialAudioSettings.cpp:29): enables or disables spatial audio rooms.
+   *
+   * @implemented
+   * @carbon
+   * @param {boolean} value The setting.
+   * @returns {void}
+   */
+  SetSpatialAudioRoomsEnabled(value)
+  {
+    this._spatialAudioRoomsEnabled = value;
   }
 
   /**

@@ -8,6 +8,7 @@ import { exposure as be } from "#be";
 // (AudGameObjResource.backend); state, bank tracking, deferred-event flush,
 // monitored-parameter refcounts, and prioritization wiring are pure logic.
 import { IRoot } from "#exposure/IRoot";
+import { BlueWeakRef } from "#blue";
 import { IBlueEvents } from "#blue/interfaces/IBlueEvents";
 import { meta, type } from "#schema";
 import { AudGameObjResource } from "./AudGameObjResource.js";
@@ -15,6 +16,10 @@ import { AudGeometry } from "./AudGeometry.js";
 import { AudObstructionOcclusion } from "./AudObstructionOcclusion/index.js";
 import { IsReservedGameObjectID, LISTENER_GAME_OBJ_ID, SoundPrioritization } from "./SoundPrioritization.js";
 import { SpatialAudioSettings } from "./SpatialAudioSettings.js";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
+
+/** `s_ch = CCP_LOG_DEFINE_CHANNEL( "AudioManager" )` (AudManager.cpp:54): the audio manager's log channel. */
+const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("AudioManager", "audio2");
 
 // C++ ComputeWwiseHashForSoundBank strips from the first "." then hashes via
 // AK GetIDFromString; headless we key by the stripped name (adapted - the
@@ -46,9 +51,12 @@ function BankKey(name)
     [ be.METHOD, "SetState", be.WRAP ],
     [ be.METHOD, "SetEmitterLineOfSightBlockage", be.WRAP ],
     [ be.METHOD, "GetEmitterOcclusion", be.WRAP ],
+    [ be.METHOD, "GetLastSightlineResults", be.WRAP ],
     [ be.METHOD, "ClearObstructionOcclusion", be.WRAP ],
+    [ be.PROP, "spatialAudioRoomsEnabled" ],
     [ be.PROP, "obstructionOcclusionEnabled" ],
     [ be.PROP, "obstructionOcclusionFadeRate" ],
+    [ be.PROP, "obstructionQuery" ],
     [ be.PROP, "movementThreshold" ],
     [ be.PROP, "numberOfPrimaryRays" ],
     [ be.PROP, "maxReflectionOrder" ],
@@ -143,6 +151,14 @@ export class AudManager extends IRoot
   /** @carbon */
   _obstructionOcclusion = new AudObstructionOcclusion(this);
 
+  /**
+   * m_obstructionQuery (BlueWeakRef<IEveObstructionQuery2>, h:314-316): the game's sightline query, set from script
+   * as `obstructionQuery`. Weak, so audio never keeps the ballpark alive after the game lets go of it.
+   *
+   * @carbon
+   */
+  _obstructionQuery = new BlueWeakRef();
+
   // CarbonEngineJS-original: the prioritization is a public collaborator so
   // emitters can read weights directly (see AudGameObjResource notes).
   /** @carbon */
@@ -176,11 +192,11 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon method Enable: init if needed, enable, load Init.bnk + requested banks, wake everything.
+   * Carbon method Enable (cpp:968-1008): init if needed (cpp:151-180), enable, start spatial audio when geometry or
+   * rooms use it and only log a failure (cpp:985-988), load Init.bnk and the requested banks, wake everything.
    *
-   * @adapted Wwise memory/stream/sound initialization is the backend's Init, while pre-enabled geometry uses optional
-   *   InitSpatialAudioGeometry with Carbon's populated settings. The state machine, failure gate, bank loads, and wake
-   *   pass follow audio/src/AudManager.cpp:148-180 and 848-881.
+   * @adapted No Wwise in the browser: Init and EnsureSpatialAudio are backend calls, and AudRoomManager is not ported.
+   *   EnsureSpatialAudio (cpp:462-474) is _InitSpatialAudioGeometry, which does not register the listener (cpp:469-472).
    */
   Enable(soundBanksToLoad = [])
   {
@@ -208,21 +224,22 @@ export class AudManager extends IRoot
     {
       return;
     }
-    if (this.GetSpatialAudioGeometryEnabled()
-      && !this._InitSpatialAudioGeometry(backend))
-    {
-      return;
-    }
-    if (this._state === "uninitialized")
-    {
-      this._state = "disabled";
-    }
+
     this._state = "enabled";
+
+    if (this.UsesSpatialAudio() && !this._InitSpatialAudioGeometry(backend))
+    {
+      CcpLog.CCP_LOGERR_CH(s_ch, "%s", "Spatial audio failed to initialize; geometry and rooms are inactive.");
+    }
+
     this.LoadBank("Init.bnk");
     for (const bank of soundBanksToLoad)
     {
       this.LoadBank(bank);
     }
+
+    // @notImplemented m_roomManager->ResendAll() (cpp:998): AudRoomManager is not ported.
+
     for (const gameObject of this.soundPrioritization.GetPrioritizedAudioObjects())
     {
       gameObject.Wake();
@@ -230,9 +247,9 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon method Disable: cull everything, clear banks, drop to disabled (engine stays initialized).
+   * Carbon method Disable (cpp:879-906): cull everything, clear banks, drop to disabled (engine stays initialized).
    *
-   * @implemented
+   * @adapted AudRoomManager is not ported, so RemoveAllFromWwise (cpp:897) is not made.
    */
   Disable()
   {
@@ -245,7 +262,9 @@ export class AudManager extends IRoot
       gameObject.Cull();
     }
     this.ClearBanks();
+    this._obstructionQuery.Assign(null);
     this._obstructionOcclusion.Reset();
+    // @notImplemented m_roomManager->RemoveAllFromWwise() (cpp:897): AudRoomManager is not ported.
     AudGeometry.ClearAllGeometry();
     this._state = "disabled";
   }
@@ -542,6 +561,30 @@ export class AudManager extends IRoot
   }
 
   /**
+   * Carbon method GetSpatialAudioRoomsEnabled (cpp:510-513).
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} Whether spatial audio rooms are enabled.
+   */
+  GetSpatialAudioRoomsEnabled()
+  {
+    return this._spatialAudioSettings.GetSpatialAudioRoomsEnabled();
+  }
+
+  /**
+   * Carbon method UsesSpatialAudio (cpp:515-518): whether geometry or rooms need Wwise Spatial Audio.
+   *
+   * @implemented
+   * @carbon
+   * @returns {boolean} True when either is enabled.
+   */
+  UsesSpatialAudio()
+  {
+    return this.GetSpatialAudioGeometryEnabled() || this.GetSpatialAudioRoomsEnabled();
+  }
+
+  /**
    * Carbon method SetEmitterLineOfSightBlockage: stores a caller-computed blockage target.
    *
    * The host computes blockage; audio performs no ray casting. Accepted only
@@ -572,6 +615,18 @@ export class AudManager extends IRoot
   GetEmitterOcclusion(emitterID)
   {
     return this._obstructionOcclusion.GetEmitterOcclusion(emitterID);
+  }
+
+  /**
+   * Carbon method GetLastSightlineResults (cpp:609-612): the results of the last sightline pass, emitter id to
+   * blocked. It stays empty here: the sightline pass is not ported (AudObstructionOcclusion#Update).
+   *
+   * @adapted Carbon hands Python a new dict built from the map; this returns a new Map.
+   * @returns {Map<number, boolean>} Emitter id to whether its sightline was blocked.
+   */
+  GetLastSightlineResults()
+  {
+    return new Map(this._obstructionOcclusion.GetLastSightlineResults());
   }
 
   /**
@@ -671,6 +726,51 @@ export class AudManager extends IRoot
   }
 
   /**
+   * Carbon method GetObstructionQuery (cpp:639-642): the game's sightline query, or null when the game feeds
+   * blockage itself or the query has gone away.
+   *
+   * @implemented
+   * @carbon
+   * @returns {?import("./IEveObstructionQuery2.js").IEveObstructionQuery2} The query, or null.
+   */
+  GetObstructionQuery()
+  {
+    return this._obstructionQuery.Get();
+  }
+
+  /**
+   * Carbon method SetObstructionQuery (cpp:644-647): sets the game's sightline query, held weakly. Null turns it off.
+   * Nothing reads it yet: the sightline pass is not ported (AudObstructionOcclusion#Update).
+   *
+   * @implemented
+   * @carbon
+   * @param {?import("./IEveObstructionQuery2.js").IEveObstructionQuery2} query The query, or null.
+   * @returns {void}
+   */
+  SetObstructionQuery(query)
+  {
+    this._obstructionQuery.Assign(query);
+  }
+
+  /**
+   * obstructionQuery (MAP_PROPERTY): Carbon's property over GetObstructionQuery/SetObstructionQuery, which the macro calls.
+   * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:58).
+   *
+   * @implemented
+   */
+  @type.object.ref.weak("IEveObstructionQuery2")
+  get obstructionQuery()
+  {
+    return this.GetObstructionQuery();
+  }
+
+  /** @implemented */
+  set obstructionQuery(value)
+  {
+    this.SetObstructionQuery(value);
+  }
+
+  /**
    * Carbon method SetSpatialAudioGeometryEnabled.
    *
    * @adapted Browser backends may expose InitSpatialAudioGeometry; the setting and geometry lifecycle remain
@@ -701,6 +801,64 @@ export class AudManager extends IRoot
       return;
     }
     this._spatialAudioSettings.SetSpatialAudioGeometryEnabled(true);
+  }
+
+  /**
+   * Carbon method SetSpatialAudioRoomsEnabled (cpp:561-591): before Enable only the setting changes; while enabled,
+   * enabling first initializes spatial audio and stops if that fails.
+   *
+   * @adapted No Wwise in the browser: EnsureSpatialAudio is a backend call, and the room-manager calls are skipped.
+   *   EnsureSpatialAudio (cpp:462-474) is _InitSpatialAudioGeometry, which does not register the listener
+   *   (cpp:469-472); AudRoomManager is not ported, so RemoveAllFromWwise (cpp:577) and ResendAll (cpp:589) are not made.
+   * @carbon
+   * @param {boolean} enabled Whether spatial audio rooms are enabled.
+   * @returns {void}
+   */
+  SetSpatialAudioRoomsEnabled(enabled)
+  {
+    if (this.GetSpatialAudioRoomsEnabled() === enabled)
+    {
+      return;
+    }
+
+    if (this._state !== "enabled")
+    {
+      this._spatialAudioSettings.SetSpatialAudioRoomsEnabled(enabled);
+      return;
+    }
+
+    if (!enabled)
+    {
+      this._spatialAudioSettings.SetSpatialAudioRoomsEnabled(false);
+      // @notImplemented m_roomManager->RemoveAllFromWwise() (cpp:577): AudRoomManager is not ported.
+      return;
+    }
+
+    if (!this._InitSpatialAudioGeometry(AudGameObjResource.backend))
+    {
+      return;
+    }
+
+    this._spatialAudioSettings.SetSpatialAudioRoomsEnabled(true);
+    // @notImplemented m_roomManager->ResendAll() (cpp:589): AudRoomManager is not ported.
+  }
+
+  /**
+   * spatialAudioRoomsEnabled (MAP_PROPERTY): Carbon's property over GetSpatialAudioRoomsEnabled/SetSpatialAudioRoomsEnabled, which the macro calls.
+   * Carbon: MAP_PROPERTY (audio/src/AudManager_Blue.cpp:39).
+   *
+   * @implemented
+   */
+  @type.boolean
+  get spatialAudioRoomsEnabled()
+  {
+    return this.GetSpatialAudioRoomsEnabled();
+  }
+
+  /** @implemented */
+  set spatialAudioRoomsEnabled(value)
+  {
+    this.SetSpatialAudioRoomsEnabled(value);
   }
 
   /**

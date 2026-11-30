@@ -71,7 +71,7 @@ function GenerateDebugColor(minRange, maxRange)
     [ be.ATTR, "maxNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "minNormalizedValue", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "minNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1, "Py__init__" ],
     [ be.METHOD, "SendEvent", be.WRAP_OPTIONAL_ARGS, 2 ],
     [ be.METHOD, "SetPlacement", be.WRAP, "SetPosition" ]
   ],
@@ -148,14 +148,14 @@ export class AudEmitter extends AudGameObjResource
   _simulationColor = colorMath.fromARGB(colorMath.create(), 0xff00ff00);
 
   /**
-   * Carbon `Py__init__` (AudEmitter_Blue.cpp), the Python constructor: sets
-   * the name, then runs the no-argument `Initialize()`.
+   * Carbon `Py__init__` (AudEmitter_Blue.cpp:12-16), the Python constructor Blue maps as
+   * `__init__` (:37): sets the name, then runs the no-argument `Initialize()`.
    *
    * @implemented
-   * @renamed Py__init__
    * @param {string} [name] Emitter name; Carbon defaults it to empty.
+   * @returns {void}
    */
-  __init__(name = "")
+  Py__init__(name = "")
   {
     this.name = name;
     this.Initialize();

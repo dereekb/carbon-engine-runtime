@@ -4,6 +4,7 @@ export * from "./AudEventCurve.js";
 export * from "../../generated/audio/index.js";
 export * from "./AudGameObjResource.js";
 export * from "./IPrioritizedObject.js";
+export * from "./IEveObstructionQuery2.js";
 export * from "./AudGeometry.js";
 export * from "./AudListener.js";
 export * from "./AudManager.js";

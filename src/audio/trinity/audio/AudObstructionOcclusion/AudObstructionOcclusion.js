@@ -35,6 +35,14 @@ export class AudObstructionOcclusion
   /** @carbon */
   _emitters = new Map();
 
+  /**
+   * m_lastResults (AudObstructionOcclusion.h:163-164): the last sightline pass, emitter id to blocked.
+   *
+   * @carbon
+   * @type {Map<number, boolean>}
+   */
+  _lastResults = new Map();
+
   /** @carbon */
   _fadeRate = DEFAULT_FADE_RATE;
 
@@ -57,9 +65,10 @@ export class AudObstructionOcclusion
   }
 
   /**
-   * Advances every fade and sends changed awake-emitter values.
+   * Advances every fade and sends changed awake-emitter values (cpp:28-91).
    *
-   * @adapted
+   * @adapted No Wwise in the browser, so values go to the passed backend; the sightline pass (cpp:48) is not ported.
+   *   Not yet synced with Carbon: it also stops tracking an entry once it is clear and sent (cpp:82-87).
    * @carbon
    */
   Update(backend)
@@ -77,6 +86,9 @@ export class AudObstructionOcclusion
 
     this._lastUpdateTime = Number.isFinite(now) ? now : NowSeconds();
     this._hasUpdated = true;
+
+    // @notImplemented RunSightlinePass(now) (cpp:48, 143-268): the sightline pass is not ported, so nothing
+    // queries AudManager.obstructionQuery and _lastResults stays empty.
 
     for (const [ emitterID, state ] of this._emitters)
     {
@@ -189,6 +201,19 @@ export class AudObstructionOcclusion
   }
 
   /**
+   * Carbon method GetLastSightlineResults (cpp:283-287): the last sightline pass, emitter id to blocked. Emitters
+   * that were not checked are missing.
+   *
+   * @implemented
+   * @carbon
+   * @returns {Map<number, boolean>} The results, held by this object.
+   */
+  GetLastSightlineResults()
+  {
+    return this._lastResults;
+  }
+
+  /**
    * Drops one emitter immediately when its game object is unregistered.
    *
    * @adapted
@@ -197,6 +222,7 @@ export class AudObstructionOcclusion
   RemoveEmitter(emitterID)
   {
     this._emitters.delete(emitterID);
+    this._lastResults.delete(emitterID);
   }
 
   /**
@@ -208,6 +234,7 @@ export class AudObstructionOcclusion
   Reset()
   {
     this._emitters.clear();
+    this._lastResults.clear();
     this._hasUpdated = false;
     this._lastUpdateTime = 0;
   }
@@ -220,6 +247,7 @@ export class AudObstructionOcclusion
    */
   ClearAll()
   {
+    this._lastResults.clear();
     for (const state of this._emitters.values())
     {
       state.obstruction.SetTarget(0);

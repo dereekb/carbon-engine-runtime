@@ -529,16 +529,17 @@ test("pre-enabled spatial geometry participates in Carbon manager initialization
     manager.Enable();
     assert.equal(
       manager.GetState(),
-      "uninitialized",
-      "a geometry initialization failure gates the complete Carbon init",
+      "enabled",
+      "a failed spatial init is only logged; Carbon still enables (AudManager.cpp:982-988)",
     );
-    assert.deepEqual(loadedBanks, []);
+    assert.deepEqual(loadedBanks, [ "Init.bnk" ]);
+    assert.equal(geometrySettings.length, 1);
     assert.equal(geometrySettings[0].fMovementThreshold, 12);
 
+    // A failed init is not remembered, so turning geometry on again retries it (cpp:550-556).
     geometrySucceeds = true;
-    manager.Enable();
-    assert.equal(manager.GetState(), "enabled");
-    assert.deepEqual(loadedBanks, [ "Init.bnk" ]);
+    manager.SetSpatialAudioGeometryEnabled(false);
+    manager.SetSpatialAudioGeometryEnabled(true);
     assert.equal(geometrySettings.length, 2);
 
     manager.SetSpatialAudioGeometryEnabled(false);
@@ -546,7 +547,7 @@ test("pre-enabled spatial geometry participates in Carbon manager initialization
     assert.equal(
       geometrySettings.length,
       2,
-      "Carbon initializes geometry only once per sound-engine lifetime",
+      "Carbon initializes spatial audio only once per sound-engine lifetime (cpp:443-446)",
     );
 
     manager.Disable();

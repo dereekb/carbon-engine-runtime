@@ -12,6 +12,7 @@ import { AudEmitter } from "./AudEmitter.js";
 import { IsWwiseInitPosition } from "./AudGameObjResource.js";
 import { AudEventKey } from "../../generated/audio/AudEventKey.js";
 import { BlueList } from "#blue";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import "#consts/graphics/trinityEnums";
 
 /** Fires authored audio events as playback time crosses ordered event keys on a timeline curve. */
@@ -290,35 +291,31 @@ export class AudEventCurve extends ITriFunction
   }
 
   /**
-   * Carbon method CreateAudioEmitter: reuse or attach an AudEmitter placement observer.
+   * Carbon method CreateAudioEmitter (AudEventCurve.cpp:147-169): uses the source observer's AudEmitter when it has
+   * one, otherwise creates one and makes it the observer.
    *
-   * @adapted This preserves the donor's structural placement-observer seam until the
-   *   combined runtime has a nominal multi-interface representation for the cross-layer Carbon
-   *   contract.
+   * @implemented
    * @carbon
+   * @returns {void}
    */
-
   CreateAudioEmitter()
   {
-    if (!this.sourceTriObserver)
+    if (this.sourceTriObserver === null)
     {
-      return null;
+      return;
     }
-    const existing = this.sourceTriObserver.GetObserver() ?? this.sourceTriObserver.observer ?? null;
-    if (existing instanceof AudEmitter)
+
+    const existingEmitter = BeClasses.DynamicCast(this.sourceTriObserver.GetObserver(), AudEmitter);
+    if (existingEmitter !== null)
     {
-      this.audioEmitter = existing;
-      return existing;
+      this.audioEmitter = existingEmitter;
+      return;
     }
-    const emitter = new AudEmitter();
-    emitter.__init__(this.name);
-    this.sourceTriObserver.SetObserver(emitter);
-    if (!this.sourceTriObserver.SetObserver)
-    {
-      this.sourceTriObserver.observer = emitter;
-    }
-    this.audioEmitter = emitter;
-    return emitter;
+
+    const audioEmitter = new AudEmitter();
+    audioEmitter.Py__init__(this.name);
+    this.sourceTriObserver.SetObserver(audioEmitter);
+    this.audioEmitter = audioEmitter;
   }
 
   /**

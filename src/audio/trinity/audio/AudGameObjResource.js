@@ -1,6 +1,6 @@
 // Source: audio/src/AudGameObjResource.h + AudGameObjResource.cpp
 import { exposure as be } from "#be";
-import { blue, BlueOS, IsMatch } from "#blue";
+import { blue, BlueOS, BlueWeakRef, IsMatch } from "#blue";
 import { CjsWwiseSoundEngineStub } from "../../../global/audio/CjsWwiseSoundEngineStub.js";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/AudGameObjResource.json.
@@ -96,6 +96,7 @@ function NowMs()
     [ be.ATTR, "forceCullingState", be.READ ],
     [ be.ATTR, "eventName", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "position", be.READ ],
+    [ be.PROP, "parentBall" ],
     [ be.PROP_RO, "maxAttenuationRadius" ],
     [ be.METHOD, "SetAttenuationScalingFactor", be.WRAP ],
     [ be.METHOD, "SetSwitch", be.WRAP ],
@@ -194,6 +195,14 @@ export class AudGameObjResource extends IInitialize
    */
   @type.vec3
   position = vec3.fromValues(WWISE_INIT_POSITION, WWISE_INIT_POSITION, WWISE_INIT_POSITION);
+
+  /**
+   * m_parentBall (BlueWeakRef<IRoot>, h:174-175): the ball this game object is mounted on, held weakly so audio
+   * never keeps a ball alive. Blue reads and writes it through the `parentBall` property.
+   *
+   * @carbon
+   */
+  _parentBall = new BlueWeakRef();
 
   /**
    * m_authoredRotation (Quaternion), identity by default (cpp:33). A base
@@ -1066,7 +1075,7 @@ export class AudGameObjResource extends IInitialize
 
   /**
    * maxAttenuationRadius (MAP_PROPERTY_READONLY): Carbon's property over GetMaxAttenuationRadius, which the macro calls.
-   * Carbon: MAP_PROPERTY_READONLY (audio/src/AudGameObjResource_Blue.cpp:36).
+   * Carbon: MAP_PROPERTY_READONLY (audio/src/AudGameObjResource_Blue.cpp:37-41).
    *
    * @implemented
    */
@@ -1074,6 +1083,57 @@ export class AudGameObjResource extends IInitialize
   get maxAttenuationRadius()
   {
     return this.GetMaxAttenuationRadius();
+  }
+
+  /**
+   * Carbon method SetParentBall (cpp:364-371): sets the ball this game object is mounted on. Trinity calls it every
+   * frame, so the weak reference is only reassigned when the ball changed.
+   *
+   * The sightline query that reads the ball (AudObstructionOcclusion.cpp:204) is not ported; see
+   * AudObstructionOcclusion#Update.
+   *
+   * @implemented
+   * @carbon
+   * @param {?object} ball The ball, or null when the game object is free.
+   * @returns {void}
+   */
+  SetParentBall(ball)
+  {
+    if (this._parentBall.Get() !== ball)
+    {
+      this._parentBall.Assign(ball);
+    }
+  }
+
+  /**
+   * Carbon method GetParentBall (cpp:373-376): the ball this game object is mounted on, or null when it is free or
+   * the ball has gone away.
+   *
+   * @implemented
+   * @carbon
+   * @returns {?object} The ball, or null.
+   */
+  GetParentBall()
+  {
+    return this._parentBall.Get();
+  }
+
+  /**
+   * parentBall (MAP_PROPERTY): Carbon's property over GetParentBall/SetParentBall, which the macro calls.
+   * Carbon: MAP_PROPERTY (audio/src/AudGameObjResource_Blue.cpp:35).
+   *
+   * @implemented
+   */
+  @type.object.ref.weak("IRoot")
+  get parentBall()
+  {
+    return this.GetParentBall();
+  }
+
+  /** @implemented */
+  set parentBall(value)
+  {
+    this.SetParentBall(value);
   }
 
   /**
