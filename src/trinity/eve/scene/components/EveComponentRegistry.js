@@ -292,9 +292,7 @@ export class EveComponentRegistry extends IRoot
     {
       throw new RangeError("EveComponentRegistry supports at most 32 component collections.");
     }
-    const collection = new EveComponentCollection();
-    collection.name = String(componentName);
-    collection.bit = 2 ** this._componentCollections.length;
+    const collection = EveComponentCollection.create__IdName(this._componentCollections.length, componentName);
     this._componentCollections.push(collection);
     return collection;
   }

@@ -12,7 +12,7 @@ import { IEveComponentCollection } from "./IEveComponentCollection.js";
   name: "EveComponentCollection",
   inherit: [ IEveComponentCollection ]
 })
-export class EveComponentCollection
+export class EveComponentCollection extends IEveComponentCollection
 {
 
   /**
@@ -38,6 +38,23 @@ export class EveComponentCollection
    */
   @type.array("T")
   collection = [];
+
+  /**
+   * Carbon's only constructor (EveComponentRegistry.h:136-142): the bit is
+   * `1 << id` as a uint32, and the name is kept. Carbon has no default
+   * constructor; the JavaScript one leaves both at their defaults.
+   * @param {number} id The collection's index in the registry, 0 to 31.
+   * @param {string} name The component name.
+   * @returns {EveComponentCollection}
+   * @carbon
+   */
+  static create__IdName(id, name)
+  {
+    const collection = new EveComponentCollection();
+    collection.bit = (1 << id) >>> 0;
+    collection.name = name;
+    return collection;
+  }
 
   /**
    * Appends an entity and returns the index it was stored at, which the registry
