@@ -114,8 +114,36 @@ const ZERO_VEC3 = vec3.create();
     [ meta.ATTR, "isPlacementRoot", meta.PERSIST ]
   ]
 })
-export class EveChildContainer extends EveChildTransform
+export class EveChildContainer extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
+
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer_Blue.cpp:59); chooser EveChildContainerDataSetShaderChooser (trinity/trinity/Eve/SpaceObject/Children/EveChildContainer_Blue.cpp:14). */
   @type.int32
   @type.enum("trinity.EveChildContainer.DisplayQualityModifier")
@@ -130,9 +158,6 @@ export class EveChildContainer extends EveChildTransform
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
-  @type.mat4
-  worldTransform = mat4.create();
-
   @type.boolean
   mute = false;
 
@@ -142,21 +167,6 @@ export class EveChildContainer extends EveChildTransform
 
   @type.string
   name = "";
-
-  @type.vec3
-  translation = vec3.create();
-
-  @type.quat
-  rotation = quat.create();
-
-  @type.vec3
-  scaling = vec3.fromValues(1, 1, 1);
-
-  @type.mat4
-  localTransform = mat4.create();
-
-  @type.boolean
-  staticTransform = false;
 
   @type.boolean
   alwaysOn = false;
@@ -198,15 +208,6 @@ export class EveChildContainer extends EveChildTransform
 
   @type.object.ref("EveChildInheritProperties")
   inheritProperties = null;
-
-  @type.boolean
-  useSRT = true;
-
-  @type.boolean
-  useStaticRotation = false;
-
-  @type.boolean
-  useStaticScale = false;
 
   // SOF-authored placement values; persisted so the values interchange
   // reproduces Carbon's hidden container placement state.
@@ -350,17 +351,20 @@ export class EveChildContainer extends EveChildTransform
   }
 
   /**
-   * Applies the authored scale/rotation/translation through the shared child
-   * transform setup and returns the rebuilt local transform; lowestLodVisible is
-   * accepted for signature parity only.
+   * Carbon EveChildContainer::Setup (EveChildContainer.cpp:839-842): applies the SRT values through
+   * EveChildTransform's Setup, qualified.
    *
    * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
    * @carbon
    */
-
-  Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
+  Setup(scale, rotation, translation, lowestLodVisible)
   {
-    return super.Setup(scale, rotation, translation, lowestLodVisible);
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   /**
@@ -864,7 +868,7 @@ export class EveChildContainer extends EveChildTransform
     this._ownerMaxSpeed = Number(params?.ownerMaxSpeed) || 0;
 
     const newParams = EveChildContainer._DeriveChildParams(params);
-    newParams.isVisible = (params?.isVisible !== false) && this.display;
+    newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildContainer.cpp:500, 583)
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
@@ -947,7 +951,7 @@ export class EveChildContainer extends EveChildTransform
     // indirection is involved.
 
     const newParams = EveChildContainer._DeriveChildParams(params);
-    newParams.isVisible = (params?.isVisible !== false) && this.display;
+    newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildContainer.cpp:500, 583)
     newParams.childParent = this;
     newParams.boneCount = boneCount;
     newParams.bones = bones;
@@ -1714,7 +1718,7 @@ export class EveChildContainer extends EveChildTransform
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
-    super.SetOwner(owner);
+    EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
     for (const child of this.objects) child.SetOwner(owner);
   }
 
@@ -1729,12 +1733,13 @@ export class EveChildContainer extends EveChildTransform
   {
     const next = Number(tag) >>> 0;
     if (this.GetPartTag() === next) return;
-    super.SetPartTag(next);
+    EveSpaceObjectChild.prototype.SetPartTag.call(this, next);
     for (const child of this.objects) child.SetPartTag(next);
   }
 
   /**
-   * Collects locator sets owned by nested children in object-local space.
+   * Carbon EveChildContainer::CollectOwnedLocatorSets (EveChildContainer.cpp:1237-1245): collects locator sets owned by
+   * nested children in object-local space; the local transform is computed, not written.
    *
    * @implemented
    * @carbon
@@ -1742,13 +1747,14 @@ export class EveChildContainer extends EveChildTransform
 
   CollectOwnedLocatorSets(parentTransform, out)
   {
-    const childToObject = mat4.create();
-    mat4.multiply(childToObject, parentTransform, this.RebuildLocalTransform());
-    for (const child of this.objects) child.CollectOwnedLocatorSets(childToObject, out);
+    const transform = this.ComputeLocalTransform(mat4.create());
+    mat4.multiply(transform, parentTransform, transform);
+    for (const object of this.objects) object.CollectOwnedLocatorSets(transform, out);
   }
 
   /**
-   * Collects geometry owned by nested children in object-local space.
+   * Carbon EveChildContainer::CollectOwnedGeometry (EveChildContainer.cpp:1247-1255): collects geometry owned by nested
+   * children in object-local space; the local transform is computed, not written.
    *
    * @implemented
    * @carbon
@@ -1756,9 +1762,9 @@ export class EveChildContainer extends EveChildTransform
 
   CollectOwnedGeometry(type, parentTransform, out, areaPool)
   {
-    const childToObject = mat4.create();
-    mat4.multiply(childToObject, parentTransform, this.RebuildLocalTransform());
-    for (const child of this.objects) child.CollectOwnedGeometry(type, childToObject, out, areaPool);
+    const transform = this.ComputeLocalTransform(mat4.create());
+    mat4.multiply(transform, parentTransform, transform);
+    for (const object of this.objects) object.CollectOwnedGeometry(type, transform, out, areaPool);
   }
 
   /**
@@ -1981,6 +1987,87 @@ export class EveChildContainer extends EveChildTransform
         attachment.RenderDebugInfo(renderer, this.worldTransform, bones, boneCount);
       }
     }
+  }
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveChildContainer
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildContainer inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildContainer inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildContainer inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildContainer inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 }
 

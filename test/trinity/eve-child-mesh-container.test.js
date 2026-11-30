@@ -38,6 +38,7 @@ import {
 import { EveChildLineSet } from "../../npm/dist/trinity/eve/child/EveChildLineSet.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { MarkerTag } from "../support/markerTags.js";
+import { EveChildUpdateParams } from "../../npm/dist/trinity/eve/EveChildUpdateParams.js";
 const { fieldRow } = classRows(ClassInfo);
 
 
@@ -450,11 +451,13 @@ test("EveChildInstancedMeshes follows Carbon child update semantics", () =>
   const child = new EveChildInstancedMeshes();
   const updateContext = new EveUpdateContext();
   const parentTransform = mat4.fromTranslation(mat4.create(), [4, 5, 6]);
-  child.UpdateSyncronous(updateContext, { localToWorldTransform: parentTransform });
+  const params = new EveChildUpdateParams();
+  params.localToWorldTransform = parentTransform;
+  child.UpdateSyncronous(updateContext, params);
   parentTransform[12] = 100;
   assert.deepEqual(Array.from(child.GetLocalToWorldTransform(mat4.create()).slice(12, 15)), [4, 5, 6]);
   assert.equal(child.hasUpdated, false);
-  child.UpdateAsyncronous(updateContext, {});
+  child.UpdateAsyncronous(updateContext, new EveChildUpdateParams());
   assert.equal(child.hasUpdated, true);
   assert.equal(child.GetBoundingSphere(), false);
   assert.deepEqual(child.GetRenderables([]), []);
@@ -492,7 +495,7 @@ test("EveChildMesh passes Carbon's LOD screen size and mirrored-winding flag", (
   assert.equal(child.GetShadowBatches({}, null, 256), false,
     "a child that has never updated casts no shadow batches");
 
-  child.UpdateAsyncronous(null, {});
+  child.UpdateAsyncronous(null, new EveChildUpdateParams());
   child.GetShadowBatches({}, null, 256);
   assert.equal(seen.at(-1).screenSize, 256,
     "shadow batches use the caller's shadow pixel size, not the child's own");

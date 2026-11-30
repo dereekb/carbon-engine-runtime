@@ -28,33 +28,62 @@ import { IEveSocketParameter } from "../socket/IEveSocketParameter.js";
   name: "EveChildSocket",
   // EveChildSocket.h:21-31: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
+  // EveChildSocket_Blue.cpp:11-76, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   members: [
-    [ be.METHOD, "RebuildLocalTransform", be.WRAP ],
-    [ be.METHOD, "GetParent", be.WRAP ],
-    [ be.METHOD, "GetOwner", be.WRAP ],
-    [ be.PROP_RO, "partTag" ],
-    [ be.ATTR, "worldTransform", be.READ ],
-    [ be.ATTR, "useSRT", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "staticTransform", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "resPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "plug", be.READ ],
     [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.ATTR, "useSRT", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "staticTransform", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "parameters", be.READ | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "resPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "plug", be.READ ],
-    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
-    [ be.METHOD, "Rebind", be.WRAP, "BindParameters" ],
-    [ be.METHOD, "Reload", be.WRAP ],
+    [ be.METHOD, "RebuildLocalTransform", be.WRAP ],
     [ be.METHOD, "SetControllerVariable", be.WRAP ],
-    [ be.METHOD, "StartControllers", be.WRAP ]
+    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
+    [ be.METHOD, "StartControllers", be.WRAP ],
+    [ be.METHOD, "Reload", be.WRAP ],
+    [ be.METHOD, "Rebind", be.WRAP, "BindParameters" ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildSocket extends EveChildTransform
+export class EveChildSocket extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
+
   /**
    * Detaches the plug's parent and owner pointers.
    * Carbon: ~EveChildSocket (trinity/trinity/Eve/SpaceObject/Children/EveChildSocket.cpp:23-26).
@@ -65,27 +94,6 @@ export class EveChildSocket extends EveChildTransform
   {
     this.UnregisterChild(this.plug);
   }
-
-
-  /** m_translation (Vector3) [READWRITE, PERSIST] - EveChildSocket_Blue.cpp:28 */
-
-  @type.vec3
-  translation = vec3.create();
-
-  /** m_rotation (Quaternion) [READWRITE, PERSIST] - EveChildSocket_Blue.cpp:29 */
-
-  @type.quat
-  rotation = quat.create();
-
-  /** m_scaling (Vector3) [READWRITE, PERSIST] - EveChildSocket_Blue.cpp:30 */
-
-  @type.vec3
-  scaling = vec3.fromValues(1, 1, 1);
-
-  /** m_localTransform (Matrix) [READWRITE, PERSIST] (EveChildSocket_Blue.cpp:31) */
-
-  @type.mat4
-  localTransform = mat4.create();
 
   /** Identifies the current asynchronous native LoadObject translation. */
   _loadRequest = 0;
@@ -318,7 +326,7 @@ export class EveChildSocket extends EveChildTransform
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
-    super.SetOwner(owner);
+    EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
     if (this.plug) this.plug.SetOwner(owner);
   }
 
@@ -333,7 +341,7 @@ export class EveChildSocket extends EveChildTransform
   {
     const next = Number(tag) >>> 0;
     if (this.GetPartTag() === next) return;
-    super.SetPartTag(next);
+    EveSpaceObjectChild.prototype.SetPartTag.call(this, next);
     if (this.plug) this.plug.SetPartTag(next);
   }
 
@@ -534,6 +542,23 @@ export class EveChildSocket extends EveChildTransform
   }
 
   /**
+   * Carbon EveChildSocket::Setup (EveChildSocket.cpp:410-413): applies the SRT values through EveChildTransform's
+   * Setup, qualified.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  Setup(scale, rotation, translation, lowestLodVisible)
+  {
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
    * Carbon EveChildSocket::GetDebugOptions (cpp:455-465): the plug's options.
    *
    * @implemented
@@ -603,6 +628,87 @@ export class EveChildSocket extends EveChildTransform
   AddObserver(_observer)
   {
     return ITr2SoundEmitterOwner.prototype.AddObserver.call(this, _observer);
+  }
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveChildSocket
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildSocket inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildSocket inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildSocket inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildSocket inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 }
 

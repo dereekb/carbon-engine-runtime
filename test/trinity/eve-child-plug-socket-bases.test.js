@@ -107,3 +107,13 @@ test("an unregistered plug changes its list without registry calls", () =>
   plug.RemoveFromEffectChildrenList(child);
   assert.deepEqual([ ...plug.objects ], []);
 });
+
+test("a plug's Setup is empty: the SRT values and localTransform stay as they were (EveChildPlug.cpp:355-357)", () =>
+{
+  const plug = new EveChildPlug();
+  plug.Setup([ 2, 3, 4 ], [ 0, 0, 1, 0 ], [ 5, 6, 7 ], 2);
+  assert.deepEqual(Array.from(plug.scaling), [ 1, 1, 1 ]);
+  assert.deepEqual(Array.from(plug.rotation), [ 0, 0, 0, 1 ]);
+  assert.deepEqual(Array.from(plug.translation), [ 0, 0, 0 ]);
+  assert.deepEqual(Array.from(plug.localTransform), [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ]);
+});

@@ -13,6 +13,9 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { EveEntity } from "../EveEntity.js";
 import { type } from "#schema";
+import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
+import { vec3 } from "#math/vec3";
 import { IsMatch, BlueList } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { EveChildTransform } from "./EveChildTransform.js";
@@ -41,8 +44,35 @@ import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js
     [ be.METHOD, "StartControllers", be.WRAP ]
   ]
 })
-export class EveChildPlug extends EveChildTransform
+export class EveChildPlug extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
 
   /** @carbon */
   _controllerVariables = new Map();
@@ -256,7 +286,7 @@ export class EveChildPlug extends EveChildTransform
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
-    super.SetOwner(owner);
+    EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
     for (const child of this.objects) child.SetOwner(owner);
   }
 
@@ -271,7 +301,7 @@ export class EveChildPlug extends EveChildTransform
   {
     const next = Number(tag) >>> 0;
     if (this.GetPartTag() === next) return;
-    super.SetPartTag(next);
+    EveSpaceObjectChild.prototype.SetPartTag.call(this, next);
     for (const child of this.objects) child.SetPartTag(next);
   }
 
@@ -423,6 +453,22 @@ export class EveChildPlug extends EveChildTransform
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(name, rangeName));
     }
     return duration;
+  }
+
+  /**
+   * Carbon EveChildPlug::Setup (EveChildPlug.cpp:355-357): empty. Carbon's plug takes its world transform from its
+   * parent's update params (cpp:234), so the SRT values passed here are not applied; ours has no UpdateAsyncronous yet.
+   *
+   * @implemented
+   * @param {Float32Array|null} _scale Unused.
+   * @param {Float32Array|null} _rotation Unused.
+   * @param {Float32Array|null} _translation Unused.
+   * @param {number|null} _lowestLodVisible Unused.
+   * @returns {void}
+   * @carbon
+   */
+  Setup(_scale, _rotation, _translation, _lowestLodVisible)
+  {
   }
 
   /**
@@ -578,6 +624,87 @@ export class EveChildPlug extends EveChildTransform
   AddObserver(_observer)
   {
     return ITr2SoundEmitterOwner.prototype.AddObserver.call(this, _observer);
+  }
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveChildPlug
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildPlug inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildPlug inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildPlug inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildPlug inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 }
 
