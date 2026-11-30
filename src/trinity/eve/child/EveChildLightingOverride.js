@@ -240,15 +240,19 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
   }
 
   /**
-   * Copies the child's world transform, as rebuilt by the last async update.
-   * @param {Float32Array} out - caller-owned
+   * Carbon EveChildLightingOverride::GetLocalToWorldTransform (EveChildLightingOverride.cpp:136-138): writes nothing.
+   *
+   * Bug (EveChildLightingOverride.cpp:136-138; Carbon known defect CE-283): Carbon's body is empty, so the caller's
+   * matrix is left as it was, not set to the child's world transform. Reproduced.
+   *
+   * @implemented
+   * @param {Float32Array} out - caller-owned, left unchanged
    * @returns {Float32Array} out
-   * @carbon
    */
 
   GetLocalToWorldTransform(out)
   {
-    return mat4.copy(out, this.worldTransform);
+    return out;
   }
 
   /**

@@ -17,7 +17,7 @@ import { ITr2DebugRenderable } from "#interfaces";
 
 /**
  * Space-object child that owns a positional audio emitter. The emitter's position and orientation come from the
- * class's own m_worldTransform, which Carbon never moves from identity (the quirk on `_worldTransform`), so the
+ * class's own m_worldTransform, which Carbon never moves from identity (CE-281, on `_worldTransform`), so the
  * emitter sits at the origin rather than tracking the child's world transform.
  */
 @be.define({
@@ -72,7 +72,7 @@ export class EveChildAudio extends EveSpaceObjectChild
 
   /**
    * EveChildAudio's own m_worldTransform (EveChildAudio.h:86), identity from the constructor (cpp:12).
-   * Quirk (EveChildAudio.h:86; EveChildAudio.cpp:29, 85, 103, 112-113): it hides EveChildTransform's m_worldTransform.
+   * Bug (EveChildAudio.h:86; EveChildAudio.cpp:29, 85, 103, 112-113; Carbon known defect CE-281): it hides EveChildTransform's m_worldTransform.
    * UpdateTransform writes the base's (`worldTransform`, cpp:103); nothing writes this one, so Initialize's emitter
    * position, GetLocalToWorldTransform and the emitter position in UpdateSyncronous all read identity.
    *
@@ -91,7 +91,7 @@ export class EveChildAudio extends EveSpaceObjectChild
   /**
    * Carbon EveChildAudio::Initialize (EveChildAudio.cpp:18-46): creates the emitter from the schema registry when
    * none was authored and initializes it at the position of this class's own m_worldTransform, which is always
-   * identity (the quirk on `_worldTransform`); returns false when no AudEmitter class is registered, and true when an
+   * identity (CE-281, on `_worldTransform`); returns false when no AudEmitter class is registered, and true when an
    * emitter already exists.
    *
    * @adapted no m_parentBall: ITr2AudParentBall is not ported (cpp:23, 41)
@@ -176,7 +176,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    * Carbon EveChildAudio::UpdateSyncronous (EveChildAudio.cpp:88-119): rebuilds EveChildTransform's world transform
    * from the child parent's output buffer, else the space-object parent's, else identity; the parent's return value
    * is unused. While unmuted, sets the emitter's position and orientation from this class's own m_worldTransform,
-   * which is always identity (the quirk on `_worldTransform`, cpp:112-113).
+   * which is always identity (CE-281, on `_worldTransform`, cpp:112-113).
    *
    * @adapted no m_parentBall: ITr2AudParentBall is not ported, so SetParentBall (cpp:107-110) is skipped
    * @carbon
@@ -207,7 +207,7 @@ export class EveChildAudio extends EveSpaceObjectChild
 
   /**
    * Carbon EveChildAudio::GetLocalToWorldTransform (EveChildAudio.cpp:83-86): copies this class's own
-   * m_worldTransform, which is always identity (the quirk on `_worldTransform`), not the world transform
+   * m_worldTransform, which is always identity (CE-281, on `_worldTransform`), not the world transform
    * UpdateSyncronous rebuilds.
    *
    * @implemented
