@@ -4,25 +4,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { YamlWriter } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { EveChildQuad, EveComponentRegistry, EveStretch2, EveTurretFiringFX } from "../../npm/dist/trinity/index.js";
+import { EveChildQuad, EveComponentRegistry, EveEntity, EveStretch2, EveTurretFiringFX } from "../../npm/dist/trinity/index.js";
 
 test("EveTurretFiringFX registers only elements whose exposure table maps EveEntity", () =>
 {
   const fx = new EveTurretFiringFX();
   fx.display = true;
   fx.isFiring = true;
-  // EveChildQuad inherits EveEntity in JavaScript, but its Blue exposure table does not map EveEntity.
+  // EveChildQuad is not an EveEntity (EveChildQuad.h:14-18), so the cast skips it.
   const quad = new EveChildQuad();
   const stretch = new EveStretch2();
   fx.stretch.push(stretch, quad);
   const registry = new EveComponentRegistry();
-  fx.Register(registry);
   try
   {
+    assert.doesNotThrow(() => fx.Register(registry), "the cast skips EveChildQuad, which has no Register");
     assert.equal(stretch.GetComponentRegistry(), registry, "EveStretch2 maps EveEntity, so it registers");
-    assert.equal(quad.GetComponentRegistry(), null, "the JS ancestor chain alone does not make an EveEntity");
+    assert.equal(BeClasses.QueryThisInterface(quad, EveEntity, quad.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
   }
   finally { registry.Clear(); }
 });

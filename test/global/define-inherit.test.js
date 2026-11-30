@@ -325,11 +325,11 @@ test("a named base casts through its own bases, as dynamic_cast walks them", () 
 
 test("a CONCRETE ancestor of a base casts too, because Carbon really derives that way", () =>
 {
-  // IEveSpaceObjectChild and IEveFiringEffectElement extend EveEntity
-  // (IEveSpaceObjectAttachment extends IRoot, as Carbon's does);
-  // IEveSmartLightGroupAttributeModifier extends
-  // EveSmartLightBaseAttributeModifier. `dynamic_cast<EveEntity*>` really
-  // succeeds, so the walk does not stop at the first non-interface.
+  // A base's own parent may be concrete: EveChildExplosion derives from
+  // EveChildContainer (EveChildExplosion.h:18-19), which derives from
+  // EveSpaceObjectChild (EveChildContainer.h:33-34), so
+  // `dynamic_cast<EveSpaceObjectChild*>` on an explosion really succeeds and
+  // the walk does not stop at the first non-interface.
   class ConcreteBase { Heavy() {} }
   class IFace extends ConcreteBase { Verb() {} }
   class Impl {}

@@ -1,7 +1,7 @@
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveEffectRoot2, EveSpaceObjectChild, ITr2Controller, Tr2Light } from "../../npm/dist/trinity/index.js";
+import { EveChildContainer, EveEffectRoot2, ITr2Controller, Tr2Light } from "../../npm/dist/trinity/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 
 /**
@@ -21,11 +21,12 @@ function makeController()
   });
 }
 
-// A native space-object child, with its EveEntity lineage for registry calls.
+// A space-object child that is an EveEntity in Carbon (EveChildContainer.h:33-49), so EveEffectRoot2's
+// BlueCastPtr<EveEntity> (cpp:137, 146, 161) passes and the registry calls reach it.
 function makeChild()
 {
   const calls = [];
-  return Object.assign(new EveSpaceObjectChild(), {
+  return Object.assign(new EveChildContainer(), {
     calls,
     SetOwner(owner) { calls.push([ "SetOwner", owner ]); },
     SetControllerVariable(name, value) { calls.push([ "SetControllerVariable", name, value ]); },

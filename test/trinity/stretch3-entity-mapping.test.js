@@ -1,7 +1,6 @@
-// EveStretch3's slot setters register a child only when its exposure table maps
-// EveEntity (Carbon BlueCastPtr<EveEntity>, EveStretch3.cpp:222-299). The JS
-// class chain is wider than the exposure table: EveChildQuad extends EveEntity
-// in JS but does not map it, so it must not be registered.
+// EveStretch3's slot setters register a child only when it is an EveEntity
+// (Carbon BlueCastPtr<EveEntity>, EveStretch3.cpp:222-299). EveChildQuad is not
+// one (EveChildQuad.h:14-18), so the cast skips it.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EveStretch3, EveChildQuad, EveChildContainer } from "../../npm/dist/trinity/index.js";
@@ -21,10 +20,9 @@ test("EveStretch3 registers mapped entities only", t =>
   const stretch = new EveStretch3();
   stretch.Register(Registry());
   const quad = new EveChildQuad(), container = new EveChildContainer();
-  const quadRegister = t.mock.method(quad, "Register");
   const containerRegister = t.mock.method(container, "Register");
-  stretch.SetSourceObject(quad);
+  assert.doesNotThrow(() => stretch.SetSourceObject(quad), "EveChildQuad is not an EveEntity; the cast skips it");
   stretch.SetDestObject(container);
-  assert.equal(quadRegister.mock.callCount(), 0, "EveChildQuad does not map EveEntity");
+  assert.equal("registry" in quad, false);
   assert.equal(containerRegister.mock.callCount(), 1, "EveChildContainer maps EveEntity");
 });

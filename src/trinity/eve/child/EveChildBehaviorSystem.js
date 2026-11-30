@@ -2,7 +2,7 @@ import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.cpp
 import { exposure as be } from "#be";
-import { BlueList, IsMatch } from "#blue";
+import { BlueList, BlueClasses, IsMatch } from "#blue";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { EveEntity } from "../EveEntity.js";
@@ -221,7 +221,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   /**
    * Releases both instance streams; preparation recreates their current capacity.
    * Carbon: trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h:69-71;
-   *   EveChildBehaviorSystem.cpp:189-198 and 529-565.
+   *   EveChildBehaviorSystem.cpp:189-198 and 529-564.
    *
    * @adapted idle release destroys buffers retained by Carbon, freeing strongly
    *   registered AL storage without deterministic member destruction.
@@ -251,7 +251,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBehaviorSystem.cpp:88-184: wire groups, tunnels and registry membership.
+   * Carbon EveChildBehaviorSystem.cpp:88-185: wire groups, tunnels and registry membership.
    * Carbon declaration: EveChildBehaviorSystem::OnListModified (trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h:60).
    *
    * @implemented
@@ -285,12 +285,25 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     }
     if (list === this.behaviorGroups && !(event & BLUELISTEVENT.BELIST_LOADING) && this.IsInRegistry())
     {
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:160, 166, 174).
       const registry = this.GetComponentRegistry();
-      if (masked === BLUELISTEVENT.BELIST_INSERTED) BeClasses.DynamicCast(value, EveEntity)?.Register(registry);
-      else if (masked === BLUELISTEVENT.BELIST_REMOVED) BeClasses.DynamicCast(value, EveEntity)?.UnRegister(registry);
+      if (masked === BLUELISTEVENT.BELIST_INSERTED)
+      {
+        const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
+      }
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED)
+      {
+        const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(registry);
+      }
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const item of list) BeClasses.DynamicCast(item, EveEntity)?.UnRegister(registry);
+        for (const item of list)
+        {
+          const entity = BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+          if (entity) entity.UnRegister(registry);
+        }
       }
     }
   }
@@ -442,8 +455,8 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     this._perObjectData.ps.SetAndTranspose("worldTransform", this.worldTransform);
 
     // CARBON QUIRK (cpp:604), reproduced deliberately. Every other filler of
-    // this field inverts the ALREADY-TRANSPOSED matrix - EveChildMesh.cpp:949,
-    // EveChildContainer.cpp:584, EveSpaceObject2.cpp:638 - which yields
+    // this field inverts the ALREADY-TRANSPOSED matrix - EveChildMesh.cpp:1068,
+    // EveChildContainer.cpp:574, EveSpaceObject2.cpp:673 - which yields
     // Transpose(Inverse(W)). This class inverts the LOGICAL matrix instead and
     // stores Inverse(W) untransposed, the transpose of what the shader reads
     // everywhere else. It is invisible for a rotation-free placement and wrong
@@ -471,7 +484,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::UpdateVisibility (cpp:655-666).
+   * Carbon EveChildBehaviorSystem::UpdateVisibility (cpp:646-657).
    *
    * @implemented
    * @carbon
@@ -571,11 +584,10 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::RegisterComponents (cpp:686-700): each behavior group registers while displayed.
-   * Every group is an EveEntity, so Carbon's BlueCastPtr to one always succeeds.
+   * Carbon EveChildBehaviorSystem::RegisterComponents (cpp:668-682): each behavior group that is an EveEntity
+   * registers while displayed; BlueCastPtr<EveEntity> is a silent QueryThisInterface.
    *
-   * @adapted Carbon multiple-inherits EveEntity per concrete child; here it is the child root's base, so the class
-   *   inherits GetComponentRegistry. Without a registry nothing registers.
+   * @implemented
    * @carbon
    */
 
@@ -586,39 +598,31 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       return;
     }
 
-    const registry = this.GetComponentRegistry();
-    if (!registry)
-    {
-      return;
-    }
     for (const group of this.behaviorGroups)
     {
-      group.Register(registry);
+      const entity = BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.Register(this.GetComponentRegistry());
     }
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::UnRegisterComponents (cpp:702-711).
+   * Carbon EveChildBehaviorSystem::UnRegisterComponents (cpp:684-693).
    *
-   * @adapted as RegisterComponents, the registry comes from the inherited EveEntity base.
+   * @implemented
    * @carbon
    */
 
   UnRegisterComponents()
   {
-    const registry = this.GetComponentRegistry();
-    if (!registry)
-    {
-      return;
-    }
     for (const group of this.behaviorGroups)
     {
-      group.UnRegister(registry);
+      const entity = BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.UnRegister(this.GetComponentRegistry());
     }
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::RegisterWithQuadRenderer (cpp:713-719).
+   * Carbon EveChildBehaviorSystem::RegisterWithQuadRenderer (cpp:695-701).
    *
    * @implemented
    * @carbon
@@ -633,7 +637,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::AddQuadsToQuadRenderer (cpp:721-732).
+   * Carbon EveChildBehaviorSystem::AddQuadsToQuadRenderer (cpp:703-714).
    *
    * @implemented
    * @carbon
@@ -653,7 +657,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::GetWorldTransform (cpp:734-737).
+   * Carbon EveChildBehaviorSystem::GetWorldTransform (cpp:716-719).
    *
    * @implemented
    * @carbon
@@ -871,7 +875,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildBehaviorSystem::GetInstanceBufferBoundingBox (cpp:673-676).
+   * Carbon EveChildBehaviorSystem::GetInstanceBufferBoundingBox (cpp:659-662).
    *
    * @implemented
    * @carbon
