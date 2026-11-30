@@ -1312,6 +1312,34 @@ test("EveChildTransform strips selected parent components and honors static tran
   assertMat4(matrixOwned.worldTransform, mat4.multiply(mat4.create(), parent, matrixOwned.localTransform));
 });
 
+test("EveChildTransform strips a mirrored parent through DecomposeMirrorAware (EveChildTransform.cpp:79-96)", () =>
+{
+  // Carbon parent = ScalingMatrix(-2, 3, 4) * RotationMatrix(Z 90) * TranslationMatrix(10, 20, 30): mirrored and
+  // rotated. DecomposeMirrorAware answers scale (-2, 3, 4), the Z 90 rotation and the translation; Decompose would
+  // answer scale (2, 3, 4) and a rotation read from the improper basis.
+  const parentRotation = quat.setAxisAngle(quat.create(), vec3.fromValues(0, 0, 1), Math.PI / 2);
+  const parentTranslation = vec3.fromValues(10, 20, 30);
+  const parent = mat4.fromRotationTranslationScale(mat4.create(), parentRotation, parentTranslation, vec3.fromValues(-2, 3, 4));
+  const localRotation = quat.setAxisAngle(quat.create(), vec3.fromValues(1, 0, 0), 0.5);
+
+  // cpp:95-96: world = local * (RotationMatrix(rotation) * TranslationMatrix(translation)).
+  const staticScale = new EveChildTransform();
+  staticScale.Setup(vec3.fromValues(1, 2, 3), localRotation, vec3.fromValues(4, 5, 6));
+  staticScale.useStaticScale = true;
+  staticScale.UpdateTransform(parent);
+  const rotationParent = mat4.fromRotationTranslation(mat4.create(), parentRotation, parentTranslation);
+  assertMat4(staticScale.worldTransform, mat4.multiply(mat4.create(), rotationParent, staticScale.localTransform));
+
+  // cpp:89-90: world = local * (ScalingMatrix(scale) * TranslationMatrix(translation)), the scale keeping its sign.
+  const staticRotation = new EveChildTransform();
+  staticRotation.Setup(vec3.fromValues(1, 2, 3), localRotation, vec3.fromValues(4, 5, 6));
+  staticRotation.useStaticRotation = true;
+  staticRotation.UpdateTransform(parent);
+  const scalingParent = mat4.fromScaling(mat4.create(), vec3.fromValues(-2, 3, 4));
+  mat4.setTranslation(scalingParent, parentTranslation);
+  assertMat4(staticRotation.worldTransform, mat4.multiply(mat4.create(), scalingParent, staticRotation.localTransform));
+});
+
 test("EveCircle generates Carbon half-step circle points and line descriptions", () =>
 {
   const circle = new EveCircle();

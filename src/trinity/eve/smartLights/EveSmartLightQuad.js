@@ -185,10 +185,10 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
   }
 
   /**
-   * Registers the effect bucket with a quad renderer (EveSmartLightQuad.cpp:68-71).
+   * Registers the effect bucket with the quad renderer it is given, with
+   * EveChildQuad's shared vertex definition (EveSmartLightQuad.cpp:68-71).
    *
-   * @adapted Uses the supplied quad renderer rather than Carbon's singleton, with
-   *   EveChildQuad's shared vertex definition.
+   * @implemented
    * @carbon
    */
 

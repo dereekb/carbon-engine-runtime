@@ -3228,8 +3228,8 @@ export class EveSpaceObject2 extends IInitialize
         mat4.multiply(transformed, source.childToObject, locatorTransform);
 
         const result = new Locator();
-        // Carbon: Decompose(scale, direction, position, transform) (EveSpaceObject2.cpp:1932).
-        mat4.decomposeCarbon(transformed, result.direction, result.position, result.scale);
+        // Carbon: DecomposeMirrorAware(scale, direction, position, transform), default axis (EveSpaceObject2.cpp:1940).
+        mat4.decomposeMirrorAware(transformed, result.direction, result.position, result.scale);
         result.boneIndex = -1;
         result.partTag = Number(locator.partTag) >>> 0;
         merged.locators.push(result);

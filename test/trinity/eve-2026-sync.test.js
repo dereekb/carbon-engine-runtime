@@ -866,6 +866,20 @@ test("SetTransform moves shared instanced-part geometry outside the child partTa
   assert.throws(() => shared.GetInstancesTransforms(9), RangeError);
 });
 
+test("GetInstancesTransforms decomposes a mirrored instance with DecomposeMirrorAware (EveChildInstancedMeshes.cpp:891)", () =>
+{
+  const rotation = quat.setAxisAngle(quat.create(), [ 0, 0, 1 ], Math.PI / 2);
+  const mirrored = mat4.fromRotationTranslationScale(mat4.create(), rotation, [ 4, 5, 6 ], [ -2, 3, 4 ]);
+  const child = new EveChildInstancedMeshes();
+  const areas = [ { effect: null, batchType: TriBatchType.TRIBATCHTYPE_OPAQUE, areaIndex: 0, areaCount: 1 } ];
+  child.AddMesh("res:/a.cmf", false, 3, 0, areas, [ mirrored ]);
+
+  const [ decomposed ] = child.GetInstancesTransforms(0);
+  assertVectorClose(decomposed.translation, [ 4, 5, 6 ], "translation");
+  assertVectorClose(decomposed.scale, [ -2, 3, 4 ], "the reflection comes back as a negative X scale");
+  assertVectorClose(decomposed.rotation, rotation, "a proper rotation");
+});
+
 
 test("CollectOwnedGeometry pools areas by batch type and shares them across instances", () =>
 {

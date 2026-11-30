@@ -40,6 +40,17 @@ test("decomposeCarbon keeps positive scale on a mirrored basis, as Carbon's Deco
     close(signedScale, [ -2, 3, 4 ], "signed scale");
 });
 
+test("decomposeCarbon returns Carbon's unnormalized rotation for a mirrored matrix (CE-49; math/src/Matrix.cpp:225-268, Quaternion.cpp:7-56)", () =>
+{
+    // The normalized basis is diag(-1, 1, 1): trace 2 takes RotationQuaternion's first branch, giving
+    // w = sqrt(2) / 2 with no renormalization, over the unsigned scale.
+    const matrix = mat4.fromScaling(mat4.create(), [ -1, 1, 1 ]);
+    const rotation = quat.create(), scale = new Float32Array(3);
+    mat4.decomposeCarbon(matrix, rotation, new Float32Array(3), scale);
+    close(rotation, [ 0, 0, 0, Math.SQRT2 / 2 ], "rotation");
+    close(scale, [ 1, 1, 1 ], "scale");
+});
+
 test("decomposeCarbon gives the identity rotation when any scale is zero (Matrix.cpp:251-254)", () =>
 {
     const matrix = mat4.fromRotationTranslationScale(mat4.create(),
@@ -72,4 +83,17 @@ test("decomposeMirrorAware returns a mirrored basis as a negative scale on the m
     const plain = mat4.fromRotationTranslationScale(mat4.create(), rotationZ, [ 4, 5, 6 ], [ 2, 3, 4 ]);
     mat4.decomposeMirrorAware(plain, rotation, translation, scale);
     close(scale, [ 2, 3, 4 ], "an unmirrored matrix decomposes as Decompose does");
+});
+
+test("decomposeMirrorAware on mirror axis 1 negates basis row 1 instead, as EveSOF passes it (EveSOF.cpp:1394)", () =>
+{
+    // Carbon rows of ScalingMatrix(-2, 3, 4) * RotationZMatrix(90): [0 -2 0] [-3 0 0] [0 0 4]. Row 1 negated
+    // gives the proper rotated rows [0 -1 0] [1 0 0] [0 0 1] (Z -90) over scale (2, 3, 4); axis 1 then turns negative.
+    const rotationZ = quat.setAxisAngle(quat.create(), [ 0, 0, 1 ], Math.PI / 2);
+    const mirrored = mat4.fromRotationTranslationScale(mat4.create(), rotationZ, [ 4, 5, 6 ], [ -2, 3, 4 ]);
+    const rotation = quat.create(), translation = new Float32Array(3), scale = new Float32Array(3);
+    mat4.decomposeMirrorAware(mirrored, rotation, translation, scale, 1);
+    close(scale, [ 2, -3, 4 ], "scale");
+    close(translation, [ 4, 5, 6 ], "translation");
+    close(rotation, quat.setAxisAngle(quat.create(), [ 0, 0, 1 ], -Math.PI / 2), "rotation");
 });

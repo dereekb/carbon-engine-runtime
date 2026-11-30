@@ -694,18 +694,25 @@ test("a propagated effect keeps its locator's bone, so it follows the hull's ani
   assert.equal(modifier.boneIndex, 0);
 });
 
-test("a staticTransform mesh collects its stored local transform and does not write it (EveChildMesh.cpp:2052, EveChildTransform.cpp:101-104)", () =>
+test("a staticTransform mesh collects its stored local transform and does not write it (EveChildMesh.cpp:2052-2057, EveChildTransform.cpp:101-104)", () =>
 {
   const mesh = new EveChildMesh();
   mesh.staticTransform = true;
-  mat4.fromTranslation(mesh.localTransform, [ 1, 2, 3 ]);
+  mat4.fromRotationTranslation(mesh.localTransform, [ 0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8) ], [ 1, 2, 3 ]);
   mesh.translation[0] = 9;
   const stored = Array.from(mesh.localTransform);
   mesh.ownedLocatorSets.push(new EveLocatorSets());
 
+  // A rotated, non-uniformly scaled parent, so the operand order shows in the translation and basis.
+  const parent = mat4.fromRotationTranslationScale(mat4.create(), [ Math.sin(0.35), 0, 0, Math.cos(0.35) ], [ 10, -20, 30 ], [ 2, 3, 0.5 ]);
   const out = [];
-  mesh.CollectOwnedLocatorSets(mat4.create(), out);
+  mesh.CollectOwnedLocatorSets(parent, out);
 
-  assert.deepEqual(Array.from(out[0].childToObject), stored, "the stored matrix, not one recomposed from translation");
+  // Carbon (row-vector): ComputeLocalTransform() * parentTransform - local first.
+  const expected = mat4.multiply(mat4.create(), parent, mesh.localTransform);
+  for (let i = 0; i < 16; i++)
+  {
+    assert.ok(Math.abs(out[0].childToObject[i] - expected[i]) < 1e-5, `childToObject[${i}] ${out[0].childToObject[i]} != ${expected[i]}, the stored matrix * parent`);
+  }
   assert.deepEqual(Array.from(mesh.localTransform), stored, "ComputeLocalTransform is a const query");
 });

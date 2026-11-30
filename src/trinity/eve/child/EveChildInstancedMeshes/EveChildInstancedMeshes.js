@@ -1197,10 +1197,11 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
   /**
    * Returns one [translation, rotation, scale] decomposition per instance of a
-   * mesh (Carbon EveChildInstancedMeshes.cpp:781-806, script-exposed tooling);
-   * throws RangeError where Carbon raises IndexError.
+   * mesh (Carbon EveChildInstancedMeshes.cpp:876-900, script-exposed tooling);
+   * each comes from DecomposeMirrorAware on the instance's world transform
+   * (cpp:891), so a mirrored instance answers a negative X scale.
    *
-   * @adapted
+   * @adapted Returns {translation, rotation, scale} objects for Carbon's Python tuples and throws RangeError for IndexError.
    */
   GetInstancesTransforms(meshId)
   {
@@ -1214,10 +1215,7 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       const translation = vec3.create();
       const rotation = quat.create();
       const scale = vec3.create();
-      mat4.getTranslation(translation, instance.transform);
-      mat4.getRotation(rotation, instance.transform);
-      quat.normalize(rotation, rotation);
-      mat4.getScaling(scale, instance.transform);
+      mat4.decomposeMirrorAware(instance.transform, rotation, translation, scale);
       return { translation, rotation, scale };
     });
   }

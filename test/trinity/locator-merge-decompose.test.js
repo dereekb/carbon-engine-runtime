@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EveSpaceObject2, EveLocatorSets, EveGetLocatorPose, Locator } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
+import { quat } from "../../npm/dist/global/math/quat.js";
 
 // EnsureChildLocatorMerged decomposes each child locator with Carbon's
-// Decompose (EveSpaceObject2.cpp:1932, math/src/Matrix.cpp:225-268).
+// DecomposeMirrorAware on its default axis (EveSpaceObject2.cpp:1937-1940,
+// Utilities/MatrixUtils.cpp:33-46).
 function mergeThrough(childToObject)
 {
     const ship = new EveSpaceObject2();
@@ -19,19 +21,18 @@ function mergeThrough(childToObject)
     return ship.GetLocatorsForSet("child")[0];
 }
 
-test("merged child locators keep Carbon's positive scale under a mirrored child transform", () =>
+function close(actual, expected, message)
 {
-    const locator = mergeThrough(mat4.fromScaling(mat4.create(), [ -2, 3, 4 ]));
-    assert.deepEqual(Array.from(locator.scale), [ 2, 3, 4 ]);
-});
+    expected.forEach((value, index) => assert.ok(Math.abs(actual[index] - value) < 1e-5, `${message}[${index}] ${actual[index]} != ${value}`));
+}
 
-test("a mirrored child locator carries Carbon's unnormalized rotation (CE-49)", () =>
+test("a mirrored, rotated child transform merges to a negative X scale and a proper rotation", () =>
 {
-    // The normalized basis is diag(-1, 1, 1): trace 2 takes RotationQuaternion's
-    // first branch, giving w = sqrt(2) / 2 with no renormalization.
-    const locator = mergeThrough(mat4.fromScaling(mat4.create(), [ -2, 3, 4 ]));
-    const expected = [ 0, 0, 0, Math.SQRT2 / 2 ];
-    locator.direction.forEach((value, index) => assert.ok(Math.abs(value - expected[index]) < 1e-6, `direction[${index}] ${value}`));
+    const rotation = quat.setAxisAngle(quat.create(), [ 0, 0, 1 ], Math.PI / 2);
+    const locator = mergeThrough(mat4.fromRotationTranslationScale(mat4.create(), rotation, [ 4, 5, 6 ], [ -2, 3, 4 ]));
+    close(locator.scale, [ -2, 3, 4 ], "scale");
+    close(locator.direction, rotation, "direction");
+    close(locator.position, [ 4, 5, 6 ], "position");
 });
 
 test("a proper child transform merges to its translation and unit rotation", () =>
