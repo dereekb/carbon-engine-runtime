@@ -3,6 +3,7 @@ export * from "./Tr2Material.js";
 export { Tr2EffectConstant, Tr2EffectDefine, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectParameterAnnotation, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2Pass, Tr2SamplerSetup } from "#resource/shader";
 
 export * from "./extractTr2EffectConstantValues.js";
+export * from "./material/PassParametersOwner.js";
 export * from "./material/Tr2EffectLibraryParameters.js";
 export * from "./material/Tr2EffectParam.js";
 export * from "./material/Tr2EffectPassParameters.js";

@@ -729,7 +729,7 @@ export class Tr2Effect extends Tr2Material
    * @adapted
    * @param {object} stage Reflected stage input.
    * @param {object} stageInput Material stage input to populate.
-   * @param {object} passParameters Owning pass parameters.
+   * @param {PassParametersOwner} passParameters Owning pass parameters.
    * @returns {void}
    * @carbon
    */
@@ -911,10 +911,11 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Resolves a named effect resource and records the pass's use of it.
+   * Resolves a named effect resource and records the pass's use of it through
+   * the owner, as Carbon's MapPassParameters does (Tr2Effect.cpp:1804-1809).
    *
    * @param {string} name Constant name.
-   * @param {object} passParameters Owning pass parameters.
+   * @param {PassParametersOwner} passParameters Owning pass parameters.
    * @returns {object|null} Resolved value.
    */
   _ResolveResourceValue(name, passParameters)
@@ -922,8 +923,7 @@ export class Tr2Effect extends Tr2Material
     const resource = this.GetResourceByName(name);
 
     if (!resource) return null;
-    if (!passParameters.usedResources.includes(resource)) passParameters.usedResources.push(resource);
-    passParameters.usedTexturesDirty = true;
+    passParameters.AddUsedResource(resource);
 
     return resource;
   }

@@ -5,14 +5,18 @@ import { meta } from "#schema";
 import { type } from "#schema";
 import { Tr2ResourceSetAL, Tr2ResourceSetDescriptionAL } from "../../../trinityal/Tr2ResourceSetAL/index.js";
 import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
+import { PassParametersOwner } from "./PassParametersOwner.js";
 
 /**
  * Collects one effect pass's per-stage inputs, rerouted parameters, used resources, and resource-set state.
  *
  * @carbon
  */
-@meta.define("Tr2EffectPassParameters")
-export class Tr2EffectPassParameters
+@meta.define({
+  name: "Tr2EffectPassParameters",
+  inherit: [ PassParametersOwner ]
+})
+export class Tr2EffectPassParameters extends PassParametersOwner
 {
 
   /**
