@@ -4,7 +4,7 @@
 // An INDESTRUCTIBLE object stops the walk, and an ended one is skipped (graph-methods-review.md § 3; the states are
 // the desMan's, blue-lifetime-plan.md § The object state).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { CjsBlueDesMan } from "../exposure/CjsBlueDesMan.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { BlueOS } from "./BlueOS.js";
 
 /**
@@ -18,7 +18,7 @@ import { BlueOS } from "./BlueOS.js";
 function Stops(object)
 {
   const state = object.__cjs;
-  return state != null && (state.state === CjsBlueDesMan.State.INDESTRUCTIBLE || state.state === CjsBlueDesMan.State.DESTRUCTED);
+  return state != null && (state.state === CjsGraphState.State.INDESTRUCTIBLE || state.state === CjsGraphState.State.DESTRUCTED);
 }
 
 /**
