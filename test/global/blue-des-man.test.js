@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../src/global/graph/index.js";
+import { CjsGraphState, ICjsGraphRoot } from "../../src/global/graph/index.js";
 import { meta } from "../../src/global/blueexposure/index.js";
 import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
 
-const { State } = CjsBlueDesMan;
+const { State } = CjsGraphState;
 
 /** Every call the chain makes, in order, across all things. */
 const calls = [];
@@ -32,7 +32,7 @@ function make(name, wait = 0)
   return thing;
 }
 
-test("a scene's direct child and a file root end at once: DESTRUCTED, OnDestruct, then each _Destructor", () =>
+test("a scene's direct child and a file root end at once, through the graph's Destruct", () =>
 {
   calls.length = 0;
   const desMan = new CjsBlueDesMan(), scene = make("scene"), parent = make("parent");
@@ -50,7 +50,7 @@ test("a scene's direct child and a file root end at once: DESTRUCTED, OnDestruct
   assert.equal(desMan._pending.length, 0, "a root never waits");
 });
 
-test("anything else waits PENDING through one whole window, then the pass ends what nobody claimed", () =>
+test("bug 2a: an object ends only after a whole claims walk has run since it was marked", () =>
 {
   calls.length = 0;
   const desMan = new CjsBlueDesMan(), parent = make("parent");
@@ -59,27 +59,43 @@ test("anything else waits PENDING through one whole window, then the pass ends w
   desMan.Destruct(parent, lost);
   desMan.Destruct(parent, kept, { scene: make("elsewhere") });
   assert.equal(lost.__cjs.state, State.PENDING);
-  assert.equal(kept.__cjs.state, State.PENDING);
+  assert.equal(lost.IsDestructed(), false, "a pending object has not ended (bug 4)");
 
-  desMan.ProcessPendingDeletes();
-  assert.deepEqual(calls, [], "nothing queued before this pass has waited a window yet");
+  desMan.ProcessPendingEnds();
+  desMan.ProcessPendingEnds();
+  assert.deepEqual(calls, [], "no claims walk ran, so nothing ends");
 
-  desMan.Destruct(parent, late);
   desMan.Claim(kept);
   assert.equal(kept.__cjs.state, State.ACTIVE);
+  desMan.EndClaimsWalk();
+  desMan.Destruct(parent, late);
 
-  desMan.ProcessPendingDeletes();
+  desMan.ProcessPendingEnds();
   assert.deepEqual(calls, [ [ "OnDestruct", "lost", null ], [ "~Thing", "lost" ] ]);
   assert.equal(lost.__cjs.state, State.DESTRUCTED);
-  assert.equal(kept.__cjs.state, State.ACTIVE, "the claimed one comes off the list alive");
-  assert.deepEqual(desMan._pending, [ late ], "the late one waits for its own window");
+  assert.deepEqual(desMan._pending.map(entry => entry.object), [ late ], "the late one waits for its own walk");
 
-  desMan.ProcessPendingDeletes();
+  desMan.EndClaimsWalk();
+  desMan.ProcessPendingEnds();
   assert.equal(late.__cjs.state, State.DESTRUCTED);
   assert.equal(desMan._pending.length, 0);
 });
 
-test("only an ACTIVE child is taken: INDESTRUCTIBLE never ends, a second hand-over does nothing", () =>
+test("bug 2b: a claimed object handed over again keeps one entry and waits its own walk", () =>
+{
+  const desMan = new CjsBlueDesMan(), parent = make("parent"), moved = make("moved");
+  desMan.Destruct(parent, moved);
+  desMan.Claim(moved);
+  assert.equal(desMan._pending.length, 0, "a claim takes it off the list");
+
+  desMan.EndClaimsWalk();
+  desMan.Destruct(parent, moved);
+  assert.equal(desMan._pending.length, 1, "one entry per object");
+  desMan.ProcessPendingEnds();
+  assert.equal(moved.__cjs.state, State.PENDING, "its second mark has waited no walk");
+});
+
+test("only an ACTIVE child is taken: INDESTRUCTIBLE never ends, by the desMan or the graph; a second hand-over does nothing", () =>
 {
   calls.length = 0;
   const desMan = new CjsBlueDesMan(), scene = make("scene");
@@ -89,6 +105,7 @@ test("only an ACTIVE child is taken: INDESTRUCTIBLE never ends, a second hand-ov
   desMan.SetIndestructible(kept);
   desMan.Destruct(scene, kept, { scene });
   desMan.Claim(kept);
+  assert.equal(kept.Destruct(), false, "the graph's own Destruct leaves it alone too (bug 5)");
   assert.equal(kept.__cjs.state, State.INDESTRUCTIBLE);
 
   desMan.Destruct(scene, twice, { scene });
@@ -100,45 +117,68 @@ test("only an ACTIVE child is taken: INDESTRUCTIBLE never ends, a second hand-ov
   desMan.Claim(make("never asked"));
 });
 
-test("the pass stops when its time runs out, ends at least one, and keeps going above maxPendingDeletes", () =>
+test("bug 6: ending follows the graph's path: a refusal keeps the object alive, a throw leaves it waiting first", () =>
 {
   calls.length = 0;
+  const desMan = new CjsBlueDesMan(), scene = make("scene"), parent = make("parent");
+
+  const refusing = make("refusing");
+  refusing.OnDestruct = () => false;
+  desMan.Destruct(scene, refusing, { scene });
+  assert.equal(refusing.__cjs.state, State.ACTIVE, "a root that refuses stays alive");
+  desMan.Destruct(parent, refusing);
+  desMan.EndClaimsWalk();
+  desMan.ProcessPendingEnds();
+  assert.equal(refusing.__cjs.state, State.ACTIVE, "a pending one that refuses comes back alive");
+  assert.deepEqual(calls, [], "and runs no destructor");
+
+  const throwing = make("throwing"), after = make("after");
+  throwing.OnDestruct = () => { throw new Error("OnDestruct"); };
+  desMan.Destruct(parent, throwing);
+  desMan.Destruct(parent, after);
+  desMan.EndClaimsWalk();
+  assert.throws(() => desMan.ProcessPendingEnds(), /OnDestruct/);
+  assert.equal(throwing.__cjs.state, State.PENDING, "a throw leaves it as it was");
+  assert.equal(desMan._pending[0].object, throwing, "and first in the list, to fail again at the next pass");
+  assert.deepEqual(calls, []);
+});
+
+test("the pass stops when its time runs out, ends at least one, and keeps going above maxPendingEnds", () =>
+{
   const desMan = new CjsBlueDesMan(), parent = make("parent");
   const things = [ make("a", 3), make("b", 3), make("c", 3), make("d", 3) ];
   for (let i = 0; i < things.length; i++) desMan.Destruct(parent, things[i]);
-  desMan.ProcessPendingDeletes();
+  desMan.EndClaimsWalk();
+  const states = () => things.map(thing => thing.__cjs.state);
 
-  desMan.maxTimeForPendingDeletes = 1;
-  desMan.ProcessPendingDeletes();
-  assert.deepEqual(things.map(thing => thing.__cjs.state), [ State.DESTRUCTED, State.PENDING, State.PENDING, State.PENDING ]);
+  desMan.maxTimeForPendingEnds = 1;
+  desMan.ProcessPendingEnds();
+  assert.deepEqual(states(), [ State.DESTRUCTED, State.PENDING, State.PENDING, State.PENDING ]);
 
-  desMan.maxPendingDeletes = 2;
-  desMan.ProcessPendingDeletes();
-  assert.deepEqual(things.map(thing => thing.__cjs.state), [ State.DESTRUCTED, State.DESTRUCTED, State.DESTRUCTED, State.PENDING ],
+  desMan.maxPendingEnds = 2;
+  desMan.ProcessPendingEnds();
+  assert.deepEqual(states(), [ State.DESTRUCTED, State.DESTRUCTED, State.DESTRUCTED, State.PENDING ],
     "above the maximum it ends past its time until under it");
 
-  desMan.maxTimeForPendingDeletes = 0;
-  desMan.ProcessPendingDeletes();
+  desMan.maxTimeForPendingEnds = 0;
+  desMan.ProcessPendingEnds();
   assert.equal(things[3].__cjs.state, State.DESTRUCTED, "zero is no limit");
 });
 
-test("ProcessAllPendingDeletes ends every pending object, window or not, and what ending hands over", () =>
+test("ProcessAllPendingEnds ends every pending object, walked or not, and what ending hands over", () =>
 {
-  calls.length = 0;
   const desMan = new CjsBlueDesMan(), parent = make("parent");
-  const child = make("child"), claimed = make("claimed");
-  const owner = make("owner");
+  const child = make("child"), claimed = make("claimed"), owner = make("owner");
   owner.OnDestruct = function (options) { desMan.Destruct(this, child); return Thing.prototype.OnDestruct.call(this, options); };
 
   desMan.Destruct(parent, owner);
   desMan.Destruct(parent, claimed);
   desMan.Claim(claimed);
-  desMan.ProcessAllPendingDeletes();
+  desMan.ProcessAllPendingEnds();
 
   assert.equal(owner.__cjs.state, State.DESTRUCTED);
+  assert.equal(CjsBlueDesMan.State, State, "one set of states");
   assert.equal(child.__cjs.state, State.DESTRUCTED);
   assert.equal(claimed.__cjs.state, State.ACTIVE);
   assert.deepEqual(desMan._pending, []);
-  assert.deepEqual(desMan._pendingOptions, []);
-  assert.equal(desMan._waiting, 0);
 });

@@ -121,6 +121,5 @@ test("only the graph calls a hook", () =>
     assert.match(errors[0], hint);
   }
   assert.deepEqual(checkSource("class CjsGraph { static destruct(target) { target.OnDestruct(); } }", "src/global/graph/CjsGraph.js"), []);
-  assert.deepEqual(checkSource("class CjsBlueDesMan { _End(object) { object.OnDestruct(null); } }", "src/blue/exposure/CjsBlueDesMan.js"), []);
   assert.deepEqual(checkSource("const own = Object.getOwnPropertyDescriptor(Constructor.prototype, \"_Destructor\");"), [], "reading the name is not a call");
 });

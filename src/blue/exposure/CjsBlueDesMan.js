@@ -1,10 +1,11 @@
-// Ours: `blue.desMan`, the destruction manager (docs projects/blue-lifetime-plan.md § `blue.desMan`; the design
-// is the graph methods review § 3). Nothing calls it yet: neither Blue, the graph doors nor any scene hand it
-// objects, and Blue's pump does not run its pass.
+// Ours: `blue.desMan`, the destruction manager (docs projects/blue-lifetime-plan.md § `blue.desMan`; the design is
+// graph-methods-review.md § 3). Nothing calls it yet: no graph door or scene hands it objects, no claims walk reports
+// to it, and Blue's pump does not run its pass.
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 
 /**
- * Hints a caller gives `Destruct`. Both are trusted, not checked (review round 3, point 7).
+ * Hints a caller gives `Destruct`. Both are trusted, not checked.
  *
  * @typedef {object} CjsBlueDesManHints
  * @property {object} [scene] The scene the parent's tree belongs to; a child whose parent is this scene is a root.
@@ -12,68 +13,64 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
  */
 
 /**
- * `CjsBlueDesMan` - the one way an object ends. Carbon ends an object when its last reference goes; JavaScript
- * counts none, so a removed object waits here, marked PENDING in its `__cjs`, until a whole claims walk has had
- * the chance to reach it. A walk, or a holder in a scene that uses it, clears the mark (`Claim`). The pass ends
- * what is still marked, within its time limit, as Carbon's pending deletes run within theirs; Blue's pump would
- * run it at the end of each frame, where Carbon's does (blue/src/BlueOS.cpp:763). A root ends at once.
+ * An object waiting to end.
  *
- * The state lives in `__cjs.state` beside the graph's own values: ACTIVE and DESTRUCTED are the graph's ALIVE and
- * DESTRUCTED, and PENDING shares DESTRUCTING's value, so `IsDestructed` reads a pending object as ended.
+ * @typedef {object} CjsBlueDesManEntry
+ * @property {object} object The object, marked PENDING.
+ * @property {?CjsBlueDesManHints} options What it was handed over with, for its OnDestruct.
+ * @property {number} claimsWalk How many whole claims walks had ended when it was marked.
+ */
+
+/**
+ * `CjsBlueDesMan` - the one way an object ends. Carbon ends an object when its last reference goes; JavaScript
+ * counts none, so a removed object waits here, marked PENDING in its `__cjs`, until a whole claims walk has run
+ * since it was marked. The walk, or a holder in a scene that uses it, clears the mark (`Claim`), which takes the
+ * object off the list. The pass ends what such a walk did not reach, within its time limit, as Carbon's pending
+ * deletes run within theirs; Blue's pump would run it at the end of each frame, where Carbon's does
+ * (blue/src/BlueOS.cpp:763). A root ends at once. Ending is the graph's Destruct: OnDestruct, which may refuse,
+ * then each level's `_Destructor`.
  *
  * Modelled on: BlueClasses::ProcessPendingDeletes (blueexposure/BlueClasses.cpp:518-561)
  */
 export class CjsBlueDesMan
 {
   /**
-   * The states an object's `__cjs.state` holds (blue-lifetime-plan.md § The object state).
+   * The states an object's `__cjs.state` holds: the graph state's, one set for both.
    * @enum {number}
    */
-  static State = Object.freeze({
-    INDESTRUCTIBLE: -1,
-    ACTIVE: 0,
-    PENDING: 1,
-    DESTRUCTED: 2
-  });
+  static State = CjsGraphState.State;
 
   /**
-   * Carbon's `m_maxTimeForPendingDeletes` (BlueClasses.h:156, 1 ms at BlueClasses.cpp:241): milliseconds a pass
-   * may spend. Zero or less is no limit. The scheduler sets it.
+   * Milliseconds a pass may spend, as Carbon's `m_maxTimeForPendingDeletes` (1 ms, BlueClasses.cpp:241). Zero or
+   * less is no limit. The scheduler sets it.
    * @type {number}
    */
-  maxTimeForPendingDeletes = 1;
+  maxTimeForPendingEnds = 1;
 
   /**
-   * Carbon's `m_maxPendingDeletes` (BlueClasses.h:159, 10000 at BlueClasses.cpp:242): above this many still
-   * pending, a pass keeps ending past its time limit.
+   * Above this many waiting, a pass keeps ending past its time, as Carbon's `m_maxPendingDeletes` (10000,
+   * BlueClasses.cpp:242).
    * @type {number}
    */
-  maxPendingDeletes = 10000;
+  maxPendingEnds = 10000;
 
   /**
-   * Objects marked pending, oldest first: Carbon's pending delete list (BlueClasses.cpp:58-62). An entry that was
-   * claimed or ended since stays until a pass reaches it.
-   * @type {object[]}
+   * The objects marked PENDING, one entry each, in the order they were marked.
+   * @type {CjsBlueDesManEntry[]}
    */
   _pending = [];
 
   /**
-   * The options each pending object was handed over with, at the same index, for its OnDestruct.
-   * @type {Array<?CjsBlueDesManHints>}
-   */
-  _pendingOptions = [];
-
-  /**
-   * How many entries at the front of the list were there at the last pass: only they have waited a whole window.
+   * How many whole claims walks have ended.
    * @type {number}
    */
-  _waiting = 0;
+  _claimsWalks = 0;
 
   /**
    * Hands a removed child to the manager. The parent's own doors have already cleaned its slot. A root (the
    * direct child of the hinted scene, or the hinted file root itself) ends now, whole; anything else becomes
-   * PENDING and waits for the pass, as BlueAddPendingDelete queues (BlueClasses.cpp:730-750). Only an ACTIVE
-   * child is taken: an INDESTRUCTIBLE one never ends, and one already pending or ended is left as it is.
+   * PENDING and waits for a whole claims walk. Only an ACTIVE child is taken: an INDESTRUCTIBLE one never ends,
+   * and one already pending or ended is left as it is.
    *
    * @param {object} parent The object that held the child.
    * @param {object} child The object removed.
@@ -83,7 +80,7 @@ export class CjsBlueDesMan
   Destruct(parent, child, options = null)
   {
     const state = CjsGraph.getState(child);
-    if (state.state !== CjsBlueDesMan.State.ACTIVE) return;
+    if (state.state !== CjsGraphState.State.ACTIVE) return;
 
     if (options !== null && (parent === options.scene || child === options.root))
     {
@@ -91,14 +88,18 @@ export class CjsBlueDesMan
       return;
     }
 
-    state.state = CjsBlueDesMan.State.PENDING;
-    this._pending.push(child);
-    this._pendingOptions.push(options);
+    state.state = CjsGraphState.State.PENDING;
+    this._pending.push({
+      object: child,
+      options,
+      claimsWalk: this._claimsWalks
+    });
   }
 
   /**
-   * Clears an object's pending mark: a walk reached it, or a holder in a scene took it. The manager trusts whoever
-   * calls this. An object in any other state is left alone; one never asked about has no state and is ACTIVE.
+   * Clears an object's pending mark and takes it off the list: a walk reached it, or a holder in a scene took it.
+   * The manager trusts whoever calls this. An object in any other state is left alone; one never asked about has
+   * no state and is ACTIVE.
    *
    * @param {object} object The object reached.
    * @returns {void}
@@ -106,7 +107,23 @@ export class CjsBlueDesMan
   Claim(object)
   {
     const state = object.__cjs;
-    if (state !== null && state.state === CjsBlueDesMan.State.PENDING) state.state = CjsBlueDesMan.State.ACTIVE;
+    if (state === null || state.state !== CjsGraphState.State.PENDING) return;
+
+    state.state = CjsGraphState.State.ACTIVE;
+    let i = 0;
+    while (this._pending[i].object !== object) i++;
+    this._pending.splice(i, 1);
+  }
+
+  /**
+   * Says that a claims walk has gone whole over every scene: everything marked before it began and still marked
+   * may now end.
+   *
+   * @returns {void}
+   */
+  EndClaimsWalk()
+  {
+    this._claimsWalks++;
   }
 
   /**
@@ -117,105 +134,67 @@ export class CjsBlueDesMan
    */
   SetIndestructible(object)
   {
-    CjsGraph.getState(object).state = CjsBlueDesMan.State.INDESTRUCTIBLE;
+    CjsGraph.getState(object).state = CjsGraphState.State.INDESTRUCTIBLE;
   }
 
   /**
-   * The pass: ends each object that was pending at the last pass and is pending still, in the order it came,
-   * then lets go of the claimed. It stops when `maxTimeForPendingDeletes` has run out, unless more than
-   * `maxPendingDeletes` remain; what it did not reach waits for the next pass. As Carbon's, it ends at least one.
+   * The pass: ends, oldest first, each object a whole claims walk has passed without claiming. It stops when
+   * `maxTimeForPendingEnds` has run out, unless more than `maxPendingEnds` still wait; what it did not reach waits
+   * for the next pass. As Carbon's, it ends at least one. An object whose ending throws stays first in the list.
    *
-   * @adapted Carbon ends every queued object (BlueClasses.cpp:518-547); this ends only those queued before the
-   *   last pass, so a whole claims walk can run in between, and treats a limit of zero or less as no limit
-   *   rather than draining what has not waited yet.
+   * @adapted Carbon ends its queue's objects, oldest first, within the same limits (BlueClasses.cpp:518-547); this
+   *   ends only objects a claims walk passed, through the graph's Destruct, and a limit of zero or less is no limit.
    * @returns {void}
    */
-  ProcessPendingDeletes()
+  ProcessPendingEnds()
   {
     const pending = this._pending;
-    const pendingOptions = this._pendingOptions;
-    const maxTime = this.maxTimeForPendingDeletes;
+    const maxTime = this.maxTimeForPendingEnds;
     const start = performance.now();
 
-    let i = 0;
-    while (i < this._waiting)
+    while (pending.length > 0 && pending[0].claimsWalk < this._claimsWalks)
     {
-      const object = pending[i];
-      const options = pendingOptions[i];
-      i++;
-      if (object.__cjs.state !== CjsBlueDesMan.State.PENDING) continue;
+      const entry = pending[0];
+      if (entry.object.__cjs.state === CjsGraphState.State.PENDING) this._End(entry.object, entry.options);
+      pending.shift();
 
-      this._End(object, options);
-      if (maxTime > 0 && pending.length - i < this.maxPendingDeletes && performance.now() - start > maxTime) break;
+      if (maxTime > 0 && pending.length < this.maxPendingEnds && performance.now() - start > maxTime) break;
     }
-
-    pending.splice(0, i);
-    pendingOptions.splice(0, i);
-    this._waiting = pending.length;
   }
 
   /**
-   * Ends every pending object now, with no time limit and no window: for shutdown. Objects that ending hands
-   * over meanwhile are ended too.
+   * Ends every waiting object now, with no time limit and no claims walk: for shutdown. Objects that ending hands
+   * over meanwhile end too.
    *
-   * @implemented BlueClasses::ProcessAllPendingDeletes (BlueClasses.cpp:549-561).
+   * @adapted Carbon's ProcessAllPendingDeletes (BlueClasses.cpp:549-561) only calls FinalDelete, its destroy()
+   *   having run at the last Unlock; this ends each object through the graph's Destruct.
    * @returns {void}
    */
-  ProcessAllPendingDeletes()
+  ProcessAllPendingEnds()
   {
     const pending = this._pending;
-    const pendingOptions = this._pendingOptions;
-    for (let i = 0; i < pending.length; i++)
+    while (pending.length > 0)
     {
-      if (pending[i].__cjs.state === CjsBlueDesMan.State.PENDING) this._End(pending[i], pendingOptions[i]);
+      const entry = pending[0];
+      if (entry.object.__cjs.state === CjsGraphState.State.PENDING) this._End(entry.object, entry.options);
+      pending.shift();
     }
-
-    pending.length = 0;
-    pendingOptions.length = 0;
-    this._waiting = 0;
   }
 
   /**
-   * Ends one object: marks it DESTRUCTED, runs its OnDestruct, then Destroy. OnDestruct's answer is not read:
-   * whether it may refuse is open (review § 3 Open).
+   * Ends one object through the graph's Destruct: OnDestruct while it still reads as alive, then DESTRUCTED and
+   * each level's `_Destructor`. One whose OnDestruct refuses is not the manager's to end, as a resource is its
+   * registry's: it stays alive. One whose OnDestruct throws stays as it was.
    *
+   * @notImplemented No member is ended (each level's own members after its body, graph-methods-review.md § 7.c), and
+   *   nothing of ours lets go of the object yet (root link, guid maps, weak lists, notify, resMan owner links).
    * @param {object} object The object.
    * @param {?CjsBlueDesManHints} options What it was handed over with.
    * @returns {void}
    */
   _End(object, options)
   {
-    object.__cjs.state = CjsBlueDesMan.State.DESTRUCTED;
-    object.OnDestruct(options);
-    this._Destroy(object);
-  }
-
-  /**
-   * Carbon's `destroy()` (BlueClass.h:147-155): a delayed delete where the class allows one and the switch is
-   * on, else FinalDelete.
-   *
-   * @adapted Carbon's delayed delete (BLUE_CLASS_ALLOW_DELAYED_DELETE, BlueClass.h:52-66; off by default,
-   *   BlueClasses.cpp:56) is not ported: this always calls FinalDelete, as Carbon does with the switch off.
-   * @param {object} object The object.
-   * @returns {void}
-   */
-  _Destroy(object)
-  {
-    this._FinalDelete(object);
-  }
-
-  /**
-   * Carbon's `FinalDelete()` (BlueClass.h:157-161): each level's `_Destructor`, most derived first, through the
-   * graph's runner.
-   *
-   * @notImplemented The runner ends no members (review § 7.c: each level's own members after its body), and
-   *   nothing of ours lets go of the object yet (root link, guid maps, weak lists, notify, resMan owner links).
-   * @param {object} object The object.
-   * @returns {void}
-   */
-  _FinalDelete(object)
-  {
-    CjsGraph.finalDelete(object);
+    if (!CjsGraph.destruct(object, options)) object.__cjs.state = CjsGraphState.State.ACTIVE;
   }
 }
 
