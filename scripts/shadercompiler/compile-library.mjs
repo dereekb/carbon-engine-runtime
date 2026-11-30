@@ -14,6 +14,11 @@
 // ResolveEffectPath (global/utils/effectPath.js) maps to these files. The
 // output folder is what a tools-core overlay imports to serve them.
 //
+// Files are read from the folder holding both `custom/` and Carbon's
+// `carbon/include/`, and each effect is opened as `/custom/<dir>/<name>.fx`,
+// so a library header's `../../carbon/include/...` reaches Carbon's tree
+// instead of folding away above the library root.
+//
 // WebGL2's printer does not take the whole library yet, and has no compute
 // stage at all. An effect it refuses is left out of `effect.webgl`, which the
 // path lookup then misses as it does today, and is reported.
@@ -30,6 +35,22 @@ import { LIBRARY_ROOT } from "./cbuffer-headers.mjs";
 
 /** The containers each effect is written as. */
 const SHADER_MODELS = [["sm_hi", 4], ["sm_lo", 3], ["sm_depth", 5]];
+
+/** The folder holding the library (`custom/`) and Carbon's headers (`carbon/`); includes resolve within it. */
+const SHADERS_ROOT = dirname(LIBRARY_ROOT);
+
+/**
+ * Reads a source file as the library build does: by its path under the
+ * folder holding `custom/` and `carbon/`.
+ *
+ * @param {string} path The full path the include handler resolved, `/custom/...` or `/carbon/...`.
+ * @returns {string|null} The file's text, or null when it does not exist.
+ */
+export function readLibraryFile(path)
+{
+    const file = join(SHADERS_ROOT, path.replace(/^\//u, ""));
+    return existsSync(file) ? readFileSync(file, "utf8") : null;
+}
 
 /**
  * Whether an effect stands in for shipped compute on a backend without it, so
@@ -91,11 +112,6 @@ function effectFiles(directory)
  */
 export function compileLibrary(outDirectory, effects = effectFiles(LIBRARY_ROOT), onSkipped = () => {})
 {
-    const read = path =>
-    {
-        const file = join(LIBRARY_ROOT, path.replace(/^\//u, ""));
-        return existsSync(file) ? readFileSync(file, "utf8") : null;
-    };
     const written = [];
     for (const { tree, required, defines, compilers } of TARGETS)
     {
@@ -111,7 +127,7 @@ export function compileLibrary(outDirectory, effects = effectFiles(LIBRARY_ROOT)
                 let reason;
                 try
                 {
-                    const compiled = CompileEffectFile(`/${effect}`, { read, compilers, defines: [...defines, new Macro("SHADERMODEL", String(shaderModel))] });
+                    const compiled = CompileEffectFile(`/custom/${effect}`, { read: readLibraryFile, compilers, defines: [...defines, new Macro("SHADERMODEL", String(shaderModel))] });
                     bytes = compiled.bytes;
                     reason = compiled.messages.join("\n");
                 }
