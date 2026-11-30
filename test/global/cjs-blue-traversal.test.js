@@ -413,3 +413,11 @@ test("a part whose compile throws is not kept", () =>
   assert.throws(() => traversal.Walk(root, plan), /compile failed/);
   assert.equal(traversal.Walk(root, plan), 3);
 });
+
+test("merge refuses plans that read different rows, so no plan's visit sees what only another reaches", () =>
+{
+  const all = new CjsBlueTraversalPlan({ mask: ALL, match: () => true, visit: () => {} });
+  const blue = new CjsBlueTraversalPlan({ mask: ClassInfo.RowMask.BLUE, match: () => true, visit: () => {} });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ all, blue ]), /different rows/);
+  assert.equal(CjsBlueTraversalPlan.merge([ all, all ]).mask, ALL);
+});

@@ -103,18 +103,20 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * One plan serving several: it reads every row any of them reads, visits a class for each plan that visits it, and
-   * is resumable only if all of them are. A visit returning false skips the object's children for all of them.
+   * One plan serving several: it visits a class for each plan that visits it, and is resumable only if all of them
+   * are. A visit returning false skips the object's children for all of them. The plans must read the same rows, so
+   * that no plan's visit sees an object only another plan's rows reach; every plan skips weak rows alike.
    *
-   * @param {CjsBlueTraversalPlan[]} plans The plans, at most 32.
+   * @param {CjsBlueTraversalPlan[]} plans The plans, at most 32, all of one row mask.
    * @returns {CjsBlueTraversalPlan} The merged plan.
+   * @throws {TypeError} When the plans' row masks differ.
    */
   static merge(plans)
   {
-    const merged = new CjsBlueTraversalPlan({ mask: 0, resumable: true });
+    const merged = new CjsBlueTraversalPlan({ mask: plans[0].mask, resumable: true });
     for (const plan of plans)
     {
-      merged.mask |= plan.mask;
+      if (plan.mask !== merged.mask) throw new TypeError("CjsBlueTraversalPlan.merge: plans that read different rows cannot share a walk.");
       merged.resumable = merged.resumable && plan.resumable;
     }
     merged.plans = plans;

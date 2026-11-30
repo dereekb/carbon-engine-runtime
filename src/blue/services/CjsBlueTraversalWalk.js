@@ -102,7 +102,9 @@ export class CjsBlueTraversalWalk
   /**
    * Walks on. A resumable plan's walk stops once `budget` milliseconds have passed and answers false, to resume on
    * the next call; it checks before each object it takes off the stack, as Carbon does. Any other runs to the end.
-   * At the end, or on an error, the walk lets go of everything it holds: this is the one place it does.
+   * At the end, or on an error, the walk lets go of everything it holds: this is the one place it does. Calling `Run`
+   * again from one of the walk's own visits is not supported; a visit that needs a walk runs another one. A walk that
+   * has ended is started again before it runs.
    *
    * @param {number} [budget=Infinity] Milliseconds this call may take.
    * @returns {boolean} True when the walk has ended.
