@@ -12,6 +12,8 @@
 // imports reach Tr2RenderContext_GetMainThreadRenderContext (through the state
 // manager, Tr2RingBuffer and Tr2PerObjectData's Tr2Renderer), so entering this
 // module first evaluates `Tr2RenderContext extends Tr2RenderContextBase` early.
+// Trinity loads before any sub-path (device resource registration decision,
+// "Approved step 2"), so that order holds.
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { meta } from "#schema";
