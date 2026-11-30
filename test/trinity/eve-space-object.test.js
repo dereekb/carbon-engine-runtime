@@ -20,6 +20,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import {
+  EveComponentRegistry,
   EveEffectRoot2,
   EveEntity,
   EveImpactOverlay,
@@ -29,6 +30,7 @@ import {
   EveRootTransform,
   EveSpaceObjectChild,
   EveSpaceObject2,
+  EveSpriteSet,
   EveUpdateContext,
   Tr2RenderContext,
   Tr2Lod,
@@ -1601,4 +1603,40 @@ test("a mesh-less EveSpaceObject2 with an impact overlay renders its impacts (Ca
   object.impactOverlay = null;
   assert.deepEqual(object.GetRenderables__Impostors([], null), []);
   assert.equal(object.GetBatches({}, 0, null, 0), false);
+});
+
+test("attachments follow a space object's registry through insert, remove and ClearAttachments", () =>
+{
+  const registry = new EveComponentRegistry();
+  const object = new EveSpaceObject2();
+
+  // INSERTED while the hull is not registered does not register (EveSpaceObject2.cpp:478-486).
+  const early = new EveSpriteSet();
+  object.AddAttachment(early);
+  assert.equal(early.GetComponentRegistry(), null);
+  assert.ok(!registry.registeredEntities.includes(early));
+  object.ClearAttachments();
+
+  object.Register(registry);
+
+  // INSERTED while registered (cpp:478-486).
+  const attachment = new EveSpriteSet();
+  object.AddAttachment(attachment);
+  assert.equal(attachment.GetComponentRegistry(), registry);
+  assert.ok(registry.registeredEntities.includes(attachment));
+
+  // REMOVED, which Carbon does not gate (cpp:487-492).
+  object.attachments.Remove(0);
+  assert.equal(attachment.GetComponentRegistry(), null);
+  assert.ok(!registry.registeredEntities.includes(attachment));
+
+  // UNLOADSTART while registered (cpp:493-504).
+  const cleared = new EveSpriteSet();
+  object.AddAttachment(cleared);
+  assert.equal(cleared.GetComponentRegistry(), registry);
+  object.ClearAttachments();
+  assert.equal(cleared.GetComponentRegistry(), null);
+  assert.ok(!registry.registeredEntities.includes(cleared));
+
+  object.UnRegister(registry);
 });

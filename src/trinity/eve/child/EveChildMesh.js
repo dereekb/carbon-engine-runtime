@@ -27,7 +27,7 @@ import { vec4 } from "#math/vec4";
 import { meta, type } from "#schema";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
 import { BLUELISTEVENT } from "#consts/blue";
-import { BeObjectMetadata, IsMatch, IListNotify, BlueList } from "#blue";
+import { BeObjectMetadata, IsMatch, IListNotify, BlueList, BlueClasses } from "#blue";
 import { EveEntity } from "../EveEntity.js";
 import { ReflectionMode, TriBatchType } from "#consts/graphics";
 import { EveSpaceObjectDecal } from "../attachment/decal/EveSpaceObjectDecal.js";
@@ -478,9 +478,10 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (list === this.attachments && !(event & BLUELISTEVENT.BELIST_LOADING) && this.IsInRegistry())
     {
       const registry = this.GetComponentRegistry();
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:171, 177, 185).
       if (kind === BLUELISTEVENT.BELIST_INSERTED || kind === BLUELISTEVENT.BELIST_REMOVED)
       {
-        const entity = BeClasses.DynamicCast(value, EveEntity);
+        const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity)
         {
           if (kind === BLUELISTEVENT.BELIST_INSERTED) entity.Register(registry);
@@ -491,7 +492,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       {
         for (const attachment of this.attachments)
         {
-          const entity = BeClasses.DynamicCast(attachment, EveEntity);
+          const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
           if (entity) entity.UnRegister(registry);
         }
       }
@@ -1894,7 +1895,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::RegisterComponents (cpp:239-269): LightOwner when
+   * Carbon EveChildMesh::RegisterComponents (cpp:241-271): LightOwner when
    * lights are authored; ReflectionRenderable (ShouldReflect) and ShadowCaster
    * (castShadow) only when a mesh is present; then forwards the attachments.
    * Gate m_display. "MeshMorph" stays OUT-OF-BAND: Carbon registers it at
@@ -1928,20 +1929,21 @@ export class EveChildMesh extends EveSpaceObjectChild
         }
       }
 
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:265).
       for (const attachment of this.attachments)
       {
-        attachment?.Register(registry);
+        const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
       }
     }
   }
 
   /**
-   * Carbon EveChildMesh::UnRegisterComponents (cpp:275-290): forwards the
+   * Carbon EveChildMesh::UnRegisterComponents (cpp:277-293): forwards the
    * attachments only (own components were already removed by
    * EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
-   * UnregisterAudioGeometry (cpp:277) is audio-engine-owned and unported.
    *
-   * @implemented
+   * @adapted UnregisterAudioGeometry and ReleaseBvhVisualization (cpp:279-280) are not ported.
    * @carbon
    */
 
@@ -1950,9 +1952,11 @@ export class EveChildMesh extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry)
     {
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:287).
       for (const attachment of this.attachments)
       {
-        attachment?.UnRegister(registry);
+        const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(registry);
       }
     }
   }

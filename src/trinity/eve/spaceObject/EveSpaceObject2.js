@@ -1312,8 +1312,8 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon OnListModified (EveSpaceObject2.cpp:291-469), the owner reacting to
-   * its own lists. Carbon installs itself on six of them at cpp:217-222 and the
+   * Carbon OnListModified (EveSpaceObject2.cpp:294-509), the owner reacting to
+   * its own lists. Carbon installs itself on six of them at cpp:220-225 and the
    * lists notify it.
    *
    * Controllers link and replay the recorded variables on insert, unlink on
@@ -1323,7 +1323,9 @@ export class EveSpaceObject2 extends IInitialize
    * Inherited properties reach a newly inserted child or light. The LightOwner
    * component follows the list edges: registered on the first light, dropped on
    * the last removal or an unload. Decals renumber their priorities, which is
-   * the one arm needing SWAPPED and MOVED.
+   * the one arm needing SWAPPED and MOVED. Attachments register with the
+   * component registry on insert while this object is registered, and leave it
+   * on remove and on unload.
    *
    * @implemented
    * @carbon
@@ -1379,7 +1381,7 @@ export class EveSpaceObject2 extends IInitialize
     }
 
     // Independent of the LOADING guard above: inherited properties reach a
-    // child or light however it arrived (cpp:389-411).
+    // child or light however it arrived (cpp:395-414).
     if (masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
       && (list === this.effectChildren || list === this.lights)
       && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
@@ -1389,10 +1391,40 @@ export class EveSpaceObject2 extends IInitialize
 
     if (list === this.lights) this._OnLightListModified(masked);
     if (list === this.decals) this._OnDecalListModified(masked, key, key2);
+
+    // Attachments join and leave the registry with the list (cpp:474-508); each cast is Carbon's
+    // BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:481, 488, 498).
+    if (list === this.attachments && !loading)
+    {
+      if (masked === BLUELISTEVENT.BELIST_INSERTED)
+      {
+        if (this.IsInRegistry())
+        {
+          const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+          if (entity) entity.Register(this.GetComponentRegistry());
+        }
+      }
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED)
+      {
+        const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.UnRegister(this.GetComponentRegistry());
+      }
+      else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
+      {
+        if (this.IsInRegistry())
+        {
+          for (const attachment of this.attachments)
+          {
+            const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+            if (entity) entity.UnRegister(this.GetComponentRegistry());
+          }
+        }
+      }
+    }
   }
 
   /**
-   * Carbon cpp:413-431: the LightOwner component follows the list EDGES - the
+   * Carbon cpp:416-435: the LightOwner component follows the list EDGES - the
    * first light registers it, the last removal or an unload drops it. The same
    * size rule RegisterComponents applies at registration time.
    */

@@ -2,15 +2,17 @@ import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/IEveSpaceObjectAttachment.h
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
-import { EveEntity } from "../EveEntity.js";
 
 
-/** Carbon space-object attachment contract with its interface defaults. */
+/**
+ * Carbon space-object attachment interface (IEveSpaceObjectAttachment.h:15-45): an IRoot with defaulted virtuals.
+ * The six attachment sets implement it, each with EveEntity as a later base.
+ */
 @be.interface({
   name: "IEveSpaceObjectAttachment",
   inherit: [ IRoot ]
 })
-export class IEveSpaceObjectAttachment extends EveEntity
+export class IEveSpaceObjectAttachment extends IRoot
 {
 
   /**
