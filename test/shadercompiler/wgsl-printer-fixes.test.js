@@ -1235,3 +1235,21 @@ test("scalar matrix selectors read and write local matrices", async () =>
     packMatrix(data, 0, 4, 4, false, (row, column) => 10 * row + column + 1);
     assert.deepEqual(await drawWithConstants(source, data), [30.5, 16, 22, 1]);
 });
+
+test("a constant-buffer array passed whole is copied from its registers, as HLSL passes an array argument by value", async () =>
+{
+    const source = pixel(compile(`struct Data { float4 Head; float2 Pairs[2]; float4 Rows[2][2]; };
+        Data PerObjectPS;
+        float4 Sum(float4 values[2]) { float4 total = 0; for (int i = 0; i < 2; ++i) { total += values[i]; } return total; }
+        float2 Last(float2 values[2]) { return values[1]; }
+        float4 ps():SV_Target { int i = int(PerObjectPS.Head.x); return Sum(PerObjectPS.Rows[i]) + float4(Last(PerObjectPS.Pairs), 0, 0); }`));
+
+    // Registers: Head 0, Pairs 1-2 (one register an element), Rows 3-6 (Rows[i][j] at 3 + 2i + j).
+    assert.ok(source.includes("array<vec2<f32>, 2>(cb4[1].xy, cb4[2].xy)"));
+    assert.ok(source.includes("array<vec4<f32>, 2>(cb4[3 + (i) * 2], cb4[4 + (i) * 2])"));
+
+    // Each float is its own index, but Head.x is 1, so Sum reads Rows[1]: registers 5 and 6, and Last register 2.
+    const data = new Float32Array(28).map((_, n) => n);
+    data[0] = 1;
+    assert.deepEqual(await drawWithConstants(source, data), [20 + 24 + 8, 21 + 25 + 9, 22 + 26, 23 + 27]);
+});

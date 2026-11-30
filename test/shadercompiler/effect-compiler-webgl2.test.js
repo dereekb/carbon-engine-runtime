@@ -574,3 +574,17 @@ test("scalar matrix selectors lower both nested buffers and local matrices to GL
         assert.ok(pixel.includes("m[0][0]"));
     }
 });
+
+test("a constant-buffer array passed whole is an array constructor of its registers in GLSL, as HLSL passes an array argument by value", () =>
+{
+    const pixel = compilePixelGlsl(`struct Data { float4 Head; float2 Pairs[2]; float4 Rows[2][2]; };
+        Data PerObjectPS;
+        float4 Sum(float4 values[2]) { float4 total = 0; for (int i = 0; i < 2; ++i) { total += values[i]; } return total; }
+        float2 Last(float2 values[2]) { return values[1]; }
+        float4 ps():SV_Target { int i = int(PerObjectPS.Head.x); return Sum(PerObjectPS.Rows[i]) + float4(Last(PerObjectPS.Pairs), 0, 0); }`);
+
+    // Registers: Head 0, Pairs 1-2 (one register an element), Rows 3-6 (Rows[i][j] at 3 + 2i + j).
+    assert.ok(pixel.includes("vec4 Sum(vec4[2] values)"));
+    assert.ok(pixel.includes("vec2[2](ps_cb4[1].xy, ps_cb4[2].xy)"));
+    assert.ok(pixel.includes("vec4[2](ps_cb4[3 + (i) * 2], ps_cb4[4 + (i) * 2])"));
+});

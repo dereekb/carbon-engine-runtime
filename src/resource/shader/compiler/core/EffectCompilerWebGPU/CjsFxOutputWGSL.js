@@ -1372,9 +1372,13 @@ export class CjsFxOutputWGSL
         {
             throw new Error(`CjsFxOutputWGSL: constant buffer ${root.name.ToString()} is used whole, which WGSL registers cannot express`);
         }
-        if (type.IsStruct() || type.arrayDimensions > 0)
+        if (type.IsStruct())
         {
-            throw new Error(`CjsFxOutputWGSL: a whole struct or array is read from constant buffer ${root.name.ToString()}, which is not supported yet`);
+            throw new Error(`CjsFxOutputWGSL: a whole struct is read from constant buffer ${root.name.ToString()}, which is not supported yet`);
+        }
+        if (type.arrayDimensions > 0)
+        {
+            return this._readArray(cbuffer.name, offset, type, dynamicIndex);
         }
         let text = this._readRegisters(cbuffer.name, offset, type, dynamicIndex);
         // Anything after the member (a swizzle or an index into a vector) applies to the value.
@@ -1404,6 +1408,32 @@ export class CjsFxOutputWGSL
             throw new Error(`CjsFxOutputWGSL: unsupported access after constant-buffer member in ${root.name.ToString()}`);
         }
         return text;
+    }
+
+    /**
+     * Reads a whole array at a byte offset of a constant buffer as an array
+     * constructor, one element per register stride. HLSL passes an array
+     * argument by value, so this copy is the value a call receives.
+     *
+     * @param {string} name The buffer variable.
+     * @param {number} offset The array's byte offset.
+     * @param {Type} type The array type, its elements not structs.
+     * @param {string|null} dynamicIndex A register offset computed at run time, or null.
+     * @returns {string} The expression.
+     */
+    _readArray(name, offset, type, dynamicIndex)
+    {
+        const element = type.Copy();
+        element.arrayDimensions = 0;
+        const stride = CjsFxHlslPacking.place(element, 0).stride * subArrayCount(type);
+        const sub = subArrayOf(type);
+        const elements = [];
+        for (let i = 0; i < type.arraySizes[0]; ++i)
+        {
+            const at = offset + i * stride;
+            elements.push(sub.arrayDimensions > 0 ? this._readArray(name, at, sub, dynamicIndex) : this._readRegisters(name, at, sub, dynamicIndex));
+        }
+        return `${CjsFxWgslTypes.wgslType(type, s => this._nameOf(s))}(${elements.join(", ")})`;
     }
 
     /**

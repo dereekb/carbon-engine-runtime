@@ -1538,9 +1538,13 @@ export class CjsFxOutputGLSL
         {
             throw new Error(`CjsFxOutputGLSL: constant buffer ${root.name.ToString()} is used whole, which registers cannot express`);
         }
-        if (type.IsStruct() || type.arrayDimensions > 0)
+        if (type.IsStruct())
         {
-            throw new Error(`CjsFxOutputGLSL: a whole struct or array is read from constant buffer ${root.name.ToString()}, which is not supported yet`);
+            throw new Error(`CjsFxOutputGLSL: a whole struct is read from constant buffer ${root.name.ToString()}, which is not supported yet`);
+        }
+        if (type.arrayDimensions > 0)
+        {
+            return this._readArray(cbuffer.name, offset, type, dynamicIndex);
         }
         let text = this._readRegisters(cbuffer.name, offset, type, dynamicIndex);
         // Anything after the member (a swizzle or an index into a vector) applies to the value.
@@ -1569,6 +1573,32 @@ export class CjsFxOutputGLSL
             throw new Error(`CjsFxOutputGLSL: unsupported access after constant-buffer member in ${root.name.ToString()}`);
         }
         return text;
+    }
+
+    /**
+     * Reads a whole array at a byte offset of a constant buffer as an array
+     * constructor, one element per register stride. HLSL passes an array
+     * argument by value, so this copy is the value a call receives. GLSL ES
+     * 3.00 has no arrays of arrays; glslType refuses those.
+     *
+     * @param {string} name The buffer variable.
+     * @param {number} offset The array's byte offset.
+     * @param {Type} type The array type, one dimension, its elements not structs.
+     * @param {string|null} dynamicIndex A register offset computed at run time, or null.
+     * @returns {string} The expression.
+     */
+    _readArray(name, offset, type, dynamicIndex)
+    {
+        const glsl = CjsFxGlslTypes.glslType(type, s => this._nameOf(s));
+        const element = type.Copy();
+        element.arrayDimensions = 0;
+        const stride = CjsFxHlslPacking.place(element, 0).stride;
+        const elements = [];
+        for (let i = 0; i < type.arraySizes[0]; ++i)
+        {
+            elements.push(this._readRegisters(name, offset + i * stride, element, dynamicIndex));
+        }
+        return `${glsl}(${elements.join(", ")})`;
     }
 
     /**
