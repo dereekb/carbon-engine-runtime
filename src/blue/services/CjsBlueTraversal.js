@@ -2,7 +2,8 @@
 // blue-lifetime-plan.md § blue.traversal; graph-methods-review.md §§ 2-3). Blue's own EnumerateChildren and Find stay
 // Carbon's and do not come here. Nothing calls it yet.
 //
-// Every walk follows each owned object member of the rows its plan's mask names, and no weak one. The prebuilt
+// Every walk follows each object member of the rows its plan's mask names, and no weak one; only the claims walk also
+// skips `type.object.ref.weak`, what an object uses but does not own (CjsBlueTraversalPlan.owned). The prebuilt
 // plans read every kind of row (BLUE | BLUE_IMPOSTER | CJS): a member our side adds can hold a resource or an object
 // a pending object needs.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
@@ -120,14 +121,15 @@ export class CjsBlueTraversal
 
   /**
    * The claims plan: calls `claim(object, parent, row, index)` on every object reached that carries graph state,
-   * reading every kind of row; runs whole (graph-methods-review.md § 3). The destruction manager supplies the claim.
+   * reading every kind of row and following only what each object owns; runs whole (graph-methods-review.md § 3). The
+   * destruction manager supplies the claim.
    *
    * @param {(object: object, parent: (object|null), row: (object|null), index: number) => void} claim The visit.
    * @returns {CjsBlueTraversalPlan} The plan.
    */
   CreateClaimsPlan(claim)
   {
-    return new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: HasGraphState, visit: claim });
+    return new CjsBlueTraversalPlan({ mask: ALL_ROWS, owned: true, match: HasGraphState, visit: claim });
   }
 
   /**

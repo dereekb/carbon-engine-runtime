@@ -166,17 +166,29 @@ test("a walk that is not resumable runs whole whatever its budget", () =>
   }
 });
 
-test("members a decorator marks not owned are not followed", () =>
+test("weak members are never followed; ref.weak members are, except by the claims walk", () =>
 {
   const traversal = new CjsBlueTraversal();
   const root = new TravNode("root");
   root.weak = new TravNode("weak");
   root.refWeak = new TravNode("refWeak");
+  root.refWeak.resource = new TravResource();
   root.embedded = new TravSubNode("embedded");
   root.embedded.weak = root;
   const names = [];
-  assert.equal(traversal.Traverse(root, object => { names.push(object.name); }, { mask: ALL }), 2);
-  assert.deepEqual(names, [ "root", "embedded" ]);
+  assert.equal(traversal.Traverse(root, object => { names.push(object.name); }, { mask: ALL }), 4);
+  assert.deepEqual(names.filter(Boolean).sort(), [ "embedded", "refWeak", "root" ]);
+
+  // What the object uses is found and renewed through its ref.weak member.
+  assert.deepEqual(traversal.GetResources(root, []), [ root.refWeak.resource ]);
+  TravResource.renewed.length = 0;
+  traversal.KeepGraphAlive(root);
+  assert.deepEqual(TravResource.renewed, [ root.refWeak.resource ]);
+
+  // Ending the object does not claim what it does not own.
+  const claimed = [];
+  traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object.name); }));
+  assert.deepEqual(claimed.sort(), [ "embedded", "root" ]);
 });
 
 test("Traverse reads Carbon's rows by default, ours on request, and false skips the children", () =>
@@ -251,7 +263,7 @@ test("a merged walk serves each plan, visits each object once, and is resumable 
 {
   const traversal = new CjsBlueTraversal();
   const claimed = [];
-  const claims = traversal.CreateClaimsPlan(object => { claimed.push(object); });
+  const claims = new CjsBlueTraversalPlan({ mask: ALL, match: info => info.ctor === TravNode, visit: object => { claimed.push(object); } });
   const merged = CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, claims ]);
   assert.equal(merged.resumable, false);
   assert.equal(CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, traversal.keepAlivePlan ]).resumable, true);
@@ -420,4 +432,7 @@ test("merge refuses plans that read different rows, so no plan's visit sees what
   const blue = new CjsBlueTraversalPlan({ mask: ClassInfo.RowMask.BLUE, match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, blue ]), /different rows/);
   assert.equal(CjsBlueTraversalPlan.merge([ all, all ]).mask, ALL);
+  const owned = new CjsBlueTraversalPlan({ mask: ALL, owned: true, match: () => true, visit: () => {} });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ all, owned ]), /different rows/);
+  assert.equal(CjsBlueTraversalPlan.merge([ owned, owned ]).owned, true);
 });
