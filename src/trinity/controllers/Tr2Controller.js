@@ -54,8 +54,24 @@ import { Tr2ControllerEventHandler } from "./Tr2ControllerEventHandler.js";
   ],
   chainTo: EveThrottleable
 })
-export class Tr2Controller extends EveThrottleable
+export class Tr2Controller extends ITr2ActionController
 {
+  // Inherited from EveThrottleable (trinity/trinity/Eve/SpaceObject/Utils/EveThrottleable.h:17-21)
+  currentUpdateFrequency = 10;
+
+  updateThrottle = true;
+
+  maxUpdateFrequency = 20;
+
+  minUpdateFrequency = 2;
+
+  /**
+   * m_nextUpdateTS (Be::Time, Blue 100ns ticks): the actual time before which updates are skipped.
+   *
+   * @carbon
+   */
+  _nextUpdateTS = 0;
+
   /**
    * Detaches this controller's owned list observers.
    * Carbon: ~Tr2Controller, implicit: m_stateMachines, m_variables, m_eventHandlers (trinity/trinity/Controllers/Tr2Controller.h:69-71).
@@ -345,7 +361,8 @@ export class Tr2Controller extends EveThrottleable
     {
       return;
     }
-    if (this.ShouldSkipUpdate(normalizedUpdateFrequency))
+    // Carbon calls EveThrottleable::ShouldSkipUpdate, qualified and non-virtual (Tr2Controller.cpp:238).
+    if (EveThrottleable.prototype.ShouldSkipUpdate.call(this, normalizedUpdateFrequency))
     {
       return;
     }
@@ -367,6 +384,21 @@ export class Tr2Controller extends EveThrottleable
         });
       }
     }
+  }
+
+  /**
+   * Carbon ShouldSkipUpdate (EveThrottleable.cpp:16-35): whether this object
+   * should skip the current update. Tr2Controller inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} [normalizedUpdateFrequency=0.5] 0..1 detail level between the min and max frequency.
+   * @returns {boolean} True to skip this update.
+   * @delegates EveThrottleable#ShouldSkipUpdate
+   * @carbon
+   */
+  ShouldSkipUpdate(normalizedUpdateFrequency)
+  {
+    return EveThrottleable.prototype.ShouldSkipUpdate.call(this, normalizedUpdateFrequency);
   }
 
   /**

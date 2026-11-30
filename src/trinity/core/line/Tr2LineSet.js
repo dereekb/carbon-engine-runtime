@@ -6,6 +6,7 @@ import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { Tr2PrimitiveSet } from "./Tr2PrimitiveSet.js";
+import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { LineData } from "./LineData.js";
@@ -39,11 +40,60 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
   ],
   chainTo: Tr2PrimitiveSet
 })
-export class Tr2LineSet extends Tr2PrimitiveSet
+export class Tr2LineSet extends IInitialize
 {
+  // Inherited from Tr2PrimitiveSet (trinity/trinity/Tr2PrimitiveSet.h:65-92)
+  /** m_localTransform (Matrix) [READWRITE, PERSIST] */
+  localTransform = mat4.create();
 
+  /** m_worldTransform (Matrix) [READ] */
+  worldTransform = mat4.create();
+
+  /** m_pythonUserData (PyObject*) [READWRITE] */
+  _userData = null;
+
+  /** m_viewOriented (bool) [READWRITE, PERSIST] */
+  viewOriented = false;
+
+  /** m_scaleByDistanceToView (bool) [READWRITE, PERSIST] */
+  scaleByDistanceToView = false;
+
+  /** m_color (Color) [READWRITE, NOTIFY, PERSIST] */
+  color = vec4.fromValues(0.5, 0.5, 0.5, 1);
+
+  /** m_scale (float) [READ] */
+  scale = 1;
+
+  /** m_effect (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
+  effect = null;
+
+  /** m_pickEffect (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
+  pickEffect = null;
+
+  /** m_name (std::string) [READWRITE, PERSIST] */
+  name = "";
+
+  /**
+   * Native local-space bound; CleanUp in derived sets deliberately retains it.
+   *
+   * @carbon
+   */
+  boundingSphere = vec4.create();
+
+  /**
+   * m_vertexDeclHandle (unsigned int)
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
+
+  /**
+   * m_vertexBuffer (Tr2BufferAL)
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2BufferAL();
+
   _destroyed = false;
 
   /**
@@ -427,5 +477,169 @@ export class Tr2LineSet extends Tr2PrimitiveSet
   KeepAlive()
   {
     return Tr2DeviceResource.prototype.KeepAlive.call(this);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::OnModified (Tr2PrimitiveSet.cpp:170-178): an
+   * edited color goes through the virtual SetCurrentColor.
+   *
+   * @implemented
+   * @param {string|string[]|null} names The changed member's name.
+   * @returns {boolean} True.
+   * @delegates Tr2PrimitiveSet#OnModified
+   * @carbon
+   */
+  OnModified(names)
+  {
+    return Tr2PrimitiveSet.prototype.OnModified.call(this, names);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetBatches (Tr2PrimitiveSet.cpp:51-65): the opaque
+   * pass draws with the effect, the picking pass with the pick effect.
+   *
+   * @adapted the effect is asked IsGood() first (Tr2Effect.IsGood).
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batches.
+   * @param {number} batchType A `TriBatchType`.
+   * @param {object} perObjectData The object's per-object data.
+   * @param {number} [reason] The render reason.
+   * @returns {void}
+   * @delegates Tr2PrimitiveSet#GetBatches
+   * @carbon
+   */
+  GetBatches(accumulator, batchType, perObjectData, reason)
+  {
+    return Tr2PrimitiveSet.prototype.GetBatches.call(this, accumulator, batchType, perObjectData, reason);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::HasTransparentBatches (Tr2PrimitiveSet.cpp:46-49).
+   *
+   * @implemented
+   * @returns {boolean} True.
+   * @delegates Tr2PrimitiveSet#HasTransparentBatches
+   * @carbon
+   */
+  HasTransparentBatches()
+  {
+    return Tr2PrimitiveSet.prototype.HasTransparentBatches.call(this);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetSortValue (Tr2PrimitiveSet.cpp:67-75): the
+   * distance from the view to the bounding sphere's surface.
+   *
+   * @implemented
+   * @returns {number} The sort value.
+   * @delegates Tr2PrimitiveSet#GetSortValue
+   * @carbon
+   */
+  GetSortValue()
+  {
+    return Tr2PrimitiveSet.prototype.GetSortValue.call(this);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetBoundingSphere (Tr2PrimitiveSet.cpp:77-85): the
+   * bounding sphere in world space.
+   *
+   * @adapted the caller passes the output Carbon returns by value.
+   * @param {vec4} out Receives the sphere.
+   * @returns {vec4} out.
+   * @delegates Tr2PrimitiveSet#GetBoundingSphere
+   * @carbon
+   */
+  GetBoundingSphere(out)
+  {
+    return Tr2PrimitiveSet.prototype.GetBoundingSphere.call(this, out);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetWorldTransform (Tr2PrimitiveSet.h:28-31).
+   *
+   * @implemented
+   * @returns {mat4} The world transform.
+   * @delegates Tr2PrimitiveSet#GetWorldTransform
+   * @carbon
+   */
+  GetWorldTransform()
+  {
+    return Tr2PrimitiveSet.prototype.GetWorldTransform.call(this);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetID (Tr2PrimitiveSet.h:37-40): the object a
+   * picked area represents.
+   *
+   * @adapted the JS object is Carbon's raw root.
+   * @param {number} areaId The picked area.
+   * @returns {object} This object.
+   * @delegates Tr2PrimitiveSet#GetID
+   * @carbon
+   */
+  GetID(areaId)
+  {
+    return Tr2PrimitiveSet.prototype.GetID.call(this, areaId);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetPerObjectData (Tr2PrimitiveSet.cpp:87-107): the
+   * world matrix for both shader stages.
+   *
+   * @adapted existing single-matrix layouts hold Carbon's cpp-local structs.
+   * @param {ITriRenderBatchAccumulator} accumulator Allocates the data.
+   * @returns {Tr2PerObjectDataStandard|null} The data, or null when allocation fails.
+   * @delegates Tr2PrimitiveSet#GetPerObjectData
+   * @carbon
+   */
+  GetPerObjectData(accumulator)
+  {
+    return Tr2PrimitiveSet.prototype.GetPerObjectData.call(this, accumulator);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::UpdateTransform (Tr2PrimitiveSet.cpp:109-166): the
+   * view-oriented and distance-scaled world transform.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates Tr2PrimitiveSet#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform()
+  {
+    return Tr2PrimitiveSet.prototype.UpdateTransform.call(this);
+  }
+
+  /**
+   * Carbon Tr2PrimitiveSet::GetPickingBatches (Tr2PrimitiveSet.cpp:180-195):
+   * the requested pick types through the regular batch gates.
+   *
+   * @implemented
+   * @param {ITriRenderBatchAccumulator} accumulator Receives the batches.
+   * @param {number} pickTypes `Tr2PickType` flags.
+   * @param {object} perObjectData The object's per-object data.
+   * @returns {void}
+   * @delegates Tr2PrimitiveSet#GetPickingBatches
+   * @carbon
+   */
+  GetPickingBatches(accumulator, pickTypes, perObjectData)
+  {
+    return Tr2PrimitiveSet.prototype.GetPickingBatches.call(this, accumulator, pickTypes, perObjectData);
+  }
+
+  /**
+   * Carbon ITr2Renderable::IsVisible (ITr2Renderable.h:46-49), which
+   * Tr2PrimitiveSet inherits.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The update context.
+   * @returns {boolean} True.
+   * @delegates Tr2PrimitiveSet#IsVisible
+   * @carbon
+   */
+  IsVisible(updateContext)
+  {
+    return Tr2PrimitiveSet.prototype.IsVisible.call(this, updateContext);
   }
 }

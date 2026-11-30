@@ -1,17 +1,20 @@
 # Primitive rendering
 
 Tr2PrimitiveSet supplies native transform, bounds, sort and per-object data to
-its concrete debug-geometry subclasses. It dispatches opaque and picking passes;
-each subclass owns its geometry submission. The base remains abstract at
-GetBatchesImpl. Tr2LineSet uploads colored endpoints plus separate picking
+the debug-geometry sets. As in Carbon, Tr2LineSet, Tr2SolidSet and
+Tr2GrannyPrimitiveSet have IInitialize as their first base and Tr2PrimitiveSet
+as a second base: each extends IInitialize, declares Tr2PrimitiveSet's fields,
+and forwards the Tr2PrimitiveSet methods it does not override. Tr2PrimitiveSet
+dispatches opaque and picking passes; each set owns its geometry submission.
+The base remains abstract at GetBatchesImpl. Tr2LineSet uploads colored endpoints plus separate picking
 triangles; Tr2SolidSet uploads position, normal and color for each triangle
 vertex. Both use TrinityAL mapped buffers and nonindexed draw batches. Call
 SubmitChanges after editing geometry and Destruct when its owner retires it.
 ReleaseResources permits later device preparation; Destruct unregisters the
 owner and prevents further uploads.
 
-GetID and GetPickingBatches are exposed on the primitive classes through
-Tr2PrimitiveSet. Picking uses their GPU batches and requires no additional CPU
+GetID and GetPickingBatches are declared on each primitive class as forwards to
+Tr2PrimitiveSet's. Picking uses their GPU batches and requires no additional CPU
 mirror or resource payload retention. No ITr2Pickable declaration is added.
 This does not implement the still-unfinished scene picking/readback entry points.
 

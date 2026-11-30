@@ -104,6 +104,8 @@ test("primitive picking methods are exposed on concrete classes without an undec
     for(const method of ["GetID","GetPickingBatches"]){
       assert.equal(typeof s[method],"function");assert.ok(MarkerTag(getRegisteredClassName(Type),method));
     }
-    assert.equal(s.GetPickingBatches,Tr2PrimitiveSet.prototype.GetPickingBatches);
+    // Tr2PrimitiveSet is a second C++ base: the class forwards to its GetPickingBatches.
+    const base=t.mock.method(Tr2PrimitiveSet.prototype,"GetPickingBatches",function(...args){return [this,...args];});
+    assert.deepEqual(s.GetPickingBatches("batches",3,"perObjectData"),[s,"batches",3,"perObjectData"]);base.mock.restore();
   }
 });

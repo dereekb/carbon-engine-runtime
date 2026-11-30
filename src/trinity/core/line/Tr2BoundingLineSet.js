@@ -4,6 +4,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { IsMatch } from "#blue";
 import { Tr2LineSet } from "./Tr2LineSet.js";
+import { Tr2PrimitiveSet } from "./Tr2PrimitiveSet.js";
 import { vec3 } from "#math/vec3";
 
 /** A line set that draws an axis-aligned bounding box and its picking volume. */
@@ -32,7 +33,8 @@ export class Tr2BoundingLineSet extends Tr2LineSet
   {
     if (IsMatch(names, "minBounds") || IsMatch(names, "maxBounds"))
       this.UpdateBounds(this.minBounds, this.maxBounds);
-    return super.OnModified(names);
+    // Carbon calls Tr2PrimitiveSet::OnModified( value ) (Tr2BoundingLineSet.cpp:26).
+    return Tr2PrimitiveSet.prototype.OnModified.call(this, names);
   }
 
   /** m_maxBounds (Vector3) [READWRITE, NOTIFY, PERSIST] */

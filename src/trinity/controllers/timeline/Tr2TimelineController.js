@@ -61,8 +61,24 @@ import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
   ],
   chainTo: EveThrottleable
 })
-export class Tr2TimelineController extends EveThrottleable
+export class Tr2TimelineController extends ITr2ActionController
 {
+  // Inherited from EveThrottleable (trinity/trinity/Eve/SpaceObject/Utils/EveThrottleable.h:17-21)
+  currentUpdateFrequency = 10;
+
+  updateThrottle = true;
+
+  maxUpdateFrequency = 20;
+
+  minUpdateFrequency = 2;
+
+  /**
+   * m_nextUpdateTS (Be::Time, Blue 100ns ticks): the actual time before which updates are skipped.
+   *
+   * @carbon
+   */
+  _nextUpdateTS = 0;
+
   @type.list("ITr2ControllerAction")
   actions = new BlueList(ITr2ControllerAction);
 
@@ -272,7 +288,8 @@ export class Tr2TimelineController extends EveThrottleable
     {
       return;
     }
-    if (this.ShouldSkipUpdate(normalizedUpdateFrequency))
+    // Carbon calls EveThrottleable::ShouldSkipUpdate, qualified and non-virtual (Tr2TimelineController.cpp:178).
+    if (EveThrottleable.prototype.ShouldSkipUpdate.call(this, normalizedUpdateFrequency))
     {
       return;
     }
@@ -291,6 +308,21 @@ export class Tr2TimelineController extends EveThrottleable
         updateable.Update(realTime, simTime);
       }
     }
+  }
+
+  /**
+   * Carbon ShouldSkipUpdate (EveThrottleable.cpp:16-35): whether this object
+   * should skip the current update. Tr2TimelineController inherits it unchanged.
+   *
+   * @implemented
+   * @param {number} [normalizedUpdateFrequency=0.5] 0..1 detail level between the min and max frequency.
+   * @returns {boolean} True to skip this update.
+   * @delegates EveThrottleable#ShouldSkipUpdate
+   * @carbon
+   */
+  ShouldSkipUpdate(normalizedUpdateFrequency)
+  {
+    return EveThrottleable.prototype.ShouldSkipUpdate.call(this, normalizedUpdateFrequency);
   }
 
   /**
