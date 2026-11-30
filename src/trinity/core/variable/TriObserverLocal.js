@@ -7,27 +7,27 @@ import { ITriObserverLocal } from "../../../blue/interfaces/ITriObserverLocal.js
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2DebugRenderable } from "#interfaces";
+import { IInitialize } from "#exposure/IInitialize";
 
 
 /**
  * Holds an audio or placement observer at a fixed local position and facing
  * inside an object, and republishes it in world space as the object moves.
- * Native interface queries expose only ITriObserverLocal, not self or INotify.
+ * Interface queries answer the class itself, ITriObserverLocal and IInitialize; it maps no INotify.
  */
 @be.define({
   name: "TriObserverLocal",
-  // TriObserverLocal.h:16-18: the C++ base list, in Carbon's order, less IInitialize (h:18). IInitialize is ported
-  // (blue/exposure), but this class does not implement its Initialize: listing it would install the interface's
-  // abstract thrower and make a cast to it succeed.
-  inherit: [ ITriObserverLocal ],
-  // TriObserverLocal_Blue.cpp:11-18, in Carbon's order.
-  interfaces: [ ITriObserverLocal ],
+  // TriObserverLocal.h:16-18: the C++ base list, in Carbon's order.
+  inherit: [ ITriObserverLocal, IInitialize ],
+  // TriObserverLocal_Blue.cpp:11-20, in Carbon's order.
+  interfaces: [ ITriObserverLocal, IInitialize ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "front", be.READWRITE | be.PERSIST ],
     [ be.PROP, "mute" ],
-    [ be.ATTR, "observer", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "observer", be.PERSISTONLY, "_observer" ],
+    [ be.PROP, "observer" ]
   ]
 })
 export class TriObserverLocal extends ITriObserverLocal
@@ -85,12 +85,33 @@ export class TriObserverLocal extends ITriObserverLocal
   }
 
   /**
-   * Placement observer receiving the transformed position and orientation (native IBluePlacementObserverPtr).
+   * m_observer (TriObserverLocal.h:53): the placement observer receiving the transformed position and orientation.
+   * Readers write it directly (PERSISTONLY); the observer property goes through SetObserver.
    * @type {IBluePlacementObserver|null}
    */
 
   @type.object.ref("IBluePlacementObserver")
-  observer = null;
+  _observer = null;
+
+  /**
+   * observer (MAP_PROPERTY, TriObserverLocal_Blue.cpp:20): Carbon's property over GetObserver/SetObserver.
+   *
+   * @implemented
+   */
+  @type.object.ref("IBluePlacementObserver")
+  get observer()
+  {
+    return this.GetObserver();
+  }
+
+  /**
+   * @implemented
+   * @param {IBluePlacementObserver|null} value Placement observer.
+   */
+  set observer(value)
+  {
+    this.SetObserver(value);
+  }
 
 
   /**
@@ -108,7 +129,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   Update(worldTransform)
   {
-    if (!this.observer) return false;
+    if (!this._observer) return false;
     const position = vec3.alloc();
     let front = null;
     let up = null;
@@ -127,7 +148,7 @@ export class TriObserverLocal extends ITriObserverLocal
       {
         TriObserverLocal._TransformNormal(up, TriObserverLocal._up, worldTransform);
       }
-      this.observer.UpdatePlacement(front, up, position);
+      this._observer.UpdatePlacement(front, up, position);
       return true;
     }
     finally
@@ -139,7 +160,7 @@ export class TriObserverLocal extends ITriObserverLocal
   }
 
   /**
-   * Carbon TriObserverLocal::GetDebugOptions (cpp:96-102): forwards to the
+   * Carbon TriObserverLocal::GetDebugOptions (cpp:108-114): forwards to the
    * observer when it is debug-renderable.
    *
    * @implemented
@@ -149,7 +170,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   GetDebugOptions(options)
   {
-    const renderable = BeClasses.DynamicCast(this.observer, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this._observer, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.GetDebugOptions(options);
@@ -157,7 +178,7 @@ export class TriObserverLocal extends ITriObserverLocal
   }
 
   /**
-   * Carbon TriObserverLocal::RenderDebugInfo (cpp:104-111): forwards to the
+   * Carbon TriObserverLocal::RenderDebugInfo (cpp:116-123): forwards to the
    * observer when it is debug-renderable.
    *
    * @implemented
@@ -167,7 +188,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   RenderDebugInfo(renderer)
   {
-    const renderable = BeClasses.DynamicCast(this.observer, ITr2DebugRenderable);
+    const renderable = BeClasses.DynamicCast(this._observer, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.RenderDebugInfo(renderer);
@@ -183,14 +204,14 @@ export class TriObserverLocal extends ITriObserverLocal
 
   GetObserver()
   {
-    return this.observer;
+    return this._observer;
   }
 
   /**
    * Binds the placement observer that Update drives; the mute state is not
-   * reapplied to the new observer. JavaScript nullish input clears the binding.
+   * reapplied to the new observer. Carbon: TriObserverLocal::SetObserver (cpp:59-63).
    *
-   * @adapted
+   * @notImplemented the ITr2AudParentBall cast (cpp:62): the interface is not ported.
    * @param {object|null} observer Placement observer.
    * @returns {void}
    * @carbon
@@ -198,7 +219,9 @@ export class TriObserverLocal extends ITriObserverLocal
 
   SetObserver(observer)
   {
-    this.observer = observer ?? null;
+    this._observer = observer;
+
+    // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_observer.p ) (cpp:62): ITr2AudParentBall is not ported.
   }
 
   /**
@@ -265,7 +288,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
     this._mute = next;
     const contract = getRegisteredConstructor("ITr2AudEmitter");
-    const emitter = contract ? BeClasses.DynamicCast(this.observer, contract) : null;
+    const emitter = contract ? BeClasses.DynamicCast(this._observer, contract) : null;
     if (emitter)
     {
       if (next) emitter.Mute();
@@ -275,13 +298,18 @@ export class TriObserverLocal extends ITriObserverLocal
   }
 
   /**
-   * Native no-op callback. @returns {boolean} True.
+   * IInitialize: called once after a reader has written every member. Carbon: TriObserverLocal::Initialize
+   * (cpp:102-106), which caches the observer's ITr2AudParentBall cast and returns true.
    *
-   * @adapted
+   * @notImplemented the ITr2AudParentBall cast (cpp:104): the interface is not ported.
+   * @returns {boolean} True.
+   * @carbon
    */
 
-  OnModified()
+  Initialize()
   {
+    // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_observer.p ) (cpp:104): ITr2AudParentBall is not ported.
+
     return true;
   }
 

@@ -15,6 +15,7 @@ import { Tr2SerializedMorphAnimation } from "../../npm/dist/trinity/core/mesh/Tr
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
 import { ITriObserverLocal } from "../../npm/dist/blue/interfaces/ITriObserverLocal.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { TriObserverLocal, SendEventToAudEmitter } from "../../npm/dist/trinity/core/variable/TriObserverLocal.js";
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -22,11 +23,23 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 test("local observer has its native base, exact query and live mute declaration",()=>{
- const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...exposedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal]);
- assert.deepEqual(memberRows(TriObserverLocal).map(field=>field.name),["name","position","front","observer"]);assert.deepEqual(propertyRows(TriObserverLocal).map(field=>field.name),["mute"]);assert.equal(propertyRows(TriObserverLocal)[0].role,"property");
+ const observer=new TriObserverLocal();assert.equal(Object.getPrototypeOf(TriObserverLocal.prototype),ITriObserverLocal.prototype);assert.deepEqual([...exposedInterfaces(TriObserverLocal)],[ExposureRoot, TriObserverLocal, ITriObserverLocal, IInitialize]);
+ assert.deepEqual(memberRows(TriObserverLocal).map(field=>field.name),["name","position","front","observer"]);assert.deepEqual(propertyRows(TriObserverLocal).map(field=>field.name),["mute","observer"]);assert.equal(propertyRows(TriObserverLocal)[0].role,"property");
  for(const method of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(method in observer,false);
  const list=new BlueList(ITriObserverLocal);assert.equal(list.Append(observer),true);assert.equal(list.Append({GetObserver(){},SetObserver(){}}),false);
  assert.equal(observer.Update(mat4.create()),false);observer.observer={};assert.throws(()=>observer.Update(mat4.create()),TypeError);
+});
+
+test("observer is Carbon's PERSISTONLY attribute plus its GetObserver/SetObserver property (TriObserverLocal_Blue.cpp:19-20)",()=>{
+ const rows=ClassInfo.exposeToBlue(TriObserverLocal).memberTable.filter(row=>row.name==="observer");assert.equal(rows.length,2);
+ assert.equal(rows[0].key,"_observer");assert.equal(rows[0].editFlags,EDITFLAGS.PERSISTONLY);assert.equal(rows[1].role,"property");
+ const observer=new TriObserverLocal(),placement={UpdatePlacement(){}};observer.observer=placement;assert.equal(observer._observer,placement);assert.equal(observer.GetObserver(),placement);assert.equal(observer.observer,placement);
+});
+
+test("readers call IInitialize's Initialize once after writing the members (TriObserverLocal.cpp:102-106)",()=>{
+ const original=TriObserverLocal.prototype.Initialize,calls=[];TriObserverLocal.prototype.Initialize=function(){calls.push(this.name);return original.call(this);};
+ try{new DictReader().CreateObject({_type:"TriObserverLocal",name:"locator",position:[1,2,3]});}finally{TriObserverLocal.prototype.Initialize=original;}
+ assert.deepEqual(calls,["locator"]);assert.equal(new TriObserverLocal().Initialize(),true);
 });
 
 test("placement uses isolated pooled values with nested-call and throw cleanup",()=>{

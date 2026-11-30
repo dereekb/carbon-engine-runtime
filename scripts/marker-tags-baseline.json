@@ -143,7 +143,7 @@
     "src/trinity/core/tool/Tr2RotationTool.js": 3,
     "src/trinity/core/tool/Tr2ScalingTool.js": 5,
     "src/trinity/core/tool/Tr2TranslationTool.js": 3,
-    "src/trinity/core/variable/TriObserverLocal.js": 4,
+    "src/trinity/core/variable/TriObserverLocal.js": 2,
     "src/trinity/core/vertex/Tr2VertexDefinition/Tr2VertexDefinition.js": 6,
     "src/trinity/core/view/TriFrustum.js": 2,
     "src/trinity/core/view/TriFrustumOrtho.js": 2,
