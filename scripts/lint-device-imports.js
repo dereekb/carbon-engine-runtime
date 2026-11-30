@@ -8,8 +8,11 @@
 //
 // 1. Importing TriDevice.js elsewhere is refused. It brings back the import
 //    cycles the holder removes and a second way to the device. Allowed:
-//    CjsLibrary.js, which builds the device, and the Trinity barrels that
-//    re-export the class. CjsTrinity.js imports no Trinity class at all.
+//    CjsLibrary.js, which builds the device; the Trinity barrels that
+//    re-export the class; and the device resources that call its static
+//    registry as Carbon's do (TriDevice::RegisterResource), which TriDevice.js
+//    never reaches by import (the Trinity index supplies what it needs).
+//    CjsTrinity.js imports no Trinity class at all.
 // 2. Storing `trinity.device` in a field or on an object is refused: a swapped
 //    device would leave the stored one behind. A local variable inside one call
 //    is fine.
@@ -28,7 +31,22 @@ const IMPORT_ALLOWED = new Set([
   "core/CjsLibrary.js",
   "trinity/index.js",
   "trinity/core/index.js",
-  "trinity/core/device/index.js"
+  "trinity/core/device/index.js",
+  "trinity/core/device/Tr2DeviceResource.js",
+  "trinity/core/Tr2GpuResourcePool/Tr2GpuResourcePool.js",
+  "trinity/core/Tr2ImpostorManager/Tr2ImpostorManager.js",
+  "trinity/core/Tr2ProceduralBuffer.js",
+  "trinity/core/Tr2TextureAtlas.js",
+  "trinity/core/TriDebugResourceHelper.js",
+  "trinity/core/device/Tr2RingBuffer/Tr2RingBuffer.js",
+  "trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js",
+  "trinity/core/lighting/Tr2LightManager.js",
+  "trinity/core/scene/Tr2PrimitiveScene.js",
+  "trinity/eve/scene/EveSpaceScene.js",
+  "trinity/eve/scene/EveSpaceSceneRenderDriver.js",
+  "trinity/eve/ui/EveSprite2dBracketRenderer.js",
+  "trinity/particle/Tr2GpuParticleSystem.js",
+  "trinity/shader/Tr2DataTextureManager.js"
 ]);
 
 /**
@@ -131,7 +149,7 @@ for (const file of files(sourceRoot))
 if (problems.length)
 {
   console.error(problems.join("\n"));
-  console.error(`\n${problems.length} device import(s) or store(s) outside CjsTrinity, CjsLibrary and the Trinity barrels.`);
+  console.error(`\n${problems.length} device import(s) or store(s) outside CjsTrinity, CjsLibrary, the Trinity barrels and the device resources.`);
   process.exit(1);
 }
-console.log("Device imports OK: only CjsLibrary and the Trinity barrels import TriDevice, and nothing stores trinity.device.");
+console.log("Device imports OK: only CjsLibrary, the Trinity barrels and the device resources import TriDevice, and nothing stores trinity.device.");

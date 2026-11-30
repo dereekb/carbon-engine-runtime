@@ -1,4 +1,4 @@
-import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { TriDevice } from "../TriDevice.js";
 // Source: trinity/trinity/Tr2RingBuffer.h
 // Source: trinity/trinity/Tr2RingBuffer.cpp
 import { exposure as be } from "#be";
@@ -195,7 +195,7 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -582,7 +582,6 @@ export class Tr2RingBuffer extends ITr2GpuBuffer
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

@@ -8,7 +8,8 @@ import { exposure as be } from "#be";
 // EveSpaceScene::Update and the scene-owned EveUpdateContext member (Carbon
 // m_updateContext - protected, so absent from the Blue schema scan).
 import { type, SettingCategory } from "#schema";
-import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { TriDevice } from "../../core/device/TriDevice.js";
 import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource, BlueClasses } from "#blue";
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
@@ -2198,7 +2199,7 @@ export class EveSpaceScene extends ITr2Scene
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
 
     // cpp:285.
     this._visualizerEffects[EveVisualizeMethod.VW_LIGHT_COUNT].type = VisualizerType.FULL_SCREEN_QUAD_OVERLAY;
@@ -5268,7 +5269,6 @@ export class EveSpaceScene extends ITr2Scene
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

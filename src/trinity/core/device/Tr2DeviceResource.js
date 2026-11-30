@@ -5,16 +5,22 @@
 // registry and prepares registered resources on its tick. IsGood renews use
 // without preparing; idle scene content is purged, while explicitly flagged
 // infrastructure survives until teardown. A class that takes this as a second
-// C++ base lists it in its bag's inherit, which installs the methods without
-// running this constructor, and declares this class's fields itself.
+// C++ base lists it in its bag's inherit and declares this class's methods
+// (delegations) and fields itself.
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
+import { TriDevice } from "./TriDevice.js";
 
 
 
-/** Carbon Tr2DeviceResource (Tr2DeviceResource.h:27-63). */
+/**
+ * Carbon Tr2DeviceResource (Tr2DeviceResource.h:27-63).
+ *
+ * Carbon's constructor registers with the device (Tr2DeviceResource.cpp:10-13). Ours has none: a resource
+ * registers on its first KeepAlive (use-driven residency, non-carbon-extensions register, "Device resource
+ * renewal and tick preparation"), so one built and never used never enters the registry.
+ */
 
 export class Tr2DeviceResource
 {
@@ -23,18 +29,6 @@ export class Tr2DeviceResource
    */
   _neverPurge = false;
 
-
-  /**
-   * Carbon's constructor (cpp:10-13): registers with the device. Resolve its class
-   * at call time because TriDevice imports the resource families which compose
-   * this base; eagerly importing TriDevice creates an ESM initialization cycle.
-   *
-   * @adapted
-   */
-  constructor()
-  {
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
-  }
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
@@ -50,16 +44,15 @@ export class Tr2DeviceResource
   }
 
   /**
-   * Carbon: ~Tr2DeviceResource (trinity/trinity/Tr2DeviceResource.cpp:15-18): unregisters this owner.
-   * @adapted Its device objects are gone with it, so it is no longer prepared. What keeps a destructed resource
-   *   from registering again is the graph's state, which Destruct sets; the runner alone leaves it usable.
+   * Carbon: ~Tr2DeviceResource (trinity/trinity/Tr2DeviceResource.cpp:15-18): unregisters this owner, which
+   * also leaves it unprepared. What keeps a destructed resource from registering again is the graph's state,
+   * which Destruct sets; the runner alone leaves it usable.
+   *
+   * @implemented
    */
   _Destructor()
   {
-    this._state = Tr2DeviceResourceState.NONE;
-    // CPU-only deep imports can be destroyed before a device class is loaded.
-    if (this._registeredGeneration < 0) return;
-    getRegisteredConstructor("TriDevice").UnregisterResource(this);
+    TriDevice.UnregisterResource(this);
   }
 
   /**
@@ -101,7 +94,7 @@ export class Tr2DeviceResource
 
   PrepareResources()
   {
-    if (getRegisteredConstructor("Tr2Renderer").IsResourceCreationAllowed())
+    if (TriDevice.Tr2Renderer.IsResourceCreationAllowed())
     {
       const prepared = this._OnPrepareResources() === true;
       // Ours: the state IsGood answers from (Revised lifecycle § 3). A destructed
@@ -131,18 +124,15 @@ export class Tr2DeviceResource
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    */
   KeepAlive()
   {
     if (CjsGraph.isDestructed(this)) return;
-    const deviceClass = getRegisteredConstructor("TriDevice");
-    if (deviceClass === null) return;
-    const now = deviceClass.activeTime;
+    const now = TriDevice.activeTime;
     if (!(this._stamp >= now)) this._stamp = now;
-    deviceClass.RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**

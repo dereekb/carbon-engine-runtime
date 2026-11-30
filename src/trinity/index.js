@@ -8,6 +8,12 @@
  * `trinity.device` (Carbon's `gTriDev`) is null until the host calls
  * `trinity.Initialize({ renderContextAL })` with the backend it chose.
  *
+ * This entry also hands TriDevice the classes it cannot import
+ * (`TriDevice.registerClasses`). Only the entries that load it supply TriDevice: the
+ * package root, `/trinity`, `/core` and `/wrap`. The focused subpaths do not, so
+ * device-resource preparation and the device's own methods need one of those
+ * entries loaded first.
+ *
  * ```js
  * import { EveCamera } from "@carbonenginejs/runtime/trinity/eve";
  *
@@ -33,3 +39,24 @@ export * from "./generated/index.js";
 export * from "./font/index.js";
 export * from "./CjsTrinity.js";
 export * from "./resources/index.js";
+
+import {
+  TriDevice,
+  Tr2GpuResourcePool,
+  Tr2RenderContext,
+  Tr2RenderContext_GetMainThreadRenderContext,
+  Tr2Renderer
+} from "./core/index.js";
+import { DestroyGlobalGpuResourcePool } from "./core/Tr2GpuResourcePool/Tr2GpuResourcePool.js";
+import { TriGeometryRes } from "./resources/index.js";
+
+// Ours (TriDevice.registerClasses): C++ links every class, so Carbon's TriDevice includes them; an ES module that imported
+// them would import its own device resources in a cycle. ESM runs this body after every import above has evaluated.
+TriDevice.registerClasses({
+  Tr2GpuResourcePool,
+  DestroyGlobalGpuResourcePool,
+  TriGeometryRes,
+  Tr2RenderContext,
+  Tr2RenderContext_GetMainThreadRenderContext,
+  Tr2Renderer
+});

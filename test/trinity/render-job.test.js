@@ -1,3 +1,5 @@
+// The Trinity index hands TriDevice its classes; PrepareResources reads Tr2Renderer from it.
+import "../../npm/dist/trinity/index.js";
 import { StubTarget } from "../support/stubContext.js";
 import test from "node:test";
 import assert from "node:assert/strict";

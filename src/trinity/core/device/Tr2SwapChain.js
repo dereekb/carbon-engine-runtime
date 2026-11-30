@@ -261,7 +261,6 @@ export class Tr2SwapChain extends IRoot
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

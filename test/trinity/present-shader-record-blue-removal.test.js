@@ -15,6 +15,8 @@ import { Tr2ShaderOption } from "../../npm/dist/trinity/shader/reflection/Tr2Sha
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2PresentParameters } from "../../npm/dist/trinity/ui/Tr2PresentParameters.js";
 import { Tr2PresentParametersAL, Tr2DisplayModeInfo } from "../../npm/dist/trinityal/index.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 import { TriDevice } from "../../npm/dist/trinity/core/device/TriDevice.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo);
 

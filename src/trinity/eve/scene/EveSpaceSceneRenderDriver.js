@@ -1,4 +1,4 @@
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { TriDevice } from "../../core/device/TriDevice.js";
 // Source: trinity/trinity/Eve/EveSpaceSceneRenderDriver.{h,cpp}
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -149,7 +149,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -2117,7 +2117,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

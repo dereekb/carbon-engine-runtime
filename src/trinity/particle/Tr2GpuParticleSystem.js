@@ -1,4 +1,4 @@
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { TriDevice } from "../core/device/TriDevice.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem.h
@@ -432,7 +432,7 @@ export class Tr2GpuParticleSystem extends IInitialize
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
     this.InitializeBuffers();
     this.RegisterVariables();
     this.SetMaxParticles(this.maxParticles);
@@ -1369,7 +1369,6 @@ export class Tr2GpuParticleSystem extends IInitialize
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

@@ -7,6 +7,8 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { RawData, Tr2LightManager, Tr2ShadowMap, Tr2VolumetricsRenderer } from "../../npm/dist/trinity/core/index.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 
 /** Carbon's row-major Matrix product A * B (A applied first), on the shared byte layout. */
 function rowMultiply(a, b)

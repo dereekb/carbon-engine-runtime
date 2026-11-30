@@ -1,4 +1,4 @@
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { TriDevice } from "../device/TriDevice.js";
 // Source: trinity/trinity/Tr2ImpostorManager.h
 // Source: trinity/trinity/Tr2ImpostorManager.cpp
 // Source: trinity/trinity/Tr2ImpostorManager_Blue.cpp
@@ -174,7 +174,7 @@ export class Tr2ImpostorManager extends IInitialize
       Tr2ImpostorManager._definition = definition;
     }
     this._quadRenderer.RegisterEffect(this._effectKey, TriBatchType.TRIBATCHTYPE_OPAQUE, 36, 1, Tr2ImpostorManager._definition, this.effect);
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -607,7 +607,6 @@ export class Tr2ImpostorManager extends IInitialize
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

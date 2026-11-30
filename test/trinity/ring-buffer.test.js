@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 import {  TriDevice, Tr2Renderer, Tr2RenderContext, Tr2RingBuffer, Tr2RingBufferOffsets } from "../../npm/dist/trinity/core/index.js";
 import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 import { GpuResourceHandle, TextureSize2D, Tr2GpuResourcePool, GetGlobalGpuResourcePool } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";

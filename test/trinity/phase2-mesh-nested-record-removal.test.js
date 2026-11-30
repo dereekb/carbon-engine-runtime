@@ -11,6 +11,8 @@ import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { ITr2InstanceDataInstanceData, ITr2ImpostorSourceImpostorHash, ITr2InstanceData, ITr2ImpostorSource, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/core/index.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 const { memberRows } = classRows(ClassInfo);
 
 test("nested mesh records retain flattened identities without inheriting their enclosing interfaces", () =>

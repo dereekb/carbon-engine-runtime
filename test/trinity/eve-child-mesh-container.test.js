@@ -9,7 +9,7 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {
   EveEntity,
@@ -41,7 +41,7 @@ import { MarkerTag } from "../support/markerTags.js";
 const { fieldRow } = classRows(ClassInfo);
 
 
-test("generated Eve children inherit maintained local-transform rebuilding", () =>
+test("Eve children rebuild the local transform as EveChildTransform does", () =>
 {
   new EveChildTransform();
   assert.equal(
@@ -61,13 +61,10 @@ test("generated Eve children inherit maintained local-transform rebuilding", () 
   for (const Child of affected)
   {
     const child = new Child();
-    assert.equal(Object.hasOwn(Child.prototype, "RebuildLocalTransform"), false,
-      Child.name);
-    assert.equal(
-      Child.prototype.RebuildLocalTransform,
-      EveChildTransform.prototype.RebuildLocalTransform,
-      Child.name
-    );
+    child.translation[0] = 8;
+    assert.equal(child.RebuildLocalTransform(), child.localTransform, Child.name);
+    assert.equal(child.localTransform[12], 8, Child.name);
+    child.translation[0] = 0;
     assert.equal(
       MarkerTag(getRegisteredClassName(Child), "RebuildLocalTransform"),
       "implemented",
@@ -125,7 +122,7 @@ test("EveChildMesh owns Carbon child transforms and detached instance matrices",
 test("EveChildContainer owns Carbon quality defaults and effect-child recursion", () =>
 {
   const container = new EveChildContainer();
-  assert.equal(container instanceof EveChildTransform, true);
+  assert.equal(BeClasses.DynamicCast(container, EveChildTransform), container);
   assert.equal(getRegisteredConstructor("EveChildContainer"), EveChildContainer);
   assert.equal(container.isRendering, container.IsRendering());
   assert.equal(container.isUpdating, container.IsUpdating());

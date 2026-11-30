@@ -1,4 +1,4 @@
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { TriDevice } from "./device/TriDevice.js";
 // Source: trinity/trinity/Tr2TextureAtlas.h
 // Source: trinity/trinity/Tr2TextureAtlas.cpp
 // Source: trinity/trinity/Tr2TextureAtlas_Blue.cpp
@@ -473,7 +473,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /** How many textures are in the atlas texture? Counts live textures only. */
@@ -2296,7 +2296,6 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

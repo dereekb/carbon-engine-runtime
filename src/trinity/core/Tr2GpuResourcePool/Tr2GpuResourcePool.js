@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { TriDevice } from "../device/TriDevice.js";
 // Source: trinity/trinity/Tr2GpuResourcePool.h
 // Source: trinity/trinity/Tr2GpuResourcePool.cpp
 //
@@ -121,7 +121,7 @@ export class Tr2GpuResourcePool
   {
     this._outer = outer;
     allPools.add(this);
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -573,7 +573,6 @@ export class Tr2GpuResourcePool
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

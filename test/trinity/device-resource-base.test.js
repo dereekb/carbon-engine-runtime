@@ -13,7 +13,7 @@ import {
   TriDevice, trinity
 } from "../../npm/dist/trinity/index.js";
 
-test("Tr2DeviceResource registers on construction and gates preparation on resource creation (cpp:6-27)", t =>
+test("Tr2DeviceResource registers on first use and gates preparation on resource creation (cpp:6-27)", t =>
 {
   const calls = [];
   class Resource extends Tr2DeviceResource
@@ -29,7 +29,10 @@ test("Tr2DeviceResource registers on construction and gates preparation on resou
 
   CjsGraph.defineLifetime(Resource, { name: "TestDeviceResource", bases: [ Tr2DeviceResource ] });
   const resource = new Resource();
-  assert.ok(TriDevice.GetResourcesRegistered().includes(resource), "the constructor registers");
+  // Use-driven residency: Carbon's constructor registers (cpp:10-13); ours registers on first KeepAlive.
+  assert.equal(TriDevice.GetResourcesRegistered().includes(resource), false, "construction does not register");
+  resource.KeepAlive();
+  assert.ok(TriDevice.GetResourcesRegistered().includes(resource), "first use registers");
   assert.equal(resource.GetDescription(), "<Unknown>");
 
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => false);
@@ -41,6 +44,7 @@ test("Tr2DeviceResource registers on construction and gates preparation on resou
   assert.deepEqual(calls, [ "prepare" ]);
 
   const peer = new Resource();
+  peer.KeepAlive();
   const release = t.mock.method(resource, "ReleaseResources", () => assert.fail("base destruction must not dispatch resource release"));
   for (let repeat = 0; repeat < 2; repeat++)
   {

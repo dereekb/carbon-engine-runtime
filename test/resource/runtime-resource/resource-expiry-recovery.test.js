@@ -11,6 +11,8 @@ import { EveTrailsSet } from "../../../npm/dist/trinity/eve/attachment/booster/E
 import { EveTurretSet } from "../../../npm/dist/trinity/eve/attachment/turrets/EveTurretSet.js";
 import { Tr2Effect, Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { referencesTo } from "../../support/referencesTo.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../../npm/dist/trinity/index.js";
 
 const PATH = "res:/recovery/fixture.gr2";
 const CLIP = "res:/recovery/clip.gr2";

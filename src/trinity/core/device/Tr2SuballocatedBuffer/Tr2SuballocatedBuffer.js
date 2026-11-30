@@ -13,7 +13,7 @@ import { Tr2BufferDescriptionAL } from "../../../../trinityal/stub/Tr2BufferALSt
 import { Tr2CpuUsage } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
 import { meta } from "#schema";
-import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
+import { TriDevice } from "../TriDevice.js";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
@@ -89,7 +89,7 @@ export class Tr2SuballocatedBuffer
     this._blockSize = blockSize;
     this._maxSize = maxSize;
     // Carbon's Tr2DeviceResource base constructor registers every resource.
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -308,7 +308,6 @@ export class Tr2SuballocatedBuffer
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

@@ -1,4 +1,4 @@
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { TriDevice } from "../core/device/TriDevice.js";
 import { exposure as be } from "#be";
 import { IInitialize } from "../../blue/exposure/IInitialize.js";
 // Source: trinity/trinity/Shader/Utils/Tr2DataTextureManager.h
@@ -133,7 +133,7 @@ export class Tr2DataTextureManager extends IInitialize
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
     Tr2VariableStore.globalStore().RegisterVariableInternal(IMPACT_SHIELD_DATA_MAP, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._dataTexture);
     this.PrepareResources();
   }
@@ -383,7 +383,6 @@ export class Tr2DataTextureManager extends IInitialize
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

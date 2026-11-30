@@ -6,6 +6,8 @@ import test from "node:test";
 import { Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/eve/index.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 
 const { TRIVARIABLE_FLOAT, TRIVARIABLE_INT, TRIVARIABLE_COLOR } = TriVariableContentType;
 

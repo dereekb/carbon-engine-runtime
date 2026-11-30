@@ -7,6 +7,8 @@ import { Topology } from "../../npm/dist/global/consts/renderContext/index.js";
 import { TriLineSet, TriDebugResourceHelper, Tr2VariableStore, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 
 function setup(t)
 {

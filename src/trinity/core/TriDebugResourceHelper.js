@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { TriDevice } from "./device/TriDevice.js";
 // Source: trinity/trinity/TriDebugResourceHelper.h
 // Source: trinity/trinity/TriDebugResourceHelper.cpp
 import { meta } from "#schema";
@@ -66,7 +66,7 @@ export class TriDebugResourceHelper
   /** Registers the device-resource lifetime, as Carbon's Tr2DeviceResource base does. */
   constructor()
   {
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -238,7 +238,6 @@ export class TriDebugResourceHelper
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

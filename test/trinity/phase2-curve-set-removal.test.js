@@ -21,6 +21,8 @@ import { ITriCurveLength } from "../../npm/dist/blue/interfaces/ITriCurveLength.
 import { blue } from "../../npm/dist/blue/blue.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
+// The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
+import "../../npm/dist/trinity/index.js";
 import { TriDevice } from "../../npm/dist/trinity/core/device/TriDevice.js";
 import { TriValueBinding } from "../../npm/dist/trinity/core/binding/TriValueBinding.js";
 import { ITriDuration } from "../../npm/dist/trinity/curves/ITriDuration.js";

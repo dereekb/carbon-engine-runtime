@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Tr2PrimitiveScene_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
+import { TriDevice } from "../device/TriDevice.js";
 import { mat4 } from "#math/mat4";
 import { ITr2Scene } from "../ITr2Scene.js";
 import { ITr2PickableScene } from "./ITr2PickableScene.js";
@@ -94,7 +94,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   constructor()
   {
     super();
-    getRegisteredConstructor("TriDevice").RegisterResource(this);
+    TriDevice.RegisterResource(this);
   }
 
   /**
@@ -473,7 +473,6 @@ export class Tr2PrimitiveScene extends ITr2Scene
 
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    * @returns {void}

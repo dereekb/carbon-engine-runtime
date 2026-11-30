@@ -2,7 +2,6 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/TriDevice.h
-import { DestroyGlobalGpuResourcePool, Tr2GpuResourcePool } from "../Tr2GpuResourcePool/Tr2GpuResourcePool.js";
 // Hand-maintained from Carbon source. Unimplemented backend methods here are
 // unported Carbon behaviour, not a boundary: Carbon holds its handles on this
 // class and calls the AL from it.
@@ -16,16 +15,11 @@ import {
 } from "../view/pickRay.js";
 import { blue, BlueScriptCallback, EnumRegistrationType, IBlueEvents, ISimTimeRebaseNotify, BlueList } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
-import { TriGeometryRes } from "#trinity/resources/geometry";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { DestroyDeviceResources } from "../../../trinityal/Tr2DeviceResourceAL/Tr2BaseDeviceResourceAL.js";
 import { TriViewport } from "../view/TriViewport.js";
-import { Tr2RenderContext } from "../context/Tr2RenderContext.js";
-import { Tr2Renderer } from "../Tr2Renderer.js";
-import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { ExecuteMainThreadActions } from "../continueOnMainThread.js";
 import { TRINITY } from "./trinityTickCookie.js";
-import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResourceState, TICKS_PER_SECOND, PREPARE_RETRY_SECONDS } from "./deviceResourceState.js";
 import "#consts/renderContext/presentation";
 import "#consts/renderContext/upscaling";
@@ -33,6 +27,25 @@ import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
+
+// Carbon's TriDevice.cpp includes the classes (:6, :7, :15; Tr2RenderContext.h through StdAfx.h).
+// DestroyGlobalGpuResourcePool is ours: Carbon's pool is a function-local static that lives until the process
+// exits (Tr2GpuResourcePool.cpp:331-335). Each module leads back to a Tr2DeviceResource, whose module imports this
+// one, so the Trinity index hands them in (TriDevice.registerClasses).
+let Tr2GpuResourcePool, DestroyGlobalGpuResourcePool, TriGeometryRes;
+let Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer;
+
+/**
+ * The classes and functions the Trinity index hands to TriDevice: Carbon's, and our DestroyGlobalGpuResourcePool.
+ *
+ * @typedef {object} TriDeviceClasses
+ * @property {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").Tr2GpuResourcePool} Tr2GpuResourcePool
+ * @property {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").DestroyGlobalGpuResourcePool} DestroyGlobalGpuResourcePool
+ * @property {typeof import("../../resources/geometry/TriGeometryRes.js").TriGeometryRes} TriGeometryRes
+ * @property {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext} Tr2RenderContext
+ * @property {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext_GetMainThreadRenderContext} Tr2RenderContext_GetMainThreadRenderContext
+ * @property {typeof import("../Tr2Renderer.js").Tr2Renderer} Tr2Renderer
+ */
 
 /** TriDevice reasons for throttling; Carbon's chooser lists the first two and does not register the enum. */
 const ThrottlingReason = Object.freeze({
@@ -130,6 +143,38 @@ export class TriDevice extends IRoot
 
   /** @carbon */
   static ApplicationActivation = Object.freeze({ APP_ACTIVATED: 0, APP_DEACTIVATED: 1 });
+
+  /**
+   * Takes the classes this module cannot import. The Trinity index calls it once, after every class is defined.
+   *
+   * Ours: C++ links every class, so Carbon's TriDevice includes them; an ES module that imported them would
+   * import its own device resources in a cycle. Named as Blue's class registration (BlueClasses::RegisterClasses,
+   * BlueClasses.cpp:296-302).
+   *
+   * @param {TriDeviceClasses} classes The classes under Carbon's names, and our DestroyGlobalGpuResourcePool.
+   */
+  static registerClasses(classes)
+  {
+    ({
+      Tr2GpuResourcePool,
+      DestroyGlobalGpuResourcePool,
+      TriGeometryRes,
+      Tr2RenderContext,
+      Tr2RenderContext_GetMainThreadRenderContext,
+      Tr2Renderer
+    } = classes);
+  }
+
+  /**
+   * The Tr2Renderer the Trinity index supplied, for Tr2DeviceResource.PrepareResources, which cannot import it
+   * either.
+   *
+   * @returns {typeof import("../Tr2Renderer.js").Tr2Renderer} The class.
+   */
+  static get Tr2Renderer()
+  {
+    return Tr2Renderer;
+  }
 
   /**
    * mPresentParam.presentInterval (Tr2PresentParametersAL - enum Tr2PresentParametersAL) [READWRITE, NOTIFY, PERSIST, ENUM]
