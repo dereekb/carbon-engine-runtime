@@ -1,4 +1,4 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { ICcpStatisticsAccumulator } from "../../../blue/interfaces/ICcpStatisticsAccumulator.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2LineGraph.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
@@ -10,9 +10,9 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 /** A rolling sample history with named markers and running statistics, drawn as a line graph. */
 @be.define({
   name: "Tr2LineGraph",
-  // Tr2LineGraph.h:13-14: the C++ base list, in Carbon's order, less ICcpStatisticsAccumulator (h:13), which is not
-  // ported.
-  inherit: [ Tr2DeviceResource ],
+  // Tr2LineGraph.h:13-14: the C++ base list, in Carbon's order.
+  inherit: [ ICcpStatisticsAccumulator, Tr2DeviceResource ],
+  interfaces: [ ICcpStatisticsAccumulator ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "color", be.READWRITE | be.PERSIST ],
@@ -22,7 +22,7 @@ import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
   ]
 })
 
-export class Tr2LineGraph extends IRoot
+export class Tr2LineGraph extends ICcpStatisticsAccumulator
 {
 
   _currentIndex = 0;
