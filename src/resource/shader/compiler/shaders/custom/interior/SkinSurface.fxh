@@ -132,8 +132,8 @@ float GetSkinCutout( float baseAlpha )
 // length 1, z is 0, and where the cutout is 1 (or the bend cancels xy) xy is 0
 // too, so this normalizes a zero vector and the normal, and every normal built
 // from it, is NaN. The shipped stages write a finite colour there only because
-// D3D11's saturate takes NaN to 0 in their light terms (and, in the single, its
-// specular compare fails); a backend that does not may write NaN. In the V5
+// D3D11's saturate takes NaN to 0 in their light terms and their skin specular
+// compares fail; a backend that does not may write NaN. In the V5
 // entries the NaN normal also reaches the environment-map lookup direction and
 // the SH of the ambient, which the interior stages never fed with it, and the
 // normal the Depth technique writes.
