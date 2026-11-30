@@ -13,7 +13,7 @@ import { IEveSpaceObjectChild } from "../IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../EveSpaceObjectChild.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
-import { IsMatch } from "#blue";
+import { IsMatch, BlueClasses } from "#blue";
 import { quat } from "#math/quat";
 import { IEveInheritPropertiesOwner } from "../../IEveInheritPropertiesOwner.js";
 import { mat4 } from "#math/mat4";
@@ -193,8 +193,9 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
    * (cpp:127-149): pull the newly selected child from the selection method
    * and replay the stored procedural variables into it, then swap it in -
    * the old object leaves the component registry and the child hierarchy,
-   * the new one joins both. The only caller checks the selection method first
-   * (cpp:94-97).
+   * the new one joins both, each through Carbon's BlueCastPtr<EveEntity>
+   * (cpp:138, 145), a silent QueryThisInterface that answers null for no
+   * selection. The only caller checks the selection method first (cpp:94-97).
    *
    * @implemented
    * @carbon
@@ -212,7 +213,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     }
 
     const registry = this.GetComponentRegistry();
-    const previous = BeClasses.DynamicCast(this.selectedObject, EveEntity);
+    const previous = this.selectedObject && BeClasses.QueryThisInterface(this.selectedObject, EveEntity, this.selectedObject.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
     if (previous)
     {
       previous.UnRegister(registry);
@@ -222,7 +223,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     this.selectedObject = child;
 
     this.RegisterChild(this.selectedObject);
-    const next = BeClasses.DynamicCast(this.selectedObject, EveEntity);
+    const next = this.selectedObject && BeClasses.QueryThisInterface(this.selectedObject, EveEntity, this.selectedObject.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
     if (next)
     {
       next.Register(registry);
@@ -673,8 +674,10 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildProceduralContainer::RegisterComponents (cpp:322-333):
-   * forward-only to the selected object. Gate m_display.
+   * Carbon EveChildProceduralContainer::RegisterComponents (cpp:315-326):
+   * forward-only to the selected object, through Carbon's BlueCastPtr<EveEntity>
+   * (cpp:321), a silent QueryThisInterface that answers null for no selection.
+   * Gate m_display.
    *
    * @implemented
    * @carbon
@@ -685,13 +688,15 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry && this.display)
     {
-      this.selectedObject?.Register(registry);
+      const entity = this.selectedObject && BeClasses.QueryThisInterface(this.selectedObject, EveEntity, this.selectedObject.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.Register(registry);
     }
   }
 
   /**
-   * Carbon EveChildProceduralContainer::UnRegisterComponents (cpp:334-344):
-   * forwards to the selected object; no display re-check.
+   * Carbon EveChildProceduralContainer::UnRegisterComponents (cpp:327-337):
+   * forwards to the selected object, through Carbon's BlueCastPtr<EveEntity>
+   * (cpp:332); no display re-check.
    *
    * @implemented
    * @carbon
@@ -702,7 +707,8 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      this.selectedObject?.UnRegister(registry);
+      const entity = this.selectedObject && BeClasses.QueryThisInterface(this.selectedObject, EveEntity, this.selectedObject.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.UnRegister(registry);
     }
   }
 

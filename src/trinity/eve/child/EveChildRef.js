@@ -12,7 +12,7 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { IsMatch, blue } from "#blue";
+import { IsMatch, blue, BlueClasses } from "#blue";
 import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -242,7 +242,8 @@ export class EveChildRef extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildRef::RegisterComponents (cpp:78-87).
+   * Carbon EveChildRef::RegisterComponents (cpp:78-87): the child registers
+   * through Carbon's BlueCastPtr<EveEntity> (cpp:82), a silent QueryThisInterface.
    *
    * @implemented
    * @carbon
@@ -252,12 +253,13 @@ export class EveChildRef extends EveSpaceObjectChild
   {
     if (this.IsInRegistry() && this.child !== null && this.display)
     {
-      this.child.Register(this.GetComponentRegistry());
+      BeClasses.QueryThisInterface(this.child, EveEntity, this.child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.GetComponentRegistry());
     }
   }
 
   /**
-   * Carbon EveChildRef::UnRegisterComponents (cpp:89-98).
+   * Carbon EveChildRef::UnRegisterComponents (cpp:89-98): the child unregisters
+   * through Carbon's BlueCastPtr<EveEntity> (cpp:93), a silent QueryThisInterface.
    *
    * @implemented
    * @carbon
@@ -267,7 +269,7 @@ export class EveChildRef extends EveSpaceObjectChild
   {
     if (this.IsInRegistry() && this.child !== null)
     {
-      this.child.UnRegister(this.GetComponentRegistry());
+      BeClasses.QueryThisInterface(this.child, EveEntity, this.child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(this.GetComponentRegistry());
     }
   }
 

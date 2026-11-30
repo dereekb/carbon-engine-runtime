@@ -16,7 +16,7 @@ import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { IsMatch, BlueList } from "#blue";
+import { IsMatch, BlueList, BlueClasses } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
@@ -215,29 +215,30 @@ export class EveChildPlug extends EveSpaceObjectChild
     if (!this.IsInRegistry()) return;
     const registry = this.GetComponentRegistry();
     if (!registry) return;
-    // Carbon casts to EveEntityPtr before registering (cpp:82-96).
+    // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:84, 90, 98).
     if (masked === BLUELISTEVENT.BELIST_INSERTED)
     {
-      const entity = BeClasses.DynamicCast(value, EveEntity);
+      const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.Register(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const entity = BeClasses.DynamicCast(value, EveEntity);
+      const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.UnRegister(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
       for (const child of this.objects)
       {
-        const entity = BeClasses.DynamicCast(child, EveEntity);
+        const entity = BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
     }
   }
 
   /**
-   * Carbon EveChildPlug::AddToEffectChildrenList (cpp:435-445): registers the entity before appending it.
+   * Carbon EveChildPlug::AddToEffectChildrenList (cpp:435-445): registers the entity before appending it, through
+   * Carbon's BlueCastPtr<EveEntity> (cpp:439), a silent QueryThisInterface.
    *
    * @implemented
    * @param {EveSpaceObjectChild} child The child to append.
@@ -248,14 +249,15 @@ export class EveChildPlug extends EveSpaceObjectChild
   {
     if (this.IsInRegistry())
     {
-      const entity = BeClasses.DynamicCast(child, EveEntity);
+      const entity = BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.Register(this.GetComponentRegistry());
     }
     this.objects.Append(child);
   }
 
   /**
-   * Carbon EveChildPlug::RemoveFromEffectChildrenList (cpp:447-461): unregisters the stored entity before removal.
+   * Carbon EveChildPlug::RemoveFromEffectChildrenList (cpp:447-461): unregisters the stored entity before removal,
+   * through Carbon's BlueCastPtr<EveEntity> (cpp:454), a silent QueryThisInterface.
    *
    * @implemented
    * @param {EveSpaceObjectChild} child The child to remove, if present.
@@ -269,7 +271,8 @@ export class EveChildPlug extends EveSpaceObjectChild
     {
       if (this.IsInRegistry())
       {
-        const entity = BeClasses.DynamicCast(this.objects[index], EveEntity);
+        const object = this.objects[index];
+        const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(this.GetComponentRegistry());
       }
       this.objects.Remove(index);
@@ -472,8 +475,9 @@ export class EveChildPlug extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildPlug::RegisterComponents (cpp:122-135): forward-only to
-   * the plugged objects. Gate m_display.
+   * Carbon EveChildPlug::RegisterComponents (cpp:125-138): forward-only to
+   * the plugged objects, each through Carbon's BlueCastPtr<EveEntity>
+   * (cpp:132), a silent QueryThisInterface. Gate m_display.
    *
    * @implemented
    * @carbon
@@ -486,14 +490,15 @@ export class EveChildPlug extends EveSpaceObjectChild
     {
       for (const object of this.objects)
       {
-        object?.Register(registry);
+        BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
       }
     }
   }
 
   /**
-   * Carbon EveChildPlug::UnRegisterComponents (cpp:141-154): forwards to the
-   * plugged objects; no display re-check.
+   * Carbon EveChildPlug::UnRegisterComponents (cpp:144-157): forwards to the
+   * plugged objects, each through Carbon's BlueCastPtr<EveEntity> (cpp:151);
+   * no display re-check.
    *
    * @implemented
    * @carbon
@@ -506,7 +511,7 @@ export class EveChildPlug extends EveSpaceObjectChild
     {
       for (const object of this.objects)
       {
-        object?.UnRegister(registry);
+        BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
       }
     }
   }

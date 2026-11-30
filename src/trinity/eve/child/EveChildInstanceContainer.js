@@ -25,7 +25,7 @@ import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { EveEntity } from "../EveEntity.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
-import { blue, BlueList, IsMatch } from "#blue";
+import { blue, BlueList, IsMatch, BlueClasses } from "#blue";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
 
@@ -337,7 +337,8 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Transfers child ownership and the source's edit-mode registration (cpp:128).
+   * Transfers child ownership and the source's edit-mode registration (cpp:127-144). The old and new sources go
+   * through Carbon's BlueCastPtr<EveEntity> (cpp:130, 139), a silent QueryThisInterface that answers null for null.
    *
    * @implemented
    * @carbon
@@ -346,12 +347,16 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   SetSource(source)
   {
     const registry = this.GetComponentRegistry();
-    BeClasses.DynamicCast(this._source, EveEntity)?.UnRegister(registry);
+    const previous = this._source && BeClasses.QueryThisInterface(this._source, EveEntity, this._source.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (previous) previous.UnRegister(registry);
     this.UnregisterChild(this._source);
     this._source = source;
     this.RegisterChild(source);
     if (!this.instances.length && !this.disableEditMode)
-      BeClasses.DynamicCast(source, EveEntity)?.Register(registry);
+    {
+      const entity = source && BeClasses.QueryThisInterface(source, EveEntity, source.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.Register(registry);
+    }
   }
 
   /**
@@ -494,7 +499,9 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
 
   /**
    * Carbon PopFront (EveChildInstanceContainer.cpp:346-360): removes the oldest
-   * instance, unregistering it first when this container is in a registry.
+   * instance, unregistering it first when this container is in a registry. The
+   * instance goes through Carbon's BlueCastPtr<EveEntity> (cpp:350), a silent
+   * QueryThisInterface.
    *
    * @implemented
    * @returns {void}
@@ -505,7 +512,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   {
     if (this.instances.length)
     {
-      const front = BeClasses.DynamicCast(this.instances[0], EveEntity);
+      const front = BeClasses.QueryThisInterface(this.instances[0], EveEntity, this.instances[0].constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (front && this.IsInRegistry())
       {
         front.UnRegister(this.GetComponentRegistry());
@@ -893,9 +900,11 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildInstanceContainer::RegisterComponents (cpp:83-103):
+   * Carbon EveChildInstanceContainer::RegisterComponents (cpp:75-95):
    * forwards the instances; with no instances (and edit mode enabled) the source
-   * template registers instead. Gate IsInRegistry() && m_display.
+   * template registers instead. Gate IsInRegistry() && m_display. Each goes
+   * through Carbon's BlueCastPtr<EveEntity> (cpp:81, 89), a silent
+   * QueryThisInterface that answers null for a null source.
    *
    * @implemented
    * @carbon
@@ -908,19 +917,21 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
       const registry = this.GetComponentRegistry();
       for (const instance of this.instances)
       {
-        instance?.Register(registry);
+        BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
       }
 
       if (!this.instances.length && !this.disableEditMode)
       {
-        this._source?.Register(registry);
+        const entity = this._source && BeClasses.QueryThisInterface(this._source, EveEntity, this._source.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+        if (entity) entity.Register(registry);
       }
     }
   }
 
   /**
-   * Carbon EveChildInstanceContainer::UnRegisterComponents (cpp:105-122):
-   * forwards the instances and the source; no display re-check.
+   * Carbon EveChildInstanceContainer::UnRegisterComponents (cpp:97-114):
+   * forwards the instances and the source, each through Carbon's
+   * BlueCastPtr<EveEntity> (cpp:103, 109); no display re-check.
    *
    * @implemented
    * @carbon
@@ -933,9 +944,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
       const registry = this.GetComponentRegistry();
       for (const instance of this.instances)
       {
-        instance?.UnRegister(registry);
+        BeClasses.QueryThisInterface(instance, EveEntity, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
       }
-      this._source?.UnRegister(registry);
+      const entity = this._source && BeClasses.QueryThisInterface(this._source, EveEntity, this._source.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.UnRegister(registry);
     }
   }
 

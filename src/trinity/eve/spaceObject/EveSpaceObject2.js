@@ -1353,13 +1353,13 @@ export class EveSpaceObject2 extends IInitialize
       {
         value.SetOwner(this);
         EveSpaceObject2._ApplyControllerVariables(value, this._controllerVariables, "SetControllerVariable");
-        // Carbon casts to EveEntityPtr before registering (cpp:333-341).
-        const inserted = registry ? BeClasses.DynamicCast(value, EveEntity) : null;
+        // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:341, 348, 362).
+        const inserted = registry ? BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (inserted) inserted.Register(registry);
       }
       else if (masked === BLUELISTEVENT.BELIST_REMOVED)
       {
-        const removed = registry ? BeClasses.DynamicCast(value, EveEntity) : null;
+        const removed = registry ? BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (removed) removed.UnRegister(registry);
         value.SetOwner(null);
       }
@@ -1367,7 +1367,7 @@ export class EveSpaceObject2 extends IInitialize
       {
         for (const child of this.effectChildren)
         {
-          const entity = registry ? BeClasses.DynamicCast(child, EveEntity) : null;
+          const entity = registry ? BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
           if (entity) entity.UnRegister(registry);
           child.SetOwner(null);
         }
@@ -2856,10 +2856,13 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Carbon EveSpaceObject2::RegisterComponents (cpp:3568-3609): registers its
+   * Carbon EveSpaceObject2::RegisterComponents (cpp:4100-4141): registers its
    * own components and its children with the scene registration container "so
    * we don't have to traverse the tree every frame". RegisterAudioGeometry
-   * (cpp:3572-3575) is audio-engine-owned and unported. Gate m_display.
+   * (cpp:4103-4106) is audio-engine-owned and unported. Gate m_display. A child
+   * or attachment registers through Carbon's BlueCastPtr<EveEntity>
+   * (cpp:4127, 4135), a silent QueryThisInterface, so one that is not an
+   * EveEntity is skipped.
    *
    * @implemented
    * @carbon
@@ -2886,22 +2889,24 @@ export class EveSpaceObject2 extends IInitialize
 
       for (const child of this.effectChildren)
       {
-        child?.Register(registry);
+        BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        attachment?.Register(registry);
+        BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(registry);
       }
     }
   }
 
   /**
-   * Carbon EveSpaceObject2::UnRegisterComponents (cpp:3615-3638): forwards
+   * Carbon EveSpaceObject2::UnRegisterComponents (cpp:4147-4170): forwards
    * the un-registration to the children only - EveEntity::UnRegister already
    * called UnRegisterAllComponents(this) first (EveEntity.cpp:90) - and does
-   * not re-check display. UnregisterAudioGeometry (cpp:3617) is
-   * audio-engine-owned and unported.
+   * not re-check display. UnregisterAudioGeometry (cpp:4149) is
+   * audio-engine-owned and unported. A child or attachment unregisters through
+   * Carbon's BlueCastPtr<EveEntity> (cpp:4156, 4164), a silent
+   * QueryThisInterface.
    *
    * @implemented
    * @carbon
@@ -2913,12 +2918,12 @@ export class EveSpaceObject2 extends IInitialize
     {
       for (const child of this.effectChildren)
       {
-        child?.UnRegister(registry);
+        BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        attachment?.UnRegister(registry);
+        BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(registry);
       }
     }
   }
