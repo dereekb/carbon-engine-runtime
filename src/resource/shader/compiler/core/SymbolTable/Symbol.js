@@ -71,6 +71,37 @@ export class Symbol
         this.type.FromTokenType(0);
     }
 
+    /**
+     * Carbon's implicit copy constructor, `new Symbol( *symbol )`: members
+     * held by value are copied, the pointers (`annotations`, `definition`,
+     * `intrinsicType`) are shared.
+     *
+     * @returns {Symbol} The copy.
+     * @meta.implemented
+     */
+    Copy()
+    {
+        const copy = new Symbol();
+        copy.name = this.name.Copy();
+        copy.semantic = this.semantic.Copy();
+        copy.isTypeName = this.isTypeName;
+        copy.isFunction = this.isFunction;
+        copy.interpolationModifier = this.interpolationModifier;
+        copy.packOffset = this.packOffset.Copy();
+        for (const [profile, reg] of this.registerSpecifier)
+        {
+            copy.registerSpecifier.set(profile, reg.Copy());
+        }
+        copy.annotations = this.annotations;
+        copy.type = this.type.Copy();
+        copy.definition = this.definition;
+        copy.intrinsicType = this.intrinsicType;
+        copy.addressSpace = this.addressSpace;
+        copy.resourceRefWrapped = this.resourceRefWrapped;
+        copy.used = this.used;
+        return copy;
+    }
+
     // Source: trinity/shadercompiler/SymbolTable.h
 
     /**

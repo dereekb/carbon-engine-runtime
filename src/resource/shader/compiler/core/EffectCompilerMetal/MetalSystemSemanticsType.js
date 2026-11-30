@@ -1,5 +1,5 @@
 // Source: trinity/shadercompiler/EffectCompilerMetal.h
-// Source: trinity/shadercompiler/EffectCompilerMetal.cpp:4791-4838
+// Source: trinity/shadercompiler/EffectCompilerMetal.cpp:4884-4931
 
 const STRINGS = [
     "position",

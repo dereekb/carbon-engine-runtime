@@ -2472,7 +2472,7 @@ export function subArrayOf(type)
  * Whether an assignable expression is a matrix row read, `matrixRow(m, i)`,
  * or a member, swizzle or element of one. PatchMatrixRows makes a row
  * `MatrixRow<height>LH<<width>>( m, x )` only as an assignment's target and
- * reads it everywhere else (its `rvalue`, EffectCompilerMetal.cpp:4413-4511), so an `out`
+ * reads it everywhere else (its `rvalue`, EffectCompilerMetal.cpp:4506-4604), so an `out`
  * or `inout` argument `F(m[i])`, `F(m[i].x)` or an increment `m[i]++`
  * reaches the printers as a read: a column of a transpose, which no WGSL or
  * GLSL lvalue can name.
@@ -2493,7 +2493,7 @@ export function isMatrixRowRead(node)
 /**
  * Whether a node is PatchMatrixRows' read of a matrix row, the symbol-less
  * call `matrixRow(m, x)` it puts in place of `m[x]`
- * (EffectCompilerMetal.cpp:4413-4511).
+ * (EffectCompilerMetal.cpp:4506-4604).
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
  * @returns {boolean} Whether it is that call.
@@ -2507,7 +2507,7 @@ export function isMatrixRowCall(node)
 /**
  * Whether a node is PatchMatrixRows' write to a matrix row, the symbol-less
  * call `MatrixRow<height>LH<<width>>(m, x)` it puts in place of an assigned
- * `m[x]` (EffectCompilerMetal.cpp:4413-4511).
+ * `m[x]` (EffectCompilerMetal.cpp:4506-4604).
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
  * @returns {boolean} Whether it is that call.

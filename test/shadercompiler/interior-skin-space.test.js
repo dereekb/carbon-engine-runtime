@@ -590,7 +590,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, PORTRAIT ])
     });
 
     // Carbon known defect CE-285: a constant's annotations are read only in the first stage that uses it
-    // (EffectCompilerMetal.cpp:3660-3669; ours CjsFxEffectCompilerWebGPU, EffectCompilerMetal), so a later stage loses
+    // (EffectCompilerMetal.cpp:3753-3762; ours CjsFxEffectCompilerWebGPU, EffectCompilerMetal), so a later stage loses
     // its AutoRegister and Tr2sRGB flags. Reproduced and pinned.
     test(`${name}: pinned: CharacterSpaceSceneData is autoregistered in Main's pixel stage and not in Depth's`, () =>
     {

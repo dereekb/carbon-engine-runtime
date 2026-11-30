@@ -306,7 +306,26 @@ test("identical stages across permutations share one compile, as Carbon's m_comp
 // Carbon defects, reproduced (numbers are assigned in the organization's
 // research/carbon-known-defects.md).
 
-test("Carbon defect: only the first name of a global declaration is filed (EffectCompilerMetal.cpp:646-649)", () =>
+test("a forward declaration takes the parameters its definition gained, without their bindings (EffectCompilerMetal.cpp:203-294 at a0d47196)", () =>
+{
+    const data = compileOk(`
+float4 vs(): SV_Position { return float4( 0.0, 0.0, 0.0, 1.0 ); }
+float ForwardDeclared( float a );
+float WithoutGlobals( float a );
+float ps(): SV_Target { return ForwardDeclared( WithoutGlobals( 1.0 ) ); }
+cbuffer cb0 : register( b3 ) { float Value; };
+float ForwardDeclared( float a ) { return a * Value; }
+float WithoutGlobals( float a ) { return a; }
+technique t0 { pass p0 { vertexshader = compile vs_3_0 vs(); pixelshader = compile ps_3_0 ps(); } }
+`);
+    const ps = data.techniques[0].passes[0].stages[1].source;
+    const declaration = ps.search(/\nfloat ForwardDeclared\( constant cb0& __cbuffer_\d+, float a \);/u);
+    assert.ok(declaration > ps.indexOf("struct  cb0{"), ps);
+    assert.ok(ps.indexOf("\nfloat WithoutGlobals( float a );") < ps.indexOf("struct  cb0{"), ps);
+    assert.match(ps, /float ForwardDeclared\( constant cb0& __cbuffer_\d+ \[\[ CBUFFER\(3\) \]\], float a \)\s*\{/u);
+});
+
+test("Carbon defect: only the first name of a global declaration is filed (EffectCompilerMetal.cpp:739-742)", () =>
 {
     const ps = compileOk(effect("float a, b;", "float4 ps(): SV_Target { return float4( a, b, 0, 1 ); }")).techniques[0].passes[0].stages[1];
     assert.ok(ps.source.includes("struct  GlobalsData{float a;float b;};"));
@@ -314,19 +333,19 @@ test("Carbon defect: only the first name of a global declaration is filed (Effec
     assert.ok(ps.source.includes("return float4( ( Globals ).a, b, 0, 1 );"));
 });
 
-test("Carbon defect: PatchVpos swizzles a float3 VPOS with .x (EffectCompilerMetal.cpp:2552)", () =>
+test("Carbon defect: PatchVpos swizzles a float3 VPOS with .x (EffectCompilerMetal.cpp:2645)", () =>
 {
     const ps = compileOk(effect("", "float4 ps( float4 p : POSITION, float3 v : VPOS ): SV_Target { return float4( v, p.x ); }")).techniques[0].passes[0].stages[1];
     assert.match(ps.source, /\( v \) = \( \( \( __stageIn_\d+ \)\.__p_\d+ \)\.x \);/u);
 });
 
-test("Carbon defect: a Metal stage never carries its entry point's annotations (EffectCompilerMetal.cpp:5049, :5166)", () =>
+test("Carbon defect: a Metal stage never carries its entry point's annotations (EffectCompilerMetal.cpp:5145, :5262)", () =>
 {
     const ps = compileOk(effect("", "float4 ps(): SV_Target < string Tag = \"x\"; > { return 1; }")).techniques[0].passes[0].stages[1];
     assert.equal(ps.annotations.annotations.size, 0);
 });
 
-test("Carbon quirk: SV_VERTEXID is a vertex_id without the base_vertex subtraction (EffectCompilerMetal.cpp:2402)", () =>
+test("Carbon quirk: SV_VERTEXID is a vertex_id without the base_vertex subtraction (EffectCompilerMetal.cpp:2495)", () =>
 {
     const vs = compileOk(effect("", "float4 ps(): SV_Target { return 1; }",
         "float4 vs( uint id : SV_VERTEXID ): SV_Position { return float4( id, 0.0, 0.0, 1.0 ); }")).techniques[0].passes[0].stages[0];
@@ -334,7 +353,7 @@ test("Carbon quirk: SV_VERTEXID is a vertex_id without the base_vertex subtracti
     assert.ok(!vs.source.includes("base_vertex"));
 });
 
-test("Carbon defect: a used half global divides by a zero alignment (EffectCompilerMetal.cpp:3495-3503); the port throws", () =>
+test("Carbon defect: a used half global divides by a zero alignment (EffectCompilerMetal.cpp:3588-3596); the port throws", () =>
 {
     assert.throws(() => compile(effect("half h;", "float4 ps(): SV_Target { return h; }")), /divides by its zero alignment/u);
 });

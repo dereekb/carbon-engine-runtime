@@ -352,7 +352,7 @@ export class CjsFxEffectCompilerWebGPU
             return null;
         }
 
-        // Bug (EffectCompilerMetal.cpp:5049, :5166; Carbon known defect
+        // Bug (EffectCompilerMetal.cpp:5145, :5262; Carbon known defect
         // CE-107): Metal stages read the wrapper's annotations, of which it
         // has none. The WebGPU target follows Metal.
         stage.annotations.annotations.clear();
@@ -498,7 +498,7 @@ function BindStaticSamplers(state, globals, declarationOrder)
  * Gives the parameters AddUsedGlobalsAsFunctionParams threads for a global
  * the `t`, `s` and `u` registers the global declares.
  *
- * Carbon's AddUsedGlobalsAsFunctionParams (EffectCompilerMetal.cpp:468)
+ * Carbon's AddUsedGlobalsAsFunctionParams (EffectCompilerMetal.cpp:561)
  * makes each parameter a new symbol without the global's registers, so
  * AutoAssignRegisters gives every resource a Metal slot of its own choosing,
  * and the stage records that slot. The WebGPU runtime binds engine-supplied
@@ -633,7 +633,7 @@ function CollectConstants(state, stage, annotations, globalsStructs)
                     }
                 }
 
-                // Bug (EffectCompilerMetal.cpp:3660-3669; Carbon known defect CE-285): annotations, and with them isSRGB and
+                // Bug (EffectCompilerMetal.cpp:3753-3762; Carbon known defect CE-285): annotations, and with them isSRGB and
                 // isAutoregister, are read only the first time a constant's name is seen, so its entry in a later stage keeps
                 // both false.
                 if (!annotations.has(constant.name))

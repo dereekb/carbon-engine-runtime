@@ -17,7 +17,7 @@
 //   MSL text itself: each stage's `shaderData` holds its Metal source (and
 //   `source` holds it too, as in Carbon). Create() therefore has no
 //   `metal --version` to run and returns true. RunProcess, MetalTool,
-//   SplitString and DetectUnusedArguments (disabled in Carbon, M:4620-4621)
+//   SplitString and DetectUnusedArguments (disabled in Carbon, M:4713-4714)
 //   are not ported.
 // - Carbon's globals: `g_messages` is the session's message queue, set for
 //   the duration of CompileEffect (JavaScript runs one CompileEffect at a
@@ -40,7 +40,7 @@
 // ClassifyRtShaderArguments, PatchRtShader, CreateGlobalInputsStruct,
 // GetGlobalInputData, AddShaderTableArguments/CreateShaderTableArgument,
 // GetStageData's rtConstantBuffers overload and CompileEffect's library loop
-// (M:5224-5442). Each sits at its place in the flow below as a comment, and
+// (M:5320-5538). Each sits at its place in the flow below as a comment, and
 // an effect that would reach one throws instead of compiling differently.
 
 import { InlineString } from "../InlineString.js";
@@ -283,6 +283,97 @@ function CollectFunctions(state, functions)
             functions.set(header.GetSymbol(), node);
         }
     }
+}
+
+/**
+ * Carbon's `CountFunctionParameters`: the `NT_FUNCTION_PARAMETER` children
+ * of a function header.
+ *
+ * @param {ASTNode} header The header.
+ * @returns {number} The count.
+ */
+function CountFunctionParameters(header)
+{
+    let count = 0;
+    for (let i = 0; i < header.GetChildrenCount(); ++i)
+    {
+        const child = header.GetChild(i);
+        if (child && child.GetNodeType() === N.NT_FUNCTION_PARAMETER)
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
+/**
+ * Carbon's `SyncForwardDeclarations`. Forward declarations are separate
+ * `NT_FUNCTION_HEADER` nodes at the top level, and the passes that turn
+ * globals into parameters patch only definitions. A forward declaration
+ * shares its symbol with its definition, so each one whose definition gained
+ * parameters is replaced with a copy of the definition's patched header, its
+ * register-bound parameters given symbols without the register (Metal ignores
+ * a binding attribute on a declaration, with a warning). The replaced
+ * declarations move to just before the first function definition, after every
+ * struct and global the patched header can name; the others stay in place.
+ *
+ * @param {ParserState} state The parse.
+ */
+function SyncForwardDeclarations(state)
+{
+    const root = state.GetTree();
+    if (!root)
+    {
+        return;
+    }
+
+    const toBeMoved = [];
+    for (let i = 0; i < root.GetChildrenCount(); ++i)
+    {
+        const node = root.GetChild(i);
+        if (!node || node.GetNodeType() !== N.NT_FUNCTION_HEADER || !node.GetSymbol())
+        {
+            continue;
+        }
+
+        const definition = node.GetSymbol().definition;
+        if (!definition || definition.GetNodeType() !== N.NT_FUNCTION_DEFINITION)
+        {
+            // Declared but never defined; leave it as it is.
+            continue;
+        }
+
+        const header = definition.GetChild(0);
+        if (CountFunctionParameters(header) === CountFunctionParameters(node))
+        {
+            // No parameters were added, so the forward declaration still matches.
+            continue;
+        }
+
+        const declaration = header.Copy();
+
+        for (let j = 0; j < declaration.GetChildrenCount(); ++j)
+        {
+            const param = declaration.GetChild(j);
+            if (!param || param.GetNodeType() !== N.NT_FUNCTION_PARAMETER || !param.GetSymbol() ||
+                param.GetSymbol().registerSpecifier.size === 0 || !param.GetScope())
+            {
+                continue;
+            }
+            const unbound = param.GetSymbol().Copy();
+            unbound.registerSpecifier.clear();
+            param.GetScope().AddSymbol__Symbol(unbound, ALLOW_OVERRIDES); // The scope owns the copy.
+            param.SetSymbol(unbound);
+        }
+
+        toBeMoved.push(declaration);
+        root.RemoveChild(i);
+        --i;
+    }
+
+    const children = root.GetChildren();
+    const firstDefinition = children.findIndex(child => child && child.GetNodeType() === N.NT_FUNCTION_DEFINITION);
+    children.splice(firstDefinition === -1 ? children.length : firstDefinition, 0, ...toBeMoved);
 }
 
 /**
@@ -606,7 +697,7 @@ function IsGlobalVarUsed(functions, name, node)
  *
  * The parameter copies the global's type only, not its register bindings.
  *
- * Quirk (EffectCompilerMetal.cpp:495-507; Carbon known defect CE-113): so an
+ * Quirk (EffectCompilerMetal.cpp:588-600; Carbon known defect CE-113): so an
  * explicit `register(tN)`, `register(sN)` or `register(uN)` on a global
  * texture, sampler or buffer is dropped, and `AutoAssignRegisters` places it
  * in the first free slot: `Texture2D t : register(t5);` is `[[ texture(0) ]]`
@@ -748,7 +839,7 @@ function StripSemanticsInsideStucts(structNode)
  *   global into a struct `GlobalsData`; functions using them get `UI` and
  *   `Globals` parameters, and cbuffer users a generated one.
  *
- * Bug (EffectCompilerMetal.cpp:646-649; Carbon known defect CE-105): only a
+ * Bug (EffectCompilerMetal.cpp:739-742; Carbon known defect CE-105): only a
  * declaration's first name is classified. `float a, b;` moves both into
  * `GlobalsData` but files only `a` as a member, so `b` is never prefixed with
  * `Globals.` and the Metal source refers to an undeclared `b`;
@@ -787,7 +878,7 @@ function CollectGlobals(state, functions, globals)
             globalsSymbol.definition = cbufferStruct;
             if (globalsSymbol.registerSpecifier.size === 0)
             {
-                // Quirk (EffectCompilerMetal.cpp:623-626; Carbon known defect
+                // Quirk (EffectCompilerMetal.cpp:716-719; Carbon known defect
                 // CE-112): 0 is GlobalsData's slot too, so a stage using both an
                 // unregistered cbuffer and a loose global fails in
                 // AutoAssignRegistersForNode ("register 4 already assigned").
@@ -1014,12 +1105,12 @@ function CollectGlobals(state, functions, globals)
     }
 }
 
-// CreateShaderTableArgument and AddShaderTableArguments (M:861-957) belong to
+// CreateShaderTableArgument and AddShaderTableArguments (M:954-1050) belong to
 // the ray-tracing path and are not ported; see AddShaderTableArguments'
 // place in CompileEffect.
 //
-// PrintAnnotations and PrintStageInfo (M:959-1182) and SanitizeCode
-// (M:1184-1188) write the debug listing and are not ported.
+// PrintAnnotations and PrintStageInfo (M:1052-1275) and SanitizeCode
+// (M:1277-1281) write the debug listing and are not ported.
 
 /**
  * Carbon's `ParseShaderName`: the stage a pass assignment names
@@ -1771,7 +1862,7 @@ function GetThreadGroupSize(stage, state, callNode)
  * Carbon's `AutoAssignRegistersForNode`: gives every resource parameter of a
  * wrapper entry point a Metal binding.
  *
- * Carbon's own account (M:1756-1773): Metal has `[[buffer(n)]]` and
+ * Carbon's own account (M:1849-1866): Metal has `[[buffer(n)]]` and
  * `[[texture(n)]]` sets where Trinity has DirectX's constant buffers, SRVs
  * and UAVs. Buffer slots 0-3 are the vertex streams; constant buffer `bN` is
  * `[[buffer(4 + N)]]`; SRV and UAV buffers take the free buffer slots and the
@@ -2027,7 +2118,7 @@ function AutoAssignRegistersForNode(state, functionHeader, messageLocation)
         const type = paramNode.GetType();
         if (type.IsStruct())
         {
-            // Quirk (EffectCompilerMetal.cpp:2022-2023; Carbon known defect
+            // Quirk (EffectCompilerMetal.cpp:2115-2116; Carbon known defect
             // CE-111): a struct global that is not one of the known constant
             // buffers has index -1, so it asks for buffer slot 3, a vertex
             // stream, and the compile fails with "register 3 already assigned
@@ -2297,7 +2388,7 @@ function GatherFields(destStruct, accessors, accessParent, sourceStruct, state)
  * get a `base_vertex` or `base_instance` parameter, subtracted in the
  * wrapper's body (Carbon: "to match dx12 behaviour").
  *
- * Quirk (EffectCompilerMetal.cpp:2269, :2279, :2295; Carbon known defect
+ * Quirk (EffectCompilerMetal.cpp:2362, :2372, :2388; Carbon known defect
  * CE-108): the system semantic is found ignoring case, but the base
  * subtraction compares case-sensitively, so `SV_VERTEXID` gets `vertex_id`
  * without `base_vertex`. Reproduced.
@@ -2465,7 +2556,7 @@ function GatherInputs(destStruct, accessors, params, header, state)
  * parameter and subtraction. Scalar system parameters themselves are added
  * later, with the resources.
  *
- * Quirk (EffectCompilerMetal.cpp:2402, :2418; Carbon known defect CE-108): as
+ * Quirk (EffectCompilerMetal.cpp:2495, :2511; Carbon known defect CE-108): as
  * in `GatherSystemFields`, the base subtraction compares the semantic
  * case-sensitively. Reproduced.
  *
@@ -2616,12 +2707,12 @@ function GatherOutputs(destStruct, accessors, params, header, state)
  * `[[stage_in]]` struct has one position; a lone narrower `VPOS` is widened
  * to `float4` and swizzled back.
  *
- * Bug (EffectCompilerMetal.cpp:2552, :2566; Carbon known defect CE-106): the
+ * Bug (EffectCompilerMetal.cpp:2645, :2659; Carbon known defect CE-106): the
  * swizzle is the first `4 - width` letters of `xyzw` rather than the first
  * `width`, so a `float3` VPOS reads `.x` and a `float` one `.xyz`; the usual
  * `float2` VPOS is right only because 4 - 2 = 2. Reproduced.
  *
- * Latent (EffectCompilerMetal.cpp:2550, :2558): `argumentAccessors[index]`
+ * Latent (EffectCompilerMetal.cpp:2643, :2651): `argumentAccessors[index]`
  * is indexed by the struct's member index, which is offset when struct inputs
  * had nested system fields, and after a removed member.
  *
@@ -2853,7 +2944,7 @@ function FindCallsToSymbol(node, symbol, calls)
 /**
  * Carbon's `PatchShader`: builds the stage's Metal entry point, a wrapper
  * named by `GetEntryPointName` that calls the original entry point
- * (Carbon's account, M:2698-2703):
+ * (Carbon's account, M:2791-2796):
  *
  * - all `[[stage_in]]` inputs are put into a new flat struct
  *   (`__StageInData_NNNN`), and all outputs into another
@@ -3209,7 +3300,7 @@ function PatchShader(shaderType, callNode, state)
     return shader;
 }
 
-// ClassifyRtShaderArguments and PatchRtShader (M:3039-3367) belong to the
+// ClassifyRtShaderArguments and PatchRtShader (M:3132-3460) belong to the
 // ray-tracing path and are not ported.
 
 /**
@@ -3268,7 +3359,7 @@ function MakeEffectAnnotationFromSymbolAnnotation(annotation, result, isSRGB, is
  * packed; `bool` is one byte per component; matrices are columns of
  * vectors.
  *
- * Bug (EffectCompilerMetal.cpp:3495-3503; Carbon known defect CE-109): any
+ * Bug (EffectCompilerMetal.cpp:3588-3596; Carbon known defect CE-109): any
  * other scalar type (`half`, `double`) falls to `default`, which leaves the
  * alignment 0, and `offset % 0` is a division by zero; a used `half` global
  * crashes the compiler. The port throws there. Integer matrices take the
@@ -3386,7 +3477,7 @@ function CalculateSizeAndOffset(type, size, offset)
  * Carbon's `FillDefaults`: writes a constant's initializer into the default
  * value bytes, as 32-bit floats or ints.
  *
- * Quirk (EffectCompilerMetal.cpp:3511-3543; Carbon known defect CE-110): only
+ * Quirk (EffectCompilerMetal.cpp:3604-3636; Carbon known defect CE-110): only
  * `float` and `int` initializers are written; a matrix or any other type
  * with an initializer fails the compile with "unsupported type". A used
  * `uint` or `bool` global with an initializer fails one step earlier, in
@@ -3583,7 +3674,7 @@ function CollectConstants__Node(state, stage, node, annotations)
                 }
             }
 
-            // Bug (EffectCompilerMetal.cpp:3660-3669; Carbon known defect CE-285): annotations, and with them isSRGB and
+            // Bug (EffectCompilerMetal.cpp:3753-3762; Carbon known defect CE-285): annotations, and with them isSRGB and
             // isAutoregister, are read only the first time a constant's name is seen, so its entry in a later stage keeps
             // both false.
             if (!annotations.has(constant.name))
@@ -3815,7 +3906,7 @@ function CollectConstants(state, stage, annotations)
 }
 
 // GetStageData( ParserState&, StageData&, std::vector<Symbol*> rtConstantBuffers, ... )
-// (M:3854-3874) is the ray-tracing overload and is not ported.
+// (M:3947-3967) is the ray-tracing overload and is not ported.
 
 /**
  * A `RegisterInputDescription` from Carbon's brace initializer.
@@ -3838,7 +3929,7 @@ function registerInput(registerType, registerIndex, registerCount, registerSpace
 
 /**
  * Carbon's sampler border colour check, which it writes out twice
- * (EffectCompilerMetal.cpp:3921-3931 and :4123-4133): Metal samplers can
+ * (EffectCompilerMetal.cpp:4014-4024 and :4216-4226): Metal samplers can
  * only border with transparent black, opaque black or opaque white.
  *
  * @param {Sampler} sampler The sampler.
@@ -4172,9 +4263,9 @@ function GetStageData(state, stage, callNode, annotations)
     return GetStageDataForNode(state, stage, functionHeader, annotations);
 }
 
-// GetGlobalInputData (M:4173-4195) is ray tracing; RunProcess, SplitString,
-// MetalTool (M:4198-4263) and DetectUnusedArguments (M:4266-4344, disabled at
-// M:4620-4621) run Apple's tools. None is ported.
+// GetGlobalInputData (M:4266-4288) is ray tracing; RunProcess, SplitString,
+// MetalTool (M:4291-4356) and DetectUnusedArguments (M:4359-4437, disabled at
+// M:4713-4714) run Apple's tools. None is ported.
 
 /**
  * Carbon's `IsIndexOperator`: whether a node is `x[i]`.
@@ -4438,7 +4529,7 @@ function AssignDeviceSpaceToSymbols(node)
     }
 }
 
-// CreateGlobalInputsStruct (M:4699-4788) is ray tracing and is not ported.
+// CreateGlobalInputsStruct (M:4792-4881) is ray tracing and is not ported.
 
 /**
  * Whether any function calls the `TraceRay` intrinsic, which is when
@@ -4475,7 +4566,7 @@ function callsTraceRay(state, functions)
 
 /**
  * Not a Carbon function: the render-state branch of Carbon's `CompileEffect`
- * pass loop (EffectCompilerMetal.cpp:4953-4988), split out unchanged so the
+ * pass loop (EffectCompilerMetal.cpp:5049-5084), split out unchanged so the
  * WebGPU target reads pass states with the same code. Parses one state
  * assignment into `outPass.states`; a state that resolves to nothing or to a
  * removed code is reported, not stored.
@@ -4593,7 +4684,7 @@ export class EffectCompilerMetal
 
     /**
      * Not a Carbon method: the body of Carbon's `CompileEffect`
-     * (EffectCompilerMetal.cpp:4852-5450), split off so `CompileEffect` can
+     * (EffectCompilerMetal.cpp:4945-5546), split off so `CompileEffect` can
      * set `g_messages` around it and restore it on every exit.
      *
      * @param {InlineString} source The effect source.
@@ -4639,7 +4730,7 @@ export class EffectCompilerMetal
         CollectFunctions(state, functions);
         CollectGlobals(state, functions, globals);
 
-        // AddShaderTableArguments( state, functions ) (M:4890): ray tracing,
+        // AddShaderTableArguments( state, functions ) (M:4983): ray tracing,
         // not ported. It changes nothing unless a function calls TraceRay.
         if (callsTraceRay(state, functions))
         {
@@ -4664,6 +4755,9 @@ export class EffectCompilerMetal
             }
         }
 
+        // Must run after every pass above that adds parameters to function definitions.
+        SyncForwardDeclarations(state);
+
         PatchMatrixRows(state, state.GetTree());
 
         const techniqueNodes = [];
@@ -4674,7 +4768,7 @@ export class EffectCompilerMetal
             return false;
         }
 
-        // The YAML listing (M:4920-4928 and its every use below) is not ported.
+        // The YAML listing (M:5016-5024 and its every use below) is not ported.
 
         for (const techniqueNode of techniqueNodes)
         {
@@ -4828,7 +4922,7 @@ export class EffectCompilerMetal
                         return false;
                     }
 
-                    // Bug (EffectCompilerMetal.cpp:5049, :5166; Carbon known
+                    // Bug (EffectCompilerMetal.cpp:5145, :5262; Carbon known
                     // defect CE-107): the call node was pointed at the wrapper
                     // above, so this reads the wrapper's annotations, of which
                     // it has none, never the entry point's (`float4 ps() :
@@ -4870,7 +4964,7 @@ export class EffectCompilerMetal
                 technique.passes.push(outPass);
             }
 
-            // The library loop (M:5224-5442) compiles a technique's
+            // The library loop (M:5320-5538) compiles a technique's
             // ray-tracing libraries and is not ported.
             for (let passIx = 0; passIx < techniqueNode.GetChildrenCount(); ++passIx)
             {
@@ -4889,7 +4983,7 @@ export class EffectCompilerMetal
     /** Carbon EffectCompilerMetal::SyncData (private, EffectCompilerMetal.h:82-88). */
     static SyncData = SyncData;
 
-    // Source: trinity/shadercompiler/EffectCompilerMetal.cpp:2627-2637
+    // Source: trinity/shadercompiler/EffectCompilerMetal.cpp:2720-2730
     //
     // Carbon declares this enum in EffectCompilerMetal.cpp; it is not exported
     // from the folder's index. The ray-tracing members are kept although the
