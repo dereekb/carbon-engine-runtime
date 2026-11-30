@@ -997,6 +997,41 @@ export function SplitCoordVec(call, textureType, coordOffset = 1)
 }
 
 /**
+ * Carbon's `AddGatherComponent`: appends the component argument of a Metal
+ * `gather()` call, such as `component::y` for `GatherGreen`. Call it after
+ * {@link SplitCoordVec}. Metal takes the component after the offset, so for a
+ * 2D texture or 2D texture array, the only ones whose `gather()` has an offset
+ * parameter, a zero offset is added when the HLSL call had none.
+ *
+ * @param {ASTNode} call The method call.
+ * @param {Type} textureType The texture's type.
+ * @param {string} component The component, `component::y` and so on.
+ */
+function AddGatherComponent(call, textureType, component)
+{
+    let argsWithoutOffset = 0;
+    if (textureType.builtInType === OP_TEXTURE2D)
+    {
+        argsWithoutOffset = 2; // sampler, coord
+    }
+    else if (textureType.builtInType === OP_TEXTURE2DARRAY)
+    {
+        argsWithoutOffset = 3; // sampler, coord, array index
+    }
+
+    if (argsWithoutOffset && call.GetChildrenCount() === argsWithoutOffset)
+    {
+        const zero = ScannerToken.fromTokenType(OP_INT_CONST, call.GetLocation());
+        zero.stringValue = InlineString.makeInlineString("int2( 0 )");
+        call.AddChild(new ASTNode(NT_CONSTANT, call.GetLocation(), call.GetScope(), zero));
+    }
+
+    const token = ScannerToken.fromTokenType(OP_INT_CONST, call.GetLocation());
+    token.stringValue = InlineString.makeInlineString(component);
+    call.AddChild(new ASTNode(NT_CONSTANT, call.GetLocation(), call.GetScope(), token));
+}
+
+/**
  * Carbon's `PatchMetalBufferCalls`: rewrites `buffer.Load( index )` as
  * `buffer[index]`, and reports the forms Metal lacks: `Load` with a status
  * argument and `GetDimensions` on a buffer.
@@ -1074,8 +1109,9 @@ function isRWTexture(builtInType)
  * - `Sample`, `SampleBias`, `SampleGrad`, `SampleLevel` become `sample`, the
  *   bias, gradients and level wrapped in Metal's option calls (`bias(...)`,
  *   `gradient2d(...)`, `gradient3d(...)`, `gradientcube(...)`, `level(...)`);
- * - `GatherRed`, `GatherGreen`, `GatherBlue` become `gather`, the last two
- *   with `component::y` or `component::z` appended;
+ * - `Gather`, `GatherRed`, `GatherGreen`, `GatherBlue`, `GatherAlpha` become
+ *   `gather`, the last three with `component::y`, `component::z` or
+ *   `component::w` appended ({@link AddGatherComponent});
  * - `Load` becomes `read`, the coordinate cast to `uint` and, except for
  *   multisampled textures, split into the position and the mip level;
  * - `SampleCmp` and `SampleCmpLevelZero` become `sample_compare`, the latter
@@ -1168,44 +1204,35 @@ export function PatchMetalTextureCall(node)
         WrapInOption([2], "level");
         SplitCoordVec(call, textureType);
     }
-    else if (functionToken.stringValue.Equals__Chars("GatherRed"))
+    else if (functionToken.stringValue.Equals__Chars("Gather") || functionToken.stringValue.Equals__Chars("GatherRed"))
     {
         isGatherCall = true;
         functionToken.stringValue = InlineString.makeInlineString("gather");
-
-        // Add x component enumeration to the function
-        //auto x = ScannerToken::FromTokenType(OP_INT_CONST, call->GetLocation());
-        //x.stringValue = MakeInlineString("component::x");
-        //ASTNode* component = new ASTNode(NT_CONSTANT, call->GetLocation(), call->GetScope(), &x);
-        //call->AddChild(component);
-
         SplitCoordVec(call, textureType);
+        // component::x is Metal's default. Adding it explicitly would need special treatment for
+        // depth textures, whose gather() takes no component argument.
+        //AddGatherComponent( call, textureType, "component::x" );
     }
     else if (functionToken.stringValue.Equals__Chars("GatherGreen"))
     {
         isGatherCall = true;
         functionToken.stringValue = InlineString.makeInlineString("gather");
-
-        // Add y component enumeration to the function
-        const y = ScannerToken.fromTokenType(OP_INT_CONST, call.GetLocation());
-        y.stringValue = InlineString.makeInlineString("component::y");
-        const component = new ASTNode(NT_CONSTANT, call.GetLocation(), call.GetScope(), y);
-        call.AddChild(component);
-
         SplitCoordVec(call, textureType);
+        AddGatherComponent(call, textureType, "component::y");
     }
     else if (functionToken.stringValue.Equals__Chars("GatherBlue"))
     {
         isGatherCall = true;
         functionToken.stringValue = InlineString.makeInlineString("gather");
-
-        // Add z component enumeration to the function
-        const z = ScannerToken.fromTokenType(OP_INT_CONST, call.GetLocation());
-        z.stringValue = InlineString.makeInlineString("component::z");
-        const component = new ASTNode(NT_CONSTANT, call.GetLocation(), call.GetScope(), z);
-        call.AddChild(component);
-
         SplitCoordVec(call, textureType);
+        AddGatherComponent(call, textureType, "component::z");
+    }
+    else if (functionToken.stringValue.Equals__Chars("GatherAlpha"))
+    {
+        isGatherCall = true;
+        functionToken.stringValue = InlineString.makeInlineString("gather");
+        SplitCoordVec(call, textureType);
+        AddGatherComponent(call, textureType, "component::w");
     }
     else if (functionToken.stringValue.Equals__Chars("Load"))
     {

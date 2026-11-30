@@ -476,17 +476,28 @@ test("Metal: texture arrays take the array index as a separate argument (Texture
     assert.deepEqual(returned, ["( ta ).sample( ss, ( float3( uv, 1 ) ).xy, (uint)( ( float3( uv, 1 ) ).z ), level( 2 ) )"]);
 });
 
-test("Metal: gathers name their component (TextureFunctionConversionDX11.cpp:861-899)", () =>
+test("Metal: gathers name their component after the offset, a zero one when absent (TextureFunctionConversionDX11.cpp:754-780, 890-919 at a0d47196)", () =>
 {
-    const { returned } = metal(`
+    const { state, returned } = metal(`
+    return t2.Gather(ss, uv);
     return t2.GatherRed(ss, uv);
     return t2.GatherGreen(ss, uv);
     return t2.GatherBlue(ss, uv);
+    return t2.GatherAlpha(ss, uv);
+    return t2.GatherGreen(ss, uv, int2(1, 1));
+    return ta.GatherGreen(ss, float3(uv, 1));
+    return tc.GatherAlpha(ss, float3(uv, 0));
 `);
+    assert.deepEqual(messagesOf(state), []);
     assert.deepEqual(returned, [
         "( t2 ).gather( ss, uv )",
-        "( t2 ).gather( ss, uv, component::y )",
-        "( t2 ).gather( ss, uv, component::z )"
+        "( t2 ).gather( ss, uv )",
+        "( t2 ).gather( ss, uv, int2( 0 ), component::y )",
+        "( t2 ).gather( ss, uv, int2( 0 ), component::z )",
+        "( t2 ).gather( ss, uv, int2( 0 ), component::w )",
+        "( t2 ).gather( ss, uv, int2( 1, 1 ), component::y )",
+        "( ta ).gather( ss, ( float3( uv, 1 ) ).xy, (uint)( ( float3( uv, 1 ) ).z ), int2( 0 ), component::y )",
+        "( tc ).gather( ss, float3( uv, 0 ), component::w )"
     ]);
 });
 
