@@ -87,6 +87,17 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   /** @carbon */
   useStaticScale = false;
 
+  // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41).
+
+  /** m_registry (EveComponentRegistry*) - runtime-only. */
+  registry = null;
+
+  /** m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** m_indexInRegistry (size_t) - runtime-only. */
+  indexInRegistry = -1;
+
   /**
    * Detaches the selected child's parent and owner pointers.
    * Carbon: ~EveChildProceduralContainer (trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.cpp:15-18).
@@ -883,6 +894,124 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   UpdateTransform(parentTransform)
   {
     return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
+  }
+
+  /**
+   * Whether this entity currently belongs to a component registry.
+   * Carbon: EveEntity::IsInRegistry (EveEntity.cpp:52-55), inherited unchanged.
+   *
+   * @implemented
+   * @returns {boolean} True while registered.
+   * @carbon
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
+
+  /**
+   * Joins a component registry, leaving the previous one first.
+   * Carbon: EveEntity::Register (EveEntity.cpp:59-78), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#Register
+   */
+  Register(registry)
+  {
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one this entity is in.
+   * Carbon: EveEntity::UnRegister (EveEntity.cpp:82-95), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks the current registry to re-evaluate this entity's components.
+   * Carbon: EveEntity::ReRegister (EveEntity.cpp:97-103), inherited unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * The registry this entity belongs to, or null.
+   * Carbon: EveEntity::GetComponentRegistry (EveEntity.cpp:105-108), inherited unchanged.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null} The registry.
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   * Carbon: EveEntity::GetComponentIndex (EveEntity.cpp:110-117), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   * Carbon: EveEntity::SetComponentState (EveEntity.cpp:119-133), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   * Carbon: EveEntity::RemoveComponentState (EveEntity.cpp:135-142), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
 }
 

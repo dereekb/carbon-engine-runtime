@@ -6,6 +6,7 @@ import { random as carbonRandom } from "#math/random";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { EveEntity } from "../EveEntity.js";
+import { EveComponentType } from "../EntityComponents.js";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
@@ -112,6 +113,16 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
 })
 export class EveChildBoosterSet extends EveSpaceObjectChild
 {
+  // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41).
+
+  /** m_registry (EveComponentRegistry*) - runtime-only. */
+  registry = null;
+
+  /** m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** m_indexInRegistry (size_t) - runtime-only. */
+  indexInRegistry = -1;
 
   /** @carbon */
   static DEFAULT_DRIVE_NAME = "ThrustMain";
@@ -836,7 +847,24 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   }
 
   /**
-   * The flickering booster point lights (Carbon cpp:416-440): gated on the
+   * Publishes this booster set to its registry as a light owner.
+   * Carbon: EveChildBoosterSet::RegisterComponents (EveChildBoosterSet.cpp:403-410).
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  RegisterComponents()
+  {
+    const registry = this.GetComponentRegistry();
+    if (registry)
+    {
+      registry.RegisterComponent(EveComponentType.LightOwner, this);
+    }
+  }
+
+  /**
+   * The flickering booster point lights (Carbon cpp:418-442): gated on the
    * first update, a usable radius and positive thrust; radii pre-multiplied
    * by the parent scale - EveBoosterSet2 deliberately does NOT.
    *
@@ -849,7 +877,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     if (!this._hasUpdated) return;
     if (this.lightRadius <= 0 && this.lightWarpRadius <= 0) return;
     if (this.thrust <= 0) return;
-    if (!lightManager) return;
 
     const params = {
       lightWarpRadius: this.lightWarpRadius * this._parentScale,
@@ -1181,5 +1208,137 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   AddController(_controller)
   {
     return ITr2ControllerOwner.prototype.AddController.call(this, _controller);
+  }
+
+  /**
+   * Whether this entity currently belongs to a component registry.
+   * Carbon: EveEntity::IsInRegistry (EveEntity.cpp:52-55), inherited unchanged.
+   *
+   * @implemented
+   * @returns {boolean} True while registered.
+   * @carbon
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
+
+  /**
+   * Joins a component registry, leaving the previous one first.
+   * Carbon: EveEntity::Register (EveEntity.cpp:59-78), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#Register
+   */
+  Register(registry)
+  {
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one this entity is in.
+   * Carbon: EveEntity::UnRegister (EveEntity.cpp:82-95), inherited unchanged.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks the current registry to re-evaluate this entity's components.
+   * Carbon: EveEntity::ReRegister (EveEntity.cpp:97-103), inherited unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * Override point where a subclass releases the components it published; nothing by default.
+   * Carbon: EveEntity::UnRegisterComponents (EveEntity.h:49), inherited unchanged.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegisterComponents
+   */
+  UnRegisterComponents()
+  {
+    return EveEntity.prototype.UnRegisterComponents.call(this);
+  }
+
+  /**
+   * The registry this entity belongs to, or null.
+   * Carbon: EveEntity::GetComponentRegistry (EveEntity.cpp:105-108), inherited unchanged.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null} The registry.
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   * Carbon: EveEntity::GetComponentIndex (EveEntity.cpp:110-117), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   * Carbon: EveEntity::SetComponentState (EveEntity.cpp:119-133), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   * Carbon: EveEntity::RemoveComponentState (EveEntity.cpp:135-142), inherited unchanged.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
 }

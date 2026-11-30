@@ -7,7 +7,8 @@ import {
   EveChildBoosterSet,
   INVALID_RING_OFFSET
 } from "../../npm/dist/trinity/eve/child/EveChildBoosterSet.js";
-import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { EveComponentRegistry, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
@@ -205,4 +206,15 @@ test("EveChildBoosterSet flickers its lights scaled by the parent transform", ()
   const silent = [];
   set.GetLights({ GetAnimationTime: () => 0, AddPointLight: () => silent.push(1) });
   assert.equal(silent.length, 0);
+});
+
+test("EveChildBoosterSet registers as a light owner and leaves on UnRegister (cpp:403-410)", () =>
+{
+  const set = new EveChildBoosterSet(), registry = new EveComponentRegistry();
+  set.Register(registry);
+  assert.ok(registry.GetComponents(EveComponentType.LightOwner).includes(set));
+
+  // EveEntity::UnRegister drops every component the registry holds for the entity.
+  set.UnRegister(registry);
+  assert.ok(!registry.GetComponents(EveComponentType.LightOwner).includes(set));
 });
