@@ -44,6 +44,13 @@ export class CjsGraphState
   wrapper = null;
 
   /**
+   * A root's last walk cost in milliseconds, 0 until it is first walked: the scheduler compares it with what is
+   * left of the frame before it lets a walk run (graph methods review § 3, round 3, point 7). Never saved.
+   * @type {number}
+   */
+  walkCost = 0;
+
+  /**
    * The values of `state`.
    * @enum {number}
    */
