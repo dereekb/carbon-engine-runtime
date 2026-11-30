@@ -14,7 +14,7 @@
 // diffuse and flattens the normal where DiffuseMap.a reaches it.
 //
 // The inputs and computations it shares with the single-material skin are in
-// SkinSurface.fxh. Its own inputs are declared as the shipped container lists
+// AvatarMaterial.fxh and SkinSurface.fxh. Its own inputs are declared as the shipped container lists
 // them: names, types, defaults and annotations (its per-parameter table).
 
 #ifndef SKINDOUBLESURFACE_FXH
@@ -91,10 +91,10 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
     SkinWrinkles wrinkles = GetSkinWrinkles( texCoord.xy );
     float4 diffuse = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy );
     surface.baseAlpha = diffuse.a;
-    float cutout = GetSkinCutout( diffuse.a );
+    float cutout = GetMaterialCutout( diffuse.a );
 
     float3 texNormal = GetSkinTangentNormal( normalMap.xy, wrinkles, cutout );
-    float3 perturbed = GetSkinBumpedNormal( texNormal, normal, tangent, binormal, cullDirection );
+    float3 perturbed = GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection );
     surface.normal = normalize( perturbed );
     surface.scatterNormal = normalize( perturbed + texNormal.z * normalize( normal ) );
 

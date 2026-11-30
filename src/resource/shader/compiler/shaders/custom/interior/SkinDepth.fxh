@@ -1,7 +1,7 @@
 // Not in Carbon: the Depth pixel stage of the V5 space versions of the shipped
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
 // and ..._single, which have no Depth technique. It reads only what the two
-// share (SkinSurface.fxh). Its vertex stage, SkinDepthVS, is in SkinVertex.fxh.
+// share (AvatarMaterial.fxh, SkinSurface.fxh). Its vertex stage, SkinDepthVS, is in SkinVertex.fxh.
 //
 // The space depth pass draws Depth (EveSpaceScene.cpp:2189-2190) into a normal
 // map read as SpaceSceneNormalMap when SSAO needs one
@@ -18,8 +18,8 @@ float4 SkinDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
     float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a;
-    float3 texNormal = GetSkinTangentNormal( normalMap, GetSkinWrinkles( input.texCoord.xy ), GetSkinCutout( baseAlpha ) );
-    float3 normal = normalize( GetSkinBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
+    float3 texNormal = GetSkinTangentNormal( normalMap, GetSkinWrinkles( input.texCoord.xy ), GetMaterialCutout( baseAlpha ) );
+    float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
     float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     if( DecalClip > 0.5 && alpha < 0.753 )

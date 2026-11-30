@@ -12,7 +12,7 @@
 // the normal where DiffuseMap.a reaches it.
 //
 // Its material inputs, cut-mask alpha, wrinkles, cutout, normals, albedo,
-// gloss and glow are the two-material skin's, in SkinSurface.fxh; the two
+// gloss and glow are the two-material skin's, in AvatarMaterial.fxh and SkinSurface.fxh; the two
 // shipped stages share them. BeckmannLookup is declared as the shipped
 // container lists it.
 
@@ -58,10 +58,10 @@ SkinSingleSurface GetSkinSingleSurface( float4 texCoord, float3 normal, float3 t
     SkinWrinkles wrinkles = GetSkinWrinkles( texCoord.xy );
     float4 diffuse = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy );
     surface.baseAlpha = diffuse.a;
-    float cutout = GetSkinCutout( diffuse.a );
+    float cutout = GetMaterialCutout( diffuse.a );
 
     float3 texNormal = GetSkinTangentNormal( normalMap, wrinkles, cutout );
-    float3 perturbed = GetSkinBumpedNormal( texNormal, normal, tangent, binormal, cullDirection );
+    float3 perturbed = GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection );
     surface.normal = normalize( perturbed );
     surface.scatterNormal = normalize( perturbed + texNormal.z * normalize( normal ) );
 
