@@ -15,7 +15,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
@@ -559,7 +559,7 @@ test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
     }
   };
 
-  assert.equal(object instanceof EveEntity, true);
+  assert.equal(BeClasses.DynamicCast(object, EveEntity), object);
   assert.equal(getRegisteredConstructor("EveSpaceObject2"), EveSpaceObject2);
   object.SetMesh(mesh);
   assert.equal(object.GetMesh(), mesh);

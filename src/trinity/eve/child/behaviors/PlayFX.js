@@ -34,8 +34,18 @@ const NO_FORCES = [];
     [ be.ATTR, "generatedFiringEffects", be.READ ]
   ]
 })
-export class PlayFX extends EveEntity
+export class PlayFX extends IBehavior
 {
+  // Inherited from EveEntity (EveEntity.h:58-61)
+
+  /** m_registry (EveComponentRegistry*) - runtime-only. */
+  registry = null;
+
+  /** m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** m_indexInRegistry (size_t) - runtime-only. */
+  indexInRegistry = -1;
 
   /**
    * Carbon PlayFX.cpp:166-200 maintains firing-effect registry membership.
@@ -448,58 +458,124 @@ export class PlayFX extends EveEntity
 
 
   /**
-   * Clears behavior state; used by Formation (IBehavior.h:49-51).
+   * Whether this entity currently belongs to a component registry.
    *
    * @implemented
+   * @returns {boolean} True while registered.
    * @carbon
-   * @returns {void}
-   * @delegates IBehavior#Reset
+   * @delegates EveEntity#IsInRegistry
    */
-  Reset()
+  IsInRegistry()
   {
-    return IBehavior.prototype.Reset.call(this);
+    return EveEntity.prototype.IsInRegistry.call(this);
   }
 
   /**
-   * Debug-renderer options; none by default (IBehavior.h:57-59).
+   * Joins a component registry, leaving the previous one first.
    *
    * @implemented
-   * @carbon
-   * @param {Set<string>} _options Caller-owned debug options.
+   * @param {EveComponentRegistry|null} registry The registry to join.
    * @returns {void}
-   * @delegates IBehavior#GetDebugOptions
+   * @carbon
+   * @delegates EveEntity#Register
    */
-  GetDebugOptions(_options)
+  Register(registry)
   {
-    return IBehavior.prototype.GetDebugOptions.call(this, _options);
+    return EveEntity.prototype.Register.call(this, registry);
   }
 
   /**
-   * Debug drawing; nothing by default (IBehavior.h:60-62).
+   * Leaves the given registry when it is the one this entity is in.
    *
    * @implemented
-   * @carbon
-   * @param {ITr2DebugRenderer2} _renderer Debug renderer.
-   * @param {Array<DroneAgent>} _agents Behavior agents.
-   * @param {mat4} _parentWorldLocation Parent world transform.
+   * @param {EveComponentRegistry|null} registry The registry to leave.
    * @returns {void}
-   * @delegates IBehavior#RenderDebugInfo
+   * @carbon
+   * @delegates EveEntity#UnRegister
    */
-  RenderDebugInfo(_renderer, _agents, _parentWorldLocation)
+  UnRegister(registry)
   {
-    return IBehavior.prototype.RenderDebugInfo.call(this, _renderer, _agents, _parentWorldLocation);
+    return EveEntity.prototype.UnRegister.call(this, registry);
   }
 
   /**
-   * The neighbour search radius the group gathers for this behavior; -1 when it ignores other agents (IBehavior.h:64-69).
+   * Asks the current registry to re-evaluate this entity's components.
    *
    * @implemented
-   * @returns {number}
+   * @returns {void}
    * @carbon
-   * @delegates IBehavior#GetBehaviorSearchRadius
+   * @delegates EveEntity#ReRegister
    */
-  GetBehaviorSearchRadius()
+  ReRegister()
   {
-    return IBehavior.prototype.GetBehaviorSearchRadius.call(this);
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * The registry this entity belongs to, or null.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null} The registry.
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
+  }
+
+  /**
+   * Drops every recorded component slot index without touching the registry.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates EveEntity#ClearComponentState
+   */
+  ClearComponentState()
+  {
+    return EveEntity.prototype.ClearComponentState.call(this);
   }
 }

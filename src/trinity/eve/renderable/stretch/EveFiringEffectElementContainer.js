@@ -33,8 +33,19 @@ import { EveEntity } from "../../EveEntity.js";
     [ be.ATTR, "displayDestination", be.READWRITE | be.PERSIST ]
   ]
 })
-export class EveFiringEffectElementContainer extends EveEntity
+export class EveFiringEffectElementContainer extends IEveSpaceObject2
 {
+  // Inherited from EveEntity (EveEntity.h:58-61)
+
+  /** m_registry (EveComponentRegistry*) - runtime-only. */
+  registry = null;
+
+  /** m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** m_indexInRegistry (size_t) - runtime-only. */
+  indexInRegistry = -1;
+
   /**
    * m_element (IEveFiringEffectElementPtr, private, h:62), persisted under its
    * exposed name by MAP_ATTRIBUTE "element" PERSISTONLY
@@ -449,129 +460,124 @@ export class EveFiringEffectElementContainer extends EveEntity
   static _zero = vec3.create();
 
   /**
-   * Writes the object's world velocity; a static object writes zero.
+   * Whether this entity currently belongs to a component registry.
    *
    * @implemented
-   * @param {Float32Array} velocity Receives the velocity.
+   * @returns {boolean} True while registered.
    * @carbon
-   * @returns {void}
-   * @delegates IEveSpaceObject2#GetWorldVelocity
+   * @delegates EveEntity#IsInRegistry
    */
-  GetWorldVelocity(velocity)
+  IsInRegistry()
   {
-    return IEveSpaceObject2.prototype.GetWorldVelocity.call(this, velocity);
+    return EveEntity.prototype.IsInRegistry.call(this);
   }
 
   /**
-   * Registers this object and its attachments with the quad renderer.
+   * Joins a component registry, leaving the previous one first.
    *
-   * @param {object} _quadRenderer The scene's quad renderer.
-   * @carbon
    * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
    * @returns {void}
-   * @delegates IEveSpaceObject2#RegisterWithQuadRenderer
+   * @carbon
+   * @delegates EveEntity#Register
    */
-  RegisterWithQuadRenderer(_quadRenderer)
+  Register(registry)
   {
-    return IEveSpaceObject2.prototype.RegisterWithQuadRenderer.call(this, _quadRenderer);
+    return EveEntity.prototype.Register.call(this, registry);
   }
 
   /**
-   * Adds this object's quads for the frame; Carbon calls this in parallel.
+   * Leaves the given registry when it is the one this entity is in.
    *
-   * @param {object} _frustum The frame's frustum.
-   * @param {object} _quadRenderer The scene's quad renderer.
-   * @carbon
    * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
    * @returns {void}
-   * @delegates IEveSpaceObject2#AddQuadsToQuadRenderer
+   * @carbon
+   * @delegates EveEntity#UnRegister
    */
-  AddQuadsToQuadRenderer(_frustum, _quadRenderer)
+  UnRegister(registry)
   {
-    return IEveSpaceObject2.prototype.AddQuadsToQuadRenderer.call(this, _frustum, _quadRenderer);
+    return EveEntity.prototype.UnRegister.call(this, registry);
   }
 
   /**
-   * Fills the per-object VS and PS constant structs.
+   * Asks the current registry to re-evaluate this entity's components.
    *
-   * @param {object} _vsData Receives EveSpaceObjectVSData.
-   * @param {object} _psData Receives EveSpaceObjectPSData.
-   * @carbon
    * @implemented
    * @returns {void}
-   * @delegates IEveSpaceObject2#GetPerObjectStructs
+   * @carbon
+   * @delegates EveEntity#ReRegister
    */
-  GetPerObjectStructs(_vsData, _psData)
+  ReRegister()
   {
-    return IEveSpaceObject2.prototype.GetPerObjectStructs.call(this, _vsData, _psData);
+    return EveEntity.prototype.ReRegister.call(this);
   }
 
   /**
-   * Whether picking may hit this object.
+   * The registry this entity belongs to, or null.
    *
    * @implemented
-   * @returns {boolean} True unless the object opts out.
+   * @returns {EveComponentRegistry|null} The registry.
    * @carbon
-   * @delegates IEveSpaceObject2#IsPickable
+   * @delegates EveEntity#GetComponentRegistry
    */
-  IsPickable()
+  GetComponentRegistry()
   {
-    return IEveSpaceObject2.prototype.IsPickable.call(this);
+    return EveEntity.prototype.GetComponentRegistry.call(this);
   }
 
   /**
-   * Whether this object occludes audio.
+   * The registry slot index recorded for a component bit.
    *
    * @implemented
-   * @returns {boolean} False unless the object opts in.
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
    * @carbon
-   * @delegates IEveSpaceObject2#IsAudioOccluder
+   * @delegates EveEntity#GetComponentIndex
    */
-  IsAudioOccluder()
+  GetComponentIndex(componentBit)
   {
-    return IEveSpaceObject2.prototype.IsAudioOccluder.call(this);
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
   }
 
   /**
-   * Sets one named variable on the object's procedural containers.
+   * Records the slot index a registry assigned for a component bit.
    *
-   * @param {string} _name The variable's name.
-   * @param {number} _value Its new value.
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
    * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
+  }
+
+  /**
+   * Drops every recorded component slot index without touching the registry.
+   *
    * @implemented
    * @returns {void}
-   * @delegates IEveSpaceObject2#SetProceduralContainerVariable
+   * @delegates EveEntity#ClearComponentState
    */
-  SetProceduralContainerVariable(_name, _value)
+  ClearComponentState()
   {
-    return IEveSpaceObject2.prototype.SetProceduralContainerVariable.call(this, _name, _value);
-  }
-
-  /**
-   * Fills the ParentData record passed down to children.
-   *
-   * @param {object} _parentData Receives the record.
-   * @carbon
-   * @implemented
-   * @returns {void}
-   * @delegates IEveSpaceObject2#GetParentData
-   */
-  GetParentData(_parentData)
-  {
-    return IEveSpaceObject2.prototype.GetParentData.call(this, _parentData);
-  }
-
-  /**
-   * Invalidates merged locator state after a structural change.
-   *
-   * @param {number} _reason A LocatorInvalidationReason.
-   * @carbon
-   * @implemented
-   * @returns {void}
-   * @delegates IEveSpaceObject2#InvalidateMergedLocators
-   */
-  InvalidateMergedLocators(_reason)
-  {
-    return IEveSpaceObject2.prototype.InvalidateMergedLocators.call(this, _reason);
+    return EveEntity.prototype.ClearComponentState.call(this);
   }
 }
