@@ -57,21 +57,23 @@ const VERTEX = `@vertex fn main(@builtin(vertex_index) id: u32) -> @builtin(posi
 }`;
 
 /**
- * Draw one pixel, preserving float results for arithmetic checks.
+ * Draw one row of pixels, one by default, preserving float results for arithmetic checks.
  * @param {string} fragment Fragment WGSL.
  * @param {object[]} entries Resources for group zero.
  * @param {string} vertex Vertex WGSL.
  * @param {object[]|null} layout Group zero's layout entries, or null for layout "auto".
- * @returns {Promise<number[]>} The RGBA pixel.
+ * @param {number} width The row's width in pixels.
+ * @returns {Promise<number[]>} The RGBA pixels, in order.
  */
-async function draw(fragment, entries = [], vertex = VERTEX, layout = null)
+async function draw(fragment, entries = [], vertex = VERTEX, layout = null, width = 1)
 {
     assert.deepEqual(await wgslErrors(fragment), []);
     assert.deepEqual(await wgslErrors(vertex), []);
     const device = await getDevice();
     device.pushErrorScope("validation");
-    const target = device.createTexture({ size: [1, 1], format: "rgba32float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
-    const readback = device.createBuffer({ size: 256, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const bytesPerRow = Math.ceil(width / 16) * 256;
+    const target = device.createTexture({ size: [width, 1], format: "rgba32float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+    const readback = device.createBuffer({ size: bytesPerRow, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     try
     {
         const groupLayout = layout === null ? null : device.createBindGroupLayout({ entries: layout });
@@ -89,11 +91,11 @@ async function draw(fragment, entries = [], vertex = VERTEX, layout = null)
         }
         pass.draw(3);
         pass.end();
-        encoder.copyTextureToBuffer({ texture: target }, { buffer: readback, bytesPerRow: 256 }, [1, 1]);
+        encoder.copyTextureToBuffer({ texture: target }, { buffer: readback, bytesPerRow }, [width, 1]);
         device.queue.submit([encoder.finish()]);
         assert.equal(await device.popErrorScope(), null);
         await readback.mapAsync(GPUMapMode.READ);
-        const output = new Float32Array(readback.getMappedRange().slice(0, 16));
+        const output = new Float32Array(readback.getMappedRange().slice(0, width * 16));
         readback.unmap();
         return [...output];
     }
@@ -1049,6 +1051,60 @@ test("smoothstep gives D3D's result for reversed and equal edges", async () =>
     assert.doesNotMatch(source, /[^_]smoothstep\(/u);
     // reversed: t = (-0.6) / (-0.8) = 0.75, so 0.5625 * 1.5; v.y: t = (-0.25) / (-0.5) = 0.5.
     assert.deepEqual(await draw(source), [0.84375, 1, 0, 10.5]);
+});
+
+/**
+ * acos as fxc expands it, in float32, one operation at a time: a cubic in |x| times sqrt(1 - |x|), mirrored for
+ * x < -x, with the constants and order of the shipped
+ * res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double. The square root is the
+ * device's, as D3D lets sqrt differ from the correctly rounded result.
+ *
+ * @param {number} x A float32.
+ * @param {number} s The device's sqrt(1 - |x|).
+ * @returns {number} fxc's acos of x.
+ */
+function fxcAcos(x, s)
+{
+    const f = Math.fround;
+    const a = Math.abs(x);
+    let p = f(f(a * f(-0.018729299306869507)) + f(0.07426100224256516));
+    p = f(f(p * a) + f(-0.2121143937110901));
+    p = f(f(p * a) + f(1.5707287788391113));
+    const mirror = x < -x ? f(f(f(s * p) * -2) + f(3.1415927410125732)) : 0;
+    return f(f(p * s) + mirror);
+}
+
+// fxc expands acos to a polynomial rather than calling a native acos, which rounds differently.
+test("acos gives fxc's polynomial over [-1, 1]", async () =>
+{
+    const source = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target
+        {
+            float x = (p.x - 0.5) / 512.0 - 1.0;
+            float2 v = acos(float2(x, -x));
+            return float4(acos(x), sqrt(1.0 - abs(x)), v);
+        }`));
+    assert.doesNotMatch(source, /[^_]acos\(/u);
+    assert.ok(source.includes(`fn cjs_acos_1(x : f32) -> f32
+{
+    let a = abs(x);
+    let s = sqrt(1.0 - a);
+    let p = ((a * -0.018729299306869507 + 0.07426100224256516) * a - 0.2121143937110901) * a + 1.5707287788391113;
+    return p * s + select(0.0, s * p * -2.0 + 3.1415927410125732, x < -x);
+}`));
+    assert.ok(source.includes("    return p * s + select(vec2<f32>(0.0), s * p * -2.0 + 3.1415927410125732, x < -x);"));
+
+    const output = await draw(source, [], VERTEX, null, 1025);
+    const wrong = [];
+    for (let i = 0; i <= 1024; ++i)
+    {
+        const x = i / 512 - 1;
+        const [ scalar, s, vx, vy ] = output.slice(i * 4, i * 4 + 4);
+        for (const [ got, want ] of [ [ scalar, fxcAcos(x, s) ], [ vx, fxcAcos(x, s) ], [ vy, fxcAcos(-x, s) ] ])
+        {
+            if (got !== want) wrong.push([ x, got, want ]);
+        }
+    }
+    assert.deepEqual(wrong, []);
 });
 
 /**

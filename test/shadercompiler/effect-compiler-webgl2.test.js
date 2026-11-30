@@ -509,6 +509,26 @@ test("smoothstep prints D3D's formula in GLSL, with equal edges selecting the st
     assert.ok(!/[^_]smoothstep\(/u.test(pixel));
 });
 
+// fxc expands acos to a polynomial rather than calling a native acos, which rounds differently.
+test("acos prints fxc's polynomial in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target
+        {
+            return float4(acos(p.x), acos(p.yz), 1);
+        }`);
+
+    assert.ok(pixel.includes(`float cjs_acos_float(float x)
+{
+    float a = abs(x);
+    float s = sqrt(1.0 - a);
+    float p = ((a * -0.018729299306869507 + 0.07426100224256516) * a - 0.2121143937110901) * a + 1.5707287788391113;
+    return p * s + (x < -x ? s * p * -2.0 + 3.1415927410125732 : 0.0);
+}`));
+    assert.ok(pixel.includes("    return p * s + mix(vec2(0.0), s * p * -2.0 + 3.1415927410125732, lessThan(x, -x));"));
+    assert.ok(pixel.includes("cjs_acos_vec2(p.yz)"));
+    assert.ok(!/[^_]acos\(/u.test(pixel));
+});
+
 test("a non-square matrix row is as wide as the matrix has columns in GLSL, and a row write is refused", () =>
 {
     const pixel = compilePixelGlsl(`float3x4 A; float4x3 B;

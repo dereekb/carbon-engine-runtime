@@ -7,9 +7,7 @@
 //   shadow), no tile lights and no ambient, environment or SH. Both read every varying from one storage record per
 //   pixel, and every map at that pixel's texel, so both see the same bits. The colour compared is the one before
 //   the output curves: the shipped stage is tapped where it adds the glow, ours through GetSkinDoubleSpaceColor in
-//   a test technique. Negative controls change one input of ours and must differ. The shipped stage's acos is fxc's
-//   polynomial and ours WGSL's acos; one test substitutes the polynomial into our printed stage to show that is the
-//   only difference left.
+//   a test technique. Negative controls change one input of ours and must differ.
 // - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
 // - The vertex stages: ours, on a skinned grid, gives the shipped stage's varyings, and writes no velocity where
 //   nothing moved.
@@ -146,32 +144,6 @@ function tapShipped(pixel)
     const write = [ ...pixel.matchAll(/let swizzleWrite0 = exp2\([^;]*\);/gu) ];
     assert.equal(write.length, 1, "the colour write");
     return pixel.replace(write[0][0], `let swizzleWrite0 = ${glow[0][1]};`);
-}
-
-/**
- * Our printed pixel stage with the skin lobe's tan( acos( x ) ) as fxc lowers acos in the shipped stage: the
- * polynomial sqrt( 1 - |x| ) * ( ( ( -0.0187293 |x| + 0.074261 ) |x| - 0.2121144 ) |x| + 1.5707288 ), mirrored for
- * x < 0 (Abramowitz and Stegun 4.4.45), then sin over cos. Our compiler prints WGSL's acos, so this isolates what
- * that difference costs; it changes nothing else.
- *
- * @param {string} pixel Our printed pixel stage.
- * @returns {string} The stage with fxc's acos.
- */
-function withFxcAcos(pixel)
-{
-    const calls = pixel.match(/tan\(acos\((\w+)\)\)/gu);
-    assert.equal(calls.length, 1, "the skin lobe's tan( acos( x ) )");
-    const lowered = `
-fn cjsTestFxcTanAcos(x: f32) -> f32
-{
-    let a = abs(x);
-    let s = sqrt(1.0 - a);
-    let p = ((-0.018729299 * a + 0.074261) * a - 0.21211439) * a + 1.5707288;
-    let angle = p * s + select(0.0, s * p * -2.0 + 3.1415927, x < -x);
-    return sin(angle) / cos(angle);
-}
-`;
-    return pixel.replace(/tan\(acos\((\w+)\)\)/u, "cjsTestFxcTanAcos($1)") + lowered;
 }
 
 // ---------------------------------------------------------------- device and resources
@@ -671,7 +643,6 @@ async function setup()
     pipelines.shippedMain = await pipeline(RECORD_SHIPPED_VS, shipped.get("Main").pixel, { records: true });
     pipelines.shippedShadow = await pipeline(RECORD_SHIPPED_VS, shipped.get("Shadow").pixel, { records: true });
     pipelines.oursTap = await pipeline(recordOursVS(ours.get("Tap").pixel), ours.get("Tap").pixel, { records: true });
-    pipelines.oursTapFxcAcos = await pipeline(recordOursVS(ours.get("Tap").pixel), withFxcAcos(ours.get("Tap").pixel), { records: true });
     pipelines.oursMain = await pipeline(recordOursVS(ours.get("Main").pixel), ours.get("Main").pixel, { records: true, targets: 2 });
     pipelines.oursDepth = await pipeline(recordOursVS(ours.get("Depth").pixel), ours.get("Depth").pixel, { records: true });
     pipelines.oursShadow = await pipeline(recordOursVS(ours.get("Shadow").pixel), ours.get("Shadow").pixel, { records: true });
@@ -688,7 +659,7 @@ if (!skip) await setup();
 async function drawLit(c)
 {
     const [ a ] = await draw(pipelines.shippedTap, shippedResources(shipped.get("Main"), c), { records: c.records });
-    const [ b ] = await draw(c.fxcAcos ? pipelines.oursTapFxcAcos : pipelines.oursTap, oursResources(ours.get("Tap"), c), { records: c.records });
+    const [ b ] = await draw(pipelines.oursTap, oursResources(ours.get("Tap"), c), { records: c.records });
     return { all: compare(a, b), nan: compare(a, b, c.nanNormal), a, b };
 }
 
@@ -724,27 +695,14 @@ const LIT_CASES = [
     [ 404, { light: LIGHTS[1], cull: -1, material: { SkinGlowThreshold: [ 0.6 ], TransformUV0: [ 0.1, -0.2, 1.3, 0.9 ] } } ]
 ];
 
-// Measured 3.3e-4 relative on 3 of 18,432 channels (case 404): the shipped stage's acos is fxc's polynomial, ours
-// WGSL's acos, and the skin lobe's exp( -tan^2 / m^2 ) magnifies the difference where m is small. The next test
-// shows that is the whole difference.
-test("our skin's diffuse and specular match the shipped stage's to 2e-4 relative, with glow and a UV transform", { skip, todo: "compiler: fxc lowers acos to a polynomial, ours prints WGSL acos" }, async () =>
+// The skin lobe's exp( -tan^2 / m^2 ) magnifies any difference in acos where m is small: with the native acos this
+// was 3.3e-4 relative on 3 of 18,432 channels (case 404), until the printers lowered acos as fxc does.
+test("our skin's diffuse and specular match the shipped stage's to 2e-5 relative, with glow and a UV transform", { skip }, async () =>
 {
     for (const [ seed, options ] of LIT_CASES)
     {
         const { all } = await drawLit(litCase(seed, options));
         measured.push([ "lit", seed, all ]);
-        assert.equal(all.cases, W * H);
-        assert.equal(all.nonFinite, 0);
-        assert.equal(all.overSpecular, 0, `largest relative difference ${all.maxRel}`);
-    }
-});
-
-test("with fxc's acos lowering in our printed stage, diffuse and specular match the shipped stage's to 2e-5 relative", { skip }, async () =>
-{
-    for (const [ seed, options ] of LIT_CASES)
-    {
-        const { all } = await drawLit({ ...litCase(seed, options), fxcAcos: true });
-        measured.push([ "lit, fxc acos", seed, all ]);
         assert.equal(all.cases, W * H);
         assert.equal(all.nonFinite, 0);
         assert.ok(all.maxRel <= 2e-5 && all.maxAbs <= 1e-5, `largest differences ${all.maxRel} relative, ${all.maxAbs} absolute`);

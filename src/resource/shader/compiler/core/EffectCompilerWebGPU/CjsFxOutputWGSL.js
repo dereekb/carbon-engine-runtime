@@ -53,7 +53,7 @@ export const COMPARISONS = new Set([T.OP_LESS, T.OP_MORE, T.OP_LE_OP, T.OP_GE_OP
  * arguments.
  */
 const INTRINSICS = new Map([
-    ["abs", "abs"], ["acos", "acos"], ["asin", "asin"], ["atan", "atan"], ["atan2", "atan2"], ["ceil", "ceil"],
+    ["abs", "abs"], ["asin", "asin"], ["atan", "atan"], ["atan2", "atan2"], ["ceil", "ceil"],
     ["clamp", "clamp"], ["cos", "cos"], ["cosh", "cosh"], ["cross", "cross"], ["ddx", "dpdx"], ["ddy", "dpdy"],
     ["ddx_coarse", "dpdxCoarse"], ["ddy_coarse", "dpdyCoarse"], ["ddx_fine", "dpdxFine"], ["ddy_fine", "dpdyFine"],
     ["degrees", "degrees"], ["determinant", "determinant"], ["distance", "distance"], ["dot", "dot"], ["exp", "exp"],
@@ -1789,6 +1789,8 @@ export class CjsFxOutputWGSL
                 return this._f16tof32(args[0]);
             case "smoothstep":
                 return this._smoothstep(args.map(sameAs), type);
+            case "acos":
+                return this._acos(sameAs(args[0]), type);
             default:
                 break;
         }
@@ -1841,6 +1843,41 @@ export class CjsFxOutputWGSL
             ].join("\n"));
         }
         return `${name}(${args.join(", ")})`;
+    }
+
+    /**
+     * HLSL's `acos(x)` as fxc expands it, as a generated helper, one a width:
+     * `sqrt(1 - |x|)` times a cubic in `|x|` (Abramowitz and Stegun 4.4.45),
+     * and `pi` minus that where `x < -x`, with fxc's float32 constants in its
+     * order of operations, as the shipped
+     * res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
+     * computes it. Native `acos` rounds differently.
+     *
+     * @adapted fxc's polynomial; native acos gives different float32 results
+     * @param {string} x The argument, converted to the result's type.
+     * @param {Type} type The result's type, a float scalar or vector.
+     * @returns {string} The call.
+     */
+    _acos(x, type)
+    {
+        const width = type.width;
+        const name = `cjs_acos_${width}`;
+        if (!this._helpers.has(name))
+        {
+            const wgsl = width === 1 ? "f32" : `vec${width}<f32>`;
+            const zero = width === 1 ? "0.0" : `${wgsl}(0.0)`;
+            this._helpers.set(name, [
+                `fn ${name}(x : ${wgsl}) -> ${wgsl}`,
+                "{",
+                "    let a = abs(x);",
+                "    let s = sqrt(1.0 - a);",
+                "    let p = ((a * -0.018729299306869507 + 0.07426100224256516) * a - 0.2121143937110901) * a + 1.5707287788391113;",
+                `    return p * s + select(${zero}, s * p * -2.0 + 3.1415927410125732, x < -x);`,
+                "}",
+                ""
+            ].join("\n"));
+        }
+        return `${name}(${x})`;
     }
 
     /**

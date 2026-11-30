@@ -49,7 +49,7 @@ const E = MetalSystemSemanticsType.Enum;
 
 /** HLSL intrinsics GLSL has under the same or another name, with the same arguments. */
 const INTRINSICS = new Map([
-    ["abs", "abs"], ["acos", "acos"], ["asin", "asin"], ["atan", "atan"], ["atan2", "atan"], ["ceil", "ceil"],
+    ["abs", "abs"], ["asin", "asin"], ["atan", "atan"], ["atan2", "atan"], ["ceil", "ceil"],
     ["clamp", "clamp"], ["cos", "cos"], ["cosh", "cosh"], ["ddx", "dFdx"], ["ddy", "dFdy"], ["ddx_coarse", "dFdx"],
     ["ddy_coarse", "dFdy"], ["ddx_fine", "dFdx"], ["ddy_fine", "dFdy"], ["degrees", "degrees"], ["exp", "exp"],
     ["exp2", "exp2"], ["floor", "floor"], ["frac", "fract"], ["fwidth", "fwidth"], ["lerp", "mix"], ["log", "log"],
@@ -1965,6 +1965,8 @@ export class CjsFxOutputGLSL
                 return this._f16tof32(args[0]);
             case "smoothstep":
                 return this._smoothstep(args.map(sameAs), type);
+            case "acos":
+                return this._acos(sameAs(args[0]), type);
             case "distance":
             case "dot":
             {
@@ -2048,6 +2050,40 @@ export class CjsFxOutputGLSL
             ].join("\n"));
         }
         return `${name}(${args.join(", ")})`;
+    }
+
+    /**
+     * HLSL's `acos(x)` as fxc expands it, as a generated helper, one a width,
+     * as in the WGSL printer: `sqrt(1 - |x|)` times a cubic in `|x|`
+     * (Abramowitz and Stegun 4.4.45), and `pi` minus that where `x < -x`, with
+     * fxc's float32 constants in its order of operations, as the shipped
+     * res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
+     * computes it. Native `acos` rounds differently.
+     *
+     * @adapted fxc's polynomial; native acos gives different float32 results
+     * @param {string} x The argument, converted to the result's type.
+     * @param {Type} type The result's type, a float scalar or vector.
+     * @returns {string} The call.
+     */
+    _acos(x, type)
+    {
+        const glsl = CjsFxGlslTypes.glslVector("float", type.width);
+        const name = `cjs_acos_${glsl}`;
+        if (!this._helpers.has(name))
+        {
+            const mirror = "s * p * -2.0 + 3.1415927410125732";
+            const select = type.width === 1 ? `(x < -x ? ${mirror} : 0.0)` : `mix(${glsl}(0.0), ${mirror}, lessThan(x, -x))`;
+            this._helpers.set(name, [
+                `${glsl} ${name}(${glsl} x)`,
+                "{",
+                `    ${glsl} a = abs(x);`,
+                `    ${glsl} s = sqrt(1.0 - a);`,
+                `    ${glsl} p = ((a * -0.018729299306869507 + 0.07426100224256516) * a - 0.2121143937110901) * a + 1.5707287788391113;`,
+                `    return p * s + ${select};`,
+                "}"
+            ].join("\n"));
+        }
+        return `${name}(${x})`;
     }
 
     /**
