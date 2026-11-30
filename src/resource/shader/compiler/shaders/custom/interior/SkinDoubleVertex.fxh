@@ -7,7 +7,7 @@
 // - EveSpaceSceneDataVS PerFrameVS;
 // - PerObjectVS, holding column_major float4x3 JointMat[69], float4x4 WorldMat,
 //   column_major float4x3 JointMatLast[69] and float4x4 WorldMatLast, in the shipped registers
-//   and packing: each joint's three registers hold its blended rows, and WorldMat's four
+//   and packing: each joint's three registers hold that joint's own rows (the stage blends them), and WorldMat's four
 //   registers hold the world transform's rows (translation in the fourth);
 // - float4 TransformUV0, the material's texture-coordinate transform.
 //
