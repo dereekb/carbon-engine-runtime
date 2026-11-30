@@ -279,7 +279,8 @@ test("Sprite2D value helpers preserve Carbon vertices, transforms, and dirty sta
   assert.equal(sprite.isDirty, true);
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "display")), "boolean");
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "displayX")), "float32");
-  assert.equal(VarEntry.typeNameOf(fieldRow(Object.getPrototypeOf(Tr2Sprite2dVertex), "texCoord")), "array");
+  // Tr2Sprite2dPolygon_Blue.cpp:510-536 does not map texCoord, so the vertex has no row for it.
+  assert.equal(fieldRow(Tr2Sprite2dVertex, "texCoord"), null);
 
   const lineTrace = new Tr2Sprite2dLineTrace();
   lineTrace.AppendVertices([[0, 0], [4, 2]], null, [1, 1, 1, 1], ["start", "end"]);

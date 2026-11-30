@@ -20,9 +20,9 @@ import "../../npm/dist/trinity/index.js";
 import { TriDevice } from "../../npm/dist/trinity/core/device/TriDevice.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo);
 
-test("presentation record inherits native AL storage with concrete UI defaults and only its own query entry",()=>{
+test("presentation record declares the AL's storage with concrete UI defaults and only its own query entry",()=>{
  const value=blue.classes.CreateInstanceFromName("Tr2PresentParameters"),other=new Tr2PresentParameters();
- assert.equal(Object.getPrototypeOf(Tr2PresentParameters.prototype),Tr2PresentParametersAL.prototype);assert.equal(value.mode.constructor,Tr2DisplayModeInfo);assert.notEqual(value.mode,other.mode);assert.deepEqual([...exposedInterfaces(Tr2PresentParameters)],[ExposureRoot, Tr2PresentParameters]);
+ assert.equal(Object.getPrototypeOf(Tr2PresentParameters.prototype),ExposureRoot.prototype);assert.equal(value.mode.constructor,Tr2DisplayModeInfo);assert.notEqual(value.mode,other.mode);assert.deepEqual([...exposedInterfaces(Tr2PresentParameters)],[ExposureRoot, Tr2PresentParameters]);
  assert.deepEqual([value.backBufferWidth,value.backBufferHeight,value.backBufferCount,value.msaaType,value.msaaQuality,value.swapEffect,value.outputWindow,value.windowed,value.software,value.presentInterval],[0,0,0,0,0,0,null,false,false,1]);
  assert.equal(new Tr2PresentParametersAL().presentInterval,0);assert.equal(value.variableRefreshRateSupported,false);
  const software=fieldRow(Tr2PresentParameters,"software");assert.equal(software.enumType,"trinity.TriDevice.DeviceType");assert.equal(blue.enums.GetEnum(software.enumType),blue.enums.GetEnum("trinity.TriDevice.DeviceType"));assert.equal(blue.enums.GetEnum(software.enumType),TriDevice.DeviceType);

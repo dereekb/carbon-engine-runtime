@@ -7,6 +7,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 import { type } from "#schema";
 import { Tr2Sprite2dVertexBase } from "./Tr2Sprite2dVertexBase.js";
 import { vec2 } from "#math/vec2";
+import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 
 /**
@@ -24,27 +25,45 @@ import { vec4 } from "#math/vec4";
     [ be.METHOD, "SetTexCoord", be.WRAP ]
   ]
 })
-export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
+export class Tr2Sprite2dVertex extends IRoot
 {
+  // Inherited from Tr2Sprite2dVertexBase (ITr2Sprite2dRenderer.h:80-82); Tr2Sprite2dPolygon_Blue.cpp:515-521 maps
+  // position and color, so the types are on these copies.
+
   /**
-   * IRoot's runtime graph state, declared here because IRoot is this class's second base and nothing copies a second
-   * base's fields (see `IRoot.__cjs`).
-   *
-   * @type {?object}
+   * Vertex position in the sprite's local three-component coordinates.
+   * @type {Float32Array}
    */
-  __cjs = null;
+  @type.vec3
+  position = vec3.create();
 
   /**
    * Blue `color` property: Carbon `MAP_PROPERTY( "color", GetColor, SetColor )`, READWRITE and not persisted
-   * (Tr2Sprite2dPolygon_Blue.cpp:521). GetColor/SetColor only reads and write the inherited `color` storage.
-   * Adapted: the base declares `color` as an instance field, which would shadow a prototype accessor of the same
-   * name, so the field is redeclared here to carry the exposure; reads and writes reach the same storage the
-   * Carbon property methods do.
+   * (Tr2Sprite2dPolygon_Blue.cpp:521). GetColor/SetColor only read and write this storage.
    * @type {Float32Array}
-   * Carbon: MAP_PROPERTY (trinity/trinity/Sprite2d/Tr2Sprite2dPolygon_Blue.cpp:521); getter GetColor, setter SetColor only reads and write color.
    */
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
+
+  /**
+   * Two UV coordinate pairs, one for each texture input.
+   * @type {Float32Array[]}
+   */
+  texCoord = [vec2.create(), vec2.create()];
+
+  /**
+   * Carbon's constructor (Tr2Sprite2dPolygon.cpp:173-179): zero position, white colour, zero texture coordinates.
+   *
+   * @implemented
+   */
+  constructor()
+  {
+    super();
+    vec3.set(this.position, 0, 0, 0);
+    vec4.set(this.color, 1, 1, 1, 1);
+    vec2.set(this.texCoord[0], 0, 0);
+    vec2.set(this.texCoord[1], 0, 0);
+  }
 
   /**
    * Carbon method GetTexCoord (MAP_METHOD_AND_WRAP; Tr2Sprite2dPolygon.cpp:187-191).
@@ -109,154 +128,5 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
   {
     if (i !== 0 && i !== 1) throw new RangeError("texture coordinate index must be 0 or 1");
     return i;
-  }
-
-
-  /**
-   * Ends this object, once: its OnDestruct, then its C++ destruction.
-   *
-   * Thin forward to the graph, which holds the steps and the state.
-   *
-   * @param {*} [options] Handed to OnDestruct unchanged.
-   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
-   * @delegates IRoot#Destruct
-   */
-  Destruct(options)
-  {
-    return IRoot.prototype.Destruct.call(this, options);
-  }
-
-  /**
-   * Whether this object is being destructed or has been.
-   *
-   * Thin forward to the graph.
-   *
-   * @returns {boolean} False for an object with no state.
-   * @delegates IRoot#IsDestructed
-   */
-  IsDestructed()
-  {
-    return IRoot.prototype.IsDestructed.call(this);
-  }
-
-  /**
-   * `ClassType()`: the class's Blue type information, from the class-info
-   * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the
-   * `Be::ClassInfo` its exposure macros built.
-   *
-   * @carbon
-   * @adapted Carbon's is generated per class by `EXPOSE_TO_BLUE`; one body
-   *   serves every class here, keyed by the object's constructor.
-   * @returns {ClassInfo} The concrete class's information.
-   * @delegates IRoot#ClassType
-   */
-  ClassType()
-  {
-    return IRoot.prototype.ClassType.call(this);
-  }
-
-  /**
-   * `QueryInterface( riid, ppv, options )`: `RootQIImpl` forwards to
-   * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )`
-   * (BlueClass.h:38-40), and so does this.
-   *
-   * @carbon
-   * @adapted the object or null is the return value in place of Carbon's
-   *   out-pointer and bool, and the class itself stands for `ClassType_()`, as
-   *   `BlueClasses.QueryThisInterface` takes it.
-   * @param {Function} riid Requested interface identity.
-   * @param {number} [options=0] `BLUEQIOPT` flags; `BEQI_SILENT` suppresses the miss log.
-   * @returns {object|null} The object, or null.
-   * @delegates IRoot#QueryInterface
-   */
-  QueryInterface(riid, options = 0)
-  {
-    return IRoot.prototype.QueryInterface.call(this, riid, options);
-  }
-
-  /**
-   * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
-   * @returns {void}
-   * @delegates IRoot#Lock
-   */
-  Lock()
-  {
-    return IRoot.prototype.Lock.call(this);
-  }
-
-  /**
-   * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
-   * zero (BlueClass.h:91-98).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
-   * @returns {void}
-   * @delegates IRoot#Unlock
-   */
-  Unlock()
-  {
-    return IRoot.prototype.Unlock.call(this);
-  }
-
-  /**
-   * `GetFlags()`: the reference-lock flags (BlueClass.h:100-103).
-   *
-   * @carbon
-   * @notSupported the flags belong to the reference count, which garbage
-   *   collection replaces.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IRoot#GetFlags
-   */
-  GetFlags()
-  {
-    return IRoot.prototype.GetFlags.call(this);
-  }
-
-  /**
-   * `GetRefCount()` (BlueClass.h:105-108).
-   *
-   * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime
-   *   and reports no reference count.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IRoot#GetRefCount
-   */
-  GetRefCount()
-  {
-    return IRoot.prototype.GetRefCount.call(this);
-  }
-
-  /**
-   * `GetRootObject()`: the object's base pointer (BlueClass.h:42-45).
-   *
-   * @carbon
-   * @adapted JavaScript has one object identity, without base-pointer offsets.
-   * @returns {IRoot} This object.
-   * @delegates IRoot#GetRootObject
-   */
-  GetRootObject()
-  {
-    return IRoot.prototype.GetRootObject.call(this);
-  }
-
-  /**
-   * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a
-   * reference count reaches zero (BlueClass.h:146-161).
-   *
-   * @carbon
-   * @notSupported JavaScript garbage collection frees objects; nothing reaches
-   *   a zero count to delete.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IRoot#_FinalDelete
-   */
-  _FinalDelete()
-  {
-    return IRoot.prototype._FinalDelete.call(this);
   }
 }
