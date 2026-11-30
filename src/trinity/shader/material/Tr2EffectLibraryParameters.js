@@ -74,13 +74,12 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
   globalResourceSetDirty = true;
 
   /**
-   * m_usedTexturesDirty (bool). Carbon leaves it unset: the constructor
-   * (Shader/Tr2Material.cpp:99) initializes only globalResourceSetDirty.
+   * m_usedTexturesDirty (bool): true from the constructor (Shader/Tr2Material.cpp:98-100).
    *
    * @carbon
    */
   @type.boolean
-  usedTexturesDirty = false;
+  usedTexturesDirty = true;
 
   /**
    * Releases the library's native stage and resource-set value members.

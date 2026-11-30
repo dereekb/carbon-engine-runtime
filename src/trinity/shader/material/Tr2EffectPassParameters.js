@@ -90,13 +90,12 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   compatibleWithGdr = true;
 
   /**
-   * m_usedTexturesDirty (bool). Carbon leaves it unset: the constructor
-   * (Shader/Tr2Material.cpp:120) initializes only the other three scalars.
+   * m_usedTexturesDirty (bool): true from the constructor (Shader/Tr2Material.cpp:119-123).
    *
    * @carbon
    */
   @type.boolean
-  usedTexturesDirty = false;
+  usedTexturesDirty = true;
 
   /**
    * Disconnects rerouted values before releasing owned stage and resource-set storage.

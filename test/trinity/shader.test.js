@@ -399,6 +399,8 @@ test("promoted shader graph containers track dirty resources", () =>
 
   // ResourceChanged is the WEAKER of the pair on purpose: the bound resources
   // changed, the set layout did not, so it invalidates without clearing.
+  pass.usedTexturesDirty = false;
+  library.usedTexturesDirty = false;
   material.ResourceChanged();
   assertEquals(cleared, 1, "ResourceChanged does not clear the description");
   assert(pass.resourceSetDirty);
