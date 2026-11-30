@@ -537,16 +537,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon returns true without writing the sphere (cpp:668-671).
-   *
-   * @implemented
-   */
-  GetBoundingSphere(_sphere = null, _query = 0)
-  {
-    return true;
-  }
-
-  /**
    * Carbon's body is empty (EveChildBehaviorSystem.cpp:664-666): the argument is left as it was.
    *
    * @adapted
@@ -554,15 +544,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    */
 
   GetLocalToWorldTransform(_transform = null)
-  {
-  }
-
-  /**
-   * Carbon's body is empty (cpp:682-684).
-   *
-   * @adapted
-   */
-  ChangeLOD(_lod)
   {
   }
 
