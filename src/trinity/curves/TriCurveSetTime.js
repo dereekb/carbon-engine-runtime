@@ -10,6 +10,9 @@ import { meta } from "#schema";
  *
  * @carbon
  */
+@meta.define({
+  name: "TriCurveSetTime"
+})
 export class TriCurveSetTime
 {
   /** time (double, TriCurveSetTime.h:33). */
@@ -68,7 +71,3 @@ export class TriCurveSetTime
     return wrapped + rangeMin;
   }
 }
-
-meta.define({
-  name: "TriCurveSetTime"
-})(TriCurveSetTime);

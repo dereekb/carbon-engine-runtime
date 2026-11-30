@@ -7,6 +7,25 @@ import { parse } from "@babel/parser";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const IMPORTS = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).imports || {};
+/**
+ * The source with its comments removed, so a JSDoc `import("...")` type is not read as an import.
+ *
+ * @param {string} source The file's text.
+ * @param {Array<{start: number, end: number}>} comments The parser's comments.
+ * @returns {string} The text outside comments.
+ */
+function withoutComments(source, comments)
+{
+    let code = "";
+    let at = 0;
+    for (const comment of comments)
+    {
+        code += source.slice(at, comment.start);
+        at = comment.end;
+    }
+    return code + source.slice(at);
+}
+
 const STATIC_IMPORT = /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)|^\s*import\s*["']([^"']+)["']/gm;
 
 /**
@@ -89,9 +108,10 @@ test("every src file a test imports as raw source parses without decorator synta
         if (seen.has(file)) continue;
         seen.add(file);
         const source = fs.readFileSync(file, "utf8");
-        try { parse(source, { sourceType: "module" }); }
+        let ast;
+        try { ast = parse(source, { sourceType: "module" }); }
         catch (error) { failures.push(`${path.relative(ROOT, file)}: ${error.message}`); continue; }
-        for (const match of source.matchAll(STATIC_IMPORT))
+        for (const match of withoutComments(source, ast.comments).matchAll(STATIC_IMPORT))
         {
             const specifier = match[1] || match[2] || match[3];
             const resolved = specifier && resolve(specifier, file);
