@@ -39,7 +39,8 @@
 // no inner radius. Carbon's comment at DynamicLighting.fxh:376 names a
 // GetBoundedAttenuation that softens the core with the inner radius; Carbon
 // defines no such function and this one does not do that, so it does not take
-// the name.
+// the name. Differs from the shipped stage in the last bit for some inputs: it
+// multiplies by 999.99994, float(1 / 0.001), where this divides by 0.001.
 float GetLocalLightFalloff( float distance, float radius )
 {
     const float offset = 0.001;
@@ -58,7 +59,7 @@ bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPositio
     // Departure: the shipped stage gives these lights no shadow; Carbon's
     // GetDynamicLight applies the shadow atlas and the raytraced mask to a light
     // flagged as casting (Tr2LightManager clears the flag while
-    // useDynamicLightsShadows is off, Tr2LightManager.cpp:451-456).
+    // useDynamicLightsShadows is off, Tr2LightManager.cpp:451-457).
     if( !GetDynamicLight( shadowData, index, litPosition, perFramePS, LIGHT_FLAG_AFFECTS_SURFACE, computedDynamicLight ) )
     {
         return false;
