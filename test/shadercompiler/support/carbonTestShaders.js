@@ -24,7 +24,8 @@ export function carbonTestsSkipReason()
 
 /**
  * Every raw string literal in Carbon's compiler tests, with the test it
- * belongs to.
+ * belongs to. Adjacent literals are one string, as C++ joins them
+ * (TextureFunctionTest.cpp splits its sources under MSVC's literal limit).
  *
  * @returns {Array<{ file: string, test: string, source: string }>} The sources, `source` as written (it starts with a newline).
  */
@@ -35,12 +36,19 @@ export function carbonTestShaders()
     {
         const text = readFileSync(join(TESTS_DIR, file), "utf8").replace(/\r\n/gu, "\n");
         const literal = /R"(\w*)\(([\s\S]*?)\)\1"/gu;
+        const adjacent = /^\s*R"(\w*)\(([\s\S]*?)\)\1"/u;
         for (let match = literal.exec(text); match; match = literal.exec(text))
         {
+            let source = match[2];
+            for (let next = adjacent.exec(text.slice(literal.lastIndex)); next; next = adjacent.exec(text.slice(literal.lastIndex)))
+            {
+                source += next[2];
+                literal.lastIndex += next[0].length;
+            }
             const before = text.slice(0, match.index);
             const tests = [...before.matchAll(/(?:TYPED_)?TEST\(\s*(\w+),\s*(\w+)\s*\)/gu)];
             const test = tests.length ? `${tests.at(-1)[1]}.${tests.at(-1)[2]}` : "(file scope)";
-            result.push({ file, test, source: match[2] });
+            result.push({ file, test, source });
         }
     }
     return result;

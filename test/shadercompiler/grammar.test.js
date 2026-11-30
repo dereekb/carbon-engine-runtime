@@ -46,10 +46,13 @@ test("every shader embedded in Carbon's compiler tests parses", { skip: carbonTe
 {
     const shaders = carbonTestShaders();
     assert.ok(shaders.length >= 40, `found ${shaders.length} shaders`);
+    // A file-scope template takes each of its file's test literals as its first fill, as PreprocessorTest's Effect() does.
+    const templates = new Map(shaders.filter(shader => shader.test === "(file scope)" && shader.source.includes("%s")).map(shader => [shader.file, shader.source]));
     for (const { file, test: name, source } of shaders)
     {
+        const filled = templates.has(file) && name !== "(file scope)" ? templates.get(file).replace("%s", () => source) : source;
         // GlobalInputTest fills %s placeholders with FormatString; the empty fill is one of its cases.
-        const text = source.replaceAll("%s", "").slice(1);
+        const text = filled.replaceAll("%s", "").slice(1);
         const { ok, messages } = parse(text);
         assert.equal(ok, true, `${file} ${name}: ${messages.join("")}`);
     }
