@@ -391,7 +391,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   child.SetName("SharedInstancedMeshes");
   child.SetOrigin(IEveSpaceObjectChild.Origin.SOF);
   assert.equal(child.GetName(), "SharedInstancedMeshes");
-  assert.equal(child.IsAlwaysOn(), false);
+  assert.equal(child.IsAlwaysOn(), true, "EveChildInstancedMeshes.cpp:260-263");
   assert.deepEqual(fieldRow(EveChildInstancedMeshes, "meshes").edgeType[0], "EveChildInstancedMeshes::Mesh");
   assert.equal(child.AddMesh("res:/empty.gr2", false, 3, 0, [], [first]), false);
   assert.equal(child.AddMesh(

@@ -747,14 +747,16 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
   }
 
   /**
-   * Returns false, so owners treat this child as subject to normal activation
-   * gating.
+   * Carbon EveChildInstancedMeshes::IsAlwaysOn (cpp:260-263): true, so a
+   * child whose overlays use bounding spheres is not hidden by its owner's
+   * visibility gating.
    *
    * @implemented
+   * @carbon
    */
   IsAlwaysOn()
   {
-    return false;
+    return true;
   }
 
   /**
