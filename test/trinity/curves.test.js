@@ -221,7 +221,7 @@ test("curve methods expose source-backed Carbon metadata", () =>
   for (const method of ["_InvertLinearColor", "_InvertLinearValue"]) assertEquals(MarkerTag("Tr2CurveColorMixer", method), "implemented");
   assertCarbonMethod(Tr2CurveEulerRotationExpression, "GetExpression", "implemented");
   assertCarbonMethod(Tr2CurveEulerRotationExpression, "SetExpression", "adapted");
-  const jsOnlyMethods = [[TriEventCurve, "FireKey"], [TriCurveSet, "IsUsingSimTimeRebase"], [TriCurveSet, "ApplyTimeRange"], [TriCurveSet, "CallStopCallback"], [TriCurveSet, "DestroyStopCallback"], [Tr2ObjectFollowCurveKey, "GetWorldPosition"], [Tr2CurveScalar, "GetScaledTime"], [Tr2CurveScalar, "FindSegment"], [Tr2CurveScalar, "rasterize"], [Tr2CurveRandomAxisRotation, "Evaluate"], [Tr2CurveQuaternion, "GetName"], [Tr2CurveQuaternion, "SetName"], [Tr2CurveQuaternion, "FindSegment"], [Tr2CurveQuaternion, "Evaluate"]];
+  const jsOnlyMethods = [[TriEventCurve, "FireKey"], [TriCurveSet, "IsUsingSimTimeRebase"], [TriCurveSet, "ApplyTimeRange"], [TriCurveSet, "CallStopCallback"], [TriCurveSet, "DestroyStopCallback"], [Tr2ObjectFollowCurveKey, "GetWorldPosition"], [Tr2CurveScalar, "GetScaledTime"], [Tr2CurveScalar, "rasterize"], [Tr2CurveRandomAxisRotation, "Evaluate"], [Tr2CurveQuaternion, "GetName"], [Tr2CurveQuaternion, "SetName"]];
   for (const [ctor, methodName] of jsOnlyMethods)
   {
   }
@@ -966,6 +966,12 @@ test("Tr2CurveColor composes scalar component curves and gamma output", () =>
   assertAlmostEquals(negativeOut[1], 0);
   assertAlmostEquals(negativeOut[2], 0);
   assertAlmostEquals(negativeOut[3], 0);
+  // CE-288: UpdateValue converts without the clamp, so the same negative channel is NaN in currentValue.
+  negative.UpdateValue(0);
+  assert(Number.isNaN(negative.currentValue[0]), "UpdateValue leaves a negative channel NaN, as Carbon's (CE-288)");
+  const negativeValue = vec4.create();
+  negative.GetValue(0, negativeValue);
+  assertAlmostEquals(negativeValue[0], 0);
   const tangentCurve = new Tr2CurveColor();
   tangentCurve.AddKey(0, vec4.fromValues(1, 2, 3, 4), Tr2CurveInterpolation.HERMITE, undefined, vec4.fromValues(9, 9, 9, 9));
   assertAlmostEquals(tangentCurve.r.keys[0].rightTangent, 0);

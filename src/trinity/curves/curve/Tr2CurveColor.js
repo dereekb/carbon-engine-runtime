@@ -7,6 +7,7 @@ import { ITriColorFunction, ITriFunction, ITriCurveLength } from "#blue";
 import { type } from "#schema";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
+import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
 
 
 const CLAMP_MIN = vec4.create();
@@ -19,10 +20,10 @@ const CLAMP_MIN = vec4.create();
  */
 @be.define({
   name: "Tr2CurveColor",
-  // Tr2CurveColor.h:10-12: the C++ base list, in Carbon's order.
-  inherit: [ ITriCurveLength, ITriColorFunction ],
-  // Tr2CurveColor_Blue.cpp:10-79, in Carbon's order.
-  interfaces: [ ITriColorFunction, ITriFunction, ITriCurveLength ],
+  // Tr2CurveColor.h:10-13 (trinity a0d47196): the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriColorFunction, ITr2SampledCurve ],
+  // Tr2CurveColor_Blue.cpp:10-86 (trinity a0d47196), in Carbon's order.
+  interfaces: [ ITriColorFunction, ITriFunction, ITriCurveLength, ITr2SampledCurve ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "srgbOutput", be.READWRITE | be.PERSIST ],
@@ -121,6 +122,8 @@ export class Tr2CurveColor extends ITriCurveLength
     if (this.a.IsEmpty()) this.currentValue[3] = 1;
     if (this.srgbOutput)
     {
+      // Bug (Tr2CurveColor.cpp:33-36; Carbon known defect CE-288): no clamp at 0 before the gamma conversion, which
+      // _ToOutput applies (cpp:65-73), so a negative channel is NaN here and 0 through GetValue/SampleValue.
       color.linearToGamma(this.currentValue, this.currentValue);
     }
   }
@@ -142,9 +145,12 @@ export class Tr2CurveColor extends ITriCurveLength
   }
 
   /**
-   * Gets the color value at `time` into `out`.
+   * Gets the color value at `time` into `out`: Carbon's GetValueAt(Color*, double) over GetValue, whose sRGB
+   * conversion is _ToOutput.
+   * Carbon: Tr2CurveColor::GetValueAt (trinity/trinity/Curves/Tr2CurveColor.cpp:100-104) and GetValue (:46-50),
+   * trinity a0d47196
    *
-   * @adapted
+   * @adapted takes the time first and the output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
@@ -157,13 +163,50 @@ export class Tr2CurveColor extends ITriCurveLength
     out[1] = this.g.GetValue(t);
     out[2] = this.b.GetValue(t);
     out[3] = this.a.IsEmpty() ? 1 : this.a.GetValue(t);
+    return this._ToOutput(out);
+  }
+
+  /**
+   * The value at time, like GetValue, but looking each channel's keys up from the caller's segment caches (see
+   * Tr2CurveScalar.SampleValue__SegmentCache).
+   * Carbon: Tr2CurveColor::SampleValue (trinity/trinity/Curves/Tr2CurveColor.cpp:53-62, trinity a0d47196)
+   *
+   * @adapted writes the caller's vec4 and returns it, where Carbon returns a Vector4 by value.
+   * @param {number} time Time in seconds.
+   * @param {number[]} segmentCaches The caller's four key segment caches, one per channel, updated in place.
+   * @param {Float32Array} out Caller-owned Vector4.
+   * @returns {Float32Array} The caller-owned Vector4.
+   * @carbon
+   */
+  SampleValue(time, segmentCaches, out)
+  {
+    const t = time - this.timeOffset;
+    out[0] = this.r.SampleValue__SegmentCache(t, segmentCaches, 0);
+    out[1] = this.g.SampleValue__SegmentCache(t, segmentCaches, 1);
+    out[2] = this.b.SampleValue__SegmentCache(t, segmentCaches, 2);
+    out[3] = this.a.IsEmpty() ? 1 : this.a.SampleValue__SegmentCache(t, segmentCaches, 3);
+    return this._ToOutput(out);
+  }
+
+  /**
+   * Channel values sampled at one time, converted to sRGB if srgbOutput is set: each channel clamped at zero, then
+   * linear to gamma.
+   * Carbon: Tr2CurveColor::ToOutput (trinity/trinity/Curves/Tr2CurveColor.cpp:65-76, trinity a0d47196)
+   *
+   * @adapted converts the caller's color in place and returns it, where Carbon takes and returns a Color by value.
+   * @param {Float32Array} value The sampled color.
+   * @returns {Float32Array} The same color.
+   * @carbon
+   */
+  _ToOutput(value)
+  {
     if (this.srgbOutput)
     {
       vec4.zero(CLAMP_MIN);
-      vec4.max(out, out, CLAMP_MIN);
-      color.linearToGamma(out, out);
+      vec4.max(value, value, CLAMP_MIN);
+      color.linearToGamma(value, value);
     }
-    return out;
+    return value;
   }
 
   /**

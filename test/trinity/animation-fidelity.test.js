@@ -1,4 +1,5 @@
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
+import { TriCurveSetTime } from "../../npm/dist/trinity/curves/TriCurveSetTime.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import test from "node:test";
@@ -90,17 +91,33 @@ test("rigid orientation participates in curve-set updates", () =>
   assert.ok(Math.abs(curve.value[2] - Math.sin(1 - Math.exp(-1))) < 1e-6);
 });
 
-test("zero-width looping ranges preserve Carbon's NaN quirk", () =>
+test("zero-width looping ranges collapse to the range start (WrapTimeIntoRange, trinity eb6f0f15)", () =>
 {
   const curve = new TriCurveSet();
   curve.SetTimeRange(2, 2, true);
   curve.PlayFrom(3);
   curve.Update(0);
-  assert.ok(Number.isNaN(curve.scaledTime));
+  assert.equal(curve.scaledTime, 2);
   curve.SetTimeRange(2, 2, false);
   curve.PlayFrom(3);
   curve.Update(0);
   assert.equal(curve.scaledTime, 2);
+});
+
+test("looped time ranges wrap negative times in from the end (TriCurveSetTime.h:12-26)", () =>
+{
+  // Update clamps to rangeMin before wrapping (TriCurveSet.cpp:119-127), so a negative offset reaches the wrap
+  // through a binding's shifted time.
+  assert.equal(TriCurveSetTime.wrapTimeIntoRange(-1, 0, 4), 3);
+  assert.equal(TriCurveSetTime.wrapTimeIntoRange(-9, 0, 4), 3);
+  assert.equal(TriCurveSetTime.wrapTimeIntoRange(5, 0, 4), 1);
+  const time = new TriCurveSetTime();
+  time.time = 1;
+  time.rangeMax = 4;
+  time.looped = true;
+  assert.equal(time.Shifted(2), 3);
+  time.looped = false;
+  assert.equal(time.Shifted(2), -1);
 });
 
 test("transition activation requires linking and name edits refresh the destination", () =>

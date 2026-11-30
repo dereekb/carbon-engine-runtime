@@ -7,6 +7,8 @@ import { type } from "#schema";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation } from "../enums.js";
 import { Tr2CurveQuaternionKey } from "../key/Tr2CurveQuaternionKey.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
+import { findCurveSegment } from "./tr2CurveSegmentSearch.js";
 
 
 /**
@@ -16,10 +18,10 @@ import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
  */
 @be.define({
   name: "Tr2CurveQuaternion",
-  // Tr2CurveQuaternion.h:24-25: the C++ base list, in Carbon's order.
-  inherit: [ ITriQuaternionFunction, ITriCurveLength ],
-  // Tr2CurveQuaternion_Blue.cpp:14-69, in Carbon's order.
-  interfaces: [ ITriQuaternionFunction, ITriFunction, ITriCurveLength ],
+  // Tr2CurveQuaternion.h:24-27 (trinity a0d47196): the C++ base list, in Carbon's order.
+  inherit: [ ITriQuaternionFunction, ITriCurveLength, ITr2SampledCurve ],
+  // Tr2CurveQuaternion_Blue.cpp:14-76 (trinity a0d47196), in Carbon's order.
+  interfaces: [ ITriQuaternionFunction, ITriFunction, ITriCurveLength, ITr2SampledCurve ],
   members: [
     [ be.ATTR, "keys", be.READ | be.PERSIST ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -76,14 +78,16 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   extrapolationAfter = Tr2CurveExtrapolation.CLAMP;
 
   /**
-   * Cached key-segment index used by the JavaScript lookup adapter.
-   * @type {number}
+   * m_lastSegment (mutable size_t, Tr2CurveQuaternion.h:72): the curve's own key segment cache.
+   * A one-element holder, so SampleValue__SegmentCache can update it in place as Carbon's `size_t&`.
+   * @type {number[]}
    * @carbon
    */
-  _lastSegment = 0;
+  _lastSegment = [ 0 ];
 
   /**
    * Updates the cached quaternion value for the supplied time.
+   * Carbon: Tr2CurveQuaternion::UpdateValue (trinity/trinity/Curves/Tr2CurveQuaternion.cpp:37-40, trinity a0d47196)
    *
    * @implemented
    * @param {number} time Time in seconds.
@@ -93,7 +97,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
 
   UpdateValue(time)
   {
-    this.GetValueAt(time, this.currentValue);
+    this.SampleValue__SegmentCache(time, this._lastSegment, 0, this.currentValue);
   }
 
   /**
@@ -113,9 +117,10 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   }
 
   /**
-   * Gets the quaternion value at `time` into `out`.
+   * Gets the quaternion value at `time` into `out`, looking keys up from the curve's own segment cache.
+   * Carbon: Tr2CurveQuaternion::GetValueAt (trinity/trinity/Curves/Tr2CurveQuaternion.cpp:64-68, trinity a0d47196)
    *
-   * @adapted
+   * @adapted takes the time first and the output last, where Carbon takes the output pointer first.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
@@ -123,7 +128,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    */
   GetValueAt(time, out)
   {
-    return this.Evaluate(out, time);
+    return this.SampleValue__SegmentCache(time, this._lastSegment, 0, out);
   }
 
   /**
@@ -191,16 +196,33 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   }
 
   /**
-   * Gets the quaternion value at `time` into `out`.
+   * Gets the quaternion value at `time` into `out`, looking keys up from the curve's own segment cache.
+   * Carbon: Tr2CurveQuaternion::GetValue (trinity/trinity/Curves/Tr2CurveQuaternion.cpp:109-112, trinity a0d47196)
    *
-   * @adapted
+   * @adapted writes the caller's `out` where Carbon returns the quaternion by value.
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
    */
   GetValue(time, out)
   {
-    return this.Evaluate(out, time);
+    return this.SampleValue__SegmentCache(time, this._lastSegment, 0, out);
+  }
+
+  /**
+   * The value at time as a Vector4, looking keys up from the caller's first segment cache.
+   * Carbon: Tr2CurveQuaternion::SampleValue (trinity/trinity/Curves/Tr2CurveQuaternion.cpp:115-119, trinity a0d47196)
+   *
+   * @adapted writes the caller's vec4 and returns it, where Carbon returns a Vector4 by value.
+   * @param {number} time Time in seconds.
+   * @param {number[]} segmentCaches The caller's four key segment caches, updated in place.
+   * @param {Float32Array} out Caller-owned Vector4.
+   * @returns {Float32Array} The caller-owned Vector4.
+   * @carbon
+   */
+  SampleValue(time, segmentCaches, out)
+  {
+    return this.SampleValue__SegmentCache(time, segmentCaches, 0, out);
   }
 
   /**
@@ -225,7 +247,6 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   OnKeysChanged()
   {
     this.keys.sort((a, b) => a.time - b.time);
-    this._lastSegment = 0;
   }
 
   /**
@@ -312,65 +333,21 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   }
 
   /**
-   * Finds the key segment containing local time, updating the segment cache.
+   * The value at time, like GetValue, but looking keys up from the caller's segment cache rather than the curve's
+   * own. For callers that sample the curve at times of their own (bindings with a time offset), so they and the
+   * curve's own UpdateValue don't keep moving each other's cache.
+   * Carbon: Tr2CurveQuaternion::SampleValue (trinity/trinity/Curves/Tr2CurveQuaternion.cpp:122-154, trinity a0d47196),
+   * the `size_t& segmentCache` overload.
    *
+   * @adapted Carbon's `size_t& segmentCache` is element `index` of the caller's cache array, updated in place, and the quaternion is written to the caller's `out` where Carbon returns it by value.
    * @param {number} time Time in seconds.
-   * @returns {number} The curve result.
-   */
-  FindSegment(time)
-  {
-    const count = this.keys.length;
-    if (this._lastSegment + 1 < count)
-    {
-      let k0 = this.keys[this._lastSegment];
-      let k1 = this.keys[this._lastSegment + 1];
-      if (time >= k0.time && time < k1.time)
-      {
-        return this._lastSegment;
-      }
-      if (this._lastSegment + 2 < count)
-      {
-        k0 = this.keys[this._lastSegment + 1];
-        k1 = this.keys[this._lastSegment + 2];
-        if (time >= k0.time && time < k1.time)
-        {
-          this._lastSegment++;
-          return this._lastSegment;
-        }
-      }
-      if (this._lastSegment > 1)
-      {
-        k0 = this.keys[this._lastSegment - 1];
-        k1 = this.keys[this._lastSegment];
-        if (time >= k0.time && time < k1.time)
-        {
-          this._lastSegment--;
-          return this._lastSegment;
-        }
-      }
-    }
-    for (let i = 0; i + 1 < count; i++)
-    {
-      const k0 = this.keys[i];
-      const k1 = this.keys[i + 1];
-      if (time >= k0.time && time < k1.time)
-      {
-        this._lastSegment = i;
-        return this._lastSegment;
-      }
-    }
-    this._lastSegment = count - 2;
-    return this._lastSegment;
-  }
-
-  /**
-   * Evaluates the quaternion curve with Carbon extrapolation and interpolation rules.
-   *
+   * @param {number[]} segmentCaches The caller's segment cache array.
+   * @param {number} index The element of segmentCaches that is this curve's cache.
    * @param {Float32Array|number[]} out Caller-owned output storage.
-   * @param {number} time Time in seconds.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
+   * @carbon
    */
-  Evaluate(out, time)
+  SampleValue__SegmentCache(time, segmentCaches, index, out)
   {
     const count = this.keys.length;
     if (!count)
@@ -392,8 +369,13 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
       return quat.copy(out, lastKey.value);
     }
     const localTime = this.GetLocalTime(time);
-    const segment = this.FindSegment(localTime);
-    return this.GetSegmentValue(out, localTime, this.keys[segment], this.keys[segment + 1]);
+    // Most frames land in the cached segment: check it here, without a call
+    let i = segmentCaches[index];
+    if (i + 1 >= count || localTime < this.keys[i].time || localTime >= this.keys[i + 1].time)
+    {
+      i = findCurveSegment(this.keys, localTime, segmentCaches, index);
+    }
+    return this.GetSegmentValue(out, localTime, this.keys[i], this.keys[i + 1]);
   }
 
   /**

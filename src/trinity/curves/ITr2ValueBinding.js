@@ -1,5 +1,5 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
-// Source: trinity/trinity/Include/ITr2ValueBinding.h:7-11
+// Source: trinity/trinity/Include/ITr2ValueBinding.h:9-20 (trinity a0d47196)
 import { meta } from "#schema";
 import { exposure as be } from "#be";
 
@@ -20,6 +20,21 @@ export class ITr2ValueBinding extends IRoot
    */
   CopyValue()
   {
+  }
+
+  /**
+   * Copies the value for a curve set applying its bindings at the given time. Bindings that don't depend on that
+   * time copy their source as it stands.
+   * Carbon: ITr2ValueBinding::CopyValueAt (trinity/trinity/include/ITr2ValueBinding.h:14-19)
+   *
+   * @implemented
+   * @param {import("./TriCurveSetTime.js").TriCurveSetTime} _time The curve set's time.
+   * @returns {void}
+   * @carbon
+   */
+  CopyValueAt(_time)
+  {
+    this.CopyValue();
   }
 }
 

@@ -31,7 +31,7 @@ test("value and dynamic bindings retain exact native bases and query policies", 
 
 test("value binding declarations distinguish persisted storage from live properties", () =>
 {
-  assert.deepEqual(memberRows(TriValueBinding).map(field => field.name), ["name", "isWeak", "isEnabled", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute", "scale", "offset", "copyValueCallable"]);
+  assert.deepEqual(memberRows(TriValueBinding).map(field => field.name), ["name", "isWeak", "isEnabled", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute", "scale", "offset", "timeOffset", "copyValueCallable"]);
   assert.deepEqual(propertyRows(TriValueBinding).map(field => field.name), ["isValid", "sourceObject", "destinationObject"]);
   assert.equal(((propertyRows(TriValueBinding)[0].flags & EDITFLAGS.READ) !== 0), true);
   assert.notEqual(((propertyRows(TriValueBinding)[0].flags & EDITFLAGS.WRITE) !== 0), true);

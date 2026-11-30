@@ -11,6 +11,10 @@ import { ITr2Updateable } from "../core/ITr2Updateable.js";
 import { ITriDuration } from "./ITriDuration.js";
 import { ITr2ValueBinding } from "./ITr2ValueBinding.js";
 import { Tr2CurveSetRange } from "./Tr2CurveSetRange.js";
+import { TriCurveSetTime } from "./TriCurveSetTime.js";
+
+// Apply's stack local `TriCurveSetTime time` (TriCurveSet.cpp:162), allocated once and filled on every Apply.
+const curveSetTime = new TriCurveSetTime();
 
 
 /**
@@ -226,7 +230,9 @@ export class TriCurveSet extends IInitialize
   }
 
   /**
-   * Applies all curves at the current scaled time, then copies bindings.
+   * Applies all curves at the current scaled time, then copies bindings at that time, with the looped range so a
+   * binding with a time offset can wrap its own sample time.
+   * Carbon: TriCurveSet::Apply (trinity/trinity/Curves/TriCurveSet.cpp:155-167, trinity a0d47196)
    *
    * @implemented
    * @returns {void}
@@ -237,9 +243,14 @@ export class TriCurveSet extends IInitialize
     {
       curve.UpdateValue(this.scaledTime);
     }
+
+    curveSetTime.time = this.scaledTime;
+    curveSetTime.looped = this._hasTimeRange && this._loopedTimeRange;
+    curveSetTime.rangeMin = this._timeRangeMin;
+    curveSetTime.rangeMax = this._timeRangeMax;
     for (const binding of this.bindings)
     {
-      binding.CopyValue();
+      binding.CopyValueAt(curveSetTime);
     }
   }
 
@@ -657,7 +668,7 @@ export class TriCurveSet extends IInitialize
    * Constrains the playhead to the active temporary range, wrapping it around
    * the range for a looped range and clamping it to the range end otherwise;
    * does nothing when no range is set.
-   * Custom: extracts the native scalar Update interval calculation.
+   * Custom: extracts the native scalar Update interval calculation (TriCurveSet.cpp:117-132, trinity a0d47196).
    * @returns {void}
    */
   ApplyTimeRange()
@@ -672,9 +683,7 @@ export class TriCurveSet extends IInitialize
     }
     if (this._loopedTimeRange)
     {
-      const length = this._timeRangeMax - this._timeRangeMin;
-      // Native quirk: zero-length loops produce NaN (TriCurveSet.cpp:125).
-      this.scaledTime = (this.scaledTime - this._timeRangeMin) % length + this._timeRangeMin;
+      this.scaledTime = TriCurveSetTime.wrapTimeIntoRange(this.scaledTime, this._timeRangeMin, this._timeRangeMax);
     }
     else
     {

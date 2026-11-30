@@ -15,11 +15,12 @@ import { Tr2CurveVector2 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVec
 import { Tr2CurveVector3 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector3.js";
 import { Tr2CurveColor } from "../../npm/dist/trinity/curves/curve/Tr2CurveColor.js";
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
+import { ITr2SampledCurve } from "../../npm/dist/trinity/curves/ITr2SampledCurve.js";
 
 const cases=[
     [Tr2CurveVector2,["x","y"],ITriCurveLength,[ITriFunction,ITriCurveLength]],
-    [Tr2CurveVector3,["x","y","z"],ITriCurveLength,[ITriFunction,ITriVectorFunction,ITriCurveLength]],
-    [Tr2CurveColor,["r","g","b","a"],ITriCurveLength,[ITriColorFunction,ITriFunction,ITriCurveLength]]
+    [Tr2CurveVector3,["x","y","z"],ITriCurveLength,[ITriFunction,ITriVectorFunction,ITriCurveLength,ITr2SampledCurve]],
+    [Tr2CurveColor,["r","g","b","a"],ITriCurveLength,[ITriColorFunction,ITriFunction,ITriCurveLength,ITr2SampledCurve]]
 ];
 for(const [Class,components,Base,interfaces] of cases)
 {

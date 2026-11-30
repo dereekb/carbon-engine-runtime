@@ -18,6 +18,7 @@ import { Tr2CurveQuaternionKey } from "../../npm/dist/trinity/curves/key/Tr2Curv
 import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
+import { ITr2SampledCurve } from "../../npm/dist/trinity/curves/ITr2SampledCurve.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 const { memberRows, methodRow } = classRows(ClassInfo);
@@ -30,8 +31,14 @@ test("native private methods and JavaScript curve helpers have explicit provenan
         assert.equal(ClassInfo.exposeToBlue(Class).blue,true);
         assert.equal(MarkerTag(getRegisteredClassName(Class),name),"adapted");
     }
-    for(const [Class,name] of [[Tr2CurveScalar,"FindSegment"],[Tr2CurveQuaternion,"Evaluate"],[Tr2CurveQuaternion,"SetName"],[Tr2CurveConstant,"_copyValue"]])
+    for(const [Class,name] of [[Tr2CurveQuaternion,"SetName"],[Tr2CurveConstant,"_copyValue"]])
         assert.equal(methodRow(Class,name),null,"a JavaScript helper is not in the method table");
+    // Carbon's SampleValue overloads are C++ only: no MAP_METHOD in Tr2CurveScalar_Blue.cpp or Tr2CurveQuaternion_Blue.cpp.
+    for(const Class of [Tr2CurveScalar,Tr2CurveQuaternion])
+    {
+        assert.equal(MarkerTag(getRegisteredClassName(Class),"SampleValue__SegmentCache"),"adapted");
+        assert.equal(methodRow(Class,"SampleValue__SegmentCache"),null,"a Carbon method Blue does not expose is not in the method table");
+    }
 });
 test("five curve classes construct through Blue without model state or convenience methods", () =>
 {
@@ -57,8 +64,8 @@ test("removed curves expose exact native interfaces and inherit the function res
 {
     for(const [Class,interfaces] of [
         [Tr2CurveConstant,[Tr2CurveConstant,ITriScalarFunction,ITriVectorFunction,ITriQuaternionFunction,ITriColorFunction,ITriFunction]],
-        [Tr2CurveScalar,[Tr2CurveScalar,ITriScalarFunction,ITriFunction,ITriCurveLength]],
-        [Tr2CurveQuaternion,[Tr2CurveQuaternion,ITriQuaternionFunction,ITriFunction,ITriCurveLength]]
+        [Tr2CurveScalar,[Tr2CurveScalar,ITriScalarFunction,ITriFunction,ITriCurveLength,ITr2SampledCurve]],
+        [Tr2CurveQuaternion,[Tr2CurveQuaternion,ITriQuaternionFunction,ITriFunction,ITriCurveLength,ITr2SampledCurve]]
     ])
     {
         assert.deepEqual([...exposedInterfaces(Class)],interfaces.length ? [ExposureRoot, ...interfaces] : []);
@@ -98,7 +105,7 @@ test("the actual curve-set owner updates removed scalar and quaternion classes b
     const set=new TriCurveSet();
     set.curves.push(scalar,quaternion);
     let copied=false;
-    set.bindings.push({CopyValue(){
+    set.bindings.push({CopyValueAt(){
         assert.equal(scalar.currentValue,2);
         assert.ok(Math.abs(quaternion.currentValue[2]-Math.SQRT1_2)<1e-6);
         copied=true;

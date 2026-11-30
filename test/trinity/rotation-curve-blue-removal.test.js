@@ -5,6 +5,7 @@ import test from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue, ITriQuaternionFunction, ITriFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
+import { ITr2SampledCurve } from "../../npm/dist/trinity/curves/ITr2SampledCurve.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
@@ -45,7 +46,7 @@ test("both rotation curves construct through Blue without model conveniences", t
 test("query tables follow native exposure, including RandomAxis's omitted IInitialize", () =>
 {
   const tables = [
-    [Tr2CurveEulerRotation, [Tr2CurveEulerRotation, ITriQuaternionFunction, ITriFunction, ITriCurveLength]],
+    [Tr2CurveEulerRotation, [Tr2CurveEulerRotation, ITriQuaternionFunction, ITriFunction, ITriCurveLength, ITr2SampledCurve]],
     [Tr2CurveRandomAxisRotation, [Tr2CurveRandomAxisRotation, ITriFunction, ITriQuaternionFunction]],
   ];
   for (const [Class, table] of tables)

@@ -110,6 +110,21 @@ export class Tr2PyValueBinding extends INotify
     }
   }
 
+  /**
+   * Copies the value as it stands: Carbon inherits ITr2ValueBinding's default, which ignores the curve set's time
+   * (ITr2ValueBinding.h:14-19, trinity a0d47196).
+   *
+   * @implemented
+   * @param {import("../../curves/TriCurveSetTime.js").TriCurveSetTime} time The curve set's time.
+   * @returns {void}
+   * @carbon
+   * @delegates ITr2ValueBinding#CopyValueAt
+   */
+  CopyValueAt(time)
+  {
+    return ITr2ValueBinding.prototype.CopyValueAt.call(this, time);
+  }
+
 }
 
 // Carbon's own query table has no exposure chain.

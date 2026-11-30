@@ -1,16 +1,25 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
-// Source: trinity/trinity/TriValueBinding.h
-// Source: trinity/trinity/TriValueBinding.cpp
-// Source: trinity/trinity/TriValueBinding_Blue.cpp
+// Source: trinity/trinity/TriValueBinding.h (trinity a0d47196)
+// Source: trinity/trinity/TriValueBinding.cpp (trinity a0d47196)
+// Source: trinity/trinity/TriValueBinding_Blue.cpp (trinity a0d47196)
 import { exposure as be } from "#be";
 import { type } from "#schema";
 import { VARTYPE } from "#consts/blue";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
 import { INotify } from "#exposure/INotify";
 import { ITriReroutable } from "../ITriReroutable.js";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
+import { TriCurveSampler } from "../../curves/TriCurveSampler.js";
 import { vec4 } from "#math/vec4";
+
+// CopyValueAt's local `Vector4 sampled` (TriValueBinding.cpp:89), allocated once; the copy reads it before notifying.
+const sampled = vec4.create();
+
+// Carbon's empty `TriCurveSampler()` that Initialize resets m_sampler to (TriValueBinding.cpp:356). It is shared and
+// never written: an empty sampler samples nothing, so only TriCurveSampler.find allocates, where Carbon builds one.
+const emptySampler = new TriCurveSampler();
 
 /**
  * Copies one attribute of a source object onto an attribute of a destination
@@ -19,9 +28,9 @@ import { vec4 } from "#math/vec4";
  */
 @be.define({
   name: "TriValueBinding",
-  // TriValueBinding.h:13-15: the C++ base list, in Carbon's order.
+  // TriValueBinding.h:14-16: the C++ base list, in Carbon's order.
   inherit: [ INotify, ITr2ValueBinding ],
-  // TriValueBinding_Blue.cpp:12-83, in Carbon's order.
+  // TriValueBinding_Blue.cpp:12-107, in Carbon's order.
   interfaces: [ ITr2ValueBinding, INotify ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -36,6 +45,7 @@ import { vec4 } from "#math/vec4";
     [ be.ATTR, "destinationAttribute", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "offset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "timeOffset", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "copyValueCallable", be.READWRITE | be.NOTIFY ]
   ]
 })
@@ -171,6 +181,15 @@ export class TriValueBinding extends INotify
   @type.vec4
   offset = vec4.create();
 
+  /**
+   * m_timeOffset (float) [READWRITE, PERSIST, NOTIFY]: seconds the source curve is sampled behind the curve set's
+   * time (ahead when negative), so several bindings can drive different targets from one curve at different times
+   * without moving it. Only a curve bound through its currentValue is sampled, and only when a curve set applies the
+   * binding; other bindings copy the value as it stands (TriValueBinding_Blue.cpp:82-98).
+   */
+  @type.float32
+  timeOffset = 0;
+
   /** m_copyValueCallable (BlueScriptCallback) [READWRITE, NOTIFY] */
   @type.scriptCallback
   copyValueCallable = null;
@@ -228,11 +247,30 @@ export class TriValueBinding extends INotify
   _isValid = false;
 
   /**
+   * m_sampler (TriCurveSampler, TriValueBinding.h:97): set when the source is a curve bound through its
+   * currentValue, so an offset binding can evaluate it at its own time without moving the curve.
+   *
+   * @carbon
+   */
+  _sampler = emptySampler;
+
+  /**
+   * m_sampleOffset (uint8_t, TriValueBinding.h:98): where the source sits inside the sampled value. Carbon's is a
+   * byte offset to the bound component; the copy plan here reads a float-array member's component itself
+   * (`_sourceOffset`), so -1 hands it the whole sampled value as the member, and 0 reads a scalar member from x.
+   *
+   * @carbon
+   */
+  _sampleOffset = 0;
+
+  /**
    * Resolves both endpoints, builds the copy plan and sets isValid; a callable
    * copyValueCallable short-circuits the whole plan, and an ITriReroutable
    * destination is registered with and its rerouted buffer cached when it is
-   * large enough for the plan.
-   * Source: trinity/trinity/TriValueBinding.cpp:406-432
+   * large enough for the plan. A source bound through a curve's currentValue
+   * also gets a sampler for time offsets, and a time offset no sampler can
+   * honour is warned about.
+   * Carbon: TriValueBinding::Initialize (trinity/trinity/TriValueBinding.cpp:350-477, trinity a0d47196)
    *
    * @adapted GetDestination returns the native pointer and size as a JavaScript record.
    *   Adapted: a found row's JavaScript key stands in for BLUEMAPMEMBEROFFSET, and the copy plan covers the portable runtime's numeric, vector, boolean, and callback value families.
@@ -253,101 +291,196 @@ export class TriValueBinding extends INotify
     this._callbackReady = false;
     this._notifyDestination = false;
     this._isValid = false;
+    this._sampler = emptySampler;
+    this._sampleOffset = 0;
 
     const sourceObject = this.GetCurrentSourceObject();
     const destinationObject = this.GetCurrentDestinationObject();
     if (!sourceObject || !destinationObject) return;
+    // TriValueBinding.cpp:368-372: all copy functions except the callback need both attribute names.
+    if (typeof this.copyValueCallable !== "function" && (!this.sourceAttribute || !this.destinationAttribute)) return;
+
     if (typeof this.copyValueCallable === "function")
     {
       this._callbackReady = true;
-      return;
+    }
+    else
+    {
+      // TriValueBinding.cpp:416-417: each endpoint's row, by Carbon's FindEntry.
+      const source = TriValueBinding._parseAttribute(this.sourceAttribute);
+      const destination = TriValueBinding._parseAttribute(this.destinationAttribute);
+      const srcEntry = source && TriValueBinding.findEntry(source.name, TriValueBinding._classTypeOf(sourceObject));
+      const dstEntry = destination && TriValueBinding.findEntry(destination.name, TriValueBinding._classTypeOf(destinationObject));
+      if (
+        srcEntry && dstEntry &&
+        TriValueBinding._canUseOffset(sourceObject[srcEntry.key], source.offset) &&
+        TriValueBinding._canUseOffset(destinationObject[dstEntry.key], destination.offset)
+      )
+      {
+        // TriValueBinding.cpp:420-423: DetermineCopyFunc.
+        const copyPlan = TriValueBinding._createCopyPlan(
+          TriValueBinding._describeValue(srcEntry),
+          source.offset,
+          TriValueBinding._describeValue(dstEntry),
+          destination.offset
+        );
+        if (copyPlan)
+        {
+          this._source = { name: srcEntry.key };
+          this._destination = { name: dstEntry.key };
+          this._sourceOffset = source.offset;
+          this._destinationOffset = destination.offset;
+          this._copyPlan = copyPlan;
+          // TriValueBinding.cpp:447-450.
+          this._notifyDestination = dstEntry.notify;
+          this._isValid = true;
+
+          // TriValueBinding.cpp:425-433: a time offset only means something for the value a curve produces, so
+          // only a typed curve bound through its currentValue can be sampled.
+          if (source.name === "currentValue")
+          {
+            this._sampler = TriCurveSampler.find(sourceObject, srcEntry);
+            this._sampleOffset = srcEntry.type === VARTYPE.FLOATARRAY ? -1 : 0;
+          }
+        }
+      }
     }
 
-    const source = TriValueBinding._parseAttribute(this.sourceAttribute);
-    const destination = TriValueBinding._parseAttribute(this.destinationAttribute);
-    if (!source || !destination) return;
-    // TriValueBinding.cpp:386-387: each endpoint's row, by Carbon's FindEntry.
-    const srcEntry = TriValueBinding.findEntry(source.name, TriValueBinding._classTypeOf(sourceObject));
-    const dstEntry = TriValueBinding.findEntry(destination.name, TriValueBinding._classTypeOf(destinationObject));
-    if (!srcEntry || !dstEntry) return;
-    const sourceValue = sourceObject[srcEntry.key];
-    const destinationValue = destinationObject[dstEntry.key];
-    if (!TriValueBinding._canUseOffset(sourceValue, source.offset) || !TriValueBinding._canUseOffset(destinationValue, destination.offset)) return;
-    const copyPlan = TriValueBinding._createCopyPlan(
-      TriValueBinding._describeValue(srcEntry),
-      source.offset,
-      TriValueBinding._describeValue(dstEntry),
-      destination.offset
-    );
-    if (!copyPlan) return;
-
-    this._source = { name: srcEntry.key };
-    this._destination = { name: dstEntry.key };
-    this._sourceOffset = source.offset;
-    this._destinationOffset = destination.offset;
-    this._copyPlan = copyPlan;
-    // TriValueBinding.cpp:406-409.
-    this._notifyDestination = dstEntry.notify;
-    this._isValid = true;
-
-    const reroutable = BeClasses.DynamicCast(destinationObject, ITriReroutable);
-    if (reroutable)
+    // TriValueBinding.cpp:453-471.
+    if (this._copyPlan)
     {
-      reroutable.RegisterBinding(this);
-      this._reroutableDestination = this.isWeak && typeof WeakRef === "function"
-        ? new WeakRef(destinationObject)
-        : destinationObject;
-      const { dest, size } = reroutable.GetDestination();
-      if (size >= copyPlan.requiredBytes)
+      const reroutable = BeClasses.DynamicCast(destinationObject, ITriReroutable);
+      if (reroutable)
       {
-        this._reroutedDestination = dest;
+        reroutable.RegisterBinding(this);
+        this._reroutableDestination = this.isWeak && typeof WeakRef === "function"
+          ? new WeakRef(destinationObject)
+          : destinationObject;
+        const { dest, size } = reroutable.GetDestination();
+        if (size >= this._copyPlan.requiredBytes)
+        {
+          this._reroutedDestination = dest;
+        }
       }
+    }
+
+    // TriValueBinding.cpp:473-476.
+    if (this.timeOffset !== 0 && !this._sampler.IsValid())
+    {
+      CcpLog.CCP_LOGWARN(
+        "TriValueBinding \"%s\": timeOffset ignored - source '%s' is not the currentValue of a scalar, vector, quaternion or color curve",
+        this.name,
+        this.sourceAttribute
+      );
     }
   }
 
   /**
-   * Runs the callback or the planned copy once, writing through the rerouted
-   * buffer when one is installed and notifying the destination when its field
-   * declares notify; returns whether any value actually changed.
-   * Source: trinity/trinity/TriValueBinding.cpp:44-64
+   * Whether the binding copies now: it is enabled and, when weak, both
+   * endpoints are still alive.
+   * Carbon: TriValueBinding::CanCopy (trinity/trinity/TriValueBinding.cpp:38-45, trinity a0d47196)
    *
-   * @adapted Copies portable JavaScript values instead of invoking Carbon's native typed copy-function table; scalar reroute records synchronize the exposed value property.
-   * @returns {boolean} Binding result.
+   * @adapted first runs Initialize when neither a copy plan nor a callback is ready: JavaScript assignment to a NOTIFY member does not call OnModified, so a binding whose members were assigned directly builds its plan on first use.
+   * @returns {boolean} Whether CopyValue and CopyValueAt copy.
    * @carbon
    */
-
-  CopyValue()
+  _CanCopy()
   {
-    if (!this.isEnabled) return false;
-    if (!this._isValid && !this._callbackReady) this.Initialize();
-    if (!this._isValid && !this._callbackReady) return false;
-
-    const sourceObject = this.GetCurrentSourceObject();
-    const destinationObject = this.GetCurrentDestinationObject();
-    if (!sourceObject || !destinationObject) return false;
-    if (typeof this.copyValueCallable === "function")
+    if (!this.isEnabled)
     {
-      this.copyValueCallable(sourceObject, destinationObject);
+      return false;
+    }
+    if (!this._isValid && !this._callbackReady)
+    {
+      this.Initialize();
+    }
+    return !this.isWeak || Boolean(this._sourceObjectWeak.deref() && this._destinationObjectWeak.deref());
+  }
+
+  /**
+   * Runs the planned copy from a source value, writing through the rerouted
+   * buffer when one is installed and notifying the destination when its field
+   * declares notify; with no plan, runs the callback.
+   * Carbon: TriValueBinding::CopyFrom (trinity/trinity/TriValueBinding.cpp:47-63, trinity a0d47196)
+   *
+   * @adapted Copies portable JavaScript values instead of invoking Carbon's native typed copy-function table, and takes the source member's value where Carbon takes a pointer to it; returns whether a value changed (true after the callback) where Carbon's is void, for CopyValue's callers.
+   * @param {*} source The source member's value, or a sampled value standing for it.
+   * @returns {boolean} Whether a value changed.
+   * @carbon
+   */
+  _CopyFrom(source)
+  {
+    if (this._copyPlan)
+    {
+      const destinationObject = this.GetCurrentDestinationObject();
+      const destinationValue = this._reroutedDestination ?? destinationObject[this._destination.name];
+      const changed = TriValueBinding._applyCopyPlan(
+        this._copyPlan,
+        destinationObject,
+        this._destination.name,
+        source,
+        destinationValue,
+        this.scale,
+        this.offset
+      );
+      if (changed && this._notifyDestination)
+      {
+        TriValueBinding._notify(destinationObject, this._destination.name);
+      }
+      return changed;
+    }
+    else if (typeof this.copyValueCallable === "function")
+    {
+      this.copyValueCallable(this.GetCurrentSourceObject(), this.GetCurrentDestinationObject());
       return true;
     }
+    return false;
+  }
 
-    const sourceValue = sourceObject[this._source.name];
-    const logicalDestination = destinationObject[this._destination.name];
-    const destinationValue = this._reroutedDestination ?? logicalDestination;
-    const changed = TriValueBinding._applyCopyPlan(
-      this._copyPlan,
-      destinationObject,
-      this._destination.name,
-      sourceValue,
-      destinationValue,
-      this.scale,
-      this.offset
-    );
-    if (changed && this._notifyDestination)
+  /**
+   * Copies the source value to the destination as it stands.
+   * Carbon: TriValueBinding::CopyValue (trinity/trinity/TriValueBinding.cpp:65-71, trinity a0d47196)
+   *
+   * @adapted returns _CopyFrom's result where Carbon's is void; Tr2DynamicBinding.Update passes it on.
+   * @returns {boolean} Whether a value changed.
+   * @carbon
+   */
+  CopyValue()
+  {
+    if (this._CanCopy())
     {
-      TriValueBinding._notify(destinationObject, this._destination.name);
+      return this._CopyFrom(this._copyPlan ? this.GetCurrentSourceObject()[this._source.name] : null);
     }
-    return changed;
+    return false;
+  }
+
+  /**
+   * Copies the value for a curve set applying its bindings at the given time. With a time offset and a sampler, the
+   * source curve is evaluated at the curve set's time shifted by the offset into a local value, rather than moving
+   * the curve: its current value is shared with other bindings and readers, and stateful curves must only ever see
+   * their curve set's time.
+   * Carbon: TriValueBinding::CopyValueAt (trinity/trinity/TriValueBinding.cpp:73-91, trinity a0d47196)
+   *
+   * @adapted the sampled value stands for the whole source member, or its x for a scalar member (`_sampleOffset`), as the copy plan reads a bound component itself.
+   * @param {import("../../curves/TriCurveSetTime.js").TriCurveSetTime} time The curve set's time.
+   * @returns {void}
+   * @carbon
+   */
+  CopyValueAt(time)
+  {
+    if (!this._CanCopy())
+    {
+      return;
+    }
+
+    if (this.timeOffset === 0 || !this._sampler.IsValid())
+    {
+      this._CopyFrom(this._copyPlan ? this.GetCurrentSourceObject()[this._source.name] : null);
+      return;
+    }
+
+    this._sampler.Sample(time.Shifted(this.timeOffset), sampled);
+    this._CopyFrom(this._sampleOffset === -1 ? sampled : sampled[this._sampleOffset]);
   }
 
   /**

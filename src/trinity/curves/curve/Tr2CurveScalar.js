@@ -7,6 +7,8 @@ import { num } from "#math/num";
 import { Tr2CurveExtrapolation, Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalarKey } from "../key/Tr2CurveScalarKey.js";
 import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
+import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
+import { findCurveSegment } from "./tr2CurveSegmentSearch.js";
 
 
 /**
@@ -16,10 +18,10 @@ import { BlueStructureList } from "../../../blue/exposure/BlueStructureList.js";
  */
 @be.define({
   name: "Tr2CurveScalar",
-  // Tr2CurveScalar.h:92-93: the C++ base list, in Carbon's order.
-  inherit: [ ITriScalarFunction, ITriCurveLength ],
-  // Tr2CurveScalar_Blue.cpp:62-159, in Carbon's order.
-  interfaces: [ ITriScalarFunction, ITriFunction, ITriCurveLength ],
+  // Tr2CurveScalar.h:93-96 (trinity a0d47196): the C++ base list, in Carbon's order.
+  inherit: [ ITriScalarFunction, ITriCurveLength, ITr2SampledCurve ],
+  // Tr2CurveScalar_Blue.cpp:62-166 (trinity a0d47196), in Carbon's order.
+  interfaces: [ ITriScalarFunction, ITriFunction, ITriCurveLength, ITr2SampledCurve ],
   members: [
     [ be.ATTR, "keys", be.READ | be.PERSIST ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -278,14 +280,16 @@ export class Tr2CurveScalar extends ITriScalarFunction
   extrapolationAfter = Tr2CurveExtrapolation.CLAMP;
 
   /**
-   * Cached key-segment index used by the JavaScript lookup adapter.
-   * @type {number}
+   * m_lastSegment (mutable size_t, Tr2CurveScalar.h:162): the curve's own key segment cache.
+   * A one-element holder, so SampleValue__SegmentCache can update it in place as Carbon's `size_t&`.
+   * @type {number[]}
    * @carbon
    */
-  _lastSegment = 0;
+  _lastSegment = [ 0 ];
 
   /**
    * Updates the cached scalar value for the supplied time.
+   * Carbon: Tr2CurveScalar::UpdateValue (trinity/trinity/Curves/Tr2CurveScalar.cpp:98-101, trinity a0d47196)
    *
    * @implemented
    * @param {number} time Time in seconds.
@@ -295,11 +299,12 @@ export class Tr2CurveScalar extends ITriScalarFunction
 
   UpdateValue(time)
   {
-    this.currentValue = this.GetValue(time);
+    this.currentValue = this.SampleValue__SegmentCache(time, this._lastSegment, 0);
   }
 
   /**
    * Updates and returns the cached scalar value for the supplied time.
+   * Carbon: Tr2CurveScalar::Update (trinity/trinity/Curves/Tr2CurveScalar.cpp:110-113, trinity a0d47196)
    *
    * @implemented
    * @param {number} time Time in seconds.
@@ -309,12 +314,13 @@ export class Tr2CurveScalar extends ITriScalarFunction
 
   Update(time)
   {
-    this.currentValue = this.GetValue(time);
+    this.currentValue = this.SampleValue__SegmentCache(time, this._lastSegment, 0);
     return this.currentValue;
   }
 
   /**
    * Gets the scalar value at the supplied time.
+   * Carbon: Tr2CurveScalar::GetValueAt (trinity/trinity/Curves/Tr2CurveScalar.cpp:128-131, trinity a0d47196)
    *
    * @implemented
    * @param {number} time Time in seconds.
@@ -323,7 +329,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    */
   GetValueAt(time)
   {
-    return this.GetValue(time);
+    return this.SampleValue__SegmentCache(time, this._lastSegment, 0);
   }
 
   /**
@@ -381,13 +387,54 @@ export class Tr2CurveScalar extends ITriScalarFunction
   }
 
   /**
-   * Evaluates the scalar curve with Carbon extrapolation and interpolation rules.
+   * Evaluates the scalar curve with Carbon extrapolation and interpolation rules, looking keys up from the curve's
+   * own segment cache.
+   * Carbon: Tr2CurveScalar::GetValue (trinity/trinity/Curves/Tr2CurveScalar.cpp:134-137, trinity a0d47196)
    *
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
    */
   GetValue(time)
+  {
+    return this.SampleValue__SegmentCache(time, this._lastSegment, 0);
+  }
+
+  /**
+   * The value at time in x of a Vector4, looking keys up from the caller's first segment cache.
+   * Carbon: Tr2CurveScalar::SampleValue (trinity/trinity/Curves/Tr2CurveScalar.cpp:140-143, trinity a0d47196)
+   *
+   * @adapted writes the caller's vec4 and returns it, where Carbon returns a Vector4 by value.
+   * @param {number} time Time in seconds.
+   * @param {number[]} segmentCaches The caller's four key segment caches, updated in place.
+   * @param {Float32Array} out Caller-owned Vector4.
+   * @returns {Float32Array} The caller-owned Vector4.
+   * @carbon
+   */
+  SampleValue(time, segmentCaches, out)
+  {
+    out[0] = this.SampleValue__SegmentCache(time, segmentCaches, 0);
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    return out;
+  }
+
+  /**
+   * The value at time, like GetValue, but looking keys up from the caller's segment cache rather than the curve's
+   * own. For callers that sample the curve at times of their own (bindings with a time offset), so they and the
+   * curve's own UpdateValue don't keep moving each other's cache.
+   * Carbon: Tr2CurveScalar::SampleValue (trinity/trinity/Curves/Tr2CurveScalar.cpp:146-192, trinity a0d47196), the
+   * `size_t& segmentCache` overload.
+   *
+   * @adapted Carbon's `size_t& segmentCache` is element `index` of the caller's cache array, updated in place.
+   * @param {number} time Time in seconds.
+   * @param {number[]} segmentCaches The caller's segment cache array.
+   * @param {number} index The element of segmentCaches that is this curve's cache.
+   * @returns {number} The curve result.
+   * @carbon
+   */
+  SampleValue__SegmentCache(time, segmentCaches, index)
   {
     const count = this.keys.length;
     if (!count)
@@ -418,8 +465,13 @@ export class Tr2CurveScalar extends ITriScalarFunction
       return lastKey.value;
     }
     const localTime = this.GetLocalTime(time);
-    const segment = this.FindSegment(localTime);
-    return Tr2CurveScalar.getSegmentValue(localTime, this.keys[segment], this.keys[segment + 1]);
+    // Most frames land in the cached segment: check it here, without a call
+    let i = segmentCaches[index];
+    if (i + 1 >= count || localTime < this.keys[i].time || localTime >= this.keys[i + 1].time)
+    {
+      i = findCurveSegment(this.keys, localTime, segmentCaches, index);
+    }
+    return Tr2CurveScalar.getSegmentValue(localTime, this.keys[i], this.keys[i + 1]);
   }
 
   /**
@@ -460,8 +512,17 @@ export class Tr2CurveScalar extends ITriScalarFunction
       return 0;
     }
     const localTime = this.GetLocalTime(time);
-    const segment = this.FindSegment(localTime, false);
-    return Tr2CurveScalar.getSegmentTangent(localTime, this.keys[segment], this.keys[segment + 1]);
+    // Tr2CurveScalar.cpp:235-245 (trinity a0d47196): a scan of every segment, with no segment cache.
+    for (let i = 0; i + 1 < count; ++i)
+    {
+      const k0 = this.keys[i];
+      const k1 = this.keys[i + 1];
+      if (localTime >= k0.time && localTime < k1.time)
+      {
+        return Tr2CurveScalar.getSegmentTangent(localTime, k0, k1);
+      }
+    }
+    return Tr2CurveScalar.getSegmentTangent(localTime, this.keys[count - 2], this.keys[count - 1]);
   }
 
   /**
@@ -557,7 +618,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
   OnKeysChanged()
   {
     this.keys.sort((a, b) => a.time - b.time);
-    this._lastSegment = 0;
     for (let i = 0; i < this.keys.length; i++)
     {
       const key = this.keys[i];
@@ -743,73 +803,6 @@ export class Tr2CurveScalar extends ITriScalarFunction
     const first = this.keys[0].time;
     const last = this.keys[this.keys.length - 1].time;
     return Tr2CurveScalar.getWrappedLocalTime(scaledTime, first, last, this.extrapolationBefore, this.extrapolationAfter);
-  }
-
-  /**
-   * Finds the key segment containing local time, optionally updating the segment cache.
-   *
-   * @param {number} time Time in seconds.
-   * @param {boolean} [updateCache = true] Whether to retain the segment index.
-   * @returns {number} The curve result.
-   */
-  FindSegment(time, updateCache = true)
-  {
-    const count = this.keys.length;
-    if (this._lastSegment + 1 < count)
-    {
-      let k0 = this.keys[this._lastSegment];
-      let k1 = this.keys[this._lastSegment + 1];
-      if (time >= k0.time && time < k1.time)
-      {
-        return this._lastSegment;
-      }
-      if (this._lastSegment + 2 < count)
-      {
-        k0 = this.keys[this._lastSegment + 1];
-        k1 = this.keys[this._lastSegment + 2];
-        if (time >= k0.time && time < k1.time)
-        {
-          const segment = this._lastSegment + 1;
-          if (updateCache)
-          {
-            this._lastSegment = segment;
-          }
-          return segment;
-        }
-      }
-      if (this._lastSegment > 1)
-      {
-        k0 = this.keys[this._lastSegment - 1];
-        k1 = this.keys[this._lastSegment];
-        if (time >= k0.time && time < k1.time)
-        {
-          const segment = this._lastSegment - 1;
-          if (updateCache)
-          {
-            this._lastSegment = segment;
-          }
-          return segment;
-        }
-      }
-    }
-    for (let i = 0; i + 1 < count; i++)
-    {
-      const k0 = this.keys[i];
-      const k1 = this.keys[i + 1];
-      if (time >= k0.time && time < k1.time)
-      {
-        if (updateCache)
-        {
-          this._lastSegment = i;
-        }
-        return i;
-      }
-    }
-    if (updateCache)
-    {
-      this._lastSegment = count - 2;
-    }
-    return count - 2;
   }
 
   /**

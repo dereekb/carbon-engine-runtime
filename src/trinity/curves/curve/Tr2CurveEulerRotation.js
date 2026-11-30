@@ -7,6 +7,7 @@ import { ITriQuaternionFunction, ITriFunction, ITriCurveLength } from "#blue";
 import { type } from "#schema";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
+import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
 
 
 /**
@@ -15,10 +16,10 @@ import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
  */
 @be.define({
   name: "Tr2CurveEulerRotation",
-  // Tr2CurveEulerRotation.h:11-13: the C++ base list, in Carbon's order.
-  inherit: [ ITriCurveLength, ITriQuaternionFunction ],
-  // Tr2CurveEulerRotation_Blue.cpp:10-60, in Carbon's order.
-  interfaces: [ ITriQuaternionFunction, ITriFunction, ITriCurveLength ],
+  // Tr2CurveEulerRotation.h:11-14 (trinity a0d47196): the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriQuaternionFunction, ITr2SampledCurve ],
+  // Tr2CurveEulerRotation_Blue.cpp:10-67 (trinity a0d47196), in Carbon's order.
+  interfaces: [ ITriQuaternionFunction, ITriFunction, ITriCurveLength, ITr2SampledCurve ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "yaw", be.READ | be.PERSIST ],
@@ -159,6 +160,26 @@ export class Tr2CurveEulerRotation extends ITriCurveLength
   GetValue(time, out)
   {
     return this.GetValueAt(time, out);
+  }
+
+  /**
+   * The value at time, like GetValue, but looking each channel's keys up from the caller's segment caches (see
+   * Tr2CurveScalar.SampleValue__SegmentCache).
+   * Carbon: Tr2CurveEulerRotation::SampleValue (trinity/trinity/Curves/Tr2CurveEulerRotation.cpp:37-44, trinity a0d47196)
+   *
+   * @adapted writes the caller's vec4 and returns it, where Carbon returns a Vector4 by value.
+   * @param {number} time Source time in seconds.
+   * @param {number[]} segmentCaches The caller's four key segment caches, one per channel, updated in place.
+   * @param {Float32Array} out Caller-owned Vector4.
+   * @returns {Float32Array} The caller-owned Vector4.
+   * @carbon
+   */
+  SampleValue(time, segmentCaches, out)
+  {
+    const yaw = this.yaw.SampleValue__SegmentCache(time, segmentCaches, 0);
+    const pitch = this.pitch.SampleValue__SegmentCache(time, segmentCaches, 1);
+    const roll = this.roll.SampleValue__SegmentCache(time, segmentCaches, 2);
+    return fromYawPitchRollCarbon(out, yaw, pitch, roll);
   }
 
   /**

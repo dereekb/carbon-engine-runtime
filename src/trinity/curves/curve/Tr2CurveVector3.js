@@ -6,6 +6,7 @@ import { ITriFunction, ITriVectorFunction, ITriCurveLength } from "#blue";
 import { type } from "#schema";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
 import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
+import { ITr2SampledCurve } from "../ITr2SampledCurve.js";
 
 
 /**
@@ -15,10 +16,10 @@ import { Tr2CurveScalar } from "./Tr2CurveScalar.js";
  */
 @be.define({
   name: "Tr2CurveVector3",
-  // Tr2CurveVector3.h:11-13: the C++ base list, in Carbon's order.
-  inherit: [ ITriCurveLength, ITriVectorFunction ],
-  // Tr2CurveVector3_Blue.cpp:10-60, in Carbon's order.
-  interfaces: [ ITriFunction, ITriVectorFunction, ITriCurveLength ],
+  // Tr2CurveVector3.h:11-14 (trinity a0d47196): the C++ base list, in Carbon's order.
+  inherit: [ ITriCurveLength, ITriVectorFunction, ITr2SampledCurve ],
+  // Tr2CurveVector3_Blue.cpp:10-67 (trinity a0d47196), in Carbon's order.
+  interfaces: [ ITriFunction, ITriVectorFunction, ITriCurveLength, ITr2SampledCurve ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "x", be.READ | be.PERSIST ],
@@ -111,6 +112,27 @@ export class Tr2CurveVector3 extends ITriCurveLength
   GetValue(time, out)
   {
     return this.GetValueAt(time, out);
+  }
+
+  /**
+   * The value at time, like GetValue, but looking each channel's keys up from the caller's segment caches (see
+   * Tr2CurveScalar.SampleValue__SegmentCache).
+   * Carbon: Tr2CurveVector3::SampleValue (trinity/trinity/Curves/Tr2CurveVector3.cpp:33-40, trinity a0d47196)
+   *
+   * @adapted writes the caller's vec4 and returns it, where Carbon returns a Vector4 by value.
+   * @param {number} time Time in seconds.
+   * @param {number[]} segmentCaches The caller's four key segment caches, one per channel, updated in place.
+   * @param {Float32Array} out Caller-owned Vector4.
+   * @returns {Float32Array} The caller-owned Vector4.
+   * @carbon
+   */
+  SampleValue(time, segmentCaches, out)
+  {
+    out[0] = this.x.SampleValue__SegmentCache(time, segmentCaches, 0);
+    out[1] = this.y.SampleValue__SegmentCache(time, segmentCaches, 1);
+    out[2] = this.z.SampleValue__SegmentCache(time, segmentCaches, 2);
+    out[3] = 0;
+    return out;
   }
 
   /**

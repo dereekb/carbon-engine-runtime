@@ -71,7 +71,7 @@ const contracts = [
   },
   {
     name: "ITr2ValueBinding", Contract: ITr2ValueBinding,
-    own: [ "CopyValue" ], abstract: [ "CopyValue" ]
+    own: [ "CopyValue", "CopyValueAt" ], abstract: [ "CopyValue" ]
   }
 ];
 
