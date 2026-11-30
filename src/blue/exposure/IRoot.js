@@ -43,7 +43,8 @@ export class IRoot
    * JavaScript added and ends with `return super.OnDestruct(options)`; one that must not be destructed returns
    * false and does nothing else.
    *
-   * Only Destruct calls it.
+   * Only Destruct calls it. It never hands its own object to the desMan or ends it: ending runs it again, without
+   * bound.
    *
    * @param {object} [options] What Destruct was given.
    * @returns {boolean} True: IRoot has nothing to do and refuses nothing.
