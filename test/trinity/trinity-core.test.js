@@ -1044,7 +1044,7 @@ test("dropped Blue and native scanner shapes stay quarantined", () =>
 {
   const droppedByFamily = {
     trinityCore: ["TriVector", "TriQuaternion", "TriColor"],
-    include: ["ITriVector", "ITriQuaternion", "ITriColor", "ITriDevice", "Point", "Tr2CurveBase", "Tr2Rect", "TriPerlinNoise"],
+    include: ["ITriVector", "ITriQuaternion", "ITriColor", "Point", "Tr2CurveBase", "TriPerlinNoise"],
     curves: ["Tr2CurveRasterizeDestination", "Tr2CurveScalarDefinition", "Tr2Key"],
     particle: ["Tr2ParticleStreamIterator"],
     postProcess: ["CASConstants"],

@@ -1,4 +1,5 @@
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IPythonMethods } from "../../../blue/exposure/IPythonMethods.js";
+import { Tr2Rect } from "./Tr2Rect.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/TriRect.h
 // Source: trinity/trinity/TriRect.cpp
@@ -7,21 +8,15 @@ import { type } from "#schema";
 
 
 /**
- * An integer screen rectangle given by its left, top, right and bottom edges.
- * Native storage comes from a plain four-int Tr2Rect struct, represented here
- * by direct fields. Native exposure explicitly maps IPythonMethods, whose
- * Python host bridge is unavailable in JavaScript. The JS query table retains
- * implicit IRoot and self entries; this is not native interface parity.
- * TriRect_Blue.cpp:47-65 maps SetDimentions and PySetRect to the exposed
- * names retained by the JS methods below.
+ * An integer screen rectangle given by its left, top, right and bottom edges. Its first base is IPythonMethods, whose
+ * four hooks it answers with Carbon's bodies (TriRect.cpp:11-32); its edges come from its second base, Tr2Rect.
+ * TriRect_Blue.cpp:47-65 maps SetDimentions and PySetRect to the exposed names retained by the JS methods below.
  */
 @be.define({
   name: "TriRect",
-  // TriRect.h:10-12: the C++ base list, in Carbon's order, less IPythonMethods (h:11) and Tr2Rect (h:12).
-  // IPythonMethods is ported (blue/exposure), but this class does not implement its Destroy, GetAttr, SetAttr and Repr:
-  // listing it would install the interface's abstract throwers and make a cast to it succeed. Tr2Rect is dropped
-  // (trinity/dropped), not ported.
-  inherit: [],
+  // TriRect.h:10-12: the C++ base list, in Carbon's order.
+  inherit: [IPythonMethods, Tr2Rect],
+  interfaces: [IPythonMethods],
   members: [
     [be.ATTR, "left", be.READWRITE | be.PERSIST],
     [be.ATTR, "top", be.READWRITE | be.PERSIST],
@@ -31,8 +26,10 @@ import { type } from "#schema";
     [be.METHOD, "SetRect", be.WRAP_OPTIONAL_ARGS, 4]
   ]
 })
-export class TriRect extends IRoot
+export class TriRect extends IPythonMethods
 {
+  // Inherited from Tr2Rect (Rect.h:9-12); TriRect_Blue.cpp:17-43 maps each edge, so the types are on these copies.
+
   /** Stored signed left edge. */
   @type.int32
   left = 0;
@@ -48,6 +45,68 @@ export class TriRect extends IRoot
   /** Stored signed bottom edge. */
   @type.int32
   bottom = 0;
+
+  /**
+   * Carbon's constructor (TriRect.cpp:35-38): `SetDimentions( 0, 0, 0, 0 )`, which `__init__` is here.
+   *
+   * @implemented
+   */
+  constructor()
+  {
+    super();
+    this.__init__(0, 0, 0, 0);
+  }
+
+  /**
+   * Releases the Python-side wrapper; Carbon's body is empty (TriRect.cpp:11-14).
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  Destroy()
+  {
+  }
+
+  /**
+   * The Python attribute `name`; Carbon handles none and returns null (TriRect.cpp:16-19).
+   *
+   * @adapted IPythonMethods has no `handled` out-parameter; the return value carries it (null: not handled).
+   * @param {string} name The attribute name.
+   * @returns {null} Not handled.
+   * @carbon
+   */
+  GetAttr(name)
+  {
+    return null;
+  }
+
+  /**
+   * Assigns the Python attribute `name`. Carbon returns true but leaves `*handled` false (TriRect.cpp:21-24), so
+   * the wrapper goes on to write the attribute (BluePyWrap.cpp:792-801); here false is that `handled`.
+   *
+   * @adapted IPythonMethods has no `handled` out-parameter; the return value carries it (false: not handled).
+   * @param {string} name The attribute name.
+   * @param {*} value The value.
+   * @returns {boolean} False: not handled.
+   * @carbon
+   */
+  SetAttr(name, value)
+  {
+    return false;
+  }
+
+  /**
+   * The Python repr, naming the four edges (TriRect.cpp:26-32); Carbon sets `*handled = true`.
+   *
+   * @adapted IPythonMethods has no `handled` out-parameter; the return value carries it (the text: handled).
+   * @returns {string} The text.
+   * @carbon
+   */
+  Repr()
+  {
+    return `<Instance of 'TriRect' (left=${this.left} top=${this.top} right=${this.right} bottom=${this.bottom})>`;
+  }
 
   /**
    * Python-style constructor hook; assigns all four edges, each defaulting to
@@ -92,5 +151,3 @@ export class TriRect extends IRoot
     }
   }
 }
-
-// Native maps IPythonMethods only; that host-specific bridge is unavailable.

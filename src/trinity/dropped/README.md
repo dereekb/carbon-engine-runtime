@@ -19,7 +19,6 @@ Every quarantined file has an explicit disposition:
 | `BoundingBox.js` | Native `granny_real32[3]` min/max record used only while decoding Granny extended data; it is not a Blue graph class. | `@carbonenginejs/runtime/math/box3` or plain `{ min, max }` reader data. |
 | `CASConstants.js` | Native AMD sharpening constant struct nested in the post-process renderer; it is not Blue-exposed or independently persisted. | Plain pair of four-lane numeric/bit-pattern arrays produced by the renderer's CAS parameter builder. |
 | `ITriColor.js` | Pure interface for the retired Blue/Python color wrapper; it has no independent graph state. | `@carbonenginejs/runtime/vec4` and schema `color` fields. |
-| `ITriDevice.js` | Pure device interface; the emitted `adapter` member was nested creation data, not interface state. | Maintained `TriDevice` graph. Its device methods are not ported yet. |
 | `ITriQuaternion.js` | Pure interface for the retired Blue/Python quaternion wrapper. | `@carbonenginejs/runtime/math/quat` and schema `quat` fields. |
 | `ITriVector.js` | Pure interface for the retired Blue/Python vector wrapper. | `@carbonenginejs/runtime/math/vec3` and schema vector fields. |
 | `MeshBoundsInfo.js` | Packed native Granny extended-data layout containing pointers and counts; it is reader implementation data, not a persisted Trinity object. | A detached plain record produced by the GR2/geometry reader, with arrays replacing native pointers/counts. |
@@ -30,7 +29,6 @@ Every quarantined file has an explicit disposition:
 | `Tr2Key.js` | Generic C++ key template with unresolved value type `T`. | Concrete maintained key classes such as `Tr2CurveScalarKey`. |
 | `Tr2ParticleStreamIterator.js` | Internal C++ template that advances typed pointers through particle buffers; the scanner exposed its stride local as model state. | Plain typed-array indexing inside maintained CPU particle simulation code. |
 | `Tr2RaytracingMeshArea.js` | Native per-area BLAS/cache helper with device acceleration structures; it has no `BLUE_CLASS` declaration and the emitted `true` field is a method literal. | Raytracing engine backend area state associated with the maintained graph/resource owner. |
-| `Tr2Rect.js` | Native integer rectangle record, not a persisted Blue object. | Plain `{ left, top, right, bottom }` records at adapter boundaries. |
 | `TriColor.js` | Blue/Python scripting wrapper around native color math. | `@carbonenginejs/runtime/math/vec4`. |
 | `TriPerlinNoise.js` | Real native seeded-noise utility, but not a Blue/persisted model; the scanner emitted only private constants and omitted its gradient state and behavior. | Source-backed deterministic `createPerlinNoise1D` and `perlin1DCarbon` in `@carbonenginejs/runtime/math/noise`; legacy ccpwgl `perlin1`/`perlin1D` remain separate. |
 | `TriQuaternion.js` | Blue/Python scripting wrapper around native quaternion math. | `@carbonenginejs/runtime/math/quat`. |
@@ -41,25 +39,27 @@ Every quarantined file has an explicit disposition:
 The 2026-07-19 generated-source placement audit added four groups that the
 scanner had incorrectly promoted to constructible `CjsModel` classes:
 
-- The pure interface `ITriDevice`. Its emitted fields came from a nested
-  declaration, not interface instance state.
-
-  `ITriEffectTextureParameter` was grouped here for the same reason and has
-  been REVIVED (2026-09-18): the emitted shell was wrong, but the interface is
-  used. `TriTextureParameter_Blue.cpp:17` maps it, so Carbon casts to it;
-  `Tr2Material` declares a list of it; and `TriTextureParameter` implements
-  all three of its methods. It now lives at
-  `src/trinity/shader/parameter/ITriEffectTextureParameter.js`, hand-written
-  against the donor rather than emitted. The disposition had judged the emitted
-  shell, not the interface - worth remembering for the rest of this file.
+- The pure interfaces `ITriEffectTextureParameter` and `ITriDevice`, both since
+  REVIVED: the emitted shells were wrong, but the interfaces are used.
+  `ITriEffectTextureParameter` (2026-09-18): `TriTextureParameter_Blue.cpp:17`
+  maps it, so Carbon casts to it; `Tr2Material` declares a list of it; and
+  `TriTextureParameter` implements all three of its methods. It now lives at
+  `src/trinity/shader/parameter/ITriEffectTextureParameter.js`. `ITriDevice`
+  (2026-12-01): TriDevice's first base, mapped by `TriDevice_Blue.cpp:210`; its
+  emitted `adapter` member came from a nested declaration. It now lives at
+  `src/trinity/core/device/ITriDevice.js`. Both are hand-written against the
+  donor rather than emitted. The disposition had judged the emitted shell, not
+  the interface - worth remembering for the rest of this file.
 - Generic C++ templates `Tr2CurveBase` and `Tr2Key`. Runtime curve classes own
   their concrete storage and behavior; these template shells are not Blue
   graph objects.
 - Native method records `Tr2CurveScalarDefinition` and
   `Tr2CurveRasterizeDestination`. `Tr2CurveScalar` consumes their shapes as
   ordinary JavaScript records rather than registered constructors.
-- Native utility records `Point`, `Tr2Rect` and `TriPerlinNoise`. They are not persisted Blue
+- Native utility records `Point` and `TriPerlinNoise`. They are not persisted Blue
   model classes and their generated static/member shapes are misleading.
+  `Tr2Rect` was grouped here too and has been REVIVED (2026-12-01) as TriRect's
+  second base, at `src/trinity/core/view/Tr2Rect.js`.
 - Native Granny extended-data records `BoundingBox`, `AreaBoundsInfo`, and
   `MeshBoundsInfo`, plus the native double-precision value structs `Vector3d`
   and `Vector4d`. Readers and math buffers own these shapes; registering them

@@ -6,9 +6,9 @@
 /**
  * One rectangle of an atlas: free, or in use by a texture.
  *
- * Carbon's `struct Tr2TextureAtlasArea` (`Tr2TextureAtlas.h:15-32`). `rect` is a
- * plain `{ left, top, right, bottom }` record because `Tr2Rect` is dropped
- * (`trinity/dropped/README.md`).
+ * Carbon's `struct Tr2TextureAtlasArea` (`Tr2TextureAtlas.h:15-32`). Carbon's
+ * `rect` is a `Tr2Rect`; here it is still a plain `{ left, top, right, bottom }`
+ * record, from when `Tr2Rect` was dropped.
  */
 export class Tr2TextureAtlasArea
 {

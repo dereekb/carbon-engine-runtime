@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
-import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { ITriDevice } from "./ITriDevice.js";
 // Source: trinity/trinity/TriDevice.h
 // Hand-maintained from Carbon source. Unimplemented backend methods here are
 // unported Carbon behaviour, not a boundary: Carbon holds its handles on this
@@ -73,9 +73,9 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
  */
 @be.define({
   name: "TriDevice",
-  // TriDevice.h:33-36: the C++ base list, in Carbon's order, less ITriDevice (h:34). ITriDevice is dropped
-  // (trinity/dropped), not ported.
-  inherit: [ IBlueEvents, ISimTimeRebaseNotify ],
+  // TriDevice.h:33-36: the C++ base list, in Carbon's order.
+  inherit: [ ITriDevice, IBlueEvents, ISimTimeRebaseNotify ],
+  interfaces: [ ITriDevice ],
   members: [
     [ be.ATTR_CHOOSER, "presentationInterval", be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.PresentInterval" ],
     [ be.ATTR_CHOOSER, "swapEffect", be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.SwapEffect" ],
@@ -124,10 +124,7 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
     [ be.METHOD, "UpdateAvailableUpscalingTechniques", be.WRAP ]
   ]
 })
-// Native inheritance differs from Blue exposure: TriDevice_Blue.cpp maps only
-// ITriDevice. Its declaration remains quarantined in trinity/dropped; this
-// class currently composes the other two native contracts.
-export class TriDevice extends IRoot
+export class TriDevice extends ITriDevice
 {
 
   /** @carbon */

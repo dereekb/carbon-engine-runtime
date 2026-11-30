@@ -1,25 +1,26 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { IPythonMethods } from "../../npm/dist/blue/exposure/IPythonMethods.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { DictReader, Copier } from "../../npm/dist/blue/index.js";
+import { DictReader, Copier, BlueWrapper } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { TriRect } from "../../npm/dist/trinity/core/view/TriRect.js";
 import { TriViewport, Vec3TransformByViewport } from "../../npm/dist/trinity/core/view/TriViewport.js";
 import { TriStepSetViewport } from "../../npm/dist/trinity/renderJob/step/TriStepSetViewport.js";
 const { memberRows } = classRows(ClassInfo);
 
-for (const [Type, className, values, query] of [
-  [TriRect, "TriRect", {left: -10, top: 20, right: 60, bottom: 90}, [TriRect]],
-  [TriViewport, "TriViewport", {x: -10, y: 20, width: 640, height: 480, minZ: 0.25, maxZ: 0.75}, [TriViewport]]
+for (const [Type, className, values, query, Parent] of [
+  [TriRect, "TriRect", {left: -10, top: 20, right: 60, bottom: 90}, [TriRect, IPythonMethods], IPythonMethods],
+  [TriViewport, "TriViewport", {x: -10, y: 20, width: 640, height: 480, minZ: 0.25, maxZ: 0.75}, [TriViewport], ExposureRoot]
 ]) test(`${Type.name} uses declared storage and supported queries without model services`, () =>
 {
   const instance = new Type();
-  assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
+  assert.equal(Object.getPrototypeOf(Type.prototype), Parent.prototype);
   assert.equal("GetValues" in instance, false);
   assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
   assert.equal(Type.from, undefined);
@@ -69,6 +70,22 @@ test("rectangle exposed optional-argument adapters preserve untouched edges", ()
   rect.__init__();
   assert.deepEqual([rect.left, rect.top, rect.right, rect.bottom], [0, 0, 0, 0]);
   assert.equal(exposedInterfaces(TriRect).has(TriRect), true);
+});
+
+test("rectangle answers IPythonMethods with Carbon's TriRect bodies", () =>
+{
+  const rect = new TriRect();
+  rect.__init__(-10, 20, 60, 90);
+  assert.equal(rect.Destroy(), undefined);
+  assert.equal(rect.GetAttr("left"), null);
+  assert.equal(rect.SetAttr("left", 5), false);
+  assert.equal(rect.left, -10);
+  assert.equal(rect.Repr(), "<Instance of 'TriRect' (left=-10 top=20 right=60 bottom=90)>");
+  // SetAttr leaves the write unhandled, so the wrapper writes the member (BluePyWrap.cpp:792-801).
+  const wrap = BlueWrapper.create(rect);
+  wrap.PySetAttr("left", 5);
+  assert.equal(rect.left, 5);
+  assert.equal(wrap.PyGetAttr("left"), 5);
 });
 
 test("viewport adapters retain defaults, signed window coordinates and unguarded division", () =>
