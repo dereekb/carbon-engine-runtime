@@ -1,8 +1,10 @@
 // The Dawn harness of the V5 space avatar tests (interior-skin-double-space-shipped.test.js,
-// interior-skin-single-space-shipped.test.js and interior-avatar-linear-space-shipped.test.js): each compares one of
-// our space entries against its shipped .sm_depth container, translated to WGSL by the format reader.
+// interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js and
+// interior-avatar-portrait-space-shipped.test.js): each compares one of our space entries against its shipped .sm_depth
+// container, translated to WGSL by the format reader.
 //
-// It compiles our effect with the test's tap technique and translates the shipped Main and Shadow passes; makes the
+// It compiles our effect with the test's tap technique and translates the shipped Main pass and, where the effect has
+// one, its Shadow pass; makes the
 // pipelines, bindings and textures; draws one point per pixel whose varyings come from one storage record, or a skinned
 // grid through the real vertex stages; and reads the rgba32float targets back. The test gives what is its own effect's:
 // the paths, the tap, the material, the shipped textures' registers and the maps.
@@ -41,7 +43,10 @@ import { clientResources } from "../../support/clientResources.js";
  * @property {string} path The library path of our tap effect.
  * @property {string} source Our tap effect: our effect, plus a Tap technique whose pixel stage writes the colour Main
  *   has before fog and output.
- * @property {number} glowRegister The shipped Main pixel stage's cb0 register of SkinGlowColor.
+ * @property {number} [glowRegister] The shipped Main pixel stage's cb0 register of SkinGlowColor, where the shipped
+ *   stage is tapped by default.
+ * @property {(pixel: string) => string} [tapShipped] Taps the translated shipped Main pixel stage where the test
+ *   compares it, for an effect with no glow; the glow tap at glowRegister when absent.
  * @property {Object<string, number[]>} material The material, the same on both sides.
  * @property {string[]} shippedTextures The shipped Main pixel stage's textures, t0 on: a map's name, or "one" or
  *   "noise" for a scene input held at 1 or 0.3.
@@ -119,10 +124,10 @@ import { clientResources } from "../../support/clientResources.js";
  *
  * @typedef {object} SkinSpace
  * @property {string|false} skip Why the file skips, or false.
- * @property {Map<string, SkinTechnique>} [shipped] The shipped Main and Shadow.
+ * @property {Map<string, SkinTechnique>} [shipped] The shipped Main, and Shadow where the effect has one.
  * @property {Map<string, SkinTechnique>} [ours] Our techniques.
- * @property {Object<string, SkinPipeline>} [pipelines] The record pipelines: shippedTap, shippedMain, shippedShadow,
- *   oursTap, oursMain, oursDepth and oursShadow.
+ * @property {Object<string, SkinPipeline>} [pipelines] The record pipelines: shippedTap, shippedMain, oursTap, oursMain
+ *   and oursDepth, and shippedShadow and oursShadow where the shipped effect has a Shadow technique.
  */
 
 /**
@@ -188,17 +193,18 @@ function compileOurs(path, source)
 }
 
 /**
- * The shipped container's Main and Shadow passes, translated, with their stages' constants and defaults.
+ * The shipped container's Main pass, and its Shadow pass where it has one, translated, with their stages' constants
+ * and defaults.
  *
  * @param {Uint8Array} bytes The shipped container.
  * @param {string} source The container's res:/ path.
- * @returns {Map<string, SkinTechnique>} The two techniques, as compileOurs gives ours.
+ * @returns {Map<string, SkinTechnique>} The techniques, as compileOurs gives ours.
  */
 function translateShipped(bytes, source)
 {
     const { effectDescription } = readEffectAnalysis(bytes, { source });
     const techniques = new Map();
-    for (const name of [ "Main", "Shadow" ])
+    for (const name of [ "Main", "Shadow" ].filter(n => effectDescription.techniques.some(t => t.name === n)))
     {
         const built = CjsWebgpuFormat.buildEffect(bytes, { source, mode: "selected", selection: { techniqueName: name, passIndex: 0, stageNames: [ "vertex", "pixel" ] } });
         const code = stageName => built.wgsl.shaders.find(shader => shader.stageName === stageName).code;
@@ -223,7 +229,7 @@ function translateShipped(bytes, source)
  * @param {number} glowRegister SkinGlowColor's cb0 register.
  * @returns {string} The tapped stage.
  */
-function tapShipped(pixel, glowRegister)
+function tapGlow(pixel, glowRegister)
 {
     const glow = [ ...pixel.matchAll(new RegExp(`let (value\\d+): vec3<f32> = \\(\\(vec3<f32>\\(cb0\\[${glowRegister}\\]\\.x, cb0\\[${glowRegister}\\]\\.y, cb0\\[${glowRegister}\\]\\.z\\)`, "gu")) ];
     assert.equal(glow.length, 1, "the glow sum");
@@ -734,13 +740,18 @@ export async function setup(given)
     dummies.array = texture("r32float", 1, 1, new Float32Array([ 0 ]), 4, { layers: 1, dimension: "2d-array" });
     dummies.depth = device.createTexture({ size: [ 1, 1 ], format: "depth32float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT }).createView();
 
-    pipelines.shippedTap = await pipeline(RECORD_SHIPPED_VS, tapShipped(shipped.get("Main").pixel, effect.glowRegister), { records: true });
-    pipelines.shippedMain = await pipeline(RECORD_SHIPPED_VS, shipped.get("Main").pixel, { records: true });
-    pipelines.shippedShadow = await pipeline(RECORD_SHIPPED_VS, shipped.get("Shadow").pixel, { records: true });
+    const main = shipped.get("Main").pixel;
+    const tapped = effect.tapShipped ? effect.tapShipped(main) : tapGlow(main, effect.glowRegister);
+    pipelines.shippedTap = await pipeline(RECORD_SHIPPED_VS, tapped, { records: true });
+    pipelines.shippedMain = await pipeline(RECORD_SHIPPED_VS, main, { records: true });
     pipelines.oursTap = await pipeline(recordOursVS(ours.get("Tap").pixel), ours.get("Tap").pixel, { records: true });
     pipelines.oursMain = await pipeline(recordOursVS(ours.get("Main").pixel), ours.get("Main").pixel, { records: true, targets: 2 });
     pipelines.oursDepth = await pipeline(recordOursVS(ours.get("Depth").pixel), ours.get("Depth").pixel, { records: true });
-    pipelines.oursShadow = await pipeline(recordOursVS(ours.get("Shadow").pixel), ours.get("Shadow").pixel, { records: true });
+    if (shipped.has("Shadow"))
+    {
+        pipelines.shippedShadow = await pipeline(RECORD_SHIPPED_VS, shipped.get("Shadow").pixel, { records: true });
+        pipelines.oursShadow = await pipeline(recordOursVS(ours.get("Shadow").pixel), ours.get("Shadow").pixel, { records: true });
+    }
     return { skip: false, shipped, ours, pipelines };
 }
 
