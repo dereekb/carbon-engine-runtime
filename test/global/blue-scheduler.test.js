@@ -104,3 +104,18 @@ test("a resumable walk is given its milliseconds; a forced walk Infinity; a dead
   }
   assert.deepEqual(times, [ 0, 0, 0, Infinity ], "three frames to finish, then forced");
 });
+
+test("an overrun is taken once across the frame's walks: two 2 ms walks and a 1.5 ms overrun leave 2.5 ms", () =>
+{
+  const scheduler = new CjsBlueScheduler(), manager = { budget: 0 }, root = new ICjsGraphRoot();
+  const first = { resumable: true }, second = { resumable: true };
+  scheduler.AddManager(manager, "budget", 1, 1);
+  scheduler.AddWalk(first, 2, 100);
+  scheduler.AddWalk(second, 2, 100);
+
+  scheduler.BeginFrame();
+  scheduler.RecordUse(manager, 2.5);
+  assert.equal(scheduler.GetWalkTime(first, root), 2, "the first walk keeps its slice");
+  scheduler.RecordWalkPart(first, 2);
+  assert.equal(scheduler.GetWalkTime(second, root), 0.5, "the second gets what is left of the walks' time");
+});

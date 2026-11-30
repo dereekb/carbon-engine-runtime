@@ -36,8 +36,9 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 /**
  * `CjsBlueScheduler` - shares out the frame. Each manager keeps its own slice, as Carbon's do, and the scheduler
  * writes it to the manager's own budget member each frame; Blue's pump reports what each one used, and what goes
- * past a slice is this frame's overrun. The walks run in the scheduler's own time: a walk's allowance is
- * `max(0, slice - overrun so far this frame)`, less what it has spent. A whole walk runs when the root's last walk
+ * past a slice is this frame's overrun. The walks run in the scheduler's own time, their slices together: its
+ * allowance is `max(0, walks' slices - overrun so far this frame)`, taken once, and each walk spends from what is
+ * left of it, up to what is left of its own slice. A whole walk runs when the root's last walk
  * cost, kept in the root's `__cjs`, fits; a resumable one while anything is left. A walk that has had `deadline`
  * frames without completing a pass is forced until it completes one.
  *
@@ -62,6 +63,18 @@ export class CjsBlueScheduler
    * @type {number}
    */
   _overrun = 0;
+
+  /**
+   * The scheduler's own time: every walk's slice together, in milliseconds.
+   * @type {number}
+   */
+  _walkSlice = 0;
+
+  /**
+   * Milliseconds the walks have spent this frame.
+   * @type {number}
+   */
+  _walkUsed = 0;
 
   /**
    * Adds a manager with its own slice of the frame. Its budget member is set at the next BeginFrame.
@@ -100,6 +113,7 @@ export class CjsBlueScheduler
       used: 0,
       waited: 0
     });
+    this._walkSlice += slice;
   }
 
   /**
@@ -111,6 +125,7 @@ export class CjsBlueScheduler
   BeginFrame()
   {
     this._overrun = 0;
+    this._walkUsed = 0;
 
     for (let i = 0; i < this._managers.length; i++)
     {
@@ -156,7 +171,7 @@ export class CjsBlueScheduler
     const walk = this._GetWalk(plan);
     if (walk.waited > walk.deadline) return Infinity;
 
-    const left = Math.max(0, walk.slice - this._overrun - walk.used);
+    const left = Math.max(0, Math.min(walk.slice - walk.used, this._walkSlice - this._overrun - this._walkUsed));
     if (plan.resumable) return left;
     return CjsGraph.getState(root).walkCost <= left ? Infinity : 0;
   }
@@ -172,7 +187,7 @@ export class CjsBlueScheduler
   RecordWalk(plan, root, cost)
   {
     CjsGraph.getState(root).walkCost = cost;
-    this._GetWalk(plan).used += cost;
+    this.RecordWalkPart(plan, cost);
   }
 
   /**
@@ -185,6 +200,7 @@ export class CjsBlueScheduler
   RecordWalkPart(plan, used)
   {
     this._GetWalk(plan).used += used;
+    this._walkUsed += used;
   }
 
   /**
