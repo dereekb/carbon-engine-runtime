@@ -17,7 +17,6 @@ import { TriDevice } from "../TriDevice.js";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "../deviceResourceState.js";
 
 /** `SHARED_BUFFER_BLOCK_SIZE` (`TriGeometryRes.h:15`). */
 export const SHARED_BUFFER_BLOCK_SIZE = 32 * 1024 * 1024;
@@ -31,7 +30,7 @@ export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
  *
  * @carbon
  */
-export class Tr2SuballocatedBuffer
+export class Tr2SuballocatedBuffer extends Tr2DeviceResource
 {
   /** @carbon */
   _name = "";
@@ -52,27 +51,8 @@ export class Tr2SuballocatedBuffer
   /** @carbon */
   _allocations = [];
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2SuballocatedBuffer.h:14).
-  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:27-63).
-
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 
   /**
    * Creates the shared pool; physical blocks are made on demand.
@@ -84,6 +64,7 @@ export class Tr2SuballocatedBuffer
    */
   constructor(name, gpuUsage, blockSize = SHARED_BUFFER_BLOCK_SIZE, maxSize = SHARED_BUFFER_MAX_SIZE)
   {
+    super();
     this._name = String(name ?? "");
     this._gpuUsage = gpuUsage;
     this._blockSize = blockSize;
@@ -250,73 +231,6 @@ export class Tr2SuballocatedBuffer
    * @carbon
    */
   static Allocation = Tr2SuballocatedBufferAllocation;
-
-  /**
-   * Ends this object, once: its C++ destruction, level by level.
-   *
-   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   *
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   * @delegates Tr2DeviceResource#Destruct
-   */
-  Destruct(options)
-  {
-    return Tr2DeviceResource.prototype.Destruct.call(this, options);
-  }
-
-  /**
-   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
-   * for device diagnostics.
-   *
-   * @adapted returned rather than written to an output string, as the other
-   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
-   * @returns {string} "<Unknown>" unless a resource says otherwise.
-   * @delegates Tr2DeviceResource#GetDescription
-   */
-  GetDescription()
-  {
-    return Tr2DeviceResource.prototype.GetDescription.call(this);
-  }
-
-  /**
-   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
-   * objects through OnPrepareResources, but only while resource creation is
-   * allowed - nothing is created in the middle of an attempted reset, and
-   * that counts as success.
-   *
-   * @implemented
-   * @returns {boolean} False when OnPrepareResources fails.
-   * @delegates Tr2DeviceResource#PrepareResources
-   */
-  PrepareResources()
-  {
-    return Tr2DeviceResource.prototype.PrepareResources.call(this);
-  }
-
-  /**
-   * Renews use and answers readiness, without preparing device objects.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {boolean} Whether device resources are prepared.
-   * @delegates Tr2DeviceResource#IsGood
-   */
-  IsGood()
-  {
-    return Tr2DeviceResource.prototype.IsGood.call(this);
-  }
-
-  /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {void}
-   * @delegates Tr2DeviceResource#KeepAlive
-   */
-  KeepAlive()
-  {
-    return Tr2DeviceResource.prototype.KeepAlive.call(this);
-  }
 }
 
 function Gcd(a, b)
@@ -334,5 +248,3 @@ meta.define({
   name: "Tr2SuballocatedBuffer",
   inherit: [ Tr2DeviceResource ]
 })(Tr2SuballocatedBuffer);
-
-// Carbon's Tr2DeviceResource base (Tr2SuballocatedBuffer.h); JS has one base class, so it is installed.

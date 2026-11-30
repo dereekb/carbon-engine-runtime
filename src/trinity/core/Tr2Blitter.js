@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2Blitter.h
 //   trinity/trinity/Tr2Blitter.cpp
 //
@@ -41,7 +40,6 @@ import { SCREEN_QUAD_FLOATS, SCREEN_VERTEX_BYTES, Tr2RenderUtils } from "./Tr2Re
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { meta } from "#schema";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 
 
@@ -104,7 +102,7 @@ const BR_DEFAULT = [ 1, 1 ];
   name: "Tr2Blitter",
   inherit: [ Tr2DeviceResource ]
 })
-export class Tr2Blitter
+export class Tr2Blitter extends Tr2DeviceResource
 {
   /** Carbon's class name; never Function.name. */
   static className = "Tr2Blitter";
@@ -142,27 +140,8 @@ export class Tr2Blitter
   /** @carbon */
   _blitFilteredEffect = null;
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2Blitter.h:17).
-  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:27-63).
-
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 
   /**
    * Registers `BlitSource` on the global store and creates the two blit
@@ -179,6 +158,8 @@ export class Tr2Blitter
    */
   constructor()
   {
+    super();
+
     // Carbon registers a TYPED null, `static_cast<ITr2TextureProvider*>(
     // nullptr )` (`cpp:20`), so the variable is a texture variable before
     // anything is published. A JS null has no type and registered an INVALID
@@ -278,16 +259,6 @@ export class Tr2Blitter
     }
 
     return true;
-  }
-
-  /**
-   * Thin public entry for this helper, without Blue schema/value exposure.
-   *
-   * @returns {boolean} True if it ran; false on a second call.
-   */
-  Destruct()
-  {
-    return CjsGraph.destruct(this);
   }
 
   /**
@@ -549,43 +520,5 @@ export class Tr2Blitter
   DrawInCameraSpace(renderContext, shader, material)
   {
     return this.DrawHelper(renderContext, shader, material, null, true);
-  }
-
-  /**
-   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
-   * for device diagnostics.
-   *
-   * @adapted returned rather than written to an output string, as the other
-   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
-   * @returns {string} "<Unknown>" unless a resource says otherwise.
-   * @delegates Tr2DeviceResource#GetDescription
-   */
-  GetDescription()
-  {
-    return Tr2DeviceResource.prototype.GetDescription.call(this);
-  }
-
-  /**
-   * Renews use and answers readiness, without preparing device objects.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {boolean} Whether device resources are prepared.
-   * @delegates Tr2DeviceResource#IsGood
-   */
-  IsGood()
-  {
-    return Tr2DeviceResource.prototype.IsGood.call(this);
-  }
-
-  /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {void}
-   * @delegates Tr2DeviceResource#KeepAlive
-   */
-  KeepAlive()
-  {
-    return Tr2DeviceResource.prototype.KeepAlive.call(this);
   }
 }

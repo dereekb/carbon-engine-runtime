@@ -24,6 +24,11 @@ const SKIP = new Map([
   [ "Tr2LineGraph", "_OnPrepareResources is @notImplemented (line-graph vertex buffer unported)" ]
 ]);
 
+/** Classes whose constructor takes what their release needs (Tr2Sprite2dDisplayList.cpp:52 dirties its owner). */
+const BUILD = new Map([
+  [ "Tr2Sprite2dDisplayList", Resource => new Resource({ SetDirty() {} }) ]
+]);
+
 /** Runs body on a fresh stub device and resource manager with resource creation allowed. */
 function onStub(t, body)
 {
@@ -56,7 +61,8 @@ for (const { name, type: Resource } of candidates)
 {
   test(`${name}: rebuilds after ReleaseResources(TRISTORAGE_ALL)`, { skip: SKIP.get(name) ?? false }, t => onStub(t, () =>
   {
-    const resource = new Resource();
+    const build = BUILD.get(name);
+    const resource = build ? build(Resource) : new Resource();
     try
     {
       resource.IsGood();

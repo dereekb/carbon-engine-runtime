@@ -1,15 +1,13 @@
 // Source: trinity/trinity/Tr2PickBuffer.h
 // Source: trinity/trinity/Tr2PickBuffer.cpp
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { type, meta } from "#schema";
 import { Tr2TextureAL, Tr2BitmapDimensions, Tr2TextureSubresource, Failed, ALResult } from "#trinityal";
 import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 
 /** Native picking attachments and their explicit device-resource lifetime. */
-export class Tr2PickBuffer
+export class Tr2PickBuffer extends Tr2DeviceResource
 {
   // Fields in Carbon's member order (Tr2PickBuffer.h:51-57).
 
@@ -31,27 +29,8 @@ export class Tr2PickBuffer
   /** Carbon `Tr2TextureAL m_depthBuffer`, by value (Tr2PickBuffer.h:57). */
   _depthBuffer = new Tr2TextureAL();
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2PickBuffer.h:11).
-  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:27-63).
-
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 
   /**
    * Carbon: Tr2PickBuffer::Tr2PickBuffer (trinity/trinity/Tr2PickBuffer.cpp:10-15).
@@ -61,6 +40,7 @@ export class Tr2PickBuffer
    */
   constructor(format = PixelFormat.PIXEL_FORMAT_UNKNOWN, size = 1)
   {
+    super();
     this._format = format;
     this._size = size;
   }
@@ -118,7 +98,7 @@ export class Tr2PickBuffer
   }
 
   /**
-   * Explicit resource preparation replaces the absent native base-class drive.
+   * Ours: prepares the attachments for the given context and renews use, without Tr2DeviceResource.PrepareResources.
    *
    * @adapted Registers with the device on use (KeepAlive), in place of Carbon's base constructor.
    */
@@ -208,52 +188,15 @@ export class Tr2PickBuffer
   }
 
   /**
-   * Ends this object, once: its C++ destruction, level by level.
+   * Carbon: ~Tr2PickBuffer (trinity/trinity/Tr2PickBuffer.cpp:18-21): releases both attachments. The
+   * Tr2DeviceResource level's _Destructor unregisters it.
    *
-   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   *
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   */
-  Destruct(options)
-  {
-    return CjsGraph.destruct(this, options);
-  }
-
-  /**
-   * Replaces the native destructor and base-class unregistration.
-   *
-   * Carbon: ~Tr2PickBuffer (trinity/trinity/Tr2PickBuffer.cpp:18-21).
-   * @adapted Retains existing JS teardown; the graph dispatches each base hook.
+   * @implemented
    * @returns {void}
    */
   _Destructor()
   {
     this.ReleaseResources();
-  }
-
-  /**
-   * Renews use and answers readiness, without preparing device objects.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {boolean} Whether device resources are prepared.
-   * @delegates Tr2DeviceResource#IsGood
-   */
-  IsGood()
-  {
-    return Tr2DeviceResource.prototype.IsGood.call(this);
-  }
-
-  /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {void}
-   * @delegates Tr2DeviceResource#KeepAlive
-   */
-  KeepAlive()
-  {
-    return Tr2DeviceResource.prototype.KeepAlive.call(this);
   }
 }
 
@@ -266,5 +209,3 @@ meta.define({
   capabilities: [ "destruct" ],
   inherit: [ Tr2DeviceResource ]
 })(Tr2PickBuffer);
-
-// Carbon's Tr2DeviceResource base (Tr2PickBuffer.h); JS has one base class, so it is installed.

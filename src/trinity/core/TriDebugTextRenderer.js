@@ -10,7 +10,6 @@
 // path (cpp:254-325) - Carbon's own non-Windows code, not a substitute.
 import { meta } from "#schema";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 import { color as colorMath } from "#math/color";
 import { formatMessage } from "../../global/logging/ccpLog.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
@@ -65,7 +64,7 @@ function FormatTruncated(msg, args)
   name: "TriDebugTextRenderer",
   inherit: [ Tr2DeviceResource ]
 })
-export class TriDebugTextRenderer
+export class TriDebugTextRenderer extends Tr2DeviceResource
 {
   /**
    * m_entries: { font, rect, format, color, text } records, rect as { left, top, right, bottom }.
@@ -81,27 +80,8 @@ export class TriDebugTextRenderer
    */
   _texture = new Tr2TextureAL();
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriDebugTextRenderer.h:18).
-  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:27-63).
-
   /** Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */
   _neverPurge = true;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 
   /**
    * Carbon Printf (cpp:93-101): formats and queues text for the next Render.
@@ -221,7 +201,7 @@ export class TriDebugTextRenderer
   }
 
   /**
-   * Carbon GetDescription (TriDebugTextRenderer.h:43-48, TRINITYDEV): the
+   * Carbon GetDescription (TriDebugTextRenderer.h:41-44, TRINITYDEV): the
    * device-resource description.
    *
    * @adapted returned rather than written to an output string, as the other
@@ -405,58 +385,5 @@ export class TriDebugTextRenderer
       brTexCoord: [ size.right / this._texture.GetWidth(), size.bottom / this._texture.GetHeight() ]
     });
     esm.PopViewport();
-  }
-
-  /**
-   * Ends this object, once: its C++ destruction, level by level.
-   *
-   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   *
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   * @delegates Tr2DeviceResource#Destruct
-   */
-  Destruct(options)
-  {
-    return Tr2DeviceResource.prototype.Destruct.call(this, options);
-  }
-
-  /**
-   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
-   * objects through OnPrepareResources, but only while resource creation is
-   * allowed - nothing is created in the middle of an attempted reset, and
-   * that counts as success.
-   *
-   * @implemented
-   * @returns {boolean} False when OnPrepareResources fails.
-   * @delegates Tr2DeviceResource#PrepareResources
-   */
-  PrepareResources()
-  {
-    return Tr2DeviceResource.prototype.PrepareResources.call(this);
-  }
-
-  /**
-   * Renews use and answers readiness, without preparing device objects.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {boolean} Whether device resources are prepared.
-   * @delegates Tr2DeviceResource#IsGood
-   */
-  IsGood()
-  {
-    return Tr2DeviceResource.prototype.IsGood.call(this);
-  }
-
-  /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {void}
-   * @delegates Tr2DeviceResource#KeepAlive
-   */
-  KeepAlive()
-  {
-    return Tr2DeviceResource.prototype.KeepAlive.call(this);
   }
 }

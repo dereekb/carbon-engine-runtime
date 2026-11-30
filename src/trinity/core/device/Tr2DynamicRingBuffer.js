@@ -5,12 +5,10 @@
 // into the first region the GPU is no longer reading, DoneUsingData fences it,
 // and regions are reused once their fence is reached. Carbon's header also
 // declares Tr2RingVertexBuffer and Tr2RingIndexBuffer; each has its own file.
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta, type } from "#schema";
 import { ALResult, Failed, Tr2FenceAL } from "#trinityal";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "./Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 
 /** Carbon's anonymous `Align` (cpp:9-12). */
@@ -35,7 +33,7 @@ function Align(offset, alignment)
   abstract: true,
   inherit: [ Tr2DeviceResource ]
 })
-export class Tr2DynamicRingBuffer
+export class Tr2DynamicRingBuffer extends Tr2DeviceResource
 {
   /**
    * Bytes copied into every ring by `UpdateBuffer`, since the page loaded:
@@ -100,44 +98,9 @@ export class Tr2DynamicRingBuffer
   @type.string
   _name = "";
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2DynamicRingBuffer.h:22).
-  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:27-63).
-
-  /** Tr2DeviceResource: when set, the idle sweep skips this resource; only shared Trinity infrastructure sets it. */
-  _neverPurge = false;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
-
-  /**
-   * Ends this object, once: its C++ destruction, level by level.
-   *
-   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   *
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   */
-  Destruct(options)
-  {
-    return CjsGraph.destruct(this, options);
-  }
-
   /**
    * Carbon: ~Tr2DynamicRingBuffer (trinity/trinity/Tr2DynamicRingBuffer.cpp:26-29).
-   * @adapted The destruction graph dispatches device-resource base teardown separately.
+   * @implemented
    */
   _Destructor()
   {
@@ -447,43 +410,5 @@ export class Tr2DynamicRingBuffer
     this._buffer.UnmapForWriting__WrittenRange(offset, size, renderContext);
 
     return ALResult.S_OK;
-  }
-
-  /**
-   * Carbon GetDescription (Tr2DeviceResource.h:33-38, TRINITYDEV): the resource's description
-   * for device diagnostics.
-   *
-   * @adapted returned rather than written to an output string, as the other
-   *   resource descriptions are (TriDebugResourceHelper.GetDescription).
-   * @returns {string} "<Unknown>" unless a resource says otherwise.
-   * @delegates Tr2DeviceResource#GetDescription
-   */
-  GetDescription()
-  {
-    return Tr2DeviceResource.prototype.GetDescription.call(this);
-  }
-
-  /**
-   * Renews use and answers readiness, without preparing device objects.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {boolean} Whether device resources are prepared.
-   * @delegates Tr2DeviceResource#IsGood
-   */
-  IsGood()
-  {
-    return Tr2DeviceResource.prototype.IsGood.call(this);
-  }
-
-  /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {void}
-   * @delegates Tr2DeviceResource#KeepAlive
-   */
-  KeepAlive()
-  {
-    return Tr2DeviceResource.prototype.KeepAlive.call(this);
   }
 }

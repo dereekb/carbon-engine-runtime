@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { TriDevice } from "./device/TriDevice.js";
 // Source: trinity/trinity/TriDebugResourceHelper.h
 // Source: trinity/trinity/TriDebugResourceHelper.cpp
@@ -9,7 +8,6 @@ import { Tr2VertexDefinition } from "./vertex/Tr2VertexDefinition/Tr2VertexDefin
 import { TriDebugResourceHelperVertexPos } from "./TriDebugResourceHelperVertexPos.js";
 import { TriDebugResourceHelperVertexPosColor } from "./TriDebugResourceHelperVertexPosColor.js";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
 
 
 const DEBUG_EFFECT_PATH = "res:/Graphics/Effect/Managed/Utility/Debug.fx";
@@ -27,7 +25,7 @@ const DEBUG_LINE_EFFECT_PATH = "res:/Graphics/Effect/Managed/Utility/DebugLine.f
   capabilities: [ "destruct" ],
   inherit: [ Tr2DeviceResource ]
 })
-export class TriDebugResourceHelper
+export class TriDebugResourceHelper extends Tr2DeviceResource
 {
   /** m_vertexPosColorDecl */
   _vertexPosColorDecl = Tr2EffectStateManager.Unknown;
@@ -41,31 +39,13 @@ export class TriDebugResourceHelper
   /** m_lineEffect, created on first GetLineEffect. */
   _lineEffect = null;
 
-  // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; TriDebugResourceHelper.h:12).
-  // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
-  // members (Tr2DeviceResource.h:27-63).
-
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
-
-  /** Tr2DeviceResource: `NONE` or `PREPARED` (`Tr2DeviceResourceState`). */
-  _state = Tr2DeviceResourceState.NONE;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) of the last use. */
-  _stamp = 0;
-
-  /** Tr2DeviceResource: moves on whenever this resource's registration stops being valid, so the old entry is dropped. */
-  _generation = 0;
-
-  /** Tr2DeviceResource: the generation of its entry in the registry, so it is registered once per generation. */
-  _registeredGeneration = -1;
-
-  /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
-  _retryAt = 0;
 
   /** Registers the device-resource lifetime, as Carbon's Tr2DeviceResource base does. */
   constructor()
   {
+    super();
     TriDevice.RegisterResource(this);
   }
 
@@ -97,19 +77,6 @@ export class TriDebugResourceHelper
   {
     this._vertexPosDecl = 0;
     this._vertexPosColorDecl = 0;
-  }
-
-  /**
-   * Ends this object, once: its C++ destruction, level by level.
-   *
-   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   *
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   */
-  Destruct(options)
-  {
-    return CjsGraph.destruct(this, options);
   }
 
   /**
@@ -208,45 +175,4 @@ export class TriDebugResourceHelper
 
   /** Carbon TriDebugResourceHelper::VertexPosColor (public, TriDebugResourceHelper.h:44-48). */
   static VertexPosColor = TriDebugResourceHelperVertexPosColor;
-
-  /**
-   * Carbon PrepareResources (Tr2DeviceResource.cpp:21-33): creates the resource's device
-   * objects through OnPrepareResources, but only while resource creation is
-   * allowed - nothing is created in the middle of an attempted reset, and
-   * that counts as success.
-   *
-   * @implemented
-   * @returns {boolean} False when OnPrepareResources fails.
-   * @delegates Tr2DeviceResource#PrepareResources
-   */
-  PrepareResources()
-  {
-    return Tr2DeviceResource.prototype.PrepareResources.call(this);
-  }
-
-  /**
-   * Renews use and answers readiness, without preparing device objects.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {boolean} Whether device resources are prepared.
-   * @delegates Tr2DeviceResource#IsGood
-   */
-  IsGood()
-  {
-    return Tr2DeviceResource.prototype.IsGood.call(this);
-  }
-
-  /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
-   *
-   * Use-driven device residency; Carbon retains resources until destruction.
-   * @returns {void}
-   * @delegates Tr2DeviceResource#KeepAlive
-   */
-  KeepAlive()
-  {
-    return Tr2DeviceResource.prototype.KeepAlive.call(this);
-  }
 }
-
-// Carbon's Tr2DeviceResource base (TriDebugResourceHelper.h); JS has one base class, so it is installed.
