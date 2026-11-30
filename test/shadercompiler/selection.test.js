@@ -1,23 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { core } from "../../src/resource/shader/compiler/index.js";
 import { LIBRARY_ROOT } from "../../scripts/shadercompiler/cbuffer-headers.mjs";
+import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 
 const { ParserState, InlineString, CachingIncludeHandler, CompileMessageQueue, ParserUtils, FXAnalyzer, ASTNode } = core;
 
 /**
  * Parses a library effect as Carbon's driver does: the entry file is opened
- * through the include handler, so its includes resolve from its own folder.
+ * through the include handler at `/custom/<effect>`, as the library build
+ * opens it, so its includes resolve from its own folder.
  *
  * @param {string} effect The effect's library path.
  * @returns {{ ok: boolean, messages: string[], state: ParserState }} The parse.
  */
 function compileEffect(effect)
 {
-    const handler = new CachingIncludeHandler(path => (existsSync(join(LIBRARY_ROOT, path)) ? readFileSync(join(LIBRARY_ROOT, path), "utf8") : null));
-    const file = handler.Open(effect);
+    const handler = new CachingIncludeHandler(readLibraryFile);
+    const file = handler.Open(`/custom/${effect}`);
     const messages = new CompileMessageQueue();
     const state = new ParserState(InlineString.makeInlineString__StartEnd(file.data, 1, file.data.text.length), { includeHandler: handler, messages });
     const ok = state.Parse();

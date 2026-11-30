@@ -15,8 +15,6 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { carbonTestShaders, carbonTestsSkipReason } from "./support/carbonTestShaders.js";
 import { EffectCompilerMetal, MSL_INCLUDE } from "../../src/resource/shader/compiler/core/EffectCompilerMetal/index.js";
 import { ShaderCompilerSession } from "../../src/resource/shader/compiler/core/ShaderCompiler/ShaderCompilerSession.js";
@@ -25,7 +23,7 @@ import { InlineString } from "../../src/resource/shader/compiler/core/InlineStri
 import { EffectData } from "../../src/resource/shader/compiler/core/EffectData/EffectData.js";
 import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
 import { Platform } from "../../src/resource/shader/compiler/core/platforms.js";
-import { LIBRARY_ROOT } from "../../scripts/shadercompiler/cbuffer-headers.mjs";
+import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { StageInput } from "../../src/resource/shader/compiler/core/EffectData/StageInput.js";
 
 /**
@@ -373,14 +371,13 @@ test("Carbon quirk: an explicit texture register is not kept", () =>
 });
 
 // The library's skinned selection mask: constant buffers, a bone buffer and
-// vertex inputs through the Metal compiler.
-
-const libraryRead = path => (existsSync(join(LIBRARY_ROOT, path)) ? readFileSync(join(LIBRARY_ROOT, path), "utf8") : null);
+// vertex inputs through the Metal compiler, opened at /custom/ through the
+// library build's reader.
 
 test("selection/skinned_selectionmask.fx compiles for Metal", () =>
 {
-    const session = new ShaderCompilerSession({ read: libraryRead, compilerFactories: new Map() });
-    const file = session.includeHandler.Open("selection/skinned_selectionmask.fx");
+    const session = new ShaderCompilerSession({ read: readLibraryFile, compilerFactories: new Map() });
+    const file = session.includeHandler.Open("/custom/selection/skinned_selectionmask.fx");
     const compiler = new EffectCompilerMetal(session);
     const data = new EffectData();
     const compiled = compiler.CompileEffect(InlineString.makeInlineString__StartEnd(file.data, 1, file.data.text.length), [new Macro("PLATFORM", "10")], data);
@@ -405,8 +402,8 @@ test("selection/skinned_selectionmask.fx compiles for Metal", () =>
 
 test("the driver writes a Metal container for the selection mask", () =>
 {
-    const { bytes, messages } = CompileEffectFile("selection/skinned_selectionmask.fx", {
-        read: libraryRead,
+    const { bytes, messages } = CompileEffectFile("/custom/selection/skinned_selectionmask.fx", {
+        read: readLibraryFile,
         compilers: new Map([[Platform.PLATFORM_METAL, session => new EffectCompilerMetal(session)]]),
         defines: [new Macro("PLATFORM", "10")]
     });

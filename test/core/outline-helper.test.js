@@ -1,8 +1,6 @@
 import { readEffectFixture } from "../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { TnyOutlineHelper } from "../../npm/dist/wrap/index.js";
 import { EveSpaceScene, EveSpaceSceneRenderDriver, TriView, TriProjection, TriRenderJob,
   Tr2StepExecuteRenderNode, Tr2RenderTarget, Tr2Renderer, Tr2RenderBatch } from "../../npm/dist/trinity/index.js";
@@ -14,7 +12,7 @@ import { SetEffectPathDefaults } from "../../npm/dist/global/utils/effectPath.js
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
 import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
 import { Platform } from "../../src/resource/shader/compiler/core/platforms.js";
-import { LIBRARY_ROOT } from "../../scripts/shadercompiler/cbuffer-headers.mjs";
+import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { MainStubContext } from "../support/stubContext.js";
 import { composeStubResMan, StubResMan } from "../support/stubResMan.js";
 
@@ -26,9 +24,9 @@ function resource(path)
   const name = path.split("/").at(-1).replace(/\.sm_\w+$/u, ".fx");
   if (!compiled.has(name))
   {
-    const read = p => existsSync(join(LIBRARY_ROOT, p)) ? readFileSync(join(LIBRARY_ROOT, p), "utf8") : null;
-    const result = CompileEffectFile(`selection/${name}`, {
-      read, compilers: new Map([[Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session)]])
+    // Opened where the library build opens it, through the build's reader.
+    const result = CompileEffectFile(`/custom/selection/${name}`, {
+      read: readLibraryFile, compilers: new Map([[Platform.PLATFORM_WEBGPU, session => new CjsFxEffectCompilerWebGPU(session)]])
     });
     assert.deepEqual(result.messages, []);
     assert.ok(result.bytes);

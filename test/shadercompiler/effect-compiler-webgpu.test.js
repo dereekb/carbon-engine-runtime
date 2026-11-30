@@ -1,7 +1,7 @@
 import { readEffectFixture } from "../support/resourceFixtures.js";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { readBackendBlock } from "../../src/resource/format/index.js";
@@ -10,7 +10,7 @@ import { GetPlatformIdString, Platform } from "../../src/resource/shader/compile
 import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
 import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
 import { LIBRARY_ROOT } from "../../scripts/shadercompiler/cbuffer-headers.mjs";
-import { isWebgl2OnlyEffect } from "../../scripts/shadercompiler/compile-library.mjs";
+import { isWebgl2OnlyEffect, readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { parse } from "./support/parse.js";
 import { getDevice, releaseDevice, wgslErrors, pipelineError, runCompute } from "./support/dawn.js";
 
@@ -20,13 +20,13 @@ after(releaseDevice);
  * Compiles an effect for the WebGPU target, keeping each permutation's
  * EffectData.
  *
- * @param {string} path The effect's path, as the driver opens it.
- * @param {Record<string, string>} [files] Sources by path; the library otherwise.
+ * @param {string} path The effect's path under the library; it is opened at `/custom${path}`, as the library build opens it.
+ * @param {Record<string, string>} [files] Sources by the path they are opened at; the library build's reader otherwise.
  * @returns {{ bytes: Uint8Array|null, messages: string[], results: object[] }} The container, messages and EffectData.
  */
 function compile(path, files = {})
 {
-    const read = p => (p in files ? files[p] : existsSync(join(LIBRARY_ROOT, p)) ? readFileSync(join(LIBRARY_ROOT, p), "utf8") : null);
+    const read = p => (p in files ? files[p] : readLibraryFile(p));
     const results = [];
     const factory = session =>
     {
@@ -42,7 +42,7 @@ function compile(path, files = {})
         };
     };
     // PLATFORM as compile-library.mjs defines it: Carbon's System.fxh refuses to compile without one.
-    const { bytes, messages } = CompileEffectFile(path, { read, compilers: new Map([[Platform.PLATFORM_WEBGPU, factory]]), defines: [new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGPU))] });
+    const { bytes, messages } = CompileEffectFile(`/custom${path}`, { read, compilers: new Map([[Platform.PLATFORM_WEBGPU, factory]]), defines: [new Macro("PLATFORM", GetPlatformIdString(Platform.PLATFORM_WEBGPU))] });
     return { bytes, messages, results };
 }
 
@@ -97,7 +97,7 @@ test("HLSL cbuffer packing: no straddling, arrays, matrices and structs start a 
 
 test("a textured probe compiles to WGSL that Dawn accepts and links", async () =>
 {
-    const { bytes, messages, results } = compile("/probe.fx", { "/probe.fx": PROBE });
+    const { bytes, messages, results } = compile("/probe.fx", { "/custom/probe.fx": PROBE });
     assert.deepEqual(messages, []);
     assert.ok(bytes);
     const [pass] = passesOf(results);
@@ -311,7 +311,7 @@ technique Main { pass P0 { VertexShader = compile vs_5_0 vs(); PixelShader = com
 
 test("the library's tangent decode recovers Carbon's legacy tangent frames on the GPU", async () =>
 {
-    const { results } = compile("/tangentprobe.fx", { "/tangentprobe.fx": TANGENT_PROBE });
+    const { results } = compile("/tangentprobe.fx", { "/custom/tangentprobe.fx": TANGENT_PROBE });
     const vs = passesOf(results)[0].stages.find(stage => stage.type === 0).shaderData;
     const start = vs.indexOf("fn UnpackTangentsLegacy(");
     assert.ok(start >= 0, "the packed variant decodes TANGENT0");
