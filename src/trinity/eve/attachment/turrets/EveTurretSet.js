@@ -17,6 +17,7 @@ import { Tr2Lod } from "../../EveLODHelper.js";
 import { EveEntity } from "../../EveEntity.js";
 import { EveComponentType } from "../../EntityComponents.js";
 import { IEveSpaceObject2ParentData } from "../../spaceObject/IEveSpaceObject2ParentData.js";
+import { EveChildUpdateParams } from "../../EveChildUpdateParams.js";
 import { EveTurretFiringFX } from "./EveTurretFiringFX.js";
 import { EveTurretSetAnimationRequest } from "./EveTurretSetAnimationRequest.js";
 import { EveTurretSetSingleTurretData } from "./EveTurretSetSingleTurretData.js";
@@ -2233,9 +2234,15 @@ export class EveTurretSet extends IInitialize
     }
     vec3.set(EveTurretSet._sourcePosition, this._parentData.transform[12], this._parentData.transform[13], this._parentData.transform[14]);
     if (this.firingEffect) this.firingEffect.GetStartPosition(EveTurretSet._sourcePosition);
-    mat4.multiply(EveTurretSet._ambientWorld, this._parentData.transform, this._ambientOffsetMatrix);
     const ambientEffect = this.GetAmbientEffectOrGeneratedEffect();
-    if (ambientEffect) ambientEffect.UpdateSyncronous(context, { isVisible: this.IsAmbientVisible(), localToWorldTransform: EveTurretSet._ambientWorld });
+    if (ambientEffect)
+    {
+      // Carbon EveTurretSet.cpp:1271-1274: a fresh EveChildUpdateParams.
+      const params = new EveChildUpdateParams();
+      params.isVisible = this.IsAmbientVisible();
+      mat4.multiply(params.localToWorldTransform, this._parentData.transform, this._ambientOffsetMatrix);
+      ambientEffect.UpdateSyncronous(context, params);
+    }
     this.target.Update(deltaTime, EveTurretSet._sourcePosition);
     if (this.turretMovementObserver && this._turrets.length) this.turretMovementObserver.Update(this._turrets[0].worldMatrix);
     return true;
@@ -2318,9 +2325,15 @@ export class EveTurretSet extends IInitialize
         this.firingEffect.SetDisplayDestObject(this.target.ShowDestObject());
       }
     }
-    mat4.multiply(EveTurretSet._ambientWorld, this._parentData.transform, this._ambientOffsetMatrix);
     const ambientEffect = this.GetAmbientEffectOrGeneratedEffect();
-    if (ambientEffect) ambientEffect.UpdateAsyncronous(context, { isVisible: this.display, localToWorldTransform: EveTurretSet._ambientWorld });
+    if (ambientEffect)
+    {
+      // Carbon EveTurretSet.cpp:1499-1502: a fresh EveChildUpdateParams.
+      const params = new EveChildUpdateParams();
+      params.isVisible = this.display;
+      mat4.multiply(params.localToWorldTransform, this._parentData.transform, this._ambientOffsetMatrix);
+      ambientEffect.UpdateAsyncronous(context, params);
+    }
     return true;
   }
 
@@ -3000,7 +3013,6 @@ export class EveTurretSet extends IInitialize
   static MAX_TURRETS_PER_SET = 24;
 
   static _visibilitySphere = vec4.create();
-  static _ambientWorld = mat4.create();
   static _boundsPoint = vec3.create();
   static _boundsMin = vec3.create();
   static _boundsMax = vec3.create();

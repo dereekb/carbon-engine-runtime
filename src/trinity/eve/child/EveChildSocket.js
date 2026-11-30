@@ -549,7 +549,7 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @param {Float32Array|null} scale The scaling, or null to keep it.
    * @param {Float32Array|null} rotation The rotation, or null to keep it.
    * @param {Float32Array|null} translation The translation, or null to keep it.
-   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
    * @returns {void}
    * @carbon
    */
@@ -668,7 +668,7 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @param {Float32Array|null} scale The scaling, or null to keep it.
    * @param {Float32Array|null} rotation The rotation, or null to keep it.
    * @param {Float32Array|null} translation The translation, or null to keep it.
-   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
    * @returns {void}
    * @delegates EveChildTransform#SetupWithStaticRotation
    * @carbon
@@ -686,7 +686,7 @@ export class EveChildSocket extends EveSpaceObjectChild
    * @param {Float32Array|null} scale The scaling, or null to keep it.
    * @param {Float32Array|null} rotation The rotation, or null to keep it.
    * @param {Float32Array|null} translation The translation, or null to keep it.
-   * @param {number|null} lowestLodVisible A `Tr2Lod`.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
    * @returns {void}
    * @delegates EveChildTransform#SetupWithStaticTransform
    * @carbon

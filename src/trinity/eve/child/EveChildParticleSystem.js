@@ -62,43 +62,35 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildParticleSystem extends EveChildTransform
+export class EveChildParticleSystem extends EveSpaceObjectChild
 {
-
-  /**
-   * m_rotation (Quaternion) [READWRITE, PERSIST] - EveChildParticleSystem_Blue.cpp:25
-   *
-   * Local rotation used when rebuilding the child transform from SRT.
-   * @type {quat}
-   */
-
-  @type.quat
-  rotation = quat.create();
-
-  /**
-   * m_translation (Vector3) [READWRITE, PERSIST] - EveChildParticleSystem_Blue.cpp:26
-   *
-   * Local position used when rebuilding the child transform from SRT.
-   * @type {vec3}
-   */
-
-  @type.vec3
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
   translation = vec3.create();
 
-  /**
-   * m_scaling (Vector3) [READWRITE, PERSIST] - EveChildParticleSystem_Blue.cpp:27
-   *
-   * Local scale used when rebuilding the child transform from SRT.
-   * @type {vec3}
-   */
-
-  @type.vec3
+  /** @carbon */
   scaling = vec3.fromValues(1, 1, 1);
 
-  /** m_localTransform (Matrix) [READWRITE, PERSIST] (EveChildParticleSystem_Blue.cpp:28) */
+  /** @carbon */
+  rotation = quat.create();
 
-  @type.mat4
+  /** @carbon */
   localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
 
   /**
    * m_reflectionMode (EntityComponents::ReflectionMode - enum ReflectionMode) [READWRITE, PERSIST, NOTIFY, ENUM]
@@ -340,15 +332,20 @@ export class EveChildParticleSystem extends EveChildTransform
   }
 
   /**
-   * Forwards to the base transform setup (EveChildParticleSystem.cpp:95-98).
+   * Carbon EveChildParticleSystem::Setup (EveChildParticleSystem.cpp:85-88): applies the SRT values through
+   * EveChildTransform's Setup, qualified.
    *
    * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
    * @carbon
    */
-
-  Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
+  Setup(scale, rotation, translation, lowestLodVisible)
   {
-    return super.Setup(scale, rotation, translation, lowestLodVisible);
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   /**
@@ -551,12 +548,8 @@ export class EveChildParticleSystem extends EveChildTransform
   UpdateAsyncronous(updateContext, params)
   {
     mat4.copy(this._worldTransformLast, this.worldTransform);
-    const parentTransform = params?.localToWorldTransform;
-    if (parentTransform && parentTransform.length === 16)
-    {
-      this.UpdateTransform(parentTransform);
-    }
-    applyTransformModifiers(this, params?.boneCount ?? 0, params?.bones ?? null);
+    this.UpdateTransform(params.localToWorldTransform);
+    applyTransformModifiers(this, params.boneCount, params.bones);
 
     if (this.mesh && this.mesh.GetBoundingBox(EveChildParticleSystem._boundsMin, EveChildParticleSystem._boundsMax))
     {
@@ -586,7 +579,7 @@ export class EveChildParticleSystem extends EveChildTransform
     if (this.particleEmitters.length)
     {
       let emitCountFactor = 1;
-      if (!(params?.isVisible ?? true) || !this.display)
+      if (!params.isVisible || !this.display) // EveChildParticleSystem.cpp:230
       {
         emitCountFactor = 0;
       }
@@ -805,6 +798,87 @@ export class EveChildParticleSystem extends EveChildTransform
    */
   static _systemArgs = new ITr2GenericEmitterUpdateArguments();
 
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveChildParticleSystem
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildParticleSystem inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildParticleSystem inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildParticleSystem inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildParticleSystem inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
+  }
 }
 
 // EveChildParticleSystem_Blue.cpp: native exposure.

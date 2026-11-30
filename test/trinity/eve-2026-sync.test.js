@@ -442,7 +442,7 @@ test("nested child damage locators merge and route damage to their owning mesh",
   damageSet.Set("damage", [ locator ]);
 
   const mesh = new EveChildMesh();
-  mesh.Setup([ 1, 1, 1 ], [ 0, 0, 0, 1 ], [ 1, 0, 0 ]);
+  mesh.Setup([ 1, 1, 1 ], [ 0, 0, 0, 1 ], [ 1, 0, 0 ], Tr2Lod.TR2_LOD_LOW);
   mesh.SetOwnedLocatorSets([ damageSet ]);
   const container = new EveChildContainer();
   container.Setup([ 1, 1, 1 ], [ 0, 0, 0, 1 ], [ 10, 0, 0 ]);

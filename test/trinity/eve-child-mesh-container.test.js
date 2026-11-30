@@ -93,7 +93,7 @@ test("Eve children rebuild the local transform as EveChildTransform does", () =>
 test("EveChildMesh owns Carbon child transforms and detached instance matrices", () =>
 {
   const child = new EveChildMesh();
-  assert.equal(child instanceof EveChildTransform, true);
+  assert.equal(BeClasses.DynamicCast(child, EveChildTransform), child);
   assert.equal(getRegisteredConstructor("EveChildMesh"), EveChildMesh);
   assert.equal(child.reflectionMode, 3);
   assert.equal(child.display, true);
@@ -118,6 +118,21 @@ test("EveChildMesh owns Carbon child transforms and detached instance matrices",
   assert.equal(child.instanceTransforms[1][0], 2);
   assert.notEqual(child.instanceTransforms[0], first);
   assert.throws(() => child.SetInstanceTransforms([[1, 2, 3]]), TypeError);
+});
+
+test("SetupWithStatic* run EveChildTransform's Setup, so a mesh keeps its lowestLodVisible (EveChildTransform.cpp:47-57)", () =>
+{
+  const child = new EveChildMesh();
+  child.lowestLodVisible = 2;
+
+  child.SetupWithStaticTransform([2, 3, 4], [0, 0, 0, 1], [5, 6, 7], 0);
+  assert.equal(child.staticTransform, true);
+  assert.deepEqual(Array.from(child.translation), [5, 6, 7]);
+  assert.equal(child.lowestLodVisible, 2);
+
+  child.SetupWithStaticRotation(null, null, [1, 1, 1], 0);
+  assert.equal(child.useStaticRotation, true);
+  assert.equal(child.lowestLodVisible, 2);
 });
 
 test("EveChildContainer owns Carbon quality defaults and effect-child recursion", () =>
@@ -255,9 +270,10 @@ test("maintained Eve child classes replace generated fallbacks", () =>
     "schema carries no field or method detail (interface/no-detail class)");
 });
 
-test("generated Eve child classes enforce format-carbon inheritance through maintained parents", () =>
+test("EveChildLineSet casts to its second base EveChildTransform", () =>
 {
-  assert.equal(new EveChildLineSet() instanceof EveChildTransform, true);
+  const lineSet = new EveChildLineSet();
+  assert.equal(BeClasses.DynamicCast(lineSet, EveChildTransform), lineSet);
 });
 
 test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () =>

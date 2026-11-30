@@ -1,8 +1,8 @@
 import { prepareResourceFixture, pendingResourceFixture } from "../support/resourceFixtures.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { EveChildMesh } from "../../npm/dist/trinity/eve/child/EveChildMesh.js";
+import { EveChildUpdateParams } from "../../npm/dist/trinity/eve/EveChildUpdateParams.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2SerializedMorphAnimation } from "../../npm/dist/trinity/core/mesh/Tr2SerializedMorphAnimation.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
@@ -116,7 +116,7 @@ test("EveChildMesh merges exact animation morphs and prepares native indexed par
     { index: 1, weight: 0.7 }
   ]);
 
-  child.UpdateAsyncronous({}, { localToWorldTransform: mat4.create() });
+  child.UpdateAsyncronous({}, new EveChildUpdateParams());
   assert.equal(child.GetMorphTargets("all").length, 3);
 });
 

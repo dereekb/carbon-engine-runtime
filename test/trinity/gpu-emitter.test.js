@@ -4,7 +4,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { color } from "../../npm/dist/global/math/color.js";
 import { Tr2GpuSharedEmitter, Tr2GpuUniqueEmitter, ITr2GenericEmitterUpdateArguments,
-  EveChildParticleSystem, EveUpdateContext } from "../../npm/dist/trinity/index.js";
+  EveChildParticleSystem, EveChildUpdateParams, EveUpdateContext } from "../../npm/dist/trinity/index.js";
 
 function context()
 {
@@ -41,7 +41,7 @@ test("GPU emitter null-system update follows Carbon and unblocks child updates",
     emitter.SpawnOnce(args, [0, 0, 0]);
     const child = new EveChildParticleSystem();
     child.particleEmitters.push(emitter);
-    child.UpdateAsyncronous(new EveUpdateContext(), null);
+    child.UpdateAsyncronous(new EveUpdateContext(), new EveChildUpdateParams());
   }
 });
 

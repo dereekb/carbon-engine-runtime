@@ -157,6 +157,9 @@ export class EveChildTransform extends EveSpaceObjectChild
   /**
    * Setup that also latches useStaticRotation, so from then on UpdateTransform
    * strips the parent's rotation and the child keeps a fixed world orientation.
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51)
+   * calls EveChildTransform::Setup, which is not virtual (h:14), so a subclass's
+   * Setup never runs here.
    *
    * @adapted
    * @carbon
@@ -164,13 +167,15 @@ export class EveChildTransform extends EveSpaceObjectChild
   SetupWithStaticRotation(scale = null, rotation = null, translation = null, lowestLodVisible = null)
   {
     this.useStaticRotation = true;
-    return this.Setup(scale, rotation, translation, lowestLodVisible);
+    return EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   /**
    * Setup that also latches staticTransform, so from then on UpdateTransform
    * reuses the local transform as-is instead of recomposing it from the SRT
-   * values every frame.
+   * values every frame. Carbon EveChildTransform::SetupWithStaticTransform
+   * (EveChildTransform.cpp:53-57) calls EveChildTransform::Setup, which is not
+   * virtual (h:14), so a subclass's Setup never runs here.
    *
    * @adapted
    * @carbon
@@ -178,7 +183,7 @@ export class EveChildTransform extends EveSpaceObjectChild
   SetupWithStaticTransform(scale = null, rotation = null, translation = null, lowestLodVisible = null)
   {
     this.staticTransform = true;
-    return this.Setup(scale, rotation, translation, lowestLodVisible);
+    return EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   // Carbon: m_worldTransform = m_localTransform * parentTransform in
