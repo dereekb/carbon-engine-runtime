@@ -143,7 +143,8 @@ export function readCarbonChains(carbonRoot)
 }
 
 /**
- * The names of the classes under src whose doc block carries a @carbon tag.
+ * The names of the classes under src whose doc block carries a @carbon tag. Decorators may sit between the doc
+ * block and the class, as on every registered class.
  *
  * @returns {Set<string>} Class names.
  */
@@ -153,7 +154,7 @@ function carbonTaggedClasses()
     for (const file of walk(SRC, name => name.endsWith(".js"), new Set([ "node_modules" ])))
     {
         const text = readFileSync(file, "utf8");
-        for (const match of text.matchAll(/\/\*\*((?:(?!\*\/)[\s\S])*?)\*\/[ \t]*\r?\n[ \t]*export\s+(?:default\s+)?class\s+(\w+)/gu))
+        for (const match of text.matchAll(/\/\*\*((?:(?!\*\/)[\s\S])*?)\*\/[ \t]*\r?\n(?:(?!\/\*\*)[\s\S])*?^[ \t]*export\s+(?:default\s+)?class\s+(\w+)/gmu))
             if (/^[ \t]*\*[ \t]*@carbon\b/mu.test(match[1])) names.add(match[2]);
     }
     return names;

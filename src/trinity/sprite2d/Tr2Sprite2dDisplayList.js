@@ -7,7 +7,11 @@ import { Tr2BufferAL } from "#trinityal";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 import { Tr2Sprite2dDisplayListEntry } from "./Tr2Sprite2dDisplayListEntry.js";
 
-/** Carbon's captured UI geometry, a Tr2DeviceResource (trinity/trinity/Sprite2d/Tr2Sprite2dDisplayList.h:18-63). */
+/**
+ * Carbon's captured UI geometry, a Tr2DeviceResource (trinity/trinity/Sprite2d/Tr2Sprite2dDisplayList.h:18-63).
+ *
+ * @carbon
+ */
 @meta.define({
   name: "Tr2Sprite2dDisplayList",
   carbon: "Tr2Sprite2dDisplayList",

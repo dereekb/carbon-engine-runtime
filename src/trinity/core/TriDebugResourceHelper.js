@@ -18,6 +18,8 @@ const DEBUG_LINE_EFFECT_PATH = "res:/Graphics/Effect/Managed/Utility/DebugLine.f
  * Carbon's TriDebugResourceHelper (TriDebugResourceHelper.{h,cpp}): the debug-drawing effects and the two vertex
  * declarations debug geometry uses, a position-only one and a position-and-colour one. Carbon keeps one global
  * instance, g_debugResourceHelper; it is created here on first use (TriDebugResourceHelper.g_debugResourceHelper()).
+ *
+ * @carbon
  */
 @meta.define({
   name: "TriDebugResourceHelper",

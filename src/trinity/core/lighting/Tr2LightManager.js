@@ -140,7 +140,11 @@ function calculateShadowMapAtlasSettings(shadowQuality)
 // removed 2026-09-08.
 const toHalf = num.toHalfFloatCarbon;
 
-/** Owns the frame's local-light records, their selection, and the packed light-buffer bytes the abstraction layer uploads. */
+/**
+ * Owns the frame's local-light records, their selection, and the packed light-buffer bytes the abstraction layer uploads.
+ *
+ * @carbon
+ */
 @meta.define({
   name: "Tr2LightManager",
   carbon: "Tr2LightManager",

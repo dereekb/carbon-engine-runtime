@@ -6,7 +6,11 @@ import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 
-/** Native picking attachments and their explicit device-resource lifetime. */
+/**
+ * Native picking attachments and their explicit device-resource lifetime.
+ *
+ * @carbon
+ */
 export class Tr2PickBuffer extends Tr2DeviceResource
 {
   // Fields in Carbon's member order (Tr2PickBuffer.h:51-57).
