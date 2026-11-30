@@ -58,7 +58,8 @@ export function notifyGraphMembers(object, info, names)
     const member = members[i];
     if ((member.flags & EDITFLAGS.NOTIFY) === 0) continue;
     if (names !== null && names.indexOf(member.name) === -1) continue;
-    // The nearest class's row answers for its name, as lookups do: one it shadows tells nothing.
+    // A name's first row answers for it, as lookups do: a second row of the name (an attribute beside a property)
+    // tells nothing.
     if (findGraphMember(info, member.name) === member) object.OnModified(member.name);
   }
 }

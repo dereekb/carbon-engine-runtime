@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GraphMemberFlags, GraphOperation, VARTYPE } from "../../npm/dist/global/graph/index.js";
+import { GraphMemberFlags } from "../../npm/dist/global/graph/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { blue } from "../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/index.js";
+import "../../npm/dist/blue/index.js";
 import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
@@ -67,38 +66,42 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
   assert.deepEqual(differences.slice(0, 40), [], `${differences.length} differ`);
 });
 
-test("a name a class declares again is answered by its own row in every table, or by none", () =>
+test("one row per name between a class and its bases, and no CJS row for a name its chain maps", () =>
 {
-  // The readers take the nearest class's declaration and never fall back to the one it shadows. The
-  // graph filters by flags before it resolves a name, so a shadowing row a table leaves out would
-  // let the shadowed one through.
-  const served = [];
-  let shadowed = 0;
-  const asks = [
-    [ GraphOperation.GET, {} ], [ GraphOperation.GET, { persistOnly: true } ], [ GraphOperation.GET, { roundTrip: true } ],
-    [ GraphOperation.GET, { persistOnly: true, roundTrip: true } ], [ GraphOperation.SET, {} ]
-  ];
+  // graph-methods-review.md § 1b (2026-12-01): the nearest record's rows of a name replace a base's; a record's own
+  // rows of one name (an attribute beside a property) stay, and each table takes its row by flags.
+  const twice = [], farther = [], mapped = [];
+  let ownRepeats = 0;
 
   for (const { name, type } of getClassRegistrations())
   {
     const info = ClassInfo.exposeToBlue(type);
-
-    for (const member of new Set(info.compiled.members.map(row => row.name)))
+    const owners = new Map();
+    for (const row of info.compiled.members)
     {
-      const candidates = info.compiled.members.filter(row => row.name === member);
-      if (candidates.length < 2) continue;
-      shadowed++;
-
-      for (const [ operation, options ] of asks)
-      {
-        const row = CjsGraph._getMemberTable(info, operation, options).byName[member];
-        if (row !== undefined && row !== candidates[0]) served.push(`${name}.${member}: ${JSON.stringify(options)} serves ${row.owner.classId}'s row`);
-      }
+      const seen = owners.get(row.name);
+      if (seen === undefined) owners.set(row.name, row.owner);
+      else if (seen !== row.owner) twice.push(`${name}.${row.name}: ${seen.classId} and ${row.owner.classId}`);
+      else ownRepeats++;
     }
+    // Each name's rows come from the nearest record that has the name.
+    for (const [ member, owner ] of owners)
+    {
+      const nearest = info.compiled.chain.find(record => record.compiled.ownMembers.some(row => row.name === member));
+      if (nearest !== owner) farther.push(`${name}.${member}: ${owner.classId}, not ${nearest.classId}`);
+    }
+
+    // A typed field the chain already maps would make a flagless row that replaces the chain's, so values and the
+    // readers would lose the name.
+    const chainMaps = new Set();
+    for (const record of info.compiled.chain.slice(1)) for (const row of record.memberTable) chainMaps.add(row.key).add(row.name);
+    for (const row of info._typedFields) if (chainMaps.has(row.key) || chainMaps.has(row.name)) mapped.push(`${name}.${row.key}`);
   }
 
-  assert.ok(shadowed > 10, `shadowed ${shadowed}`);
-  assert.deepEqual(served, []);
+  assert.ok(ownRepeats > 10, `own repeats ${ownRepeats}`);
+  assert.deepEqual(twice, []);
+  assert.deepEqual(farther, []);
+  assert.deepEqual(mapped, []);
 });
 
 // The graph's compile runs after the schema's on every compile, so the row holds the graph's value.

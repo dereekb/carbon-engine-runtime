@@ -320,7 +320,7 @@ test("late registration rebuilds negative reachability and class matches", () =>
   sameIdentities(Full(root, selection), [root.child, root.unresolved]);
 });
 
-test("selection retains hidden-derived fallback order, weak-edge policy and matching roots", () =>
+test("selection leaves a hidden derived name unselected with no base fallback, and keeps weak-edge policy and matching roots", () =>
 {
   class Resource {}
   class Base { baseX = null; }
@@ -354,7 +354,7 @@ test("selection retains hidden-derived fallback order, weak-edge policy and matc
   const edges = ["ref", "weak"];
   const selection = CjsGraph.compileSelection({ matchClass, edges, acceptMember: member => (member.flags & EDITFLAGS.HIDDEN) === 0 });
   edges.length = 0;
-  const expected = [root, root.y, root.weak, root.baseX];
+  const expected = [root, root.y, root.weak];
   sameIdentities(Select(root, selection), expected);
   sameIdentities(Full(root, selection), expected);
   const skipped = [];

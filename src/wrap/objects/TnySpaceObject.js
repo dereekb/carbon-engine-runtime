@@ -436,7 +436,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         const interfaces = {};
         for (const name of this._Interfaces()) interfaces[name] = 0;
         const members = {};
-        // Every stored row the class's exposure chain holds, the class first; a later name replaces an earlier one.
+        // Every stored row the class's exposure chain holds, each name from its nearest record; of a record's two rows of one name, the later replaces the earlier.
         for (const member of ClassInfo.exposeToBlue(this.constructor).compiled.members)
         {
             if (member.role === "property" || (this[member.key] === null && member.key !== "identity")) continue;

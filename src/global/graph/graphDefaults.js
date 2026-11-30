@@ -20,7 +20,7 @@ export function captureGraphDefaults(object)
 }
 
 /**
- * What each member row of a new instance holds; shadowed names retain their own defaults.
+ * What each member row of a new instance holds; two rows of one name each keep their own default.
  * @param {object} object The instance to capture.
  * @param {ClassInfo} info Its compiled class record.
  * @param {Set<object>} [seen] Objects already captured in this snapshot.

@@ -48,7 +48,7 @@ export class CjsGraphTraversal
    * options.revisit(object, classInfo, parent, member, index) is told of every later sighting of an object already
    * visited in this walk; the walk does not enter it again.
    * options.edges selects embed/ref/refWeak/weak edges (default embed and ref);
-   * options.acceptMember(member, classInfo) filters BEFORE inherited name resolution.
+   * options.acceptMember(member, classInfo) filters BEFORE a name resolves to one row (each name's rows come from its nearest record).
    *
    * Synchronous and read-only. Each call depth keeps the member lists of its last walk, so a repeat walk with the same
    * edges and acceptMember allocates nothing; acceptMember must answer the same for a class for as long as it is

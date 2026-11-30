@@ -160,7 +160,7 @@ test("a member that names a class nothing defines is refused by every read and w
   assert.deepEqual(CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true, typeTags: true }).either, { _type: "UndefinedFirstSecond", name: "" });
 });
 
-test("a name's rows are listed derived first", () =>
+test("a derived row replaces the base's row of its name", () =>
 {
   class Base { shared = 0; quiet = 0; }
   class Derived extends Base { own = 0; }
@@ -187,7 +187,7 @@ test("a name's rows are listed derived first", () =>
   })(Derived);
 
   const info = ClassInfo.exposeToBlue(Derived), { compiled } = info;
-  assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived", "base" ]);
+  assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived" ]);
   assert.equal(CjsGraph._FindEntry(info, "quiet").flags, EDITFLAGS.READWRITE);
   assert.equal(CjsGraph._FindEntry(info, "skipped").flags, GraphMemberFlags.RUNTIMEONLY);
   assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "ownMembers", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");

@@ -75,7 +75,7 @@ Member tables are cached per class, flags and allowed row origins on the compile
 `ClassInfo.valuesOrigins`: Carbon's rows (BLUE) and our exposed rows (BLUE_IMPOSTER). Values never read or set a
 typed member with no row (CJS); `ClassInfo.typedOrigins` is for walks only (Destruct, `GetResources`). Blue's
 readers and writers allow BLUE only. Metadata and own-values hooks have their separate contracts. Defaults
-are compared by canonical row, not exposed name, so a filtered shadow cannot hide a changed base member.
+are compared by canonical row, not exposed name. A class's rows of a name replace its bases' rows of that name.
 
 - **Set on a live object:** IsEqual, then commitValues(changedNames), children first and once
   references resolve. It never calls Initialize.
@@ -161,7 +161,7 @@ The shared class-lookup leaf keeps traversal and value operations on the same ad
 
 `CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` defaults to embed and ref, what an
 object holds strongly; weak and refWeak are added by asking (refWeak keeps its target alive without owning it).
-`options.acceptMember(member, classInfo)` filters members before inherited names resolve, per class, and must answer
+`options.acceptMember(member, classInfo)` filters members (each name's rows come from its nearest record) before a name resolves to one row, per class, and must answer
 the same for a class for as long as it is passed: a depth keeps the member lists of its last edges and acceptMember.
 `visit(object, classInfo, parent, member, index)` is told where the object was found, as Carbon's EnumerateChildren
 callbacks are (`Find.h`): `parent` and `member` are null for the root, and `index` is the position in the member's

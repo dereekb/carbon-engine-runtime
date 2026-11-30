@@ -131,7 +131,7 @@ export class TnyScene extends ICjsGraphRoot
         }
         for (const name of names) interfaces[name] = 0;
         const members = {};
-        // Every stored row the class's exposure chain holds, the class first; a later name replaces an earlier one.
+        // Every stored row the class's exposure chain holds, each name from its nearest record; of a record's two rows of one name, the later replaces the earlier.
         for (const member of ClassInfo.exposeToBlue(this.constructor).compiled.members)
         {
             if (member.role === "property") continue;

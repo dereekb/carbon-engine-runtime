@@ -182,7 +182,7 @@ test("compilation preserves derived precedence and authored member order", () =>
   const info = ClassInfo.getData(Derived);
   ClassInfo.rebuild();
   const compiled = ClassInfo.exposeToBlue(Derived).compiled;
-  assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "shared", "baseOnly"]);
+  assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "baseOnly"]);
   assert.equal(CjsGraph._FindEntry(info, "shared").key, "derivedValue");
   assert.equal(CjsGraph._FindEntry(info, "shared").owner, info);
   assert.equal(CjsGraph._FindEntry(info, "baseOnly").owner, ClassInfo.exposeToBlue(Base));
@@ -255,7 +255,7 @@ test("Blue and graph use the single Carbon VARTYPE enum", () =>
   assert.equal(Object.isFrozen(VARTYPE), true);
 });
 
-test("policy can skip a hidden derived candidate without losing the visible base", () =>
+test("a hidden derived row replaces the visible base row of its name", () =>
 {
   class Visible {}
   class Hidden extends Visible {}
@@ -276,6 +276,6 @@ test("policy can skip a hidden derived candidate without losing the visible base
   })(Hidden);
   ClassInfo.rebuild();
   const candidates = ClassInfo.exposeToBlue(Hidden).compiled.members.filter(member => member.name === "x");
-  assert.deepEqual(candidates.map(member => member.key), ["derived", "base"]);
-  assert.equal(candidates.find(member => (member.flags & EDITFLAGS.HIDDEN) === 0).key, "base");
+  assert.deepEqual(candidates.map(member => member.key), ["derived"]);
+  assert.equal(candidates.find(member => (member.flags & EDITFLAGS.HIDDEN) === 0), undefined);
 });

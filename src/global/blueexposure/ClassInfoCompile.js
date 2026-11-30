@@ -30,10 +30,14 @@ export class ClassInfoCompile
   ownMembers = [];
 
   /**
-   * Every row along the exposure chain, each record's `ownMembers`, derived class first, a name as often as the chain
-   * declares it: the row itself, never a copy, so every table lists the same objects.
+   * Every row along the exposure chain, each record's `ownMembers`, derived class first, each name's rows from the
+   * nearest record that has it: a record's rows of a name leave out every farther record's, and a record's own rows of one name
+   * (an attribute beside a property) stay together, each user taking its row by flags (graph-methods-review.md § 1b,
+   * 2026-12-01). The row itself, never a copy, so every table lists the same objects.
    *
-   * Carbon's FindEntry walks mParentClassInfo on every lookup (IRootReader.cpp:304-318).
+   * Carbon's FindEntry walks mParentClassInfo on every lookup and takes the first PERSIST row of the name
+   * (IRootReader.cpp:304-320), so it can reach a base's PERSIST row under a nearer row without PERSIST; ours stops at
+   * the nearest record's rows.
    *
    * @type {import("./VarEntry.js").VarEntry[]}
    */
@@ -104,8 +108,14 @@ export class ClassInfoCompile
     const compiled = new ClassInfoCompile();
     compiled.chain = ClassInfoCompile.getExposureChain(info);
     compiled.ownMembers = ClassInfoCompile._compileOwnMembers(info);
-    // The chain's parents are built first (ClassInfo._build).
-    for (const owner of compiled.chain) for (const member of (owner === info ? compiled : owner.compiled).ownMembers) compiled.members.push(member);
+    // The chain's parents are built first (ClassInfo._build); a nearer record's names leave out a farther record's.
+    const names = new Set();
+    for (const owner of compiled.chain)
+    {
+      const own = (owner === info ? compiled : owner.compiled).ownMembers;
+      for (const member of own) if (!names.has(member.name)) compiled.members.push(member);
+      for (const member of own) names.add(member.name);
+    }
     compiled.bases = ClassInfoCompile._compileBases(info);
     compiled.interfaces = ClassInfoCompile._compileInterfaces(info);
     compiled.teardown = info.lifetime ? ClassInfoCompile.compileTeardown(info) : null;

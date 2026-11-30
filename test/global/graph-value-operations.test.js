@@ -139,7 +139,7 @@ test("value operations honor explicit row origins through nested objects and cac
   assert.deepEqual(CjsGraph.getEmbeddedValues(incoming, blue), { native: 0, child: null });
 });
 
-test("origin-filtered default comparison uses the selected row when an exposed name is shadowed", () =>
+test("an origin filter that drops a shadowing row leaves its name absent, with no base row showing through", () =>
 {
   class OriginBase { native = 1; }
   class OriginDerived extends OriginBase { extra = 2; }
@@ -163,8 +163,9 @@ test("origin-filtered default comparison uses the selected row when an exposed n
   const options = { allowedOrigins: ClassInfo.blueOrigins };
   assert.deepEqual(CjsGraph.get(value, options), {});
   value.native = 2;
-  assert.deepEqual(CjsGraph.get(value, options), { value: 2 }, "the base change cannot equal the shadowing row's default");
-  assert.deepEqual(CjsGraph.get(value), {}, "the ordinary values view still selects the derived row");
+  assert.deepEqual(CjsGraph.get(value, options), {}, "the filtered shadowing row leaves the base row out");
+  value.extra = 3;
+  assert.deepEqual(CjsGraph.get(value), { value: 3 }, "the ordinary values view still selects the derived row");
 });
 
 
@@ -1444,7 +1445,7 @@ test("the three routes agree for the object changed", () =>
   }), expected);
 });
 
-test("get filters by flags, and a hidden derived declaration leaves the visible base one", () =>
+test("get filters by flags, and a derived row the filter drops leaves its name absent", () =>
 {
   class Base
   {
@@ -1490,13 +1491,15 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
   })(Flags);
 
   assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false }), { value: 2 });
-  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { value: 1 });
-  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: true }), { value: 1 });
-  // BlueMemberIterator::SkipEquals compares the same row in both objects (BlueMemberIterator.cpp:121-148).
+  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), {});
+  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: true }), {});
+  // No PERSIST row of `value` is left: the derived row without PERSIST replaced the base's, so nothing is compared.
+  // These persist reads follow graph-methods-review § 1b (2026-12-01); Carbon's FindEntry (IRootReader.cpp:304-320)
+  // would still find the base's PERSIST row.
   assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, persistOnly: true }), {});
   const changedBase = new Derived();
   changedBase.value = 2;
-  assert.deepEqual(CjsGraph.get(changedBase, { allowedOrigins: ClassInfo.typedOrigins, persistOnly: true }), { value: 2 });
+  assert.deepEqual(CjsGraph.get(changedBase, { allowedOrigins: ClassInfo.typedOrigins, persistOnly: true }), {});
 
   const flags = new Flags();
   // IRootWriter skips constructor defaults; BlueMemberIterator independently selects PERSIST rows.

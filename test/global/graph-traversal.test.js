@@ -97,7 +97,7 @@ test("declared traversal preserves DFS order, shares and cycles without reading 
   assert.deepEqual(visited, [root, child, shared, weak]);
 });
 
-test("filtering precedes inherited name and edge selection without grouping order changes", () =>
+test("a filtered derived row leaves its name unwalked, and a derived row hides the base's edge, in grouping order", () =>
 {
   class Base {}
   class Derived extends Base {}
@@ -105,11 +105,13 @@ test("filtering precedes inherited name and edge selection without grouping orde
   meta.define({ name: "WalkLeaf" })(Leaf);
   meta.decorateField(Base, "baseX", type.object.embed());
   meta.decorateField(Base, "baseShadow", type.object.embed());
+  meta.decorateField(Base, "baseZ", type.object.embed());
   meta.define({
     name: "WalkBase",
     members: [
       [ meta.ATTR, "x", meta.READWRITE | meta.PERSIST, "baseX" ],
-      [ meta.ATTR, "shadow", meta.READWRITE | meta.PERSIST, "baseShadow" ]
+      [ meta.ATTR, "shadow", meta.READWRITE | meta.PERSIST, "baseShadow" ],
+      [ meta.ATTR, "z", meta.READWRITE | meta.PERSIST, "baseZ" ]
     ]
   })(Base);
   meta.decorateField(Derived, "hiddenX", type.object.embed());
@@ -127,11 +129,12 @@ test("filtering precedes inherited name and edge selection without grouping orde
   const root = new Derived();
   root.y = new Leaf();
   root.baseX = new Leaf();
+  root.baseZ = new Leaf();
   Object.defineProperty(root, "hiddenX", { get() { throw new Error("hidden"); } });
   Object.defineProperty(root, "baseShadow", { get() { throw new Error("shadowed by leaf"); } });
   const visited = [];
   CjsGraph.traverse(root, object => { visited.push(object); }, { acceptMember: member => (member.flags & EDITFLAGS.HIDDEN) === 0 });
-  assert.deepEqual(visited, [root, root.y, root.baseX]);
+  assert.deepEqual(visited, [root, root.y, root.baseZ]);
 });
 
 test("explicit struct type, indexed storage and dynamic derived classes resolve declared edges", () =>
