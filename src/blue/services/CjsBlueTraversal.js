@@ -1,24 +1,19 @@
 // Ours: `blue.traversal`, the JavaScript-only walks over the object graph (blue-traversal-scheduler.md,
-// blue-lifetime-plan.md § blue.traversal; graph-methods-review.md § 2 and § 3, round 3). Blue's own EnumerateChildren
-// and Find stay Carbon's and do not come here. Nothing calls it yet.
+// blue-lifetime-plan.md § blue.traversal; graph-methods-review.md §§ 2-3). Blue's own EnumerateChildren and Find stay
+// Carbon's and do not come here. Nothing calls it yet.
 //
 // Every walk follows each owned object member of the rows its plan's mask names, and no weak one. The prebuilt
 // plans read every kind of row (BLUE | BLUE_IMPOSTER | CJS): a member our side adds can hold a resource or an object
 // a pending object needs.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { IRoot } from "../exposure/IRoot.js";
 import { CjsBlueTraversalPlan } from "./CjsBlueTraversalPlan.js";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 
 /** Every kind of row. */
 const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
-
-/**
- * The array the running GetResources fills, so its visit makes no closure per call.
- *
- * @type {Array<object>|null}
- */
-let collecting = null;
 
 /**
  * Whether a class has `KeepAlive`: what the keep-alive plan visits.
@@ -54,18 +49,20 @@ function IsResource(info)
 }
 
 /**
- * The GetResources plan's visit: one resource, into the array being filled.
+ * Whether a class's instances carry graph state (`__cjs`, declared by IRoot and ICjsGraphRoot), so a pending mark can
+ * be on them: what the claims plan visits. A structure record or a helper class has none.
  *
- * @param {object} resource The resource.
- * @returns {void}
+ * @param {ClassInfo} info The class.
+ * @returns {boolean} Whether the class is, or has as a base, IRoot or ICjsGraphRoot.
  */
-function Collect(resource)
+function HasGraphState(info)
 {
-  collecting.push(resource);
+  const { bases } = ClassInfo.ready(info).compiled;
+  return info.ctor === IRoot || info.ctor === ICjsGraphRoot || bases.includes(IRoot) || bases.includes(ICjsGraphRoot);
 }
 
 /**
- * Every class: what the claims plan and `Traverse` visit.
+ * Every class: what `Traverse` visits.
  *
  * @returns {boolean} True.
  */
@@ -76,10 +73,8 @@ function Every()
 
 /**
  * `blue.traversal`: the prebuilt walks and the generic one, over compiled plans. A walk the caller does not keep runs
- * whole on a walk of its own nesting depth, which lets go of everything when it ends; a resumable walk is the
- * caller's (`CreateWalk`).
- *
- * Carbon's AllReferences::Update walks everything reachable from a root within a time budget, and EnumerateChildren
+ * whole on a walk of its own nesting depth; a resumable walk is the caller's own `CjsBlueTraversalWalk`. Carbon's
+ * AllReferences::Update walks everything reachable from a root within a time budget, and EnumerateChildren
  * (blueexposure/include/Find.h:66-148) says which rows hold children.
  *
  * Modelled on: AllReferences::Update (blue/src/AllReferences.cpp:25-136)
@@ -95,11 +90,12 @@ export class CjsBlueTraversal
   keepAlivePlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, resumable: true, match: HasKeepAlive, visit: KeepAlive });
 
   /**
-   * The GetResources plan: collects each resource reached, reading every kind of row; runs whole.
+   * The GetResources plan: matches each resource, reading every kind of row; runs whole. `GetResources` supplies the
+   * visit that collects them.
    *
    * @type {CjsBlueTraversalPlan}
    */
-  resourcesPlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: IsResource, visit: Collect });
+  resourcesPlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: IsResource });
 
   /**
    * `Traverse`'s plans by row mask, made on first use; their walks supply the visit.
@@ -123,26 +119,15 @@ export class CjsBlueTraversal
   _depth = 0;
 
   /**
-   * The claims plan: calls `claim(object, parent, row, index)` on every object reached, reading every kind of row;
-   * runs whole (graph-methods-review.md § 3, round 3, point 7). The destruction manager supplies the claim.
+   * The claims plan: calls `claim(object, parent, row, index)` on every object reached that carries graph state,
+   * reading every kind of row; runs whole (graph-methods-review.md § 3). The destruction manager supplies the claim.
    *
    * @param {(object: object, parent: (object|null), row: (object|null), index: number) => void} claim The visit.
    * @returns {CjsBlueTraversalPlan} The plan.
    */
   CreateClaimsPlan(claim)
   {
-    return new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: Every, visit: claim });
-  }
-
-  /**
-   * A walk for the caller to keep: `Start(root, plan)`, then `Run(budget)` until it answers true. A resumable plan's
-   * walk stops when its budget runs out and resumes on the next `Run`.
-   *
-   * @returns {CjsBlueTraversalWalk} The walk.
-   */
-  CreateWalk()
-  {
-    return new CjsBlueTraversalWalk();
+    return new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: HasGraphState, visit: claim });
   }
 
   /**
@@ -154,19 +139,7 @@ export class CjsBlueTraversal
    */
   Walk(root, plan)
   {
-    const walk = this._walks[this._depth] ??= new CjsBlueTraversalWalk();
-    this._depth++;
-    try
-    {
-      walk.Start(root, plan);
-      walk.Run();
-      return walk.count;
-    }
-    finally
-    {
-      walk.Clear();
-      this._depth--;
-    }
+    return this._Run(root, plan, null);
   }
 
   /**
@@ -181,32 +154,19 @@ export class CjsBlueTraversal
    */
   Traverse(root, visit, { mask = ClassInfo.RowMask.BLUE } = {})
   {
-    const plan = this._plans[mask] ??= new CjsBlueTraversalPlan({ mask, match: Every });
-    const walk = this._walks[this._depth] ??= new CjsBlueTraversalWalk();
-    this._depth++;
-    try
-    {
-      walk.Start(root, plan, visit);
-      walk.Run();
-      return walk.count;
-    }
-    finally
-    {
-      walk.Clear();
-      this._depth--;
-    }
+    return this._Run(root, this._plans[mask] ??= new CjsBlueTraversalPlan({ mask, match: Every }), visit);
   }
 
   /**
-   * Calls `KeepAlive()` on every object beneath `root` that has it, whole. The scheduler's slices use
-   * `keepAlivePlan` on a walk of its own (`CreateWalk`).
+   * Calls `KeepAlive()` on every object beneath `root` that has it, whole. The scheduler's slices run
+   * `keepAlivePlan` on a walk of their own.
    *
    * @param {object} root Where the walk starts.
    * @returns {number} How many objects it reached.
    */
   KeepGraphAlive(root)
   {
-    return this.Walk(root, this.keepAlivePlan);
+    return this._Run(root, this.keepAlivePlan, null);
   }
 
   /**
@@ -219,17 +179,31 @@ export class CjsBlueTraversal
   GetResources(root, out)
   {
     out.length = 0;
-    // A visit inside another walk may run a GetResources of its own; the outer array comes back after it.
-    const outer = collecting;
-    collecting = out;
+    this._Run(root, this.resourcesPlan, resource => { out.push(resource); });
+    return out;
+  }
+
+  /**
+   * Runs a whole walk on the walk of this nesting depth. The walk lets go of what it holds when its `Run` ends.
+   *
+   * @param {object} root Where the walk starts.
+   * @param {CjsBlueTraversalPlan} plan The plan.
+   * @param {Function|null} visit The visit of a plan that has none of its own.
+   * @returns {number} How many objects it reached.
+   */
+  _Run(root, plan, visit)
+  {
+    const walk = this._walks[this._depth] ??= new CjsBlueTraversalWalk();
+    this._depth++;
     try
     {
-      this.Walk(root, this.resourcesPlan);
+      walk.Start(root, plan, visit);
+      walk.Run();
+      return walk.count;
     }
     finally
     {
-      collecting = outer;
+      this._depth--;
     }
-    return out;
   }
 }

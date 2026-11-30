@@ -1,8 +1,25 @@
 // Ours: one walk of a `CjsBlueTraversalPlan` (blue-traversal-scheduler.md). Iterative, depth first, each
 // object once. A resumable plan's walk keeps its stack and its set of objects reached between calls and stops when
 // its budget runs out; any other runs whole. What it holds is let go when it ends, whether it finishes or throws.
+// An INDESTRUCTIBLE object stops the walk, and an ended one is skipped (graph-methods-review.md § 3; the states are
+// the desMan's, blue-lifetime-plan.md § The object state).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { CjsBlueDesMan } from "../exposure/CjsBlueDesMan.js";
 import { BlueOS } from "./BlueOS.js";
+
+/**
+ * Whether a walk stops at an object: it lives the whole session (INDESTRUCTIBLE), which covers its subtree, or it
+ * has ended (DESTRUCTED), as one can between a resumable walk's slices. An object with no state, or a record with no
+ * `__cjs` at all, is alive.
+ *
+ * @param {object} object The object.
+ * @returns {boolean} Whether to leave it unvisited and unentered.
+ */
+function Stops(object)
+{
+  const state = object.__cjs;
+  return state != null && (state.state === CjsBlueDesMan.State.INDESTRUCTIBLE || state.state === CjsBlueDesMan.State.DESTRUCTED);
+}
 
 /**
  * A walk: `Start` it at a root under a plan, then `Run` it until it answers true. Carbon's AllReferences::Update keeps
@@ -56,7 +73,15 @@ export class CjsBlueTraversalWalk
   _seen = new Set();
 
   /**
-   * Starts a walk at `root`: visits it as the plan says, and leaves its children to `Run`.
+   * The root, until the first `Run` reaches it.
+   *
+   * @type {object|null}
+   */
+  _root = null;
+
+  /**
+   * Starts a walk at `root` under a plan; `Run` reaches the root first. A walk that has ended, or was cleared, is
+   * started again before it runs.
    *
    * @param {object} root Where the walk starts.
    * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} plan The plan.
@@ -65,22 +90,19 @@ export class CjsBlueTraversalWalk
    */
   Start(root, plan, visit = null)
   {
-    this._Begin(plan, visit);
-    try
-    {
-      this._Reach(root, null, null, -1);
-    }
-    catch (error)
-    {
-      this.Clear();
-      throw error;
-    }
+    this.Clear();
+    plan.Refresh();
+    this._plan = plan;
+    this._parts = plan._parts;
+    for (let k = 0; k < plan.plans.length; k++) this._visits[k] = plan.plans[k].visit ?? visit;
+    this._root = root;
+    this.count = 0;
   }
 
   /**
    * Walks on. A resumable plan's walk stops once `budget` milliseconds have passed and answers false, to resume on
    * the next call; it checks before each object it takes off the stack, as Carbon does. Any other runs to the end.
-   * At the end, or on an error, the walk lets go of everything it holds.
+   * At the end, or on an error, the walk lets go of everything it holds: this is the one place it does.
    *
    * @param {number} [budget=Infinity] Milliseconds this call may take.
    * @returns {boolean} True when the walk has ended.
@@ -94,6 +116,13 @@ export class CjsBlueTraversalWalk
     try
     {
       this._plan.Refresh();
+      if (this._root !== null)
+      {
+        const root = this._root;
+        this._root = null;
+        this._Reach(root, null, null, -1);
+      }
+
       while (stack.length !== 0)
       {
         if (timed && BlueOS.monotonic() > end)
@@ -104,6 +133,7 @@ export class CjsBlueTraversalWalk
 
         const members = stack.pop();
         const object = stack.pop();
+        if (Stops(object)) continue;
         for (let i = 0; i < members.length; i++)
         {
           const member = members[i];
@@ -153,28 +183,12 @@ export class CjsBlueTraversalWalk
     this._visits.length = 0;
     this._plan = null;
     this._parts = null;
+    this._root = null;
   }
 
   /**
-   * Takes a plan, with nothing reached yet.
-   *
-   * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} plan The plan.
-   * @param {Function|null} visit The visit of a plan that has none of its own.
-   * @returns {void}
-   */
-  _Begin(plan, visit)
-  {
-    this.Clear();
-    plan.Refresh();
-    this._plan = plan;
-    this._parts = plan._parts;
-    for (let k = 0; k < plan.plans.length; k++) this._visits[k] = plan.plans[k].visit ?? visit;
-    this.count = 0;
-  }
-
-  /**
-   * Reaches one object, unless the walk has: visits it for each plan that visits its class, then leaves its children
-   * on the stack unless a visit answered false or the class has none.
+   * Reaches one object, unless the walk has or it stops the walk (`Stops`): visits it for each plan that visits its
+   * class, then leaves its children on the stack unless a visit answered false or the class has none.
    *
    * @param {object} object The object.
    * @param {object|null} parent Where it was found; null for the root.
@@ -187,9 +201,10 @@ export class CjsBlueTraversalWalk
   {
     if (this._seen.has(object)) return;
     this._seen.add(object);
+    if (Stops(object)) return;
     this.count++;
 
-    // A plain object (a raw struct) has no class of its own and takes its member's declared class.
+    // A plain object has no class of its own and takes its member's declared class.
     const classIndex = object.constructor[ClassInfo.indexKey];
     const part = classIndex === undefined
       ? this._plan.GetPart(member.plainInfo)
