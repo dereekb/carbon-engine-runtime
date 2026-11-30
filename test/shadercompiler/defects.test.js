@@ -148,9 +148,9 @@ test("CE-68, fixed upstream (fb7710ae): an argument starting in a macro is its e
     assert.deepEqual(preprocess("#define A x\n#define F(a) [a]\nF(A b)\n").tokens, ["[", "x", "b", "]"]);
 });
 
-test("fixed upstream (fb7710ae): a comma inside parentheses stays in its macro argument", () =>
+test("CE-289: ## pastes a parameter's macro-expanded argument, where C pastes it unexpanded", () =>
 {
-    assert.deepEqual(preprocess("#define F(x, y) (x * y)\nF(g(a, b), c)").tokens, ["(", "g", "(", "a", ",", "b", ")", "*", "c", ")"]);
+    assert.deepEqual(preprocess("#define CAT(a, b) a ## b\n#define X 1\nCAT(X, 2)").tokens, ["12"]);
 });
 
 test("CE-69: the constant evaluator accepts a swizzle one past the vector, and matrix digits past its size", () =>

@@ -565,6 +565,18 @@ test("Metal: a texture read inside an assignment's left operand is an error (qui
     assert.deepEqual(messagesOf(state), ["(16): error t1046: cannot rewite texture assignment for Metal"]);
 });
 
+test("Metal: a depth texture's gather takes a component Metal does not accept (latent bug, TextureFunctionConversionDX11.cpp:758-780 at a0d47196; Carbon known defect CE-290)", () =>
+{
+    const state = parsed(`
+DepthTexture2D<float> d;
+SamplerState ss;
+float4 ps(float2 uv : TEXCOORD0) : SV_Target { return d.GatherGreen(ss, uv); }
+`);
+    ConvertTextureFunctionsToMetal(state);
+    assert.deepEqual(messagesOf(state), []);
+    assert.deepEqual(returns(state, "ps", CodeStream.ShadingLanguage.MSL), ["( d ).gather( ss, uv, int2( 0 ), component::y )"]);
+});
+
 test("Metal: reading a texture array splits its index twice (bug, TextureFunctionConversionDX11.cpp:1116; Carbon known defect CE-99)", () =>
 {
     const { returned } = metal("return ta[int3(1, 2, 3)];");

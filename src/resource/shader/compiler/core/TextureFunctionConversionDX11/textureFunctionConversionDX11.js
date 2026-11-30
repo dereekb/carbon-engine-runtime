@@ -1003,6 +1003,12 @@ export function SplitCoordVec(call, textureType, coordOffset = 1)
  * 2D texture or 2D texture array, the only ones whose `gather()` has an offset
  * parameter, a zero offset is added when the HLSL call had none.
  *
+ * Bug (TextureFunctionConversionDX11.cpp:758-780; Carbon known defect
+ * CE-290): the component is added for a depth texture too, whose Metal
+ * `gather()` takes none (Carbon's own comment, :895-896), so `GatherGreen`,
+ * `GatherBlue` or `GatherAlpha` on a `DepthTexture2D` prints a call Metal
+ * rejects. Latent: no library shader gathers on a depth texture.
+ *
  * @param {ASTNode} call The method call.
  * @param {Type} textureType The texture's type.
  * @param {string} component The component, `component::y` and so on.

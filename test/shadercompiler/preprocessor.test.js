@@ -10,6 +10,7 @@ test("object-like and function-like macros expand", () =>
     assert.deepEqual(preprocess("#define A 1 + 2\nA").tokens, ["1", "+", "2"]);
     assert.deepEqual(preprocess("#define F(x, y) (x * y)\nF(a, b)").tokens, ["(", "a", "*", "b", ")"]);
     assert.deepEqual(preprocess("#define F(x) x\nF(F(q))").tokens, ["q"]);
+    assert.deepEqual(preprocess("#define F(x, y) (x * y)\nF(g(a, b), c)").tokens, ["(", "g", "(", "a", ",", "b", ")", "*", "c", ")"]);
 });
 
 test("a function-like macro name without an argument list stays a name", () =>

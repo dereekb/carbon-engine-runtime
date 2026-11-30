@@ -678,6 +678,11 @@ export class ParserState
                 // each `##` pastes one token as Carbon's scanner splits them,
                 // and that scanner reads `2D` as `2` then `D`, where C reads one
                 // pp-number; `Texture ## 2D` gives `Texture2` and `D`.
+                // Bug (ParserState.cpp:319, :1037-1051, :508-524; Carbon known
+                // defect CE-289): an argument is read macro-expanded and then
+                // stands as a define for its parameter, so a parameter beside
+                // `##` pastes its expanded text, where C does not expand an
+                // operand of `##`: with `#define X 1`, `CAT(X, 2)` gives `12`.
                 let concatToken = token.string.ToString();
                 do
                 {
@@ -1638,4 +1643,4 @@ function ConvertToPreprocessorToken(type)
 
 // States against ParserState.cpp:366-382, 861-1114, 1214-1227, statement for statement. Adapted: AllocateString (the caller passes the text), GetStreamPosition (an offset plus SetStreamPosition stands for the const char*& reference), IncludeFile (the handler is the instance's, buffers are objects), GetPragma (the out string is a { value } object) and GetDX9Functions (keyed by name, where Carbon keys by const char* pointer).
 
-// States against ParserState.cpp:423-859: GetPreprocessorToken (423-528), DiscoverPermutations (651-701) and Parse (703-764) are Carbon's flow including its known defects (CE-71, CE-86, CE-89, CE-92). EvaluatePreprocessorCondition (799-859) is adapted only in that the bool& result is a { value } object.
+// States against ParserState.cpp:423-859: GetPreprocessorToken (423-528), DiscoverPermutations (651-701) and Parse (703-764) are Carbon's flow including its known defects (CE-71, CE-86, CE-89, CE-92, CE-289). EvaluatePreprocessorCondition (799-859) is adapted only in that the bool& result is a { value } object.
