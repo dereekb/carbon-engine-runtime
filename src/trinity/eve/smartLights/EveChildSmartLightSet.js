@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveChildSmartLightSet.h
 import { exposure as be } from "#be";
-import { IsMatch, BlueList } from "#blue";
+import { IsMatch, BlueList, BlueClasses } from "#blue";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
 import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
@@ -229,11 +229,11 @@ export class EveChildSmartLightSet extends EveChildTransform
     )
     {
       const registry = this.GetComponentRegistry();
-      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && BeClasses.DynamicCast(value, EveEntity))
+      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
       {
         value.Register(registry);
       }
-      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && BeClasses.DynamicCast(value, EveEntity))
+      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
       {
         value.UnRegister(registry);
       }
@@ -241,7 +241,7 @@ export class EveChildSmartLightSet extends EveChildTransform
       {
         for (const group of this.lightGroups)
         {
-          if (BeClasses.DynamicCast(group, EveEntity))
+          if (BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
           {
             group.UnRegister(registry);
           }
@@ -265,7 +265,7 @@ export class EveChildSmartLightSet extends EveChildTransform
     {
       for (const group of this.lightGroups)
       {
-        if (BeClasses.DynamicCast(group, EveEntity))
+        if (BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
         {
           group.Register(registry);
         }
@@ -288,7 +288,7 @@ export class EveChildSmartLightSet extends EveChildTransform
     {
       for (const group of this.lightGroups)
       {
-        if (BeClasses.DynamicCast(group, EveEntity))
+        if (BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
         {
           group.UnRegister(registry);
         }

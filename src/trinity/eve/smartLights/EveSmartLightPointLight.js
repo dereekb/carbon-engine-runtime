@@ -6,9 +6,8 @@ import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
-import { IsMatch, blue, BlueList } from "#blue";
+import { IsMatch, blue } from "#blue";
 import { EveEntity } from "../EveEntity.js";
-import { resolveGroupColor } from "../../eve/smartLights/EveSmartLightBaseGroup.js";
 import { num } from "#math/num";
 import { color } from "#math/color";
 import { mat4 } from "#math/mat4";
@@ -20,9 +19,7 @@ import { Tr2Light } from "../lights/Tr2Light.js";
 import { ReleaseLightRecord } from "../lights/lightConversion.js";
 import { EveComponentType } from "../EntityComponents.js";
 import { LightData } from "../lights/LightData.js";
-import { BLUELISTEVENT } from "#consts/blue";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
-import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveSmartLightGroupAttributeModifier.js";
 
 /** A smart-light group member that places faction-colour-aware point or spot lights at each distribution placement and submits them to the light manager. */
 @be.define({
@@ -45,8 +42,31 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
   ],
   chainTo: EveSmartLightBaseGroup
 })
-export class EveSmartLightPointLight extends EveEntity
+export class EveSmartLightPointLight extends EveSmartLightBaseGroup
 {
+  // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41).
+
+  /**
+   * m_registry (EveComponentRegistry*) - runtime-only.
+   *
+   * @carbon
+   */
+  registry = null;
+
+  /**
+   * m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only.
+   *
+   * @carbon
+   */
+  _componentIndexLookup = new Map();
+
+  /**
+   * m_indexInRegistry (size_t) - runtime-only.
+   *
+   * @carbon
+   */
+  indexInRegistry = -1;
+
   /**
    * m_lightGroupData (LightData), held by value
    * (EveSmartLightPointLight.h:41).
@@ -59,17 +79,6 @@ export class EveSmartLightPointLight extends EveEntity
   // (EveSmartLightPointLight.h:41). Each is an attribute over that path, as
   // Tr2SkinnedObject's m_lod rows are: the accessors only read and write the
   // record.
-
-  /**
-   * Carbon EveSmartLightPointLight constructor (cpp:13, EveSmartLightBaseGroup).
-   *
-   * @implemented
-   */
-  constructor()
-  {
-    super();
-    this.attributeModifiers.SetNotify(this);
-  }
 
   /**
    * m_lightGroupData.flags (uint16_t) [READWRITE, PERSIST], with Tr2LightFlagChooser and no ENUM bit (EveSmartLightPointLight_Blue.cpp:24).
@@ -159,38 +168,12 @@ export class EveSmartLightPointLight extends EveEntity
   @type.quat
   staticOffsetRotation = quat.create();
 
-  // Flattened EveSmartLightBaseGroup secondary base (Carbon multiple
-  // inheritance; EveSmartLightBaseGroup_Blue.cpp:15-20 - the wire format of
-  // this class carries these fields).
-
-  /** m_selectedColor (int32_t) [READWRITE, PERSIST, NOTIFY, ENUM] (EveSmartLightBaseGroup.h:31) */
-  @type.int32
-  factionColor = -1;
-
-  /** m_useFactionColor (bool) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:32) */
-  @type.boolean
-  useFactionColor = false;
-
-  /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] (EveSmartLightBaseGroup.h:29) */
-  @type.list("IEveSmartLightGroupAttributeModifier")
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
-
-  /** m_color (Color) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:30) */
-  @type.color
-  customColor = color.createLinear();
-
   /**
    * m_lightType (Tr2Light::LIGHT_TYPE) - POINT_LIGHT here, SPOT_LIGHT on the subclass (EveSmartLightPointLight.cpp:15).
    *
    * @carbon
    */
   lightType = Tr2Light.POINT_LIGHT;
-
-  /** m_parentColorSet (const Color*) - inherited faction color set, never persisted. */
-  _parentColorSet = null;
-
-  /** Caller-owned faction-colour result; never aliases the SOF model. */
-  _resolvedGroupColor = color.createLinear();
 
   /**
    * m_activationStrength (float) - captured from the update params (EveSmartLightPointLight.h:49).
@@ -212,136 +195,6 @@ export class EveSmartLightPointLight extends EveEntity
    * @carbon
    */
   _distribution = null;
-
-  /** Last lightProfilePath the settle hook applied (JS-only change detection). */
-
-  /**
-   * IEveSmartLightGroup default: point-light groups have no async work.
-   *
-   * @adapted
-   */
-  UpdateAsyncronous__Distribution(_updateContext, _params, _distribution)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: light-manager visibility is handled later.
-   *
-   * @adapted
-   */
-  UpdateVisibility(_updateContext, _parentTransform, _parentLod)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: point lights are components, not renderables.
-   *
-   * @adapted
-   */
-  GetRenderables(renderables)
-  {
-    return renderables;
-  }
-
-  /**
-   * IEveSmartLightGroup default: point lights contribute no quads.
-   *
-   * @adapted
-   */
-  AddQuadsToQuadRenderer(_placements, _size, _frustum, _quadRenderer)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: point lights register no quad effect.
-   *
-   * @adapted
-   */
-  RegisterWithQuadRenderer(_quadRenderer)
-  {
-  }
-
-  /**
-   * Faction-aware group color (Carbon base EveSmartLightBaseGroup.cpp:43-53).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface through the shared resolveGroupColor helper.
-   */
-  GetGroupColor()
-  {
-    return resolveGroupColor(
-      this.customColor,
-      this.useFactionColor,
-      this.factionColor,
-      this._parentColorSet,
-      this._resolvedGroupColor
-    );
-  }
-
-  /**
-   * Overwrites the custom color (Carbon base EveSmartLightBaseGroup.cpp:55-58).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetColor(color)
-  {
-    vec4.copy(this.customColor, color);
-  }
-
-  /**
-   * Stores the inherited faction color set and fans it out to the attribute
-   * modifiers (Carbon base EveSmartLightBaseGroup.cpp:30-41).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetInheritProperties(colorSet)
-  {
-    if (colorSet)
-    {
-      this._parentColorSet = colorSet;
-    }
-
-    for (const attributeModifier of this.attributeModifiers)
-    {
-      attributeModifier.SetInheritProperties(colorSet);
-    }
-  }
-
-  /**
-   * Fans a controller variable out to the attribute modifiers (Carbon base EveSmartLightBaseGroup.cpp:60-66).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetControllerVariable(name, value)
-  {
-    for (const attributeModifier of this.attributeModifiers)
-    {
-      attributeModifier.SetControllerVariable(name, value);
-    }
-  }
-
-  /**
-   * Newly inserted attribute modifiers inherit the parent color set (Carbon
-   * base EveSmartLightBaseGroup.cpp:16-28).
-   *
-   * @adapted The secondary base's list handling lives on this class and receives the Blue
-   *   list event, inserted value and owning array explicitly.
-   */
-  OnListModified(event, _key, _key2, value, list)
-  {
-    if (
-      list === this.attributeModifiers &&
-      Number(event) === BLUELISTEVENT.BELIST_INSERTED &&
-      this._parentColorSet &&
-      value
-    )
-    {
-      value.SetInheritProperties(this._parentColorSet);
-    }
-  }
 
   /**
    * Carbon Initialize (EveSmartLightPointLight.cpp:18-27): resolve the profile.
@@ -663,20 +516,6 @@ export class EveSmartLightPointLight extends EveEntity
     innerAngle: 0
   };
 
-
-  /**
-   * Reads the group color through this class's GetGroupColor implementation.
-   *
-   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
-   *
-   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
-   * @returns {Float32Array} The active color.
-   */
-  get activeColor()
-  {
-    return this.GetGroupColor();
-  }
-
   /**
    * Leaves adding a light to owners that override this native default.
    *
@@ -702,6 +541,141 @@ export class EveSmartLightPointLight extends EveEntity
   ClearLights()
   {
     return ITr2LightOwner.prototype.ClearLights.call(this);
+  }
+
+  /**
+   * Whether this entity currently belongs to a component registry.
+   *
+   * @implemented
+   * @returns {boolean} True while registered.
+   * @carbon
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
+
+  /**
+   * Joins a component registry, leaving the previous one first.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#Register
+   */
+  Register(registry)
+  {
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one this entity is in.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks the current registry to re-evaluate this entity's components.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * The registry this entity belongs to, or null.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null} The registry.
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
+  }
+
+  /**
+   * Drops every recorded component slot index without touching the registry.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates EveEntity#ClearComponentState
+   */
+  ClearComponentState()
+  {
+    return EveEntity.prototype.ClearComponentState.call(this);
+  }
+
+  /**
+   * Carbon's empty default (EveEntity.h:49); this class overrides only RegisterComponents.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegisterComponents
+   */
+  UnRegisterComponents()
+  {
+    return EveEntity.prototype.UnRegisterComponents.call(this);
   }
 }
 

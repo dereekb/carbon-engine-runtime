@@ -43,6 +43,29 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
 })
 export class EveSmartLightQuad extends EveChildTransform
 {
+  // Inherited from EveSmartLightBaseGroup (EveSmartLightBaseGroup.h:29-33)
+
+  /** m_selectedColor (int32_t) */
+  factionColor = -1;
+
+  /** m_useFactionColor (bool) */
+  useFactionColor = false;
+
+  /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) */
+  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
+
+  /** m_color (Color) */
+  customColor = color.createLinear();
+
+  /**
+   * m_parentColorSet (const Color*) - inherited faction color set, never persisted.
+   *
+   * @carbon
+   */
+  _parentColorSet = null;
+
+  /** Caller-owned faction-colour result; never aliases the SOF model. */
+  _resolvedGroupColor = color.createLinear();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 
@@ -84,32 +107,6 @@ export class EveSmartLightQuad extends EveChildTransform
   @type.boolean
   softQuad = false;
 
-  // Flattened EveSmartLightBaseGroup secondary base (Carbon multiple
-  // inheritance; EveSmartLightBaseGroup_Blue.cpp:15-20 - the wire format of
-  // this class carries these fields).
-
-  /** m_selectedColor (int32_t) [READWRITE, PERSIST, NOTIFY, ENUM] (EveSmartLightBaseGroup.h:31) */
-  @type.int32
-  factionColor = -1;
-
-  /** m_useFactionColor (bool) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:32) */
-  @type.boolean
-  useFactionColor = false;
-
-  /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] (EveSmartLightBaseGroup.h:29) */
-  @type.list("IEveSmartLightGroupAttributeModifier")
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
-
-  /** m_color (Color) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:30) */
-  @type.color
-  customColor = color.createLinear();
-
-  /** m_parentColorSet (const Color*) - inherited faction color set, never persisted. */
-  _parentColorSet = null;
-
-  /** Caller-owned faction-colour result; never aliases the SOF model. */
-  _resolvedGroupColor = color.createLinear();
-
   /**
    * m_effectKey (unsigned) - cached Tr2Effect hash used as the quad-renderer bucket key (EveSmartLightQuad.h:59).
    *
@@ -127,7 +124,10 @@ export class EveSmartLightQuad extends EveChildTransform
   /** Last softQuad value the settle hook applied (JS-only change detection). */
 
   /**
-   * Carbon EveSmartLightQuad constructor (cpp:13, EveSmartLightBaseGroup).
+   * Carries the second base's constructor body, EveSmartLightBaseGroup's
+   * `m_attributeModifiers.SetNotify( this )` (EveSmartLightBaseGroup.cpp:13).
+   * Carbon's own EveSmartLightQuad constructor body, which creates the effect
+   * (EveSmartLightQuad.cpp:21-33), runs in Initialize here.
    *
    * @implemented
    */

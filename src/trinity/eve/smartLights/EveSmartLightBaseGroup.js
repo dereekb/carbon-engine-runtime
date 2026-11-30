@@ -13,8 +13,9 @@ import { BLUELISTEVENT } from "#consts/blue";
 import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveSmartLightGroupAttributeModifier.js";
 
 /**
- * Faction-color resolution shared by every class that flattens Carbon's
- * EveSmartLightBaseGroup secondary base (EveSmartLightBaseGroup.cpp:43-53):
+ * Faction-color resolution of EveSmartLightBaseGroup::GetGroupColor
+ * (EveSmartLightBaseGroup.cpp:43-53), shared with the classes that still hold
+ * EveSmartLightBaseGroup as a second base (EveSmartLightQuad, EveSmartLightMesh):
  * the selected faction color when enabled and in range, otherwise the custom
  * color. Carbon's bound is SOFDataFactionColorChooser::TYPE_MAX; the inherited
  * colour set is Carbon's array, so its length is the bound. The resolved value
@@ -31,7 +32,12 @@ export function resolveGroupColor(customColor, useFactionColor, factionColor, pa
   return resolveFactionColor(out, customColor, useFactionColor, factionColor, parentColorSet);
 }
 
-/** The shared faction-colour resolution and attribute-modifier surface flattened into every smart-light group implementation. */
+/**
+ * The faction-colour resolution and attribute-modifier surface every smart-light
+ * group shares. ColorShareGroup, PointLight and SpotLight reach it through
+ * `extends`; EveSmartLightQuad and EveSmartLightMesh still hold it as a second
+ * base and declare its fields and methods themselves.
+ */
 @be.define({
   name: "EveSmartLightBaseGroup",
   // EveSmartLightBaseGroup.h:11-13: the C++ base list, in Carbon's order.
@@ -90,61 +96,6 @@ export class EveSmartLightBaseGroup extends IEveSmartLightGroup
   {
     super();
     this.attributeModifiers.SetNotify(this);
-  }
-
-  /**
-   * IEveSmartLightGroup default: no asynchronous work.
-   *
-   * @adapted
-   */
-  UpdateAsyncronous__Distribution(_updateContext, _params, _distribution)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: no synchronous work.
-   *
-   * @adapted
-   */
-  UpdateSyncronous__Distribution(_updateContext, _params, _distribution)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: no visibility state.
-   *
-   * @adapted
-   */
-  UpdateVisibility(_updateContext, _parentTransform, _parentLod)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: contributes no renderables.
-   *
-   * @adapted
-   */
-  GetRenderables(renderables)
-  {
-    return renderables;
-  }
-
-  /**
-   * IEveSmartLightGroup default: contributes no quads.
-   *
-   * @adapted
-   */
-  AddQuadsToQuadRenderer(_placements, _size, _frustum, _quadRenderer)
-  {
-  }
-
-  /**
-   * IEveSmartLightGroup default: registers no quad effect.
-   *
-   * @adapted
-   */
-  RegisterWithQuadRenderer(_quadRenderer)
-  {
   }
 
   /**

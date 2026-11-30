@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightColorShareGroup.h
 import { exposure as be } from "#be";
-import { IsMatch, BlueList } from "#blue";
+import { IsMatch, BlueList, BlueClasses } from "#blue";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
 import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
@@ -8,13 +8,10 @@ import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 import { type } from "#schema";
 import { EveEntity } from "../EveEntity.js";
 import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { resolveGroupColor } from "../../eve/smartLights/EveSmartLightBaseGroup.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
-import { color } from "#math/color";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { BLUELISTEVENT } from "#consts/blue";
-import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveSmartLightGroupAttributeModifier.js";
 import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 
 /** A smart-light group that computes one shared faction-aware colour, applies it to its child light groups, and fans out their per-frame updates. */
@@ -31,8 +28,30 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
   ],
   chainTo: EveSmartLightBaseGroup
 })
-export class EveSmartLightColorShareGroup extends EveEntity
+export class EveSmartLightColorShareGroup extends EveSmartLightBaseGroup
 {
+  // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41).
+
+  /**
+   * m_registry (EveComponentRegistry*) - runtime-only.
+   *
+   * @carbon
+   */
+  registry = null;
+
+  /**
+   * m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only.
+   *
+   * @carbon
+   */
+  _componentIndexLookup = new Map();
+
+  /**
+   * m_indexInRegistry (size_t) - runtime-only.
+   *
+   * @carbon
+   */
+  indexInRegistry = -1;
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
 
@@ -51,36 +70,10 @@ export class EveSmartLightColorShareGroup extends EveEntity
   @type.list("IEveSmartLightGroup")
   lightGroups = new BlueList(IEveSmartLightGroup);
 
-  // Flattened EveSmartLightBaseGroup secondary base (Carbon multiple
-  // inheritance; EveSmartLightBaseGroup_Blue.cpp:15-20 - the wire format of
-  // this class carries these fields).
-
-  /** m_selectedColor (int32_t) [READWRITE, PERSIST, NOTIFY, ENUM] (EveSmartLightBaseGroup.h:31) */
-  @type.int32
-  factionColor = -1;
-
-  /** m_useFactionColor (bool) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:32) */
-  @type.boolean
-  useFactionColor = false;
-
-  /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] (EveSmartLightBaseGroup.h:29) */
-  @type.list("IEveSmartLightGroupAttributeModifier")
-  attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
-
-  /** m_color (Color) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:30) */
-  @type.color
-  customColor = color.createLinear();
-
-  /** m_parentColorSet (const Color*) - inherited faction color set, never persisted. */
-  _parentColorSet = null;
-
-  /** Caller-owned faction-colour result; never aliases the SOF model. */
-  _resolvedGroupColor = color.createLinear();
-
-  /** Last `display` value the settle hook applied (JS-only change detection). */
-
   /**
-   * Carbon EveSmartLightColorShareGroup constructor (cpp:13-14).
+   * Carbon EveSmartLightColorShareGroup constructor (cpp:9-15). Its body
+   * repeats the base's attribute-modifier notify (cpp:13) before wiring the
+   * light groups (cpp:14).
    *
    * @implemented
    */
@@ -89,34 +82,6 @@ export class EveSmartLightColorShareGroup extends EveEntity
     super();
     this.attributeModifiers.SetNotify(this);
     this.lightGroups.SetNotify(this);
-  }
-
-  /**
-   * Faction-aware group color (Carbon base EveSmartLightBaseGroup.cpp:43-53).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface through the shared resolveGroupColor helper.
-   */
-  GetGroupColor()
-  {
-    return resolveGroupColor(
-      this.customColor,
-      this.useFactionColor,
-      this.factionColor,
-      this._parentColorSet,
-      this._resolvedGroupColor
-    );
-  }
-
-  /**
-   * Overwrites the custom color (Carbon base EveSmartLightBaseGroup.cpp:55-58).
-   *
-   * @adapted Carbon inherits EveSmartLightBaseGroup; JS single inheritance flattens the
-   *   base-group surface.
-   */
-  SetColor(color)
-  {
-    vec4.copy(this.customColor, color);
   }
 
   /**
@@ -161,11 +126,11 @@ export class EveSmartLightColorShareGroup extends EveEntity
     )
     {
       const registry = this.GetComponentRegistry();
-      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && BeClasses.DynamicCast(value, EveEntity))
+      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
       {
         value.Register(registry);
       }
-      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && BeClasses.DynamicCast(value, EveEntity))
+      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
       {
         value.UnRegister(registry);
       }
@@ -173,7 +138,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
       {
         for (const group of this.lightGroups)
         {
-          if (BeClasses.DynamicCast(group, EveEntity))
+          if (BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
           {
             group.UnRegister(registry);
           }
@@ -196,7 +161,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
     {
       for (const group of this.lightGroups)
       {
-        if (BeClasses.DynamicCast(group, EveEntity))
+        if (BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
         {
           group.Register(registry);
         }
@@ -218,7 +183,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
     {
       for (const group of this.lightGroups)
       {
-        if (BeClasses.DynamicCast(group, EveEntity))
+        if (BeClasses.QueryThisInterface(group, EveEntity, group.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
         {
           group.UnRegister(registry);
         }
@@ -335,10 +300,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
 
   SetControllerVariable(name, value)
   {
-    for (const attributeModifier of this.attributeModifiers)
-    {
-      attributeModifier.SetControllerVariable(name, value);
-    }
+    EveSmartLightBaseGroup.prototype.SetControllerVariable.call(this, name, value);
 
     for (const group of this.lightGroups)
     {
@@ -359,11 +321,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
   {
     if (colorSet)
     {
-      this._parentColorSet = colorSet;
-      for (const attributeModifier of this.attributeModifiers)
-      {
-        attributeModifier.SetInheritProperties(colorSet);
-      }
+      EveSmartLightBaseGroup.prototype.SetInheritProperties.call(this, colorSet);
       for (const group of this.lightGroups)
       {
         group.SetInheritProperties(colorSet);
@@ -429,18 +387,126 @@ export class EveSmartLightColorShareGroup extends EveEntity
 
   static _sharedColor = vec4.create();
 
+  /**
+   * Whether this entity currently belongs to a component registry.
+   *
+   * @implemented
+   * @returns {boolean} True while registered.
+   * @carbon
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
 
   /**
-   * Reads the group color through this class's GetGroupColor implementation.
+   * Joins a component registry, leaving the previous one first.
    *
-   * Carbon: MAP_PROPERTY_READONLY activeColor (EveSmartLightBaseGroup_Blue.cpp:18).
-   *
-   * @adapted Keeps the secondary base's JavaScript getter without adding an exposure row.
-   * @returns {Float32Array} The active color.
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to join.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#Register
    */
-  get activeColor()
+  Register(registry)
   {
-    return this.GetGroupColor();
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one this entity is in.
+   *
+   * @implemented
+   * @param {EveComponentRegistry|null} registry The registry to leave.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks the current registry to re-evaluate this entity's components.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * The registry this entity belongs to, or null.
+   *
+   * @implemented
+   * @returns {EveComponentRegistry|null} The registry.
+   * @carbon
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
+   * @carbon
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @carbon
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
+  }
+
+  /**
+   * Drops every recorded component slot index without touching the registry.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates EveEntity#ClearComponentState
+   */
+  ClearComponentState()
+  {
+    return EveEntity.prototype.ClearComponentState.call(this);
   }
 }
 

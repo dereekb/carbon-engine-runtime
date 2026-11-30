@@ -9,7 +9,7 @@ import { exposure as be } from "#be";
 // m_updateContext - protected, so absent from the Blue schema scan).
 import { type, SettingCategory } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
-import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource } from "#blue";
+import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource, BlueClasses } from "#blue";
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
 import { EvePlanet } from "../spaceObject/planet/EvePlanet.js";
@@ -2387,22 +2387,24 @@ export class EveSpaceScene extends ITr2Scene
       this.SetShLightingManager(manager);
     }
 
-    // cpp:3247-3263: every object entity joins the scene's component registry
+    // cpp:3213-3228: every object entity joins the scene's component registry
     // - its light owners, post-process owners, shadow casters - and so does
     // the camera attachment parent. Without it GatherLights finds no owners
     // and no attachment light reaches a shader. Each also registers its quad
     // effects (sprite and spotlight sets), and so do the UI objects. The
-    // list-insert registration (OnListChanged, cpp:3455-3470) has no array
+    // list-insert registration (OnListModified, cpp:3415-3438) has no array
     // event to hang on: objects pushed after Initialize join through
     // ReregisterEntities, which does both registrations.
-    // Carbon's BlueCastPtr<EveEntity> is BeClasses.DynamicCast.
+    // Carbon's BlueCastPtr<EveEntity> (cpp:3215) is a silent QueryInterface
+    // (BlueSmartPtr.h:247-301); the camera attachment parent registers
+    // without a cast (cpp:3222).
     const quadRenderer = Tr2QuadRenderer.Instance();
     for (const object of this.objects)
     {
-      BeClasses.DynamicCast(object, EveEntity)?.Register(this.componentRegistry);
+      BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.componentRegistry);
       object?.RegisterWithQuadRenderer(quadRenderer);
     }
-    BeClasses.DynamicCast(this.cameraAttachmentParent, EveEntity)?.Register(this.componentRegistry);
+    this.cameraAttachmentParent.Register(this.componentRegistry);
     this.cameraAttachmentParent?.RegisterWithQuadRenderer(quadRenderer);
     for (const object of this.uiObjects) object?.RegisterWithQuadRenderer(quadRenderer);
 
@@ -4941,13 +4943,14 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon EveSpaceScene::OnListModified (cpp:3414-3491): the scene's lists
+   * Carbon EveSpaceScene::OnListModified (cpp:3379-3463): the scene's lists
    * register what enters them and unregister what leaves. An inserted object
    * joins the SH lighting manager as a secondary light source and the quad
    * renderer, and an entity in objects, backgroundObjects or planets joins the
    * component registry; a removed one leaves the manager (its SH lighting
    * cleared) and the registry; unloading a list does the same for all of it.
-   * Casts are Carbon's BlueCastPtr, BeClasses.DynamicCast.
+   * The EveEntity casts are Carbon's BlueCastPtr, a silent
+   * BeClasses.QueryThisInterface; the other casts use BeClasses.DynamicCast.
    *
    * The subscribed BlueList raises these events from Append/Remove;
    * a plain array push raises none, and ReregisterEntities joins such late
@@ -4978,7 +4981,7 @@ export class EveSpaceScene extends ITr2Scene
         }
         if (entityList && this.componentRegistry)
         {
-          for (const item of list) BeClasses.DynamicCast(item, EveEntity)?.UnRegister(this.componentRegistry);
+          for (const item of list) BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(this.componentRegistry);
         }
         break;
       case BLUELISTEVENT.BELIST_INSERTED:
@@ -4989,7 +4992,7 @@ export class EveSpaceScene extends ITr2Scene
         BeClasses.DynamicCast(value, IEveSpaceObject2)?.RegisterWithQuadRenderer(Tr2QuadRenderer.Instance());
         if (entityList && this.componentRegistry)
         {
-          BeClasses.DynamicCast(value, EveEntity)?.Register(this.componentRegistry);
+          BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.componentRegistry);
         }
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
@@ -5000,7 +5003,7 @@ export class EveSpaceScene extends ITr2Scene
         }
         if (entityList && this.componentRegistry)
         {
-          BeClasses.DynamicCast(value, EveEntity)?.UnRegister(this.componentRegistry);
+          BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.UnRegister(this.componentRegistry);
         }
         break;
       default:
@@ -5010,11 +5013,11 @@ export class EveSpaceScene extends ITr2Scene
 
   /**
    * Re-registers the scene entities and their quad effects with the live registry.
-   * Carbon ReregisterEntities (EveSpaceScene.cpp:4112-4137).
+   * Carbon ReregisterEntities (EveSpaceScene.cpp:4066-4090).
    *
    * @adapted Does nothing after the registry has been cleared. Plain-array insertion
    *   has no Blue list event, so late objects also register their quad effects here;
-   *   Carbon performs that registration in OnListModified (cpp:3471-3475).
+   *   Carbon performs that registration in OnListModified (cpp:3425-3429).
    * @returns {void}
    */
   ReregisterEntities()
@@ -5029,19 +5032,17 @@ export class EveSpaceScene extends ITr2Scene
     {
       for (const object of collection)
       {
-        // Carbon casts to IEveSpaceObject2 (BlueCastPtr, cpp:3462).
+        // Carbon casts to IEveSpaceObject2 (BlueCastPtr, cpp:3425).
         BeClasses.DynamicCast(object, IEveSpaceObject2)?.RegisterWithQuadRenderer(quadRenderer);
-        // Carbon's BlueCastPtr<EveEntity> (cpp:4068-4087).
-        if (BeClasses.DynamicCast(object, EveEntity))
+        // Carbon's BlueCastPtr<EveEntity>, a silent QueryInterface (cpp:4070, 4077, 4085).
+        if (BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
         {
           this.componentRegistry.ReRegister(object);
         }
       }
     }
-    if (BeClasses.DynamicCast(this.cameraAttachmentParent, EveEntity))
-    {
-      this.componentRegistry.ReRegister(this.cameraAttachmentParent);
-    }
+    // Carbon re-registers the camera attachment parent without a cast (cpp:4090).
+    this.componentRegistry.ReRegister(this.cameraAttachmentParent);
   }
 
   /**
