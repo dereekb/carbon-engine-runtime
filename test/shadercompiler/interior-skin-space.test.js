@@ -1,12 +1,14 @@
 // The V5 space versions of the two single-pass skins, the two-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx) and the single-material
-// (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), compile for both targets at every tier, and each
-// container, read back as the runtime reads it, keeps its shipped effect's material inputs: the constants with their
-// types, defaults, sRGB flags and annotations, the material textures with their annotations and sRGB flags, the
-// samplers' states, and the quad v5 Shadow pass's render states. The expected values are those of the shipped
-// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double and
-// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single (build 3759378), read
-// with our own effect reader.
+// (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), and of the linear BRDF
+// (custom/interior/skinnedavatarbrdflinear.fx), compile for both targets at every tier, and each container, read
+// back as the runtime reads it, keeps its shipped effect's material inputs: the constants with their types, defaults,
+// sRGB flags and annotations, the material textures with their annotations and sRGB flags, the samplers' states, and
+// the quad v5 Shadow pass's render states. The expected values are those of the shipped
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single and
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear (build 3759378), read with our own
+// effect reader.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -36,7 +38,7 @@ const ONE = 0x3f800000;
  * @typedef {object} SkinEffectTable
  * @property {string} name The effect's name in the test titles.
  * @property {string} effect The effect's library path.
- * @property {string} webgl2Todo Why WebGL2 cannot compile the whole effect yet.
+ * @property {string} [webgl2Todo] Why WebGL2 cannot compile the whole effect yet; absent when it can.
  * @property {Object<string, [number, number[], boolean]>} constants The shipped constants by name: dimension,
  *   default and sRGB (all type 0, float).
  * @property {Object<string, Array<[string, boolean|string]>>} annotations The shipped container's per-parameter
@@ -51,6 +53,8 @@ const ONE = 0x3f800000;
  *   addressU, addressV, addressW, maxAnisotropy.
  * @property {number[]} scatterSampler The scatter texture's sampler states, in the same order.
  * @property {Object<string, string[]>} stageSamplers The container's sampler records per pixel stage, by name.
+ * @property {Object<string, number[]>} ownSamplers The effect's other static samplers in Main, by name: their states,
+ *   in the same order.
  */
 
 // WebGL2's Main pixel stage binds 17 texture units (the skin's 9 maps, the environment map, the sun shadow and SSAO
@@ -141,7 +145,8 @@ const DOUBLE = {
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
         Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
-    }
+    },
+    ownSamplers: {}
 };
 
 const SINGLE_CONSTANTS = {
@@ -214,7 +219,83 @@ const SINGLE = {
         Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
         Picking: [],
         Shadow: [ "GlowMapSampler" ]
-    }
+    },
+    ownSamplers: {}
+};
+
+const LINEAR_CONSTANTS = {
+    TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
+    MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    MaterialSpecularCurve: [ 4, [ 0, 50, 0, 0 ], false ],
+    MaterialCutoutColor: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialSpecularFactors: [ 4, [ 1, 0, 0, 0 ], false ],
+    CutMaskInfluence: [ 1, [ 0 ], false ],
+    SkinGlowThreshold: [ 1, [ 2 ], false ],
+    SkinGlowSpecularAlpha: [ 1, [ 0 ], false ],
+    SkinGlowColor: [ 4, [ 1, 1, 1, 1 ], false ],
+    MaterialSpecularColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    MaterialLibraryID: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialCubeReflection: [ 4, [ 0, 0, 1, 0 ], false ],
+    MaterialCubeReflectionControl: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialCubeReflectionColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    DecalClip: [ 1, [ 0 ], false ]
+};
+
+/** @type {SkinEffectTable} */
+const LINEAR = {
+    name: "the space linear BRDF",
+    effect: "/custom/interior/skinnedavatarbrdflinear.fx",
+    // Its Main pixel stage binds 15 texture units (7 maps, the environment map, the sun shadow and SSAO maps, and the
+    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
+    constants: LINEAR_CONSTANTS,
+    annotations: {
+        TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialDiffuseColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The material diffuse color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        MaterialSpecularCurve: [ [ "Component1", "Secondary Highlight Specular Power" ], [ "Component2", "Primary Highlight Specular Power" ], [ "Component3", "Secondary Highlight intensity" ], [ "Component4", "Specular power for black" ], [ "Group", "Material" ], [ "SasUiDescription", "( Secondary Highlight Specular Power, Primary Highlight Specular Power, Secondary Highlight intensity, Specular Power Gamma )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCutoutColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The diffuse alpha fade out color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
+        MaterialSpecularFactors: [ [ "Component1", "Additive specular" ], [ "Component2", "Multiplied specular" ], [ "Component3", "Specular alpha Gamma (do nothing = 0.0)" ], [ "Group", "Material" ], [ "SasUiDescription", "( Add factor, Mult factor, Specular Alpha Gamma, unused )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        CutMaskInfluence: [ [ "Group", "Cutmask" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ],
+        SkinGlowThreshold: [ [ "Group", "SkinGlow" ], [ "SasUiDescription", "Gloss map over this value becomes skin glow" ], [ "SasUiVisible", true ] ],
+        SkinGlowSpecularAlpha: [ [ "Group", "SkinGlow" ], [ "SasUiDescription", "This is the glossiness value for glowing areas." ], [ "SasUiVisible", true ] ],
+        SkinGlowColor: [ [ "Group", "SkinGlow" ], [ "SasUiDescription", "Skin Glow color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
+        MaterialSpecularColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The specular color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        MaterialLibraryID: [ [ "Component1", "ID" ], [ "Group", "Material" ], [ "SasUiDescription", "( ID from Material Library, unused, unused, unused )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflection: [ [ "Component1", "Cube Reflection Intensity" ], [ "Component2", "Cube Reflection Fresnel Power" ], [ "Component3", "Gamma (do nothing = 1.0)" ], [ "Group", "Material" ], [ "SasUiDescription", "( -, Use specmap, Mipmap bias, - )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflectionControl: [ [ "Component1", "Use specmap" ], [ "Component2", "Mipmap bias" ], [ "Component3", "Specalpha mipmap bias scale" ], [ "Group", "Material" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflectionColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The cube reflection color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        DecalClip: [ [ "Group", "DecalClip" ], [ "SasUiDescription", "Decal clipping = 1.0, Opaque clipping = 0.0" ], [ "SasUiVisible", true ] ]
+    },
+    textures: {
+        NormalMap: [ false, [ "SasUiVisible" ] ],
+        SpecularMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        DiffuseMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        ClothingReflectionCube: [ true, [ "Tr2sRGB" ] ],
+        FresnelLookupMap: [ false, [ "SasUiVisible" ] ],
+        ColorNdotLLookupMap: [ false, [ "SasUiVisible" ] ],
+        CutMaskMap: [ false, [ "SasUiVisible" ] ]
+    },
+    pixelResources: {
+        Main: [ "NormalMap", "SpecularMap", "DiffuseMap", "ClothingReflectionCube", "FresnelLookupMap", "ColorNdotLLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
+        Depth: [ "NormalMap", "DiffuseMap", "CutMaskMap" ],
+        Picking: [],
+        Shadow: [ "CutMaskMap" ]
+    },
+    stageConstants: {
+        main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence and DecalClip, as shipped",
+        mainNames: Object.keys(LINEAR_CONSTANTS).filter(n => n !== "TransformUV0"),
+        shadowNames: [ "CutMaskInfluence", "DecalClip" ]
+    },
+    skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
+    // FresnelLookupMap's and ColorNdotLLookupMap's static sampler (DiffuseScatterSampler).
+    scatterSampler: [ 2, 2, 0, 3, 3, 3, 16 ],
+    stageSamplers: {
+        Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ClothingReflectionCubeSampler" ],
+        Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
+        Picking: [],
+        Shadow: [ "GlowMapSampler" ]
+    },
+    // ANISOTROPIC / LINEAR / LINEAR, CLAMP on all three, max anisotropy 16.
+    ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] }
 };
 
 /**
@@ -281,7 +362,7 @@ function defaultOf(stage, constant)
     return Array.from({ length: constant.dimension }, (_, i) => view.getFloat32(constant.offset + i * 4, true));
 }
 
-for (const table of [ DOUBLE, SINGLE ])
+for (const table of [ DOUBLE, SINGLE, LINEAR ])
 {
     const { name, effect } = table;
 
@@ -371,7 +452,7 @@ for (const table of [ DOUBLE, SINGLE ])
         }
     });
 
-    test(`${name}: the skin's samplers keep the shipped states: DiffuseMapSampler dynamic, the others static`, () =>
+    test(`${name}: the material samplers keep the shipped states: DiffuseMapSampler dynamic, the others static`, () =>
     {
         const main = webgpu.manifest.stages.find(s => s.techniqueName === "Main" && s.stageName === "pixel");
         const states = b => [ "minFilter", "magFilter", "mipFilter", "addressU", "addressV", "addressW", "maxAnisotropy" ].map(k => b.carbon.sampler[k]);
@@ -401,8 +482,13 @@ for (const table of [ DOUBLE, SINGLE ])
                 assert.deepEqual([ states(records.get("DiffuseMapSampler")), records.get("DiffuseMapSampler").isDynamic ], [ table.skinSampler, true ], technique);
             }
         }
-        const scatter = [ ...webgpu.stage("Main", 1).samplers.values() ].find(s => s.name === "LightProfileSampler");
+        const main = new Map([ ...webgpu.stage("Main", 1).samplers.values() ].map(s => [ s.name, s ]));
+        const scatter = main.get("LightProfileSampler");
         assert.deepEqual([ states(scatter), scatter.isDynamic ], [ table.scatterSampler, false ]);
+        for (const [ sampler, expected ] of Object.entries(table.ownSamplers))
+        {
+            assert.deepEqual([ states(main.get(sampler)), main.get(sampler).isDynamic ], [ expected, false ], sampler);
+        }
     });
 
     test(`${name}: Shadow takes the quad v5 caster's states (CullMode CW, ColorWriteEnable 0, DepthBias 1, SlopeScaleDepthBias 1); the others none`, () =>

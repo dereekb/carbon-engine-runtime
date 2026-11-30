@@ -1,6 +1,6 @@
-// The Dawn harness of the V5 space skin tests (interior-skin-double-space-shipped.test.js and
-// interior-skin-single-space-shipped.test.js): each compares one of our skins against its shipped .sm_depth
-// container, translated to WGSL by the format reader.
+// The Dawn harness of the V5 space avatar tests (interior-skin-double-space-shipped.test.js,
+// interior-skin-single-space-shipped.test.js and interior-avatar-linear-space-shipped.test.js): each compares one of
+// our space entries against its shipped .sm_depth container, translated to WGSL by the format reader.
 //
 // It compiles our effect with the test's tap technique and translates the shipped Main and Shadow passes; makes the
 // pipelines, bindings and textures; draws one point per pixel whose varyings come from one storage record, or a skinned
@@ -302,15 +302,21 @@ function storageBuffer(data)
  * @param {string} format The texture format.
  * @param {number} w The width.
  * @param {number} h The height.
- * @param {ArrayBufferView} data The texels.
+ * @param {ArrayBufferView|ArrayBufferView[]} data The texels, or each mip level's texels from the largest down, each
+ *   level half the one above.
  * @param {number} bytesPerTexel The bytes of one texel.
  * @param {{ layers?: number, dimension?: string }} [options] The layers and the view dimension.
  * @returns {GPUTextureView} The view.
  */
 export function texture(format, w, h, data, bytesPerTexel, { layers = 1, dimension = "2d" } = {})
 {
-    const made = device.createTexture({ size: [ w, h, layers ], format, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-    device.queue.writeTexture({ texture: made }, data, { bytesPerRow: w * bytesPerTexel, rowsPerImage: h }, [ w, h, layers ]);
+    const levels = Array.isArray(data) ? data : [ data ];
+    const made = device.createTexture({ size: [ w, h, layers ], format, mipLevelCount: levels.length, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    levels.forEach((level, mipLevel) =>
+    {
+        const lw = Math.max(1, w >> mipLevel), lh = Math.max(1, h >> mipLevel);
+        device.queue.writeTexture({ texture: made, mipLevel }, level, { bytesPerRow: lw * bytesPerTexel, rowsPerImage: lh }, [ lw, lh, layers ]);
+    });
     return made.createView({ dimension });
 }
 
