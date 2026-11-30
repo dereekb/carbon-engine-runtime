@@ -61,9 +61,10 @@ export class EveComponentRegistry extends IRoot
     {
       if (entity.registry === this)
       {
-        entity.registry = null;
+        // The registry is EveEntity's friend and resets it directly (EveComponentRegistry.cpp:32-34).
         entity.indexInRegistry = -1;
-        entity.ClearComponentState();
+        entity.registry = null;
+        entity._componentIndexLookup.clear();
       }
     }
     this.registeredEntities.length = 0;

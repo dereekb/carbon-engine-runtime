@@ -1463,18 +1463,6 @@ export class EveBoosterSet2 extends IInitialize
   {
     return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
-
-  /**
-   * Drops every recorded component slot index without touching the registry.
-   *
-   * @implemented
-   * @returns {void}
-   * @delegates EveEntity#ClearComponentState
-   */
-  ClearComponentState()
-  {
-    return EveEntity.prototype.ClearComponentState.call(this);
-  }
 }
 
 // EveBoosterSet2_Blue.cpp: native exposure; unported contracts: ITr2LightOwner.

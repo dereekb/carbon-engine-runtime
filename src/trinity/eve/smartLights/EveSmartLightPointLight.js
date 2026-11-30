@@ -654,18 +654,6 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   }
 
   /**
-   * Drops every recorded component slot index without touching the registry.
-   *
-   * @implemented
-   * @returns {void}
-   * @delegates EveEntity#ClearComponentState
-   */
-  ClearComponentState()
-  {
-    return EveEntity.prototype.ClearComponentState.call(this);
-  }
-
-  /**
    * Carbon's empty default (EveEntity.h:49); this class overrides only RegisterComponents.
    *
    * @implemented

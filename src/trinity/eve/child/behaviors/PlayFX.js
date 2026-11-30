@@ -566,16 +566,4 @@ export class PlayFX extends IBehavior
   {
     return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
   }
-
-  /**
-   * Drops every recorded component slot index without touching the registry.
-   *
-   * @implemented
-   * @returns {void}
-   * @delegates EveEntity#ClearComponentState
-   */
-  ClearComponentState()
-  {
-    return EveEntity.prototype.ClearComponentState.call(this);
-  }
 }

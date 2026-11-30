@@ -182,16 +182,6 @@ export class EveEntity extends IRoot
   }
 
   /**
-   * Drops every recorded component slot index without touching the registry.
-   *
-   * @implemented
-   */
-  ClearComponentState()
-  {
-    this._componentIndexLookup.clear();
-  }
-
-  /**
    * Override point where a subclass publishes the components it owns; called
    * after joining a registry, and again on ReRegister.
    *
