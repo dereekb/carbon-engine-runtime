@@ -3433,7 +3433,7 @@ export class BlueResMan extends IBlueResMan
   LockResource(resource)
   {
     if (!resource.GetPath()) return 0;
-    return this._LodeOf(resource).Lock(getMotherLodeKey(resource.GetPath(), resource.GetExt()));
+    return this._LodeOf(resource).Pin(getMotherLodeKey(resource.GetPath(), resource.GetExt()));
   }
 
   /**
@@ -3446,7 +3446,7 @@ export class BlueResMan extends IBlueResMan
   UnlockResource(resource)
   {
     if (!resource.GetPath()) return 0;
-    return this._LodeOf(resource).Unlock(getMotherLodeKey(resource.GetPath(), resource.GetExt()));
+    return this._LodeOf(resource).Unpin(getMotherLodeKey(resource.GetPath(), resource.GetExt()));
   }
 
   /**

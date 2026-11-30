@@ -85,9 +85,9 @@ test("MotherLode exposes canonical identity and activity diagnostics", () =>
   assert.deepEqual(motherLode.GetValues(), [ resource ]);
   assert.deepEqual([ ...motherLode.Entries() ], [ [ key, resource ] ]);
 
-  assert.equal(motherLode.Lock(key), 1);
-  assert.equal(motherLode.Lock(key), 2);
-  assert.equal(motherLode.Unlock(key), 1);
+  assert.equal(motherLode.Pin(key), 1);
+  assert.equal(motherLode.Pin(key), 2);
+  assert.equal(motherLode.Unpin(key), 1);
   assert.equal(motherLode.KeepAlive(key), resource);
 
   const stats = motherLode.GetStats();
@@ -269,7 +269,7 @@ test("MotherLode caches only expired ICacheable entries that fit, and use takes 
   const zero = insertSized(motherLode, "zero", 0);
   const tooBig = insertSized(motherLode, "too-big", 31);
   const locked = insertSized(motherLode, "locked", 20);
-  motherLode.Lock(locked.key);
+  motherLode.Pin(locked.key);
   const notAllowed = insertSized(motherLode, "not-allowed", 5);
   motherLode.Insert(notAllowed.key, notAllowed.resource, { cacheable: false, time: 0 });
   const renewed = insertSized(motherLode, "renewed", 20);

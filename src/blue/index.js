@@ -77,6 +77,7 @@ export * from "./interfaces/ITriQuaternionFunction.js";
 export * from "./interfaces/ITriColorFunction.js";
 export * from "./interfaces/ITriCurveLength.js";
 export * from "./interfaces/ICcpStatisticsAccumulator.js";
+export * from "./interfaces/IMotherLode.js";
 export * from "./exposure/IList.js";
 export * from "./exposure/BlueList.js";
 export * from "./exposure/IListNotify.js";

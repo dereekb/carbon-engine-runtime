@@ -12,6 +12,7 @@ import { ICacheable } from "../interfaces/ICacheable.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
+import { IMotherLode } from "../interfaces/IMotherLode.js";
 
 /** Bytes in one megabyte, for the cache sizes below. */
 const MEGABYTE = 1024 * 1024;
@@ -147,7 +148,7 @@ const BEQI_SILENT = 0x1;
  *
  * Carbon: MotherLode (blue/src/MotherLode.h:50)
  */
-export class MotherLode
+export class MotherLode extends IMotherLode
 {
 
   _active = false;
@@ -174,6 +175,7 @@ export class MotherLode
    */
   constructor(options = {})
   {
+    super();
     if (!options || typeof options !== "object" || Array.isArray(options))
     {
       throw new TypeError("MotherLode options must be an object.");
@@ -191,6 +193,19 @@ export class MotherLode
       this.SetCacheSize(options.cacheSize);
     }
     this.Startup();
+  }
+
+  /**
+   * `~MotherLode` (MotherLode.cpp:51-54): clears every object.
+   *
+   * Carbon: ~MotherLode (blue/src/MotherLode.cpp:51-54)
+   *
+   * @implemented
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Clear();
   }
 
   /**
@@ -524,15 +539,20 @@ export class MotherLode
   }
 
   /**
-   * Add one eviction lock and promote the identity from cached to live.
-   * Locking an absent identity is a no-op.
+   * Add one eviction pin and promote the identity from cached to live.
+   * Pinning an absent identity is a no-op.
+   *
+   * Ours: Carbon's MotherLode has no eviction pin, in C++ (MotherLode.h:60-104)
+   * or in its Python exposure (MotherLode_Blue.cpp:14-151). Not
+   * `Lock`, which is IRoot's reference lock (BlueClass.h:85-89) and which
+   * generic code calls with no arguments on every IRoot.
    *
    * @param {string} key Canonical resolved key, or normalized source path with `variant`.
    * @param {string} [variant] Optional promised-output variant.
-   * @returns {number} New lock count, or `0` when the identity is absent.
+   * @returns {number} New pin count, or `0` when the identity is absent.
    * @throws {TypeError} If the identity cannot be normalized.
    */
-  Lock(key, variant = undefined)
+  Pin(key, variant = undefined)
   {
     const record = this._entries.get(MotherLode._normalizeLookupKey(key, variant));
     if (!record) return 0;
@@ -543,15 +563,17 @@ export class MotherLode
   }
 
   /**
-   * Release one eviction lock without allowing the count to underflow.
-   * Unlocking does not itself classify an entry as cached or evict it.
+   * Release one eviction pin without allowing the count to underflow.
+   * Unpinning does not itself classify an entry as cached or evict it.
+   *
+   * Ours, as `Pin`; not `Unlock`, which is IRoot's (BlueClass.h:91-98).
    *
    * @param {string} key Canonical resolved key, or normalized source path with `variant`.
    * @param {string} [variant] Optional promised-output variant.
-   * @returns {number} Remaining lock count, or `0` when absent or already unlocked.
+   * @returns {number} Remaining pin count, or `0` when absent or already unpinned.
    * @throws {TypeError} If the identity cannot be normalized.
    */
-  Unlock(key, variant = undefined)
+  Unpin(key, variant = undefined)
   {
     const record = this._entries.get(MotherLode._normalizeLookupKey(key, variant));
     if (!record) return 0;
@@ -1582,13 +1604,13 @@ function defaultNow()
   return blueService.resMan.activityTime;
 }
 
-// MotherLode.h:50-52: IMotherLode, which is not ported yet, then IBlueEvents.
-// MotherLode_Blue.cpp:16-17: its own table, IRoot and the class, then IMotherLode, which is not ported yet.
 // The method rows: MotherLode_Blue.cpp:45-125 (the MAP_METHOD_AS_METHOD rows are not ported).
 be.define({
   name: "MotherLode",
-  // MotherLode.h:50-52: the C++ base list, in Carbon's order, less IMotherLode (h:51), which is not ported.
-  inherit: [ IBlueEvents ],
+  // MotherLode.h:50-52: the C++ base list, in Carbon's order.
+  inherit: [ IMotherLode, IBlueEvents ],
+  // MotherLode_Blue.cpp:17.
+  interfaces: [ IMotherLode ],
   members: [
     [ be.METHOD, "keys", be.WRAP, "GetKeys" ],
     [ be.METHOD, "values", be.WRAP, "GetValues" ],
