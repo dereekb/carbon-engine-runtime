@@ -14,7 +14,7 @@ export { ReflectionMode, ReflectionSetting };
 blueEnums.Create("trinity.EntityComponents.ReflectionSetting", ReflectionSetting);
 
 /**
- * The nine Carbon component-name strings (VERBATIM). Each entry cites the
+ * The ten Carbon component-name strings (VERBATIM). Each entry cites the
  * REGISTER_COMPONENT_TYPE declaration that binds the name to its interface.
  */
 export const EveComponentType = Object.freeze({
@@ -43,7 +43,10 @@ export const EveComponentType = Object.freeze({
   ShadowCaster: "ShadowCaster",
 
   /** IEveLightingOverride (EveChildLightingOverride.h:35). */
-  EveLightingOverride: "EveLightingOverride"
+  EveLightingOverride: "EveLightingOverride",
+
+  /** IEveUnboundedRenderable (Eve/IEveUnboundedRenderable.h:20). */
+  UnboundedRenderable: "UnboundedRenderable"
 });
 
 /**
@@ -73,7 +76,10 @@ export const EveComponentRequiredMethods = {
   ShadowCaster: ["IsCastingShadow__ShadowFrustum", "GetShadowBatches", "GetShadowPerObjectData"],
 
   /** EveChildLightingOverride.h:31. */
-  EveLightingOverride: ["GetOverrides"]
+  EveLightingOverride: ["GetOverrides"],
+
+  /** Eve/IEveUnboundedRenderable.h:16-17. */
+  UnboundedRenderable: ["GetUnboundedRenderables", "AddUnboundedQuads"]
 };
 
 // Carbon's global reflection knob g_eveReflectionMode (scene setting

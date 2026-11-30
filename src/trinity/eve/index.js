@@ -19,6 +19,7 @@ export * from "./IEveInheritPropertiesOwner.js";
 export * from "./IEveSpaceObject2.js";
 export * from "./IEveShadowCaster.js";
 export * from "./IEveTransform.js";
+export * from "./IEveUnboundedRenderable.js";
 export * from "./IEveReferencePoint.js";
 export * from "./PlacementDataWithIdentifier.js";
 export * from "./PlayFXData.js";

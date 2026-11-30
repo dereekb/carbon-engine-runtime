@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EveChildCloud2, EveChildContainer, EveChildMesh, EveComponentCollection, EveComponentRegistry, EveComponentRequiredMethods, EveComponentType, EveEntity, EveSpaceObject2, ReflectionMode, ReflectionSetting, EntityComponents } from "../../npm/dist/trinity/index.js";
 
 
-test("EveComponentType carries the nine Carbon component-name strings verbatim", () =>
+test("EveComponentType carries the ten Carbon component-name strings verbatim", () =>
 {
   assert.equal(EveComponentType.ReflectionRenderable, "ReflectionRenderable");
   assert.equal(EveComponentType.VolumetricRenderable, "VolumetricRenderable");
@@ -14,7 +14,8 @@ test("EveComponentType carries the nine Carbon component-name strings verbatim",
   assert.equal(EveComponentType.FroxelFogSettings, "FroxelFogSettings");
   assert.equal(EveComponentType.ShadowCaster, "ShadowCaster");
   assert.equal(EveComponentType.EveLightingOverride, "EveLightingOverride");
-  assert.equal(Object.keys(EveComponentType).length, 9);
+  assert.equal(EveComponentType.UnboundedRenderable, "UnboundedRenderable");
+  assert.equal(Object.keys(EveComponentType).length, 10);
   const NOMINAL = [ EveComponentType.ReflectionRenderable, EveComponentType.VolumetricRenderable, EveComponentType.PostProcessOwner ];
   for (const name of Object.values(EveComponentType))
   {

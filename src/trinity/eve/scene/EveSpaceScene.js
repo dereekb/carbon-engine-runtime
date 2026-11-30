@@ -1366,7 +1366,7 @@ export class EveSpaceScene extends ITr2Scene
           esm.SetInvertedDepthTest(true);
           esm.BeginManagedRendering();
           const buffer = request.mainPickBuffer;
-          buffer.PrepareResources(renderContext);
+          buffer.PrepareResources();
           if (buffer.BeginRendering(0, renderContext))
           {
             try
@@ -1745,15 +1745,17 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /** Gathers batchable renderables from the scene's objects for the batch
-   * collection pass - the [GATHER] block of Carbon
-   * EveSpaceScene::GatherBatches (EveSpaceScene.cpp:1470-1507): m_objects in
-   * list order (cpp:1470-1475), then cameraAttachmentParent pushed LAST
-   * (cpp:1476), then the staticParticles leg (cpp:1504-1507; Carbon signature
-   * `GetRenderables(frustum, renderables)`, EveSceneStaticParticles.h - kept
-   * with the out-parameter last per convention). Objects self-filter on the
-   * visibility flags stamped by UpdateVisibility, so the array handed to
+   * collection pass - the gather of Carbon
+   * EveSpaceScene::GatherSceneObjectRenderables (EveSpaceScene.cpp:1596-1657),
+   * which GatherBatches calls (cpp:1564): m_objects in list order, then
+   * cameraAttachmentParent LAST (cpp:1610-1617), each handed the impostor
+   * manager (cpp:1633-1637), then every registered "UnboundedRenderable"
+   * component's renderables and quads (cpp:1639-1645), then the impostor
+   * update (cpp:1647-1651) and the staticParticles leg (cpp:1653-1656; Carbon
+   * signature `GetRenderables(frustum, renderables)`, EveSceneStaticParticles.h
+   * - kept with the out-parameter last per convention). Objects self-filter on
+   * the visibility flags stamped by UpdateVisibility, so the array handed to
    * CjsBatchManager.Collect is pre-culled and this aggregation stays GPU-free.
-   * The impostor-manager argument (cpp:1478-1502) is dropped - engine-owned.
    * Gather order matters downstream: the opaque accumulator receives batches
    * in gather order before Finalize sorts. */
   GetRenderables(out, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1763,7 +1765,7 @@ export class EveSpaceScene extends ITr2Scene
       return out;
     }
 
-    // Carbon GatherBatches (cpp:1487-1511): with an impostor manager, and the
+    // Carbon GatherSceneObjectRenderables (cpp:1619-1631): with an impostor manager, and the
     // reflection probe (if any) holding data, size the atlas items from the
     // low-detail threshold and collect impostors while gathering.
     let impostors = null;
@@ -1779,6 +1781,16 @@ export class EveSpaceScene extends ITr2Scene
 
     for (const object of this.objects) object?.GetRenderables__Impostors(out, this.impostorManager);
     this.cameraAttachmentParent?.GetRenderables__Impostors(out, this.impostorManager);
+
+    // Carbon GatherSceneObjectRenderables (EveSpaceScene.cpp:1639-1645): collected here
+    // rather than through their owners, so a culled or impostored owner doesn't hide them.
+    const frustum = this.updateContext.GetFrustum();
+    const quadRenderer = Tr2QuadRenderer.Instance();
+    this.componentRegistry.ProcessComponents(EveComponentType.UnboundedRenderable, unbounded =>
+    {
+      unbounded.GetUnboundedRenderables(out);
+      unbounded.AddUnboundedQuads(frustum, quadRenderer);
+    });
 
     if (impostors)
     {

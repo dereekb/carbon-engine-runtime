@@ -307,14 +307,14 @@ test("BehaviorGroupBooster creates its effects through Carbon's private methods 
 });
 
 
-test("EveChildTurret forwards quad registration and submission to its firing effect (cpp:282-300, 686)", t =>
+test("EveChildTurret forwards quad registration and unbounded quads to its firing effect (cpp:274-298, 684)", t =>
 {
   const turret = new EveChildTurret();
   const effect = new EveTurretFiringFX();
   const register = t.mock.method(effect, "RegisterWithQuadRenderer");
   const add = t.mock.method(effect, "AddQuadsToQuadRenderer");
 
-  // InitializeFiringEffect registers with the global quad renderer (cpp:686).
+  // InitializeFiringEffect registers with the global quad renderer (cpp:684).
   turret.SetFiringEffect(effect);
   assert.equal(register.mock.callCount(), 1);
   assert.equal(register.mock.calls[0].arguments[0], Tr2QuadRenderer.Instance());
@@ -324,13 +324,17 @@ test("EveChildTurret forwards quad registration and submission to its firing eff
   assert.equal(register.mock.callCount(), 2);
   assert.equal(register.mock.calls[1].arguments[0], renderer);
 
+  // The firing effect's quads moved to AddUnboundedQuads; the mesh's own quads no longer carry them (c1b1524d).
   const frustum = {};
   turret.AddQuadsToQuadRenderer(frustum, renderer);
+  assert.equal(add.mock.callCount(), 0);
+
+  turret.AddUnboundedQuads(frustum, renderer);
   assert.equal(add.mock.callCount(), 1);
   assert.deepEqual(add.mock.calls[0].arguments, [ frustum, renderer ]);
 
   turret.display = false;
-  turret.AddQuadsToQuadRenderer(frustum, renderer);
+  turret.AddUnboundedQuads(frustum, renderer);
   assert.equal(add.mock.callCount(), 1, "hidden: the firing effect adds nothing");
 });
 
