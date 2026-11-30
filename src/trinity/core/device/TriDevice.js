@@ -413,22 +413,40 @@ export class TriDevice extends ITriDevice
   }
 
   /**
-   * Maps window-space pixel coordinates into the [-1, 1] projection space.
-   * DX maps viewport pixel CENTRES to view space, so for four pixels, pixel
-   * 3 maps to 1 and pixel 0 to -1.
+   * Maps window-space pixel coordinates into the [-1, 1] projection space under the device's viewport
+   * (TriDevice.cpp:1132-1135).
    *
-   * @adapted
+   * @adapted Carbon's two float output pointers are the returned `{ x, y }`.
+   * @param {number} x Screen x, in pixels.
+   * @param {number} y Screen y, in pixels.
+   * @returns {{x: number, y: number}} Projection coordinates.
    * @carbon
    */
-  ScreenToProjection(x, y, viewport = this.viewport, out)
+  ScreenToProjection(x, y)
   {
-    const vx = x - (viewport?.x ?? 0);
-    const vy = y - (viewport?.y ?? 0);
-    const w = viewport?.width ?? 1;
-    const h = viewport?.height ?? 1;
-    out.x = (2 * vx) / (w - 1) - 1;
-    out.y = -((2 * vy) / (h - 1) - 1);
-    return out;
+    return this.ScreenToProjection__Viewport(x, y, this.viewport);
+  }
+
+  /**
+   * Maps window-space pixel coordinates into the [-1, 1] projection space under a viewport
+   * (TriDevice.cpp:1137-1150). DX maps viewport pixel CENTRES to view space, so for four pixels, pixel 3 maps to 1
+   * and pixel 0 to -1.
+   *
+   * @adapted Carbon's two float output pointers are the returned `{ x, y }`.
+   * @param {number} x Screen x, in pixels.
+   * @param {number} y Screen y, in pixels.
+   * @param {TriViewport} viewport The viewport the pixel is in.
+   * @returns {{x: number, y: number}} Projection coordinates.
+   * @carbon
+   */
+  ScreenToProjection__Viewport(x, y, viewport)
+  {
+    const vx = x - viewport.x;
+    const vy = y - viewport.y;
+    return {
+      x: (2 * vx) / (viewport.width - 1) - 1,
+      y: -((2 * vy) / (viewport.height - 1) - 1)
+    };
   }
 
   /**

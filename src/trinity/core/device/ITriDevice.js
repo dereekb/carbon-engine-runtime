@@ -28,18 +28,17 @@ export class ITriDevice extends IRoot
   }
 
   /**
-   * Carbon's `void ScreenToProjection( int x, int y, float* fx, float* fy )`.
+   * Carbon's `void ScreenToProjection( int x, int y, float* fx, float* fy )` (ITriDevice.h:40-44).
    *
    * @abstract
+   * @adapted Carbon's two float output pointers are the returned `{ x, y }`.
    * @param {number} _x Window-space x in pixels.
    * @param {number} _y Window-space y in pixels.
-   * @param {*} _fx Receives the projection-space x.
-   * @param {*} _fy Receives the projection-space y.
-   * @returns {void}
+   * @returns {{x: number, y: number}} Projection coordinates.
    * @carbon
    */
   @be.abstract
-  ScreenToProjection(_x, _y, _fx, _fy)
+  ScreenToProjection(_x, _y)
   {
   }
 
