@@ -45,8 +45,8 @@ export class CjsGraphState
 
   /**
    * A root's last walk cost in milliseconds, 0 until it is first walked: the scheduler compares it with what is
-   * left of the frame before it lets a whole walk run (docs projects/blue-lifetime-plan.md § `blue.scheduler`). Never
-   * saved.
+   * left of the frame before it lets a whole walk run (docs projects/blue-traversal-scheduler.md § `blue.scheduler`).
+   * Never saved.
    * @type {number}
    */
   walkCost = 0;
