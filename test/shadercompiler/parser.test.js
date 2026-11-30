@@ -59,8 +59,8 @@ test("Gather methods type on cube textures and cube texture arrays (Type.cpp:192
     ].join("\n"));
     assert.equal(ok, true, messages.join(""));
     const tree = dumpTree(state.GetTree());
-    assert.match(tree, /NT_POSTFIX_EXPRESSION '\.' : float4\n\s+NT_FUNCTION_CALL 'Gather'/u);
-    assert.match(tree, /NT_POSTFIX_EXPRESSION '\.' : float4\n\s+NT_FUNCTION_CALL 'GatherAlpha'/u);
+    assert.match(tree, /NT_POSTFIX_EXPRESSION '\.' : float4\n\s+NT_VAR_IDENTIFIER #tc : TextureCube\n\s+NT_FUNCTION_CALL 'Gather'/u);
+    assert.match(tree, /NT_POSTFIX_EXPRESSION '\.' : float4\n\s+NT_VAR_IDENTIFIER #ta : TextureCubeArray\n\s+NT_FUNCTION_CALL 'GatherAlpha'/u);
 });
 
 test("a struct name scans as a type name once declared", () =>
