@@ -32,8 +32,8 @@ float objectId <bool AutoRegister = true;>;
 float areaId <bool AutoRegister = true;>;
 float4 PickingComponents <bool AutoRegister = true;>;
 
-// The vertex stages (SkinDoubleVertex.fxh) read the per-frame and per-object data declared above.
-#include "SkinDoubleVertex.fxh"
+// The vertex stages (SkinVertex.fxh) read the per-frame and per-object data declared above.
+#include "SkinVertex.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -94,7 +94,7 @@ struct SkinDoubleSpaceOutput
     float4 velocity : SV_Target1;
 };
 
-SkinDoubleSpaceOutput SkinDoubleMainPS( SkinDoubleVSOutput input )
+SkinDoubleSpaceOutput SkinDoubleMainPS( SkinVSOutput input )
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     float3 color = GetSkinDoubleSpaceColor( surface, input.worldPosition, input.position.xy );
@@ -125,7 +125,7 @@ SkinDoubleSpaceOutput SkinDoubleMainPS( SkinDoubleVSOutput input )
 // writes Main's shading normal as the quad v5 Depth stage writes its
 // normal-mapped one: n * 0.5 + 0.5, alpha 1. NaN where Main's is (CE-284).
 // Departure: a Depth technique, which the shipped effect does not have.
-float4 SkinDoubleDepthPS( SkinDoubleDepthVSOutput input ) : SV_Target0
+float4 SkinDoubleDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
     float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a;
@@ -143,7 +143,7 @@ float4 SkinDoubleDepthPS( SkinDoubleDepthVSOutput input ) : SV_Target0
 // --------------------------------------------------------------------------------------------------
 // Picking, as shipped
 // --------------------------------------------------------------------------------------------------
-float4 SkinDoublePickingPS( SkinDoublePickingVSOutput input ) : SV_Target0
+float4 SkinDoublePickingPS( SkinPickingVSOutput input ) : SV_Target0
 {
     // With UVs wanted (w), the texture coordinate fills zw, and y carries the area
     // unless a position is wanted (z), when it carries eyeOffset.w; without UVs,
@@ -163,7 +163,7 @@ float4 SkinDoublePickingPS( SkinDoublePickingVSOutput input ) : SV_Target0
 // discarded below 0.753 whatever DecalClip is, and writes 0 as the quad v5
 // caster does.
 // Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
-float4 SkinDoubleShadowPS( SkinDoubleShadowVSOutput input ) : SV_Target0
+float4 SkinDoubleShadowPS( SkinShadowVSOutput input ) : SV_Target0
 {
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a * MaterialDiffuseColor.w;
     float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
@@ -182,7 +182,7 @@ technique Main
     pass P0
     {
         // Departure: the interior Main pass's blend states (a separate additive alpha blend, ONE/ONE) dropped.
-        VertexShader = compile vs_5_0 SkinDoubleVS();
+        VertexShader = compile vs_5_0 SkinVS();
         PixelShader = compile ps_5_0 SkinDoubleMainPS();
     }
 }
@@ -191,7 +191,7 @@ technique Depth
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 SkinDoubleDepthVS();
+        VertexShader = compile vs_5_0 SkinDepthVS();
         PixelShader = compile ps_5_0 SkinDoubleDepthPS();
     }
 }
@@ -200,7 +200,7 @@ technique Picking
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 SkinDoublePickingVS();
+        VertexShader = compile vs_5_0 SkinPickingVS();
         PixelShader = compile ps_5_0 SkinDoublePickingPS();
     }
 }
@@ -214,7 +214,7 @@ technique Shadow
         ColorWriteEnable = 0;
         DepthBias = 1.0;
         SlopeScaleDepthBias = 1.0;
-        VertexShader = compile vs_5_0 SkinDoubleShadowVS();
+        VertexShader = compile vs_5_0 SkinShadowVS();
         PixelShader = compile ps_5_0 SkinDoubleShadowPS();
     }
 }

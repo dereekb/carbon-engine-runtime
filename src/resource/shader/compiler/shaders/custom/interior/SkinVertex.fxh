@@ -1,5 +1,6 @@
-// Not in Carbon: the vertex stages of the space version of the shipped effect
-// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.
+// Not in Carbon: the vertex stages of the space versions of the shipped effects
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
+// and ..._single, whose Main, Shadow and Picking vertex stages are byte-identical.
 // Carbon's source tree has no avatar skin effect; this file reproduces what the shipped
 // Main, Shadow and Picking vertex stages compute, reading the space scene's per-frame data.
 //
@@ -18,12 +19,12 @@
 //   without translation, inverse transpose or normalisation, each on its own;
 // - both texture-coordinate sets take TransformUV0.
 
-#ifndef SKIN_DOUBLE_VERTEX_FXH
-#define SKIN_DOUBLE_VERTEX_FXH
+#ifndef SKIN_VERTEX_FXH
+#define SKIN_VERTEX_FXH
 
 #include "../../carbon/include/Carbon/Math.fxh"
 
-struct SkinDoubleVSInput
+struct SkinVSInput
 {
     float3 position : POSITION;
     float4 blendWeights : BLENDWEIGHT;
@@ -35,7 +36,7 @@ struct SkinDoubleVSInput
     float2 texCoord1 : TEXCOORD1;
 };
 
-struct SkinDoublePickingVSInput
+struct SkinPickingVSInput
 {
     float3 position : POSITION;
     float2 texCoord0 : TEXCOORD0;
@@ -43,7 +44,7 @@ struct SkinDoublePickingVSInput
     uint4 blendIndices : BLENDINDICES;
 };
 
-struct SkinDoubleVSOutput
+struct SkinVSOutput
 {
     float4 position : SV_Position;
     float4 texCoord : TEXCOORD0;
@@ -55,7 +56,7 @@ struct SkinDoubleVSOutput
     float4 lastClipPosition : TEXCOORD6;
 };
 
-struct SkinDoubleDepthVSOutput
+struct SkinDepthVSOutput
 {
     float4 position : SV_Position;
     float4 texCoord : TEXCOORD0;
@@ -64,13 +65,13 @@ struct SkinDoubleDepthVSOutput
     float3 binormal : TEXCOORD3;
 };
 
-struct SkinDoubleShadowVSOutput
+struct SkinShadowVSOutput
 {
     float4 position : SV_Position;
     float4 texCoord : TEXCOORD0;
 };
 
-struct SkinDoublePickingVSOutput
+struct SkinPickingVSOutput
 {
     float4 position : SV_Position;
     float2 texCoord : TEXCOORD0;
@@ -78,7 +79,7 @@ struct SkinDoublePickingVSOutput
 };
 
 // The four joints the vertex names, blended by its weights as given.
-float4x3 SkinDoubleBlendJoints( uint4 indices, float4 weights )
+float4x3 SkinBlendJoints( uint4 indices, float4 weights )
 {
     return PerObjectVS.JointMat[indices.x] * weights.x
          + PerObjectVS.JointMat[indices.y] * weights.y
@@ -88,38 +89,38 @@ float4x3 SkinDoubleBlendJoints( uint4 indices, float4 weights )
 
 // A local position skinned by the blended joints and placed by the world transform. The world
 // transform's registers hold its rows, so with default packing it multiplies from the left.
-float3 SkinDoubleWorldPosition( float3 position, float4x3 joints, float4x4 world )
+float3 SkinWorldPosition( float3 position, float4x3 joints, float4x4 world )
 {
     float3 skinned = mul( float4( position, 1.0 ), joints );
     return mul( world, float4( skinned, 1.0 ) ).xyz;
 }
 
 // A direction through the same linear part, without translation or normalisation.
-float3 SkinDoubleWorldDirection( float3 direction, float4x3 joints, float4x4 world )
+float3 SkinWorldDirection( float3 direction, float4x3 joints, float4x4 world )
 {
     float3 skinned = mul( direction, (float3x3)joints );
     return mul( (float3x3)world, skinned );
 }
 
 // Both texture-coordinate sets through TransformUV0: the first in xy, the second in zw.
-float4 SkinDoubleTransformUV( float2 texCoord0, float2 texCoord1 )
+float4 SkinTransformUV( float2 texCoord0, float2 texCoord1 )
 {
     float2 scale = TransformUV0.zw - TransformUV0.xy;
     return float4( TransformUV0.xy + texCoord0 * scale, TransformUV0.xy + texCoord1 * scale );
 }
 
-SkinDoubleVSOutput SkinDoubleVS( SkinDoubleVSInput input )
+SkinVSOutput SkinVS( SkinVSInput input )
 {
-    SkinDoubleVSOutput output;
+    SkinVSOutput output;
 
-    float4x3 joints = SkinDoubleBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinDoubleWorldPosition( input.position, joints, PerObjectVS.WorldMat );
+    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
+    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
 
     output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = SkinDoubleTransformUV( input.texCoord0, input.texCoord1 );
-    output.normal = SkinDoubleWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
-    output.tangent = SkinDoubleWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
-    output.binormal = SkinDoubleWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
+    output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord1 );
+    output.normal = SkinWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
+    output.tangent = SkinWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
+    output.binormal = SkinWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
 
     float3 eyeOffset = ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - worldPosition;
     output.eyeOffset = float4( eyeOffset, length( eyeOffset ) );
@@ -131,56 +132,56 @@ SkinDoubleVSOutput SkinDoubleVS( SkinDoubleVSInput input )
                         + PerObjectVS.JointMatLast[input.blendIndices.y] * input.blendWeights.y
                         + PerObjectVS.JointMatLast[input.blendIndices.z] * input.blendWeights.z
                         + PerObjectVS.JointMatLast[input.blendIndices.w] * input.blendWeights.w;
-    float3 worldPositionLast = SkinDoubleWorldPosition( input.position, jointsLast, PerObjectVS.WorldMatLast );
+    float3 worldPositionLast = SkinWorldPosition( input.position, jointsLast, PerObjectVS.WorldMatLast );
     output.lastClipPosition = mul( float4( worldPositionLast, 1.0 ), PerFrameVS.ViewProjectionLast );
 
     return output;
 }
 
-SkinDoubleDepthVSOutput SkinDoubleDepthVS( SkinDoubleVSInput input )
+SkinDepthVSOutput SkinDepthVS( SkinVSInput input )
 {
-    SkinDoubleDepthVSOutput output;
+    SkinDepthVSOutput output;
 
-    float4x3 joints = SkinDoubleBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinDoubleWorldPosition( input.position, joints, PerObjectVS.WorldMat );
+    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
+    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
 
     output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = SkinDoubleTransformUV( input.texCoord0, input.texCoord1 );
-    output.normal = SkinDoubleWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
-    output.tangent = SkinDoubleWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
-    output.binormal = SkinDoubleWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
+    output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord1 );
+    output.normal = SkinWorldDirection( input.normal, joints, PerObjectVS.WorldMat );
+    output.tangent = SkinWorldDirection( input.tangent, joints, PerObjectVS.WorldMat );
+    output.binormal = SkinWorldDirection( input.binormal, joints, PerObjectVS.WorldMat );
 
     return output;
 }
 
 // Drawn once per sun cascade, with that cascade's view projection in PerFrameVS.ViewProjectionMat.
-SkinDoubleShadowVSOutput SkinDoubleShadowVS( SkinDoubleVSInput input )
+SkinShadowVSOutput SkinShadowVS( SkinVSInput input )
 {
-    SkinDoubleShadowVSOutput output;
+    SkinShadowVSOutput output;
 
-    float4x3 joints = SkinDoubleBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinDoubleWorldPosition( input.position, joints, PerObjectVS.WorldMat );
+    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
+    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
 
     output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = SkinDoubleTransformUV( input.texCoord0, input.texCoord1 );
+    output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord1 );
 
     return output;
 }
 
 // The shipped Picking stage: position and first texture-coordinate set only, and the eye offset
 // with 1.0 in w where the main stage has its length.
-SkinDoublePickingVSOutput SkinDoublePickingVS( SkinDoublePickingVSInput input )
+SkinPickingVSOutput SkinPickingVS( SkinPickingVSInput input )
 {
-    SkinDoublePickingVSOutput output;
+    SkinPickingVSOutput output;
 
-    float4x3 joints = SkinDoubleBlendJoints( input.blendIndices, input.blendWeights );
-    float3 worldPosition = SkinDoubleWorldPosition( input.position, joints, PerObjectVS.WorldMat );
+    float4x3 joints = SkinBlendJoints( input.blendIndices, input.blendWeights );
+    float3 worldPosition = SkinWorldPosition( input.position, joints, PerObjectVS.WorldMat );
 
     output.position = mul( float4( worldPosition, 1.0 ), PerFrameVS.ViewProjectionMat );
-    output.texCoord = SkinDoubleTransformUV( input.texCoord0, input.texCoord0 ).xy;
+    output.texCoord = SkinTransformUV( input.texCoord0, input.texCoord0 ).xy;
     output.eyeOffset = float4( ExtractEyePosFromViewMatrix( PerFrameVS.ViewInverseTransposeMat ) - worldPosition, 1.0 );
 
     return output;
 }
 
-#endif // SKIN_DOUBLE_VERTEX_FXH
+#endif // SKIN_VERTEX_FXH

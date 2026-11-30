@@ -36,7 +36,7 @@ const EFFECT = "/custom/interior/interior-skin-double-space-tap.fx";
 const SOURCE = `
 #include "skinnedavatarbrdfsinglepassskin_double.fx"
 
-float4 SkinDoubleTapPS( SkinDoubleVSOutput input ) : SV_Target0
+float4 SkinDoubleTapPS( SkinVSOutput input ) : SV_Target0
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     return float4( GetSkinDoubleSpaceColor( surface, input.worldPosition, input.position.xy ), 1.0 );
@@ -46,7 +46,7 @@ technique Tap
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 SkinDoubleVS();
+        VertexShader = compile vs_5_0 SkinVS();
         PixelShader = compile ps_5_0 SkinDoubleTapPS();
     }
 }
