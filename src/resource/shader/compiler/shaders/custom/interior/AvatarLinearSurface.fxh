@@ -12,14 +12,14 @@
 // the specular away where DiffuseMap.a reaches it; it leaves the normal alone.
 //
 // The inputs and computations it shares with the skins are in
-// AvatarMaterial.fxh. Its own inputs are declared as the shipped container
+// AvatarMaterial.fxh and AvatarCutoutGlow.fxh. Its own inputs are declared as the shipped container
 // lists them: names, types, defaults, annotations (its per-parameter table)
 // and sampler names and states.
 
 #ifndef AVATARLINEARSURFACE_FXH
 #define AVATARLINEARSURFACE_FXH
 
-#include "AvatarMaterial.fxh"
+#include "AvatarCutoutGlow.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // material

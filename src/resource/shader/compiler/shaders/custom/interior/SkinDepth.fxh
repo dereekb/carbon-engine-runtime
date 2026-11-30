@@ -1,7 +1,7 @@
 // Not in Carbon: the Depth pixel stage of the V5 space versions of the shipped
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
 // and ..._single, which have no Depth technique. It reads only what the two
-// share (AvatarMaterial.fxh, SkinSurface.fxh). Its vertex stage, SkinDepthVS, is in SkinVertex.fxh.
+// share (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, SkinSurface.fxh). Its vertex stage, SkinDepthVS, is in SkinVertex.fxh.
 //
 // The space depth pass draws Depth (EveSpaceScene.cpp:2189-2190) into a normal
 // map read as SpaceSceneNormalMap when SSAO needs one

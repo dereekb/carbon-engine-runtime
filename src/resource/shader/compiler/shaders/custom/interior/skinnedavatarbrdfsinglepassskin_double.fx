@@ -2,7 +2,7 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // for a character drawn in a space scene (avatar shaders plan, item 6). It
 // keeps the shipped skin BRDF and every shipped material input
-// (AvatarMaterial.fxh, SkinSurface.fxh, SkinDoubleSurface.fxh) and changes only the light source and the output:
+// (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, SkinSurface.fxh, SkinDoubleSurface.fxh) and changes only the light source and the output:
 // a pixel is lit as the shipped quad v5 space objects are
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth),
 // by the scene's ambient, environment map and SH, the sun and the tile's

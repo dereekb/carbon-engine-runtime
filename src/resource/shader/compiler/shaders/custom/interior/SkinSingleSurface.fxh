@@ -11,9 +11,10 @@
 // three zone masks; MaterialCutoutColor paints over the diffuse and flattens
 // the normal where DiffuseMap.a reaches it.
 //
-// Its material inputs, cut-mask alpha, cutout, normals, gloss and glow are
-// in AvatarMaterial.fxh, shared by every avatar entry; its wrinkles and albedo
-// are in SkinSurface.fxh, shared with the two-material skin. BeckmannLookup is
+// Its material inputs and normals are in AvatarMaterial.fxh, shared by every
+// avatar entry; its cut-mask alpha, cutout, gloss and glow in
+// AvatarCutoutGlow.fxh, shared with the other skin and the linear BRDF; its
+// wrinkles and albedo in SkinSurface.fxh, shared with the two-material skin. BeckmannLookup is
 // declared as the shipped container lists it.
 
 #ifndef SKINSINGLESURFACE_FXH

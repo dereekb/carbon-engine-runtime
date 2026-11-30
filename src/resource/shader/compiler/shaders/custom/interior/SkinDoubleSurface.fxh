@@ -14,7 +14,7 @@
 // diffuse and flattens the normal where DiffuseMap.a reaches it.
 //
 // The inputs and computations it shares with the single-material skin are in
-// AvatarMaterial.fxh and SkinSurface.fxh. Its own inputs are declared as the shipped container lists
+// AvatarMaterial.fxh, AvatarCutoutGlow.fxh and SkinSurface.fxh. Its own inputs are declared as the shipped container lists
 // them: names, types, defaults and annotations (its per-parameter table).
 
 #ifndef SKINDOUBLESURFACE_FXH

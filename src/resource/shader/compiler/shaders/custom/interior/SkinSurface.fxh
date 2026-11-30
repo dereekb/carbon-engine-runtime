@@ -1,5 +1,5 @@
 // Not in Carbon: the material inputs and surface computations the two shipped
-// single-pass skins share beyond AvatarMaterial.fxh,
+// single-pass skins share beyond AvatarCutoutGlow.fxh,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
 // and ..._single, for their V5 space entries: the wrinkles, and their
 // MaterialSpecularFactors, whose annotations differ from the linear BRDF's.
@@ -13,7 +13,7 @@
 #ifndef SKIN_SURFACE_FXH
 #define SKIN_SURFACE_FXH
 
-#include "AvatarMaterial.fxh"
+#include "AvatarCutoutGlow.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // material
