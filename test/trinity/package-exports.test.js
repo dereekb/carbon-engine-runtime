@@ -84,7 +84,7 @@ test("published package resolves root, family, and deep generated exports", () =
         throw new Error(name + " must be owned by trinity");
       }
     }
-    for (const invalidName of ["_className", "Tr2CurveBase", "Tr2Key"])
+    for (const invalidName of ["_className"])
     {
       if (invalidName in packageRoot)
       {

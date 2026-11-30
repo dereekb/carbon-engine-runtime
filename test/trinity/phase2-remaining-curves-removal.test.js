@@ -180,3 +180,60 @@ test("Bone curve caches its joint per skeleton and composes the object's world t
   curve.GetValueAt(0.5, out);
   assert.equal(lookups, 3, "SetBone resets the cache");
 });
+
+/** A bone curve with keys at 1, 2, 3 and 4 over five seconds; its Interpolate ignores the keys. */
+function KeyedBoneCurve()
+{
+  const curve = new Tr2BoneMatrixCurve();
+  curve.cycle = false;
+  curve.length = 5;
+  for (const time of [1, 2, 3, 4]) curve.AddKey(time, mat4.create());
+  return curve;
+}
+
+// Tr2Curve.h:331-437: GetValueAt records the local time and walks and caches the segment around it.
+test("Tr2CurveBase GetValueAt walks and caches the key segment", () =>
+{
+  const curve = KeyedBoneCurve(), out = mat4.create(), keys = curve.keys;
+  assert.deepEqual(keys.map(key => key.time), [1, 2, 3, 4]);
+
+  curve.GetValueAt(3.5, out);
+  assert.equal(curve.localTime, 3.5);
+  assert.equal(curve.currentKeyIdx, 2);
+  assert.equal(curve.startOfSegment, 3);
+  assert.equal(curve.endOfSegment, 4);
+  assert.equal(curve.lastKey, keys[2]);
+  assert.equal(curve.nextKey, keys[3]);
+
+  // Inside the cached segment nothing moves (h:381-384).
+  curve.GetValueAt(3.75, out);
+  assert.equal(curve.currentKeyIdx, 2);
+  assert.equal(curve.lastKey, keys[2]);
+
+  // Before the first key (h:389-397) and after the last (h:398-406).
+  curve.GetValueAt(0.5, out);
+  assert.deepEqual([curve.startOfSegment, curve.endOfSegment, curve.currentKeyIdx, curve.lastKey, curve.nextKey], [0, 1, 0, null, keys[0]]);
+  curve.GetValueAt(4.5, out);
+  assert.deepEqual([curve.startOfSegment, curve.endOfSegment, curve.currentKeyIdx, curve.lastKey, curve.nextKey], [4, 5, 0, keys[3], null]);
+
+  // Sort clears the cached keys (Tr2BoneMatrixCurve.cpp:106-107); Initialize only sorts (h:132-137).
+  curve.currentValue[12] = 9;
+  assert.equal(curve.Initialize(), true);
+  assert.equal(curve.lastKey, null);
+  assert.equal(curve.nextKey, null);
+  assert.equal(curve.currentValue[12], 9, "Initialize does not sample");
+});
+
+// Carbon known defect CE-286 (Tr2Curve.h:170-182, :409): RemoveKey leaves m_currentKeyIdx stale, so the next sample
+// inside the keys reads past them. C++ reads out of bounds; ours throws a TypeError there.
+test("Carbon known defect CE-286: a stale currentKeyIdx after RemoveKey reads past the keys", () =>
+{
+  const curve = KeyedBoneCurve(), out = mat4.create();
+  curve.GetValueAt(3.5, out);
+  assert.equal(curve.currentKeyIdx, 2);
+  curve.RemoveKey(0);
+  curve.RemoveKey(0);
+  assert.deepEqual(curve.keys.map(key => key.time), [3, 4]);
+  assert.equal(curve.currentKeyIdx, 2, "RemoveKey does not reset the index");
+  assert.throws(() => curve.GetValueAt(3.5, out), TypeError);
+});

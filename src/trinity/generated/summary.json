@@ -2,7 +2,7 @@
   "outRoot": "src/trinity/generated",
   "classes": {
     "written": 8,
-    "skipped": 734
+    "skipped": 736
   },
   "enums": {
     "written": 15,
@@ -1976,6 +1976,11 @@
     },
     {
       "family": "include",
+      "className": "Tr2Curve",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "include",
       "className": "Tr2CurveBase",
       "reason": "hand-maintained source exists"
     },
@@ -2572,6 +2577,11 @@
     {
       "family": "shader",
       "className": "IShaderConfigurer",
+      "reason": "hand-maintained source exists"
+    },
+    {
+      "family": "shader",
+      "className": "PassParametersOwner",
       "reason": "hand-maintained source exists"
     },
     {

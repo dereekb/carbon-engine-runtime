@@ -1,4 +1,6 @@
 export * from "./Tr2BoneMatrixCurve.js";
+export * from "./Tr2Curve.js";
+export * from "./Tr2CurveBase.js";
 export * from "./Tr2CurveColor.js";
 export * from "./Tr2CurveColorMixer.js";
 export * from "./Tr2CurveCombiner.js";

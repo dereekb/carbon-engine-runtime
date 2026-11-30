@@ -77,10 +77,11 @@ test("matrix read and copy use independent buffers and actual bone-curve keys", 
   curve.length = 3; // Keep the key inside the authored duration; Sort preserves the end key separately.
   assert.equal(curve.AddKey(2, source.value), 0);
   assert.equal(curve.keys[0].constructor, Tr2MatrixKey);
+  assert.notEqual(curve.keys[0].value, source.value, "AddKey copies the matrix into the key");
+  // Carbon's GetKeyValue returns a const reference (Tr2Curve.h:273-281): the key's own matrix.
   const value = curve.GetKeyValue(0);
+  assert.equal(value, curve.keys[0].value);
   assert.deepEqual(Array.from(value), matrix);
-  value[12] = 99;
-  assert.equal(curve.keys[0].value[12], 3);
 });
 
 test("declared expression creation initializes once after storage writes without notifications", t =>

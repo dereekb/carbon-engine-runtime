@@ -9,7 +9,8 @@ import { IInitialize, INotify } from "#blue";
 import { noise } from "#math/noise";
 import { CjsControllerExpressionProgram } from "../../controllers/expression/CjsControllerExpressionProgram.js";
 import { Tr2CurveInterpolation } from "../enums.js";
-import "../../generated/include/enums.js";
+import { Interpolation } from "../../generated/include/enums.js";
+import { Tr2Key } from "./Tr2Key.js";
 
 
 /**
@@ -19,9 +20,8 @@ import "../../generated/include/enums.js";
  */
 @be.define({
   name: "Tr2ScalarExprKey",
-  // Tr2ScalarExprKeyCurve.h:17-20: the C++ base list, in Carbon's order, less Tr2Key<float> (h:20). Tr2Key<float> is
-  // dropped (trinity/dropped), not ported.
-  inherit: [ IInitialize, INotify ],
+  // Tr2ScalarExprKeyCurve.h:17-20: the C++ base list, in Carbon's order.
+  inherit: [ IInitialize, INotify, Tr2Key ],
   // Tr2ScalarExprKeyCurve_Blue.cpp:24-52, in Carbon's order.
   interfaces: [ IInitialize, INotify ],
   members: [
@@ -48,17 +48,26 @@ import "../../generated/include/enums.js";
 })
 export class Tr2ScalarExprKey extends IInitialize
 {
+  // Inherited from Tr2Key (Tr2Curve.h:29-31), T = float; Tr2ScalarExprKeyCurve_Blue.cpp:29-30, 50 maps all three, so the
+  // types are on these copies.
+
   /** Key time in seconds. */
-
-
   @type.float32
   time = 0;
 
   /** Scalar sample value. */
-
-
   @type.float32
   value = 0;
+
+  /**
+   * Native signed Interpolation storage from Tr2Key<float>.
+   * Adapted: the existing Tr2CurveInterpolation vocabulary has the same three
+   * CONSTANT/LINEAR/HERMITE choices as ScalarInterpolationChooser.
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp:50); chooser ScalarInterpolationChooser (trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp:9).
+   */
+  @type.int32
+  @type.enum("trinity.ScalarInterpolationChooser")
+  interpolation = 0;
 
   /** Incoming tangent value. */
 
@@ -145,14 +154,18 @@ export class Tr2ScalarExprKey extends IInitialize
   prevKeyValue = 0;
 
   /**
-   * Native signed Interpolation storage from Tr2Key<float>.
-   * Adapted: the existing Tr2CurveInterpolation vocabulary has the same three
-   * CONSTANT/LINEAR/HERMITE choices as ScalarInterpolationChooser.
-   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp:50); chooser ScalarInterpolationChooser (trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp:9).
+   * Carbon's constructor (Tr2ScalarExprKeyCurve.cpp:85-101): its own members zero, as their defaults are, and the
+   * Tr2Key members time and value zero and interpolation LINEAR.
+   *
+   * @implemented
    */
-  @type.int32
-  @type.enum("trinity.ScalarInterpolationChooser")
-  interpolation = Tr2CurveInterpolation.LINEAR;
+  constructor()
+  {
+    super();
+    this.time = 0;
+    this.value = 0;
+    this.interpolation = Interpolation.LINEAR;
+  }
 
   /**
    * Regenerates the key's random constant without evaluating its expressions.

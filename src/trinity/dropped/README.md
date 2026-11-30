@@ -23,10 +23,8 @@ Every quarantined file has an explicit disposition:
 | `ITriVector.js` | Pure interface for the retired Blue/Python vector wrapper. | `@carbonenginejs/runtime/math/vec3` and schema vector fields. |
 | `MeshBoundsInfo.js` | Packed native Granny extended-data layout containing pointers and counts; it is reader implementation data, not a persisted Trinity object. | A detached plain record produced by the GR2/geometry reader, with arrays replacing native pointers/counts. |
 | `Point.js` | Native integer helper record, not a persisted Blue object. | Plain `{ x, y }` records at adapter boundaries. |
-| `Tr2CurveBase.js` | Generic C++ template whose emitted `KeyValue`/`Key` fields are unresolved template parameters. | Maintained concrete curve classes own concrete storage and behavior. |
 | `Tr2CurveRasterizeDestination.js` | Native method destination record, not a Blue graph class. | Plain destination records consumed by `Tr2CurveScalar.Rasterize`. |
 | `Tr2CurveScalarDefinition.js` | Native method definition record, not a Blue graph class. | Plain definition records consumed by `Tr2CurveScalar.GetDefinition`/`SetDefinition`. |
-| `Tr2Key.js` | Generic C++ key template with unresolved value type `T`. | Concrete maintained key classes such as `Tr2CurveScalarKey`. |
 | `Tr2ParticleStreamIterator.js` | Internal C++ template that advances typed pointers through particle buffers; the scanner exposed its stride local as model state. | Plain typed-array indexing inside maintained CPU particle simulation code. |
 | `Tr2RaytracingMeshArea.js` | Native per-area BLAS/cache helper with device acceleration structures; it has no `BLUE_CLASS` declaration and the emitted `true` field is a method literal. | Raytracing engine backend area state associated with the maintained graph/resource owner. |
 | `TriColor.js` | Blue/Python scripting wrapper around native color math. | `@carbonenginejs/runtime/math/vec4`. |
@@ -50,9 +48,12 @@ scanner had incorrectly promoted to constructible `CjsModel` classes:
   `src/trinity/core/device/ITriDevice.js`. Both are hand-written against the
   donor rather than emitted. The disposition had judged the emitted shell, not
   the interface - worth remembering for the rest of this file.
-- Generic C++ templates `Tr2CurveBase` and `Tr2Key`. Runtime curve classes own
-  their concrete storage and behavior; these template shells are not Blue
-  graph objects.
+- Generic C++ templates `Tr2CurveBase` and `Tr2Key`, both since REVIVED
+  (2026-12-01): `Tr2Key` as the second base of Tr2MatrixKey and
+  Tr2ScalarExprKey, at `src/trinity/curves/key/Tr2Key.js`; `Tr2CurveBase`,
+  with `Tr2Curve`, as Tr2BoneMatrixCurve's first base, at
+  `src/trinity/curves/curve/`. The template's KeyValue is a constructor
+  argument, and the instantiating class declares its typed members.
 - Native method records `Tr2CurveScalarDefinition` and
   `Tr2CurveRasterizeDestination`. `Tr2CurveScalar` consumes their shapes as
   ordinary JavaScript records rather than registered constructors.
@@ -205,14 +206,8 @@ stride against its Carbon header cite, which is what the retired
 
 ## Resource helpers (moved from `src/resource/dropped`)
 
-### Tr2AsyncSave
-
-Carbon coordinates main-thread preparation and worker-thread saving through an
-abstract callback base. JavaScript uses promises and format-owned `Write` /
-`WriteAsync` operations instead. Resource-specific compatibility status methods
-remain on the applicable maintained resource class; the standalone Carbon base
-is not needed. Replacements: the format writers (CMF, STL) and
-`src/trinity/resources/texture/TriTextureRes.js` save/status methods.
+`Tr2AsyncSave` was here too and has been REVIVED (2026-12-01) as Tr2HostBitmap's
+third base, at `src/trinity/resources/Tr2AsyncSave.js`.
 
 ### Tr2LoadPrepareFence
 
