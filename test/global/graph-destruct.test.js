@@ -45,7 +45,7 @@ test("Destruct runs once: it answers true, moves the state, and a second call an
   const object = new Owner(), options = { reason: "test" };
   assert.equal(object.Destruct(options), true);
   assert.deepEqual(calls, [ [ "OnDestruct", options ], "~Owner" ]);
-  assert.deepEqual(seen, [ false, CjsGraphState.State.DESTRUCTING ], "alive while OnDestruct runs, DESTRUCTING while the destructors run");
+  assert.deepEqual(seen, [ false, CjsGraphState.State.DESTRUCTED ], "alive while OnDestruct runs, DESTRUCTED while the destructors run");
   assert.equal(object.__cjs.state, CjsGraphState.State.DESTRUCTED);
   assert.equal(object.IsDestructed(), true);
 
@@ -136,14 +136,16 @@ test("a root has no state until the graph is asked, and IsDestructed reads it wi
   assert.equal(state.constructor, CjsGraphState);
   assert.equal(object.__cjs, state);
   assert.equal(CjsGraph.getState(object), state, "one state per object");
-  assert.deepEqual({ ...state }, { state: CjsGraphState.State.ALIVE, prepared: false, guid: 0, weak: null, wrapper: null, walkCost: 0 });
-  assert.deepEqual(CjsGraphState.State, { ALIVE: 0, DESTRUCTING: 1, DESTRUCTED: 2 });
+  assert.deepEqual({ ...state }, { state: CjsGraphState.State.ACTIVE, prepared: false, guid: 0, weak: null, wrapper: null, walkCost: 0 });
+  assert.deepEqual(CjsGraphState.State, { INDESTRUCTIBLE: -1, ACTIVE: 0, PENDING: 1, DESTRUCTED: 2 });
   assert.equal(object.IsDestructed(), false);
 
   state.prepared = true;
   assert.equal(object.IsDestructed(), false, "prepared is apart from the state");
-  state.state = CjsGraphState.State.DESTRUCTING;
-  assert.equal(object.IsDestructed(), true);
+  state.state = CjsGraphState.State.PENDING;
+  assert.equal(object.IsDestructed(), false, "a pending object may still be claimed");
+  state.state = CjsGraphState.State.INDESTRUCTIBLE;
+  assert.equal(object.IsDestructed(), false);
   state.state = CjsGraphState.State.DESTRUCTED;
   assert.equal(object.IsDestructed(), true);
 });
@@ -316,4 +318,24 @@ test("a lifetime-only record is no class the graph walks", () =>
   assert.throws(() => getGraphClassInfo(Owner), /Unknown graph class/);
   CjsGraph.finalDelete(new Owner());
   assert.deepEqual(calls, [ 3 ]);
+});
+
+test("Destruct leaves an INDESTRUCTIBLE object alone and ends a PENDING one", () =>
+{
+  const calls = [];
+  class Held extends ICjsGraphRoot { OnDestruct(options) { calls.push("OnDestruct"); return super.OnDestruct(options); } }
+  Held.prototype._Destructor = function () { calls.push("~Held"); };
+  meta.define({ name: "DestructStateHeld", capabilities: [ "destruct" ] })(Held);
+
+  const kept = new Held();
+  CjsGraph.getState(kept).state = CjsGraphState.State.INDESTRUCTIBLE;
+  assert.equal(kept.Destruct(), false);
+  assert.equal(kept.__cjs.state, CjsGraphState.State.INDESTRUCTIBLE);
+  assert.deepEqual(calls, []);
+
+  const pending = new Held();
+  CjsGraph.getState(pending).state = CjsGraphState.State.PENDING;
+  assert.equal(pending.Destruct(), true);
+  assert.equal(pending.__cjs.state, CjsGraphState.State.DESTRUCTED);
+  assert.deepEqual(calls, [ "OnDestruct", "~Held" ]);
 });

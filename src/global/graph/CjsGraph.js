@@ -230,7 +230,8 @@ export class CjsGraph
   }
 
   /**
-   * Whether an object is being destructed or has been: its state is above ALIVE.
+   * Whether an object is being destructed or has been: its state is DESTRUCTED. A PENDING object, which may still be
+   * claimed, has not ended.
    *
    * Creates nothing and checks no class, so any object may be asked.
    *
@@ -240,19 +241,18 @@ export class CjsGraph
   static isDestructed(object)
   {
     const state = object.__cjs;
-    return state != null && state.state > CjsGraphState.State.ALIVE;
+    return state != null && state.state === CjsGraphState.State.DESTRUCTED;
   }
 
   /**
    * Ends a registered object, once, and says whether it ran. In order:
    * 0. Its class, or a class in its base list, must declare the destruct capability; otherwise this throws.
-   * 1. An object that is being destructed or has been answers false; nothing runs again.
+   * 1. An object that is being destructed or has been, or is INDESTRUCTIBLE, answers false; nothing runs.
    * 2. Its OnDestruct(options) runs while the object still reads as alive. If it answers false the
    *    object refuses: no state changes and no destructor runs. One that throws leaves it alive.
-   * 3. The state becomes DESTRUCTING, each level's _Destructor runs (finalDelete), and the state
-   *    becomes DESTRUCTED.
+   * 3. The state becomes DESTRUCTED, and each level's _Destructor runs (finalDelete).
    *
-   * JavaScript ends nothing by itself, so the graph holds the state. OnDestruct is one method, the most derived, found by ordinary dispatch. No member is entered and no reference is cleared. A _Destructor that throws still leaves the object DESTRUCTED, and the error is rethrown: a C++ destructor that throws ends the program, so Carbon has no half-destroyed object to copy, and one left DESTRUCTING would read as alive to nothing and destructed to nothing. Only an answer of exactly false refuses. An object with no __cjs field gains one here.
+   * JavaScript ends nothing by itself, so the graph holds the state. OnDestruct is one method, the most derived, found by ordinary dispatch. No member is entered and no reference is cleared. A _Destructor that throws leaves the object DESTRUCTED, and the error is rethrown: a C++ destructor that throws ends the program, so Carbon has no half-destroyed object to copy. Only an answer of exactly false refuses. An object with no __cjs field gains one here.
    *
    * @param {object} target The registered object.
    * @param {*} [options] Whatever the caller gave Destruct, handed to OnDestruct unchanged.
@@ -262,19 +262,13 @@ export class CjsGraph
   {
     const teardown = this._getTeardown(target);
     if (!teardown.destruct) throw new TypeError(`${this._lifetimeName(target.constructor)} does not declare the destruct capability.`);
-    if (this.isDestructed(target)) return false;
+    const current = target.__cjs;
+    if (current != null && (current.state === CjsGraphState.State.DESTRUCTED || current.state === CjsGraphState.State.INDESTRUCTIBLE)) return false;
     if (teardown.onDestruct && target.OnDestruct(options) === false) return false;
 
     const state = this.getState(target);
-    state.state = CjsGraphState.State.DESTRUCTING;
-    try
-    {
-      for (let i = 0; i < teardown.destructors.length; i++) teardown.destructors[i].call(target);
-    }
-    finally
-    {
-      state.state = CjsGraphState.State.DESTRUCTED;
-    }
+    state.state = CjsGraphState.State.DESTRUCTED;
+    for (let i = 0; i < teardown.destructors.length; i++) teardown.destructors[i].call(target);
     return true;
   }
 

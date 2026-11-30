@@ -10,10 +10,10 @@ export class CjsGraphState
 {
 
   /**
-   * Where the object is in its life, a CjsGraphState.State. Anything above ALIVE is not alive.
+   * Where the object is in its life, a CjsGraphState.State.
    * @type {number}
    */
-  state = CjsGraphState.State.ALIVE;
+  state = CjsGraphState.State.ACTIVE;
 
   /**
    * Whether the object is prepared; kept apart from `state`, which it never changes.
@@ -45,18 +45,21 @@ export class CjsGraphState
 
   /**
    * A root's last walk cost in milliseconds, 0 until it is first walked: the scheduler compares it with what is
-   * left of the frame before it lets a walk run (graph methods review § 3, round 3, point 7). Never saved.
+   * left of the frame before it lets a whole walk run (docs projects/blue-lifetime-plan.md § `blue.scheduler`). Never
+   * saved.
    * @type {number}
    */
   walkCost = 0;
 
   /**
-   * The values of `state`.
+   * The values of `state` (docs projects/blue-lifetime-plan.md § The object state): INDESTRUCTIBLE lives the whole
+   * session; ACTIVE is alive; PENDING waits on the desMan for a claims walk; DESTRUCTED has ended, or is ending.
    * @enum {number}
    */
   static State = Object.freeze({
-    ALIVE: 0,
-    DESTRUCTING: 1,
+    INDESTRUCTIBLE: -1,
+    ACTIVE: 0,
+    PENDING: 1,
     DESTRUCTED: 2
   });
 
