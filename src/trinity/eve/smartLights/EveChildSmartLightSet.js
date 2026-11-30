@@ -12,6 +12,7 @@ import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { EveChildTransform } from "../child/EveChildTransform.js";
 import { EveChildInheritProperties } from "../child/EveChildInheritProperties.js";
 import { EveEntity } from "../EveEntity.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { mat4 } from "#math/mat4";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
@@ -228,11 +229,11 @@ export class EveChildSmartLightSet extends EveChildTransform
     )
     {
       const registry = this.GetComponentRegistry();
-      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && value instanceof EveEntity)
+      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && BeClasses.DynamicCast(value, EveEntity))
       {
         value.Register(registry);
       }
-      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && value instanceof EveEntity)
+      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && BeClasses.DynamicCast(value, EveEntity))
       {
         value.UnRegister(registry);
       }
@@ -240,7 +241,7 @@ export class EveChildSmartLightSet extends EveChildTransform
       {
         for (const group of this.lightGroups)
         {
-          if (group instanceof EveEntity)
+          if (BeClasses.DynamicCast(group, EveEntity))
           {
             group.UnRegister(registry);
           }
@@ -264,7 +265,7 @@ export class EveChildSmartLightSet extends EveChildTransform
     {
       for (const group of this.lightGroups)
       {
-        if (group instanceof EveEntity)
+        if (BeClasses.DynamicCast(group, EveEntity))
         {
           group.Register(registry);
         }
@@ -287,7 +288,7 @@ export class EveChildSmartLightSet extends EveChildTransform
     {
       for (const group of this.lightGroups)
       {
-        if (group instanceof EveEntity)
+        if (BeClasses.DynamicCast(group, EveEntity))
         {
           group.UnRegister(registry);
         }

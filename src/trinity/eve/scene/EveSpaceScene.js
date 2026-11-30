@@ -5031,13 +5031,14 @@ export class EveSpaceScene extends ITr2Scene
       {
         // Carbon casts to IEveSpaceObject2 (BlueCastPtr, cpp:3462).
         BeClasses.DynamicCast(object, IEveSpaceObject2)?.RegisterWithQuadRenderer(quadRenderer);
-        if (object instanceof EveEntity)
+        // Carbon's BlueCastPtr<EveEntity> (cpp:4068-4087).
+        if (BeClasses.DynamicCast(object, EveEntity))
         {
           this.componentRegistry.ReRegister(object);
         }
       }
     }
-    if (this.cameraAttachmentParent instanceof EveEntity)
+    if (BeClasses.DynamicCast(this.cameraAttachmentParent, EveEntity))
     {
       this.componentRegistry.ReRegister(this.cameraAttachmentParent);
     }

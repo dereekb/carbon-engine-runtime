@@ -7,6 +7,7 @@ import { EveSmartLightBaseGroup } from "./EveSmartLightBaseGroup.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { EveEntity } from "../EveEntity.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { resolveGroupColor } from "../../eve/smartLights/EveSmartLightBaseGroup.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
 import { color } from "#math/color";
@@ -160,11 +161,11 @@ export class EveSmartLightColorShareGroup extends EveEntity
     )
     {
       const registry = this.GetComponentRegistry();
-      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && value instanceof EveEntity)
+      if (maskedEvent === BLUELISTEVENT.BELIST_INSERTED && BeClasses.DynamicCast(value, EveEntity))
       {
         value.Register(registry);
       }
-      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && value instanceof EveEntity)
+      else if (maskedEvent === BLUELISTEVENT.BELIST_REMOVED && BeClasses.DynamicCast(value, EveEntity))
       {
         value.UnRegister(registry);
       }
@@ -172,7 +173,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
       {
         for (const group of this.lightGroups)
         {
-          if (group instanceof EveEntity)
+          if (BeClasses.DynamicCast(group, EveEntity))
           {
             group.UnRegister(registry);
           }
@@ -195,7 +196,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
     {
       for (const group of this.lightGroups)
       {
-        if (group instanceof EveEntity)
+        if (BeClasses.DynamicCast(group, EveEntity))
         {
           group.Register(registry);
         }
@@ -217,7 +218,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
     {
       for (const group of this.lightGroups)
       {
-        if (group instanceof EveEntity)
+        if (BeClasses.DynamicCast(group, EveEntity))
         {
           group.UnRegister(registry);
         }
