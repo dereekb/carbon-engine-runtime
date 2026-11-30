@@ -20,6 +20,8 @@ test("primitive scene destroys its owned arena, picker and constant buffer", {
   const scene = new Tr2PrimitiveScene();
   const picker = scene._pickBuffer, allocator = scene._allocator;
   t.after(() => scene.Destruct());
+  // Use registers it with the device (use-driven residency); preparing alone does not.
+  assert.equal(picker.IsGood(), false);
   assert.equal(picker.PrepareResources(), true);
   const textures = [picker._pickTarget, picker._depthBuffer];
   const copies = textures.map(texture => new Tr2TextureAL({ copy: texture }));

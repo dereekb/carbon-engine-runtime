@@ -40,7 +40,7 @@ export class Tr2PickBuffer extends Tr2DeviceResource
    * Carbon: Tr2PickBuffer::Tr2PickBuffer (trinity/trinity/Tr2PickBuffer.cpp:10-15).
    * @adapted The native lock object is unnecessary in JavaScript. Carbon's Tr2DeviceResource base constructor
    *   registers with the device (Tr2DeviceResource.cpp:10-13); here the class constructs inert and registers on
-   *   use, through KeepAlive in PrepareResources, as the base's IsGood does.
+   *   use, through the base's IsGood.
    */
   constructor(format = PixelFormat.PIXEL_FORMAT_UNKNOWN, size = 1)
   {
@@ -99,17 +99,6 @@ export class Tr2PickBuffer extends Tr2DeviceResource
   {
     this._pickTarget.Destroy();
     this._depthBuffer.Destroy();
-  }
-
-  /**
-   * Ours: prepares the attachments for the given context and renews use, without Tr2DeviceResource.PrepareResources.
-   *
-   * @adapted Registers with the device on use (KeepAlive), in place of Carbon's base constructor.
-   */
-  PrepareResources(context = Tr2RenderContext_GetMainThreadRenderContext())
-  {
-    this.KeepAlive();
-    return this._pickTarget.IsValid() && this._depthBuffer.IsValid() || this._OnPrepareResources(context);
   }
 
   /**

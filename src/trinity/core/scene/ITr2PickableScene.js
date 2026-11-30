@@ -52,7 +52,10 @@ export class ITr2PickableScene
       this.SetupTransformsForPicking(pixel.x, pixel.y, projection, view, viewport);
       candidates = this.GetPickingObjectsToRender(direction, context).filter(object => BeClasses.DynamicCast(object, ITr2Pickable));
       const passes = this.GetRequiredPasses(requested);
-      if (!candidates.length || !passes.length || !this.GetPickBuffer().PrepareResources(context)) return;
+      // Carbon's owners prepare the pick buffer once (Tr2InteriorScene.cpp:160); a use-driven one prepares on its
+      // first pick, through the base, which records its state.
+      const pickBuffer = this.GetPickBuffer();
+      if (!candidates.length || !passes.length || !(pickBuffer.IsGood() || pickBuffer.PrepareResources())) return;
       const opaque = this.GetOpaquePickingBatchAccumulator();
       const picking = this.GetPickingBatchAccumulator();
       try

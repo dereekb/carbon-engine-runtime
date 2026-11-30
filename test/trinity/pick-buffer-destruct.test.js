@@ -14,6 +14,8 @@ test("picker destruction after resize releases only its attachment shares and re
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
   const picker = new Tr2PickBuffer(PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT, 1);
   t.after(() => picker.Destruct());
+  // Use registers it with the device (use-driven residency); preparing alone does not.
+  assert.equal(picker.IsGood(), false);
   assert.equal(picker.PrepareResources(), true);
   const holders = [picker._pickTarget, picker._depthBuffer];
   const oldCopies = holders.map(texture => new Tr2TextureAL({ copy: texture }));
