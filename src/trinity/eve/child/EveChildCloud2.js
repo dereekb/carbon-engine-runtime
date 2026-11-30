@@ -1399,9 +1399,10 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     esm.PushRenderTarget__TextureAL(null);
     esm.PushDepthStencilBuffer__TextureAL(this.shadowMapDS.GetTexture());
     esm.UpdateRenderTargetViewport(this.shadowMapDS.GetWidth(), this.shadowMapDS.GetHeight());
-    // Carbon: Clear( CLEARFLAGS_ZBUFFER, 0xffffffff, 1, 0 ) (EveChildCloud2.cpp:801).
-    renderContext.Clear({ clearDepth: true, color: 0xffffffff, depth: 1 });
+    // Depth is writable before the clear (EveChildCloud2.cpp:800).
     renderContext.SetReadOnlyDepth(false);
+    // Carbon: Clear( CLEARFLAGS_ZBUFFER, 0xffffffff, 1, 0 ) (EveChildCloud2.cpp:803).
+    renderContext.Clear({ clearDepth: true, color: 0xffffffff, depth: 1 });
     esm.SetViewport({ width: this.shadowMapDS.GetWidth(), height: this.shadowMapDS.GetHeight(),
       x: 0, y: 0, minZ: 0, maxZ: 1 });
     return true;
