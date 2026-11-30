@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+// A focused subpath's consumer loads /trinity first: it hands TriDevice its classes.
+import "../../npm/dist/trinity/index.js";
 import { Tr2Denoiser, Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
