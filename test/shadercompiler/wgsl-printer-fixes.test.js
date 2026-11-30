@@ -1253,3 +1253,22 @@ test("a constant-buffer array passed whole is copied from its registers, as HLSL
     data[0] = 1;
     assert.deepEqual(await drawWithConstants(source, data), [20 + 24 + 8, 21 + 25 + 9, 22 + 26, 23 + 27]);
 });
+
+test("a whole 2-D, float3 or float4x3 constant-buffer array passed as an argument is copied element by element", async () =>
+{
+    const source = pixel(compile(`struct Data { float4 Grid[2][2]; float3 Dirs[2]; float4x3 Ms[2]; };
+        Data PerObjectPS;
+        float4 Corner(float4 g[2][2]) { return g[1][0]; }
+        float3 Last(float3 d[2]) { return d[1]; }
+        float3 Row(float4x3 m[2]) { return m[1][3]; }
+        float4 ps():SV_Target { return Corner(PerObjectPS.Grid) + float4(Last(PerObjectPS.Dirs) + Row(PerObjectPS.Ms), 0); }`));
+
+    // Registers: Grid 0-3 (Grid[i][j] at 2i + j), Dirs 4-5 (.xyz), Ms 6-8 and 9-11 (three columns an element).
+    assert.ok(source.includes("array<array<vec4<f32>, 2>, 2>(array<vec4<f32>, 2>(cb4[0], cb4[1]), array<vec4<f32>, 2>(cb4[2], cb4[3]))"));
+    assert.ok(source.includes("array<vec3<f32>, 2>(cb4[4].xyz, cb4[5].xyz)"));
+    assert.ok(source.includes("array<mat3x4<f32>, 2>(mat3x4<f32>(cb4[6], cb4[7], cb4[8]), mat3x4<f32>(cb4[9], cb4[10], cb4[11]))"));
+
+    // Each float is its own index: Grid[1][0] is register 2, Dirs[1] register 5, and row 3 of Ms[1] the w of 9-11.
+    const data = new Float32Array(48).map((_, n) => n);
+    assert.deepEqual(await drawWithConstants(source, data), [8 + 20 + 39, 9 + 21 + 43, 10 + 22 + 47, 11]);
+});

@@ -588,3 +588,16 @@ test("a constant-buffer array passed whole is an array constructor of its regist
     assert.ok(pixel.includes("vec2[2](ps_cb4[1].xy, ps_cb4[2].xy)"));
     assert.ok(pixel.includes("vec4[2](ps_cb4[3 + (i) * 2], ps_cb4[4 + (i) * 2])"));
 });
+
+test("a whole float3 or float4x3 constant-buffer array passed as an argument is copied element by element in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`struct Data { float3 Dirs[2]; float4x3 Ms[2]; };
+        Data PerObjectPS;
+        float3 Last(float3 d[2]) { return d[1]; }
+        float3 Row(float4x3 m[2]) { return m[1][3]; }
+        float4 ps():SV_Target { return float4(Last(PerObjectPS.Dirs) + Row(PerObjectPS.Ms), 0); }`);
+
+    // Registers: Dirs 0-1 (.xyz), Ms 2-4 and 5-7 (three columns an element).
+    assert.ok(pixel.includes("vec3[2](ps_cb4[0].xyz, ps_cb4[1].xyz)"));
+    assert.ok(pixel.includes("mat3x4[2](mat3x4(ps_cb4[2], ps_cb4[3], ps_cb4[4]), mat3x4(ps_cb4[5], ps_cb4[6], ps_cb4[7]))"));
+});

@@ -1431,7 +1431,14 @@ export class CjsFxOutputWGSL
         for (let i = 0; i < type.arraySizes[0]; ++i)
         {
             const at = offset + i * stride;
-            elements.push(sub.arrayDimensions > 0 ? this._readArray(name, at, sub, dynamicIndex) : this._readRegisters(name, at, sub, dynamicIndex));
+            if (sub.arrayDimensions > 0)
+            {
+                elements.push(this._readArray(name, at, sub, dynamicIndex));
+            }
+            else
+            {
+                elements.push(this._readRegisters(name, at, sub, dynamicIndex));
+            }
         }
         return `${CjsFxWgslTypes.wgslType(type, s => this._nameOf(s))}(${elements.join(", ")})`;
     }
