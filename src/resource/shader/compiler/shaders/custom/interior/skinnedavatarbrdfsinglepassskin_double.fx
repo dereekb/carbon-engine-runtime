@@ -2,7 +2,7 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // for a character drawn in a space scene (avatar shaders plan, item 6). It
 // keeps the shipped skin BRDF and every shipped material input
-// (SkinDoubleSurface.fxh) and changes only the light source and the output:
+// (SkinSurface.fxh, SkinDoubleSurface.fxh) and changes only the light source and the output:
 // a pixel is lit as the shipped quad v5 space objects are
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth),
 // by the scene's ambient, environment map and SH, the sun and the tile's
@@ -13,7 +13,6 @@
 // normal; Picking, as shipped; Shadow, the sun cascades' caster.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
-#include "../../carbon/include/Carbon/SpaceScene/EnvironmentMap.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
 #include "SpaceObjectOutput.fxh"
@@ -27,28 +26,13 @@ EveSpaceSceneDataPS PerFramePS;
 CharacterSkinnedObjectDataVS PerObjectVS;
 CharacterObjectDataPS PerObjectPS;
 
-// As shipped, autoregistered for the Picking technique.
-float objectId <bool AutoRegister = true;>;
-float areaId <bool AutoRegister = true;>;
-float4 PickingComponents <bool AutoRegister = true;>;
-
 // The vertex stages (SkinVertex.fxh) read the per-frame and per-object data declared above.
 #include "SkinVertex.fxh"
+#include "SkinPicking.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
 // --------------------------------------------------------------------------------------------------
-
-// Not in Carbon: the environment map's diffuse light along a direction, as the
-// shipped quad v5 Main stage takes it for its ambient: EveSpaceSceneEnvMap,
-// unrotated, at the mip Carbon's RoughnessToMip gives the scene's diffuse
-// roughness SunDiffuseColor.a (EnvironmentMap.fxh, PerSceneData.fxh), except
-// that the shipped stage counts eight mips where RoughnessToMip asks the map.
-float3 GetEnvironmentDiffuse( float3 direction )
-{
-    float envMip = ( 1.0 - RoughnessToGloss( PerFramePS.SunDiffuseColor.a ) ) * 7.0;
-    return EveSpaceSceneEnvMap.SampleLevel( EveSpaceSceneEnvMapSampler, direction, envMip ).rgb;
-}
 
 // The surface's colour before glow, fog and output: the ambient, the sun and
 // the tile's local lights, times the ambient occlusion; then the glow.
@@ -61,7 +45,7 @@ float3 GetSkinDoubleSpaceColor( SkinDoubleSurface surface, float3 worldPosition,
     // no environment reflection.
     // Departure: ambient from V5, in place of the interior scene's ambient colour.
     // Departure: no power of 2.2 on the ambient.
-    float3 ambient = PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( surface.normal ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( surface.normal, 1.0 ) ) * ( 1.0 / PI );
+    float3 ambient = PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( surface.normal, PerFramePS ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( surface.normal, 1.0 ) ) * ( 1.0 / PI );
     float3 color = surface.albedo * ambient;
 
     // The sun is one more light, scaled by the interior's sun scale.
@@ -141,20 +125,6 @@ float4 SkinDoubleDepthPS( SkinDepthVSOutput input ) : SV_Target0
 }
 
 // --------------------------------------------------------------------------------------------------
-// Picking, as shipped
-// --------------------------------------------------------------------------------------------------
-float4 SkinDoublePickingPS( SkinPickingVSOutput input ) : SV_Target0
-{
-    // With UVs wanted (w), the texture coordinate fills zw, and y carries the area
-    // unless a position is wanted (z), when it carries eyeOffset.w; without UVs,
-    // z carries the distance to the eye.
-    float second = PickingComponents.z == 0.0 ? areaId + 1.0 : input.eyeOffset.w;
-    float4 withUV = float4( objectId + 1.0, second, input.texCoord );
-    float4 withoutUV = float4( objectId + 1.0, areaId + 1.0, length( input.eyeOffset.xyz ), 0.0 );
-    return PickingComponents.w != 0.0 ? withUV : withoutUV;
-}
-
-// --------------------------------------------------------------------------------------------------
 // Shadow
 // --------------------------------------------------------------------------------------------------
 
@@ -201,7 +171,7 @@ technique Picking
     pass P0
     {
         VertexShader = compile vs_5_0 SkinPickingVS();
-        PixelShader = compile ps_5_0 SkinDoublePickingPS();
+        PixelShader = compile ps_5_0 SkinPickingPS();
     }
 }
 

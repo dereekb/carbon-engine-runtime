@@ -31,6 +31,7 @@
 #ifndef SPACEOBJECTLIGHTING_FXH
 #define SPACEOBJECTLIGHTING_FXH
 
+#include "../../carbon/include/Carbon/SpaceScene/EnvironmentMap.fxh"
 #include "../../carbon/include/Carbon/SpaceScene/DynamicLighting.fxh"
 
 // Not in Carbon: the distance falloff the shipped quad v5 stage gives a local
@@ -102,6 +103,17 @@ float3 EvaluateShLighting( float4 shLighting[7], float4 direction )
 
     result += shLighting[6].xyz * ( direction.x * direction.x - direction.y * direction.y );
     return max( result, 0.0 );
+}
+
+// Not in Carbon: the environment map's diffuse light along a direction, as the
+// shipped quad v5 Main stage takes it for its ambient: EveSpaceSceneEnvMap,
+// unrotated, at the mip Carbon's RoughnessToMip gives the scene's diffuse
+// roughness SunDiffuseColor.a (EnvironmentMap.fxh, PerSceneData.fxh), except
+// that the shipped stage counts eight mips where RoughnessToMip asks the map.
+float3 GetEnvironmentDiffuse( float3 direction, EveSpaceSceneDataPS perFramePS )
+{
+    float envMip = ( 1.0 - RoughnessToGloss( perFramePS.SunDiffuseColor.a ) ) * 7.0;
+    return EveSpaceSceneEnvMap.SampleLevel( EveSpaceSceneEnvMapSampler, direction, envMip ).rgb;
 }
 
 #endif // SPACEOBJECTLIGHTING_FXH
