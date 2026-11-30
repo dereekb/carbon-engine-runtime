@@ -21,7 +21,7 @@ import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
   name: "TriShadowOrthoFrustum",
   inherit: [ IEveShadowFrustum ]
 })
-export class TriShadowOrthoFrustum
+export class TriShadowOrthoFrustum extends IEveShadowFrustum
 {
 
   /**
