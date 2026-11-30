@@ -6,6 +6,7 @@ import { mat4 } from "#math/mat4";
 import { IEveSpaceObject2 } from "../../IEveSpaceObject2.js";
 import { vec3 } from "#math/vec3";
 import { type } from "#schema";
+import { BlueClasses } from "#blue";
 import { EveEntity } from "../../EveEntity.js";
 
 
@@ -291,9 +292,11 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
   SetElement(element)
   {
     const registry = this.GetComponentRegistry();
-    BeClasses.DynamicCast(this._element, EveEntity)?.UnRegister(registry);
+    const previous = this._element ? BeClasses.QueryThisInterface(this._element, EveEntity, this._element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (previous) previous.UnRegister(registry);
     this._element = element ?? null;
-    BeClasses.DynamicCast(this._element, EveEntity)?.Register(registry);
+    const entity = this._element ? BeClasses.QueryThisInterface(this._element, EveEntity, this._element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (entity) entity.Register(registry);
   }
 
   /**
@@ -379,8 +382,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
 
   /**
    * Carbon EveFiringEffectElementContainer::RegisterComponents
-   * (cpp:140-146): forwards the wrapped element (no gates; EveEntity.Register
-   * tolerates a null registry).
+   * (cpp:140-146): registers the wrapped element when it is an EveEntity
+   * (no gates; EveEntity.Register tolerates a null registry).
    *
    * @implemented
    * @carbon
@@ -388,12 +391,13 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
 
   RegisterComponents()
   {
-    this._element?.Register(this.GetComponentRegistry());
+    const entity = this._element ? BeClasses.QueryThisInterface(this._element, EveEntity, this._element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (entity) entity.Register(this.GetComponentRegistry());
   }
 
   /**
    * Carbon EveFiringEffectElementContainer::UnRegisterComponents
-   * (cpp:148-154): forwards the wrapped element.
+   * (cpp:148-154): unregisters the wrapped element when it is an EveEntity.
    *
    * @implemented
    * @carbon
@@ -401,7 +405,8 @@ export class EveFiringEffectElementContainer extends IEveSpaceObject2
 
   UnRegisterComponents()
   {
-    this._element?.UnRegister(this.GetComponentRegistry());
+    const entity = this._element ? BeClasses.QueryThisInterface(this._element, EveEntity, this._element.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (entity) entity.UnRegister(this.GetComponentRegistry());
   }
 
   /**

@@ -1,6 +1,6 @@
 import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
-import { BlueList, IListNotify } from "#blue";
+import { BlueList, IListNotify, BlueClasses } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/PlayFX.h
@@ -61,13 +61,23 @@ export class PlayFX extends IBehavior
     switch (event & BLUELISTEVENT.BELIST_EVENTMASK)
     {
       case BLUELISTEVENT.BELIST_INSERTED:
-        BeClasses.DynamicCast(value, EveEntity)?.Register(registry);
+      {
+        const entity = value ? BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+        if (entity) entity.Register(registry);
         break;
+      }
       case BLUELISTEVENT.BELIST_REMOVED:
-        BeClasses.DynamicCast(value, EveEntity)?.UnRegister(registry);
+      {
+        const entity = value ? BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+        if (entity) entity.UnRegister(registry);
         break;
+      }
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const item of list) BeClasses.DynamicCast(item, EveEntity)?.UnRegister(registry);
+        for (const item of list)
+        {
+          const entity = item ? BeClasses.QueryThisInterface(item, EveEntity, item.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+          if (entity) entity.UnRegister(registry);
+        }
         break;
     }
   }
@@ -365,7 +375,7 @@ export class PlayFX extends IBehavior
     {
       for (const fx of this.generatedFiringEffects)
       {
-        const entity = BeClasses.DynamicCast(fx, EveEntity);
+        const entity = fx ? BeClasses.QueryThisInterface(fx, EveEntity, fx.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (entity) entity.Register(registry);
       }
     }
@@ -385,7 +395,7 @@ export class PlayFX extends IBehavior
     {
       for (const fx of this.generatedFiringEffects)
       {
-        const entity = BeClasses.DynamicCast(fx, EveEntity);
+        const entity = fx ? BeClasses.QueryThisInterface(fx, EveEntity, fx.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
         if (entity) entity.UnRegister(registry);
       }
     }

@@ -1,11 +1,17 @@
 // Source: trinity/trinity/Eve/IEveFiringEffectElement.h
 import { exposure as be } from "#be";
-import { EveEntity } from "./EveEntity.js";
+import { IRoot } from "../../blue/exposure/IRoot.js";
 
 
-/** Required EVE firing-effect element contract. */
-@be.interface("IEveFiringEffectElement")
-export class IEveFiringEffectElement extends EveEntity
+/**
+ * Carbon firing-effect element interface (IEveFiringEffectElement.h:11-45): an IRoot that a turret or PlayFX fires,
+ * moves and draws. EveStretch, EveStretch2 and EveStretch3 implement it, each with EveEntity as a later base.
+ */
+@be.interface({
+  name: "IEveFiringEffectElement",
+  inherit: [ IRoot ]
+})
+export class IEveFiringEffectElement extends IRoot
 {
 
   /**
