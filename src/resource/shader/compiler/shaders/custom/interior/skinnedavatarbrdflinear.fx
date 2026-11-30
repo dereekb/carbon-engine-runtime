@@ -28,9 +28,10 @@ EveSpaceSceneDataPS PerFramePS;
 CharacterSkinnedObjectDataVS PerObjectVS;
 CharacterObjectDataPS PerObjectPS;
 
-// The vertex stages (SkinVertex.fxh) read the per-frame and per-object data declared above.
+// The vertex stages (SkinVertex.fxh) and AvatarSpaceEntry.fxh read the per-frame and per-object data declared above.
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
+#include "AvatarSpaceEntry.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -41,14 +42,9 @@ CharacterObjectDataPS PerObjectPS;
 // then the glow.
 float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosition, float2 vpos )
 {
-    // Ambient light as cppctamber ruled (avatar shaders plan, Ambient):
-    // AmbientColor plus the environment map (weighted by AmbientColor.a) plus
-    // the SH, each looked up with the shading normal. The last two are the quad
-    // v5 stage's diffuse ambient; AmbientColor.rgb it does not read. The
-    // shipped stage multiplies its ambient by the albedo alone, without
+    // The shipped stage multiplies its ambient by the albedo alone, without
     // FresnelLookupMap's blue, and so does this.
-    // Departure: ambient from V5, in place of the interior scene's ambient colour raised to 2.2.
-    float3 ambient = PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( surface.normal, PerFramePS ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( surface.normal, 1.0 ) ) * ( 1.0 / PI );
+    float3 ambient = GetAvatarSpaceAmbient( surface.normal );
     float3 color = surface.albedo * ambient;
 
     // The sun is one more light, scaled by the interior's sun scale.
@@ -81,14 +77,7 @@ float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosit
     return color + SkinGlowColor.rgb * surface.glow;
 }
 
-struct AvatarLinearSpaceOutput
-{
-    float4 color : SV_Target0;
-    // Departure: the velocity target added, as a space object writes it.
-    float4 velocity : SV_Target1;
-};
-
-AvatarLinearSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
+AvatarSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
 {
     AvatarLinearSurface surface = GetAvatarLinearSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     float3 color = GetAvatarLinearSpaceColor( surface, input.worldPosition, input.position.xy );
@@ -99,14 +88,7 @@ AvatarLinearSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
         discard;
     }
 
-    // Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
-    // Departure: no filmic curve and power of 1 / 2.2.
-    // Departure: alpha 1, in place of the cut-mask alpha.
-    color = ApplyFog( color, GetFogFactor( input.eyeOffset.w, PerFramePS ), PerFramePS );
-    AvatarLinearSpaceOutput output;
-    output.color = float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
-    output.velocity = float4( GetVelocity( input.position.xy, input.lastClipPosition, PerFramePS ), 0.0, 1.0 );
-    return output;
+    return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
 
 // --------------------------------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 // which owns the lights, the ambient and the output.
 //
 // The response: a diffuse read from ColorNdotLLookupMap along the signed N.L,
-// so light behind the surface still reaches it through the map, and two Phong
+// so light behind the surface still reaches it through the map, and two Blinn-Phong
 // lobes, both weighted by FresnelLookupMap; both maps take their row from the
 // material's library ID. ClothingReflectionCube adds a reflection with its
 // own Fresnel and mip. MaterialCutoutColor paints over the diffuse and takes
@@ -106,14 +106,14 @@ AvatarLinearSurface GetAvatarLinearSurface( float4 texCoord, float3 normal, floa
     float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord.xy );
     surface.specularMap = ( 1.0 - cutout ) * specularMap.rgb;
     surface.specularColor = surface.specularMap * MaterialSpecularColor.rgb;
-    surface.gloss = pow( GetSkinGloss( specularMap.a ), MaterialSpecularFactors.z + 1.0 );
+    surface.gloss = pow( GetMaterialGloss( specularMap.a ), MaterialSpecularFactors.z + 1.0 );
     float blackPower = MaterialSpecularCurve.w + 1.0;
     surface.primaryPower = lerp( blackPower, MaterialSpecularCurve.y, surface.gloss );
     surface.secondaryPower = lerp( blackPower, MaterialSpecularCurve.x, surface.gloss );
 
     surface.diffuseColor = surface.albedo * fresnel.b;
     surface.specularWeight = fresnel.r * MaterialSpecularFactors.x + base * fresnel.g * MaterialSpecularFactors.y;
-    surface.glow = GetSkinGlow( specularMap.a );
+    surface.glow = GetMaterialGlow( specularMap.a );
     return surface;
 }
 

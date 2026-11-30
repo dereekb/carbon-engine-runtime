@@ -8,7 +8,7 @@
 // The normal map's alpha weighs the second material in. At 0.5 or below a
 // pixel takes the skin response: a Beckmann distribution with a Schlick
 // Fresnel at 0.028 over a diffuse that wraps light past the terminator, more
-// in red. Above 0.5 it takes two Phong lobes weighted by FresnelLookupMap,
+// in red. Above 0.5 it takes two Blinn-Phong (N.H) lobes weighted by FresnelLookupMap,
 // whose row is the material's library ID. Wrinkle maps bend the normal and
 // shade the albedo by three zone masks; MaterialCutoutColor paints over the
 // diffuse and flattens the normal where DiffuseMap.a reaches it.
@@ -64,7 +64,7 @@ struct SkinDoubleSurface
     // How far the diffuse wraps, and its extra reach in red.
     float wrap;
     float wrapRed;
-    // FresnelLookupMap's weights of the Phong lobes: one scalar, one tinted by the albedo.
+    // FresnelLookupMap's weights of the Blinn-Phong lobes: one scalar, one tinted by the albedo.
     float fresnel;
     float3 fresnelTint;
     // The glow, from SpecularMap.a against SkinGlowThreshold.
@@ -104,8 +104,8 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
 
     float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord.xy );
     surface.specularColor = materialSpecular * ( ( 1.0 - cutout ) * specularMap.rgb );
-    float gloss = GetSkinGloss( specularMap.a );
-    surface.glow = GetSkinGlow( specularMap.a );
+    float gloss = GetMaterialGloss( specularMap.a );
+    surface.glow = GetMaterialGlow( specularMap.a );
 
     if( m < 0.5 )
     {
@@ -130,7 +130,7 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
 //
 // The skin response (second material at 0.5 or below; the exponents above
 // pick by "below 0.5", so at exactly 0.5 the skin takes the curve's exponent,
-// as shipped) and the Phong one both add to a wrapped diffuse.
+// as shipped) and the Blinn-Phong one both add to a wrapped diffuse.
 float3 GetSkinDoubleLight( SkinDoubleSurface surface, float3 lightDirection, float3 lightColor )
 {
     float NdotL = saturate( dot( surface.normal, lightDirection ) );

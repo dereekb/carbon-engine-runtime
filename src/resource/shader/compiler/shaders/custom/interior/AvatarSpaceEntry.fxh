@@ -1,0 +1,48 @@
+// Not in Carbon: what the V5 space entries of the shipped avatar effects under
+// res:/graphics/effect.dx11/managed/interior/avatar/ (the single-pass skins and
+// the linear BRDF) take alike from the space scene: the ambient, and the
+// output a space object writes, as the shipped quad v5 Main stage
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth)
+// writes it.
+//
+// The including effect declares, before it includes this file,
+// EveSpaceSceneDataPS PerFramePS and the per-object PerObjectPS, which holds
+// float4 ShLighting[7].
+
+#ifndef AVATAR_SPACE_ENTRY_FXH
+#define AVATAR_SPACE_ENTRY_FXH
+
+// Ambient light as cppctamber ruled (avatar shaders plan, Ambient):
+// AmbientColor plus the environment map (weighted by AmbientColor.a) plus the
+// SH, each looked up with the shading normal. The last two are the quad v5
+// stage's diffuse ambient; AmbientColor.rgb it does not read. The caller
+// multiplies it by its albedo.
+// Departure: ambient from V5, in place of the interior scene's ambient colour raised to 2.2.
+float3 GetAvatarSpaceAmbient( float3 normal )
+{
+    return PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( normal, PerFramePS ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( normal, 1.0 ) ) * ( 1.0 / PI );
+}
+
+struct AvatarSpaceOutput
+{
+    float4 color : SV_Target0;
+    // Departure: the velocity target added, as a space object writes it.
+    float4 velocity : SV_Target1;
+};
+
+// The output of a lit colour: fog by the distance to the eye, gamma
+// brightness and the sRGB encode, as a space object writes them, alpha 1, and
+// the velocity from the pixel and its position last frame.
+// Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
+// Departure: no filmic curve and power of 1 / 2.2.
+// Departure: alpha 1, in place of the cut-mask alpha.
+AvatarSpaceOutput GetAvatarSpaceOutput( float3 color, float eyeDistance, float2 vpos, float4 lastClipPosition )
+{
+    color = ApplyFog( color, GetFogFactor( eyeDistance, PerFramePS ), PerFramePS );
+    AvatarSpaceOutput output;
+    output.color = float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
+    output.velocity = float4( GetVelocity( vpos, lastClipPosition, PerFramePS ), 0.0, 1.0 );
+    return output;
+}
+
+#endif // AVATAR_SPACE_ENTRY_FXH

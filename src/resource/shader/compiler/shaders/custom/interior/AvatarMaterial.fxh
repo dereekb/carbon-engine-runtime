@@ -96,13 +96,13 @@ float3 GetBumpedNormal( float3 texNormal, float3 normal, float3 tangent, float3 
 }
 
 // The gloss: SpecularMap.a, or SkinGlowSpecularAlpha where it reaches SkinGlowThreshold.
-float GetSkinGloss( float specularAlpha )
+float GetMaterialGloss( float specularAlpha )
 {
     return specularAlpha >= SkinGlowThreshold ? SkinGlowSpecularAlpha : specularAlpha;
 }
 
 // The glow: how far SpecularMap.a is above SkinGlowThreshold, toward 1.
-float GetSkinGlow( float specularAlpha )
+float GetMaterialGlow( float specularAlpha )
 {
     return saturate( ( specularAlpha - SkinGlowThreshold ) / max( 1.0 - SkinGlowThreshold, 0.001 ) );
 }

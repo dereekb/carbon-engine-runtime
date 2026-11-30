@@ -11,10 +11,10 @@
 // three zone masks; MaterialCutoutColor paints over the diffuse and flattens
 // the normal where DiffuseMap.a reaches it.
 //
-// Its material inputs, cut-mask alpha, wrinkles, cutout, normals, albedo,
-// gloss and glow are the two-material skin's, in AvatarMaterial.fxh and SkinSurface.fxh; the two
-// shipped stages share them. BeckmannLookup is declared as the shipped
-// container lists it.
+// Its material inputs, cut-mask alpha, cutout, normals, gloss and glow are
+// in AvatarMaterial.fxh, shared by every avatar entry; its wrinkles and albedo
+// are in SkinSurface.fxh, shared with the two-material skin. BeckmannLookup is
+// declared as the shipped container lists it.
 
 #ifndef SKINSINGLESURFACE_FXH
 #define SKINSINGLESURFACE_FXH
@@ -70,9 +70,9 @@ SkinSingleSurface GetSkinSingleSurface( float4 texCoord, float3 normal, float3 t
     float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord.xy );
     // The shipped stage reads only MaterialSpecularColor's blue component, as the specular strength.
     surface.specularColor = ( 1.0 - cutout ) * specularMap.rgb * MaterialSpecularColor.z;
-    float gloss = GetSkinGloss( specularMap.a );
+    float gloss = GetMaterialGloss( specularMap.a );
     surface.beckmannV = 0.75 * ( 1.0 - gloss );
-    surface.glow = GetSkinGlow( specularMap.a );
+    surface.glow = GetMaterialGlow( specularMap.a );
 
     surface.viewDirection = normalize( eyeOffset.xyz / eyeOffset.w );
     return surface;
