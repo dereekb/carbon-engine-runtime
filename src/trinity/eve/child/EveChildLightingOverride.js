@@ -7,6 +7,7 @@ import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { EveEntity } from "../EveEntity.js";
 import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -47,8 +48,36 @@ const DEBUG_TRANSFORM = mat4.create();
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildLightingOverride extends EveChildTransform
+export class EveChildLightingOverride extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
+
   _overrideIntensity = 0;
   /** @carbon */
   _boundingSphere = { center: vec3.create(), radius: 0, initialized: false };
@@ -172,29 +201,20 @@ export class EveChildLightingOverride extends EveChildTransform
   }
 
   /**
-   * No-op: a lighting override carries no sync-side frame work.
-   *
-   * @implemented
-   */
-  UpdateSyncronous(_updateContext, _params)
-  {
-  }
-
-  /**
    * Rebuilds the world transform and bounding sphere, then resolves the override
    * strength for the frame: with no volumes the authored intensity applies
    * directly; otherwise the camera is moved into local space and, only while it
    * is inside the bounding sphere, the strongest volume intensity there
    * (short-circuiting at 1) is scaled by the authored intensity - a camera
-   * outside leaves the strength at zero.
+   * outside leaves the strength at zero (EveChildLightingOverride.cpp:101-134).
    *
-   * @adapted
+   * @adapted the bound is a { center, radius, initialized } record; a singular world transform or an empty bound keeps the override off
    * @carbon
    */
 
-  UpdateAsyncronous(updateContext, params = {})
+  UpdateAsyncronous(updateContext, params)
   {
-    this.UpdateTransform(params.localToWorldTransform ?? mat4.create());
+    this.UpdateTransform(params.localToWorldTransform);
     this._RebuildBoundingSphere();
 
     if (this.volumes.length === 0)
@@ -232,15 +252,20 @@ export class EveChildLightingOverride extends EveChildTransform
   }
 
   /**
-   * Applies the authored scale/rotation/translation through the shared child
-   * transform setup.
+   * Carbon EveChildLightingOverride::Setup (EveChildLightingOverride.cpp:140-143): applies the SRT values through
+   * EveChildTransform's Setup, qualified.
    *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
    * @carbon
    */
-
   Setup(scale, rotation, translation, lowestLodVisible)
   {
-    return super.Setup(scale, rotation, translation, lowestLodVisible);
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   /**
@@ -316,33 +341,6 @@ export class EveChildLightingOverride extends EveChildTransform
     }
   }
 
-  /**
-   * No-op: a lighting override is not renderable and keeps no visibility state.
-   *
-   * @implemented
-   */
-  UpdateVisibility(_updateContext, _parentTransform, _parentLod)
-  {
-  }
-
-  /**
-   * No-op: a lighting override contributes settings, never renderables.
-   *
-   * @implemented
-   */
-  GetRenderables(_renderables)
-  {
-  }
-
-  /**
-   * No-op: a lighting override has no LOD levels.
-   *
-   * @implemented
-   */
-  ChangeLOD(_lod)
-  {
-  }
-
   static Priority = Priority;
 
   /**
@@ -399,6 +397,87 @@ export class EveChildLightingOverride extends EveChildTransform
     const radius = (target.radius + sphere.radius + distance) * 0.5;
     vec3.scaleAndAdd(target.center, target.center, delta, (radius - target.radius) / distance);
     target.radius = radius;
+  }
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform.
+   * EveChildLightingOverride inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildLightingOverride inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildLightingOverride inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildLightingOverride inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildLightingOverride inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
   }
 }
 

@@ -16,8 +16,9 @@ import { ITr2DebugRenderable } from "#interfaces";
 
 
 /**
- * Space-object child that owns a positional audio emitter and keeps its position
- * and orientation tracking the child's world transform.
+ * Space-object child that owns a positional audio emitter. The emitter's position and orientation come from the
+ * class's own m_worldTransform, which Carbon never moves from identity (the quirk on `_worldTransform`), so the
+ * emitter sits at the origin rather than tracking the child's world transform.
  */
 @be.define({
   name: "EveChildAudio",
@@ -35,12 +36,49 @@ import { ITr2DebugRenderable } from "#interfaces";
     [ be.METHOD, "SetEmitterName", be.WRAP ]
   ]
 })
-export class EveChildAudio extends EveChildTransform
+export class EveChildAudio extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
 
 
   @type.string
   name = "EveChildAudio";
+
+  /**
+   * EveChildAudio's own m_worldTransform (EveChildAudio.h:86), identity from the constructor (cpp:12).
+   * Quirk (EveChildAudio.h:86; EveChildAudio.cpp:29, 85, 103, 112-113): it hides EveChildTransform's m_worldTransform.
+   * UpdateTransform writes the base's (`worldTransform`, cpp:103); nothing writes this one, so Initialize's emitter
+   * position, GetLocalToWorldTransform and the emitter position in UpdateSyncronous all read identity.
+   *
+   * @carbon
+   */
+  _worldTransform = mat4.create();
 
 
   @type.boolean
@@ -51,10 +89,12 @@ export class EveChildAudio extends EveChildTransform
   audioEmitter = null;
 
   /**
-   * Creates the emitter from the schema registry when none was authored and
-   * initializes it at the current world position; returns false when no
-   * AudEmitter class is registered, and true when an emitter already exists.
+   * Carbon EveChildAudio::Initialize (EveChildAudio.cpp:18-46): creates the emitter from the schema registry when
+   * none was authored and initializes it at the position of this class's own m_worldTransform, which is always
+   * identity (the quirk on `_worldTransform`); returns false when no AudEmitter class is registered, and true when an
+   * emitter already exists.
    *
+   * @adapted no m_parentBall: ITr2AudParentBall is not ported (cpp:23, 41)
    * @carbon
    */
 
@@ -64,7 +104,7 @@ export class EveChildAudio extends EveChildTransform
     const Emitter = getRegisteredConstructor("AudEmitter");
     if (!Emitter) return false;
     this.audioEmitter = new Emitter();
-    const position = mat4.getTranslation(vec3.create(), this.worldTransform);
+    const position = mat4.getTranslation(vec3.create(), this._worldTransform);
     this.audioEmitter.Initialize__WithParameters(this.name || "audio_object", "", position);
     return true;
   }
@@ -133,24 +173,32 @@ export class EveChildAudio extends EveChildTransform
   }
 
   /**
-   * Rebuilds the world transform from the parent's output buffer, or identity
-   * when both parent references are absent (EveChildAudio.cpp:81-107). The child
-   * parent takes precedence. While unmuted, updates the emitter's position and
-   * orientation from that transform; the parent's return value is unused.
+   * Carbon EveChildAudio::UpdateSyncronous (EveChildAudio.cpp:88-119): rebuilds EveChildTransform's world transform
+   * from the child parent's output buffer, else the space-object parent's, else identity; the parent's return value
+   * is unused. While unmuted, sets the emitter's position and orientation from this class's own m_worldTransform,
+   * which is always identity (the quirk on `_worldTransform`, cpp:112-113).
    *
+   * @adapted no m_parentBall: ITr2AudParentBall is not ported, so SetParentBall (cpp:107-110) is skipped
    * @carbon
    */
 
-  UpdateSyncronous(_updateContext, params = {})
+  UpdateSyncronous(_updateContext, params)
   {
-    const parent = params.childParent ?? params.spaceObjectParent ?? null;
-    const parentTransform = mat4.create();
-    if (parent) parent.GetLocalToWorldTransform(parentTransform);
-    this.UpdateTransform(parentTransform);
+    const localToWorldTransform = mat4.create();
+    if (params.childParent)
+    {
+      params.childParent.GetLocalToWorldTransform(localToWorldTransform);
+    }
+    else if (params.spaceObjectParent)
+    {
+      params.spaceObjectParent.GetLocalToWorldTransform(localToWorldTransform);
+    }
+    this.UpdateTransform(localToWorldTransform);
+
     if (this.audioEmitter && !this.mute)
     {
-      const position = mat4.getTranslation(vec3.create(), this.worldTransform);
-      const rotation = mat4.getRotation(quat.create(), this.worldTransform);
+      const position = mat4.getTranslation(vec3.create(), this._worldTransform);
+      const rotation = mat4.getRotation(quat.create(), this._worldTransform);
       const front = vec3.transformQuat(vec3.create(), EveChildAudio.FRONT, rotation);
       const top = vec3.transformQuat(vec3.create(), EveChildAudio.TOP, rotation);
       this.audioEmitter.SetPosition(front, top, position);
@@ -158,46 +206,11 @@ export class EveChildAudio extends EveChildTransform
   }
 
   /**
-   * No-op: the emitter is driven entirely from the sync pass, where the parent
-   * transform is already final.
+   * Carbon EveChildAudio::GetLocalToWorldTransform (EveChildAudio.cpp:83-86): copies this class's own
+   * m_worldTransform, which is always identity (the quirk on `_worldTransform`), not the world transform
+   * UpdateSyncronous rebuilds.
    *
    * @implemented
-   */
-  UpdateAsyncronous(_updateContext, _params)
-  {
-  }
-
-  /**
-   * No-op: an audio child is never rendered and keeps no visibility state.
-   *
-   * @implemented
-   */
-  UpdateVisibility(_updateContext, _parentTransform, _parentLod)
-  {
-  }
-
-  /**
-   * No-op: an audio child contributes no renderables.
-   *
-   * @implemented
-   */
-  GetRenderables(_renderables)
-  {
-  }
-
-  /**
-   * Always returns false and leaves out untouched: an emitter has no spatial
-   * extent to contribute to the owner's bounds.
-   *
-   * @implemented
-   */
-  GetBoundingSphere(_out, _query = 0)
-  {
-    return false;
-  }
-
-  /**
-   * Copies the child's world transform, as rebuilt by the last sync update.
    * @param {Float32Array} out - caller-owned
    * @returns {Float32Array} out
    * @carbon
@@ -205,30 +218,11 @@ export class EveChildAudio extends EveChildTransform
 
   GetLocalToWorldTransform(out)
   {
-    return mat4.copy(out, this.worldTransform);
+    return mat4.copy(out, this._worldTransform);
   }
 
   /**
-   * No-op override: the audio child never composes a local transform from
-   * authored SRT values, so its world transform is the parent's.
-   *
-   * @adapted
-   */
-  Setup(_scale, _rotation, _translation, _lowestLodVisible)
-  {
-  }
-
-  /**
-   * No-op: an audio child has no LOD levels.
-   *
-   * @implemented
-   */
-  ChangeLOD(_lod)
-  {
-  }
-
-  /**
-   * Carbon EveChildAudio::GetDebugOptions (cpp:118-124): forwards to the
+   * Carbon EveChildAudio::GetDebugOptions (cpp:129-135): forwards to the
    * audio emitter when it is debug-renderable.
    *
    * @implemented
@@ -246,7 +240,7 @@ export class EveChildAudio extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildAudio::RenderDebugInfo (cpp:126-133): forwards to the
+   * Carbon EveChildAudio::RenderDebugInfo (cpp:137-143): forwards to the
    * audio emitter when it is debug-renderable.
    *
    * @implemented
@@ -265,6 +259,87 @@ export class EveChildAudio extends EveChildTransform
 
   static FRONT = Object.freeze([0, 1, 0]);
   static TOP = Object.freeze([0, 0, 1]);
+
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform. EveChildAudio
+   * inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildAudio inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildAudio inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildAudio inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildAudio inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
+  }
 }
 
 // EveChildAudio_Blue.cpp: native exposure.

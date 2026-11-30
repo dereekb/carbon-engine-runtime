@@ -14,6 +14,8 @@ import { EveChildInheritProperties } from "../child/EveChildInheritProperties.js
 import { EveEntity } from "../EveEntity.js";
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
+import { vec3 } from "#math/vec3";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 
@@ -34,8 +36,35 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildSmartLightSet extends EveChildTransform
+export class EveChildSmartLightSet extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
 
@@ -58,14 +87,14 @@ export class EveChildSmartLightSet extends EveChildTransform
   lightGroups = new BlueList(IEveSmartLightGroup);
 
   /**
-   * m_inheritProperties (EveChildInheritPropertiesPtr) - lazily created, never persisted (EveChildSmartLightSet.h:72).
+   * m_inheritProperties (EveChildInheritPropertiesPtr) - lazily created, never persisted (EveChildSmartLightSet.h:64).
    *
    * @carbon
    */
   _inheritProperties = null;
 
   /**
-   * Carbon EveChildSmartLightSet constructor (cpp:13).
+   * Carbon EveChildSmartLightSet constructor (cpp:8-14).
    *
    * @implemented
    */
@@ -96,36 +125,8 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Carbon declares Setup inline empty (EveChildSmartLightSet.h:48).
-   *
-   * @adapted
-   */
-  Setup(_scale = null, _rotation = null, _translation = null, _lowestLodVisible = null)
-  {
-  }
-
-  /**
-   * Carbon declares ChangeLOD inline empty (EveChildSmartLightSet.h:49).
-   *
-   * @adapted
-   */
-  ChangeLOD(_lod)
-  {
-  }
-
-  /**
-   * Smart light sets carry no bound (EveChildSmartLightSet.h:39-42).
-   *
-   * @implemented
-   */
-  GetBoundingSphere(_sphere = null, _query = 0)
-  {
-    return false;
-  }
-
-  /**
    * Rebuilds the world transform, then updates the distribution and every
-   * light group (EveChildSmartLightSet.cpp:73-86).
+   * light group (EveChildSmartLightSet.cpp:63-76).
    *
    * @implemented
    * @carbon
@@ -147,7 +148,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Asynchronous fan-out to the distribution and light groups (EveChildSmartLightSet.cpp:88-99).
+   * Asynchronous fan-out to the distribution and light groups (EveChildSmartLightSet.cpp:78-89).
    *
    * @implemented
    * @carbon
@@ -167,7 +168,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Visibility fan-out, gated on the distribution and display (EveChildSmartLightSet.cpp:101-110).
+   * Visibility fan-out, gated on the distribution and display (EveChildSmartLightSet.cpp:91-100).
    *
    * @implemented
    * @carbon
@@ -186,7 +187,7 @@ export class EveChildSmartLightSet extends EveChildTransform
 
   /**
    * display/distribution edits re-register the entity components
-   * (EveChildSmartLightSet.cpp:112-119).
+   * (EveChildSmartLightSet.cpp:102-109).
    *
    * @implemented
    * @carbon
@@ -200,7 +201,7 @@ export class EveChildSmartLightSet extends EveChildTransform
 
   /**
    * Inserted light groups inherit the current color set
-   * (EveChildSmartLightSet.cpp:26-71). Carbon's registry (un)wiring of the
+   * (EveChildSmartLightSet.cpp:16-61). Carbon's registry (un)wiring of the
    * inserted/removed EveEntity groups is a dynamic list-notify trigger and
    * stays a follow-up (registration is one-shot via
    * EveSpaceScene.ReregisterEntities in this pass).
@@ -251,7 +252,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildSmartLightSet::RegisterComponents (cpp:121-134):
+   * Carbon EveChildSmartLightSet::RegisterComponents (cpp:111-124):
    * forward-only to the light groups. Gate m_distribution && m_display.
    *
    * @implemented
@@ -274,7 +275,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildSmartLightSet::UnRegisterComponents (cpp:136-149):
+   * Carbon EveChildSmartLightSet::UnRegisterComponents (cpp:126-139):
    * forwards to the light groups; no distribution/display re-check.
    *
    * @implemented
@@ -297,7 +298,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Renderable fan-out, gated on the distribution and display (EveChildSmartLightSet.cpp:151-160).
+   * Renderable fan-out, gated on the distribution and display (EveChildSmartLightSet.cpp:141-150).
    *
    * @implemented
    * @carbon
@@ -316,7 +317,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildSmartLightSet.cpp:162-165): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildSmartLightSet.cpp:152-155): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -330,7 +331,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Fans a controller variable to the distribution and light groups (EveChildSmartLightSet.cpp:167-178).
+   * Fans a controller variable to the distribution and light groups (EveChildSmartLightSet.cpp:157-168).
    *
    * @implemented
    * @carbon
@@ -350,7 +351,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Carbon debug-render fan-out for every light group at every placement.
+   * Carbon debug-render fan-out for every light group at every placement (EveChildSmartLightSet.cpp:170-179).
    *
    * @implemented
    * @carbon
@@ -370,7 +371,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Advertises the smartLightSets debug option (EveChildSmartLightSet.cpp:210-213).
+   * Advertises the smartLightSets debug option (EveChildSmartLightSet.cpp:200-203).
    *
    * @adapted The caller supplies a JavaScript Set for native debug-option strings.
    * @carbon
@@ -383,7 +384,7 @@ export class EveChildSmartLightSet extends EveChildTransform
 
   /**
    * Quad fan-out with the distribution's placement data
-   * (EveChildSmartLightSet.cpp:191-200).
+   * (EveChildSmartLightSet.cpp:181-190).
    *
    * @implemented
    * @carbon
@@ -403,7 +404,7 @@ export class EveChildSmartLightSet extends EveChildTransform
   }
 
   /**
-   * Effect-registration fan-out (EveChildSmartLightSet.cpp:202-208).
+   * Effect-registration fan-out (EveChildSmartLightSet.cpp:192-198).
    *
    * @implemented
    * @carbon
@@ -419,7 +420,7 @@ export class EveChildSmartLightSet extends EveChildTransform
 
   /**
    * Lazily creates the property holder, stores the color set, and fans it out
-   * to every light group (EveChildSmartLightSet.cpp:215-227).
+   * to every light group (EveChildSmartLightSet.cpp:205-217).
    *
    * @implemented
    * @carbon
@@ -441,6 +442,86 @@ export class EveChildSmartLightSet extends EveChildTransform
 
   static _identity = mat4.create();
 
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform.
+   * EveChildSmartLightSet inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildSmartLightSet inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildSmartLightSet inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildSmartLightSet inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildSmartLightSet inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
+  }
 }
 
 // EveChildSmartLightSet_Blue.cpp: native exposure.

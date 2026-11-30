@@ -134,13 +134,18 @@ test("scene audio wrappers delegate through an optional runtime-audio emitter", 
   assertEquals(new EveChildAudio().name, "EveChildAudio");
   child.audioEmitter = emitter;
   child.SetEmitterName("child");
+  vec3.set(child.translation, 7, 8, 9);
   const parent = new EveChildAudio();
   mat4.fromTranslation(parent.worldTransform, [4, 5, 6]);
   const params = new EveChildUpdateParams();
   params.childParent = parent;
   child.UpdateSyncronous(null, params);
   assert(calls.includes("name:child"));
-  assert(calls.includes("position:4,5,6"));
+  // Quirk (EveChildAudio.h:86; EveChildAudio.cpp:85, 103, 112-113): an audio child's own m_worldTransform hides
+  // EveChildTransform's and stays identity. The parent audio answers identity, so the child's world transform holds
+  // only its own translation, and the emitter sits at the origin.
+  assertEquals([ ...child.worldTransform.subarray(12, 15) ].join(","), "7,8,9");
+  assert(calls.includes("position:0,0,0"));
   assertEquals(child.GetBoundingSphere(vec4.create()), false);
 });
 
@@ -161,7 +166,7 @@ test("lighting overrides combine Carbon volume bounds and camera intensity", () 
   assertEquals(sphere[3], 4);
 
   Tr2Renderer.SetViewTransform(mat4.fromTranslation(mat4.create(), [-1, 0, 0]));
-  override.UpdateAsyncronous(null, { localToWorldTransform: mat4.create() });
+  override.UpdateAsyncronous(null, new EveChildUpdateParams());
   const values = override.GetOverrides();
   assertEquals(values.intensity, 1);
   assertEquals(values.value.backgroundIntensity, 1);
@@ -169,7 +174,7 @@ test("lighting overrides combine Carbon volume bounds and camera intensity", () 
   assertEquals(VarEntry.typeNameOf(fieldRow(EveChildLightingOverride, "sunColor")), "color");
 
   Tr2Renderer.SetViewTransform(mat4.fromTranslation(mat4.create(), [-20, 0, 0]));
-  override.UpdateAsyncronous(null, { localToWorldTransform: mat4.create() });
+  override.UpdateAsyncronous(null, new EveChildUpdateParams());
   assertEquals(override.GetOverrides().intensity, 0);
   assertEquals(override.IsAlwaysOn(), true);
 });

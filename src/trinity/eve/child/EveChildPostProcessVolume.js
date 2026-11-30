@@ -9,6 +9,7 @@ import { EveEntity } from "../EveEntity.js";
 import { type } from "#schema";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -38,8 +39,35 @@ import { IEveVolume } from "../volume/IEveVolume.js";
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-export class EveChildPostProcessVolume extends EveChildTransform
+export class EveChildPostProcessVolume extends EveSpaceObjectChild
 {
+  // Inherited from EveChildTransform (trinity/trinity/Eve/SpaceObject/Children/EveChildTransform.h:20-33)
+  /** @carbon */
+  translation = vec3.create();
+
+  /** @carbon */
+  scaling = vec3.fromValues(1, 1, 1);
+
+  /** @carbon */
+  rotation = quat.create();
+
+  /** @carbon */
+  localTransform = mat4.create();
+
+  /** @carbon */
+  worldTransform = mat4.create();
+
+  /** @carbon */
+  staticTransform = false;
+
+  /** @carbon */
+  useSRT = true;
+
+  /** @carbon */
+  useStaticRotation = false;
+
+  /** @carbon */
+  useStaticScale = false;
 
   /** m_volumes (PIEveVolumeVector) [READ, PERSIST] */
 
@@ -71,14 +99,14 @@ export class EveChildPostProcessVolume extends EveChildTransform
 
   // m_boundingSphere (CcpMath::Sphere) working state as a packed vec4; the
   // Carbon constructor initializes it to center (0,0,0), radius 0
-  // (EveChildPostProcessVolume.cpp:11-18). The read-only mirror fields above
+  // (EveChildPostProcessVolume.cpp:11-21). The read-only mirror fields above
   // are refreshed after every rebuild.
   /** @carbon */
   _boundingSphere = vec4.create();
 
   /**
    * Unions the volumes' bounding spheres into the object-space bound
-   * (EveChildPostProcessVolume.cpp:24-60). The zeroed start sphere stays
+   * (EveChildPostProcessVolume.cpp:27-63). The zeroed start sphere stays
    * "initialized" per CcpMath::Sphere semantics (radius >= 0,
    * Sphere_inline.h:33-36), so the result always includes the local origin -
    * matching Carbon exactly.
@@ -108,16 +136,16 @@ export class EveChildPostProcessVolume extends EveChildTransform
       const distanceSq = dx * dx + dy * dy + dz * dz;
       if (radius >= sphere[3] && distanceSq <= (radius - sphere[3]) * (radius - sphere[3]))
       {
-        // volumeSphere.IsSphereInside(m_boundingSphere) - copy it (cpp:42-46).
+        // volumeSphere.IsSphereInside(m_boundingSphere) - copy it (cpp:45-49).
         vec4.set(sphere, center[0], center[1], center[2], radius);
         continue;
       }
       if (sphere[3] >= radius && distanceSq <= (sphere[3] - radius) * (sphere[3] - radius))
       {
-        // m_boundingSphere.IsSphereInside(volumeSphere) - no update (cpp:48-51).
+        // m_boundingSphere.IsSphereInside(volumeSphere) - no update (cpp:51-54).
         continue;
       }
-      // Extend the sphere (cpp:54-58). The contains checks above exclude the
+      // Extend the sphere (cpp:56-61). The contains checks above exclude the
       // coincident-center case, so deltaLen > 0 here, as in Carbon.
       const deltaLen = Math.sqrt(distanceSq);
       const centerScale = 0.5 * (1 + (radius - sphere[3]) / deltaLen);
@@ -150,26 +178,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon's visibility pass is empty (EveChildPostProcessVolume.cpp:84-86).
-   *
-   * @adapted
-   */
-  UpdateVisibility(_updateContext, _parentTransform, _parentLod)
-  {
-  }
-
-  /**
-   * Post-process volumes publish no renderables (EveChildPostProcessVolume.h:40).
-   *
-   * @adapted
-   */
-  GetRenderables(renderables)
-  {
-    return renderables;
-  }
-
-  /**
-   * Copies the object-space bound (EveChildPostProcessVolume.cpp:88-94).
+   * Copies the object-space bound (EveChildPostProcessVolume.cpp:78-84).
    *
    * @implemented
    * @carbon
@@ -182,21 +191,12 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon's synchronous pass is empty (EveChildPostProcessVolume.cpp:96-98).
-   *
-   * @adapted
-   */
-  UpdateSyncronous(_updateContext, _params)
-  {
-  }
-
-  /**
-   * Per-frame async update (EveChildPostProcessVolume.cpp:100-151): refresh
+   * Per-frame async update (EveChildPostProcessVolume.cpp:86-150): refresh
    * the transform and bound, then resolve the post-process intensity from the
    * camera position against the inclusion and exclusion volumes.
    *
    * @adapted a singular world transform keeps the volume off for the frame,
-   *   where Carbon inverts unconditionally (cpp:100).
+   *   where Carbon inverts unconditionally (cpp:101).
    * @carbon
    */
 
@@ -207,7 +207,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
     const attributes = this._EnsureAttributes();
 
     // Global postprocess volumes have no volumes, so they are always on
-    // (cpp:108-112).
+    // (cpp:96-97).
     if (this.volumes.length === 0)
     {
       attributes.intensity = 1;
@@ -234,7 +234,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
       return;
     }
 
-    // Find the intensity within the volumes (cpp:123-132).
+    // Find the intensity within the volumes (cpp:107-116).
     for (const volume of this.volumes)
     {
       attributes.intensity = Math.max(attributes.intensity, Number(volume.GetIntensity(cameraInObjectSpace)) || 0);
@@ -246,7 +246,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
 
     if (attributes.intensity !== 0)
     {
-      // Subtract the exclusion volumes' intensity (cpp:134-148).
+      // Subtract the exclusion volumes' intensity (cpp:118-132).
       let negativeIntensity = 0;
       for (const volume of this.exclusionVolumes)
       {
@@ -261,7 +261,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon's implementation is empty (EveChildPostProcessVolume.cpp:143-145): the argument is left as it was.
+   * Carbon's implementation is empty (EveChildPostProcessVolume.cpp:159-161): the argument is left as it was.
    *
    * @adapted
    * @carbon
@@ -272,15 +272,20 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Forwards to the base transform setup (EveChildPostProcessVolume.cpp:164-168).
+   * Carbon EveChildPostProcessVolume::Setup (EveChildPostProcessVolume.cpp:163-167): applies the SRT values through
+   * EveChildTransform's Setup, qualified.
    *
    * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
    * @carbon
    */
-
-  Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
+  Setup(scale, rotation, translation, lowestLodVisible)
   {
-    return super.Setup(scale, rotation, translation, lowestLodVisible);
+    EveChildTransform.prototype.Setup.call(this, scale, rotation, translation, lowestLodVisible);
   }
 
   /**
@@ -296,9 +301,9 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Builds the initial bound (EveChildPostProcessVolume.cpp:177-181).
+   * Builds the initial bound (EveChildPostProcessVolume.cpp:176-180).
    *
-   * @adapted The Carbon constructor's attribute-instance creation (cpp:11-18) is deferred to
+   * @adapted The Carbon constructor's attribute-instance creation (cpp:11-21) is deferred to
    *   first use because the generated field default stays null.
    * @carbon
    */
@@ -311,7 +316,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildPostProcessVolume::GetDebugOptions (cpp:169-174).
+   * Carbon EveChildPostProcessVolume::GetDebugOptions (cpp:185-190).
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
@@ -326,7 +331,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildPostProcessVolume::RenderDebugInfo (cpp:176-198): the
+   * Carbon EveChildPostProcessVolume::RenderDebugInfo (cpp:192-214): the
    * inclusion volumes in white with "Volumes", the exclusion volumes in red
    * with "ExclusionVolumes", both under the world transform, then the
    * bounding sphere placed at its centre under the world transform with
@@ -372,7 +377,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildPostProcessVolume::RegisterComponents (cpp:62-65):
+   * Carbon EveChildPostProcessVolume::RegisterComponents (cpp:65-68):
    * unconditional PostProcessOwner leaf self-registration.
    *
    * @implemented
@@ -389,7 +394,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Carbon EveChildPostProcessVolume::UnRegisterComponents (cpp:67-70):
+   * Carbon EveChildPostProcessVolume::UnRegisterComponents (cpp:70-73):
    * removes the PostProcessOwner component. Reached from EveEntity::UnRegister
    * (EveEntity.cpp:81-94) after UnRegisterAllComponents has already removed
    * it, so there the removal finds nothing; Carbon does it anyway.
@@ -404,7 +409,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Returns the owned attribute record (EveChildPostProcessVolume.cpp:217-220).
+   * Returns the owned attribute record (EveChildPostProcessVolume.cpp:216-219).
    *
    * @implemented
    * @carbon
@@ -416,22 +421,22 @@ export class EveChildPostProcessVolume extends EveChildTransform
   }
 
   /**
-   * Rebuilds the world transform from the parent (EveChildPostProcessVolume.cpp:153-158).
+   * Carbon EveChildPostProcessVolume::UpdateTransformFromParent (EveChildPostProcessVolume.cpp:152-157): rebuilds the
+   * world transform from the parent's.
    *
+   * @implemented
+   * @param {EveChildUpdateParams} params This frame's update params.
+   * @returns {void}
    * @carbon
    */
   _UpdateTransformFromParent(params)
   {
-    const parentTransform = params?.localToWorldTransform;
-    if (parentTransform && parentTransform.length === 16)
-    {
-      this.UpdateTransform(parentTransform);
-    }
+    this.UpdateTransform(params.localToWorldTransform);
   }
 
   /**
    * Lazily creates the attribute record the Carbon constructor allocates with
-   * zero intensity (EveChildPostProcessVolume.cpp:11-18).
+   * zero intensity (EveChildPostProcessVolume.cpp:11-21).
    */
   _EnsureAttributes()
   {
@@ -458,14 +463,94 @@ export class EveChildPostProcessVolume extends EveChildTransform
 
   static _debugTransform = mat4.create();
 
-  /** Color( 0xFFFFFFFF ) (cpp:182). */
+  /** Color( 0xFFFFFFFF ) (cpp:198). */
   static _debugVolumeColor = color.fromARGB(color.create(), 0xFFFFFFFF);
 
-  /** Color( 0xFFFF3333 ) (cpp:190). */
+  /** Color( 0xFFFF3333 ) (cpp:206). */
   static _debugExclusionColor = color.fromARGB(color.create(), 0xFFFF3333);
 
   static _cameraInObjectSpace = vec3.create();
 
+  /**
+   * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers
+   * its stored local transform; otherwise the SRT values compose without writing localTransform.
+   * EveChildPostProcessVolume inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} out Receives the local transform, which Carbon returns by value.
+   * @returns {Float32Array} out.
+   * @delegates EveChildTransform#ComputeLocalTransform
+   * @carbon
+   */
+  ComputeLocalTransform(out)
+  {
+    return EveChildTransform.prototype.ComputeLocalTransform.call(this, out);
+  }
+
+  /**
+   * Carbon EveChildTransform::RebuildLocalTransform (EveChildTransform.cpp:19-25): recomposes the local transform from
+   * the SRT values when useSRT is set. EveChildPostProcessVolume inherits it unchanged.
+   *
+   * @implemented
+   * @returns {Float32Array} The live local transform.
+   * @delegates EveChildTransform#RebuildLocalTransform
+   * @carbon
+   */
+  RebuildLocalTransform()
+  {
+    return EveChildTransform.prototype.RebuildLocalTransform.call(this);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticRotation (EveChildTransform.cpp:47-51): latches useStaticRotation, then
+   * sets up. EveChildPostProcessVolume inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticRotation
+   * @carbon
+   */
+  SetupWithStaticRotation(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticRotation.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::SetupWithStaticTransform (EveChildTransform.cpp:53-57): latches staticTransform, then
+   * sets up. EveChildPostProcessVolume inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array|null} scale The scaling, or null to keep it.
+   * @param {Float32Array|null} rotation The rotation, or null to keep it.
+   * @param {Float32Array|null} translation The translation, or null to keep it.
+   * @param {number} lowestLodVisible A `Tr2Lod`.
+   * @returns {void}
+   * @delegates EveChildTransform#SetupWithStaticTransform
+   * @carbon
+   */
+  SetupWithStaticTransform(scale, rotation, translation, lowestLodVisible)
+  {
+    return EveChildTransform.prototype.SetupWithStaticTransform.call(this, scale, rotation, translation, lowestLodVisible);
+  }
+
+  /**
+   * Carbon EveChildTransform::UpdateTransform (EveChildTransform.cpp:59-99): derives the world transform from the
+   * parent's for this frame. EveChildPostProcessVolume inherits it unchanged.
+   *
+   * @implemented
+   * @param {Float32Array} parentTransform The parent's transform, read only.
+   * @returns {Float32Array} The live world transform.
+   * @delegates EveChildTransform#UpdateTransform
+   * @carbon
+   */
+  UpdateTransform(parentTransform)
+  {
+    return EveChildTransform.prototype.UpdateTransform.call(this, parentTransform);
+  }
 }
 
 // EveChildPostProcessVolume_Blue.cpp: native exposure.
