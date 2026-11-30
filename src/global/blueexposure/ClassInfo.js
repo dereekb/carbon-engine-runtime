@@ -96,6 +96,9 @@ export class ClassInfo
     this.ctor = Constructor;
     this.classId = name;
     this.iid = iid;
+    this.index = ClassInfo._indexCount++;
+    // A static, as Carbon's ClassInfo is static on its class: a subclass with no record reads its nearest ancestor's.
+    Constructor[ClassInfo.indexKey] = this.index;
     ClassInfo._byType.set(Constructor, this);
     // Every class has its record; the name finds the first, as Carbon's registry keeps the first (BlueClasses.cpp:266-280).
     if (!ClassInfo._byName.has(name)) ClassInfo._byName.set(name, this);
@@ -103,6 +106,16 @@ export class ClassInfo
     ClassInfo.unbuilt.add(this);
   }
 
+
+  /**
+   * Ours: the record's place among every record made, assigned when it is made, and set on its class as a static under
+   * `ClassInfo.indexKey`. The traversal keeps its per-class parts in an array by it (blue-traversal-scheduler.md).
+   *
+   * Carbon's ClassInfo is a static on its class and needs no index.
+   *
+   * @type {number}
+   */
+  index = -1;
 
   /**
    * `mClassId`: the registered class name (a class id is its name, see BlueClasses).
@@ -348,6 +361,29 @@ export class ClassInfo
   }
 
   /**
+   * Ours: the rows of the mask's kinds, along the exposure chain, that hold objects: `objects` holds a single object,
+   * `lists` a list, array, set, map or structure list of them. Weak rows are included; a walk decides what it follows.
+   * Built each call; a caller caches what it keeps.
+   *
+   * Carbon's EnumerateChildren picks the IROOT and IROOTPTR rows and the list and dict interfaces as it walks
+   * (blueexposure/include/Find.h:72-135).
+   *
+   * @param {number} [mask=ClassInfo.RowMask.BLUE] The kinds of row, `ClassInfo.RowMask` bits.
+   * @returns {{objects: import("./VarEntry.js").VarEntry[], lists: import("./VarEntry.js").VarEntry[]}} The rows.
+   */
+  GetAllObjectMembers(mask = ClassInfo.RowMask.BLUE)
+  {
+    const objects = [], lists = [];
+    for (const row of ClassInfo.ready(this).compiled.members)
+    {
+      if (row.edgeKind === null || (ClassInfo.RowMask[row.origin] & mask) === 0) continue;
+      if (row.collection === null) objects.push(row);
+      else lists.push(row);
+    }
+    return { objects, lists };
+  }
+
+  /**
    * The one store, a record per constructor. Registrations and consumers reference these same objects.
    *
    * A Map allows compilation to iterate every stored record. It holds every class it is asked about for the life of the process, so a class made at runtime is never collected; classes are module-level.
@@ -368,6 +404,21 @@ export class ClassInfo
    * @type {number}
    */
   static _revision = 0;
+
+  /**
+   * Ours: the next record's `index`.
+   *
+   * @type {number}
+   */
+  static _indexCount = 0;
+
+  /**
+   * Ours: the static key under which a class, and a subclass with no record of its own, holds its nearest record's
+   * `index`.
+   *
+   * @type {symbol}
+   */
+  static indexKey = Symbol("ClassInfo.index");
 
   /**
    * The records not built yet: each new record, and one whose facts `setData` changed. A lookup builds one
@@ -679,6 +730,16 @@ export class ClassInfo
    * @enum {string}
    */
   static Origin = Object.freeze({ BLUE: "BLUE", BLUE_IMPOSTER: "BLUE_IMPOSTER", CJS: "CJS" });
+
+  /**
+   * Ours: the row mask, one bit per `Origin`, by the origin's name: what an iteration of a class's rows takes to name
+   * the kinds of row it reads, `BLUE` by default (graph-methods-review.md § 1b).
+   *
+   * Carbon has one kind of row.
+   *
+   * @enum {number}
+   */
+  static RowMask = Object.freeze({ BLUE: 1, BLUE_IMPOSTER: 2, CJS: 4 });
 
   /**
    * Ours: the default `allowedOrigins` of Blue's readers, writers and walk, Carbon's rows only.
