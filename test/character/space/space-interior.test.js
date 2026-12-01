@@ -4,7 +4,8 @@
 // (`createSpaceSceneDriver`'s) collect their batches (step 1). While it holds an avatar, the avatar writes the space
 // per-object layout with last frame's palette and world and the interior's SH lighting, and its area effects resolve
 // through its store, whose parent is the interior's (step 2); outside one, the avatar's per-object data is the
-// interior scene's, which interior picking reads.
+// interior scene's, which interior picking reads. While held, it sorts among transparents by its distance from the
+// camera (step 3).
 //
 // Not tested here: the Depth prepass, which needs the avatar routed to the space entries (plan item 6.6), as does an
 // effect that declares `CharacterSpaceSceneData` (the shipped avatar effects do not, so the chain is tested where the
@@ -597,6 +598,42 @@ test("a held avatar's new front doll resolves through its store, and the doll it
 
     interior.RemoveDynamic(avatar);
     assert.deepEqual(calls, [ [ "second", null ] ]);
+});
+
+test("a held avatar sorts by its distance from the camera, unheld by 0, and the space TRANSPARENT list takes two back to front", t =>
+{
+    // EveSpaceObject2::GetSortValue's distance (EveSpaceObject2.cpp:1219-1224) while held; Tr2SkinnedObject's 0
+    // otherwise (Tr2SkinnedObject.h:116-119). Each avatar's batches are mocked: the order the list asks is the test.
+    const eye = vec3.fromValues(0, 0, 10);
+    t.mock.method(Tr2Renderer, "GetViewPosition", () => eye);
+    const near = new CjsAvatar(), far = new CjsAvatar();
+    near.SetFrontDoll(RecordingDoll([]));
+    far.SetFrontDoll(RecordingDoll([]));
+    near.SetPosition(vec3.fromValues(0, 3, 6));
+    far.SetPosition(vec3.fromValues(6, 0, 2));
+    assert.equal(near.GetSortValue(), 0, "unheld, Tr2SkinnedObject's");
+    assert.equal(far.GetSortValue(), 0);
+
+    const interior = new CjsSpaceInterior();
+    interior.AddDynamic(far);
+    interior.AddDynamic(near);
+    assert.equal(near.GetSortValue(), 5, "held, the view position's distance to its translation");
+    assert.equal(far.GetSortValue(), 10);
+
+    // Handed far first: unsorted, the back-to-front walk would ask the near one first.
+    const asked = [];
+    for (const [ name, avatar ] of [ [ "near", near ], [ "far", far ] ])
+    {
+        t.mock.method(avatar, "HasTransparentBatches", () => true);
+        t.mock.method(avatar, "GetPerObjectData", () => ({}));
+        t.mock.method(avatar, "GetBatches", (batches, batchType) => { if (batchType === TRANSPARENT) asked.push([ name, batches ]); });
+    }
+    const map = createSpaceSceneDriver().GetBatchManager().Collect([ far, near ], undefined, null);
+    assert.deepEqual(asked.map(([ name ]) => name), [ "far", "near" ], "back to front");
+    for (const [ , batches ] of asked) assert.equal(batches, map.GetAccumulator(TRANSPARENT), "into the space TRANSPARENT list");
+
+    interior.RemoveDynamic(near);
+    assert.equal(near.GetSortValue(), 0, "removed, 0 again");
 });
 
 test("an avatar the interior holds writes the space layout and resolves through its store; outside, the interior scene's layout", { skip, timeout: 3600000 }, async t =>

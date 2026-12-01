@@ -76,7 +76,8 @@ import "./animation/CjsAvatarPoseModifier.js";
  *
  * A `CjsSpaceInterior` can hold it in a space scene (`SetSpaceObjectParent`). While held it draws with the space
  * per-object data, last frame's palette and world transform kept for velocity (`AdvanceFrame`) and the holder's SH
- * lighting, and its doll's area effects resolve through its store, which the holder parents to its own. Ours
+ * lighting, it sorts among transparents by its distance from the camera (`GetSortValue`), and its doll's area effects
+ * resolve through its store, which the holder parents to its own. Ours
  * (extensions register: `CjsSpaceInterior`).
  */
 @meta.define({
@@ -373,6 +374,23 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         data.SetShLighting(parent.GetParentData(this._parentData).shLighting);
         data.SetHasSkeleton(this.visualModel.GetSkeleton() !== null);
         return data;
+    }
+
+    /**
+     * Where the avatar sorts among transparent renderables. Outside a space object it is `Tr2SkinnedObject`'s, 0. While
+     * a `CjsSpaceInterior` holds it, it is the distance from the view position to its world translation, as
+     * `EveSpaceObject2::GetSortValue` (EveSpaceObject2.cpp:1219-1224), so the space scene sorts it among ships by
+     * distance from the camera. Its translation is the world one, as the holder sits at the origin.
+     *
+     * @adapted departs from Tr2SkinnedObject::GetSortValue (Tr2SkinnedObject.h:116-119) while held: characters in space sort by distance from the camera (plan avatar-shaders 6.5)
+     * @returns {number} The sort value.
+     */
+    GetSortValue()
+    {
+        if (this._spaceObjectParent === null) return super.GetSortValue();
+
+        const viewPosition = Tr2Renderer.GetViewPosition(), transform = this.transform;
+        return Math.hypot(viewPosition[0] - transform[12], viewPosition[1] - transform[13], viewPosition[2] - transform[14]);
     }
 
     /**
