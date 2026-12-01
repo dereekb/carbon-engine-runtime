@@ -1,24 +1,23 @@
 // Ours: one walk of a `CjsBlueTraversalPlan` (blue-traversal-scheduler.md). Iterative, depth first, each
 // object once. A resumable plan's walk keeps its stack and its set of objects reached between calls and stops when
 // its budget runs out; any other runs whole. What it holds is let go when it ends, whether it finishes or throws.
-// An INDESTRUCTIBLE object stops the walk, and an ended one is skipped (graph-methods-review.md § 3; the states are
-// the desMan's, blue-lifetime-plan.md § The object state).
+// The plan's stop states end the walk at an object (`CjsBlueTraversalPlan.stopStates`; the states are the desMan's,
+// blue-lifetime-plan.md § The object state).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { BlueOS } from "./BlueOS.js";
 
 /**
- * Whether a walk stops at an object: it lives the whole session (INDESTRUCTIBLE), which covers its subtree, or it
- * has ended (DESTRUCTED), as one can between a resumable walk's slices. An object with no state, or a record with no
- * `__cjs` at all, is alive.
+ * Whether a walk stops at an object: its state is one of the plan's stop states. An object with no state, or a record
+ * with no `__cjs` at all, does not stop it.
  *
  * @param {object} object The object.
+ * @param {number} stopBits The plan's `_stopBits`.
  * @returns {boolean} Whether to leave it unvisited and unentered.
  */
-function Stops(object)
+function Stops(object, stopBits)
 {
   const state = object.__cjs;
-  return state != null && (state.state === CjsGraphState.State.INDESTRUCTIBLE || state.state === CjsGraphState.State.DESTRUCTED);
+  return state != null && (stopBits & (1 << (state.state + 1))) !== 0;
 }
 
 /**
@@ -135,7 +134,7 @@ export class CjsBlueTraversalWalk
 
         const members = stack.pop();
         const object = stack.pop();
-        if (Stops(object)) continue;
+        if (Stops(object, this._plan._stopBits)) continue;
         for (let i = 0; i < members.length; i++)
         {
           const member = members[i];
@@ -203,7 +202,7 @@ export class CjsBlueTraversalWalk
   {
     if (this._seen.has(object)) return;
     this._seen.add(object);
-    if (Stops(object)) return;
+    if (Stops(object, this._plan._stopBits)) return;
     this.count++;
 
     // A plain object has no class of its own and takes its member's declared class.

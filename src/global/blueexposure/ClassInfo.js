@@ -361,19 +361,43 @@ export class ClassInfo
   }
 
   /**
-   * Ours: the rows of the mask's kinds, along the exposure chain, that hold objects: one object, or a list, array,
-   * set, map or structure list of them (`VarEntry.collection` says which). Weak rows are included; a walk decides
-   * what it follows. Built each call; a caller caches what it keeps.
+   * Ours: the rows of the mask's kinds, along the exposure chain, that are or hold class instances, structs included:
+   * one object, or a list, array, set, map or structure list of them (`VarEntry.collection` says which), a property
+   * whose type is one, or a raw struct of a registered class. Not an embedded member of no class, nor a raw struct of
+   * a native type with no class: a member without a type is not walked (graph-methods-review.md § 3, round 2,
+   * point 1). Weak rows are included; a walk decides what it follows. Built each call; a caller caches what it keeps.
+   * The compiled members leave out a property that does not persist, which values do not carry
+   * (`ClassInfoCompile._compileOwnMembers`); its row is taken from the exposure chain after them.
    *
    * Carbon's EnumerateChildren picks the IROOT and IROOTPTR rows and the list and dict interfaces as it walks
    * (blueexposure/include/Find.h:72-135).
    *
    * @param {number} [mask=ClassInfo.RowMask.BLUE] The kinds of row, `ClassInfo.RowMask` bits.
-   * @returns {import("./VarEntry.js").VarEntry[]} The rows, in the class's order.
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows, in the class's order, then the properties left out.
    */
   GetAllObjectMembers(mask = ClassInfo.RowMask.BLUE)
   {
-    return ClassInfo.ready(this).compiled.members.filter(row => row.edgeKind !== null && (ClassInfo.RowMask[row.origin] & mask) !== 0);
+    const { members, chain } = ClassInfo.ready(this).compiled;
+    const rows = members.slice();
+    for (const info of chain)
+    {
+      for (const row of info.memberTable) if (row.role === "property" && !rows.includes(row)) rows.push(row);
+    }
+    return rows.filter(row =>
+      row.edgeKind !== null
+      && (ClassInfo.RowMask[row.origin] & mask) !== 0
+      && !(row.edgeKind === "embed" && (row.edgeType.length === 0 || ClassInfo._HoldsNoClass(row.edgeType[0]))));
+  }
+
+  /**
+   * Whether an embedded row's declared type names no class: a raw struct of a native type (`type.rawStruct("HANDLE")`).
+   *
+   * @param {string|Function} type The declared type.
+   * @returns {boolean} Whether no class has that name.
+   */
+  static _HoldsNoClass(type)
+  {
+    return typeof type === "string" && !ClassInfo._byName.has(type);
   }
 
   /**

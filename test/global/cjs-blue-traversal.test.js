@@ -352,27 +352,98 @@ test("a resumable walk skips what ended between its slices", () =>
   }
 });
 
-test("raw-struct rows are not walked, as Carbon's EnumerateChildren reads only object rows", () =>
+test("a walk walks anything that can hold objects: a raw struct of a class with objects, and a property", () =>
 {
+  /** A struct class that holds an object. */
+  class TravHolder
+  {
+    child = null;
+  }
+  meta.decorateField(TravHolder, "child", type.object.ref("CjsTravNode"));
+  meta.define(TravHolder, { name: "CjsTravHolder", members: [ [ be.ATTR, "child", 3 ] ] });
+
   class TravRaw extends ICjsGraphRoot
   {
     raw = null;
     opaque = null;
-    child = null;
+    holder = null;
+    plain = null;
+    _held = null;
+    get held() { return this._held; }
   }
   meta.decorateField(TravRaw, "raw", type.rawStruct("CcpParser::Program"));
   meta.decorateField(TravRaw, "opaque", type.object.embed());
-  meta.decorateField(TravRaw, "child", type.object.ref("CjsTravNode"));
-  meta.define(TravRaw, { name: "CjsTravRaw", members: [ [ be.ATTR, "raw", 3 ], [ be.ATTR, "opaque", 3 ], [ be.ATTR, "child", 3 ] ] });
+  meta.decorateField(TravRaw, "holder", type.rawStruct("CjsTravHolder"));
+  meta.decorateField(TravRaw, "plain", type.rawStruct("CjsTravPlainRecord"));
+  meta.decorateField(TravRaw, "held", type.object.ref("CjsTravNode"));
+  meta.define(TravRaw, {
+    name: "CjsTravRaw",
+    members: [
+      [ be.ATTR, "raw", 3 ],
+      [ be.ATTR, "opaque", 3 ],
+      [ be.ATTR, "holder", 3 ],
+      [ be.ATTR, "plain", 3 ],
+      [ be.PROP_RO, "held" ]
+    ]
+  });
+
+  // ClassInfo answers which members are or hold class instances: not a native raw struct, nor an untyped embed.
+  assert.deepEqual(ClassInfo.findNearest(TravRaw).GetAllObjectMembers(ALL).map(row => row.key), [ "holder", "plain", "held" ]);
+
   const traversal = new CjsBlueTraversal();
   const root = new TravRaw();
   root.raw = { opcodes: [ 1, 2 ] };
   root.opaque = 7;
-  root.child = new TravNode("child");
+  root.holder = new TravHolder();
+  root.holder.child = new TravNode("inHolder");
+  root.plain = new TravPlainRecord();
+  root._held = new TravNode("held");
   const reached = [];
-  assert.equal(traversal.Traverse(root, object => { reached.push(object); }, { mask: ALL }), 2);
-  assert.deepEqual(reached, [ root, root.child ]);
-  assert.equal(traversal.KeepGraphAlive(root), 2);
+  assert.equal(traversal.Traverse(root, object => { reached.push(object); }, { mask: ALL }), 5);
+  assert.deepEqual(new Set(reached), new Set([ root, root.holder, root.holder.child, root._held, root.plain ]));
+  // A struct with no child objects is not walked unless the plan visits its class.
+  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false })), 4);
+});
+
+test("a plan's stop states are its own", () =>
+{
+  const root = new TravNode("root");
+  root.child = new TravNode("child");
+  root.child.child = new TravNode("grandchild");
+  CjsGraph.getState(root.child).state = CjsBlueDesMan.State.INDESTRUCTIBLE;
+  const traversal = new CjsBlueTraversal();
+  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false })), 1);
+  assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false, stopStates: [] })), 3);
+});
+
+test("the claims walk neither visits nor enters a resource, and the desMan never takes one", () =>
+{
+  /** A resource with graph state that holds an object. */
+  class TravGraphResource extends ICjsGraphRoot
+  {
+    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
+    child = null;
+  }
+  meta.decorateField(TravGraphResource, "child", type.object.ref("CjsTravNode"));
+  meta.define(TravGraphResource, { name: "CjsTravGraphResource", members: [ [ be.ATTR, "child", 3 ] ] });
+  class TravUser extends ICjsGraphRoot
+  {
+    resource = null;
+  }
+  meta.decorateField(TravUser, "resource", type.object.ref("CjsTravGraphResource"));
+  meta.define(TravUser, { name: "CjsTravUser", members: [ [ be.ATTR, "resource", 3 ] ] });
+
+  const traversal = new CjsBlueTraversal(), desMan = new CjsBlueDesMan();
+  const root = new TravUser();
+  root.resource = new TravGraphResource();
+  root.resource.child = new TravNode("inResource");
+  const claimed = [];
+  traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object); }));
+  assert.deepEqual(claimed, [ root ]);
+
+  desMan.Destruct(root, root.resource);
+  assert.equal(CjsGraph.getState(root.resource).state, CjsBlueDesMan.State.ACTIVE);
+  assert.equal(desMan._pending.length, 0);
 });
 
 test("the claims walk does not visit records, which carry no graph state", () =>
@@ -432,7 +503,11 @@ test("merge refuses plans that read different rows, so no plan's visit sees what
   const blue = new CjsBlueTraversalPlan({ mask: ClassInfo.RowMask.BLUE, match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, blue ]), /different rows/);
   assert.equal(CjsBlueTraversalPlan.merge([ all, all ]).mask, ALL);
-  const owned = new CjsBlueTraversalPlan({ mask: ALL, owned: true, match: () => true, visit: () => {} });
+  const owned = new CjsBlueTraversalPlan({ mask: ALL, edges: [ "embed", "ref" ], match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, owned ]), /different rows/);
-  assert.equal(CjsBlueTraversalPlan.merge([ owned, owned ]).owned, true);
+  assert.deepEqual(CjsBlueTraversalPlan.merge([ owned, owned ]).edges, [ "embed", "ref" ]);
+  const closed = new CjsBlueTraversalPlan({ mask: ALL, enter: () => false, match: () => true, visit: () => {} });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ all, closed ]), /different rows/);
+  const open = new CjsBlueTraversalPlan({ mask: ALL, stopStates: [], match: () => true, visit: () => {} });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ all, open ]), /different rows/);
 });

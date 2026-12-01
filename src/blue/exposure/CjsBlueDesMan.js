@@ -1,6 +1,7 @@
 // Ours: `blue.desMan`, the destruction manager (docs projects/blue-lifetime-plan.md § `blue.desMan`; the design is
 // graph-methods-review.md § 3). Nothing calls it yet: no graph door or scene hands it objects, no claims walk reports
 // to it, and Blue's pump does not run its pass.
+import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 
@@ -28,7 +29,8 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  * object off the list. The pass ends what such a walk did not reach, within its time limit, as Carbon's pending
  * deletes run within theirs; Blue's pump would run it at the end of each frame, where Carbon's does
  * (blue/src/BlueOS.cpp:763). A root ends at once. Ending is the graph's Destruct: OnDestruct, which may refuse,
- * then each level's `_Destructor`.
+ * then each level's `_Destructor`. Each class lets go of its own notify and resource links in its OnDestruct; the
+ * manager does not. It never takes a resource: resources are resMan's, outside its remit (cppctamber, 2026-12-01).
  *
  * Modelled on: BlueClasses::ProcessPendingDeletes (blueexposure/BlueClasses.cpp:518-561)
  */
@@ -76,7 +78,7 @@ export class CjsBlueDesMan
    * Hands a removed child to the manager. The parent's own doors have already cleaned its slot. A root (the
    * direct child of the hinted scene, or the hinted file root itself) ends now, whole; anything else becomes
    * PENDING and waits for a whole claims walk that begins after now. Only an ACTIVE child is taken: an INDESTRUCTIBLE one never ends,
-   * and one already pending or ended is left as it is.
+   * and one already pending or ended is left as it is. A resource is never taken: resMan ends it.
    *
    * @param {object} parent The object that held the child.
    * @param {object} child The object removed.
@@ -85,6 +87,7 @@ export class CjsBlueDesMan
    */
   Destruct(parent, child, options = null)
   {
+    if (child.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return;
     const state = CjsGraph.getState(child);
     if (state.state !== CjsGraphState.State.ACTIVE) return;
 
@@ -203,8 +206,8 @@ export class CjsBlueDesMan
    * Open): one whose OnDestruct refuses or throws stays ACTIVE, as the graph's Destruct leaves it alive.
    *
    * @notImplemented No member is ended (each level's own members after its body, graph-methods-review.md § 7.c), there
-   *   is no Destroy() step, and nothing of ours lets go of the object yet (root link, guid maps, weak lists, notify,
-   *   resMan owner links).
+   *   is no Destroy() step, and nothing of ours lets go of the object yet (root link, guid maps, weak lists). Notify
+   *   and resource links are each class's to let go of in its OnDestruct, not the manager's.
    * @param {object} object The object.
    * @param {?CjsBlueDesManHints} options What it was handed over with.
    * @returns {void}

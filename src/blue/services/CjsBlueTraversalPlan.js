@@ -1,9 +1,12 @@
 // Ours: a compiled walk plan for `blue.traversal` (blue-traversal-scheduler.md; graph-methods-review.md
-// §§ 2-3). A plan says which rows a walk reads (the row mask), which classes it visits and what it
-// calls there, and whether its walk may stop and resume. Each class's part is compiled once, on first sight, into an
-// array by `ClassInfo.index`, and the array is dropped when a definition changes (`ClassInfo._revision`).
+// §§ 2-3). Every rule on how a walk looks at objects is one of the plan's settings: which kinds of row it reads,
+// which edges it follows, which classes it visits and enters, which states stop it, and whether it may stop and
+// resume. Which rows are or hold class instances is ClassInfo's answer (`GetAllObjectMembers`). Each class's part is
+// compiled once, on first sight, into an array by `ClassInfo.index`, and the array is dropped when a definition
+// changes (`ClassInfo._revision`).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../global/consts/blue.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 
 /**
  * One member a part reads, compiled from its row.
@@ -41,14 +44,45 @@ export class CjsBlueTraversalPlan
   mask = ClassInfo.RowMask.BLUE;
 
   /**
-   * Whether the walk follows only what an object owns, skipping `type.object.ref.weak` rows as well as weak ones. Only
-   * the claims walk does: an object uses what such a row holds (a texture parameter's texture), but ending the object
-   * must not end it (graph-methods-review.md § 3, point 9). Every other walk follows them, as Carbon's EnumerateChildren
-   * follows every IROOTPTR (Find.h:78).
+   * The edges the walk follows, by a row's `edgeKind`: `embed`, `ref`, `refWeak`, `weak`. By default everything an
+   * object uses, as Carbon's EnumerateChildren follows every IROOT and IROOTPTR (Find.h:78); no walk follows `weak`.
+   * The claims walk leaves out `refWeak`: ending an object must not end what it does not own
+   * (graph-methods-review.md § 3, round 3, point 9).
    *
-   * @type {boolean}
+   * @type {string[]}
    */
-  owned = false;
+  edges = [ "embed", "ref", "refWeak" ];
+
+  /**
+   * Whether the walk reads the members of a class's objects; null reads every class's. The claims walk does not enter
+   * a resource: resources are resMan's, outside the desMan's remit.
+   *
+   * @type {((info: ClassInfo) => boolean)|null}
+   */
+  enter = null;
+
+  /**
+   * The `__cjs` states that stop the walk at an object, which it then neither visits nor enters: by default one that
+   * lives the whole session (INDESTRUCTIBLE, which covers its subtree) and one that has ended (DESTRUCTED), as one can
+   * between a resumable walk's slices (graph-methods-review.md § 3, round 3, point 11).
+   *
+   * @type {number[]}
+   */
+  stopStates = [ CjsGraphState.State.INDESTRUCTIBLE, CjsGraphState.State.DESTRUCTED ];
+
+  /**
+   * `edges` compiled: bit `CjsBlueTraversalPlan.Edge[kind]` for each.
+   *
+   * @type {number}
+   */
+  _edgeBits = 0;
+
+  /**
+   * `stopStates` compiled: bit `state + 1` for each, read by the walk for each object it takes.
+   *
+   * @type {number}
+   */
+  _stopBits = 0;
 
   /**
    * Whether the walk may stop when its budget runs out and resume on its next call; a walk that may not runs whole.
@@ -100,35 +134,61 @@ export class CjsBlueTraversalPlan
    *
    * @param {object} [options] The plan.
    * @param {number} [options.mask=ClassInfo.RowMask.BLUE] The kinds of row to read.
-   * @param {boolean} [options.owned=false] Whether the walk follows only what an object owns.
+   * @param {string[]} [options.edges=[ "embed", "ref", "refWeak" ]] The edges to follow.
+   * @param {((info: ClassInfo) => boolean)|null} [options.enter=null] Whether to read a class's members; null for all.
+   * @param {number[]} [options.stopStates=[ INDESTRUCTIBLE, DESTRUCTED ]] The states that stop the walk at an object.
    * @param {boolean} [options.resumable=false] Whether the walk may stop and resume.
    * @param {((info: ClassInfo) => boolean)|null} [options.match=null] Whether the plan visits a class.
    * @param {Function|null} [options.visit=null] What the plan calls for an object it visits.
    */
-  constructor({ mask = ClassInfo.RowMask.BLUE, owned = false, resumable = false, match = null, visit = null } = {})
+  constructor({
+    mask = ClassInfo.RowMask.BLUE,
+    edges = [ "embed", "ref", "refWeak" ],
+    enter = null,
+    stopStates = [ CjsGraphState.State.INDESTRUCTIBLE, CjsGraphState.State.DESTRUCTED ],
+    resumable = false,
+    match = null,
+    visit = null
+  } = {})
   {
     this.mask = mask;
-    this.owned = owned;
+    this.edges = edges;
+    this.enter = enter;
+    this.stopStates = stopStates;
     this.resumable = resumable;
     this.match = match;
     this.visit = visit;
+    for (const kind of edges) this._edgeBits |= CjsBlueTraversalPlan.Edge[kind];
+    for (const state of stopStates) this._stopBits |= 1 << (state + 1);
   }
+
+  /** A bit for each edge a row can hold its objects on, by `VarEntry.edgeKind`. */
+  static Edge = { embed: 1, ref: 2, refWeak: 4, weak: 8 };
 
   /**
    * One plan serving several: it visits a class for each plan that visits it, and is resumable only if all of them
-   * are. A visit returning false skips the object's children for all of them. The plans must read the same rows, so
-   * that no plan's visit sees an object only another plan's rows reach.
+   * are. A visit returning false skips the object's children for all of them. The plans must walk alike (the same
+   * rows, edges, entered classes and stopping states), so that no plan's visit sees an object only another plan's
+   * walk reaches.
    *
-   * @param {CjsBlueTraversalPlan[]} plans The plans, at most 32, all of one row mask and one `owned`.
+   * @param {CjsBlueTraversalPlan[]} plans The plans, at most 32, alike in all but `match`, `visit` and `resumable`.
    * @returns {CjsBlueTraversalPlan} The merged plan.
-   * @throws {TypeError} When the plans' row masks or `owned` differ.
+   * @throws {TypeError} When the plans walk differently.
    */
   static merge(plans)
   {
-    const merged = new CjsBlueTraversalPlan({ mask: plans[0].mask, owned: plans[0].owned, resumable: true });
+    const first = plans[0];
+    const merged = new CjsBlueTraversalPlan({
+      mask: first.mask,
+      edges: first.edges,
+      enter: first.enter,
+      stopStates: first.stopStates,
+      resumable: true
+    });
     for (const plan of plans)
     {
-      if (plan.mask !== merged.mask || plan.owned !== merged.owned) throw new TypeError("CjsBlueTraversalPlan.merge: plans that read different rows cannot share a walk.");
+      if (plan.mask !== merged.mask || plan._edgeBits !== merged._edgeBits || plan.enter !== merged.enter
+        || plan._stopBits !== merged._stopBits) throw new TypeError("CjsBlueTraversalPlan.merge: plans that read different rows cannot share a walk.");
       merged.resumable = merged.resumable && plan.resumable;
     }
     merged.plans = plans;
@@ -176,10 +236,11 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * A plan's own part: the class's object rows the walk follows (`_FollowedRows`), each key and element once, and its match. A
-   * structure list is entered only when its record class is visited or has followed object rows of its own
-   * (graph-methods-review.md § 2): a record holds no objects in Carbon (IBlueStructureList.h:15-24). The answer reads
-   * the record class's rows, not its part, so it does not depend on which class compiled first.
+   * A plan's own part: the class's rows the walk follows (`_FollowedRows`), each key and element once, and its match;
+   * no members for a class the plan does not enter. A struct, in a structure list or a raw struct row, is entered only
+   * when its class is visited or has followed rows of its own (graph-methods-review.md § 2: a walk walks anything that
+   * can hold objects, and a struct with no child objects is not walked). The answer reads the struct class's rows, not
+   * its part, so it does not depend on which class compiled first.
    *
    * @param {ClassInfo} info The class.
    * @returns {CjsBlueTraversalPart} The part.
@@ -187,12 +248,14 @@ export class CjsBlueTraversalPlan
   _CompileOwnPart(info)
   {
     const members = [];
+    if (this.enter !== null && !this.enter(info)) return { members, matches: this.match(info) ? 1 : 0 };
     for (const row of this._FollowedRows(info))
     {
       if (members.some(member => member.key === row.key && member.index === row.index)) continue;
-      if (row.structClass !== null)
+      const struct = row.structClass ?? (row.type === VARTYPE.RAWSTRUCT ? row.edgeType[0] : null);
+      if (struct !== null)
       {
-        const record = CjsBlueTraversalPlan._resolve(row.structClass);
+        const record = CjsBlueTraversalPlan._resolve(struct);
         if (!this.match(record) && this._FollowedRows(record).length === 0) continue;
       }
       members.push({
@@ -208,24 +271,14 @@ export class CjsBlueTraversalPlan
   }
 
   /**
-   * The rows of the plan's mask that hold objects a walk follows, as Carbon's EnumerateChildren picks them
-   * (Find.h:76-92) and our port of it does (CjsGraph._enumerateRow):
-   *
-   * - not a weak row (`type.object.weak`, IROOTWEAKREF), which Carbon does not read either;
-   * - on an `owned` plan, not a `type.object.ref.weak` row: the object uses what it holds but does not own it
-   *   (graph-methods-review.md § 3, point 9);
-   * - not a property row: Carbon reads only rows with a size (Find.h:78), and MAP_PROPERTY has none
-   *   (BlueExposureMacrosPython.h:182-188);
-   * - not a raw struct, nor an embedded member of no declared class: they hold storage, not objects.
+   * The rows of the plan's mask that are or hold class instances (ClassInfo's answer), on an edge the plan follows.
    *
    * @param {ClassInfo} info The class.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows.
    */
   _FollowedRows(info)
   {
-    return info.GetAllObjectMembers(this.mask).filter(row =>
-      row.edgeKind !== "weak" && !(this.owned && row.edgeKind === "refWeak") && row.role !== "property" && row.type !== VARTYPE.RAWSTRUCT
-      && !(row.edgeKind === "embed" && row.edgeType.length === 0));
+    return info.GetAllObjectMembers(this.mask).filter(row => (this._edgeBits & CjsBlueTraversalPlan.Edge[row.edgeKind]) !== 0);
   }
 
   /**
