@@ -112,7 +112,7 @@ const MATERIAL = {
 // noise map at 0.3.
 const SHIPPED_TEXTURES = [ "NormalMap", "SpecularMap", "DiffuseMap", "one", "one", "one", "one", "noise" ];
 
-const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, source: SOURCE, tapShipped: tapSaturate, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
+const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, lit: "Main", source: SOURCE, tapShipped: tapSaturate, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
 const measured = [];
 
 /**

@@ -48,7 +48,7 @@ import { clientResources } from "../../support/clientResources.js";
  *   stage is tapped by default.
  * @property {(pixel: string) => string} [tapShipped] Taps the translated shipped lit pixel stage where the test
  *   compares it, for an effect with no glow; the glow tap at glowRegister when absent.
- * @property {string} [lit] The shipped pass the tap and drawLit compare, "Main/1" for a pass 1; "Main" when absent.
+ * @property {string} lit The shipped pass the tap and drawLit compare, "Main/1" for a pass 1.
  * @property {Object<string, number[]>} material The material, the same on both sides.
  * @property {string[]} shippedTextures The shipped Main pixel stage's textures, t0 on: a map's name, or "one" or
  *   "noise" for a scene input held at 1 or 0.3.
@@ -763,7 +763,7 @@ export async function setup(given)
     dummies.array = texture("r32float", 1, 1, new Float32Array([ 0 ]), 4, { layers: 1, dimension: "2d-array" });
     dummies.depth = device.createTexture({ size: [ 1, 1 ], format: "depth32float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT }).createView();
 
-    const lit = shipped.get(effect.lit ?? "Main").pixel;
+    const lit = shipped.get(effect.lit).pixel;
     const tapped = effect.tapShipped ? effect.tapShipped(lit) : tapGlow(lit, effect.glowRegister);
     pipelines.shippedTap = await pipeline(RECORD_SHIPPED_VS, tapped, { records: true });
     pipelines.oursTap = await pipeline(recordOursVS(ours.get("Tap").pixel), ours.get("Tap").pixel, { records: true });
@@ -799,7 +799,7 @@ function targetsOf(pixel)
  */
 export async function drawLit(c)
 {
-    const [ a ] = await draw(pipelines.shippedTap, shippedResources(shipped.get(effect.lit ?? "Main"), c), { records: c.records });
+    const [ a ] = await draw(pipelines.shippedTap, shippedResources(shipped.get(effect.lit), c), { records: c.records });
     const [ b ] = await draw(pipelines.oursTap, oursResources(ours.get("Tap"), c), { records: c.records });
     return { all: compare(a, b), nan: compare(a, b, c.nanNormal), a, b };
 }

@@ -137,7 +137,7 @@ const MATERIAL = {
 // noise map at 0.3, and the cube.
 const SHIPPED_TEXTURES = [ "NormalMap", "SpecularMap", "DiffuseMap", "one", "one", "one", "one", "noise", "EyeReflectionCube" ];
 
-const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, source: SOURCE, tapShipped: tapSaturate, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
+const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, lit: "Main", source: SOURCE, tapShipped: tapSaturate, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
 const measured = [];
 
 // Each term on its own: EyeOptions keeps one of them (x the reflection, y the diffuse, z the specular, w the caustic).

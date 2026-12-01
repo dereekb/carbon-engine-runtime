@@ -87,7 +87,7 @@ const MATERIAL = {
 const SHIPPED_TEXTURES = [ "NormalMap", "WrinkleNormalMap", "WrinkleNormalCorrectionMap", "WrinkleDiffuseMap", "WrinkleZoneMap", "SpecularMap", "DiffuseMap", "BeckmannLookup", "one", "one", "one", "one", "noise", "CutMaskMap" ];
 
 // SkinGlowColor is the shipped Main pixel stage's cb0 register 14.
-const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, source: SOURCE, glowRegister: 14, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
+const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, lit: "Main", source: SOURCE, glowRegister: 14, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
 const measured = [];
 
 // ---------------------------------------------------------------- tests

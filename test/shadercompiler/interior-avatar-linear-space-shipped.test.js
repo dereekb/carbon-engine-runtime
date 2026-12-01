@@ -119,7 +119,7 @@ const REFLECTION = {
 const SHIPPED_TEXTURES = [ "NormalMap", "SpecularMap", "DiffuseMap", "ClothingReflectionCube", "one", "one", "one", "one", "noise", "FresnelLookupMap", "ColorNdotLLookupMap", "CutMaskMap" ];
 
 // SkinGlowColor is the shipped Main pixel stage's cb0 register 8.
-const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, source: SOURCE, glowRegister: 8, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
+const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, lit: "Main", source: SOURCE, glowRegister: 8, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
 const measured = [];
 
 /**

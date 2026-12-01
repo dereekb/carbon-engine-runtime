@@ -224,7 +224,7 @@ const REFLECTION = {
 // lookup maps and CutMaskMap. The interior shadow cubes (t10, t11) are left to the harness's zero cube.
 const SHIPPED_TEXTURES = [ "NormalMap", "SpecularMapDecoded", "DiffuseMapDecoded", "ClothingReflectionCubeDecoded", "FresnelLookupMap", "ColorNdotLLookupMap", "CutMaskMap" ];
 
-const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, source: SOURCE, tapShipped: tapSaturate, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
+const { skip, shipped, ours, pipelines } = await setup({ shipped: SHIPPED, path: EFFECT, lit: "Main", source: SOURCE, tapShipped: tapSaturate, material: MATERIAL, shippedTextures: SHIPPED_TEXTURES, makeMaps });
 const measured = [];
 
 let linearTap;

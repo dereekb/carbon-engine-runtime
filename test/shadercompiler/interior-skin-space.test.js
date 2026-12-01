@@ -67,10 +67,10 @@ const CASTER_STATES = {
  * @property {Object<string, [boolean, string[]]>} textures The shipped material textures: sRGB, and the annotations
  *   (all bool true).
  * @property {Object<string, string[]>} pixelResources What each pass's pixel stage binds.
- * @property {{ main: string, mainNames: string[], passNames?: Object<string, string[]>, shadowNames?: string[] }}
+ * @property {{ main: string, mainNames: string[], passNames: Object<string, string[]>, shadowNames?: string[] }}
  *   stageConstants The title of the per-stage constants test, and the material constants the Main and Shadow pixel
  *   stages read, and Main's later passes' by pass; no Shadow names without a Shadow technique.
- * @property {string} [lit] The pass whose pixel stage the shading samplers are checked in; "Main" when absent.
+ * @property {string} lit The pass whose pixel stage the shading samplers are checked in.
  * @property {number[]} skinSampler The skin samplers' states (Carbon's enums): minFilter, magFilter, mipFilter,
  *   addressU, addressV, addressW, maxAnisotropy.
  * @property {number[]} [scatterSampler] The scatter texture's sampler states, in the same order; absent without a
@@ -162,6 +162,7 @@ const DOUBLE = {
         Shadow: [ "DiffuseMap", "CutMaskMap" ]
     },
     stageConstants: {
+        passNames: {},
         main: "the Main pixel stage reads the shipped Main's 20 constants; MaterialDiffuseColor is the Shadow stage's alone",
         mainNames: Object.keys(DOUBLE_CONSTANTS).filter(n => n !== "MaterialDiffuseColor"),
         shadowNames: [ "CutMaskInfluence", "MaterialDiffuseColor" ]
@@ -177,6 +178,7 @@ const DOUBLE = {
     },
     ownSamplers: {},
     renderStates: CASTER_STATES,
+    lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
 
@@ -239,6 +241,7 @@ const SINGLE = {
         Shadow: [ "CutMaskMap" ]
     },
     stageConstants: {
+        passNames: {},
         main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence alone, as shipped",
         mainNames: Object.keys(SINGLE_CONSTANTS),
         shadowNames: [ "CutMaskInfluence" ]
@@ -254,6 +257,7 @@ const SINGLE = {
     },
     ownSamplers: {},
     renderStates: CASTER_STATES,
+    lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
 
@@ -316,6 +320,7 @@ const LINEAR = {
         Shadow: [ "CutMaskMap" ]
     },
     stageConstants: {
+        passNames: {},
         main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence and DecalClip, as shipped",
         mainNames: Object.keys(LINEAR_CONSTANTS).filter(n => n !== "TransformUV0"),
         shadowNames: [ "CutMaskInfluence", "DecalClip" ]
@@ -332,6 +337,7 @@ const LINEAR = {
     // ANISOTROPIC / LINEAR / LINEAR, CLAMP on all three, max anisotropy 16.
     ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
     renderStates: CASTER_STATES,
+    lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
 
@@ -401,6 +407,7 @@ const BRDF = {
         Shadow: [ "CutMaskMap" ]
     },
     stageConstants: {
+        passNames: {},
         main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence and DecalClip, as shipped",
         mainNames: Object.keys(BRDF_CONSTANTS).filter(n => n !== "TransformUV0"),
         shadowNames: [ "CutMaskInfluence", "DecalClip" ]
@@ -420,6 +427,7 @@ const BRDF = {
     // three, max anisotropy 16.
     ownSamplers: { ShadowCubeMap0Sampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
     renderStates: CASTER_STATES,
+    lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
 
@@ -462,6 +470,7 @@ const PORTRAIT = {
         Picking: []
     },
     stageConstants: {
+        passNames: {},
         main: "the Main pixel stage reads the shipped Main's 6 constants",
         mainNames: Object.keys(PORTRAIT_CONSTANTS).filter(n => n !== "TransformUV0")
     },
@@ -477,6 +486,7 @@ const PORTRAIT = {
         title: "Main and Depth are drawn two-sided (CullMode NONE), as the shipped Main; Picking takes no states",
         states: { Main: [ [ 22, 1 ] ], Depth: [ [ 22, 1 ] ], Picking: [] }
     },
+    lit: "Main",
     srgbPin: "MaterialSpecularColor"
 };
 
@@ -514,6 +524,7 @@ const EYE = {
         Picking: []
     },
     stageConstants: {
+        passNames: {},
         main: "the Main pixel stage reads the shipped Main's 3 constants",
         mainNames: Object.keys(EYE_CONSTANTS).filter(n => n !== "TransformUV0")
     },
@@ -532,6 +543,7 @@ const EYE = {
         states: { Main: [], Depth: [], Picking: [] }
     },
     // The effect has no MaterialSpecularColor.
+    lit: "Main",
     srgbPin: "MaterialDiffuseColor"
 };
 
@@ -775,7 +787,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
     {
         const names = stage => stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData").map(c => c.name).sort();
         assert.deepEqual(names(webgpu.stage("Main", 1)), [ ...table.stageConstants.mainNames ].sort());
-        for (const [ pass, expected ] of Object.entries(table.stageConstants.passNames ?? {})) assert.deepEqual(names(webgpu.stage(pass, 1)), [ ...expected ].sort(), pass);
+        for (const [ pass, expected ] of Object.entries(table.stageConstants.passNames)) assert.deepEqual(names(webgpu.stage(pass, 1)), [ ...expected ].sort(), pass);
         if (table.techniques.includes("Shadow")) assert.deepEqual(names(webgpu.stage("Shadow", 1)), table.stageConstants.shadowNames);
         for (const pass of webgpu.passes.filter(p => passOf(p)[0] === "Main")) assert.deepEqual(names(webgpu.stage(pass, 0)), [ "TransformUV0" ], pass);
     });
@@ -800,7 +812,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
         }
     });
 
-    const lit = table.lit ?? "Main";
+    const { lit } = table;
     test(`${name}: the material samplers keep the shipped states: DiffuseMapSampler dynamic, the others static`, () =>
     {
         const [ litTechnique, litPass ] = passOf(lit);
