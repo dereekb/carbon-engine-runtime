@@ -12,6 +12,7 @@ export * from "./generated/index.js";
 export * from "./trinity/index.js";
 export * from "./incarna/index.js";
 export * from "./avatar/index.js";
+export * from "./space/index.js";
 export { createCharacterYamlTagHandlers, readCharacterYamlObject } from "./formats/yaml.js";
 export { CjsCharacterObjectBuilder } from "./formats/CjsCharacterObjectBuilder.js";
 export { CjsCharacterPdpType } from "./formats/characterPdpType.js";

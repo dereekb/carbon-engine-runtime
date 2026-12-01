@@ -1,0 +1,286 @@
+import { BlueList } from "#blue";
+import { meta, type } from "#schema";
+import { mat4 } from "#math/mat4";
+import { sph3 } from "#math/sph3";
+import { vec3 } from "#math/vec3";
+import * as CcpLog from "../../global/logging/ccpLog.js";
+import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
+import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
+import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
+
+/**
+ * Characters and Incarna cells in a space scene: an `IEveSpaceObject2` that sits in `EveSpaceScene.objects` and holds
+ * dynamics (avatars) and cells as `Tr2InteriorScene` holds them. It updates them in the interior scene's order, culls
+ * them against the space scene's frustum, and hands the visible statics and dynamics to the scene as its renderables,
+ * so their batches join the space scene's own lists. It sits at the origin: its local-to-world transform is the
+ * identity, and its members are placed in space coordinates.
+ *
+ * Not yet: the space per-object and per-area data, the variable-store chain and `CharacterSpaceSceneData` (step 2);
+ * the characters' sort value and their shadow casting, which makes it an `EveEntity` (step 3). Until then it has
+ * `IEveSpaceObject2`'s defaults for everything else, and its members draw with their interior per-object data.
+ *
+ * Ours: Carbon has no interior in space; registered in non-carbon-extensions (`CjsSpaceInterior`), plan item 6.5.
+ *
+ * Modelled on: EveTransform (trinity/trinity/Eve/EveTransform.h:33-42)
+ * Modelled on: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
+ */
+@meta.define({
+  name: "CjsSpaceInterior",
+  inherit: [ IEveSpaceObject2 ],
+  interfaces: [ IEveSpaceObject2 ],
+  members: [
+    [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
+    [ meta.METHOD, "AddDynamic", meta.WRAP ],
+    [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
+  ]
+})
+export class CjsSpaceInterior extends IEveSpaceObject2
+{
+
+  /** The dynamic objects (avatars) it holds, as `Tr2InteriorScene.dynamics` (Tr2InteriorScene_Blue.cpp:337). */
+  @type.list("ITr2InteriorDynamic")
+  dynamics = new BlueList(ITr2InteriorDynamic);
+
+  /** The Incarna cells it holds, each a room of statics, as `Tr2InteriorScene.cells`. */
+  @type.list("Tr2InteriorCell")
+  cells = new BlueList(Tr2InteriorCell, { className: "Tr2InteriorCell" });
+
+  /** The statics and dynamics `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
+  _visibleObjects = [];
+
+  /**
+   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015).
+   *
+   * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
+   *   pending-load list.
+   * @param {ITr2InteriorDynamic|null} dynamic The dynamic to add.
+   * @returns {void}
+   */
+  AddDynamic(dynamic)
+  {
+    if (!dynamic)
+    {
+      CcpLog.CCP_LOGERR("Attempt to add NULL dynamic to space interior!");
+      return;
+    }
+
+    if (this.dynamics.FindKey(dynamic) === -1) this.dynamics.Insert(-1, dynamic);
+  }
+
+  /**
+   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046).
+   *
+   * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
+   *   pending-load list.
+   * @param {ITr2InteriorDynamic|null} dynamic The dynamic to remove.
+   * @returns {void}
+   */
+  RemoveDynamic(dynamic)
+  {
+    const index = this.dynamics.FindKey(dynamic);
+    if (index === -1)
+    {
+      CcpLog.CCP_LOG("CjsSpaceInterior::RemoveDynamic() - interiorDynamic not found in the space interior!");
+      return;
+    }
+
+    this.dynamics.Remove(index);
+  }
+
+  /**
+   * Updates the cells and dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp:
+   * 309-442 at trinity 24d033fa~1): each cell's box (:357-364), each cell's statics and maps (:393-400), every
+   * dynamic's pre-physics update (:402-410), then every dynamic's post-physics update (:418-427), with no physics scene
+   * as `Tr2SkinnedObject::SetLOD` passes none (Tr2SkinnedObject.cpp:804). The time is the update context's, as
+   * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:117).
+   *
+   * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
+   *   frame; there are no curve sets, lights, pending loads or cell membership tests.
+   * @param {object} updateContext The frame's EveUpdateContext.
+   * @returns {void}
+   */
+  UpdateSyncronous(updateContext)
+  {
+    const simTime = updateContext.GetTime();
+    const cells = this.cells, dynamics = this.dynamics;
+
+    for (let i = 0; i < cells.length; i++) cells[i].UpdateBoundingBox();
+    for (let i = 0; i < cells.length; i++) cells[i].Update(simTime);
+
+    for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
+    for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
+  }
+
+  /**
+   * Does nothing: all of its update is synchronous.
+   *
+   * @param {object} _updateContext The frame's EveUpdateContext.
+   * @returns {void}
+   */
+  UpdateAsyncronous(_updateContext)
+  {
+  }
+
+  /**
+   * Picks each dynamic's model for the frame, then keeps what is in the frustum: each cell's statics, then each
+   * dynamic, as `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do (Tr2InteriorScene.cpp:507-581; the
+   * statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:576-626). The frustum is the update context's,
+   * as `EveTransform::UpdateVisibility` takes it (EveTransform.cpp:302-368).
+   *
+   * @adapted one frustum, the space scene's, serves the LOD choice and the test; the interior scene derives each from
+   *   the renderer's view and projection.
+   * @param {object} updateContext The frame's EveUpdateContext.
+   * @param {mat4} _parentTransform The parent's world transform; unused, as the interior sits at the origin.
+   * @returns {void}
+   */
+  UpdateVisibility(updateContext, _parentTransform)
+  {
+    const frustum = updateContext.GetFrustum();
+    const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
+    const mat4_0 = CjsSpaceInterior.scratch.mat4_0;
+
+    for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
+
+    visible.length = 0;
+    for (let i = 0; i < cells.length; i++)
+    {
+      const statics = cells[i].statics;
+      for (let j = 0; j < statics.length; j++)
+      {
+        if (statics[j].IsInFrustum(frustum, mat4_0)) visible.push(statics[j]);
+      }
+    }
+    for (let i = 0; i < dynamics.length; i++)
+    {
+      if (dynamics[i].IsInFrustum(frustum, mat4_0)) visible.push(dynamics[i]);
+    }
+  }
+
+  /**
+   * Appends the statics and dynamics `UpdateVisibility` kept, as `EveTransform::GetRenderables` pushes what it draws
+   * (EveTransform.cpp:272-300).
+   *
+   * @param {Array} out Collected renderables.
+   * @param {object|null} _impostors The impostor manager; unused, as nothing here is impostored.
+   * @returns {Array} out
+   */
+  GetRenderables__Impostors(out, _impostors)
+  {
+    const visible = this._visibleObjects;
+    for (let i = 0; i < visible.length; i++) out.push(visible[i]);
+    return out;
+  }
+
+  /**
+   * Writes the union of its members' world boxes: each cell's box (the union of its statics', in world space as a
+   * cell has no transform) and each dynamic's world box. Local and world space are the same, the transform being
+   * the identity. Modelled on: EveTransform::GetLocalBoundingBox (EveTransform.cpp:375-383).
+   *
+   * @param {vec3} min Receives the minimum corner.
+   * @param {vec3} max Receives the maximum corner.
+   * @returns {boolean} Whether any member has a box.
+   */
+  GetLocalBoundingBox(min, max)
+  {
+    const scratch = CjsSpaceInterior.scratch;
+    const vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_2 = scratch.vec3_2, vec3_3 = scratch.vec3_3;
+    const cells = this.cells, dynamics = this.dynamics;
+    let valid = false;
+
+    vec3.set(vec3_2, Infinity, Infinity, Infinity);
+    vec3.set(vec3_3, -Infinity, -Infinity, -Infinity);
+    for (let i = 0; i < cells.length; i++)
+    {
+      if (!cells[i].GetBoundingBox(vec3_0, vec3_1)) continue;
+      vec3.min(vec3_2, vec3_2, vec3_0);
+      vec3.max(vec3_3, vec3_3, vec3_1);
+      valid = true;
+    }
+    for (let i = 0; i < dynamics.length; i++)
+    {
+      if (!dynamics[i].GetWorldBoundingBox(vec3_0, vec3_1)) continue;
+      vec3.min(vec3_2, vec3_2, vec3_0);
+      vec3.max(vec3_3, vec3_3, vec3_1);
+      valid = true;
+    }
+
+    if (!valid) return false;
+    vec3.copy(min, vec3_2);
+    vec3.copy(max, vec3_3);
+    return true;
+  }
+
+  /**
+   * Writes the sphere around its members' box, as `EveTransform::GetBoundingSphere` makes one from its box
+   * (EveTransform.cpp:402-433, `BoundingSphereFromBox`, Utilities/BoundingSphere.cpp:182-197); the query changes
+   * nothing, as every member is in the box.
+   *
+   * @param {vec4} sphere Receives centre xyz and radius w.
+   * @param {number} [_query] A BoundingSphereQuery.
+   * @returns {boolean} Whether any member has a box.
+   */
+  GetBoundingSphere(sphere, _query)
+  {
+    const scratch = CjsSpaceInterior.scratch, vec3_4 = scratch.vec3_4, vec3_5 = scratch.vec3_5;
+    if (!this.GetLocalBoundingBox(vec3_4, vec3_5)) return false;
+    sph3.fromBounds(sphere, vec3_4, vec3_5);
+    return true;
+  }
+
+  /**
+   * Writes the model centre: the centre of its members' box, or the origin when no member has one. Modelled on:
+   * EveTransform::UpdateModelCenterWorldPosition (EveTransform.cpp:435-441).
+   *
+   * @adapted nothing is updated: the interior has no ball or curves to move it.
+   * @param {vec3} position Receives the position.
+   * @param {number} _time Blue time in ticks.
+   * @returns {void}
+   */
+  UpdateModelCenterWorldPosition(position, _time)
+  {
+    this.GetModelCenterWorldPosition(position);
+  }
+
+  /**
+   * Writes the model centre: the centre of its members' box, or the origin, the identity transform's translation,
+   * when no member has one. Modelled on: EveTransform::GetModelCenterWorldPosition (EveTransform.cpp:454-457).
+   *
+   * @param {vec3} position Receives the position.
+   * @returns {void}
+   */
+  GetModelCenterWorldPosition(position)
+  {
+    const scratch = CjsSpaceInterior.scratch, vec3_4 = scratch.vec3_4, vec3_5 = scratch.vec3_5;
+    if (!this.GetLocalBoundingBox(vec3_4, vec3_5))
+    {
+      vec3.set(position, 0, 0, 0);
+      return;
+    }
+    vec3.add(vec3_4, vec3_4, vec3_5);
+    vec3.scale(position, vec3_4, 0.5);
+  }
+
+  /**
+   * Writes the identity: the interior sits at the origin. Modelled on: EveTransform::GetLocalToWorldTransform
+   * (EveTransform.h:65-68).
+   *
+   * @param {mat4} transform Receives the matrix.
+   * @returns {void}
+   */
+  GetLocalToWorldTransform(transform)
+  {
+    mat4.identity(transform);
+  }
+
+  /** Scratch slots, written before they are read. */
+  static scratch = {
+    mat4_0: mat4.create(),
+    vec3_0: vec3.create(),
+    vec3_1: vec3.create(),
+    vec3_2: vec3.create(),
+    vec3_3: vec3.create(),
+    vec3_4: vec3.create(),
+    vec3_5: vec3.create()
+  };
+}
