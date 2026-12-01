@@ -291,6 +291,20 @@ export class EveEffectRoot2 extends IWorldPosition
   _worldTranslation = null;
 
   /**
+   * Scratch for Carbon's local `params` in UpdateSyncronous (EveEffectRoot2.cpp:217), reset each pass by
+   * _FillChildUpdateParams. Per instance, as Carbon's local is per call.
+   * @type {EveChildUpdateParams}
+   */
+  _syncParams = new EveChildUpdateParams();
+
+  /**
+   * Scratch for Carbon's local `params` in UpdateAsyncronous (EveEffectRoot2.cpp:265), reset each pass by
+   * _FillChildUpdateParams.
+   * @type {EveChildUpdateParams}
+   */
+  _asyncParams = new EveChildUpdateParams();
+
+  /**
    * Assigns child owners and links authored controllers after hydration (EveEffectRoot2.cpp:59-72).
    *
    * @adapted Blue root locking is represented by the hydrated JavaScript object identity.
@@ -348,7 +362,7 @@ export class EveEffectRoot2 extends IWorldPosition
     }
     if (this.effectChildren.length)
     {
-      const params = this._CreateChildUpdateParams();
+      const params = this._FillChildUpdateParams(this._syncParams);
       for (const child of this.effectChildren) child.UpdateSyncronous(updateContext, params);
     }
     return true;
@@ -383,7 +397,7 @@ export class EveEffectRoot2 extends IWorldPosition
     for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(time, time);
     if (this.effectChildren.length)
     {
-      const params = this._CreateChildUpdateParams();
+      const params = this._FillChildUpdateParams(this._asyncParams);
       params.controllerUpdateFrequency = frequency;
       for (const child of this.effectChildren) child.UpdateAsyncronous(updateContext, params);
     }
@@ -1560,13 +1574,17 @@ export class EveEffectRoot2 extends IWorldPosition
   }
 
   /**
-   * Builds the per-frame child update parameters naming this root as the
-   * space-object parent, carrying its display state, a copy of the current
-   * root matrix and its translation curve as the ball position (cpp:224, 273).
+   * Resets a pass's scratch to a fresh construction, standing in for Carbon's stack
+   * `EveChildUpdateParams params;` (cpp:217, 265), then fills it as Carbon does: this root as the
+   * space-object parent, its display state, a copy of the current root matrix and its translation
+   * curve as the ball position (cpp:218-224, 266-273).
+   *
+   * @param {EveChildUpdateParams} params This instance's scratch for the pass, overwritten.
+   * @returns {EveChildUpdateParams} The same params, filled.
    */
-  _CreateChildUpdateParams()
+  _FillChildUpdateParams(params)
   {
-    const params = new EveChildUpdateParams();
+    params.Copy(EveEffectRoot2._freshParams);
     params.spaceObjectParent = this;
     params.isVisible = this.display;
     mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
@@ -1588,6 +1606,8 @@ export class EveEffectRoot2 extends IWorldPosition
   /** Carbon's neutral hull data: full activation, unit bounding radius. */
   static _neutralShipData = [ 0, 1, 0, 1 ];
 
+  /** A never-written EveChildUpdateParams: the fresh construction each pass's scratch is reset to. */
+  static _freshParams = new EveChildUpdateParams();
   static _identity = mat4.create();
   static _centerTransform = mat4.create();
   static _bounds = box3.create();
