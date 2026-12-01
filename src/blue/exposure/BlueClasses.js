@@ -40,6 +40,7 @@ import { meta } from "#schema";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
+import { GraphUpdater } from "./GraphUpdater.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -295,6 +296,19 @@ export class BlueClasses extends IBlueClasses
   CloneTo(source, dest)
   {
     return new Copier().CloneTo(source, dest);
+  }
+
+  /**
+   * Ours, for tests until CjsGraph goes: an object's values through a fresh GraphUpdater (`GraphUpdater.GetValues`).
+   * It takes its final name then (graph-methods-review.md § 4).
+   *
+   * @param {object} object The object.
+   * @param {{mask?: number, skipDefaults?: boolean}} [options={}] See `GraphUpdater.GetValues`.
+   * @returns {object} The values.
+   */
+  Next_GetValues(object, options = {})
+  {
+    return new GraphUpdater().GetValues(object, options);
   }
 
   /**
