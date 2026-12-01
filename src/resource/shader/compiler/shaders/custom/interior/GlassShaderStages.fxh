@@ -72,12 +72,13 @@ float GetGlassShaderAlpha( float4 diffuse )
     return max( 1.0 - max( tint.r, max( tint.g, tint.b ) ), 0.4 ) * diffuse.a;
 }
 
-// Main pass 0, as shipped: unlit, the tint in colour and 1 in alpha. Its
-// blend multiplies the target by it, and no fog or encode is applied, so the
-// linear tint multiplies what is there.
-// The effect's two-pass design, reproduced as shipped: pass 1 writes encoded
-// colour, as the space scene's other materials do, and this pass multiplies
-// that encoded colour by a linear tint.
+// Main pass 0, as shipped: unlit, the tint in colour and 1 in alpha. Carbon
+// draws a batch's passes in order (Tr2RenderContext.cpp:418-431), so this pass
+// runs first: its blend multiplies the scene behind the glass by the tint, and
+// pass 1 then adds the lit glass. No fog or encode is applied here.
+// The effect's two-pass design, reproduced as shipped: the target holds
+// encoded colour, as the space scene's materials write it, and this pass
+// multiplies it by a linear tint.
 float4 GlassShaderTintPS( SkinVSOutput input ) : SV_Target0
 {
     return float4( GetGlassShaderTint( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ) ), 1.0 );

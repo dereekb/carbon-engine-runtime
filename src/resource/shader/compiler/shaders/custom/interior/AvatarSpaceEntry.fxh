@@ -1,6 +1,6 @@
 // Not in Carbon: what the V5 space entries of the shipped avatar effects under
 // res:/graphics/effect.dx11/managed/interior/avatar/ (the single-pass skins, the
-// linear and gamma BRDFs, portrait basic and the eye) take alike from the space scene: the ambient,
+// linear and gamma BRDFs, portrait basic, the eye and glass) take alike from the space scene: the ambient,
 // the ambient occlusion, and the output a space object writes, as the shipped
 // quad v5 Main stage
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth)
