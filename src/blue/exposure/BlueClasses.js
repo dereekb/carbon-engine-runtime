@@ -339,6 +339,33 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
+   * Ours, for tests until CjsGraph goes: an object copied into another, or a new one, through a fresh GraphUpdater
+   * (`GraphUpdater.CopyTo`). It takes its final name then (graph-methods-review.md § 5).
+   *
+   * @param {object} source The object copied.
+   * @param {?object} dest An object of its class, or null for a new one.
+   * @param {{mask?: number}} [options={}] See `GraphUpdater.CopyTo`.
+   * @returns {object} The destination.
+   */
+  Next_CopyTo(source, dest, options = {})
+  {
+    return new GraphUpdater().CopyTo(source, dest, options);
+  }
+
+  /**
+   * Ours, for tests until CjsGraph goes: an object copied into a new one through a fresh GraphUpdater
+   * (`GraphUpdater.CloneTo`). It takes its final name then (graph-methods-review.md § 5).
+   *
+   * @param {object} source The object copied.
+   * @param {{mask?: number}} [options={}] See `GraphUpdater.CloneTo`.
+   * @returns {object} The new object.
+   */
+  Next_CloneTo(source, options = {})
+  {
+    return new GraphUpdater().CloneTo(source, options);
+  }
+
+  /**
    * `GetRtti( const Be::ClassInfo *ci )` (BlueClasses.cpp:586-593): the
    * class's run-time type information view, built on the first request
    * and kept on the class info. The view reads its current canonical rows.

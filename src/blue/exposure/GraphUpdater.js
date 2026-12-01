@@ -13,6 +13,7 @@ import { BeClasses, createInstance } from "./classes/registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { IBlueStructureList } from "./IBlueStructureList.js";
+import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
 import { ICustomPersist } from "./ICustomPersist.js";
 import { IInitialize } from "./IInitialize.js";
 import { IList } from "./IList.js";
@@ -93,6 +94,23 @@ export class GraphUpdater
    * @type {boolean}
    */
   _initialize = false;
+
+  /**
+   * Ours: whether the walk is copying an object (`CopyTo`, `CloneTo`), so the Copier's rules apply: every object
+   * met is made anew, notification is off for a destination that initializes, OnModified goes for every changed
+   * member, and each object is given its source's custom assignment and initialized (Copier.cpp:137-213).
+   *
+   * @type {boolean}
+   */
+  _copying = false;
+
+  /**
+   * Ours: while copying, each object's values to the source object they were written from, for its custom
+   * assignment (ICopierCustomAssignment::AssignTo).
+   *
+   * @type {Map<object, object>}
+   */
+  _sources = new Map();
 
   /**
    * Ours: `Update`'s change record, each object changed to the names of its changed members.
@@ -434,20 +452,83 @@ export class GraphUpdater
   }
 
   /**
+   * Copies an object into another of its class, or into a new one when `dest` is null: the source's values walked into
+   * the destination, every object they meet made anew, an object met twice copied once (its `_id`, then `{ _ref }`),
+   * so the copy keeps the source's topology. A copy has guids of its own, never the source's.
+   *
+   * Carbon: Copier::CopyTo (blueexposure/Copier.cpp:46-132) and CopyToInternal (:137-213): notification off for a
+   * destination that initializes, OnModified per changed member, the source's ICopierCustomAssignment::AssignTo,
+   * Initialize at the end.
+   *
+   * @adapted the source is walked to values first (`GetValues`, guids left out), which the walk takes in, where
+   *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is copied through
+   *   ICustomPersist, where Carbon's Copier has no size to compare and copies none. The copy-override and post-copy
+   *   callbacks are not built.
+   * @param {object} source The object copied.
+   * @param {?object} dest An object of the source's class, or null for a new one.
+   * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
+   * @returns {object} The destination.
+   * @throws {TypeError} When the destination is of another class, as CopyTo refuses it (Copier.cpp:97-112).
+   */
+  CopyTo(source, dest, options = {})
+  {
+    this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
+    this._skipDefaults = false;
+    this._skipGUIDs = true;
+    this._dryRun = false;
+    this._initialize = false;
+    try
+    {
+      const values = this._WriteIRoot__Reference(source, null);
+      for (const [ object, written ] of this._classEventMap) this._sources.set(written, object);
+      this._copying = true;
+      if (dest === null) return this._UpdateObject(null, values);
+      this._SetMembers(dest, values, false);
+      return dest;
+    }
+    finally
+    {
+      this._copying = false;
+      this._skipGUIDs = false;
+      this._classEventMap.clear();
+      this._anchorNumber = 0;
+      this._sources.clear();
+      this._changes = new Map();
+      this._ids.clear();
+    }
+  }
+
+  /**
+   * Copies an object into a new one, keeping its topology, as `CopyTo` with no destination.
+   *
+   * Carbon: Copier::CloneTo (blueexposure/Copier.cpp:36-40), which is CopyTo.
+   *
+   * @adapted takes no destination: a clone is always a new object.
+   * @param {object} source The object copied.
+   * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
+   * @returns {object} The new object.
+   */
+  CloneTo(source, options = {})
+  {
+    return this.CopyTo(source, null, options);
+  }
+
+  /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped); each stored member that has NOTIFY then
    * told to a live object, as BluePyWrap's attribute set tells it (BluePyWrap.cpp:937-952). An object Update made
    * hears nothing, since nothing listens to it yet, and is initialized only when `initialize` asks
    * (graph-methods-review.md § 5, decision 5).
    *
-   * The Copier's notification-off and Initialize at the end (Copier.cpp:141-146, :207-210) belong to copying into a
-   * fresh object (CopyTo, CloneTo), not built here. Its ICopierCustomAssignment::AssignTo (:195-198) has no source
-   * object to come from: the containers that map it (BlueList, BlueStructureList) are members, updated through their
-   * own doors. A dry run writes nothing and tells nothing.
+   * While copying (`CopyTo`, `CloneTo`) the Copier's own rules apply instead (Copier.cpp:141-146, :187, :195-198,
+   * :207-210): notification off for a destination that initializes, OnModified for every changed member, then the
+   * source's ICopierCustomAssignment::AssignTo and Initialize. Outside a copy there is no source object to assign from:
+   * the containers that map it (BlueList, BlueStructureList) are members, updated through their own doors. A dry run
+   * writes nothing and tells nothing.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
-   * @param {boolean} created Whether Update made it.
+   * @param {boolean} created Whether this walk made it.
    * @returns {boolean} Whether a member changed.
    * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
    */
@@ -458,7 +539,11 @@ export class GraphUpdater
       throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
-    const notify = created || this._dryRun ? null : this._QueryInterface(dest, INotify);
+    const init = this._copying || (created && this._initialize) ? this._QueryInterface(dest, IInitialize) : null;
+    let notify = null;
+    if (this._copying) notify = init === null ? this._QueryInterface(dest, INotify) : null;
+    else if (!created && !this._dryRun) notify = this._QueryInterface(dest, INotify);
+
     const changed = [];
     const rows = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
     for (let i = 0; i < rows.length; i++)
@@ -467,15 +552,16 @@ export class GraphUpdater
       if (!GraphUpdater._IsInteresting(entry) || !Object.hasOwn(values, entry.name)) continue;
       if (!this._UpdateMember(dest, entry, values[entry.name])) continue;
       changed.push(entry.name);
-      if (notify !== null && entry.notify) notify.OnModified(entry.name);
+      if (notify !== null && (this._copying || entry.notify)) notify.OnModified(entry.name);
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
 
-    if (created && this._initialize)
+    if (this._copying)
     {
-      const init = this._QueryInterface(dest, IInitialize);
-      if (init !== null) init.Initialize();
+      const assignment = this._QueryInterface(this._sources.get(values), ICopierCustomAssignment);
+      if (assignment !== null) assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this);
     }
+    if (init !== null) init.Initialize();
     return changed.length !== 0;
   }
 
@@ -571,10 +657,11 @@ export class GraphUpdater
 
   /**
    * Ours: the object an object member's values give: null; the object an earlier `_id` named (`{ _ref }`); the object
-   * held, updated, when the values match it (`_Matches`); else a new one of the values' `_type`, made through the
-   * registry and updated. A dry run makes none, and answers a stand-in that matches nothing.
+   * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
+   * `_type`, made through the registry and updated. A dry run makes none, and answers a stand-in that matches nothing.
    *
-   * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94).
+   * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94), and copies an
+   * object a pointer holds into a new one (Copy<IROOTPTR>, BlueVariable.cpp:417-438).
    *
    * @param {?object} current The object held.
    * @param {?object} value Its values.
@@ -585,7 +672,7 @@ export class GraphUpdater
   {
     if (value === null) return null;
     if (Object.hasOwn(value, "_ref")) return this._ids.get(value._ref) ?? null;
-    if (current !== null && this._Matches(current, value))
+    if (!this._copying && current !== null && this._Matches(current, value))
     {
       this._SetMembers(current, value, false);
       return current;

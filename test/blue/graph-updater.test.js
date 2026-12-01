@@ -14,6 +14,8 @@ import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
+import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 
 // GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
 // BeClasses.Next_GetValues. The oracle is the Red-shaped GraphWriter (cppctamber, 2026-12-01). Values carry a binary
@@ -501,4 +503,153 @@ test("FromValues makes an object of the values' class and sets its members; noth
   assert.deepEqual(plain.modified, [], "a new object hears nothing");
   assert.equal(BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode" }, { initialize: true }).initialized, 1);
   assert.throws(() => BeClasses.Next_FromValues({ _type: "GraphUpdaterNoSuchClass" }), /no registered class/);
+});
+
+// ---- CopyTo and CloneTo, reached through BeClasses.Next_CopyTo and Next_CloneTo. The oracle is the Red-shaped Copier
+// (blue/exposure/Copier.js). Two differences are known and normalized by `asCopier`: a binary block, which Carbon's
+// Copier does not copy (its row has no size to compare, Copier.cpp:165-176) and ours copies through ICustomPersist; and
+// a float member holding a number float32 cannot, which the Copier copies as stored and values store as a float.
+
+/**
+ * Values as the Copier's copy gives them: binary blocks left out, numbers compared as float32.
+ * @param {*} values Values from GetValues.
+ * @returns {*} Plain values.
+ */
+function asCopier(values)
+{
+  return JSON.parse(JSON.stringify(values, (key, value) =>
+    key === "_guid" || value instanceof Uint8Array ? undefined
+      : typeof value === "bigint" ? `${value}n`
+        : typeof value === "number" ? Math.fround(value) : value));
+}
+
+/** A class mapping ICopierCustomAssignment, which records the source it is assigned from. */
+class AssignNode
+{
+  value = 0;
+  assignedFrom = null;
+  AssignTo(other) { other.assignedFrom = this; return true; }
+}
+meta.decorateField(AssignNode, "value", type.int32);
+meta.define(AssignNode, { name: "GraphUpdaterAssignNode", interfaces: [ ICopierCustomAssignment ], members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+  ] });
+
+/**
+ * Clones an object with ours and with the Copier, and the values of each copy; null when the Copier cannot copy it.
+ * @param {object} source The object.
+ * @returns {?{ours: object, copier: object}} The two copies' values, as `asCopier` gives them.
+ */
+function bothClones(source)
+{
+  let theirs;
+  try
+  {
+    theirs = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(source);
+  }
+  catch
+  {
+    return null;
+  }
+  return { ours: asCopier(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(source))), copier: asCopier(BeClasses.Next_GetValues(theirs)) };
+}
+
+test("CloneTo gives the Copier's copy for every registered class's new instance", () =>
+{
+  const differ = [];
+  let count = 0;
+  for (const registration of getClassRegistrations())
+  {
+    const object = newInstance(registration), name = registration.name;
+    if (object === null || REFUSED.has(name)) continue;
+    try
+    {
+      const clones = bothClones(object);
+      if (clones === null) continue;
+      count++;
+      assert.deepEqual(clones.ours, clones.copier);
+    }
+    catch (error)
+    {
+      differ.push(`${name}: ${String(error.message).slice(0, 200)}`);
+    }
+  }
+  assert.ok(count > 700, `${count} classes`);
+  // The Copier's clone of a new Tr2GrannyAnimation, whose embedded boneOffset starts null, leaves the clone's member null
+  // and puts a GrannyBoneOffset into the source's; values out of that clone then meet a null embedded object.
+  assert.deepEqual(differ, [ "Tr2GrannyAnimation: Cannot read properties of null (reading 'constructor')" ]);
+});
+
+test("shipped files: CloneTo gives the Copier's copy", { timeout: 600000 }, async t =>
+{
+  const resources = await clientResources();
+  if (resources.skip) return t.skip(resources.skip);
+
+  const differ = [];
+  let read = 0;
+  for (const path of resources.Sample(".black", 150))
+  {
+    let root;
+    try
+    {
+      root = readBlack(await resources.Read(path), { initialize: false });
+    }
+    catch
+    {
+      continue;
+    }
+    read++;
+    try
+    {
+      const clones = bothClones(root);
+      assert.deepEqual(clones.ours, clones.copier);
+    }
+    catch (error)
+    {
+      differ.push(`${path}: ${String(error.message).slice(0, 300)}`);
+    }
+  }
+  assert.ok(read > 100, `${read} files read`);
+  assert.deepEqual(differ, []);
+});
+
+test("a clone copies every object it meets once, keeping the topology, with guids of its own", () =>
+{
+  const { scene, a, b } = sharedScene();
+  const clone = BeClasses.Next_CloneTo(scene);
+  const [ ca, cb ] = clone.objects;
+  assert.notEqual(clone, scene);
+  assert.ok(ca !== a && cb !== b, "live objects are copied, not referenced");
+  assert.equal(ca.children[0], cb, "an object met twice is copied once");
+  assert.deepEqual([ ca.name, cb.name ], [ "a", "b" ]);
+  assert.notEqual(ca.GetGuid(), a.GetGuid());
+  assert.notEqual(BeClasses.Next_GetValues(clone).objects[0]._guid, BeClasses.Next_GetValues(scene).objects[0]._guid);
+});
+
+test("CopyTo fills a destination of the source's class, and refuses another", () =>
+{
+  const source = new EveTransform(), dest = new EveTransform();
+  source.name = "source";
+  source.children.Append(new EveTransform());
+  assert.equal(BeClasses.Next_CopyTo(source, dest), dest);
+  assert.equal(dest.name, "source");
+  assert.ok(dest.children[0] !== source.children[0] && dest.children[0].constructor === EveTransform);
+  assert.throws(() => BeClasses.Next_CopyTo(source, new EveSpaceScene()), /cannot go into/);
+});
+
+test("a copy follows the Copier: every changed member told, none for one that initializes, which is initialized; the source's custom assignment", () =>
+{
+  const notify = new NotifyNode();
+  notify.a = 1;
+  notify.b = 2;
+  assert.deepEqual(BeClasses.Next_CloneTo(notify).modified, [ "a", "b" ], "b too, though it has no NOTIFY");
+
+  const initializing = new InitializeNode();
+  initializing.a = 1;
+  const copy = BeClasses.Next_CloneTo(initializing);
+  assert.deepEqual(copy.modified, []);
+  assert.equal(copy.initialized, 1);
+
+  const assigned = new AssignNode();
+  assert.equal(BeClasses.Next_CloneTo(assigned).assignedFrom, assigned);
 });
