@@ -38,6 +38,8 @@ const PI_F = Math.fround(3.14159265);
   members: [
     [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "_boundingSphere" ],
     [ be.PROP_RO, "boundingSphereCenter" ],
+    // Tr2IntSkinnedObject_Blue.cpp:29 at trinity 40395591~1; current Carbon dropped it.
+    [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "variableStore", be.READ ]
   ],
@@ -69,6 +71,14 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   {
     return this._boundingSphereCenter;
   }
+
+  /**
+   * m_probeOffset (Vector3) [READWRITE, PERSIST]: offset for the SH probe position, in world space, zero by default.
+   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::m_probeOffset (Interior/Tr2IntSkinnedObject.h:169-170,
+   * Interior/Tr2IntSkinnedObject.cpp:32). Current Carbon dropped it; only GetShProbePosition reads it, and nothing calls that now.
+   */
+  @type.vec3
+  probeOffset = vec3.create();
 
   /** m_depthOffset (float) [READWRITE, PERSIST] */
 
@@ -191,7 +201,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @adapted
    */
-  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
+  static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
 
   /**
    * Carbon GetPerObjectData (h:75, cpp:184-191): display-gated local lighting.
@@ -518,6 +528,30 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetShProbePosition (Interior/Tr2IntSkinnedObject.cpp:222-228),
+   * ITr2InteriorDynamic. Writes the world box centre plus probeOffset. Current Carbon dropped it; nothing calls it now.
+   *
+   * Quirk (Interior/Tr2IntSkinnedObject.cpp:224-227 at trinity 40395591~1; Carbon known defect, CE not yet assigned): the
+   * world box's answer is ignored and the result is always true, so without local bounds the position comes from
+   * boxes Carbon never wrote (uninitialised locals there, whatever the scratch slots last held here).
+   *
+   * @implemented
+   * @param {vec3} position Receives the probe position.
+   * @returns {boolean} Always true.
+   * @carbon
+   */
+  GetShProbePosition(position)
+  {
+    const scratch = Tr2IntSkinnedObject.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1;
+    this.GetWorldBoundingBox(vec3_0, vec3_1);
+
+    vec3.add(position, vec3_0, vec3_1);
+    vec3.scale(position, position, 0.5);
+    vec3.add(position, position, this.probeOffset);
+    return true;
+  }
+
+  /**
    * Carbon: Tr2IntSkinnedObject::AddToApexScene (Tr2IntSkinnedObject.cpp:156-162).
    * Only records membership; the physics scene argument is unused, as in Carbon.
    *
@@ -776,6 +810,74 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_TRANSPARENT, perObjectData);
       this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_ADDITIVE, perObjectData);
     }
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::TestCellIntersectionAndAdd
+   * (Interior/Tr2IntSkinnedObject.cpp:562-604), ITr2InteriorDynamic. Current Carbon dropped it; nothing calls it now.
+   * Joins a cell the world box touches, or any unbounded cell, and takes its reflection map; otherwise leaves the cell
+   * and hands its reflection map to RemoveReflectionMap. Returns false, changing nothing, while the cell's box or this
+   * object's world box is not ready.
+   *
+   * @implemented
+   * @param {Tr2InteriorCell|null} cell The cell to test.
+   * @returns {boolean} Whether the object intersects the cell.
+   * @carbon
+   */
+  TestCellIntersectionAndAdd(cell)
+  {
+    // Bail out if the cell is invalid
+    if (cell === null)
+    {
+      // No cell, return no intersection
+      return false;
+    }
+
+    // Get the cell's bounding box
+    const scratch = Tr2IntSkinnedObject.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_3 = scratch.vec3_3, vec3_4 = scratch.vec3_4;
+    if (!cell.IsUnbounded() && !cell.GetBoundingBox(vec3_3, vec3_4))
+    {
+      // Cell's bounding box not up-to-date, return false (no intersection)
+      return false;
+    }
+
+    // Get our bounding box
+    if (!this.GetWorldBoundingBox(vec3_0, vec3_1))
+    {
+      // Our bounding box is not ready, return false (no intersection)
+      return false;
+    }
+
+    const intersects = cell.IsUnbounded() || cell.IntersectsAABB(vec3_0, vec3_1);
+
+    // If we got an intersection, add to the cell
+    if (intersects)
+    {
+      cell.AddDynamic(this);
+      this._AddReflectionMap(cell.GetReflectionMap());
+    }
+    else
+    {
+      // Remove the dynamic from the cell's internal list
+      cell.RemoveDynamic(this);
+      this._RemoveReflectionMap(cell.GetReflectionMap());
+    }
+
+    // Return the result of the intersection test
+    return intersects;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::IsShadowCaster (Interior/Tr2IntSkinnedObject.h:89),
+   * ITr2InteriorDynamic. Current Carbon dropped it; nothing calls it now.
+   *
+   * @implemented
+   * @returns {boolean} Always true.
+   * @carbon
+   */
+  IsShadowCaster()
+  {
+    return true;
   }
 
   /**
