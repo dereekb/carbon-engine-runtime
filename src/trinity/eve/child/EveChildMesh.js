@@ -1,4 +1,5 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { EveSpaceObject2 } from "../spaceObject/EveSpaceObject2.js";
 import { exposure as be } from "#be";
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.h
@@ -1090,12 +1091,10 @@ export class EveChildMesh extends EveSpaceObjectChild
    * cpp:903-1000): rebuild the world transform from the parent, fold the
    * transform modifiers over it, store the activation strength, refresh the
    * attachment lights, the morph buffer, and the world bounds. The bone ring
-   * cursor advances first (cpp:987); the morph ring advance and per-object-data
-   * invalidation (cpp:988-991), audio geometry
-   * (cpp:920-930), parent VS/PS struct refresh (cpp:932-960), and the skinned
-   * GetBounds overload are not modelled, hence @impl.adapted.
+   * cursor advances first (cpp:987).
    *
-   * @adapted
+   * @adapted the morph ring advance (cpp:977), audio geometry (cpp:992), the screen-size normalisation
+   *   (cpp:1055-1059) and the skinned GetBounds overload are not modelled.
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params - localToWorldTransform + boneCount/bones
    * @returns {Float32Array} worldTransform
@@ -1120,9 +1119,13 @@ export class EveChildMesh extends EveSpaceObjectChild
     // Carbon cpp:1015: the decals' parent data comes from the space object
     // parent, then is made relevant to this child below.
     if (parent) parent.GetParentData(this._parentData);
-    this._parentOverlayEffects = this.inheritOverlayEffects && Array.isArray(parent?.overlayEffects)
-      ? parent.overlayEffects
-      : null;
+    // Carbon cpp:1001-1006: only a parent that casts to EveSpaceObject2 lends its overlay effects.
+    this._parentOverlayEffects = null;
+    if (parent && this.inheritOverlayEffects)
+    {
+      const spaceObject = BeClasses.DynamicCast(parent, EveSpaceObject2);
+      if (spaceObject) this._parentOverlayEffects = spaceObject.GetOverlayEffects();
+    }
     if (parent && !this.inheritOverlayEffects)
     {
       this._perObjectData.vs.Set("clipData", [ 0, 0, 0, 0 ]);

@@ -220,7 +220,7 @@
     "src/trinity/eve/child/EveChildInstancedMeshes/EveChildInstancedMeshes.js": 14,
     "src/trinity/eve/child/EveChildLightingOverride.js": 2,
     "src/trinity/eve/child/EveChildLineSet.js": 13,
-    "src/trinity/eve/child/EveChildMesh.js": 13,
+    "src/trinity/eve/child/EveChildMesh.js": 12,
     "src/trinity/eve/child/EveChildParticleSphere.js": 1,
     "src/trinity/eve/child/EveChildParticleSystem.js": 1,
     "src/trinity/eve/child/EveChildPostProcessVolume.js": 4,
