@@ -3,7 +3,7 @@ import { ITr2DebugRenderable } from "../../../../global/interfaces/ITr2DebugRend
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveStretch3.h
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveStretch3.cpp
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveStretch3_Blue.cpp
-import { IsMatch, blue, BlueClasses, BlueList } from "#blue";
+import { IsMatch, blue, BlueClasses, BlueList, BlueWeakRef } from "#blue";
 
 import { mat4 } from "#math/mat4";
 import { IEveSpaceObject2 } from "../../IEveSpaceObject2.js";
@@ -133,6 +133,8 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted Detaches owned list observers as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204), retaining content.
    * @adapted Detaches JS strong back references; native BlueList destruction suppresses removal callbacks.
    * Native removal behavior: EveStretch3.cpp:369; blueexposure/include/BlueListUtil.h:198-204.
+   * The two weak members end as Carbon's implicit ~BlueWeakRefBase does (blueexposure/include/BlueSmartPtr.h:392-395),
+   * leaving their space objects' weak lists.
    * @returns {void}
    */
   _Destructor()
@@ -141,6 +143,8 @@ export class EveStretch3 extends IEveFiringEffectElement
     for (const binding of this.dynamicBindings) binding.SetOwner(null);
     this.controllers.SetNotify(null);
     this.dynamicBindings.SetNotify(null);
+    this._sourceSpaceObject._Destructor();
+    this._destSpaceObject._Destructor();
   }
 
  @type.list("TriCurveSet")
@@ -294,11 +298,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   }
 
   /**
-   * Live sourceSpaceObject pointer property; native backing storage is weak.
+   * Live sourceSpaceObject pointer property over the weak m_sourceSpaceObject.
    *
    * @implemented
    */
-  @type.rootRef("IEveSpaceObject2")
+  @type.object.ref.weak("IEveSpaceObject2")
   get sourceSpaceObject()
   {
     return this.GetSourceSpaceObject();
@@ -315,11 +319,11 @@ export class EveStretch3 extends IEveFiringEffectElement
   }
 
   /**
-   * Live destSpaceObject pointer property; native backing storage is weak.
+   * Live destSpaceObject pointer property over the weak m_destSpaceObject.
    *
    * @implemented
    */
-  @type.rootRef("IEveSpaceObject2")
+  @type.object.ref.weak("IEveSpaceObject2")
   get destSpaceObject()
   {
     return this.GetDestSpaceObject();
@@ -335,9 +339,22 @@ export class EveStretch3 extends IEveFiringEffectElement
     this.SetDestSpaceObject(value);
   }
 
-  /** @carbon */
-  _sourceSpaceObject = null;
-  _destinationSpaceObject = null;
+  /**
+   * m_sourceSpaceObject (BlueWeakRef<IEveSpaceObject2>, EveStretch3.h:169): the parent for the source-side children,
+   * held weakly; null once that object goes.
+   *
+   * @carbon
+   */
+  _sourceSpaceObject = new BlueWeakRef();
+
+  /**
+   * m_destSpaceObject (BlueWeakRef<IEveSpaceObject2>, EveStretch3.h:170): the parent for the destination child, held
+   * weakly; null once that object goes.
+   *
+   * @carbon
+   */
+  _destSpaceObject = new BlueWeakRef();
+
   /** @carbon */
   _sourceMatrix = mat4.create();
   /** @carbon */
@@ -380,7 +397,7 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   GetSourceSpaceObject()
   {
-    return this._sourceSpaceObject;
+    return this._sourceSpaceObject.Get();
   }
 
   /**
@@ -393,7 +410,7 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   SetSourceSpaceObject(value)
   {
-    this._sourceSpaceObject = value ?? null;
+    this._sourceSpaceObject.Assign(value);
     this._InitializeBindings();
   }
 
@@ -406,7 +423,7 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   GetDestSpaceObject()
   {
-    return this._destinationSpaceObject;
+    return this._destSpaceObject.Get();
   }
 
   /**
@@ -419,7 +436,7 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   SetDestSpaceObject(value)
   {
-    this._destinationSpaceObject = value ?? null;
+    this._destSpaceObject.Assign(value);
     this._InitializeBindings();
   }
 
@@ -463,8 +480,8 @@ export class EveStretch3 extends IEveFiringEffectElement
       out[curveSet.GetName()] = curveSet;
     }
     out.Owner = this;
-    if (this._sourceSpaceObject) out.SourceSpaceObject = this._sourceSpaceObject;
-    if (this._destinationSpaceObject) out.DestSpaceObject = this._destinationSpaceObject;
+    if (!this._sourceSpaceObject.IsNull()) out.SourceSpaceObject = this._sourceSpaceObject.Get();
+    if (!this._destSpaceObject.IsNull()) out.DestSpaceObject = this._destSpaceObject.Get();
     if (this.sourceObject) out.SourceObject = this.sourceObject;
     if (this.destObject) out.DestObject = this.destObject;
     if (this.moveObject) out.MoveObject = this.moveObject;
@@ -488,8 +505,8 @@ export class EveStretch3 extends IEveFiringEffectElement
     out.Dest = this.destObject;
     out.Stretch = this.stretchObject;
     out.Move = this.moveObject;
-    out.SourceSpaceObject = this._sourceSpaceObject;
-    out.DestSpaceObject = this._destinationSpaceObject;
+    out.SourceSpaceObject = this._sourceSpaceObject.Get();
+    out.DestSpaceObject = this._destSpaceObject.Get();
     return out;
   }
 
@@ -714,7 +731,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     this.length.value = vec3.distance(this.sourcePosition, this.destinationPosition);
 
     const params = this._makeParams();
-    params.spaceObjectParent = this._sourceSpaceObject ?? this;
+    params.spaceObjectParent = this._sourceSpaceObject.Get() ?? this;
     if (this.sourceObject) this.sourceObject.UpdateSyncronous(context, params);
     if (this.stretchObject) this.stretchObject.UpdateSyncronous(context, params);
     if (this.moveObject)
@@ -726,7 +743,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     }
     if (this.destObject)
     {
-      params.spaceObjectParent = this._destinationSpaceObject ?? this;
+      params.spaceObjectParent = this._destSpaceObject.Get() ?? this;
       CjsStretchRuntime.translationMatrix(this.destinationPosition, params.localToWorldTransform);
       this.destObject.UpdateSyncronous(context, params);
     }
