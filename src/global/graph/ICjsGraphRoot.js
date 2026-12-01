@@ -1,6 +1,6 @@
 import { CjsGraph } from "./CjsGraph.js";
-
-/** @typedef {import("./CjsGraphState.js").CjsGraphState} CjsGraphState */
+import { CjsGraphState } from "./CjsGraphState.js";
+import { guid } from "../utils/guid.js";
 
 /**
  * Base class for objects that take part in graph operations: thin forwards and per-object state.
@@ -104,6 +104,32 @@ export class ICjsGraphRoot
   Traverse(visit, options)
   {
     return CjsGraph.traverse(this, visit, options);
+  }
+
+  /**
+   * This object's guid, its session number, kept in its state (`CjsGraphState.guid`): on the first ask the state is
+   * made if it has none and the guid is filled from `guid` (global/utils/guid.js).
+   *
+   * Ours: a guid is not Blue's (graph-methods-review.md § 4, decision 6; cppctamber, 2026-12-02).
+   *
+   * @returns {number} The guid, 1 or more.
+   */
+  GetGuid()
+  {
+    const state = this.__cjs ??= new CjsGraphState();
+    if (state.guid === 0) state.guid = guid();
+    return state.guid;
+  }
+
+  /**
+   * A graph root's guid, as `GetGuid`.
+   *
+   * @param {ICjsGraphRoot} object A graph root.
+   * @returns {number} The guid.
+   */
+  static getGuid(object)
+  {
+    return object.GetGuid();
   }
 
   /**

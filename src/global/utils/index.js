@@ -4,6 +4,7 @@ export * from "./bytes.js";
 export * from "./compression.js";
 export * from "./effectPath.js";
 export * from "./errors/index.js";
+export * from "./guid.js";
 export * from "./is.js";
 export * from "./json.js";
 export * from "./lookup.js";

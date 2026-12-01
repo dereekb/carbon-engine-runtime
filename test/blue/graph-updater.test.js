@@ -8,24 +8,44 @@ import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { clientResources } from "../support/clientResources.js";
 import { readBlack } from "../support/blackReader.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 
 // GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
 // BeClasses.Next_GetValues. The oracle is the Red-shaped GraphWriter (cppctamber, 2026-12-01). Values carry a binary
-// block's bytes where GraphWriter writes Red's base64 and leaves an empty block out; `asGraphWriter` makes that one
-// difference GraphWriter's form before comparing.
+// block's bytes where GraphWriter writes Red's base64 and leaves an empty block out, and a graph root's `_guid`, which
+// GraphWriter does not write; `asGraphWriter` makes those GraphWriter's form before comparing.
 
 await ImportAllDistModules();
 
 const { BLUE, BLUE_IMPOSTER } = ClassInfo.RowMask;
 
+/** A graph root (ICjsGraphRoot) with a value, a pointer and a list, so its values carry guids. */
+class GuidNode extends ICjsGraphRoot
+{
+  value = 0;
+  child = null;
+  items = [];
+}
+meta.decorateField(GuidNode, "value", type.int32);
+meta.decorateField(GuidNode, "child", type.rootRef(GuidNode));
+meta.decorateField(GuidNode, "items", type.list("GraphUpdaterGuidNode"));
+meta.define(GuidNode, { name: "GraphUpdaterGuidNode", members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "child", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "items", be.READWRITE | be.PERSIST ]
+  ] });
+
 /**
- * Values with each binary block in GraphWriter's form: base64, an empty block left out.
+ * Values in GraphWriter's form: each binary block base64, an empty block left out, and no `_guid`.
  * @param {*} values Values from GetValues.
- * @returns {*} The same values, binary blocks converted in place.
+ * @returns {*} The same values, converted in place.
  */
 function asGraphWriter(values)
 {
   if (values === null || typeof values !== "object") return values;
+  delete values._guid;
   for (const key of Object.keys(values))
   {
     const value = values[key];
@@ -105,6 +125,28 @@ test("an object met twice is written once, given _id, then as { _ref }", () =>
   assert.equal("_id" in a, false, "an object met once has no _id");
   assert.deepEqual(values, new GraphWriter().WriteObject(scene, { skipDefaults: false }));
   assert.deepEqual(BeClasses.Next_GetValues(scene, { skipDefaults: true }), new GraphWriter().WriteObject(scene));
+});
+
+test("an object list's graph-root items carry their guids, kept between asks; nothing else does; skipGUIDs leaves them out", () =>
+{
+  const root = new GuidNode(), child = new GuidNode(), a = new GuidNode(), b = new GuidNode();
+  root.child = child;
+  root.items.push(a, b);
+  const values = BeClasses.Next_GetValues(root);
+  assert.equal(values.items[0]._guid, ICjsGraphRoot.getGuid(a));
+  assert.equal(values.items[1]._guid, b.GetGuid());
+  assert.ok(values.items[0]._guid > 0 && values.items[0]._guid !== values.items[1]._guid);
+  assert.equal("_guid" in values, false, "the root is no list item");
+  assert.equal("_guid" in values.child, false, "nor is a pointer's object");
+  assert.equal(child.__cjs, null, "and no state is made for it");
+  assert.deepEqual(BeClasses.Next_GetValues(root), values, "the same guids on a second ask");
+
+  const plain = { _type: "GraphUpdaterGuidNode", value: 0, child: null, items: [] };
+  assert.deepEqual(BeClasses.Next_GetValues(root, { skipGUIDs: true }), { ...plain, child: plain, items: [ plain, plain ] });
+
+  const scene = new EveSpaceScene();
+  scene.objects.Append(new EveTransform());
+  assert.equal("_guid" in BeClasses.Next_GetValues(scene).objects[0], false, "an IRoot is not a graph root");
 });
 
 test("the mask names the rows: Carbon's alone leave out our mapped rows", () =>

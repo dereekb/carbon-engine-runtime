@@ -303,7 +303,7 @@ export class BlueClasses extends IBlueClasses
    * It takes its final name then (graph-methods-review.md § 4).
    *
    * @param {object} object The object.
-   * @param {{mask?: number, skipDefaults?: boolean}} [options={}] See `GraphUpdater.GetValues`.
+   * @param {{mask?: number, skipDefaults?: boolean, skipGUIDs?: boolean}} [options={}] See `GraphUpdater.GetValues`.
    * @returns {object} The values.
    */
   Next_GetValues(object, options = {})

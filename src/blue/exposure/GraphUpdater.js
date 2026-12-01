@@ -13,6 +13,7 @@ import { BlueStructureList } from "./BlueStructureList.js";
 import { IBlueStructureList } from "./IBlueStructureList.js";
 import { ICustomPersist } from "./ICustomPersist.js";
 import { IList } from "./IList.js";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 const { BLUE, BLUE_IMPOSTER } = ClassInfo.RowMask;
 
@@ -48,6 +49,14 @@ export class GraphUpdater
   _skipDefaults = false;
 
   /**
+   * Ours: whether values leave out the `_guid` of each object-list item that is a graph root (graph-methods-review.md
+   * § 4, decision 6).
+   *
+   * @type {boolean}
+   */
+  _skipGUIDs = false;
+
+  /**
    * YamlWriter's `m_classEventMap`: each object written, to its values (YamlWriter.cpp:324).
    *
    * @type {Map<object, object>}
@@ -62,20 +71,23 @@ export class GraphUpdater
   _anchorNumber = 0;
 
   /**
-   * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`, and
-   * `_type`. An object met again is `{ _ref }` to the `_id` its first values are given then.
+   * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`,
+   * `_type`, and, on an object list's items that are graph roots, `_guid` unless `skipGUIDs`. An object met again is
+   * `{ _ref }` to the `_id` its first values are given then.
    *
    * Carbon has no dict writer; YamlWriter::WriteObjectToStream writes its root as here (YamlWriter.cpp:46).
    *
    * @param {object} object The object.
-   * @param {{mask?: number, skipDefaults?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits) and
-   *   whether members equal to the class's default (`ClassInfo.getDefaults`) are left out.
+   * @param {{mask?: number, skipDefaults?: boolean, skipGUIDs?: boolean}} [options={}] The rows walked
+   *   (`ClassInfo.RowMask` bits), whether members equal to the class's default (`ClassInfo.getDefaults`) are left out,
+   *   and whether guids are.
    * @returns {object} The values.
    */
   GetValues(object, options = {})
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._skipDefaults = options.skipDefaults === true;
+    this._skipGUIDs = options.skipGUIDs === true;
     try
     {
       return this._WriteIRoot__Reference(object, null);
@@ -91,7 +103,7 @@ export class GraphUpdater
    * Carbon: YamlWriter::WriteIRoot( const IRoot& instance, IRoot* defaultInstance ) (blue/src/YamlWriter.cpp:322-345):
    * the object recorded before its members, its class name, then its members.
    *
-   * @adapted values in place of mapping events, `_type` for the `type` key; the object's metadata is not written.
+   * @adapted values in place of mapping events, `_type` for the `type` key. The object's metadata is not written.
    * @param {object} instance The object.
    * @param {?object} defaultInstance Its default, or null for its class's.
    * @returns {object} Its values.
@@ -251,13 +263,21 @@ export class GraphUpdater
    * Carbon: IRootWriter::WriteList (blue/src/IRootWriter.cpp:244-254): each item as a pointer, in order.
    *
    * @adapted the items are iterated, a BlueList, a plain array or a Set alike, where Carbon calls GetSize and GetAt.
+   *   An item written here that is a graph root carries its guid as `_guid` (ours, `ICjsGraphRoot.getGuid`) unless
+   *   skipping guids: list matching in `Update` is its one reader (graph-methods-review.md § 5).
    * @param {Iterable<?object>} list The list.
    * @returns {Array<?object>} The items' values.
    */
   _WriteList(list)
   {
     const items = [];
-    for (const item of list) items.push(this._WriteIRoot__Pointer(item));
+    for (const item of list)
+    {
+      const values = this._WriteIRoot__Pointer(item);
+      if (!this._skipGUIDs && values !== null && Object.hasOwn(values, "_type") && BeClasses.DynamicCast(item, ICjsGraphRoot) !== null)
+        values._guid = ICjsGraphRoot.getGuid(item);
+      items.push(values);
+    }
     return items;
   }
 
