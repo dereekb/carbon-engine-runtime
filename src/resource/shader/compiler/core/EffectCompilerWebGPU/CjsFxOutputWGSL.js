@@ -760,8 +760,9 @@ export class CjsFxOutputWGSL
     {
         const objectType = typeOf(object);
         const withMip = args.length === 4 && objectType.builtInType === T.OP_TEXTURECUBE;
-        // Carbon's two-argument overloads are 2D and cube (MSLInclude.h:320-333).
-        if (!objectType.IsTexture() || objectType.IsTextureArray() || objectType.builtInType === T.OP_TEXTURE3D || (args.length !== 2 && !withMip))
+        // Carbon's two-argument overloads are 2D, cube and 2D multisample (MSLInclude.h:320-359).
+        const twoArguments = args.length === 2 && [ T.OP_TEXTURE2D, T.OP_TEXTURECUBE, T.OP_TEXTURE2DMS ].includes(objectType.builtInType);
+        if (!objectType.IsTexture() || objectType.IsTextureArray() || (!twoArguments && !withMip))
         {
             throw new Error("CjsFxOutputWGSL: GetDimensions with these arguments is not supported yet");
         }
@@ -1206,7 +1207,7 @@ export class CjsFxOutputWGSL
     }
 
     /**
-     * An explicit cast: like an implicit conversion, plus scalar-to-matrix.
+     * An explicit cast: like an implicit conversion.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node The operand.
      * @param {Type} type The cast type.
@@ -1214,33 +1215,14 @@ export class CjsFxOutputWGSL
      */
     _convertExplicit(node, type)
     {
+        // fxc fills every element; Carbon's Metal printer prints a cast
+        // (OutputHLSL.cpp:1452), which MSL builds as a diagonal matrix.
+        // Which to follow is cppctamber's call (avatar-shaders plan).
         if (type.IsMatrix() && typeOf(node).IsScalar())
         {
-            return this._matrixSplat(this._coerced(node, scalarOf(type)), type);
+            throw new Error("CjsFxOutputWGSL: a scalar cast to a matrix is not supported yet");
         }
         return `(${this._coerced(node, type)})`;
-    }
-
-    /**
-     * HLSL's scalar-to-matrix cast, `(float3x3)s`: every element is the
-     * scalar. WGSL has no matrix splat, so a generated helper takes the
-     * scalar once.
-     *
-     * @param {string} text The scalar, of the matrix's component type.
-     * @param {Type} type The matrix type.
-     * @returns {string} The call.
-     */
-    _matrixSplat(text, type)
-    {
-        const scalar = CjsFxWgslTypes.wgslScalar(type.builtInType);
-        const wgsl = `mat${type.height}x${type.width}<${scalar}>`;
-        const name = `cjs_splat_${type.height}x${type.width}`;
-        if (!this._helpers.has(name))
-        {
-            const elements = new Array(type.height * type.width).fill("s");
-            this._helpers.set(name, `fn ${name}(s : ${scalar}) -> ${wgsl}\n{\n    return ${wgsl}(${elements.join(", ")});\n}\n`);
-        }
-        return `${name}(${text})`;
     }
 
     /**
@@ -2426,9 +2408,9 @@ function storageLayout(type)
 
 /**
  * Whether an argument is one component of a vector (`v.y`, `v[i]`, a
- * matrix element `m[1][2]`), which WGSL cannot take the address of.
- * A swizzle of more components is refused: it would be copied back per
- * component.
+ * matrix element `m[1][2]` or `m._m12`), which WGSL cannot take the
+ * address of. An element of an array of vectors is not one. A swizzle of
+ * more components is refused: it would be copied back per component.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The argument.
  * @returns {boolean} True for one vector component.
@@ -2440,12 +2422,14 @@ function isVectorComponent(node)
     {
         return false;
     }
+    const object = typeOf(node.GetChild(0));
     const swizzle = swizzleOf(node);
-    if (swizzle !== null && swizzle.length > 1)
+    const matrixMember = node.GetToken().type === T.OP_ID && object.IsMatrix() && object.arrayDimensions === 0;
+    if ((swizzle !== null && swizzle.length > 1) || (matrixMember && !typeOf(node).IsScalar()))
     {
         throw new Error("CjsFxOutputWGSL: a swizzle of several components passed to an out or inout parameter is not supported yet");
     }
-    return swizzle !== null || (node.GetToken().type === T.OP_LEFT_BRACKET && typeOf(node.GetChild(0)).IsVector());
+    return swizzle !== null || matrixMember || (node.GetToken().type === T.OP_LEFT_BRACKET && object.IsVector() && object.arrayDimensions === 0);
 }
 
 /**
@@ -2458,7 +2442,7 @@ function isVectorComponent(node)
 function componentReferences(node)
 {
     const symbol = node.GetSymbol();
-    if (symbol === null || !symbol.definition || intrinsicName(node) !== null)
+    if (symbol === null || intrinsicName(node) !== null)
     {
         return [];
     }

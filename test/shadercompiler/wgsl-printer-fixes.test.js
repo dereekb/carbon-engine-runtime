@@ -436,18 +436,22 @@ test("a vector component passed to an out or inout parameter is copied through a
     const output = await draw(fragment);
     [ 1, 2, 4, 4 ].forEach((expected, i) => assert.ok(Math.abs(output[i] - expected) < 1e-6, `component ${i}: expected ${expected}, received ${output[i]}`));
 
+    // m._m12 is a matrix element too; an element of an array of vectors is
+    // addressable and passes as it is.
+    const members = pixel(compile(`void Add(inout float a) { a += 3; } void Set(out float4 o) { o = 5; }
+        float4 ps():SV_Target { float3 c = 1; float3x3 m = float3x3(c, c, c); float4 a[2] = { c.xxxx, c.xxxx }; Add(m._m12); Set(a[1]); return float4(m._m12, a[1].x, 0, 1); }`));
+    assert.match(members, /Set\(&a\[1i\]\)/u);
+    assert.deepEqual(await draw(members), [ 4, 5, 0, 1 ]);
+
     // Inside an expression there is no statement to copy back in.
     assert.throws(() => compile(`float Add(inout float a) { a += 3; return a; } float4 ps():SV_Target { float4 v = 1; return Add(v.x) + v; }`),
         /vector component passed to an out or inout parameter of a call inside an expression/u);
 });
 
-test("a scalar cast to a matrix fills every element", async () =>
+test("a scalar cast to a matrix is refused until its semantics are decided", () =>
 {
-    // HLSL's (float3x4)s; WGSL has no matrix splat, so a helper takes s once.
-    const fragment = pixel(compile(`float4 ps():SV_Target { float x = 3; float3x4 m = (float3x4)2; float2x2 n = (float2x2)x;
-        return float4(m[0][0], m[2][3], n[1][0], n[0][1]); }`));
-    const output = await draw(fragment);
-    [ 2, 2, 3, 3 ].forEach((expected, i) => assert.equal(output[i], expected, `component ${i}`));
+    // fxc fills every element; Carbon's Metal cast builds a diagonal matrix.
+    assert.throws(() => pixel(compile(`float4 ps():SV_Target { float3x4 m = (float3x4)2; return m[0]; }`)), /scalar cast to a matrix/u);
 });
 
 test("sincos stores a multi-component swizzle out per component", async () =>
@@ -470,9 +474,12 @@ test("a cube's GetDimensions( mip, w, h, levels ) reads the mip's size and the l
     // Carbon has the mip overload on a cube only.
     assert.throws(() => pixel(compile(`Texture2D T; float4 ps():SV_Target { float w, h, levels; T.GetDimensions(2, w, h, levels); return float4(w, h, levels, 1); }`)),
         /GetDimensions with these arguments/u);
-    // Nor has Carbon a two-argument overload on a 3D texture.
-    assert.throws(() => pixel(compile(`Texture3D T; float4 ps():SV_Target { float w, h; T.GetDimensions(w, h); return float4(w, h, 0, 1); }`)),
-        /GetDimensions with these arguments/u);
+    // Nor has Carbon a two-argument overload on a 3D or 1D texture.
+    for (const texture of [ "Texture3D", "Texture1D" ])
+    {
+        assert.throws(() => pixel(compile(`${texture} T; float4 ps():SV_Target { float w, h; T.GetDimensions(w, h); return float4(w, h, 0, 1); }`)),
+            /GetDimensions with these arguments/u);
+    }
 });
 
 test("statements printed as a block are refused in a for header", () =>

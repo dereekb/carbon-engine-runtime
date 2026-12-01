@@ -919,8 +919,9 @@ export class CjsFxOutputGLSL
         {
             throw new Error("CjsFxOutputGLSL: GetDimensions( mip, w, h, levels ) needs a texture's level count, which GLSL ES 3.00 cannot query");
         }
-        // Carbon's two-argument overloads are 2D and cube (MSLInclude.h:320-333).
-        if (!objectType.IsTexture() || args.length !== 2 || objectType.IsTextureArray() || objectType.builtInType === T.OP_TEXTURE3D)
+        // Carbon's two-argument overloads are 2D, cube and 2D multisample
+        // (MSLInclude.h:320-359); GLSL ES 3.00 has no multisample sampler.
+        if (args.length !== 2 || ![ T.OP_TEXTURE2D, T.OP_TEXTURECUBE ].includes(objectType.builtInType))
         {
             throw new Error("CjsFxOutputGLSL: GetDimensions with these arguments is not supported yet");
         }
