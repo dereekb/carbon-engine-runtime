@@ -1,7 +1,7 @@
 // The Dawn harness of the V5 space avatar tests (interior-skin-double-space-shipped.test.js,
-// interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js and
-// interior-avatar-portrait-space-shipped.test.js): each compares one of our space entries against its shipped .sm_depth
-// container, translated to WGSL by the format reader.
+// interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js,
+// interior-avatar-brdf-space-shipped.test.js and interior-avatar-portrait-space-shipped.test.js): each compares one of
+// our space entries against its shipped .sm_depth container, translated to WGSL by the format reader.
 //
 // It compiles our effect with the test's tap technique and translates the shipped Main pass and, where the effect has
 // one, its Shadow pass; makes the
@@ -155,7 +155,7 @@ const f = Math.fround;
  * @param {string} source The tap effect.
  * @returns {Map<string, SkinTechnique>} Each technique's stages, with their constants and default bytes.
  */
-function compileOurs(path, source)
+export function compileOurs(path, source)
 {
     const read = file => (file === path ? source : readLibraryFile(file));
     const results = [];
@@ -504,7 +504,7 @@ const RECORD_FIELDS = { texCoord: "uv", normal: "normal", tangent: "tangent", bi
  * @param {string} pixel Our pixel WGSL.
  * @returns {string} The vertex WGSL.
  */
-function recordOursVS(pixel)
+export function recordOursVS(pixel)
 {
     const stageIn = /struct cjs__StageInData_\d+\s*\{([^}]*)\}/u.exec(pixel)[1];
     const members = [ ...stageIn.matchAll(/@location\((\d+)\) cjs__(\w+?)_\d+ : (vec[34])<f32>,/gu) ];
@@ -637,7 +637,9 @@ let effect;
 /**
  * The shipped side's resources: one interior light at the light's position, radius 1e6 and falloff 64, so its
  * attenuation is exactly 1; its spot cone (cosines 3 and 2) gives a spot term of exactly 1; every spot-shadow map is
- * 1 and the light far beyond its depth, so its shadow is exactly 1; the scene ambient is 0.
+ * 1 and the light far beyond its depth, so its shadow is exactly 1; the scene ambient is 0. The two interior shadow
+ * casters, which only the gamma BRDF reads, sit 1000 units from the origin with radius 1, so their factors are finite
+ * and the light's influences of 0 make them exactly 1 (a zero caster at the origin would give 0 / 0).
  *
  * @param {SkinTechnique} shipped The shipped Main technique.
  * @param {SkinCase} c The case.
@@ -652,6 +654,7 @@ export function shippedResources(shipped, c)
         lights.set([ ...c.light.position, 1e6, ...LIGHT_COLOR, 64, 0, 0, 3, 2 ], (1 + 6 * k) * 4);
         lights.set([ 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0, 1 ], (63 + 4 * k) * 4);
     }
+    lights.set([ 1000, 0, 0, 1, 0, 1000, 0, 1 ], 61 * 4);
     const bound = {
         "pixel:cb0": uniformBuffer(localConstants(shipped, shipped.pixel, { ...effect.material, ...c.material })),
         cb2: uniformBuffer(registers(15, { 4: [ 0, 0, 0, 0 ], 9: [ 0, 0, 0, c.cull ], 14: [ 0, 0, 1, 1 ] })),

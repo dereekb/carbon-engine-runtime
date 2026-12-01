@@ -1,0 +1,175 @@
+// Not in Carbon: the V5 space version of the gamma avatar BRDF,
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf,
+// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// keeps the shipped BRDF, its cube reflection and every shipped material input
+// (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, AvatarBrdfSurface.fxh) and changes
+// the light source, the colour space and the output: a pixel is lit as the
+// shipped quad v5 space objects are
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth),
+// by the scene's ambient, environment map and SH, the sun and the tile's
+// opaque local lights, and it writes what they write, fogged sRGB colour and
+// the velocity map.
+//
+// The shipped stage lights gamma-space surface terms with linear light
+// colours. Under the plan's Q4 this family decodes its maps and colour
+// constants as sRGB and lights in linear, so this entry computes what the
+// space linear BRDF (skinnedavatarbrdflinear.fx) computes.
+// Departure: the shipped gamma-space lighting, under linear light colours, not reproduced (Q4).
+//
+// Techniques: Main; Depth, the space depth pass, which writes the shading
+// normal; Picking, as shipped; Shadow, the sun cascades' caster. The shipped
+// vertex stages and Picking stages are byte-identical to the linear BRDF's, so
+// SkinVertex.fxh and SkinPicking.fxh serve this effect too.
+
+#include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
+#include "../../carbon/include/Carbon/Math.fxh"
+#include "SpaceObjectLighting.fxh"
+#include "SpaceObjectOutput.fxh"
+#include "SpaceObjectShadow.fxh"
+#include "CharacterSpaceObjectData.fxh"
+#include "../character/CharacterSpaceSceneData.fxh"
+#include "AvatarBrdfSurface.fxh"
+
+EveSpaceSceneDataVS PerFrameVS;
+EveSpaceSceneDataPS PerFramePS;
+CharacterSkinnedObjectDataVS PerObjectVS;
+CharacterObjectDataPS PerObjectPS;
+
+// The vertex stages (SkinVertex.fxh) and AvatarSpaceEntry.fxh read the per-frame and per-object data declared above.
+#include "SkinVertex.fxh"
+#include "SkinPicking.fxh"
+#include "AvatarSpaceEntry.fxh"
+
+// --------------------------------------------------------------------------------------------------
+// Main
+// --------------------------------------------------------------------------------------------------
+
+// The surface's colour before fog and output: the ambient, the sun, the
+// tile's local lights and the cube reflection, times the ambient occlusion;
+// then the glow.
+float3 GetAvatarBrdfSpaceColor( AvatarBrdfSurface surface, float3 worldPosition, float2 vpos )
+{
+    // The shipped stage multiplies its ambient by the albedo alone, without
+    // FresnelLookupMap's blue, and so does this.
+    // Departure: ambient from V5, in place of the interior scene's ambient colour, which the shipped stage takes as given.
+    float3 ambient = GetAvatarSpaceAmbient( surface.normal );
+    float3 color = surface.albedo * ambient;
+
+    // The sun is one more light, scaled by the interior's sun scale.
+    // Departure: the sun added, with its shadow.
+    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    color += GetAvatarBrdfLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+
+    // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, and the sm_hi tier's two cube shadows.
+    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
+    {
+        ComputedDynamicLight light;
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        {
+            color += GetAvatarBrdfLight( surface, light.lightDirection, light.lightColor );
+        }
+    }
+
+    // The material's own reflection, as shipped: not the scene's environment map.
+    if( MaterialCubeReflection.x > 0.0 )
+    {
+        color += GetAvatarBrdfReflection( surface );
+    }
+
+    color = ApplyAvatarSpaceOcclusion( color, vpos );
+    return ApplyMaterialGlow( color, surface.glow );
+}
+
+AvatarSpaceOutput AvatarBrdfMainPS( SkinVSOutput input )
+{
+    AvatarBrdfSurface surface = GetAvatarBrdfSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+    float3 color = GetAvatarBrdfSpaceColor( surface, input.worldPosition, input.position.xy );
+
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+
+    return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+}
+
+// --------------------------------------------------------------------------------------------------
+// Depth
+// --------------------------------------------------------------------------------------------------
+
+// The space depth pass draws Depth (EveSpaceScene.cpp:2189-2190) into a normal
+// map read as SpaceSceneNormalMap when SSAO needs one
+// (EveSpaceSceneRenderDriver.cpp:973-987), so it clips where Main clips and
+// writes Main's shading normal as the quad v5 Depth stage writes its
+// normal-mapped one: n * 0.5 + 0.5, alpha 1.
+// Departure: a Depth technique, which the shipped effect does not have.
+float4 AvatarBrdfDepthPS( SkinDepthVSOutput input ) : SV_Target0
+{
+    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy, float2( -0.002, -0.002 ) );
+    float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
+
+    float alpha = CombineCutMaskAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+    return float4( normal * 0.5 + 0.5, 1.0 );
+}
+
+// --------------------------------------------------------------------------------------------------
+// Shadow
+// --------------------------------------------------------------------------------------------------
+
+// The sun cascades' caster: depth only. It cuts as the shipped Shadow stage
+// does, the cut mask alone combined with an alpha of 1 (no DiffuseMap),
+// discarded below 0.753 where DecalClip is above 0.5, and writes 0 as the
+// quad v5 caster does.
+// Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
+float4 AvatarBrdfShadowPS( SkinShadowVSOutput input ) : SV_Target0
+{
+    float alpha = CombineCutMaskAlpha( 1.0, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+    return float4( 0.0, 0.0, 0.0, 0.0 );
+}
+
+// --------------------------------------------------------------------------------------------------
+// techniques
+// --------------------------------------------------------------------------------------------------
+technique Main
+{
+    pass P0
+    {
+        // Departure: the interior Main pass's blend states (a separate additive alpha blend, ONE/ONE) dropped.
+        VertexShader = compile vs_5_0 SkinVS();
+        PixelShader = compile ps_5_0 AvatarBrdfMainPS();
+    }
+}
+
+technique Depth
+{
+    pass P0
+    {
+        VertexShader = compile vs_5_0 SkinDepthVS();
+        PixelShader = compile ps_5_0 AvatarBrdfDepthPS();
+    }
+}
+
+technique Picking
+{
+    pass P0
+    {
+        VertexShader = compile vs_5_0 SkinPickingVS();
+        PixelShader = compile ps_5_0 SkinPickingPS();
+    }
+}
+
+// Departure: the quad v5 Shadow pass's states, where the shipped pass sets none.
+technique Shadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = 1.0;
+        SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 AvatarBrdfShadowPS();
+    }
+}

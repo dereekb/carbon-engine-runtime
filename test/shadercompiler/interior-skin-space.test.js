@@ -1,7 +1,8 @@
 // The V5 space versions of the two single-pass skins, the two-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx) and the single-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
-// (custom/interior/skinnedavatarbrdflinear.fx), of the portrait BRDF (custom/interior/portraitbasic.fx) and of the eye
+// (custom/interior/skinnedavatarbrdflinear.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx), of the
+// portrait BRDF (custom/interior/portraitbasic.fx) and of the eye
 // shader (custom/interior/eyeshader.fx), compile
 // for both targets at every tier, and each container, read back as the runtime reads it, keeps its shipped effect's
 // material inputs: the constants with their types, defaults, sRGB flags and annotations, the material textures with
@@ -10,8 +11,10 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf,
 // res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic and
-// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader (build 3759378), read with our own effect reader.
+// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader (build 3759378), read with our own effect reader, but for
+// the six gamma BRDF inputs the avatar shaders plan's Q4 decodes as sRGB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -326,6 +329,94 @@ const LINEAR = {
     srgbPin: "MaterialSpecularColor"
 };
 
+// The gamma BRDF's shipped constants, but for Q4: the shipped container flags none sRGB, and the avatar shaders plan's
+// Q4 decodes MaterialDiffuseColor, MaterialSpecularColor and MaterialCubeReflectionColor as sRGB, as the linear BRDF
+// flags them.
+const BRDF_CONSTANTS = {
+    TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
+    MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    MaterialSpecularCurve: [ 4, [ 0, 50, 0, 0 ], false ],
+    MaterialCutoutColor: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialSpecularFactors: [ 4, [ 1, 0, 0, 0 ], false ],
+    CutMaskInfluence: [ 1, [ 0 ], false ],
+    SkinGlowThreshold: [ 1, [ 2 ], false ],
+    SkinGlowSpecularAlpha: [ 1, [ 0 ], false ],
+    SkinGlowColor: [ 4, [ 1, 1, 1, 1 ], false ],
+    MaterialSpecularColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    MaterialLibraryID: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialCubeReflection: [ 4, [ 0, 0, 1, 0 ], false ],
+    MaterialCubeReflectionControl: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialCubeReflectionColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    DecalClip: [ 1, [ 0 ], false ]
+};
+
+/** @type {SkinEffectTable} */
+const BRDF = {
+    name: "the space gamma BRDF",
+    effect: "/custom/interior/skinnedavatarbrdf.fx",
+    techniques: TECHNIQUES,
+    // Its Main pixel stage binds 15 texture units (7 maps, the environment map, the sun shadow and SSAO maps, and the
+    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
+    constants: BRDF_CONSTANTS,
+    // The shipped annotations; Q4 adds Tr2sRGB to MaterialDiffuseColor, MaterialSpecularColor and
+    // MaterialCubeReflectionColor.
+    annotations: {
+        TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialDiffuseColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The material diffuse color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        MaterialSpecularCurve: [ [ "Component1", "Secondary Highlight Specular Power" ], [ "Component2", "Primary Highlight Specular Power" ], [ "Component3", "Secondary Highlight intensity" ], [ "Component4", "Specular power for black" ], [ "Group", "Material" ], [ "SasUiDescription", "( Secondary Highlight Specular Power, Primary Highlight Specular Power, Secondary Highlight intensity, Specular Power Gamma )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCutoutColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The diffuse alpha fade out color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
+        MaterialSpecularFactors: [ [ "Component1", "Additive specular" ], [ "Component2", "Multiplied specular" ], [ "Component3", "Specular alpha Gamma (do nothing = 0.0)" ], [ "Group", "Material" ], [ "SasUiDescription", "( Add factor, Mult factor, Specular Alpha Gamma, unused )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        CutMaskInfluence: [ [ "Group", "Cutmask" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ],
+        SkinGlowThreshold: [ [ "Group", "SkinGlow" ], [ "SasUiDescription", "Gloss map over this value becomes skin glow" ], [ "SasUiVisible", true ] ],
+        SkinGlowSpecularAlpha: [ [ "Group", "SkinGlow" ], [ "SasUiDescription", "This is the glossiness value for glowing areas." ], [ "SasUiVisible", true ] ],
+        SkinGlowColor: [ [ "Group", "SkinGlow" ], [ "SasUiDescription", "Skin Glow color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
+        MaterialSpecularColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The specular color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        MaterialLibraryID: [ [ "Component1", "ID" ], [ "Group", "Material" ], [ "SasUiDescription", "( ID from Material Library, unused, unused, unused )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflection: [ [ "Component1", "Cube Reflection Intensity" ], [ "Component2", "Cube Reflection Fresnel Power" ], [ "Component3", "Gamma (do nothing = 1.0)" ], [ "Group", "Material" ], [ "SasUiDescription", "( -, Use specmap, Mipmap bias, - )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflectionControl: [ [ "Component1", "Use specmap" ], [ "Component2", "Mipmap bias" ], [ "Component3", "Specalpha mipmap bias scale" ], [ "Group", "Material" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflectionColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The cube reflection color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        DecalClip: [ [ "Group", "DecalClip" ], [ "SasUiDescription", "Decal clipping = 1.0, Opaque clipping = 0.0" ], [ "SasUiVisible", true ] ]
+    },
+    // The shipped material textures; Q4 flags SpecularMap, DiffuseMap and ClothingReflectionCube sRGB, with Tr2sRGB.
+    // The shipped ShadowCubeMap0 and ShadowCubeMap1 are the interior shadows the V5 entry replaces.
+    textures: {
+        NormalMap: [ false, [ "SasUiVisible" ] ],
+        SpecularMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        DiffuseMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        ClothingReflectionCube: [ true, [ "Tr2sRGB" ] ],
+        FresnelLookupMap: [ false, [ "SasUiVisible" ] ],
+        ColorNdotLLookupMap: [ false, [ "SasUiVisible" ] ],
+        CutMaskMap: [ false, [ "SasUiVisible" ] ]
+    },
+    pixelResources: {
+        Main: [ "NormalMap", "SpecularMap", "DiffuseMap", "ClothingReflectionCube", "FresnelLookupMap", "ColorNdotLLookupMap", "CutMaskMap", ...MAIN_SCENE_RESOURCES ],
+        Depth: [ "NormalMap", "DiffuseMap", "CutMaskMap" ],
+        Picking: [],
+        Shadow: [ "CutMaskMap" ]
+    },
+    stageConstants: {
+        main: "the Main pixel stage reads the shipped Main's 14 constants; Shadow reads CutMaskInfluence and DecalClip, as shipped",
+        mainNames: Object.keys(BRDF_CONSTANTS).filter(n => n !== "TransformUV0"),
+        shadowNames: [ "CutMaskInfluence", "DecalClip" ]
+    },
+    skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
+    // FresnelLookupMap's and ColorNdotLLookupMap's static sampler (FresnelLookupMapSampler).
+    scatterSampler: [ 2, 2, 0, 3, 3, 3, 16 ],
+    // FresnelLookupMapSampler's record is LightProfileSampler's, as the linear BRDF's DiffuseScatterSampler is; no
+    // other name is the shipped container's.
+    stageSamplers: {
+        Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ShadowCubeMap0Sampler" ],
+        Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
+        Picking: [],
+        Shadow: [ "GlowMapSampler" ]
+    },
+    // ClothingReflectionCube's sampler, as the shipped container names it: ANISOTROPIC / LINEAR / LINEAR, CLAMP on all
+    // three, max anisotropy 16.
+    ownSamplers: { ShadowCubeMap0Sampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
+    renderStates: CASTER_STATES,
+    srgbPin: "MaterialSpecularColor"
+};
+
 const PORTRAIT_CONSTANTS = {
     TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
     MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
@@ -502,7 +593,7 @@ function defaultOf(stage, constant)
     return Array.from({ length: constant.dimension }, (_, i) => view.getFloat32(constant.offset + i * 4, true));
 }
 
-for (const table of [ DOUBLE, SINGLE, LINEAR, PORTRAIT, EYE ])
+for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
 {
     const { name, effect } = table;
 
