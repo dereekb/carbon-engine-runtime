@@ -404,6 +404,36 @@ export class GraphUpdater
   }
 
   /**
+   * Ours: a new object from values: made through the registry from their `_type`, then its members set as `Update`
+   * sets an object it makes. It hears nothing, and it and the objects made for its members are initialized only when
+   * `initialize` asks (graph-methods-review.md § 5, decisions 1 and 5).
+   *
+   * Carbon has no values reader of its own kind; its Copier makes a destination through the registry
+   * (Copier.cpp:84-94).
+   *
+   * @param {object} values The object's values, with `_type`.
+   * @param {{mask?: number, initialize?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits) and whether
+   *   each object made is initialized once its members are set.
+   * @returns {object} The new object.
+   * @throws {TypeError} When the values name no registered class.
+   */
+  FromValues(values, options = {})
+  {
+    this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
+    this._dryRun = false;
+    this._initialize = options.initialize === true;
+    try
+    {
+      return this._UpdateObject(null, values);
+    }
+    finally
+    {
+      this._changes = new Map();
+      this._ids.clear();
+    }
+  }
+
+  /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped); each stored member that has NOTIFY then
    * told to a live object, as BluePyWrap's attribute set tells it (BluePyWrap.cpp:937-952). An object Update made

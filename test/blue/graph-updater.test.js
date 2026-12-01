@@ -347,7 +347,7 @@ test("Update takes values out back into a new object of every registered class",
   assert.deepEqual(differ, []);
 });
 
-test("shipped files: values out, Update a new object, values out again give the same values; Update leaves a GraphReader-read object as it was", { timeout: 600000 }, async t =>
+test("shipped files: values out, then Update a new object or FromValues, then values out again give the same values; Update leaves a GraphReader-read object as it was", { timeout: 600000 }, async t =>
 {
   const resources = await clientResources();
   if (resources.skip) return t.skip(resources.skip);
@@ -372,6 +372,7 @@ test("shipped files: values out, Update a new object, values out again give the 
       const fresh = createInstance(values._type);
       BeClasses.Next_Update(fresh, values);
       assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values), "round trip");
+      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(BeClasses.Next_FromValues(values))), withoutGuids(values), "fromValues");
 
       const read = new GraphReader().CreateObject(new GraphWriter().WriteObject(root, { skipDefaults: false }));
       const before = withoutGuids(BeClasses.Next_GetValues(read));
@@ -479,4 +480,25 @@ test("an object Update makes hears nothing and is initialized only when asked", 
   holder.child = null;
   BeClasses.Next_Update(holder, values, { initialize: true });
   assert.equal(holder.child.initialized, 1);
+});
+
+// ---- FromValues, reached through BeClasses.Next_FromValues.
+
+test("FromValues makes an object of the values' class and sets its members; nothing is initialized unless asked", () =>
+{
+  const transform = new EveTransform();
+  transform.name = "made";
+  transform.scaling[0] = 3;
+  const values = BeClasses.Next_GetValues(transform);
+  const made = BeClasses.Next_FromValues(values);
+  assert.equal(made.constructor, EveTransform);
+  assert.notEqual(made, transform);
+  assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(made)), withoutGuids(values));
+
+  const plain = BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode", a: 1 });
+  assert.equal(plain.a, 1);
+  assert.equal(plain.initialized, 0);
+  assert.deepEqual(plain.modified, [], "a new object hears nothing");
+  assert.equal(BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode" }, { initialize: true }).initialized, 1);
+  assert.throws(() => BeClasses.Next_FromValues({ _type: "GraphUpdaterNoSuchClass" }), /no registered class/);
 });
