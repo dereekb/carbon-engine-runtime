@@ -1,8 +1,9 @@
 // The Dawn harness of the V5 space avatar tests (interior-skin-double-space-shipped.test.js,
 // interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js,
 // interior-avatar-brdf-space-shipped.test.js, interior-avatar-portrait-space-shipped.test.js,
-// interior-avatar-eye-space-shipped.test.js and interior-avatar-glass-space-shipped.test.js): each compares one of
-// our space entries against its shipped .sm_depth container, translated to WGSL by the format reader.
+// interior-avatar-eye-space-shipped.test.js, interior-avatar-glass-space-shipped.test.js and
+// interior-avatar-hair-space-shipped.test.js): each compares one of our space entries against its shipped .sm_depth
+// container, translated to WGSL by the format reader.
 //
 // It compiles our effect with the test's tap technique and translates the shipped Main passes and, where the effect
 // has one, its Shadow pass; makes the
@@ -218,7 +219,7 @@ function passName(technique, index)
  * @param {string} source The container's res:/ path.
  * @returns {Map<string, SkinTechnique>} The passes, by name, as compileOurs gives ours.
  */
-function translateShipped(bytes, source)
+export function translateShipped(bytes, source)
 {
     const { effectDescription } = readEffectAnalysis(bytes, { source });
     const techniques = new Map();
@@ -494,14 +495,15 @@ export async function draw(entry, bound, { records, vertexBuffer, vertexCount })
 
 // ---------------------------------------------------------------- per-pixel records
 // A record: the pixel, the two texture coordinates, normal, tangent, binormal, eye minus position and its length,
-// world position, last-frame clip position; eight vec4.
+// world position, last-frame clip position; eight vec4. The object-space position the hair's head darkening reads
+// (TEXCOORD7) is the w of normal, tangent and binormal.
 const RECORD = `struct Rec { pixel: vec4<f32>, uv: vec4<f32>, normal: vec4<f32>, tangent: vec4<f32>, binormal: vec4<f32>, toEye: vec4<f32>, world: vec4<f32>, lastClip: vec4<f32> };
 @group(1) @binding(0) var<storage, read> recs: array<Rec>;
 fn clipOf(p: vec4<f32>) -> vec4<f32> { return vec4<f32>(p.x / ${W}.0 * 2.0 - 1.0, 1.0 - p.y / ${H}.0 * 2.0, 0.5, 1.0); }`;
 
-// The shipped stages read TEXCOORD0-5 at locations 1-6.
-const RECORD_SHIPPED_VS = `${RECORD}
-struct Out { @builtin(position) pos: vec4<f32>, @location(1) o1: vec4<f32>, @location(2) o2: vec4<f32>, @location(3) o3: vec4<f32>, @location(4) o4: vec4<f32>, @location(5) o5: vec4<f32>, @location(6) o6: vec4<f32> };
+// The shipped stages read TEXCOORD0-5 at locations 1-6, and the hair's TEXCOORD7 at 7.
+export const RECORD_SHIPPED_VS = `${RECORD}
+struct Out { @builtin(position) pos: vec4<f32>, @location(1) o1: vec4<f32>, @location(2) o2: vec4<f32>, @location(3) o3: vec4<f32>, @location(4) o4: vec4<f32>, @location(5) o5: vec4<f32>, @location(6) o6: vec4<f32>, @location(7) o7: vec3<f32> };
 @vertex fn main(@builtin(vertex_index) i: u32) -> Out
 {
     let r = recs[i];
@@ -513,10 +515,21 @@ struct Out { @builtin(position) pos: vec4<f32>, @location(1) o1: vec4<f32>, @loc
     o.o4 = vec4<f32>(r.binormal.xyz, 0.0);
     o.o5 = r.toEye;
     o.o6 = vec4<f32>(r.world.xyz, 0.0);
+    o.o7 = vec3<f32>(r.normal.w, r.tangent.w, r.binormal.w);
     return o;
 }`;
 
-const RECORD_FIELDS = { texCoord: "uv", normal: "normal", tangent: "tangent", binormal: "binormal", eyeOffset: "toEye", worldPosition: "world", lastClipPosition: "lastClip" };
+// Each varying our pixel stages read, by name: the record's vec4 that holds it.
+const RECORD_FIELDS = {
+    texCoord: "r.uv",
+    normal: "r.normal",
+    tangent: "r.tangent",
+    binormal: "r.binormal",
+    eyeOffset: "r.toEye",
+    worldPosition: "r.world",
+    lastClipPosition: "r.lastClip",
+    objectPosition: "vec4<f32>(r.normal.w, r.tangent.w, r.binormal.w, 0.0)"
+};
 
 /**
  * A record vertex stage for one of our pixel stages, writing each varying it reads at its location.
@@ -530,7 +543,7 @@ export function recordOursVS(pixel)
     const members = [ ...stageIn.matchAll(/@location\((\d+)\) cjs__(\w+?)_\d+ : (vec[34])<f32>,/gu) ];
     assert.ok(members.length > 0 && members.every(([ , , name ]) => RECORD_FIELDS[name]));
     const fields = members.map(([ , location, name, type ]) => `@location(${location}) ${name}: ${type}<f32>`).join(", ");
-    const writes = members.map(([ , , name, type ]) => `o.${name} = r.${RECORD_FIELDS[name]}${type === "vec3" ? ".xyz" : ""};`).join("\n    ");
+    const writes = members.map(([ , , name, type ]) => `o.${name} = ${RECORD_FIELDS[name]}${type === "vec3" ? ".xyz" : ""};`).join("\n    ");
     return `${RECORD}
 struct Out { @builtin(position) pos: vec4<f32>, ${fields} };
 @vertex fn main(@builtin(vertex_index) i: u32) -> Out
@@ -569,7 +582,7 @@ const norm = v => v.map(x => x / Math.hypot(...v));
 /**
  * The records: each pixel at its texel's centre, with a normal leaning toward the light, a skewed and scaled tangent
  * frame, and an eye 1 to 20 units away. Every world position is the origin, so the shipped light's direction is the
- * same at every pixel.
+ * same at every pixel, and every object-space position is the origin too.
  *
  * @param {number} seed The hash seed.
  * @param {number[]} toward The direction normals lean to.

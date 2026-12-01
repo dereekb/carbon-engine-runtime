@@ -3,12 +3,13 @@
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
 // (custom/interior/skinnedavatarbrdflinear.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx), of the
 // portrait BRDF (custom/interior/portraitbasic.fx), of the eye
-// shader (custom/interior/eyeshader.fx), of the glass (custom/interior/glassshader.fx) and of the eye wetness's two
-// effects (custom/interior/eyewetnessshader.fx and custom/interior/eyewetnessshader_dxt5n.fx), compile
+// shader (custom/interior/eyeshader.fx), of the glass (custom/interior/glassshader.fx), of the eye wetness's two
+// effects (custom/interior/eyewetnessshader.fx and custom/interior/eyewetnessshader_dxt5n.fx) and of the detailed
+// hair's two (custom/interior/skinnedavatarhair_detailed.fx and custom/interior/skinnedavatarhair_detailed_dxt5n.fx), compile
 // for both targets at every tier, and each container, read back as the runtime reads it, keeps its shipped effect's
 // material inputs: the constants with their types, defaults, sRGB flags and annotations, the material textures with
 // their annotations and sRGB flags, the samplers' states, and the passes' render states (the quad v5 Shadow pass's,
-// the shipped two-sided Main, the shipped glass and wetness passes', or none). The expected values are those of the shipped
+// the shipped two-sided Main, the shipped glass, wetness and hair passes', or none). The expected values are those of the shipped
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
@@ -16,8 +17,10 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic,
 // res:/graphics/effect.dx11/managed/interior/avatar/eyeshader,
 // res:/graphics/effect.dx11/managed/interior/avatar/glassshader,
-// res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader and
-// res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader_dxt5n (build 3759378), read with our own effect reader, but
+// res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader,
+// res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader_dxt5n,
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed and
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n (build 3759378), read with our own effect reader, but
 // for the six gamma BRDF inputs the avatar shaders plan's Q4 decodes as sRGB.
 //
 // A pass is named by its technique for pass 0 and by "technique/n" for pass n (the glass's "Main/1").
@@ -686,6 +689,111 @@ const EYE_WETNESS = {
 /** @type {SkinEffectTable} */
 const EYE_WETNESS_DXT5N = { ...EYE_WETNESS, name: "the space eye wetness dxt5n", effect: "/custom/interior/eyewetnessshader_dxt5n.fx" };
 
+// The detailed hair's shipped constants, with the sRGB flag of the first stage that reads each: MaterialDiffuseColor,
+// HairSpecularColor1 and HairSpecularColor2 are Main pass 0's, sRGB, and Carbon's GetConstant takes that first match
+// for pass 1 and Shadow. The shipped containers of skinnedavatarhair_detailed and skinnedavatarhair_detailed_dxt5n list
+// the same inputs, so both effects take one table but for the names.
+const HAIR_CONSTANTS = {
+    TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
+    MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    MaterialCutoutColor: [ 4, [ 0, 0, 0, 0 ], false ],
+    HairDiffuseBias: [ 1, [ 0.125 ], false ],
+    HairParameters: [ 4, [ 0.25, 1, 0, 0 ], false ],
+    HairSpecularFactors1: [ 4, [ 1, 0.5, 70, 1 ], false ],
+    HairSpecularColor1: [ 4, [ 1, 1, 1, 1 ], true ],
+    HairSpecularFactors2: [ 4, [ 0.5, Math.fround(0.01), 100, 1 ], false ],
+    HairSpecularColor2: [ 4, [ 1, 1, 1, 1 ], true ],
+    TangentMapParameters: [ 4, [ 1, 0, 0, 0 ], false ],
+    CutMaskInfluence: [ 1, [ 0 ], false ],
+    DecalClip: [ 1, [ 0 ], false ]
+};
+
+// What both Main pixel stages read: the shipped ones' ten constants.
+const HAIR_MAIN_NAMES = Object.keys(HAIR_CONSTANTS).filter(n => n !== "CutMaskInfluence" && n !== "DecalClip");
+
+// What both Main pixel stages bind: the four maps and the V5 Main pass's scene inputs, without SSAO (the plan's hair
+// exception).
+const HAIR_MAIN_RESOURCES = [ "NormalMap", "SpecularMap", "DiffuseMap", "TangentMap", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ];
+
+// Both Main pixel stages' sampler records: the V5 lights' and the environment map's, then the material's.
+const HAIR_MAIN_SAMPLERS = [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler" ];
+
+/** @type {SkinEffectTable} */
+const HAIR = {
+    name: "the space detailed hair",
+    effect: "/custom/interior/skinnedavatarhair_detailed.fx",
+    techniques: TECHNIQUES,
+    // Its Main pixel stages bind 11 texture units (4 maps, the environment map, the sun shadow map, and the V5 lights'
+    // 3 textures and 2 buffers), within WebGL2's 16.
+    constants: HAIR_CONSTANTS,
+    annotations: {
+        TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialDiffuseColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The material diffuse color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        MaterialCutoutColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The diffuse alpha fade out color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
+        HairDiffuseBias: [ [ "Group", "Hair" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ],
+        HairParameters: [ [ "Component1", "Ambient scale" ], [ "Component2", "Enlighten scale" ], [ "Component3", "Fake translucency" ], [ "Component4", "-" ], [ "Group", "Hair" ], [ "SasUiDescription", "( Ambient scale, Enlighten scale, Fake translucency, 0 )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        HairSpecularFactors1: [ [ "Component1", "Specular1 Additive Strength" ], [ "Component2", "Specular1 Shift" ], [ "Component3", "Specular1 Power" ], [ "Component4", "Specular1 Multiplied Strength" ], [ "Group", "Hair" ], [ "SasUiDescription", "( Specular1 Strength Additive, Specular1 Shift, Specular1 Power, Specular1 Strength Modulation )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        HairSpecularColor1: [ [ "Group", "Hair" ], [ "SasUiDescription", "The first specular color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        HairSpecularFactors2: [ [ "Component1", "Specular2 Additive Strength" ], [ "Component2", "Specular2 Shift" ], [ "Component3", "Specular2 Power" ], [ "Component4", "Specular2 Multiplied Strength" ], [ "Group", "Hair" ], [ "SasUiDescription", "( Specular2 Strength Additive, Specular2 Shift, Specular2 Power, Specular2 Strength Modulation )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        HairSpecularColor2: [ [ "Group", "Hair" ], [ "SasUiDescription", "The second specular color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        TangentMapParameters: [ [ "Component1", "Tangent map rotation scale" ], [ "Component2", "Tangent map bias" ], [ "Component3", "-" ], [ "Component4", "-" ], [ "Group", "Hair" ], [ "SasUiDescription", "( Tangent map rotation scale, tangent map rotation bias, unused )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        CutMaskInfluence: [ [ "Group", "Cutmask" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ],
+        DecalClip: [ [ "Group", "DecalClip" ], [ "SasUiDescription", "Decal clipping = 1.0, Opaque clipping = 0.0" ], [ "SasUiVisible", true ] ]
+    },
+    // TangentMap has no annotations.
+    textures: {
+        NormalMap: [ false, [ "SasUiVisible" ] ],
+        SpecularMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        DiffuseMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        TangentMap: [ false, [] ],
+        CutMaskMap: [ false, [ "SasUiVisible" ] ]
+    },
+    pixelResources: {
+        Main: HAIR_MAIN_RESOURCES,
+        "Main/1": HAIR_MAIN_RESOURCES,
+        Depth: [ "NormalMap", "DiffuseMap" ],
+        Picking: [],
+        Shadow: [ "DiffuseMap", "CutMaskMap" ]
+    },
+    stageConstants: {
+        main: "Main's two pixel stages read the shipped ones' 10 constants; Shadow reads MaterialDiffuseColor, CutMaskInfluence and DecalClip, as shipped",
+        mainNames: HAIR_MAIN_NAMES,
+        passNames: { "Main/1": HAIR_MAIN_NAMES },
+        shadowNames: [ "CutMaskInfluence", "DecalClip", "MaterialDiffuseColor" ]
+    },
+    lit: "Main",
+    skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
+    stageSamplers: {
+        Main: HAIR_MAIN_SAMPLERS,
+        "Main/1": HAIR_MAIN_SAMPLERS,
+        Depth: [ "GlowMapSampler", "DiffuseMapSampler" ],
+        Picking: [],
+        Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
+    },
+    // TangentSampler's states, ANISOTROPIC / LINEAR / LINEAR, WRAP / WRAP / CLAMP, max anisotropy 16, equal
+    // EveSpaceSceneEnvMapSampler's, so Carbon's MergeSamplers makes the two one record, under the environment map's name,
+    // as the linear BRDF's DiffuseScatterSampler is LightProfileSampler's.
+    ownSamplers: { EveSpaceSceneEnvMapSampler: [ 3, 2, 2, 1, 1, 3, 16 ] },
+    // Carbon's FX names: ZENABLE 7, ZWRITEENABLE 14, SRCBLEND 19, DESTBLEND 20, ZFUNC 23 (LESSEQUAL 4), ALPHABLENDENABLE 27,
+    // BLENDOP 171, SEPARATEALPHABLENDENABLE 206, SRCBLENDALPHA 207, DESTBLENDALPHA 208; blends ONE 2, SRCALPHA 5,
+    // INVSRCALPHA 6; ADD 1.
+    renderStates: {
+        title: "Main's passes take the shipped states (pass 0 opaque with depth write, pass 1 blended without, its alpha added), Shadow the quad v5 caster's, Depth and Picking none",
+        states: {
+            Main: [ [ 7, 1 ], [ 14, 1 ], [ 19, 5 ], [ 20, 6 ], [ 23, 4 ], [ 27, 0 ], [ 171, 1 ] ],
+            "Main/1": [ [ 14, 0 ], [ 27, 1 ], [ 206, 1 ], [ 207, 2 ], [ 208, 2 ] ],
+            Depth: [],
+            Picking: [],
+            Shadow: CASTER_STATES.states.Shadow
+        }
+    },
+    srgbPin: "MaterialDiffuseColor",
+    srgbLater: "Main/1"
+};
+
+/** @type {SkinEffectTable} */
+const HAIR_DXT5N = { ...HAIR, name: "the space detailed hair dxt5n", effect: "/custom/interior/skinnedavatarhair_detailed_dxt5n.fx" };
+
 /**
  * Compiles an effect source for one target and tier.
  *
@@ -776,7 +884,7 @@ function defaultOf(stage, constant)
  */
 const listed = names => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 
-for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N ])
+for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N, HAIR, HAIR_DXT5N ])
 {
     const { name, effect } = table;
 
