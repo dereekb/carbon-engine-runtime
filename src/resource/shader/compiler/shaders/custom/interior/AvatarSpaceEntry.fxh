@@ -1,6 +1,6 @@
 // Not in Carbon: what the V5 space entries of the shipped avatar effects under
 // res:/graphics/effect.dx11/managed/interior/avatar/ (the single-pass skins, the
-// linear BRDF, portrait basic and the eye) take alike from the space scene: the ambient,
+// linear and gamma BRDFs, portrait basic and the eye) take alike from the space scene: the ambient,
 // the ambient occlusion, and the output a space object writes, as the shipped
 // quad v5 Main stage
 // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth)
@@ -19,7 +19,7 @@
 // SH, each looked up with the shading normal. The last two are the quad v5
 // stage's diffuse ambient; AmbientColor.rgb it does not read. The caller
 // multiplies it by what its shipped stage multiplies its ambient by.
-// Departure: ambient from V5, in place of the interior scene's ambient colour raised to 2.2.
+// Departure: ambient from V5, in place of the interior scene's ambient colour.
 float3 GetAvatarSpaceAmbient( float3 normal )
 {
     return PerFramePS.AmbientColor.rgb + GetEnvironmentDiffuse( normal, PerFramePS ) * PerFramePS.AmbientColor.a + EvaluateShLighting( PerObjectPS.ShLighting, float4( normal, 1.0 ) ) * ( 1.0 / PI );
@@ -44,7 +44,7 @@ struct AvatarSpaceOutput
 // brightness and the sRGB encode, as a space object writes them, alpha 1, and
 // the velocity from the pixel and its position last frame.
 // Departure: fog, gamma brightness and the sRGB encode, as a space object writes them.
-// Departure: none of the shipped stage's own output curve (its filmic curve or saturate) and power of 1 / 2.2.
+// Departure: none of the shipped stage's own output: its filmic curve or saturate, and its power of 1 / 2.2 where it has one.
 // Departure: alpha 1, in place of the shipped alpha (the cut-mask alpha, where the effect has one).
 AvatarSpaceOutput GetAvatarSpaceOutput( float3 color, float eyeDistance, float2 vpos, float4 lastClipPosition )
 {

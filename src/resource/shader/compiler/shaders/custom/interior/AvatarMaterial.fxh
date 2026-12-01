@@ -2,12 +2,15 @@
 // versions of the shipped avatar effects under
 // res:/graphics/effect.dx11/managed/interior/avatar/ that declare them alike:
 // skinnedavatarbrdfsinglepassskin_double, skinnedavatarbrdfsinglepassskin_single,
-// skinnedavatarbrdflinear, portraitbasic and eyeshader. Each effect's own surface header
+// skinnedavatarbrdflinear, skinnedavatarbrdf, portraitbasic and eyeshader. Each effect's own surface header
 // includes this one (or AvatarCutoutGlow.fxh, which includes it) and adds its
 // own inputs, its surface and its per-light response.
 //
 // Every input here is declared as the shipped containers list it: names, types,
-// defaults, annotations (their per-parameter tables) and sampler names.
+// defaults, annotations (their per-parameter tables) and sampler names. The
+// exception is skinnedavatarbrdf, whose container flags DiffuseMap and
+// SpecularMap not sRGB; it takes them decoded under the plan's Q4
+// (AvatarBrdfSurface.fxh).
 
 #ifndef AVATAR_MATERIAL_FXH
 #define AVATAR_MATERIAL_FXH

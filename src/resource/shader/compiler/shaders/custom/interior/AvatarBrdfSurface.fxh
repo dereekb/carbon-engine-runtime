@@ -56,6 +56,7 @@ Texture2D FresnelLookupMap <bool SasUiVisible = true;>;
 Texture2D ColorNdotLLookupMap <bool SasUiVisible = true;>;
 
 // The shipped container's sampler for both lookup maps: static, clamped, no mips.
+// Its states equal LightProfileSampler's, so the compiler merges the two and the container's record carries that name.
 SamplerState FresnelLookupMapSampler
 {
     MinFilter = Linear;
@@ -116,8 +117,8 @@ struct AvatarBrdfSurface
     float baseAlpha;
 };
 
-// The surface at a pixel (steps 1 to 17 and 31 of the shipped stage).
-// texCoord holds the two transformed texture coordinates, eyeOffset the eye
+// The surface at a pixel: everything the shipped stage computes before its
+// lights, and the glow. texCoord holds the two transformed texture coordinates, eyeOffset the eye
 // minus the position and its length.
 AvatarBrdfSurface GetAvatarBrdfSurface( float4 texCoord, float3 normal, float3 tangent, float3 binormal, float4 eyeOffset, float cullDirection )
 {
@@ -156,8 +157,8 @@ AvatarBrdfSurface GetAvatarBrdfSurface( float4 texCoord, float3 normal, float3 t
     return surface;
 }
 
-// One light's response (steps 24 to 28 and the bracket of 29 of the shipped
-// stage): the light a surface returns toward the eye, given the unit vector
+// One light's response, as the shipped stage computes it inside its light
+// loop: the light a surface returns toward the eye, given the unit vector
 // toward the light and the radiance arriving from it. The diffuse reads
 // ColorNdotLLookupMap at the signed N.L, at mip 0, so a light behind the
 // surface still lights it through the map's lower half; the lobes take only
@@ -176,7 +177,7 @@ float3 GetAvatarBrdfLight( AvatarBrdfSurface surface, float3 lightDirection, flo
     return diffuse * lightColor + specular * lightColor;
 }
 
-// The cube reflection (step 30 of the shipped stage): ClothingReflectionCube
+// The cube reflection, as the shipped stage adds it after its lights: ClothingReflectionCube
 // along the view mirrored about the normal, at a mip that rises as the gloss
 // falls, raised to MaterialCubeReflection.z, weighted by its own Fresnel and
 // colour, and masked by the specular map as far as

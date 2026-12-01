@@ -2,12 +2,14 @@
 // space versions of the shipped avatar effects under
 // res:/graphics/effect.dx11/managed/interior/avatar/ share beyond
 // AvatarMaterial.fxh: skinnedavatarbrdfsinglepassskin_double,
-// skinnedavatarbrdfsinglepassskin_single and skinnedavatarbrdflinear, which
-// declare them alike, with MaterialSpecularColor, which eyeshader lacks.
+// skinnedavatarbrdfsinglepassskin_single, skinnedavatarbrdflinear and
+// skinnedavatarbrdf, which declare them alike, with MaterialSpecularColor, which eyeshader lacks.
 // portraitbasic has none of the others and declares MaterialSpecularColor itself.
 //
 // Every input here is declared as the shipped containers list it: names, types,
-// defaults, annotations (their per-parameter tables) and sampler names.
+// defaults, annotations (their per-parameter tables) and sampler names. The
+// exception is skinnedavatarbrdf, whose container flags MaterialSpecularColor
+// not sRGB; it takes it decoded under the plan's Q4 (AvatarBrdfSurface.fxh).
 
 #ifndef AVATAR_CUTOUT_GLOW_FXH
 #define AVATAR_CUTOUT_GLOW_FXH
