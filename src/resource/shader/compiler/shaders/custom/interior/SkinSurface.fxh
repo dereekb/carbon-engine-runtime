@@ -83,7 +83,7 @@ SkinWrinkles GetSkinWrinkles( float2 uv )
 // normal the Depth technique writes.
 float3 GetSkinTangentNormal( float2 normalMap, SkinWrinkles wrinkles, float cutout )
 {
-    float3 decoded = DecodeAvatarNormal( normalMap );
+    float3 decoded = DecodeAvatarNormal( normalMap, float2( -0.002, -0.002 ) );
     float2 xy = decoded.xy + wrinkles.normalOffset;
     return normalize( float3( xy * ( 1.0 - cutout ), decoded.z ) );
 }

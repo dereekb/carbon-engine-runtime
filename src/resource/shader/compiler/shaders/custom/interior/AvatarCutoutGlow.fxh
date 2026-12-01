@@ -3,7 +3,8 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/ share beyond
 // AvatarMaterial.fxh: skinnedavatarbrdfsinglepassskin_double,
 // skinnedavatarbrdfsinglepassskin_single and skinnedavatarbrdflinear, which
-// declare them alike. portraitbasic has none of them.
+// declare them alike, with MaterialSpecularColor, which eyeshader lacks.
+// portraitbasic has none of the others and declares MaterialSpecularColor itself.
 //
 // Every input here is declared as the shipped containers list it: names, types,
 // defaults, annotations (their per-parameter tables) and sampler names.
@@ -21,6 +22,7 @@ float CutMaskInfluence < string Group = "Cutmask"; string SasUiDescription = "";
 float SkinGlowThreshold < string Group = "SkinGlow"; string SasUiDescription = "Gloss map over this value becomes skin glow"; bool SasUiVisible = true; > = 2.0;
 float SkinGlowSpecularAlpha < string Group = "SkinGlow"; string SasUiDescription = "This is the glossiness value for glowing areas."; bool SasUiVisible = true; > = 0.0;
 float4 SkinGlowColor < string Group = "SkinGlow"; string SasUiDescription = "Skin Glow color"; bool SasUiVisible = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 MaterialSpecularColor < string Group = "Material"; string SasUiDescription = "The specular color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
 float DecalClip < string Group = "DecalClip"; string SasUiDescription = "Decal clipping = 1.0, Opaque clipping = 0.0"; bool SasUiVisible = true; > = 0.0;
 
 Texture2D CutMaskMap <bool SasUiVisible = true;>;

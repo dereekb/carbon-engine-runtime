@@ -90,7 +90,7 @@ AvatarLinearSurface GetAvatarLinearSurface( float4 texCoord, float3 normal, floa
     AvatarLinearSurface surface;
 
     surface.view = eyeOffset.xyz / eyeOffset.w;
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy );
+    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy, float2( -0.002, -0.002 ) );
     surface.normal = normalize( GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection ) );
     surface.NdotV = dot( surface.view, surface.normal );
 

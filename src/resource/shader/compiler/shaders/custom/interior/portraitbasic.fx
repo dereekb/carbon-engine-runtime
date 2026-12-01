@@ -119,7 +119,7 @@ AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )
 // Departure: a Depth technique, which the shipped effect does not have.
 float4 PortraitBasicDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
-    float3 texNormal = DecodePortraitBasicNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy );
+    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy, float2( 0.0175, 0.01 ) );
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
     return float4( normal * 0.5 + 0.5, 1.0 );
 }

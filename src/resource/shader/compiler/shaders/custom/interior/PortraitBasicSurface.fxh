@@ -20,6 +20,7 @@
 // --------------------------------------------------------------------------------------------------
 // material
 // --------------------------------------------------------------------------------------------------
+float4 MaterialSpecularColor < string Group = "Material"; string SasUiDescription = "The specular color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
 float4 MaterialDiffuseColor < string Group = "Material"; string SasUiDescription = "The material diffuse color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
 float4 MaterialSpecularCurve < string Component1 = "Secondary Highlight Specular Power"; string Component2 = "Primary Highlight Specular Power"; string Component3 = "Secondary Highlight intensity"; string Component4 = "Specular power for black"; string Group = "Material"; string SasUiDescription = "( Secondary Highlight Specular Power, Primary Highlight Specular Power, Secondary Highlight intensity, Specular Power Gamma )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 50.0, 0.0, 0.0 );
 float4 MaterialSpecularFactors < string Component1 = "Additive specular"; string Component2 = "Multiplied specular"; string Component3 = "Specular alpha Gamma (do nothing = 0.0)"; string Group = "Material"; string SasUiDescription = "( Add factor, Mult factor, Specular Alpha Gamma, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 1.0, 0.0, 0.0, 0.0 );
@@ -30,14 +31,6 @@ float4 ShadingOptions < string Component1 = "Ambient scaling"; string Component2
 // --------------------------------------------------------------------------------------------------
 // surface
 // --------------------------------------------------------------------------------------------------
-
-// The normal map's tangent-space normal: its x biased by 0.0175 and its y by
-// 0.01, both scaled to -1..1, z rebuilt from them.
-float3 DecodePortraitBasicNormal( float2 normalMap )
-{
-    float2 xy = ( normalMap + float2( 0.0175, 0.01 ) ) * 2.0 - 1.0;
-    return float3( xy, sqrt( max( 1.0 - dot( xy, xy ), 0.0 ) ) );
-}
 
 // What one light and the ambient need of a pixel.
 struct PortraitBasicSurface
@@ -61,7 +54,7 @@ PortraitBasicSurface GetPortraitBasicSurface( float4 texCoord, float3 normal, fl
     PortraitBasicSurface surface;
 
     surface.view = normalize( eyeOffset.xyz / eyeOffset.w );
-    float3 texNormal = DecodePortraitBasicNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy );
+    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy, float2( 0.0175, 0.01 ) );
     surface.normal = normalize( GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection ) );
 
     float3 albedo = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy ).rgb * pow( DiffuseColor.rgb, 2.2 );

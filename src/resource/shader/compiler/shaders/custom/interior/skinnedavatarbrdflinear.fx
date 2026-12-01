@@ -97,7 +97,7 @@ AvatarSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
 // Departure: a Depth technique, which the shipped effect does not have.
 float4 AvatarLinearDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy );
+    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy, float2( -0.002, -0.002 ) );
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
     float alpha = CombineCutMaskAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
