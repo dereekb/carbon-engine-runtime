@@ -351,8 +351,9 @@ export class EveEffectRoot2 extends IWorldPosition
     mat4.fromRotationTranslationScale(this._localTransform, this.rotation, this.translation, this.scaling);
     // Carbon (row-vector): m_localTransform * m_worldTransform - local first.
     mat4.multiply(this._lastUpdateMatrix, this._worldTransform, this._localTransform);
+    // Carbon cpp:205: the average of the absolute scaling, so a mirrored axis does not shrink the radius.
     this._secondaryLightingSphereRadiusWorld = this.secondaryLightingSphereRadius *
-      (this.scaling[0] + this.scaling[1] + this.scaling[2]) / 3;
+      (Math.abs(this.scaling[0]) + Math.abs(this.scaling[1]) + Math.abs(this.scaling[2])) / 3;
 
     const observers = this.observers;
     for (let i = 0; i < observers.length; i++)
