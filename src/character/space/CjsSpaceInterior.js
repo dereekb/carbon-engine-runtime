@@ -1,10 +1,16 @@
-import { BlueList } from "#blue";
+import { BlueList, IListNotify } from "#blue";
+import { BLUELISTEVENT } from "#consts/blue";
 import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
+import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
+import { ITr2ShLightingReceiver } from "../../trinity/core/lighting/ITr2ShLightingReceiver.js";
+import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
+import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
 
@@ -15,20 +21,26 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
  * so their batches join the space scene's own lists. It sits at the origin: its local-to-world transform is the
  * identity, and its members are placed in space coordinates.
  *
- * Everything else is `IEveSpaceObject2`'s default, and its members draw with their interior per-object data.
+ * It receives SH lighting as a space object does and hands it to the avatars it holds (`GetParentData`), which draw
+ * with the space per-object data while it holds them (`CjsAvatar.GetPerObjectData`). Per-interior shader inputs reach
+ * its members' effects through its variable store, which holds `CharacterSpaceSceneData` and is the parent of each held
+ * avatar's and cell's store. Everything else is `IEveSpaceObject2`'s default.
  *
  * Ours: Carbon has no interior in space; registered in non-carbon-extensions (`CjsSpaceInterior`), plan item 6.5.
  *
  * Modelled on: EveTransform (trinity/trinity/Eve/EveTransform.h:33-42)
  * Modelled on: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
+ * Modelled on: EveChildCloud2 (trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2.cpp:107-174)
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2 ],
-  interfaces: [ IEveSpaceObject2 ],
+  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify ],
+  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
-    [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "variableStore", meta.READ ],
+    [ meta.ATTR, "characterSpaceSceneData", meta.READWRITE | meta.PERSIST ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ]
   ]
@@ -44,11 +56,45 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.list("Tr2InteriorCell")
   cells = new BlueList(Tr2InteriorCell, { className: "Tr2InteriorCell" });
 
+  /**
+   * Its own store, parented to the global store as `EveChildCloud2` makes one (EveChildCloud2.cpp:107-109): the parent
+   * of each held avatar's and cell's store, so their effects find what it registers before the global store.
+   */
+  @type.object.ref("Tr2VariableStore")
+  variableStore = null;
+
+  /**
+   * What it registers in its store as `CharacterSpaceSceneData` each update: x the cull direction (1, or -1 where the
+   * view is mirrored), y unused, z the sun scale. The default is the shaders' (`custom/character/CharacterSpaceSceneData.fxh`).
+   */
+  @type.vec4
+  characterSpaceSceneData = vec4.fromValues(1, 1, 1, 0);
+
+  /**
+   * Its SH lighting coefficients, seven packed vec4s, which the scene's manager writes (`UpdateShLighting`) and it hands
+   * to its avatars (`GetParentData`); `EveSpaceObject2`'s `m_psData.shLightingCoefficients`.
+   */
+  _shLightingCoefficients = new Float32Array(7 * 4); // alloc: retained coefficients, handed out by reference
+
   /** The statics and dynamics `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
   _visibleObjects = [];
 
   /**
-   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015).
+   * Hears its cells list, and makes its store with `CharacterSpaceSceneData` registered, as `Tr2IntSkinnedObject`
+   * makes and fills its own (Tr2IntSkinnedObject.cpp:33-38).
+   */
+  constructor()
+  {
+    super();
+    this.cells.SetNotify(this);
+    this.variableStore = new Tr2VariableStore();
+    this.variableStore.RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this.characterSpaceSceneData);
+  }
+
+  /**
+   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). The dynamic's
+   * store takes the interior's as its parent, and the dynamic is handed the interior as its parent
+   * (`CjsAvatar.SetSpaceObjectParent`).
    *
    * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
    *   pending-load list.
@@ -63,11 +109,16 @@ export class CjsSpaceInterior extends IEveSpaceObject2
       return;
     }
 
-    if (this.dynamics.FindKey(dynamic) === -1) this.dynamics.Insert(-1, dynamic);
+    if (this.dynamics.FindKey(dynamic) !== -1) return;
+
+    this.dynamics.Insert(-1, dynamic);
+    dynamic.variableStore.SetParentVariableStore(this.variableStore);
+    dynamic.SetSpaceObjectParent(this);
   }
 
   /**
-   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046).
+   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). The
+   * dynamic's store takes the global store as its parent again, and its parent is cleared.
    *
    * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
    *   pending-load list.
@@ -84,6 +135,35 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     }
 
     this.dynamics.Remove(index);
+    dynamic.variableStore.SetParentVariableStore(Tr2VariableStore.globalStore());
+    dynamic.SetSpaceObjectParent(null);
+  }
+
+  /**
+   * Gives a cell that joins `cells` the interior's store as its store's parent, and the global store again when it
+   * leaves, then binds its statics' effects again so they find what the chain now holds, as a cell binds a static that
+   * joins it (`Tr2InteriorCell::OnListModified`, Interior/Tr2InteriorCell.cpp:141-177 at trinity 24d033fa~1).
+   *
+   * @param {number} event The BLUELISTEVENT.
+   * @param {number} _key Unused.
+   * @param {number} _key2 Unused.
+   * @param {Tr2InteriorCell|null} value The inserted or removed cell.
+   * @param {object|null} list The list that changed.
+   * @returns {void}
+   */
+  OnListModified(event, _key, _key2, value, list)
+  {
+    if (list !== this.cells) return;
+
+    const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
+    let parent;
+    if (masked === BLUELISTEVENT.BELIST_INSERTED) parent = this.variableStore;
+    else if (masked === BLUELISTEVENT.BELIST_REMOVED) parent = Tr2VariableStore.globalStore();
+    else return;
+
+    value.variableStore.SetParentVariableStore(parent);
+    const statics = value.statics;
+    for (let i = 0; i < statics.length; i++) statics[i].BindLowLevelShaders();
   }
 
   /**
@@ -92,6 +172,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * dynamic's pre-physics update (:402-410), then every dynamic's post-physics update (:418-427), with no physics scene
    * as `Tr2SkinnedObject::SetLOD` passes none (Tr2SkinnedObject.cpp:804). The time is the update context's, as
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
+   *
+   * First each dynamic's frame advances (`CjsAvatar.AdvanceFrame`), as a space object advances its bone ring offsets
+   * at the start of its update (EveSpaceObject2.cpp:627), and `CharacterSpaceSceneData` is registered again from its
+   * member, as `Tr2IntSkinnedObject::PostPhysicsUpdate` registers its store's values each update
+   * (Tr2IntSkinnedObject.cpp:78-81).
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
    *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
@@ -103,6 +188,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     const simTime = updateContext.GetTime();
     const cells = this.cells, dynamics = this.dynamics;
+
+    for (let i = 0; i < dynamics.length; i++) dynamics[i].AdvanceFrame();
+    this.variableStore.RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this.characterSpaceSceneData);
 
     for (let i = 0; i < cells.length; i++) cells[i].UpdateBoundingBox();
     for (let i = 0; i < cells.length; i++) cells[i].Update(simTime);
@@ -273,8 +361,64 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     mat4.identity(transform);
   }
 
+  /**
+   * Samples the scene's SH lighting for its members at the centre of their bounding sphere, as
+   * `EveSpaceObject2::UpdateShLighting` samples at its position (EveSpaceObject2.cpp:1394-1404), skipping sources
+   * smaller than the same fraction of its radius (`secondaryLightingRadiusCutoffFactor`). With no member it has no
+   * sphere and keeps no lighting.
+   *
+   * @adapted full intensity: there is no pixel-diameter estimate to fade it by, as the avatars have no LOD.
+   * @param {import("../../trinity/core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
+   * @param {object} _updateContext The frame's EveUpdateContext; unused, as nothing fades.
+   * @returns {void}
+   */
+  UpdateShLighting(manager, _updateContext)
+  {
+    const scratch = CjsSpaceInterior.scratch, vec4_0 = scratch.vec4_0, vec3_0 = scratch.vec3_0;
+    const coefficients = this._shLightingCoefficients;
+
+    coefficients.fill(0);
+    if (!this.GetBoundingSphere(vec4_0)) return;
+
+    vec3.set(vec3_0, vec4_0[0], vec4_0[1], vec4_0[2]);
+    manager.GetLighting(vec3_0, 1, vec4_0[3] * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
+  }
+
+  /**
+   * Drops its SH lighting, as `EveSpaceObject2::ClearShLighting` does (EveSpaceObject2.cpp:1406-1409).
+   *
+   * @returns {void}
+   */
+  ClearShLighting()
+  {
+    this._shLightingCoefficients.fill(0);
+  }
+
+  /**
+   * Fills what it hands its avatars, as `EveSpaceObject2::GetParentData` does (EveSpaceObject2.cpp:1859-1873): the
+   * record cleared, then its transform (the identity) and its SH lighting, handed by reference.
+   *
+   * @param {import("../../trinity/eve/spaceObject/IEveSpaceObject2ParentData.js").IEveSpaceObject2ParentData} out The record, refreshed in place.
+   * @returns {import("../../trinity/eve/spaceObject/IEveSpaceObject2ParentData.js").IEveSpaceObject2ParentData} out
+   */
+  GetParentData(out)
+  {
+    this.GetLocalToWorldTransform(out.transform);
+    out.killCount = 0;
+    vec4.set(out.shipData, 0, 0, 0, 0);
+    vec3.set(out.clipSphereCenter, 0, 0, 0);
+    out.clipRadiusSq = 0;
+    out.clipRadius2Sq = 0;
+    out.clipFactor = 0;
+    out.clipFactor2 = 0;
+    out.shLighting = this._shLightingCoefficients;
+    vec4.set(out.customData, 0, 0, 0, 0);
+    return out;
+  }
+
   /** Scratch slots, written before they are read. */
   static scratch = {
+    vec4_0: vec4.create(),
     mat4_0: mat4.create(),
     vec3_0: vec3.create(),
     vec3_1: vec3.create(),

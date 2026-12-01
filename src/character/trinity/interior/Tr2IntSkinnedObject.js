@@ -9,7 +9,6 @@ import { type } from "#schema";
 import { CcpTime, IInitialize, INotify } from "#blue";
 import { Tr2SkinnedObject } from "../trinityCore/Tr2SkinnedObject.js";
 import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinityCore/Tr2PerObjectDataSkinned.js";
-import { Tr2PerAreaDataSkinned } from "../trinityCore/Tr2PerAreaDataSkinned.js";
 import { Tr2Renderer } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
@@ -249,6 +248,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *   picking revision did (92483097^, cpp:272): our objectId picking reads it
    *   (Tr2RenderContext.eveSpacePickingFramework), so without it every skinned
    *   object picked as candidate 0.
+   * @adapted the per-object data makes each area's data (CreatePerAreaData), as the area's register layout belongs to it; Carbon allocates a Tr2PerAreaDataSkinned directly (cpp:266)
    * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -289,7 +289,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
         if (!area.GetDisplay() || !area.GetMaterialInterface()) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
-        const data = new Tr2PerAreaDataSkinned();
+        const data = perObjectData.CreatePerAreaData(area); // @adapted: Carbon allocates a Tr2PerAreaDataSkinned here (cpp:266)
         data.SetPickingPointer(perObjectData.GetPickingPointer());
         data.SetUserData(perObjectData.GetUserData());
         const mapping = area.GetJointMappingAnimRig();

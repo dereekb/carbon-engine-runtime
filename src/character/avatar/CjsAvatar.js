@@ -7,6 +7,9 @@ import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2GrannyAnimationOwner.js";
 import { ITr2ControllerOwner } from "../../trinity/controllers/ITr2ControllerOwner.js";
 import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2TimelineController.js";
+import { IEveSpaceObject2ParentData } from "../../trinity/eve/spaceObject/IEveSpaceObject2ParentData.js";
+import { mat4 } from "#math/mat4";
+import { CjsSpacePerObjectDataSkinned } from "../space/CjsSpacePerObjectDataSkinned.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
 
@@ -70,6 +73,11 @@ import "./animation/CjsAvatarPoseModifier.js";
  * (`GetAnimationController`). Its animation pauses as Carbon's updater does (`TogglePauseAnimations`), its updater and
  * timelines with it, and its actions read its animation time (`GetAnimationTime`). Ours (extensions register: movement
  * on Carbon's controllers).
+ *
+ * A `CjsSpaceInterior` can hold it in a space scene (`SetSpaceObjectParent`). While held it draws with the space
+ * per-object data, last frame's palette and world transform kept for velocity (`AdvanceFrame`) and the holder's SH
+ * lighting, and its doll's area effects resolve through its store, which the holder parents to its own. Ours
+ * (extensions register: `CjsSpaceInterior`).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -188,9 +196,46 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
 
     /**
+     * The space object that holds the avatar (`CjsSpaceInterior.AddDynamic`), or null outside one: Carbon's parent link,
+     * as a space object's children are handed theirs (`EveChildUpdateParams::spaceObjectParent`,
+     * `IEveSpaceObjectChild.h:36`). While it is set the avatar draws with the space per-object data (`GetPerObjectData`).
+     * Ours (extensions register: `CjsSpaceInterior`).
+     * @type {import("../../trinity/eve/IEveSpaceObject2.js").IEveSpaceObject2|null}
+     */
+    _spaceObjectParent = null;
+
+    /**
+     * What the holder hands down (`GetParentData`), refreshed for each space per-object fill, as `EveChildMesh` keeps its
+     * parent's (`m_parentData`, `EveChildMesh.cpp:996-999`).
+     * @type {IEveSpaceObject2ParentData}
+     */
+    _parentData = new IEveSpaceObject2ParentData();
+
+    /**
+     * This frame's palette, taken at its first space per-object fill, or null before it (`AdvanceFrame`); the current
+     * frame offset of Carbon's `Tr2RingBufferOffsets` (`Tr2RingBuffer.h:101`).
+     * @type {Float32Array|null}
+     */
+    _currentSkinningMatrices = null;
+
+    /**
+     * Last frame's palette, or null when last frame took none; the previous frame offset (`Tr2RingBuffer.h:102`).
+     * @type {Float32Array|null}
+     */
+    _previousSkinningMatrices = null;
+
+    /** This frame's world transform, taken with `_currentSkinningMatrices`. */
+    _currentTransform = mat4.create();
+
+    /** Last frame's world transform, kept with `_previousSkinningMatrices`. */
+    _previousTransform = mat4.create();
+
+    /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
-     * no frame draws the model in its rest pose.
+     * no frame draws the model in its rest pose. While a space object holds the avatar, the doll it shows resolves its
+     * area effects through the avatar's store and the doll it showed through the global store again
+     * (`CjsAvatarDoll.SetVariableStore`, as `SetSpaceObjectParent` binds them).
      *
      * @adapted the model comes from a doll, not the LOD helper; a doll with no model yet shows none
      * @param {CjsAvatarDoll} doll The doll to show.
@@ -198,7 +243,13 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     SetFrontDoll(doll)
     {
+        const old = this._front;
         this._front = doll;
+        if (this._spaceObjectParent !== null && doll !== old)
+        {
+            if (old !== null) old.SetVariableStore(null);
+            doll.SetVariableStore(this.variableStore);
+        }
 
         if (doll.model !== this.visualModel)
         {
@@ -248,6 +299,78 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     GetFrontDoll()
     {
         return this._front;
+    }
+
+    /**
+     * Sets or clears the space object that holds the avatar (`_spaceObjectParent`), which `CjsSpaceInterior.AddDynamic`
+     * and `RemoveDynamic` call once they have parented the avatar's store. While held, the doll's area effects resolve
+     * through the avatar's store (`CjsAvatarDoll.SetVariableStore`), so they find what the holder's store holds before
+     * the global store; outside one they resolve against the global store, as Carbon's, which never attaches the
+     * avatar's store (`Tr2IntSkinnedObject.cpp:33-38`). Ours (extensions register: `CjsSpaceInterior`).
+     * @param {import("../../trinity/eve/IEveSpaceObject2.js").IEveSpaceObject2|null} parent The holder, or null.
+     * @returns {void}
+     */
+    SetSpaceObjectParent(parent)
+    {
+        this._spaceObjectParent = parent;
+        this._front.SetVariableStore(parent === null ? null : this.variableStore);
+    }
+
+    /**
+     * Makes this frame's palette and world transform last frame's, and clears this frame's, which the next space
+     * per-object fill takes (`GetPerObjectData`). `CjsSpaceInterior.UpdateSyncronous` calls it once a frame, before its
+     * dynamics update. Ours (extensions register: `CjsSpaceInterior`).
+     *
+     * Modelled on: Tr2RingBufferOffsets::AdvanceFrame (trinity/trinity/Tr2RingBuffer.cpp:190-194)
+     * @returns {void}
+     */
+    AdvanceFrame()
+    {
+        this._previousSkinningMatrices = this._currentSkinningMatrices;
+        mat4.copy(this._previousTransform, this._currentTransform);
+        this._currentSkinningMatrices = null;
+    }
+
+    /**
+     * The per-object data the avatar draws with. Outside a space object it is `Tr2IntSkinnedObject`'s, which interior
+     * picking and sculpt picking read (`ITr2PickableScene::GetBatches`, ITr2PickableScene.cpp:225-250).
+     *
+     * While a `CjsSpaceInterior` holds it, it is the space layout (`CjsSpacePerObjectDataSkinned`): gated on a model and
+     * display as `Tr2IntSkinnedObject::GetPerObjectData` is (Tr2IntSkinnedObject.cpp:173-180); this frame's palette and
+     * world transform, taken at the frame's first fill, with last frame's the same when last frame took none, as
+     * `Tr2RingBufferOffsets::UploadTransforms` fills its offsets (Tr2RingBuffer.cpp:177-188); and the holder's SH
+     * lighting (`GetParentData`).
+     *
+     * @adapted the layout follows the holder: the space layout while a space object holds the avatar (ours, extensions register: `CjsSpaceInterior`)
+     * @param {object} accumulator The batch accumulator.
+     * @returns {object|null} The per-object data, or null with no model or display.
+     */
+    GetPerObjectData(accumulator)
+    {
+        // Ours: the space layout only while a space object holds the avatar; the interior's otherwise.
+        const parent = this._spaceObjectParent;
+        if (parent === null) return super.GetPerObjectData(accumulator);
+        if (!this.visualModel || !this.DoDisplay()) return null;
+
+        this.UpdatePerObjectData();
+        if (this._currentSkinningMatrices === null)
+        {
+            this._currentSkinningMatrices = this.GetSkinningMatrices();
+            mat4.copy(this._currentTransform, this.GetSkinningTransform());
+            if (this._previousSkinningMatrices === null)
+            {
+                this._previousSkinningMatrices = this._currentSkinningMatrices;
+                mat4.copy(this._previousTransform, this._currentTransform);
+            }
+        }
+
+        const data = new CjsSpacePerObjectDataSkinned();
+        data.SetSkinningMatrices(this.skinningMatrixCount, this._currentSkinningMatrices);
+        data.SetLastSkinningMatrices(this._previousSkinningMatrices);
+        data.SetWorldMatrix(this._currentTransform);
+        data.SetLastWorldMatrix(this._previousTransform);
+        data.SetShLighting(parent.GetParentData(this._parentData).shLighting);
+        return data;
     }
 
     /**

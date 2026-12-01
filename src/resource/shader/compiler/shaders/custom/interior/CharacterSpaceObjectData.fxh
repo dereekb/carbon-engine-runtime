@@ -1,6 +1,8 @@
-// PROPOSAL, awaiting cppctamber: the per-object constant buffers of a skinned
-// character drawn in a space scene, for the V5 character entries in this
-// folder (character V5 map, "Per-object data and skinning"). Not in Carbon:
+// The per-object constant buffers of a skinned character drawn in a space
+// scene, for the V5 character entries in this folder (character V5 map,
+// "Per-object data and skinning"). Ours, from the character's, with the
+// changes the space scene needs (cppctamber, 2026-12-01); written by
+// CjsSpacePerObjectDataSkinned and CjsSpacePerAreaDataSkinned. Not in Carbon:
 // Carbon draws no interior object in a space scene, so it has no such pair; it
 // pairs its interior per-object structs (include/Carbon/InteriorScene/PerObjectData.fxh)
 // and its space ones (include/Carbon/SpaceScene/PerObjectData.fxh) the same way.
