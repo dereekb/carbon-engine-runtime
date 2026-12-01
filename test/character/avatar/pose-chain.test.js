@@ -4,7 +4,7 @@
 // (EveChildTurret.cpp:32-37, 714-730).
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (TriDevice::OnTick) and the interior scene's
-// update runs the skinned object's PrePhysicsUpdate, which runs the updater (Tr2InteriorScene.cpp:452-472,
+// update runs the skinned object's PrePhysicsUpdate, which runs the updater (Tr2InteriorScene.cpp:453-473,
 // Tr2SkinnedObject.cpp:60-81). The test calls nothing on the updater, the skinned object or the modifier per frame.
 // Headless on the stub AL, with a synthetic skeleton (no game files).
 import test from "node:test";

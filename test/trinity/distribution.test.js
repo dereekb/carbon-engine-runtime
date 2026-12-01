@@ -254,6 +254,16 @@ test("a lifetime replacement with no free placement produces Carbon's default re
   assert.deepEqual(Array.from(distribution.placementData[0].initialTranslation), [0, 0, 0]);
 });
 
+test("an empty distribution's centre is NaN, as Carbon divides by its zero placement count (CE-296)", () =>
+{
+  // Bug (EveBaseDistributionMethod.cpp:229; Carbon known defect CE-296).
+  const distribution = new EveBaseDistributionMethod();
+  distribution.Initialize();
+  distribution.UpdateSyncronous({ GetDeltaT: () => 1 }, new EveChildUpdateParams());
+  assert.equal(distribution.GetNumberOfPlacements(), 0);
+  assert.ok(Array.from(distribution.GetPlacementDataCenter()).every(Number.isNaN));
+});
+
 test("burst and interval spawners drive Carbon distribution owners", () =>
 {
   const generator = new EveDistributionPlacementGeneratorLocators();

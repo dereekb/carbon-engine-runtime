@@ -352,10 +352,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
       index++;
     }
 
-    if (this.placementData.length)
-    {
-      vec3.scale(this._placementDataCenter, this._placementDataCenter, 1 / this.placementData.length);
-    }
+    // Bug (EveBaseDistributionMethod.cpp:229; Carbon known defect CE-296): divides by the placement count even when it
+    // is 0, so an empty distribution's centre is NaN.
+    vec3.scale(this._placementDataCenter, this._placementDataCenter, 1 / this.placementData.length);
 
     for (const spawner of this.spawnTriggers)
     {
