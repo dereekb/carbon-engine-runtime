@@ -13,6 +13,7 @@ export * from "./Tr2Transform.js";
 export * from "./Tr2GpuResourcePool/index.js";
 export * from "./Tr2ShadowMap.js";
 export * from "./PriorityBlend.js";
+export * from "./EnumFilter.js";
 export * from "./TriSettings.js";
 export * from "./CjsSettings.js";
 export * from "./TriSettingsRegistrar.js";

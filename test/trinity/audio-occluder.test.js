@@ -48,7 +48,7 @@ test("the two audio occlusion settings carry Carbon's names and defaults (TriGeo
 {
   assert.ok(TriSettingNames.includes("eveAudioOcclusionLodFallback"));
   assert.ok(TriSettingNames.includes("eveIsAudioOcclusionGeometryEnabled"));
-  assert.equal(TriSettingNames.length, 69);
+  assert.equal(TriSettingNames.length, 70);
   assert.equal(TriGeometryRes.eveIsAudioOcclusionGeometryEnabled, false);
   assert.equal(TriGeometryRes.eveAudioOcclusionLodFallback, true);
 });

@@ -11,7 +11,7 @@
 // false (cpp:21-22, a TRI_REGISTER_SETTING - runtime-mutable, hence the
 // static below rather than a constant). With it false, ResolveLightData
 // returns after the volumetric pass (cpp:568-571) and AddLight always
-// strips FLAG_CASTS_SHADOWS (cpp:359-365). The caster/atlas CPU half IS
+// strips FLAG_CASTS_SHADOWS (cpp:451-458). The caster/atlas CPU half IS
 // ported (settings derivation, guillotine packer, five-pass fit, packed
 // 10-bit offsets) and sits behind the same setting; only its GPU
 // realization (the pooled D32 atlas texture, cpp:703-706) stays the
@@ -35,6 +35,7 @@ import { vec4 } from "#math/vec4";
 import { PixelFormat, ShaderType } from "#consts/render-context";
 import { Tr2LightFlags } from "#consts/graphics";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
+import { LightingQuality } from "./enums.js";
 import { Tr2TextureArray } from "../Tr2TextureArray/index.js";
 import { Tr2GpuBuffer } from "../device/Tr2GpuBuffer.js";
 import { Tr2GpuStructuredBuffer } from "../device/Tr2GpuStructuredBuffer.js";
@@ -187,6 +188,11 @@ export class Tr2LightManager extends Tr2DeviceResource
   // Carbon m_currentFrameCounter (h:198; ctor sets -1, cpp:164).
   _currentFrameCounter = -1;
 
+  /** Carbon m_lightingQuality (Tr2LightManager.h:266): the lighting quality the lights filter on, HIGH by default. */
+  @type.int32
+  @type.enum("trinity.LightingQuality")
+  _lightingQuality = LightingQuality.HIGH;
+
   // Carbon's anonymous m_ShadowMap block (h:200-205): the atlas settings,
   // the guillotine node tree, and the quality the atlas was last sized for.
   _shadowMap = {
@@ -237,24 +243,45 @@ export class Tr2LightManager extends Tr2DeviceResource
   _neverPurge = true;
 
   // The light flag bits: Carbon's `static const uint16_t` members
-  // (Tr2LightManager.h:100-105), and the one JS home of these values. A light's
+  // (Tr2LightManager.h:158-165), and the one JS home of these values. A light's
   // `flags` member reports the AFFECTS_* pair through the Blue chooser
-  // `trinity.Tr2LightFlags` (Tr2Light.js, Tr2Light_Blue.cpp:16-21).
+  // `trinity.Tr2LightFlags` (Tr2Light.js, Tr2Light_Blue.cpp:34-39).
 
-  /** Carbon `FLAG_AFFECTS_SURFACES` (Tr2LightManager.h:100). */
+  /** Carbon `FLAG_AFFECTS_SURFACES` (Tr2LightManager.h:158). */
   static FLAG_AFFECTS_SURFACES = Tr2LightFlags.AFFECTS_SURFACES;
 
-  /** Carbon `FLAG_AFFECTS_PARTICLES` (Tr2LightManager.h:101). */
+  /** Carbon `FLAG_AFFECTS_PARTICLES` (Tr2LightManager.h:159). */
   static FLAG_AFFECTS_PARTICLES = Tr2LightFlags.AFFECTS_PARTICLES;
 
-  /** Carbon `FLAG_CASTS_SHADOWS` (Tr2LightManager.h:102). */
+  /** Carbon `FLAG_CASTS_SHADOWS` (Tr2LightManager.h:160). */
   static FLAG_CASTS_SHADOWS = 1 << 2;
 
-  /** Carbon `FLAG_IS_VOLUMETRIC` (Tr2LightManager.h:103). */
+  /** Carbon `FLAG_IS_VOLUMETRIC` (Tr2LightManager.h:161). */
   static FLAG_IS_VOLUMETRIC = 1 << 3;
 
-  /** Carbon `FLAG_DEFAULT = FLAG_AFFECTS_SURFACES` (Tr2LightManager.h:105). */
+  /** Carbon `FLAG_BITS` (Tr2LightManager.h:163): the flag bits below the profile index in a packed flag word. */
+  static FLAG_BITS = 4;
+
+  /** Carbon `FLAG_DEFAULT = FLAG_AFFECTS_SURFACES` (Tr2LightManager.h:165). */
   static FLAG_DEFAULT = Tr2LightManager.FLAG_AFFECTS_SURFACES;
+
+  /** Carbon `ANY_LIGHT_QUALITY` (Tr2LightManager.h:190): a lighting-quality filter with every bit set. */
+  static ANY_LIGHT_QUALITY = 0xff;
+
+  /**
+   * Carbon Tr2LightManager::PackFlags (Tr2LightManager.cpp:227-230): the low
+   * FLAG_BITS of `flags`, with the profile index above them, as a uint16_t.
+   *
+   * @implemented
+   * @param {number} flags The light's flags.
+   * @param {number} profileIndex The light-profile index.
+   * @returns {number} The packed flag word.
+   * @carbon
+   */
+  static packFlags(flags, profileIndex)
+  {
+    return ((flags & ((1 << Tr2LightManager.FLAG_BITS) - 1)) | (profileIndex << Tr2LightManager.FLAG_BITS)) & 0xffff;
+  }
 
   /** The variable-store names the AL binds the packed buffers under
    * (Tr2LightManager.h:46-47; both isAutoregister). The NAMES are Trinity's
@@ -338,6 +365,31 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
+   * Carbon SetLightingQuality (Tr2LightManager.cpp:358-361).
+   *
+   * @implemented
+   * @param {number} lightingQuality A LightingQuality value.
+   * @returns {void}
+   * @carbon
+   */
+  SetLightingQuality(lightingQuality)
+  {
+    this._lightingQuality = lightingQuality;
+  }
+
+  /**
+   * Carbon GetLightingQuality (Tr2LightManager.cpp:363-366).
+   *
+   * @implemented
+   * @returns {number} The LightingQuality the lights filter on.
+   * @carbon
+   */
+  GetLightingQuality()
+  {
+    return this._lightingQuality;
+  }
+
+  /**
    * Carbon GetShadowMapAtlasSettings (cpp:708-711).
    *
    * @implemented
@@ -410,16 +462,17 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon AddPointLight (cpp:297-332): authors a record from scratch, in
+   * Carbon AddPointLight (cpp:368-410): authors a record from scratch, in
    * Carbon's exact order - flags gate, brightness gate, frustum cull, pixel
    * cutoff, premultiply+fade, defaults for everything a caller cannot
    * supply. The direction default is (1,0,0), never zero - a zero direction
    * is a legal bit pattern the shader normalises into NaN (contract §"third
-   * texel").
+   * texel"). The fade scales by the radius only when scaleBrightness is set
+   * (Tr2LightManager.cpp:396-399).
    *
    * @implemented
    */
-  AddPointLight(position, radius, color, innerRadius = 0, flags = Tr2LightManager.FLAG_DEFAULT)
+  AddPointLight(position, radius, color, innerRadius = 0, flags = Tr2LightManager.FLAG_DEFAULT, scaleBrightness = true)
   {
     if (!Tr2LightManager.areLightFlagsValid(flags)) return;
 
@@ -429,7 +482,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     const dimming = this._CullAndDim(position, radius);
     if (dimming <= 0) return;
 
-    const scale = radius * dimming;
+    const scale = scaleBrightness ? radius * dimming : dimming;
     this._records.push({
       owner: null,
       lightData: null,
@@ -448,16 +501,19 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon AddLight (cpp:334-368): takes a caller-built record, applies the
-   * same gates, premultiplies, and - faithfully - MUTATES the caller's
-   * record in place where Carbon does (the shadow-flag strip on the non-const
-   * reference, cpp:359-365; always taken under the shipping pin). The stored
-   * record is a by-value copy: every producer reuses a static scratch record,
-   * exactly as Carbon's std::vector push copies.
+   * Carbon AddLight (cpp:412-462): takes a caller-built record, applies the
+   * same gates, premultiplies, and strips the shadow flag (cpp:451-458; always
+   * taken under the shipping pin). Carbon strips it on each view's copy since
+   * trinity 8122108a; this port, which has one view, still strips it on the
+   * caller's record, as before that change. The stored record is a by-value
+   * copy: every producer reuses a static scratch record, exactly as Carbon's
+   * std::vector push copies. The fade scales by the radius only when
+   * scaleBrightness is set (cpp:443-446).
    *
    * @implemented
+   * @notImplemented The tags argument (Tr2LightManager.h:180) and its reflection-view filter (cpp:427-431) are trinity 8122108a.
    */
-  AddLight(record)
+  AddLight(record, scaleBrightness = true)
   {
     if (!Tr2LightManager.areLightFlagsValid(record.flags)) return;
 
@@ -467,7 +523,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     const dimming = this._CullAndDim(record.position, record.radius);
     if (dimming <= 0) return;
 
-    // Carbon's conditional strip (cpp:359-365): shadows survive only when
+    // Carbon's conditional strip (cpp:451-458): shadows survive only when
     // the setting is on, the scene quality is not DISABLED, and a shadow-map
     // quality has an atlas actually sized for it (qualityUsedByAtlas lags a
     // frame behind). Always taken under the shipping default.
@@ -480,7 +536,7 @@ export class Tr2LightManager extends Tr2DeviceResource
       record.flags &= ~Tr2LightManager.FLAG_CASTS_SHADOWS;
     }
 
-    const scale = record.radius * dimming;
+    const scale = scaleBrightness ? record.radius * dimming : dimming;
     this._records.push({
       owner: record.owner ?? null,
       lightData: record.lightData ?? null,
@@ -1646,7 +1702,7 @@ export class Tr2LightManager extends Tr2DeviceResource
       this._packed[f + 4] = record.color[0];
       this._packed[f + 5] = record.color[1];
       this._packed[f + 6] = record.color[2];
-      const flagsWord = (record.flags & 0xF) | (this._ProfileSlot(record.lightProfile) << 4);
+      const flagsWord = Tr2LightManager.packFlags(record.flags, this._ProfileSlot(record.lightProfile));
       this._packedBits[f + 7] = toHalf(record.innerRadius) | ((flagsWord & 0xFFFF) << 16);
 
       // Texel 2: direction as three f16, projectionPlaneDistance, the two

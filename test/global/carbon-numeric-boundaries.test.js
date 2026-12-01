@@ -115,7 +115,7 @@ test("smart lights round half fields before submitting the CPU record", async ()
             initialTranslation:[0,0,0],additionalTranslation:[0,0,0]}]
     };
     let radius;
-    light.GetLights({AddLight:record=>{radius=record.innerRadius;}});
+    light.GetLights({GetLightingQuality:()=>2,AddLight:record=>{radius=record.innerRadius;}});
     assert.equal(radius,1);
 });
 

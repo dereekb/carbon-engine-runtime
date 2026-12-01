@@ -16,7 +16,7 @@ export const Tr2Lod = {
 
 
 // Source: every TRI_REGISTER_SETTING in trinity (TriSettingsRegistrar.h:13-14),
-// 69 names; emulateDriverReset is registered by both TriDevice11 and TriDevice12.
+// 70 names; emulateDriverReset is registered by both TriDevice11 and TriDevice12.
 
 /**
  * The names Carbon registers engine settings under: `be.setting` takes only these, `meta.setting` none of them.
@@ -76,6 +76,7 @@ export const TriSettingNames = Object.freeze([
     "preloadTextureToDeviceOnPrepare",
     "primitiveDistanceScaleMultiplier",
     "raytracingEnabled",
+    "scaleLightBrightnessByRadiusDefault",
     "secondaryLightingRadiusCutoffFactor",
     "skinnedHighMediumMargin",
     "skinnedLowDetailThreshold",

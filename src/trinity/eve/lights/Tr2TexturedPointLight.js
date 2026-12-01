@@ -18,7 +18,7 @@ import { Tr2PointLight } from "./Tr2PointLight.js";
   name: "Tr2TexturedPointLight",
   // Tr2TexturedPointLight.h:10-11: the C++ base list, in Carbon's order.
   inherit: [ Tr2PointLight ],
-  // Tr2TexturedPointLight_Blue.cpp:11-49, in Carbon's order. The table does not chain,
+  // Tr2TexturedPointLight_Blue.cpp:11-51, in Carbon's order. The table does not chain,
   // so it maps the point light's rows again, and so does this one.
   interfaces: [ Tr2Light, IInitialize, INotify ],
   members: [
@@ -36,8 +36,11 @@ import { Tr2PointLight } from "./Tr2PointLight.js";
     [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "texturePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "texture", be.READ ],
+    [ be.ATTR_CHOOSER, "lightingQuality", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.LightingQualityFilter" ],
     [ be.ATTR_CHOOSER, "castsShadows", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.PerLightShadowSetting" ],
+    [ be.ATTR_CHOOSER, "reflectionMode", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.ReflectionQualityFilter" ],
     [ be.ATTR, "isVolumetric", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "scaleBrightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "lightProfile", be.READ ]
   ]
@@ -49,7 +52,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
 
   /**
    * m_lightData.texturePath (std::wstring) [READWRITE, PERSIST, NOTIFY]: an attribute over the
-   * embedded LightData (Tr2Light.h:102), so an accessor here.
+   * embedded LightData (Tr2Light.h:100), so an accessor here.
    */
   @type.wpath("TriTextureRes")
   get texturePath()

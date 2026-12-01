@@ -81,9 +81,10 @@ function MakeLightManager({ shadowQuality = 0, animationTime = 0 } = {})
     {
       return animationTime;
     }
-    AddLight(record)
+    AddLight(record, scaleBrightness = true)
     {
       this.added.push({
+        scaleBrightness,
         position: Array.from(record.position),
         direction: Array.from(record.direction),
         color: Array.from(record.color),
@@ -109,7 +110,7 @@ function MakeLightManager({ shadowQuality = 0, animationTime = 0 } = {})
 
 function MakeLightData(overrides = {})
 {
-  // A real LightData: the conversions are its own methods (Tr2Light.h:30-31).
+  // A real LightData: the conversions are its own methods (Tr2Light.h:24-25).
   return Object.assign(new LightData(), {
     position: [1, 2, 3],
     color: [0.5, 0.25, 1, 1],
@@ -127,7 +128,7 @@ function MakeLightData(overrides = {})
   });
 }
 
-test("AsPerPointLightData: swapped rotation composition, scaling, shadow/volumetric flags (Tr2Light.cpp:37-69)", () =>
+test("AsPerPointLightData: swapped rotation composition, scaling, shadow/volumetric flags (Tr2Light.cpp:41-72)", () =>
 {
   const record = CreateLightRecord();
   const transform = mat4.create();
@@ -159,11 +160,13 @@ test("AsPerPointLightData: swapped rotation composition, scaling, shadow/volumet
   assertClose(record.projectionPlaneDistance, 1, "1/tan(45deg) = 1");
   assert.equal(record.flags, 1, "no shadow flag at DISABLED");
 
-  // Shadow flag matrix (cpp:62-65).
+  // Shadow flag matrix: the shipped PerLightShadowSetting rule, held until a client build ships trinity 7af65da0.
   MakeLightData({ castsShadows: 2 }).AsPerPointLightData(transform, features, ShadowQuality.SHADOW_DISABLED, record);
   assert.equal(record.flags & 4, 4, "ALWAYS_ENABLED casts");
   MakeLightData({ castsShadows: 1 }).AsPerPointLightData(transform, features, ShadowQuality.SHADOW_HIGH, record);
   assert.equal(record.flags & 4, 4, "HIGH-quality-only casts at SHADOW_HIGH");
+  MakeLightData({ castsShadows: 1 }).AsPerPointLightData(transform, features, ShadowQuality.SHADOW_RAYTRACED, record);
+  assert.equal(record.flags & 4, 4, "HIGH-quality-only casts at SHADOW_RAYTRACED");
   MakeLightData({ castsShadows: 1 }).AsPerPointLightData(transform, features, ShadowQuality.SHADOW_LOW, record);
   assert.equal(record.flags & 4, 0, "HIGH-quality-only does not cast at SHADOW_LOW");
   MakeLightData({ isVolumetric: true }).AsPerPointLightData(transform, features, 0, record);
@@ -231,6 +234,28 @@ test("Tr2Light.AddLight: flag validity, UNDEFINED inertness, bone*transform swap
   inert.type = 0;
   inert.AddLight(manager, mat4.create(), 1);
   assert.equal(manager.added.length, 2, "UNDEFINED_LIGHT is silently inert");
+});
+
+test("Tr2Light.AddLight: the lightingQuality filter gates submission and scaleBrightness reaches the manager (Tr2Light.cpp:124-127, 150)", () =>
+{
+  const light = new Tr2PointLight();
+  light.SetLightData(Object.assign(new LightData(), { radius: 5, brightness: 1, color: [1, 1, 1, 1], flags: 1 }));
+  const manager = MakeLightManager();
+
+  // Only the High bit (LightingQuality::HIGH = 2): the manager's default HIGH takes the light, LOW does not.
+  light.lightingQuality = 1 << 2;
+  manager.SetLightingQuality(0);
+  light.AddLight(manager, mat4.create(), 1);
+  assert.equal(manager.added.length, 0, "filtered out at LightingQuality::LOW");
+
+  manager.SetLightingQuality(2);
+  light.AddLight(manager, mat4.create(), 1);
+  assert.equal(manager.added.length, 1, "taken at LightingQuality::HIGH");
+  assert.equal(manager.added[0].scaleBrightness, true, "scaleLightBrightnessByRadiusDefault");
+
+  light.scaleBrightness = false;
+  light.AddLight(manager, mat4.create(), 1);
+  assert.equal(manager.added[1].scaleBrightness, false);
 });
 
 test("Blink/Fade quirks: zero rate, tiny-rate peak, phase asymmetry (EveSpaceObjectAttachmentUtils.cpp:9-75)", t =>

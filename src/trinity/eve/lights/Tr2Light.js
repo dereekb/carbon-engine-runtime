@@ -4,10 +4,12 @@ import { exposure as be } from "#be";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { color } from "#math/color";
-import { type } from "#schema";
-import { IsMatch, blue, IInitialize, INotify } from "#blue";
-import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
+import { type, SettingCategory, SettingApplies } from "#schema";
+import { IsMatch, blue, EnumRegistrationType, IInitialize, INotify } from "#blue";
 import { Tr2LightFlags } from "#consts/graphics";
+import { ShadowQuality } from "../../generated/trinityCore/enums.js";
+import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
+import { LightingQuality, ReflectionQuality } from "../../core/lighting/enums.js";
 import { LightData } from "./LightData.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
 import { CreateLightRecord, MatrixCopyFrom3x4, ReleaseLightRecord } from "./lightConversion.js";
@@ -26,7 +28,7 @@ import { LightFeatures } from "./LightFeatures.js";
   abstract: true,
   // Tr2Light.h:64-66: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify ],
-  // Tr2Light_Blue.cpp:25-26, in Carbon's order.
+  // Tr2Light_Blue.cpp:41-47, in Carbon's order.
   members: []
 })
 export class Tr2Light extends IInitialize
@@ -55,6 +57,17 @@ export class Tr2Light extends IInitialize
   @type.boolean
   isDynamic = false;
 
+  /**
+   * m_scaleBrightness (bool) = g_scaleLightBrightnessByRadiusDefault
+   * (Tr2Light.h:106; Tr2Light.cpp:88): whether the light manager scales the
+   * light's brightness by its radius. The subclasses map it Be::READWRITE |
+   * Be::PERSIST (Tr2PointLight_Blue.cpp:38 and siblings).
+   *
+   * @carbon
+   */
+  @type.boolean
+  scaleBrightness = Tr2Light.scaleLightBrightnessByRadiusDefault;
+
   /** @carbon */
   @type.float32
   brightnessMultiplier = 1;
@@ -78,9 +91,9 @@ export class Tr2Light extends IInitialize
   type = Tr2Light.UNDEFINED_LIGHT;
 
   /**
-   * m_lightData (LightData), held by value (Tr2Light.h:102) and reset by the
-   * constructor (Tr2Light.cpp:90). The concrete lights map their Blue
-   * attributes into it as accessors (Tr2PointLight_Blue.cpp:18-34 and
+   * m_lightData (LightData), held by value (Tr2Light.h:100) and reset by the
+   * constructor (Tr2Light.cpp:93). The concrete lights map their Blue
+   * attributes into it as accessors (Tr2PointLight_Blue.cpp:18-39 and
    * siblings).
    *
    * @carbon
@@ -186,16 +199,6 @@ export class Tr2Light extends IInitialize
     }
   }
 
-  /** Carbon Tr2Light::AddLight (Tr2Light.cpp:119-149): dynamic update hook,
-   * the ONLY entity-side flag validity check in the light family
-   * (AreLightFlagsValid, cpp:126-129), the bone refresh, then
-   * lightTransform = boneTransform * transform - Carbon row-vector, bone
-   * first, so the gl-matrix operands SWAP (cpp:132) - and the point/spot
-   * conversion submitted to the light manager. QUIRKS: UNDEFINED_LIGHT
-   * submits NOTHING (a deserialized base light is silently inert); Carbon's
-   * profileIndex here is GetTextureIndex() + 1 while the packed sets use no
-   * +1 - moot in JS (the profile rides the record by reference) but
-   * recorded. The record is scratch; the manager must copy. */
   /**
    * Refreshes whatever this light derives from its own state each frame.
    *
@@ -222,17 +225,37 @@ export class Tr2Light extends IInitialize
   }
 
   /**
-   * Updates dynamic light data and submits a transformed point or spot light
-   * when its flags are valid.
+   * Carbon Tr2Light::AddLight (Tr2Light.cpp:122-157): submits the light to the
+   * light manager as a point or spot record.
+   *
+   * - A light whose lightingQuality filter lacks the manager's lighting
+   *   quality is not submitted (cpp:124-127).
+   * - A dynamic light updates first; a light whose flags affect neither
+   *   surfaces nor particles is not submitted (cpp:129-137), the only
+   *   entity-side flag check in the light family.
+   * - lightTransform = boneTransform * transform: Carbon row-vector, bone
+   *   first, so the gl-matrix operands swap (cpp:139-140).
+   * - The record goes to the manager with scaleBrightness (cpp:147-156).
+   *
+   * QUIRKS: UNDEFINED_LIGHT submits nothing (a deserialized base light is
+   * silently inert); Carbon's profileIndex here is GetTextureIndex() + 1 while
+   * the packed sets use no +1 - moot in JS (the profile rides the record by
+   * reference) but recorded. The record is scratch; the manager must copy.
    *
    * @adapted The profile-index flag packing and half-float narrowing are renderer-backend
    *   concerns (record carries the profile by reference); the Perlin brightness flicker awaits
    *   the frame-clock seam (see lightConversion.js).
+   * @notImplemented The tags argument (cpp:150,155) needs the per-view reflection of trinity 8122108a.
    * @carbon
    */
 
   AddLight(lightManager, transform, scale, bones = null, boneCount = 0)
   {
+    if (!this._lightData.lightingQuality.HasBit(lightManager.GetLightingQuality()))
+    {
+      return;
+    }
+
     if (this.isDynamic)
     {
       this.Update();
@@ -269,7 +292,7 @@ export class Tr2Light extends IInitialize
     record.lightData = this._lightData;
     record.lightProfile = this.lightProfile;
     record.owner = this;
-    lightManager?.AddLight(record);
+    lightManager.AddLight(record, this.scaleBrightness);
     ReleaseLightRecord(record);
   }
 
@@ -368,6 +391,54 @@ export class Tr2Light extends IInitialize
 
   static Tr2LightFlags = Tr2LightFlags;
 
+  /**
+   * Carbon's `PerLightShadowSettingChooser`, registered as `ShadowQualityFilter`
+   * (Tr2Light_Blue.cpp:8-14; declared Tr2Light.h:116): one bit per ShadowQuality
+   * a light casts shadows under. The members are the chooser's keys. No row
+   * names it while castsShadows is held as PerLightShadowSetting.
+   */
+  static ShadowQualityFilter = {
+    Low: 1 << ShadowQuality.SHADOW_LOW,
+    High: 1 << ShadowQuality.SHADOW_HIGH,
+    Raytraced: 1 << ShadowQuality.SHADOW_RAYTRACED
+  };
+
+  /**
+   * Carbon's `LightingQualityFilterChooser`, registered as `LightingQualityFilter`
+   * (Tr2Light_Blue.cpp:16-22; declared Tr2Light.h:118): one bit per
+   * LightingQuality a light is active under. The members are the chooser's keys.
+   */
+  static LightingQualityFilter = {
+    Low: 1 << LightingQuality.LOW,
+    Medium: 1 << LightingQuality.MEDIUM,
+    High: 1 << LightingQuality.HIGH
+  };
+
+  /**
+   * Carbon's `ReflectionQualityFilterChooser`, registered as
+   * `ReflectionQualityFilter` (Tr2Light_Blue.cpp:24-31; declared Tr2Light.h:119):
+   * one bit per ReflectionQuality a light is reflected under; OFF has no key.
+   * The members are the chooser's keys.
+   */
+  static ReflectionQualityFilter = {
+    Low: 1 << ReflectionQuality.LOW,
+    Medium: 1 << ReflectionQuality.MEDIUM,
+    High: 1 << ReflectionQuality.HIGH,
+    Ultra: 1 << ReflectionQuality.ULTRA
+  };
+
+  /**
+   * g_scaleLightBrightnessByRadiusDefault (Tr2Light.cpp:9-10, TRI_REGISTER_SETTING
+   * "scaleLightBrightnessByRadiusDefault"): the scaleBrightness a new light
+   * starts with.
+   */
+  @be.setting({
+    name: "scaleLightBrightnessByRadiusDefault",
+    category: SettingCategory.LIGHTING,
+    applies: SettingApplies.CREATE
+  })
+  static scaleLightBrightnessByRadiusDefault = true;
+
   static _lightTransformScratch = mat4.create();
 
   static _featuresScratch = new LightFeatures();
@@ -385,5 +456,39 @@ export class Tr2Light extends IInitialize
 
 // Carbon neither registers this nor gives it a chooser.
 blue.enums.Create("trinity.Tr2Light.LIGHT_TYPE", Tr2Light.LightType);
+
+// BLUE_REGISTER_ENUM_EX( "ShadowQualityFilter", uint8_t, PerLightShadowSettingChooser, ENUM_REG_ENUM_OBJECT_ON_MODULE ) (Tr2Light_Blue.cpp:14).
+blue.enums.Create("trinity.ShadowQualityFilter", Tr2Light.ShadowQualityFilter, {
+  exposedName: "ShadowQualityFilter",
+  exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+  chooser: [
+    { name: "Low", value: Tr2Light.ShadowQualityFilter.Low, description: "Light casts shadow when shadow quality is Low." },
+    { name: "High", value: Tr2Light.ShadowQualityFilter.High, description: "Light casts shadow when shadow quality is High." },
+    { name: "Raytraced", value: Tr2Light.ShadowQualityFilter.Raytraced, description: "Light casts shadow when shadow quality is Raytraced." }
+  ]
+});
+
+// BLUE_REGISTER_ENUM_EX( "LightingQualityFilter", uint8_t, LightingQualityFilterChooser, ENUM_REG_ENUM_OBJECT_ON_MODULE ) (Tr2Light_Blue.cpp:22).
+blue.enums.Create("trinity.LightingQualityFilter", Tr2Light.LightingQualityFilter, {
+  exposedName: "LightingQualityFilter",
+  exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+  chooser: [
+    { name: "Low", value: Tr2Light.LightingQualityFilter.Low, description: "Active when lighting quality is Low." },
+    { name: "Medium", value: Tr2Light.LightingQualityFilter.Medium, description: "Active when lighting quality is Medium." },
+    { name: "High", value: Tr2Light.LightingQualityFilter.High, description: "Active when lighting quality is High." }
+  ]
+});
+
+// BLUE_REGISTER_ENUM_EX( "ReflectionQualityFilter", uint8_t, ReflectionQualityFilterChooser, ENUM_REG_ENUM_OBJECT_ON_MODULE ) (Tr2Light_Blue.cpp:31).
+blue.enums.Create("trinity.ReflectionQualityFilter", Tr2Light.ReflectionQualityFilter, {
+  exposedName: "ReflectionQualityFilter",
+  exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+  chooser: [
+    { name: "Low", value: Tr2Light.ReflectionQualityFilter.Low, description: "Active when reflection quality is Low." },
+    { name: "Medium", value: Tr2Light.ReflectionQualityFilter.Medium, description: "Active when reflection quality is Medium." },
+    { name: "High", value: Tr2Light.ReflectionQualityFilter.High, description: "Active when reflection quality is High." },
+    { name: "Ultra", value: Tr2Light.ReflectionQualityFilter.Ultra, description: "Active when reflection quality is Ultra." }
+  ]
+});
 
 

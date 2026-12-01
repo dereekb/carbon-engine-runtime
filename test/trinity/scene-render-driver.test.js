@@ -1131,7 +1131,34 @@ test("GetAllTempTextures wraps every pooled temp texture in a Tr2TextureReferenc
   driver.Destruct();
 });
 
-test("SetSettings replaces every Settings member; the record holds Carbon's defaults (h:54-84)", () =>
+test("the driver hands its lightingQuality to the light manager before the gather (PrepareLightManager, cpp:919-927)", async () =>
+{
+  const { EveSpaceScene, Tr2LightManager } = await import("../../npm/dist/trinity/index.js");
+  const calls = [];
+  const driver = driverOver(calls);
+  const gathered = [];
+  driver.scene.GatherLights = manager => gathered.push(manager.GetLightingQuality());
+  driver.lightingQuality = 0;
+
+  // The process-wide manager, created first so the driver's GetOrCreateInstance returns it.
+  const manager = Tr2LightManager.getOrCreateInstance("");
+  const dynamic = EveSpaceScene.eveSpaceSceneDynamicLighting;
+  EveSpaceScene.eveSpaceSceneDynamicLighting = true;
+  try
+  {
+    driver.Execute(null, null, 0, 0, null, StubContext());
+    assert.equal(manager.GetLightingQuality(), 0, "SetLightingQuality( m_settings.lightingQuality ), cpp:925");
+    assert.deepEqual(gathered, [ 0 ], "set before the lights are gathered");
+  }
+  finally
+  {
+    EveSpaceScene.eveSpaceSceneDynamicLighting = dynamic;
+    Tr2LightManager.deleteInstance();
+    driver.Destruct();
+  }
+});
+
+test("SetSettings replaces every Settings member; the record holds Carbon's defaults (h:46-78)", () =>
 {
   const settings = new EveSpaceSceneRenderDriver.Settings();
 
@@ -1140,6 +1167,7 @@ test("SetSettings replaces every Settings member; the record holds Carbon's defa
   assert.equal(settings.aoQuality, EveSpaceSceneRenderDriver.AmbientOcclusionQuality.High);
   assert.equal(settings.postProcessingQuality, EveSpaceSceneRenderDriver.Quality.HIGH);
   assert.equal(settings.volumetricQuality, EveSpaceSceneRenderDriver.Tr2VolumerticQuality.High);
+  assert.equal(settings.lightingQuality, 2, "LightingQuality::HIGH");
   assert.deepEqual(Array.from(settings.clearColor), [ 0, 0, 0, 1 ]);
   assert.equal(settings.enableUpscaling, true);
   assert.equal(settings.enableDistortion, true);
@@ -1150,11 +1178,12 @@ test("SetSettings replaces every Settings member; the record holds Carbon's defa
   settings.clearColor[0] = 0.5;
   settings.forceNormalMap = true;
   settings.showFPS = true;
+  settings.lightingQuality = 0;
 
   driver.SetSettings(settings);
 
   for (const name of [ "shadowQuality", "antiAliasingQuality", "aoQuality", "postProcessingQuality", "volumetricQuality",
-    "forceOpaqueBuffer", "forceNormalMap", "forceVelocityMap", "enableUpscaling", "enableDistortion", "showFPS", "visualizeMethod" ])
+    "lightingQuality", "forceOpaqueBuffer", "forceNormalMap", "forceVelocityMap", "enableUpscaling", "enableDistortion", "showFPS", "visualizeMethod" ])
   {
     assert.equal(driver[name], settings[name], name);
   }

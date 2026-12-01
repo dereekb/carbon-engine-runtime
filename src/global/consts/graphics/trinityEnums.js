@@ -274,8 +274,8 @@ blueEnums.Create("trinity.SOFDataFactionColorChooser.ColorType", ColorType, {
 });
 
 /**
- * Carbon's `Tr2LightFlagChooser`, registered as the BlueEnum object `Tr2LightFlags` (Tr2Light_Blue.cpp:16-21). Its members are the
- * chooser's keys and its values Tr2LightManager's flag bits (Tr2LightManager.h:100-101); the light classes and SOF's light-set item
+ * Carbon's `Tr2LightFlagChooser`, registered as the BlueEnum object `Tr2LightFlags` (Tr2Light_Blue.cpp:34-39). Its members are the
+ * chooser's keys and its values Tr2LightManager's flag bits (Tr2LightManager.h:158-159); the light classes and SOF's light-set item
  * both name it, so it lives here. Every light's `flags` member names it as its chooser.
  */
 export const Tr2LightFlags = Object.freeze({
@@ -283,7 +283,7 @@ export const Tr2LightFlags = Object.freeze({
   AFFECTS_PARTICLES: 1 << 1
 });
 
-// BLUE_REGISTER_ENUM_EX( "Tr2LightFlags", uint16_t, Tr2LightFlagChooser, ENUM_REG_ENUM_OBJECT_ON_MODULE ) (Tr2Light_Blue.cpp:16-21).
+// BLUE_REGISTER_ENUM_EX( "Tr2LightFlags", uint16_t, Tr2LightFlagChooser, ENUM_REG_ENUM_OBJECT_ON_MODULE ) (Tr2Light_Blue.cpp:34-39).
 blueEnums.Create("trinity.Tr2LightFlags", Tr2LightFlags, {
   exposedName: "Tr2LightFlags", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
   chooser: [

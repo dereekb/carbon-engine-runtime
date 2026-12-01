@@ -111,6 +111,39 @@ test("the frustum cull, cutoff, and fade band follow the contract", () =>
   assert.deepEqual(Array.from(dimmed.direction), [ 1, 0, 0 ], "point default direction is (1,0,0), never zero");
 });
 
+test("scaleBrightness=false leaves the radius out of the fade (Tr2LightManager.cpp:396-399, 443-446)", () =>
+{
+  const manager = new Tr2LightManager();
+  manager.AdjustLightCutoff(1); // adjustedCutoff = 7
+  manager.SetFrustum(makeFrustum({ pixelSize: 9.5 })); // dimming 0.5
+
+  manager.AddPointLight([ 0, 0, 0 ], 2, [ 1, 0.5, 0 ], 0, Tr2LightManager.FLAG_DEFAULT, false);
+  assert.ok(Math.abs(manager.GetLightData()[0].color[0] - 0.5) < 1e-6, "AddPointLight: 1 * dimming 0.5, no radius");
+
+  const record = CreateLightRecord();
+  record.position.set([ 0, 0, 0 ]);
+  record.color.set([ 1, 1, 1 ]);
+  record.radius = 4;
+  record.flags = Tr2LightManager.FLAG_DEFAULT;
+  manager.AddLight(record, false);
+  assert.ok(Math.abs(manager.GetLightData()[1].color[0] - 0.5) < 1e-6, "AddLight: 1 * dimming 0.5, no radius");
+  manager.AddLight(record);
+  assert.ok(Math.abs(manager.GetLightData()[2].color[0] - 2) < 1e-6, "the default scales: 1 * radius 4 * dimming 0.5");
+});
+
+test("the lighting quality defaults to HIGH, and PackFlags puts the profile index above FLAG_BITS (h:163,266; cpp:227-230,358-366)", () =>
+{
+  const manager = new Tr2LightManager();
+  assert.equal(manager.GetLightingQuality(), 2, "LightingQuality::HIGH");
+  manager.SetLightingQuality(0);
+  assert.equal(manager.GetLightingQuality(), 0);
+
+  assert.equal(Tr2LightManager.FLAG_BITS, 4);
+  assert.equal(Tr2LightManager.ANY_LIGHT_QUALITY, 0xff);
+  assert.equal(Tr2LightManager.packFlags(0x1f, 3), 0x3f, "flags masked to four bits, profile index 3 << 4");
+  assert.equal(Tr2LightManager.packFlags(1, 0x1000), 1, "the word is a uint16_t");
+});
+
 test("ResolveLightData keeps the sixteen largest volumetric lights and clears the losers' flag", () =>
 {
   const manager = new Tr2LightManager();

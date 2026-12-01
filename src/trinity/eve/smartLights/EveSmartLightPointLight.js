@@ -26,19 +26,21 @@ import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#int
   name: "EveSmartLightPointLight",
   // EveSmartLightPointLight.h:14-19: the C++ base list, in Carbon's order.
   inherit: [ EveSmartLightBaseGroup, IInitialize, INotify, ITr2LightOwner, EveEntity ],
-  // EveSmartLightPointLight_Blue.cpp:12-37, in Carbon's order.
+  // EveSmartLightPointLight_Blue.cpp:12-40, in Carbon's order.
   interfaces: [ EveSmartLightBaseGroup, IInitialize, INotify, IListNotify, EveEntity ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "flags", be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags" ],
+    [ be.ATTR_CHOOSER, "lightingQuality", be.READWRITE | be.PERSIST, "trinity.LightingQualityFilter" ],
     [ be.ATTR, "radius", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "innerRadius", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "lightProfile", be.READ ],
     [ be.ATTR, "staticOffsetTranslation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "staticOffsetRotation", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "staticOffsetRotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaleBrightness", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseGroup
 })
@@ -69,20 +71,20 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
 
   /**
    * m_lightGroupData (LightData), held by value
-   * (EveSmartLightPointLight.h:41).
+   * (EveSmartLightPointLight.h:42).
    *
    * @carbon
    */
   _lightGroupData = new LightData();
 
   // Carbon maps these rows into the embedded LightData m_lightGroupData
-  // (EveSmartLightPointLight.h:41). Each is an attribute over that path, as
+  // (EveSmartLightPointLight.h:42). Each is an attribute over that path, as
   // Tr2SkinnedObject's m_lod rows are: the accessors only read and write the
   // record.
 
   /**
    * m_lightGroupData.flags (uint16_t) [READWRITE, PERSIST], with Tr2LightFlagChooser and no ENUM bit (EveSmartLightPointLight_Blue.cpp:24).
-   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightPointLight_Blue.cpp:24); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightPointLight_Blue.cpp:24); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:34).
    */
   @type.uint16
   get flags()
@@ -96,7 +98,23 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     this._lightGroupData.flags = value;
   }
 
-  /** m_lightGroupData.radius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:26). */
+  /**
+   * m_lightGroupData.lightingQuality.m_filter (uint8_t) [READWRITE, PERSIST], with LightingQualityFilterChooser and no ENUM bit (EveSmartLightPointLight_Blue.cpp:25): one bit per LightingQuality the lights are active under.
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightPointLight_Blue.cpp:25); chooser LightingQualityFilterChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
+   */
+  @type.uint8
+  get lightingQuality()
+  {
+    return this._lightGroupData.lightingQuality.filter;
+  }
+
+  /** Writes m_lightGroupData.lightingQuality.m_filter. */
+  set lightingQuality(value)
+  {
+    this._lightGroupData.lightingQuality.filter = value;
+  }
+
+  /** m_lightGroupData.radius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:27). */
 
   @type.float32
   get radius()
@@ -110,7 +128,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     this._lightGroupData.radius = value;
   }
 
-  /** m_lightGroupData.innerRadius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:27). */
+  /** m_lightGroupData.innerRadius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:28). */
 
   @type.float32
   get innerRadius()
@@ -124,7 +142,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     this._lightGroupData.innerRadius = value;
   }
 
-  /** m_lightGroupData.brightness (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:29). */
+  /** m_lightGroupData.brightness (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:30). */
 
   @type.float32
   get brightness()
@@ -152,6 +170,14 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   @type.boolean
   display = true;
 
+  /**
+   * m_scaleBrightness (bool) [READWRITE, PERSIST] = g_scaleLightBrightnessByRadiusDefault
+   * (EveSmartLightPointLight.h:41; EveSmartLightPointLight.cpp:15; EveSmartLightPointLight_Blue.cpp:38): whether the
+   * light manager scales each light's brightness by its radius.
+   */
+  @type.boolean
+  scaleBrightness = Tr2Light.scaleLightBrightnessByRadiusDefault;
+
   /** m_lightProfilePath (std::wstring) [READWRITE, PERSIST, NOTIFY] */
 
 
@@ -169,7 +195,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   staticOffsetRotation = quat.create();
 
   /**
-   * m_lightType (Tr2Light::LIGHT_TYPE) - POINT_LIGHT here, SPOT_LIGHT on the subclass (EveSmartLightPointLight.cpp:15).
+   * m_lightType (Tr2Light::LIGHT_TYPE) - POINT_LIGHT here, SPOT_LIGHT on the subclass (EveSmartLightPointLight.cpp:18).
    *
    * @carbon
    */
@@ -281,7 +307,10 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
 
   /**
    * Registers one light per distribution placement with the injected light
-   * manager (EveSmartLightPointLight.cpp:65-131). The submitted record keeps
+   * manager (EveSmartLightPointLight.cpp:68-138), unless the group is hidden,
+   * has no distribution, or its lightingQuality filter lacks the manager's
+   * lighting quality (cpp:70-77); each light goes with scaleBrightness
+   * (cpp:136). The submitted record keeps
    * typed CPU state (float32 color, half-rounded direction, unpacked flags, the
    * LightData and unresolved profile reference); Carbon's Float_16/
    * Vector3_16 values are rounded before submission. Physical storage and profile-index flag packing
@@ -300,6 +329,10 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     {
       return;
     }
+    if (!this._lightGroupData.lightingQuality.HasBit(lightManager.GetLightingQuality()))
+    {
+      return;
+    }
 
     const placements = this._distribution.GetPlacementData();
     const size = Number(this._distribution.GetNumberOfPlacements());
@@ -307,7 +340,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     const m = this._worldTransform;
 
     // Carbon: (|X| + |Y| + |Z|) / 3 of the world basis rows - single-matrix
-    // reads, no composition (cpp:75-78).
+    // reads, no composition (cpp:82-85).
     const scaling = (
       Math.hypot(m[0], m[1], m[2]) +
       Math.hypot(m[4], m[5], m[6]) +
@@ -381,10 +414,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
       record.lightProfile = this.lightProfile;
       record.owner = this;
 
-      if (lightManager)
-      {
-        lightManager.AddLight(record);
-      }
+      lightManager.AddLight(record, this.scaleBrightness);
       ReleaseLightRecord(record);
     }
   }

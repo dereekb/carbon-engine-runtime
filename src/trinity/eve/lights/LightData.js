@@ -1,17 +1,19 @@
-// Source: trinity/trinity/Lights/Tr2Light.h:27-58
-// Source: trinity/trinity/Lights/Tr2Light.cpp:9-80
+// Source: trinity/trinity/Lights/Tr2Light.h:21-56
+// Source: trinity/trinity/Lights/Tr2Light.cpp:13-83
 import { blue } from "#blue";
 import { color } from "#math/color";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { meta, type } from "#schema";
-import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
 import { mat4 } from "#math/mat4";
 import { noise } from "#math/noise";
 import { CcpTime } from "../../../blue/CcpTime.js";
-import { ShadowQuality } from "../../generated/trinityCore/enums.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
 import { CreateLightRecord } from "./lightConversion.js";
+import { EnumFilter } from "../../core/EnumFilter.js";
+import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
+import { ShadowQuality } from "../../generated/trinityCore/enums.js";
+import { Tr2LightTags } from "../../core/lighting/Tr2LightTags.js";
 
 // Conversion scratch (lights convert one at a time).
 const ROTATION_SCRATCH = mat4.create();
@@ -23,13 +25,14 @@ const TRI_2PI = Math.fround(6.283185307);
 
 
 /**
- * Carbon LightData (Tr2Light.h:27-58): one light's authored values - position,
- * colour, brightness and noise, radii, orientation and cone angles, texture
- * path, bone index, flags, start time, shadow setting and volumetric flag.
+ * Carbon LightData (Tr2Light.h:21-56): one light's authored values - position,
+ * colour, brightness and noise, radii, orientation and cone angles, the
+ * lighting qualities it is active under, texture path, bone index, flags, the
+ * shadow qualities it casts under, volumetric flag, tags and start time.
  *
  * Carbon does not expose it to Blue. Its owners embed it by value
- * (Tr2Light::m_lightData, Tr2Light.h:102; EveSmartLightPointLight::
- * m_lightGroupData, EveSmartLightPointLight.h:41; the attachment sets' light
+ * (Tr2Light::m_lightData, Tr2Light.h:100; EveSmartLightPointLight::
+ * m_lightGroupData, EveSmartLightPointLight.h:42; the attachment sets' light
  * structs, e.g. EveBannerSet.h:34) and map their Blue attributes into its
  * members.
  *
@@ -49,19 +52,21 @@ const TRI_2PI = Math.fround(6.283185307);
     [ meta.ATTR, "rotation", meta.PERSISTONLY ],
     [ meta.ATTR, "outerAngle", meta.PERSISTONLY ],
     [ meta.ATTR, "innerAngle", meta.PERSISTONLY ],
+    [ meta.ATTR, "lightingQuality", meta.PERSISTONLY ],
     [ meta.ATTR, "texturePath", meta.PERSISTONLY ],
     [ meta.ATTR, "boneIndex", meta.PERSISTONLY ],
     [ meta.ATTR, "flags", meta.PERSISTONLY ],
-    [ meta.ATTR, "startTime", meta.PERSISTONLY ],
     [ meta.ATTR, "castsShadows", meta.PERSISTONLY ],
-    [ meta.ATTR, "isVolumetric", meta.PERSISTONLY ]
+    [ meta.ATTR, "isVolumetric", meta.PERSISTONLY ],
+    [ meta.ATTR, "tags", meta.PERSISTONLY ],
+    [ meta.ATTR, "startTime", meta.PERSISTONLY ]
   ]
 })
 export class LightData
 {
 
   /**
-   * position (Vector3) = (0, 0, 0) (Tr2Light.cpp:10).
+   * position (Vector3) = (0, 0, 0) (Tr2Light.cpp:14).
    *
    * @carbon
    */
@@ -69,7 +74,7 @@ export class LightData
   position = vec3.create();
 
   /**
-   * color (Color) = (0, 0, 0, 1) (Tr2Light.cpp:11).
+   * color (Color) = (0, 0, 0, 1) (Tr2Light.cpp:15).
    *
    * @carbon
    */
@@ -77,7 +82,7 @@ export class LightData
   color = color.fromValues(0, 0, 0, 1);
 
   /**
-   * brightness (float) = 1 (Tr2Light.cpp:12).
+   * brightness (float) = 1 (Tr2Light.cpp:16).
    *
    * @carbon
    */
@@ -85,7 +90,7 @@ export class LightData
   brightness = 1;
 
   /**
-   * noiseAmplitude (float) = 0 (Tr2Light.cpp:13).
+   * noiseAmplitude (float) = 0 (Tr2Light.cpp:17).
    *
    * @carbon
    */
@@ -93,7 +98,7 @@ export class LightData
   noiseAmplitude = 0;
 
   /**
-   * noiseFrequency (float) = 1 (Tr2Light.cpp:14).
+   * noiseFrequency (float) = 1 (Tr2Light.cpp:18).
    *
    * @carbon
    */
@@ -101,7 +106,7 @@ export class LightData
   noiseFrequency = 1;
 
   /**
-   * noiseOctaves (uint32_t) = 1 (Tr2Light.cpp:15).
+   * noiseOctaves (uint32_t) = 1 (Tr2Light.cpp:19).
    *
    * @carbon
    */
@@ -109,7 +114,7 @@ export class LightData
   noiseOctaves = 1;
 
   /**
-   * radius (float) = 0 (Tr2Light.cpp:16).
+   * radius (float) = 0 (Tr2Light.cpp:20).
    *
    * @carbon
    */
@@ -117,7 +122,7 @@ export class LightData
   radius = 0;
 
   /**
-   * innerRadius (float) = 0 (Tr2Light.cpp:17).
+   * innerRadius (float) = 0 (Tr2Light.cpp:21).
    *
    * @carbon
    */
@@ -125,7 +130,7 @@ export class LightData
   innerRadius = 0;
 
   /**
-   * rotation (Quaternion) = (0, 0, 0, 1) (Tr2Light.cpp:18).
+   * rotation (Quaternion) = (0, 0, 0, 1) (Tr2Light.cpp:22).
    *
    * @carbon
    */
@@ -133,7 +138,7 @@ export class LightData
   rotation = quat.create();
 
   /**
-   * outerAngle (float) = 0 (Tr2Light.cpp:20).
+   * outerAngle (float) = 0 (Tr2Light.cpp:24).
    *
    * @carbon
    */
@@ -141,7 +146,7 @@ export class LightData
   outerAngle = 0;
 
   /**
-   * innerAngle (float) = 0 (Tr2Light.cpp:19).
+   * innerAngle (float) = 0 (Tr2Light.cpp:23).
    *
    * @carbon
    */
@@ -149,7 +154,16 @@ export class LightData
   innerAngle = 0;
 
   /**
-   * texturePath (std::wstring) = L"" (Tr2Light.cpp:21).
+   * lightingQuality (EnumFilter<LightingQuality>) = AllBits(), active under
+   * every lighting quality (Tr2Light.cpp:25).
+   *
+   * @carbon
+   */
+  @type.object.embed("EnumFilter")
+  lightingQuality = EnumFilter.allBits();
+
+  /**
+   * texturePath (std::wstring) = L"" (Tr2Light.cpp:26).
    *
    * @carbon
    */
@@ -157,7 +171,7 @@ export class LightData
   texturePath = "";
 
   /**
-   * boneIndex (int32_t) = -1 (Tr2Light.cpp:22).
+   * boneIndex (int32_t) = -1 (Tr2Light.cpp:27).
    *
    * @carbon
    */
@@ -165,7 +179,7 @@ export class LightData
   boneIndex = -1;
 
   /**
-   * flags (uint16_t) = Tr2LightManager::FLAG_DEFAULT (Tr2Light.cpp:23).
+   * flags (uint16_t) = Tr2LightManager::FLAG_DEFAULT (Tr2Light.cpp:28).
    *
    * @carbon
    */
@@ -173,16 +187,10 @@ export class LightData
   flags = Tr2LightManager.FLAG_DEFAULT;
 
   /**
-   * startTime (Be::Time) = BeOS->GetCurrentFrameTime(), set by the constructor (Tr2Light.cpp:24).
+   * castsShadows (PerLightShadowSetting) = DISABLED. Carbon now declares an
+   * EnumFilter<ShadowQuality> here, default-constructed to no bits (Tr2Light.h:50).
    *
-   * @carbon
-   */
-  @type.float64
-  startTime = 0;
-
-  /**
-   * castsShadows (PerLightShadowSetting) = DISABLED (Tr2Light.cpp:25).
-   *
+   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting (eve-carbon-version-conflicts.md); Carbon Tr2Light.h:50
    * @carbon
    */
   @type.int32
@@ -190,7 +198,7 @@ export class LightData
   castsShadows = PerLightShadowSetting.DISABLED;
 
   /**
-   * isVolumetric (bool) = false (Tr2Light.cpp:26).
+   * isVolumetric (bool) = false (Tr2Light.cpp:30).
    *
    * @carbon
    */
@@ -198,8 +206,25 @@ export class LightData
   isVolumetric = false;
 
   /**
+   * tags (Tr2LightTags), default-constructed: reflected under no reflection
+   * quality (Tr2Light.h:53; Tr2LightManager.h:51-54).
+   *
+   * @carbon
+   */
+  @type.object.embed("Tr2LightTags")
+  tags = new Tr2LightTags();
+
+  /**
+   * startTime (Be::Time) = BeOS->GetCurrentFrameTime(), set by the constructor (Tr2Light.cpp:29).
+   *
+   * @carbon
+   */
+  @type.float64
+  startTime = 0;
+
+  /**
    * Captures the construction frame in Blue ticks.
-   * Source: trinity/trinity/Lights/Tr2Light.cpp:24.
+   * Source: trinity/trinity/Lights/Tr2Light.cpp:29.
    */
   constructor()
   {
@@ -209,7 +234,7 @@ export class LightData
   /**
    * Carbon's implicit LightData copy assignment, which JavaScript cannot
    * overload: every member copied, vectors into this record's own storage
-   * (Tr2Light.h:27-58).
+   * (Tr2Light.h:21-56).
    *
    * @renamed operator=
    * @param {LightData} other
@@ -228,38 +253,44 @@ export class LightData
     quat.copy(this.rotation, other.rotation);
     this.outerAngle = other.outerAngle;
     this.innerAngle = other.innerAngle;
+    this.lightingQuality.Copy(other.lightingQuality);
     this.texturePath = other.texturePath;
     this.boneIndex = other.boneIndex;
     this.flags = other.flags;
-    this.startTime = other.startTime;
     this.castsShadows = other.castsShadows;
     this.isVolumetric = other.isVolumetric;
+    this.tags.Copy(other.tags);
+    this.startTime = other.startTime;
     return this;
   }
 
   /**
-   * Carbon LightData::AsPerPointLightData (Tr2Light.cpp:37-69): the light in
+   * Carbon LightData::AsPerPointLightData (Tr2Light.cpp:41-72): the light in
    * the light manager's per-light form under a transform.
    *
    * - Brightness is scaled by the parent's, and flickers with Perlin noise over
    *   the time since the light started when noiseAmplitude is set
-   *   (cpp:42-47).
+   *   (cpp:46-51).
    * - The colour is the RGB scaled by that brightness; the radii by the
    *   parent scale.
    * - The position is transformed; the direction is -Z under the light's
    *   rotation then the transform.
    * - A point light has zero cone angles and the 45-degree projection
-   *   distance; the shadow and volumetric flags follow castsShadows,
-   *   shadowQuality and isVolumetric.
+   *   distance; the shadow flag follows the castsShadows setting and
+   *   shadowQuality, the volumetric flag isVolumetric.
    *
    * @adapted - Carbon returns the record by value. Every caller converts lights in a
    *   per-frame loop and hands the record straight to the light manager, which
    *   copies it, so the record is written into `out` (ruling 16's
    *   established out-form) rather than allocated per light.
    *   - Carbon narrows innerRadius, the direction and the angles to Float_16 and
-   *   packs profileIndex << 4 into the flags (cpp:50-52). Here they stay float
-   *   and the profile stays on the record, which is what Tr2LightManager reads
-   *   today; the packing waits on the light manager's port.
+   *   packs the flags with the profile index through PackFlags (cpp:54-55).
+   *   Here they stay float and the profile stays on the record; the light
+   *   manager packs both when it builds the light buffer (Tr2LightManager._Pack).
+   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting (eve-carbon-version-conflicts.md); Carbon Tr2Light.cpp:65-68
+   *   So the shadow flag keeps that setting's rule: ALWAYS_ENABLED, or
+   *   ENABLED_ONLY_ON_HIGH_QUALITY at High or Raytraced, where Carbon tests
+   *   castsShadows.HasBit( shadowQuality ).
    * @param {mat4} transform
    * @param {LightFeatures} features
    * @param {number} shadowQuality A ShadowQuality value.
@@ -269,7 +300,7 @@ export class LightData
    */
   AsPerPointLightData(transform, features, shadowQuality, out)
   {
-    // cpp:42-47.
+    // cpp:46-51.
     let composedBrightness = Math.fround(this.brightness * features.parentBrightness);
     if (this.noiseAmplitude !== 0)
     {
@@ -278,7 +309,7 @@ export class LightData
       composedBrightness = Math.fround(composedBrightness * Math.fround(Math.fround((flicker + 1) / 2) * this.noiseAmplitude));
     }
 
-    // cpp:48-52.
+    // cpp:52-55.
     out.color[0] = this.color[0] * composedBrightness;
     out.color[1] = this.color[1] * composedBrightness;
     out.color[2] = this.color[2] * composedBrightness;
@@ -286,23 +317,23 @@ export class LightData
     out.innerRadius = Math.fround(this.innerRadius * features.parentScale);
     out.flags = this.flags;
 
-    // cpp:53 - TransformCoord.
+    // cpp:56 - TransformCoord.
     vec3.transformMat4(out.position, this.position, transform);
 
-    // cpp:55 - Carbon (row-vector): RotationMatrix( rotation ) * transform.
+    // cpp:58 - Carbon (row-vector): RotationMatrix( rotation ) * transform.
     mat4.fromQuat(ROTATION_SCRATCH, this.rotation);
     mat4.multiply(LIGHT_ROTATION_SCRATCH, transform, ROTATION_SCRATCH);
-    // cpp:56 - Transform( (0, 0, -1, 0), lightRotation ): w = 0, so the basis only.
+    // cpp:59 - Transform( (0, 0, -1, 0), lightRotation ): w = 0, so the basis only.
     const m = LIGHT_ROTATION_SCRATCH;
     vec3.set(DIRECTION_SCRATCH, -m[8], -m[9], -m[10]);
     vec3.normalize(out.direction, DIRECTION_SCRATCH);
 
-    // cpp:58-60.
+    // cpp:61-63.
     out.outerAngle = 0;
     out.innerAngle = 0;
     out.projectionPlaneDistance = Math.fround(1 / Math.tan(Math.fround(Math.fround(TRI_2PI * 45) / 360)));
 
-    // cpp:62-66.
+    // cpp:65-69.
     if (this.castsShadows === PerLightShadowSetting.ALWAYS_ENABLED
       || (this.castsShadows === PerLightShadowSetting.ENABLED_ONLY_ON_HIGH_QUALITY && shadowQuality === ShadowQuality.SHADOW_HIGH)
       || (this.castsShadows === PerLightShadowSetting.ENABLED_ONLY_ON_HIGH_QUALITY && shadowQuality === ShadowQuality.SHADOW_RAYTRACED))
@@ -315,7 +346,7 @@ export class LightData
   }
 
   /**
-   * Carbon LightData::AsPerSpotLightData (Tr2Light.cpp:71-80): the point
+   * Carbon LightData::AsPerSpotLightData (Tr2Light.cpp:74-83): the point
    * conversion, then the cosines of the cone angles and 1/tan of the outer
    * angle - Infinity at outerAngle 0, as Carbon ships it.
    *

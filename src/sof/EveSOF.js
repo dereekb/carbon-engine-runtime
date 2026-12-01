@@ -3443,7 +3443,6 @@ export class EveSOF extends IRoot
                     boneIndex: Number(item.boneIndex ?? 0),
                     flags: 1,
                     startTime: this.buildTime,
-                    castsShadows: 0,
                     isVolumetric: false
                   },
                   blinkPhase: Number(item.blinkPhase ?? 0),
@@ -3594,7 +3593,6 @@ export class EveSOF extends IRoot
                     boneIndex: Number(item.boneIndex ?? 0),
                     flags: 1,
                     startTime: this.buildTime,
-                    castsShadows: 0,
                     isVolumetric: false
                   },
                   index,
@@ -3779,7 +3777,6 @@ export class EveSOF extends IRoot
                     boneIndex: Number(item.boneIndex ?? -1),
                     flags: 1,
                     startTime: this.buildTime,
-                    castsShadows: 0,
                     isVolumetric: false
                   },
                   saturation: Number(light.saturation ?? 1),
@@ -3913,7 +3910,6 @@ export class EveSOF extends IRoot
                       boneIndex: Number(item.boneIndex ?? 0),
                       flags: 1,
                       startTime: this.buildTime,
-                      castsShadows: 0,
                       isVolumetric: false
                     },
                     blinkPhase: Number(item.blinkPhase ?? 0) + Number(item.blinkPhaseShift ?? 0) * spriteIndex,
@@ -4063,7 +4059,6 @@ export class EveSOF extends IRoot
                     boneIndex: Number(item.boneIndex ?? -1),
                     flags: 1,
                     startTime: this.buildTime,
-                    castsShadows: 0,
                     isVolumetric: false
                   },
                   index,
@@ -4133,7 +4128,6 @@ export class EveSOF extends IRoot
                 boneIndex: -1,
                 flags: 1,
                 startTime: this.buildTime,
-                castsShadows: 0,
                 isVolumetric: false
               },
               saturation: Number(light.saturation ?? 1),
@@ -4215,7 +4209,6 @@ export class EveSOF extends IRoot
                     boneIndex: -1,
                     flags: 1,
                     startTime: this.buildTime,
-                    castsShadows: 0,
                     isVolumetric: false
                   },
                   saturation: Number(light.saturation ?? 1),

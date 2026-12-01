@@ -19,13 +19,13 @@ const { fieldRow } = classRows(ClassInfo);
 const EDIT_FLAGS = 0x100;
 const EDIT_ENUM = 0x200;
 
-// Tr2Light_Blue.cpp:16-19, Tr2LightFlagChooser.
+// Tr2Light_Blue.cpp:34-37, Tr2LightFlagChooser.
 const TR2_LIGHT_FLAG_CHOOSER = [
   [ "AFFECTS_SURFACES", 1, "Affects surfaces" ],
   [ "AFFECTS_PARTICLES", 2, "Affects lit particles" ]
 ];
 
-test("Tr2LightManager owns Carbon's light flag bits (Tr2LightManager.h:100-105)", () =>
+test("Tr2LightManager owns Carbon's light flag bits (Tr2LightManager.h:158-165)", () =>
 {
   assert.equal(Tr2LightManager.FLAG_AFFECTS_SURFACES, 1);
   assert.equal(Tr2LightManager.FLAG_AFFECTS_PARTICLES, 2);
@@ -34,7 +34,7 @@ test("Tr2LightManager owns Carbon's light flag bits (Tr2LightManager.h:100-105)"
   assert.equal(Tr2LightManager.FLAG_DEFAULT, Tr2LightManager.FLAG_AFFECTS_SURFACES);
 });
 
-test("trinity.Tr2LightFlags registers Carbon's chooser keys (Tr2Light_Blue.cpp:16-21)", () =>
+test("trinity.Tr2LightFlags registers Carbon's chooser keys (Tr2Light_Blue.cpp:34-39)", () =>
 {
   const info = blue.enums.GetEnumInfo("trinity.Tr2LightFlags");
   assert.equal(info.type, Tr2Light.Tr2LightFlags);
@@ -59,7 +59,8 @@ for (const Light of [ Tr2FactionLight, Tr2PointLight, Tr2SpotLight, Tr2TexturedP
     assert.equal(members.flags.editflags & EDIT_FLAGS, 0);
     assert.deepEqual(members.flags.choosers, TR2_LIGHT_FLAG_CHOOSER);
 
-    // castsShadows is the contrast: its row passes Be::ENUM with PerLightShadowSettingChooser.
+    // castsShadows is the contrast: its row passes Be::ENUM with PerLightShadowSettingChooser (held as the shipped
+    // PerLightShadowSetting until a client build ships trinity 7af65da0).
     assert.equal(members.castsShadows.editflags & EDIT_ENUM, EDIT_ENUM);
     assert.equal(members.castsShadows.choosers.length, 3);
 

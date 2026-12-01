@@ -65,7 +65,7 @@ import { trinity } from "../../CjsTrinity.js";
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 
 /**
- * Carbon's default m_settings (EveSpaceSceneRenderDriver.h:54-71): the flat
+ * Carbon's default m_settings (EveSpaceSceneRenderDriver.h:46-65): the flat
  * Settings attributes below take their defaults from it, so the record and the
  * driver share one source.
  */
@@ -94,6 +94,7 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
     [ be.ATTR, "fpsRenderer", be.READ ],
     [ be.ATTR_CHOOSER, "internalPixelFormat", be.READWRITE | be.ENUM, "trinity.ImageIO.PixelFormat" ],
     [ be.ATTR_CHOOSER, "shadowQuality", be.READWRITE | be.ENUM, "trinity.ShadowQuality" ],
+    [ be.ATTR_CHOOSER, "lightingQuality", be.READWRITE | be.ENUM, "trinity.LightingQuality" ],
     [ be.ATTR_CHOOSER, "antiAliasingQuality", be.READWRITE | be.ENUM, "trinity.EveSpaceSceneRenderDriver.AntiAliasingQuality" ],
     [ be.ATTR_CHOOSER, "aoQuality", be.READWRITE | be.ENUM, "trinity.EveSpaceSceneRenderDriver.AmbientOcclusionQuality" ],
     [ be.ATTR, "clearColor", be.READWRITE ],
@@ -191,6 +192,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   @type.int32
   @type.enum("trinity.ShadowQuality")
   shadowQuality = CARBON_DEFAULT_SETTINGS.shadowQuality;
+
+  /**
+   * m_settings.lightingQuality (LightingQuality - enum LightingQuality) [READWRITE, ENUM]
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceSceneRenderDriver_Blue.cpp:162); chooser LightingQualityChooser (trinity/trinity/Eve/EveSpaceSceneRenderDriver_Blue.cpp:32).
+   */
+  @type.int32
+  @type.enum("trinity.LightingQuality")
+  lightingQuality = CARBON_DEFAULT_SETTINGS.lightingQuality;
 
   /**
    * m_customStencilFormat (ImageIO::PixelFormat - enum PixelFormat) [READWRITE, ENUM]
@@ -393,13 +402,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Carbon SetSettings (EveSpaceSceneRenderDriver.h:81-84): replaces
+   * Carbon SetSettings (EveSpaceSceneRenderDriver.h:75-78): replaces
    * m_settings whole.
    *
    * @adapted this driver keeps m_settings' members flat on itself, as the
    *   driver attributes Carbon's Blue map makes of them
    *   (EveSpaceSceneRenderDriver_Blue.cpp:148-231), so the record is copied
-   *   member by member in Carbon's declaration order (h:56-70). The colour is
+   *   member by member in Carbon's declaration order (h:48-64). The colour is
    *   copied by value, as Carbon's struct assignment does.
    * @param {EveSpaceSceneRenderDriverSettings} settings The settings to render with.
    * @returns {void}
@@ -413,6 +422,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     this.aoQuality = settings.aoQuality;
     this.postProcessingQuality = settings.postProcessingQuality;
     this.volumetricQuality = settings.volumetricQuality;
+    this.lightingQuality = settings.lightingQuality;
 
     vec4.copy(this.clearColor, settings.clearColor);
 
@@ -1151,6 +1161,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    *
    * @adapted BeginRender's CPU gather is split with the scene and native
    *   RenderMainPass batches are submitted here through the JS batch manager.
+   * @notImplemented PrepareLightManager's SetReflectionQuality (EveSpaceSceneRenderDriver.cpp:926) is trinity 8122108a's reflection work.
    * @param {object} renderContext Recording render context.
    * @param {object|null} offscreen The scene's borrowed targets, if any.
    * @returns {boolean} Whether anything was submitted.
@@ -1190,7 +1201,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // (EveSpaceScene.cpp:1378-1388), and publishes its buffers before the gather.
       if (EveSpaceScene.eveSpaceSceneDynamicLighting)
       {
-        Tr2LightManager.getOrCreateInstance(COMPUTE_LIGHT_LISTS_EFFECT_PATH).SetVariableStore();
+        const instance = Tr2LightManager.getOrCreateInstance(COMPUTE_LIGHT_LISTS_EFFECT_PATH);
+        instance.SetVariableStore();
+        // Carbon PrepareLightManager (EveSpaceSceneRenderDriver.cpp:919-932).
+        instance.SetLightingQuality(this.lightingQuality);
       }
       else
       {

@@ -30,13 +30,13 @@ const TRI_2PI = Math.fround(6.283185307);
 /**
  * Cone light. Its LightData attributes, the cone angles among them, are
  * accessors over the embedded record Tr2Light holds
- * (Tr2SpotLight_Blue.cpp:18-37).
+ * (Tr2SpotLight_Blue.cpp:18-42).
  */
 @be.define({
   name: "Tr2SpotLight",
   // Tr2SpotLight.h:9-10: the C++ base list, in Carbon's order.
   inherit: [ Tr2Light ],
-  // Tr2SpotLight_Blue.cpp:11-46, in Carbon's order.
+  // Tr2SpotLight_Blue.cpp:11-51, in Carbon's order.
   interfaces: [ Tr2Light, IInitialize, INotify ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -53,8 +53,11 @@ const TRI_2PI = Math.fround(6.283185307);
     [ be.ATTR, "noiseAmplitude", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseFrequency", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "lightingQuality", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.LightingQualityFilter" ],
     [ be.ATTR_CHOOSER, "castsShadows", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.PerLightShadowSetting" ],
+    [ be.ATTR_CHOOSER, "reflectionMode", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.ReflectionQualityFilter" ],
     [ be.ATTR, "isVolumetric", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "scaleBrightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "lightProfile", be.READ ]
   ]
@@ -72,13 +75,13 @@ export class Tr2SpotLight extends Tr2Light
   lightProfile = null;
 
   // Carbon maps these rows into the embedded LightData m_lightData
-  // (Tr2Light.h:102). Each is an attribute over that path, as Tr2SkinnedObject's
+  // (Tr2Light.h:100). Each is an attribute over that path, as Tr2SkinnedObject's
   // m_lod rows are: the accessors only read and write the record, and maths
   // values are copied into the record's own storage.
 
   /**
    * m_lightData.flags (uint16_t) [READWRITE, PERSIST], with Tr2LightFlagChooser and no ENUM bit (Tr2SpotLight_Blue.cpp:18).
-   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:18); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:18); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:34).
    */
   @type.uint16
   get flags()
@@ -264,8 +267,30 @@ export class Tr2SpotLight extends Tr2Light
   }
 
   /**
-   * m_lightData.castsShadows (PerLightShadowSetting) [READWRITE, PERSIST, NOTIFY, ENUM], with PerLightShadowSettingChooser (Tr2SpotLight_Blue.cpp:36).
-   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:36); chooser PerLightShadowSettingChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:8).
+   * m_lightData.lightingQuality.m_filter (uint8_t) [READWRITE, PERSIST, NOTIFY], with LightingQualityFilterChooser and no ENUM bit (Tr2SpotLight_Blue.cpp:36): one bit per LightingQuality the light is active under.
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:36); chooser LightingQualityFilterChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
+   */
+  @type.uint8
+  get lightingQuality()
+  {
+    return this._lightData.lightingQuality.filter;
+  }
+
+  /** Writes m_lightData.lightingQuality.m_filter. */
+  set lightingQuality(value)
+  {
+    this._lightData.lightingQuality.filter = value;
+  }
+
+  /**
+   * m_lightData.castsShadows (int32 PerLightShadowSetting) [READWRITE, PERSIST, NOTIFY, ENUM], with the
+   * PerLightShadowSettingChooser registered as `trinity.PerLightShadowSetting` (Disabled / Enabled Only On
+   * High/Raytraced / Enabled, trinity 7af65da0^ Tr2Light_Blue.cpp:8-14).
+   * Carbon at a0d47196: MAP_ATTRIBUTE_WITH_CHOOSER of m_lightData.castsShadows.m_filter (uint8_t) [READWRITE,
+   * PERSIST, NOTIFY], no ENUM, with the bit chooser registered as ShadowQualityFilter
+   * (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:37; Tr2Light_Blue.cpp:8-14).
+   *
+   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting (eve-carbon-version-conflicts.md); Carbon Tr2SpotLight_Blue.cpp:37
    */
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")
@@ -280,7 +305,23 @@ export class Tr2SpotLight extends Tr2Light
     this._lightData.castsShadows = value;
   }
 
-  /** m_lightData.isVolumetric (bool) [READWRITE, PERSIST, NOTIFY] (Tr2SpotLight_Blue.cpp:37). */
+  /**
+   * m_lightData.tags.reflects.m_filter (uint8_t) [READWRITE, PERSIST, NOTIFY], with ReflectionQualityFilterChooser and no ENUM bit (Tr2SpotLight_Blue.cpp:38): one bit per ReflectionQuality a reflection probe face takes the light under.
+   * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:38); chooser ReflectionQualityFilterChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:24).
+   */
+  @type.uint8
+  get reflectionMode()
+  {
+    return this._lightData.tags.reflects.filter;
+  }
+
+  /** Writes m_lightData.tags.reflects.m_filter. */
+  set reflectionMode(value)
+  {
+    this._lightData.tags.reflects.filter = value;
+  }
+
+  /** m_lightData.isVolumetric (bool) [READWRITE, PERSIST, NOTIFY] (Tr2SpotLight_Blue.cpp:39). */
 
 
   @type.boolean
