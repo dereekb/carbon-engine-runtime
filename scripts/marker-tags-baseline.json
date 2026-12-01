@@ -205,7 +205,7 @@
     "src/trinity/eve/attachment/sprite/EveSpriteLineSetItem.js": 2,
     "src/trinity/eve/attachment/sprite/EveSpriteSet.js": 5,
     "src/trinity/eve/attachment/turrets/EveTurretFiringFX.js": 6,
-    "src/trinity/eve/attachment/turrets/EveTurretSet.js": 30,
+    "src/trinity/eve/attachment/turrets/EveTurretSet.js": 29,
     "src/trinity/eve/attachment/turrets/EveTurretTarget.js": 1,
     "src/trinity/eve/child/EveChildAudio.js": 2,
     "src/trinity/eve/child/EveChildBehaviorSystem.js": 7,

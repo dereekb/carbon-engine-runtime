@@ -620,6 +620,20 @@ export class EveTurretSet extends IInitialize
    */
   _ambientOffsetMatrix = mat4.create();
 
+  /**
+   * Scratch for Carbon's local ambient-effect `params` in UpdateSyncronous (EveTurretSet.cpp:1271), reset
+   * each pass to _freshParams. Per instance, as Carbon's local is per call.
+   * @type {EveChildUpdateParams}
+   */
+  _syncParams = new EveChildUpdateParams();
+
+  /**
+   * Scratch for Carbon's local ambient-effect `params` in UpdateAsyncronous (EveTurretSet.cpp:1499), reset
+   * each pass to _freshParams.
+   * @type {EveChildUpdateParams}
+   */
+  _asyncParams = new EveChildUpdateParams();
+
   /** @carbon */
   _trackingInfluenceDelta = 0;
 
@@ -2238,7 +2252,7 @@ export class EveTurretSet extends IInitialize
     if (ambientEffect)
     {
       // Carbon EveTurretSet.cpp:1271-1274: a fresh EveChildUpdateParams.
-      const params = new EveChildUpdateParams();
+      const params = this._syncParams.Copy(EveTurretSet._freshParams);
       params.isVisible = this.IsAmbientVisible();
       mat4.multiply(params.localToWorldTransform, this._parentData.transform, this._ambientOffsetMatrix);
       ambientEffect.UpdateSyncronous(context, params);
@@ -2253,10 +2267,9 @@ export class EveTurretSet extends IInitialize
    * tracking influence through its fade-in and fade-out delays, pushes the
    * target position into each valid turret's tracking pose in that turret's
    * local space, then hands the firing effect its end position and per-muzzle
-   * world transforms. JS update deltas replace the renderer animation clock;
-   * the existing sampler modifier phase owns pose aiming and composition.
+   * world transforms.
    *
-   * @adapted
+   * @adapted JS update deltas replace the renderer animation clock; the sampler modifier phase owns pose aiming.
    * @carbon
    */
 
@@ -2329,7 +2342,7 @@ export class EveTurretSet extends IInitialize
     if (ambientEffect)
     {
       // Carbon EveTurretSet.cpp:1499-1502: a fresh EveChildUpdateParams.
-      const params = new EveChildUpdateParams();
+      const params = this._asyncParams.Copy(EveTurretSet._freshParams);
       params.isVisible = this.display;
       mat4.multiply(params.localToWorldTransform, this._parentData.transform, this._ambientOffsetMatrix);
       ambientEffect.UpdateAsyncronous(context, params);
@@ -3039,6 +3052,8 @@ export class EveTurretSet extends IInitialize
   static _launcherRotation = mat4.create();
   static _unitZ = vec3.fromValues(0, 0, 1);
   static _closestPair = { turret: EveTurretSet.INVALID_INDEX, locator: -1 };
+  /** A never-written EveChildUpdateParams: the fresh construction each pass's scratch is reset to. */
+  static _freshParams = new EveChildUpdateParams();
 
   /**
    * Carbon EveTurretSet::SingleTurretData (private, EveTurretSet.h:323-347).
