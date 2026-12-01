@@ -579,8 +579,8 @@ const GLASS = {
     effect: "/custom/interior/glassshader.fx",
     // No Depth: the plan's transparent exception.
     techniques: [ "Main", "Picking", "Shadow" ],
-    // Its lit pixel stage binds 13 texture units (5 maps, the environment map, the sun shadow and SSAO maps, and the
-    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
+    // Its lit pixel stage binds 12 texture units (5 maps, the environment map, the sun shadow map, and the V5 lights'
+    // 3 textures and 2 buffers), within WebGL2's 16. No SSAO map: a transparent entry applies none.
     constants: GLASS_CONSTANTS,
     annotations: {
         TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
@@ -606,7 +606,7 @@ const GLASS = {
     },
     pixelResources: {
         Main: [ "DiffuseMap" ],
-        "Main/1": [ "GlowMap", "NormalMap", "SpecularMap", "DiffuseMap", "GlassReflectionCube", ...MAIN_SCENE_RESOURCES ],
+        "Main/1": [ "GlowMap", "NormalMap", "SpecularMap", "DiffuseMap", "GlassReflectionCube", ...MAIN_SCENE_RESOURCES.filter(r => r !== "SSAOMap") ],
         Picking: [],
         Shadow: [ "CutMaskMap" ]
     },
@@ -659,7 +659,7 @@ const EYE_WETNESS = {
     // replace.
     textures: {},
     pixelResources: {
-        // No ambient and no occlusion, as the shipped stage has neither: no environment map, no SSAO map.
+        // No ambient, as shipped, so no environment map; no SSAO map, as a transparent entry applies none.
         Main: MAIN_SCENE_RESOURCES.filter(r => r !== "EveSpaceSceneEnvMap" && r !== "SSAOMap"),
         Picking: []
     },

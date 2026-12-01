@@ -48,7 +48,9 @@ float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, 
     color += surface.fresnelColor;
     color += GetGlassShaderReflection( surface, reflection );
 
-    color = ApplyAvatarSpaceOcclusion( color, vpos );
+    // No ambient occlusion: SSAO comes from the opaque depth, which a transparent
+    // surface is not in, and the shipped space transparent shaders read none
+    // (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadglassv5).
     return color + surface.glow;
 }
 

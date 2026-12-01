@@ -31,7 +31,8 @@
 // material
 // --------------------------------------------------------------------------------------------------
 float4 TransformUV0 < string SasUiDescription = "Transformation data of UV set #0"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 1.0, 1.0 );
-// z and w are not read.
+
+// EyeWetnessOptions: x the specular strength, y the power; z and w are not read.
 float4 EyeWetnessOptions < string Component1 = "Specular strength"; string Component2 = "Specular Power"; string Component3 = "-"; string Component4 = "-"; string Group = "Eye Wetness"; string SasUiDescription = "Options for the eye wetness layer"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.1, 100.0, 0.0, 0.0 );
 
 // The vertex stages read TransformUV0, declared above.
@@ -110,9 +111,9 @@ float3 GetEyeWetnessShaderLight( EyeWetnessShaderSurface surface, float3 lightDi
 
 // The surface's colour before output: the sun and the tile's transparent-list
 // lights through the response. No ambient, as shipped: the stage has none.
-// Not taken: the quad v5 stage's ambient occlusion. It scales a lit colour
-// whose ambient it occludes; this one has no ambient, and the shipped stage
-// never dims its lights by occlusion.
+// No ambient occlusion: SSAO comes from the opaque depth, which a transparent
+// surface is not in, and the shipped space transparent shaders read none
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadglassv5).
 float3 GetEyeWetnessShaderSpaceColor( EyeWetnessShaderSurface surface, float3 worldPosition, float2 vpos )
 {
     // The sun is one more light, scaled by the interior's sun scale.
