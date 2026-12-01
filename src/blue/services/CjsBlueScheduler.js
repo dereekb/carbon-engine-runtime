@@ -80,7 +80,7 @@ export class CjsBlueScheduler
    * Adds a manager with its own slice of the frame. Its budget member is set at the next BeginFrame.
    *
    * @param {object} manager The manager.
-   * @param {string} member Its budget member, such as the desMan's `maxTimeForPendingEnds`.
+   * @param {string} member Its budget member, such as the desMan's `maxTimeForPendingDeletes`.
    * @param {number} slice Its slice in milliseconds, above 0, such as Carbon's 1 ms for pending deletes
    *   (BlueClasses.cpp:241) or 5 ms for resMan's main thread (BlueResMan.cpp:78).
    * @param {number} unit Milliseconds in one unit of `member`: 1 for milliseconds, 1000 for seconds.

@@ -47,14 +47,14 @@ export class CjsBlueDesMan
    * less is no limit. The scheduler sets it.
    * @type {number}
    */
-  maxTimeForPendingEnds = 1;
+  maxTimeForPendingDeletes = 1;
 
   /**
    * Above this many waiting, a pass keeps ending past its time, as Carbon's `m_maxPendingDeletes` (10000,
    * BlueClasses.cpp:242).
    * @type {number}
    */
-  maxPendingEnds = 10000;
+  maxPendingDeletes = 10000;
 
   /**
    * The objects marked PENDING, one entry each, in the order they were marked.
@@ -159,7 +159,7 @@ export class CjsBlueDesMan
 
   /**
    * The pass: ends, oldest first, each object a whole claims walk has passed without claiming. It stops when
-   * `maxTimeForPendingEnds` has run out, unless more than `maxPendingEnds` still wait; what it did not reach waits
+   * `maxTimeForPendingDeletes` has run out, unless more than `maxPendingDeletes` still wait; what it did not reach waits
    * for the next pass. As Carbon's, it ends at least one, and takes each object off the list before ending it
    * (BlueClasses.cpp:535-538), so one whose ending throws does not hold up the rest.
    *
@@ -167,10 +167,10 @@ export class CjsBlueDesMan
    *   ends only objects a claims walk passed, through the graph's Destruct.
    * @returns {void}
    */
-  ProcessPendingEnds()
+  ProcessPendingDeletes()
   {
     const pending = this._pending;
-    const maxTime = this.maxTimeForPendingEnds;
+    const maxTime = this.maxTimeForPendingDeletes;
     const start = performance.now();
 
     while (pending.length > 0 && pending[0].claimsWalk < this._claimsWalksEnded)
@@ -178,7 +178,7 @@ export class CjsBlueDesMan
       const entry = pending.shift();
       if (entry.object.__cjs.state === CjsGraphState.State.PENDING) this._End(entry.object, entry.options);
 
-      if (maxTime > 0 && pending.length < this.maxPendingEnds && performance.now() - start > maxTime) break;
+      if (maxTime > 0 && pending.length < this.maxPendingDeletes && performance.now() - start > maxTime) break;
     }
   }
 
@@ -190,7 +190,7 @@ export class CjsBlueDesMan
    *   having run at the last Unlock; this ends each object through the graph's Destruct.
    * @returns {void}
    */
-  ProcessAllPendingEnds()
+  ProcessAllPendingDeletes()
   {
     const pending = this._pending;
     while (pending.length > 0)

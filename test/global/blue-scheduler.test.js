@@ -11,14 +11,14 @@ const resumable = { resumable: true };
 test("bug 1: each manager's own slice is written to its budget member in its unit, every frame, whatever it overran", () =>
 {
   const scheduler = new CjsBlueScheduler(), desMan = new CjsBlueDesMan(), ticker = { mainThreadTimeSlice: 0 };
-  scheduler.AddManager(desMan, "maxTimeForPendingEnds", 1, 1);
+  scheduler.AddManager(desMan, "maxTimeForPendingDeletes", 1, 1);
   scheduler.AddManager(ticker, "mainThreadTimeSlice", 5, 1000);
 
   for (let frame = 0; frame < 4; frame++)
   {
-    desMan.maxTimeForPendingEnds = 7;
+    desMan.maxTimeForPendingDeletes = 7;
     scheduler.BeginFrame();
-    assert.equal(desMan.maxTimeForPendingEnds, 1, "never 0, which the desMan, as Carbon, reads as no limit");
+    assert.equal(desMan.maxTimeForPendingDeletes, 1, "never 0, which the desMan, as Carbon, reads as no limit");
     assert.equal(ticker.mainThreadTimeSlice, 0.005);
     scheduler.RecordUse(desMan, 3);
   }
@@ -27,7 +27,7 @@ test("bug 1: each manager's own slice is written to its budget member in its uni
 test("bug 1: what managers overran this frame comes out of the walks' time this frame only", () =>
 {
   const scheduler = new CjsBlueScheduler(), desMan = new CjsBlueDesMan(), root = new ICjsGraphRoot();
-  scheduler.AddManager(desMan, "maxTimeForPendingEnds", 1, 1);
+  scheduler.AddManager(desMan, "maxTimeForPendingDeletes", 1, 1);
   scheduler.AddWalk(resumable, 4, 100);
 
   scheduler.BeginFrame();
@@ -62,7 +62,7 @@ test("bug 3: the claims walk has its own entry, and its deadline forces it when 
 {
   const scheduler = new CjsBlueScheduler(), desMan = new CjsBlueDesMan(), root = new ICjsGraphRoot();
   const claims = new CjsBlueTraversal().CreateClaimsPlan(object => desMan.Claim(object));
-  scheduler.AddManager(desMan, "maxTimeForPendingEnds", 1, 1);
+  scheduler.AddManager(desMan, "maxTimeForPendingDeletes", 1, 1);
   scheduler.AddWalk(claims, 1, 3);
 
   scheduler.BeginFrame();
