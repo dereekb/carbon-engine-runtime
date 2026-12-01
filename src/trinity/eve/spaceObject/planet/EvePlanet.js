@@ -67,6 +67,13 @@ export class EvePlanet extends EveEffectRoot2
   /** @carbon */
   _estimatedMaxPixelDiameter = 0;
 
+  /**
+   * Scratch for Carbon's local `params` in UpdateEffectChildren (EvePlanet.cpp:47), reset each call to
+   * EveEffectRoot2._freshParams. Per instance, as Carbon's local is per call.
+   * @type {EveChildUpdateParams}
+   */
+  _childParams = new EveChildUpdateParams();
+
   /** m_zOnlyModel (EveChildMeshPtr) [READWRITE, PERSIST] */
 
   @type.object.ref("EveChildMesh")
@@ -175,7 +182,7 @@ export class EvePlanet extends EveEffectRoot2
 
   UpdateEffectChildren(updateContext, worldTransform, renderScale)
   {
-    const params = new EveChildUpdateParams();
+    const params = this._childParams.Copy(EvePlanet._freshParams);
     params.isVisible = this.display && this.lodLevel > Tr2Lod.TR2_LOD_LOW;
     this._CalculatePlanetScaleTransform(worldTransform, renderScale, params.localToWorldTransform);
     for (const child of this.effectChildren)
