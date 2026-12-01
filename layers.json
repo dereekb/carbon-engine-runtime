@@ -174,11 +174,13 @@
     "global/graph": {
       "mayImport": [
         "global/consts",
-        "global/blueexposure"
+        "global/blueexposure",
+        "global/utils"
       ],
       "why": [
         "Graph operations and handlers use Carbon exposure records and shared constants.",
-        "Blue supplies its declarations and policy from outside; no schema or format imports."
+        "Blue supplies its declarations and policy from outside; no schema or format imports.",
+        "The graph root's guid door takes its guid from global/utils' guid(), a leaf."
       ]
     },
     "global/interfaces": {
