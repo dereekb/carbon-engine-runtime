@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { CjsWebgpuPsoDescription } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
-import { CjsDofLayerPass, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { CjsDofLayerPass, RenderState, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 
 // Carbon's backend describes a pipeline incrementally and resolves it at the
 // draw against a DEVICE-side cache (Tr2RenderContextDx12.cpp:793-807). These
@@ -145,7 +145,7 @@ test("read-only depth turns depth writes off, as Carbon's depth write mask", () 
   // Tr2RenderContextDx12.cpp:419: the mask is ALL only while ZWRITEENABLE is
   // set and depth is not read-only. A depth-writing setup is the case that
   // matters: read-only must win over it.
-  const writing = Tr2RenderStateSetup.fromKeyValues([ 14, 1 ]);
+  const writing = Tr2RenderStateSetup.fromKeyValues([ RenderState.RS_ZWRITEENABLE, 1 ]);
 
   assert.equal(description({ renderStateSetup: writing }).BuildRecipe().depthStencil.depthWriteEnabled, true);
   assert.equal(description({ renderStateSetup: writing, readOnlyDepth: true }).BuildRecipe().depthStencil.depthWriteEnabled, false);

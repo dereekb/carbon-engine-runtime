@@ -226,8 +226,9 @@ export class CjsWebgpuPsoDescription
   dofLayerPass = CjsDofLayerPass.NONE;
 
   /**
-   * m_readOnlyDepth, which Carbon folds into the depth write mask
-   * (Tr2RenderContextDx12.cpp:419): while set, no pipeline writes depth.
+   * The context's read-only depth flag. Carbon folds it into the depth write
+   * state (Tr2RenderContextMetal.mm:720, :962; Tr2RenderContextDx12.cpp:419):
+   * while set, no pipeline writes depth.
    */
   readOnlyDepth = false;
 

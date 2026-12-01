@@ -3309,7 +3309,7 @@ export class CjsWebgpuRenderContextAL
    * Their resource barriers have no WebGPU counterpart: the shadow copy above
    * is what the shaders read.
    *
-   * @adapted
+   * @adapted WebGPU has no resource barrier; the depth write state is the pipeline's.
    * @param {boolean} enable Whether depth is read-only.
    */
   SetReadOnlyDepth(enable)

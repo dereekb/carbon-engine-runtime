@@ -4,7 +4,7 @@ import test from "node:test";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
-import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, RenderState, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
 import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2ResourceSetDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
@@ -234,6 +234,29 @@ test("a state change dirties the pipeline and the next draw resolves a second on
   al.DrawIndexedInstanced(36, 1);
   assert.equal(pipelines.length, 2);
   assert.equal(al.DrainTransitions().filter(event => event.type === "pipeline").map(event => event.created).join(","), "true,true,false");
+});
+
+test("read-only depth dirties the pipeline and the next draw writes no depth", () =>
+{
+  // Carbon's Metal backend (Tr2RenderContextMetal.mm:720, :962): the depth
+  // write state is ZWRITEENABLE and not read-only.
+  const { al, pipelines } = composed();
+
+  bindGeometry(al, programFor(al));
+  al.SetRenderStates(Tr2RenderStateSetup.fromKeyValues([ RenderState.RS_ZWRITEENABLE, 1 ]));
+  al.DrawIndexedInstanced(36, 1);
+  assert.equal(pipelines[0].descriptor.depthStencil.depthWriteEnabled, true);
+
+  al.SetReadOnlyDepth(true);
+  assert.equal(al.IsPipelineDirty(), true);
+  al.DrawIndexedInstanced(36, 1);
+  assert.equal(pipelines.length, 2);
+  assert.equal(pipelines[1].descriptor.depthStencil.depthWriteEnabled, false);
+
+  // Back to writable depth: the first pipeline is found again.
+  al.SetReadOnlyDepth(false);
+  al.DrawIndexedInstanced(36, 1);
+  assert.equal(pipelines.length, 2);
 });
 
 test("a forced hash collision still resolves each state to its own pipeline", () =>

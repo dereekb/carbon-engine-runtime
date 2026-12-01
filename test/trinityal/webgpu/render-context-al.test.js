@@ -6,6 +6,10 @@ import { Tr2ColorAttachment, Tr2DepthAttachment } from "../../../npm/dist/trinit
 import { Tr2RenderContextALStub, Tr2BufferAL, Tr2BufferDescriptionAL, Tr2BitmapDimensions, ALResult } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { Failed } from "../../../npm/dist/trinityal/index.js";
+import { BlueClasses } from "../../../npm/dist/blue/index.js";
+
+// ClearUav casts through BeClasses, which library start-up installs.
+BlueClasses.initialize();
 
 /** A stand-in `Tr2ShaderProgramAL` value: valid, holding the given implementation. */
 const programValue = implementation => ({ IsValid: () => true, TrinityALImpl_GetObject: () => implementation });
@@ -667,7 +671,7 @@ test("the primary render context is one per process, as Carbon's static is", () 
   CjsWebgpuRenderContextAL.SetPrimaryRenderContext(null);
 });
 
-test("read-only depth is stored, and the rest report what WebGPU can honestly say", () =>
+test("read-only depth reads back, and the rest report what WebGPU can honestly say", () =>
 {
   const al = ready();
 
