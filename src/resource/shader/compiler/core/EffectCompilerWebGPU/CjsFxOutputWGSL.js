@@ -1047,6 +1047,10 @@ export class CjsFxOutputWGSL
         }
         if (to.IsMatrix() || from.IsMatrix())
         {
+            if (to.IsMatrix() && from.IsScalar())
+            {
+                throw new Error("CjsFxOutputWGSL: a scalar converted to a matrix is not supported yet");
+            }
             if (to.IsMatrix() && from.IsMatrix() && (to.width !== from.width || to.height !== from.height))
             {
                 return this._matrixTruncation(text, from, to);
@@ -1900,7 +1904,12 @@ export class CjsFxOutputWGSL
                 // The result's shape, CommonArgDim's as the strict typing pass
                 // corrects it (Carbon known defect CE-251): fxc splats a
                 // scalar argument, so reflect(s, v) reflects (s, s, s).
-                // refract's index stays scalar.
+                // refract's index stays scalar. WGSL's take vectors only, as
+                // Metal's do, so an all-scalar call is refused.
+                if (type.IsScalar())
+                {
+                    throw new Error(`CjsFxOutputWGSL: ${name} of scalars is not supported`);
+                }
                 const shape = withComponent(type, T.OP_FLOAT);
                 const converted = args.map((arg, i) => this._coerced(arg, name === "refract" && i === 2 ? scalarOf(shape) : shape));
                 return `${INTRINSICS.get(name)}(${converted.join(", ")})`;

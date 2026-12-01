@@ -452,6 +452,12 @@ test("a scalar cast to a matrix is refused until its semantics are decided", () 
 {
     // fxc fills every element; Carbon's Metal cast builds a diagonal matrix.
     assert.throws(() => pixel(compile(`float4 ps():SV_Target { float3x4 m = (float3x4)2; return m[0]; }`)), /scalar cast to a matrix/u);
+    assert.throws(() => pixel(compile(`float4 ps():SV_Target { float3x4 m = 2; return m[0]; }`)), /scalar converted to a matrix/u);
+});
+
+test("an all-scalar reflect is refused: WGSL's, like Metal's, takes vectors", () =>
+{
+    assert.throws(() => pixel(compile(`float4 ps():SV_Target { float a = 0.3; float b = 0.7; return float4(reflect(a, b), 0, 0, 1); }`)), /reflect of scalars/u);
 });
 
 test("sincos stores a multi-component swizzle out per component", async () =>
