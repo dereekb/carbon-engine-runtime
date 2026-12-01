@@ -6,6 +6,7 @@ import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { EveEntity } from "../../trinity/eve/EveEntity.js";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { ITr2ShLightingReceiver } from "../../trinity/core/lighting/ITr2ShLightingReceiver.js";
@@ -32,16 +33,22 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
  * avatar's and cell's store. Each list's members are set up as they join and torn down as they leave
  * (`OnListModified`). Everything else is `IEveSpaceObject2`'s default.
  *
+ * It is an `EveEntity`, as `EveSwarm` is, so the scene registers it, and it registers the avatars it holds, which cast
+ * into the sun cascades (`CjsAvatar.RegisterComponents`): all of them as it joins a registry, and each one that joins or
+ * leaves it while it is in one (EveSwarm.cpp:923, :962, :1000-1030). It picks each avatar's model in its update
+ * (`UpdateSyncronous`), so a pick, which runs only its visibility, changes none.
+ *
  * Ours: Carbon has no interior in space; registered in non-carbon-extensions (`CjsSpaceInterior`), plan item 6.5.
  *
  * Modelled on: EveTransform (trinity/trinity/Eve/EveTransform.h:33-42)
  * Modelled on: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
  * Modelled on: EveChildCloud2 (trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2.cpp:107-174)
+ * Modelled on: EveSwarm (trinity/trinity/Eve/SpaceObject/EveSwarm.h:118-119)
  */
 @meta.define({
   name: "CjsSpaceInterior",
-  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify ],
-  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify ],
+  inherit: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify, EveEntity ],
+  interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify, EveEntity ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
@@ -53,6 +60,16 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
 })
 export class CjsSpaceInterior extends IEveSpaceObject2
 {
+  // Inherited from EveEntity (EveEntity.h:58-61)
+
+  /** m_registry (EveComponentRegistry*) - runtime-only. */
+  registry = null;
+
+  /** m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only. */
+  _componentIndexLookup = new Map();
+
+  /** m_indexInRegistry (size_t) - runtime-only. */
+  indexInRegistry = -1;
 
   /**
    * The avatars it holds, as `Tr2InteriorScene.dynamics` holds its dynamics (Tr2InteriorScene_Blue.cpp:337).
@@ -150,8 +167,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * REMOVED) or the whole list (LOADFINISHED after a read, UNLOADSTART before a clear), and skips events sent while
    * loading: as `Tr2InteriorScene::OnListModified` adds and removes its dynamics (Tr2InteriorScene.cpp:225-281), the
    * Incarna cell its statics (Interior/Tr2InteriorCell.cpp:141-177 at trinity 24d033fa~1), and
-   * `EveChildCloud2::OnListModified` handles UNLOADSTART (EveChildCloud2.cpp:124-145). An avatar takes its holder
-   * (`_SetDynamicParent`); a cell's store takes its parent (`_SetCellParentStore`).
+   * `EveChildCloud2::OnListModified` handles UNLOADSTART (EveChildCloud2.cpp:124-145). An avatar takes its holder and
+   * joins its registry (`_AddDynamic`), or leaves both (`_RemoveDynamic`); a cell's store takes its parent
+   * (`_SetCellParentStore`).
    *
    * @param {number} event The BLUELISTEVENT.
    * @param {number} _key Unused.
@@ -168,15 +186,15 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (list === this.dynamics)
     {
       const dynamics = this.dynamics;
-      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._SetDynamicParent(value, this);
-      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._SetDynamicParent(value, null);
+      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._AddDynamic(this, value);
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._RemoveDynamic(this, value);
       else if (masked === BLUELISTEVENT.BELIST_LOADFINISHED)
       {
-        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._SetDynamicParent(dynamics[i], this);
+        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._AddDynamic(this, dynamics[i]);
       }
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._SetDynamicParent(dynamics[i], null);
+        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._RemoveDynamic(this, dynamics[i]);
       }
     }
     else if (list === this.cells)
@@ -207,6 +225,10 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * member, as `Tr2IntSkinnedObject::PostPhysicsUpdate` registers its store's values each update
    * (Tr2IntSkinnedObject.cpp:78-81).
    *
+   * Last, each dynamic picks its model against the update context's frustum, the frame's view, as
+   * `Tr2InteriorScene::VisibilityQuery` asks each dynamic for the frame (Tr2InteriorScene.cpp:521-548).
+   *
+   * @adapted each dynamic's model is picked here, not in the visibility, as a space pick runs every object's visibility with its own frustum (EveSpaceScene.cpp:3811-3834) and Carbon's interior picks no model for a pick (ours, extensions register: `CjsSpaceInterior`)
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
    *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
    *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame.
@@ -226,6 +248,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, null);
+
+    const frustum = updateContext.GetFrustum();
+    for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
   }
 
   /**
@@ -239,14 +264,14 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   }
 
   /**
-   * Picks each dynamic's model for the frame, then keeps what is in the frustum: each cell's statics, then each
-   * dynamic, as `Tr2InteriorScene::VisibilityQuery` and `ResolveVisibility` do (Tr2InteriorScene.cpp:507-581; the
-   * statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:576-626). The frustum is the update context's,
-   * as `EveTransform::UpdateVisibility` takes it (EveTransform.cpp:302-368).
+   * Keeps what is in the frustum: each cell's statics, then each dynamic, as `Tr2InteriorScene::ResolveVisibility`
+   * does (Tr2InteriorScene.cpp:553-581; the statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:
+   * 576-626). The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it
+   * (EveTransform.cpp:302-368): the frame's view, or a pick's (EveSpaceScene.cpp:3811-3834). The dynamics' models are
+   * picked in the update (`UpdateSyncronous`).
    *
-   * @adapted one frustum, the space scene's, serves the LOD choice and the test; the interior scene derives each from
-   *   the renderer's view and projection.
-   * @param {object} updateContext The frame's EveUpdateContext.
+   * @adapted the space scene's frustum, where the interior scene derives one from the renderer's view and projection
+   * @param {object} updateContext The frame's or a pick's EveUpdateContext.
    * @param {mat4} _parentTransform The parent's world transform; unused, as the interior sits at the origin.
    * @returns {void}
    */
@@ -255,8 +280,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     const frustum = updateContext.GetFrustum();
     const cells = this.cells, dynamics = this.dynamics, visible = this._visibleObjects;
     const mat4_0 = CjsSpaceInterior.scratch.mat4_0;
-
-    for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
 
     visible.length = 0;
     for (let i = 0; i < cells.length; i++)
@@ -447,6 +470,142 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     return out;
   }
 
+  /**
+   * Registers each avatar it holds, as `EveSwarm::RegisterComponents` registers its renderables
+   * (EveSwarm.cpp:1000-1017).
+   *
+   * @adapted no `EveShip2::RegisterComponents` and no `UnRegisterAllComponents( this )`, as the interior is no ship and registers no component of its own
+   * @returns {void}
+   */
+  RegisterComponents()
+  {
+    const registry = this.GetComponentRegistry();
+    if (registry)
+    {
+      const dynamics = this.dynamics;
+      for (let i = 0; i < dynamics.length; i++) dynamics[i].Register(registry);
+    }
+  }
+
+  /**
+   * Unregisters each avatar it holds, as `EveSwarm::UnRegisterComponents` unregisters its renderables
+   * (EveSwarm.cpp:1019-1030).
+   *
+   * @adapted no `EveShip2::UnRegisterComponents`, as the interior is no ship
+   * @returns {void}
+   */
+  UnRegisterComponents()
+  {
+    const registry = this.GetComponentRegistry();
+    if (registry)
+    {
+      const dynamics = this.dynamics;
+      for (let i = 0; i < dynamics.length; i++) dynamics[i].UnRegister(registry);
+    }
+  }
+
+  /**
+   * Whether this entity currently belongs to a component registry.
+   *
+   * @implemented
+   * @returns {boolean} True while registered.
+   * @delegates EveEntity#IsInRegistry
+   */
+  IsInRegistry()
+  {
+    return EveEntity.prototype.IsInRegistry.call(this);
+  }
+
+  /**
+   * Joins a component registry, leaving the previous one first.
+   *
+   * @implemented
+   * @param {object|null} registry The EveComponentRegistry to join.
+   * @returns {void}
+   * @delegates EveEntity#Register
+   */
+  Register(registry)
+  {
+    return EveEntity.prototype.Register.call(this, registry);
+  }
+
+  /**
+   * Leaves the given registry when it is the one this entity is in.
+   *
+   * @implemented
+   * @param {object|null} registry The EveComponentRegistry to leave.
+   * @returns {void}
+   * @delegates EveEntity#UnRegister
+   */
+  UnRegister(registry)
+  {
+    return EveEntity.prototype.UnRegister.call(this, registry);
+  }
+
+  /**
+   * Asks the current registry to re-evaluate this entity's components.
+   *
+   * @implemented
+   * @returns {void}
+   * @delegates EveEntity#ReRegister
+   */
+  ReRegister()
+  {
+    return EveEntity.prototype.ReRegister.call(this);
+  }
+
+  /**
+   * The registry this entity belongs to, or null.
+   *
+   * @implemented
+   * @returns {object|null} The EveComponentRegistry.
+   * @delegates EveEntity#GetComponentRegistry
+   */
+  GetComponentRegistry()
+  {
+    return EveEntity.prototype.GetComponentRegistry.call(this);
+  }
+
+  /**
+   * The registry slot index recorded for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {number|undefined} The slot index, or undefined.
+   * @delegates EveEntity#GetComponentIndex
+   */
+  GetComponentIndex(componentBit)
+  {
+    return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
+  }
+
+  /**
+   * Records the slot index a registry assigned for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @param {number} index The slot index.
+   * @returns {void}
+   * @delegates EveEntity#SetComponentState
+   */
+  SetComponentState(componentBit, index)
+  {
+    return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
+  }
+
+  /**
+   * Drops the recorded slot index for a component bit.
+   *
+   * @implemented
+   * @param {number} componentBit The component bit.
+   * @returns {void}
+   * @delegates EveEntity#RemoveComponentState
+   */
+  RemoveComponentState(componentBit)
+  {
+    return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
+  }
+
   /** Scratch slots, written before they are read. */
   static scratch = {
     vec4_0: vec4.create(),
@@ -460,17 +619,37 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   };
 
   /**
-   * Hands an avatar its holder, or none: its store's parent becomes the holder's store, or the global store again, and
-   * it is told its holder (`CjsAvatar.SetSpaceObjectParent`).
+   * Hands an avatar its holder: its store's parent becomes the holder's store, it is told its holder
+   * (`CjsAvatar.SetSpaceObjectParent`), and it joins the holder's registry while the holder is in one, as
+   * `EveSwarm::AddSwarmer` initializes a renderable with its owner, then registers it (EveSwarm.cpp:914-924).
    *
+   * @param {CjsSpaceInterior} interior The holder.
    * @param {CjsAvatar} dynamic The avatar.
-   * @param {CjsSpaceInterior|null} interior The holder, or null as it leaves.
    * @returns {void}
    */
-  static _SetDynamicParent(dynamic, interior)
+  static _AddDynamic(interior, dynamic)
   {
-    dynamic.variableStore.SetParentVariableStore(interior === null ? Tr2VariableStore.globalStore() : interior.variableStore);
+    dynamic.variableStore.SetParentVariableStore(interior.variableStore);
     dynamic.SetSpaceObjectParent(interior);
+    const registry = interior.GetComponentRegistry();
+    if (registry) dynamic.Register(registry);
+  }
+
+  /**
+   * Takes an avatar's holder away: its store's parent is the global store again, it is told it has none, and it leaves
+   * the holder's registry while the holder is in one, as `EveSwarm::RemoveSwarmer` clears a renderable's owner, then
+   * unregisters it (EveSwarm.cpp:957-963).
+   *
+   * @param {CjsSpaceInterior} interior The holder.
+   * @param {CjsAvatar} dynamic The avatar.
+   * @returns {void}
+   */
+  static _RemoveDynamic(interior, dynamic)
+  {
+    dynamic.variableStore.SetParentVariableStore(Tr2VariableStore.globalStore());
+    dynamic.SetSpaceObjectParent(null);
+    const registry = interior.GetComponentRegistry();
+    if (registry) dynamic.UnRegister(registry);
   }
 
   /**

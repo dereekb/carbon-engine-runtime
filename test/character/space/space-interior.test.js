@@ -5,7 +5,9 @@
 // per-object layout with last frame's palette and world and the interior's SH lighting, and its area effects resolve
 // through its store, whose parent is the interior's (step 2); outside one, the avatar's per-object data is the
 // interior scene's, which interior picking reads. While held, it sorts among transparents by its distance from the
-// camera (step 3).
+// camera, and the interior, an entity as EveSwarm is, registers it in the scene's registry as a shadow caster that
+// draws into the sun cascades; the interior picks its avatars' models in its update, so a space pick changes none
+// (step 3).
 //
 // Not tested here: the Depth prepass, which needs the avatar routed to the space entries (plan item 6.6), as does an
 // effect that declares `CharacterSpaceSceneData` (the shipped avatar effects do not, so the chain is tested where the
@@ -25,9 +27,12 @@ import {
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import {
-    EveSpaceScene, IEveSpaceObject2ParentData, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, Tr2VariableStore,
-    TriDevice, TriFrustum, TriViewport, trinity
+    EveComponentType, EveSpaceScene, IEveSpaceObject2ParentData, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
+    Tr2VariableStore, TriDevice, TriFrustum, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
+import { Tr2GpuResourcePool, Tr2ShadowMap } from "../../../npm/dist/trinity/core/index.js";
+import { ShadowQuality, Tr2RenderReason } from "../../../npm/dist/trinity/generated/trinityCore/enums.js";
+import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { createSpaceSceneDriver } from "../../../npm/dist/core/scene/createSpaceSceneDriver.js";
@@ -353,11 +358,12 @@ test("cells update before the dynamics, their statics in the frustum are drawn, 
     const frustum = new TriFrustum();
     const context = { GetTime: () => 7 * FRAME, GetFrustum: () => frustum };
     interior.UpdateSyncronous(context);
-    assert.deepEqual(calls, [ [ "advance" ], [ "box" ], [ "cell", 7 * FRAME ], [ "pre", 7 * FRAME ], [ "post", 7 * FRAME, null ] ]);
+    assert.deepEqual(calls, [ [ "advance" ], [ "box" ], [ "cell", 7 * FRAME ], [ "pre", 7 * FRAME ], [ "post", 7 * FRAME, null ], [ "lod", frustum ] ],
+        "last, each dynamic picks its model from the update context's frustum");
 
     calls.length = 0;
     interior.UpdateVisibility(context, null);
-    assert.deepEqual(calls, [ [ "lod", frustum ] ], "each dynamic picks its model from the space frustum");
+    assert.deepEqual(calls, [], "the visibility only tests the frustum");
     assert.deepEqual(interior.GetRenderables__Impostors([], null), [ inside ], "the cell's static in the frustum, not the one outside");
 
     const min = vec3.create(), max = vec3.create();
@@ -634,6 +640,155 @@ test("a held avatar sorts by its distance from the camera, unheld by 0, and the 
 
     interior.RemoveDynamic(near);
     assert.equal(near.GetSortValue(), 0, "removed, 0 again");
+});
+
+test("in a scene's registry the interior's avatars are shadow casters, as they join and leave, and none once it leaves", t =>
+{
+    // EveSwarm's shape: the container registers its renderables (EveSwarm.cpp:923, :962, :1000-1030), each of which
+    // registers itself as a caster (EveSwarmRenderable::RegisterComponents, cpp:306-313).
+    const scene = new EveSpaceScene();
+    t.after(() => scene.Destruct());
+    const registry = scene.componentRegistry;
+    const casters = () => new Set(registry.GetComponents(EveComponentType.ShadowCaster));
+    const Avatar = () =>
+    {
+        const avatar = new CjsAvatar();
+        avatar.SetFrontDoll(RecordingDoll([]));
+        return avatar;
+    };
+    const interior = new CjsSpaceInterior(), one = Avatar(), two = Avatar(), three = Avatar();
+    interior.AddDynamic(one);
+    interior.AddDynamic(two);
+    assert.equal(one.IsInRegistry(), false, "outside a scene, in no registry");
+
+    assert.equal(scene.objects.Append(interior), true);
+    assert.equal(interior.GetComponentRegistry(), registry, "the scene registers the interior");
+    assert.deepEqual(casters(), new Set([ one, two ]), "and the interior its avatars, each a caster");
+
+    interior.AddDynamic(three);
+    assert.deepEqual(casters(), new Set([ one, two, three ]), "one that joins while it is registered");
+    interior.RemoveDynamic(one);
+    assert.equal(one.IsInRegistry(), false, "one that leaves leaves the registry");
+    assert.deepEqual(casters(), new Set([ two, three ]));
+
+    scene.objects.Remove(0);
+    assert.equal(interior.IsInRegistry(), false);
+    assert.equal(two.IsInRegistry(), false);
+    assert.deepEqual(casters(), new Set(), "none once the interior leaves the scene");
+});
+
+test("a held avatar casts when its world box's sphere is in the shadow frustum and covers more than 15 pixels", t =>
+{
+    // EveSwarmRenderable::IsCastingShadow (EveSwarm.cpp:242-267), with the avatar's own sphere.
+    const avatar = new CjsAvatar();
+    avatar.SetFrontDoll(RecordingDoll([]));
+    t.mock.method(avatar, "GetWorldBoundingBox", (min, max) => { vec3.set(min, -1, 0, -1); vec3.set(max, 1, 2, 1); return true; });
+    const spheres = [];
+    let visible = true, pixels = 20;
+    const shadowFrustum = {
+        IsVisible: (_camera, sphere) => { spheres.push(Array.from(sphere)); return visible; },
+        GetSizeInShadow: () => pixels
+    };
+    const { TR2RENDERREASON_NORMAL: NORMAL, TR2RENDERREASON_REFLECTION: REFLECTION } = Tr2RenderReason;
+    const size = [ -1 ];
+
+    assert.equal(avatar.IsCastingShadow__ShadowFrustum(null, shadowFrustum, NORMAL, size), false, "unheld, it casts nothing");
+    assert.deepEqual(spheres, []);
+
+    new CjsSpaceInterior().AddDynamic(avatar);
+    assert.equal(avatar.IsCastingShadow__ShadowFrustum(null, shadowFrustum, NORMAL, size), true);
+    assert.equal(size[0], 20, "its size in the shadow");
+    assert.deepEqual(spheres, [ [ 0, 1, 0, Math.fround(Math.sqrt(12) / 2) ] ], "the sphere around its world box");
+    assert.equal(avatar.IsCastingShadow__ShadowFrustum(null, shadowFrustum, REFLECTION, size), false, "not for a reflection");
+
+    pixels = 15;
+    assert.equal(avatar.IsCastingShadow__ShadowFrustum(null, shadowFrustum, NORMAL, size), false, "15 pixels or fewer");
+    visible = false;
+    assert.equal(avatar.IsCastingShadow__ShadowFrustum(null, shadowFrustum, NORMAL, size), false);
+    assert.equal(size[0], 0, "outside the shadow frustum, no size");
+});
+
+test("the interior's update picks each avatar's model once; a space pick shows or hides no slot and puts in no edit", t =>
+{
+    // Carbon's interior picks its dynamics' models for the frame (Tr2InteriorScene.cpp:521-548), never for a pick; the
+    // space pick runs each object's visibility with its own frustum (EveSpaceScene.cpp:3811-3834).
+    const scene = new EveSpaceScene();
+    t.after(() => scene.Destruct());
+    const interior = new CjsSpaceInterior();
+    const calls = [];
+    const Avatar = name =>
+    {
+        const avatar = new CjsAvatar();
+        avatar.SetFrontDoll({
+            model: null,
+            SetVariableStore() {},
+            UpdateDrawnSlots: () => { calls.push([ name, "slots" ]); return false; },
+            IsUpdatePending: () => true,
+            IsUpdateGood: () => true,
+            IsComposed: () => true,
+            CommitUpdate: () => { calls.push([ name, "commit" ]); return false; }
+        });
+        t.mock.method(avatar, "PrePhysicsUpdate", () => {});
+        t.mock.method(avatar, "PostPhysicsUpdate", () => {});
+        interior.AddDynamic(avatar);
+        return avatar;
+    };
+    Avatar("one");
+    Avatar("two");
+    assert.equal(scene.objects.Append(interior), true);
+
+    const camera = Camera([ 0, 1, 4 ], [ 0, 1, 0 ]);
+    Tr2Renderer.SetViewTransform(camera.view);
+    Tr2Renderer.SetProjectionTransform(camera.projection);
+    scene.StampFrameContext({ frustum: camera.frustum });
+    interior.UpdateSyncronous(scene.updateContext);
+    assert.deepEqual(calls, [ [ "one", "slots" ], [ "one", "commit" ], [ "two", "slots" ], [ "two", "commit" ] ],
+        "the frame's update: each avatar's drawn slots, then its pending edit");
+
+    calls.length = 0;
+    scene.GetPickingObjectsToRender(Tr2RenderContext_GetMainThreadRenderContext());
+    assert.deepEqual(calls, [], "the pick touches neither");
+});
+
+test("with cascaded shadows, a held avatar draws into the cascades with its space per-object data and the Shadow technique", { skip, timeout: 3600000 }, async t =>
+{
+    // EveSpaceScene::SetupCascadedShadows asks each caster per cascade (EveSpaceScene.cpp:722-760); the cascades draw
+    // with Shadow (our EveSpaceScene.js SetupCascadedShadows).
+    await Content(t);
+    const gpu = Device(t);
+    const avatar = await LoadAvatar(t, gpu);
+    const scene = new EveSpaceScene();
+    t.after(() => scene.Destruct());
+    const interior = new CjsSpaceInterior();
+    interior.AddDynamic(avatar);
+    assert.equal(scene.objects.Append(interior), true);
+    assert.deepEqual(scene.componentRegistry.GetComponents(EveComponentType.ShadowCaster), [ avatar ]);
+
+    await Frame(gpu, scene, Camera([ 0, 1, 4 ], [ 0, 1, 0 ]), 1);
+    scene.cascadedShadowMap = new Tr2ShadowMap();
+    scene.cascadedShadowMap.Setup(512, 16, false);
+    scene.shadowQualitySetting = ShadowQuality.SHADOW_HIGH;
+
+    const opaque = OwnBatchCount(avatar, OPAQUE, gpu.context);
+    assert.ok(opaque > 0);
+    const data = t.mock.method(avatar, "GetShadowPerObjectData");
+    const batches = t.mock.method(avatar, "GetShadowBatches");
+    const drawn = [];
+    t.mock.method(gpu.context, "RenderBatches", (list, technique) => { drawn.push([ technique, list.GetBatchCount() ]); return true; });
+    const pool = new Tr2GpuResourcePool().SetRenderContext(gpu.context);
+    const depthMap = pool.GetTempTexture__WidthHeight("depth", 64, 64, PixelFormat.PIXEL_FORMAT_R8_UNORM,
+        Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE).Get();
+    scene.RenderShadows(depthMap, null, pool, gpu.context, new Tr2Renderer());
+
+    const cascades = data.mock.callCount();
+    assert.ok(cascades > 0, "it casts into some cascade");
+    assert.equal(batches.mock.callCount(), cascades);
+    for (let i = 0; i < cascades; i++)
+    {
+        assert.equal(data.mock.calls[i].result.constructor, CjsSpacePerObjectDataSkinned, "the space per-object data");
+        assert.equal(batches.mock.calls[i].arguments[1], data.mock.calls[i].result, "its batches take it");
+    }
+    assert.deepEqual(drawn, Array.from({ length: cascades }, () => [ "Shadow", opaque ]), "each cascade draws its opaque batches with Shadow");
 });
 
 test("an avatar the interior holds writes the space layout and resolves through its store; outside, the interior scene's layout", { skip, timeout: 3600000 }, async t =>
