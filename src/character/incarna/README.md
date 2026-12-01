@@ -30,6 +30,7 @@ names its donor. For these reconstructed classes:
 |---|---|---|
 | `Tr2InteriorCell` | none in build 1142708 | Carbon's: one room's statics, its light maps and reflection map, and a variable store of its own, parented to the global store. A `Tr2InteriorScene` holds cells in `cells` and draws their statics. Its spherical-harmonic probes and its light and dynamic membership tests are not ported. |
 | `Tr2InteriorStatic` | interior kit pieces | Carbon's: placed by `worldPosition` and `rotation` in its cell's space, bounded by its own geometry, and bound under its cell's store. On `Initialize` it also replaces each area's `Tr2ShaderMaterial` with the `Tr2Effect` it becomes; situation selection is not ported. |
+| `CjsIncarnaBalcony` | the Caldari walkway kit | Ours: builds the captain's quarters balcony as one `Tr2InteriorCell` (the eight pieces, their placement, the cell's store values, the solid areas' depth writes), for the character stage and the space interior. |
 | `Tr2InteriorFlare`, `Tr2InteriorFlareData` | interior flares | Data only: nothing draws them yet. |
 | `Tr2InteriorParticleObject` | interior particles | Data only: nothing draws it yet. |
 | `Tr2ShaderMaterial` | the effect of an Incarna mesh area | Read, then converted: `CreateEffect` moves its parameters into a `Tr2Effect` whose path comes from the shader library, `res:/graphics/shaders/compiled/dx11/<source>.fxt`. The material itself never draws (`IsGood()` false). |
