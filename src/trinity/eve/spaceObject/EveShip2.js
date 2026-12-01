@@ -67,10 +67,6 @@ export class EveShip2 extends EveMobile
   @type.uint32
   displayKillCounterValue = 0;
 
-  /** m_maxSpeed (float) [READWRITE] - the maximum speed of the ship. */
-  @type.float32
-  maxSpeed = 0;
-
   /** m_speed (TriFloatPtr) [READ] */
   @type.object.ref("TriFloat")
   speed = null;

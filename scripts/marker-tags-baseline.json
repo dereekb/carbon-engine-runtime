@@ -291,7 +291,7 @@
     "src/trinity/eve/spaceObject/EveMobile.js": 3,
     "src/trinity/eve/spaceObject/EveRootTransform.js": 7,
     "src/trinity/eve/spaceObject/EveShip2.js": 1,
-    "src/trinity/eve/spaceObject/EveSpaceObject2.js": 35,
+    "src/trinity/eve/spaceObject/EveSpaceObject2.js": 33,
     "src/trinity/eve/spaceObject/EveTransform.js": 1,
     "src/trinity/eve/spaceObject/planet/EvePlanet.js": 3,
     "src/trinity/eve/spaceObject/swarm/EveSwarm.js": 6,

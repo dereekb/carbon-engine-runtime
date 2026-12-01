@@ -528,6 +528,14 @@ export class EveSpaceObject2 extends IInitialize
   @type.float32
   activationStrength = 1;
 
+  /** m_maxSpeed (float), declared here (EveSpaceObject2.h:582, 0 at cpp:164); EveShip2 exposes it [READWRITE].
+   * Handed to the effect children as ownerMaxSpeed.
+   * @type {number}
+   * @carbon
+   */
+  @type.float32
+  maxSpeed = 0;
+
   /** m_albedoColor (Color) [READWRITE]
    * Hull albedo used when registering secondary lighting.
    * @type {Float32Array}
@@ -1048,6 +1056,12 @@ export class EveSpaceObject2 extends IInitialize
    */
   static _shapeRadiusScratch = vec3.create();
 
+  /**
+   * A never-written EveChildUpdateParams: the fresh construction each pass's scratch is reset to.
+   * @type {EveChildUpdateParams}
+   */
+  static _freshParams = new EveChildUpdateParams();
+
   // Carbon m_vsData / m_psData: the PERSISTENT per-object records. They are
   // owner-held members across frames rather than pool leases, because the
   // object fills them during update and reads them back afterwards
@@ -1074,6 +1088,20 @@ export class EveSpaceObject2 extends IInitialize
    * @carbon
    */
   _psData = RawData.create("EveSpaceObjectPSData");
+
+  /**
+   * Scratch for Carbon's local `params` in UpdateSyncronous (EveSpaceObject2.cpp:586), reset each pass to
+   * _freshParams. Per instance, as Carbon's local is per call.
+   * @type {EveChildUpdateParams}
+   */
+  _syncParams = new EveChildUpdateParams();
+
+  /**
+   * Scratch for Carbon's local `params` in UpdateAsyncronous (EveSpaceObject2.cpp:710), reset each pass to
+   * _freshParams.
+   * @type {EveChildUpdateParams}
+   */
+  _asyncParams = new EveChildUpdateParams();
 
   /**
    * Links the authored controllers, pushes authored inherit properties down to
@@ -1886,14 +1914,13 @@ export class EveSpaceObject2 extends IInitialize
 
   /**
    * Refreshes the world transform, then - when the update flag is on - places the observers, stamps the LOD-gated curve clock while advancing the overlay effects, runs the effect children's synchronous pass with the current placement, and updates the impact overlay; the overlay effects receive the context time as both clocks, as Carbon does.
-   * Effect children borrow the root bone palette (cpp:598). Adapted: the
-   * CPU animation updater advances by context delta instead of native clock.
+   * Effect children borrow the root bone palette (cpp:594).
    *
-   * @adapted
+   * @adapted the CPU animation updater advances by the context delta instead of the native clock.
    * @returns {boolean} False when the update flag is off; the world transform is refreshed either way.
    * @carbon
    */
-  UpdateSyncronous(updateContext = null)
+  UpdateSyncronous(updateContext)
   {
     const time = updateContext.GetTime();
     this.UpdateWorldTransform(time);
@@ -1926,26 +1953,26 @@ export class EveSpaceObject2 extends IInitialize
       this._lastCurveUpdateTime = time;
       for (const overlay of this.overlayEffects)
       {
-        overlay?.Update(time, time);
+        overlay.Update(time, time);
       }
     }
 
     if (this.effectChildren.length)
     {
-      const params = new EveChildUpdateParams();
+      const params = this._syncParams.Copy(EveSpaceObject2._freshParams);
       params.spaceObjectParent = this;
-      params.ownerMaxSpeed = Number(this.maxSpeed) || 0;
+      params.ownerMaxSpeed = this.maxSpeed;
       params.activationStrength = this.activationStrength;
       this.GetLocalToWorldTransform(params.localToWorldTransform);
       params.ballPosition = this.translationCurve; // Carbon: params.ballPosition = m_ballPosition (cpp:592)
-      // Carbon cpp:598/724 borrows the root mesh-bone palette in both phases.
+      // Carbon cpp:594/719 borrows the root mesh-bone palette in both phases.
       const { bones, boneCount } = getBoneList(this.animationUpdater);
       params.bones = bones;
       params.boneCount = boneCount;
       for (const child of this.effectChildren)
       {
-        params.isVisible = this.display && (this.DisplayChildren() || !!child?.IsAlwaysOn());
-        child?.UpdateSyncronous(updateContext, params);
+        params.isVisible = this.display && (this.DisplayChildren() || child.IsAlwaysOn());
+        child.UpdateSyncronous(updateContext, params);
       }
     }
 
@@ -1959,14 +1986,13 @@ export class EveSpaceObject2 extends IInitialize
    * Runs the controllers at a frequency derived from the hull's estimated pixel diameter against the context's high-detail threshold, advances the object curve sets only on frames the synchronous LOD gate stamped, then updates the transform children, the effect children and the impact overlay.
    * Carbon cpp:733-743 updates attachment lights from the prepared ship data
    * before the impact overlay; effect children borrow the root bone palette
-   * at cpp:724. Adapted: JS executes this update phase serially
-   * and returns the computed controller frequency; the native method is void.
+   * at cpp:719.
    *
-   * @adapted
+   * @adapted JS runs this phase serially and returns the controller frequency; the native method is void.
    * @returns {number} The controller update frequency in 0..1, which is also handed to the effect children; 0 when the hull is not visible or the update flag is off.
    * @carbon
    */
-  UpdateAsyncronous(updateContext = null)
+  UpdateAsyncronous(updateContext)
   {
     // Carbon cpp:633: re-arm the once-per-frame palette upload.
     this._boneOffsets.AdvanceFrame();
@@ -1982,7 +2008,7 @@ export class EveSpaceObject2 extends IInitialize
       : 0;
     for (const controller of this.controllers)
     {
-      controller?.Update(frequency);
+      controller.Update(frequency);
     }
 
     // Carbon cpp:626-663: the persistent buffers are invalidated once per
@@ -2024,7 +2050,7 @@ export class EveSpaceObject2 extends IInitialize
     {
       if (this.customMasks.length > slot)
       {
-        this.customMasks[slot]?.FillPerObjectData(slot, this._vsData, this._psData);
+        this.customMasks[slot].FillPerObjectData(slot, this._vsData, this._psData);
       }
       else
       {
@@ -2052,21 +2078,21 @@ export class EveSpaceObject2 extends IInitialize
 
     if (this.effectChildren.length)
     {
-      const params = new EveChildUpdateParams();
+      const params = this._asyncParams.Copy(EveSpaceObject2._freshParams);
       params.spaceObjectParent = this;
-      params.ownerMaxSpeed = Number(this.maxSpeed) || 0;
+      params.ownerMaxSpeed = this.maxSpeed;
       params.activationStrength = this.activationStrength;
       params.controllerUpdateFrequency = frequency;
       this.GetLocalToWorldTransform(params.localToWorldTransform);
       params.ballPosition = this.translationCurve; // Carbon: params.ballPosition = m_ballPosition (cpp:717)
-      // Carbon cpp:598/724 borrows the root mesh-bone palette in both phases.
+      // Carbon cpp:594/719 borrows the root mesh-bone palette in both phases.
       const { bones, boneCount } = getBoneList(this.animationUpdater);
       params.bones = bones;
       params.boneCount = boneCount;
       for (const child of this.effectChildren)
       {
-        params.isVisible = this.display && (this.DisplayChildren() || !!child?.IsAlwaysOn());
-        child?.UpdateAsyncronous(updateContext, params);
+        params.isVisible = this.display && (this.DisplayChildren() || child.IsAlwaysOn());
+        child.UpdateAsyncronous(updateContext, params);
       }
     }
 

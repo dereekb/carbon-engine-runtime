@@ -761,6 +761,7 @@ test("EveSpaceObject2 drives observers, controller frequency, mute, and emitter 
 
   Array.prototype.push.call(object.controllers, new FrequencyController());
   object.estimatedPixelDiameter = 50;
+  // The child records copies: the params are the pass's scratch, like Carbon's stack value valid only during the call.
   const childUpdates = [];
   Array.prototype.push.call(object.effectChildren, Object.assign(new EveSpaceObjectChild(), {
     IsAlwaysOn()
@@ -769,11 +770,11 @@ test("EveSpaceObject2 drives observers, controller frequency, mute, and emitter 
     },
     UpdateSyncronous(context, params)
     {
-      childUpdates.push(["synchronous", context, params]);
+      childUpdates.push(["synchronous", context, { ...params }]);
     },
     UpdateAsyncronous(context, params)
     {
-      childUpdates.push(["asynchronous", context, params]);
+      childUpdates.push(["asynchronous", context, { ...params }]);
     }
   }));
 
