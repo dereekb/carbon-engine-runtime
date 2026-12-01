@@ -919,7 +919,8 @@ export class CjsFxOutputGLSL
         {
             throw new Error("CjsFxOutputGLSL: GetDimensions( mip, w, h, levels ) needs a texture's level count, which GLSL ES 3.00 cannot query");
         }
-        if (!objectType.IsTexture() || args.length !== 2 || objectType.IsTextureArray())
+        // Carbon's two-argument overloads are 2D and cube (MSLInclude.h:320-333).
+        if (!objectType.IsTexture() || args.length !== 2 || objectType.IsTextureArray() || objectType.builtInType === T.OP_TEXTURE3D)
         {
             throw new Error("CjsFxOutputGLSL: GetDimensions with these arguments is not supported yet");
         }

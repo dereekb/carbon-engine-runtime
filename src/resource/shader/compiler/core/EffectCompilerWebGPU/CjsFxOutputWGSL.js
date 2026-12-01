@@ -114,6 +114,9 @@ export class CjsFxOutputWGSL
     /** Indices printed as the temporary _targetOnce evaluated them into, by node. @type {Map<object, string>} */
     _evaluated = new Map();
 
+    /** Vector components passed to out/inout parameters: the argument to the temporary it is copied through. */
+    _copied = new Map();
+
     /** The parameters this printer leaves out, as module-scope bindings stand for them. @type {Set<object>} */
     _moduleScopeParams = new Set();
 
@@ -729,6 +732,11 @@ export class CjsFxOutputWGSL
         }
         if (node.GetNodeType() === N.NT_FUNCTION_CALL)
         {
+            const copies = componentReferences(node);
+            if (copies.length > 0)
+            {
+                return this._copyThrough(node, copies, pad);
+            }
             const call = this._expression(node);
             return node.GetType().builtInType === T.OP_VOID || node.GetType().builtInType === 0 ? `${pad}${call};` : `${pad}_ = ${call};`;
         }
@@ -736,7 +744,7 @@ export class CjsFxOutputWGSL
     }
 
     /**
-     * HLSL's `texture.GetDimensions(out width, out height)` on a 2D texture,
+     * HLSL's `texture.GetDimensions(out width, out height)` on a 2D or cube texture,
      * a statement in WGSL: each out argument is assigned its component of
      * `textureDimensions`, converted to the argument's type as HLSL does.
      * On a cube, `GetDimensions(mip, out width, out height, out levels)` as
@@ -744,7 +752,7 @@ export class CjsFxOutputWGSL
      * `textureNumLevels` for the level count.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} object The texture.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The out arguments.
+     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The arguments.
      * @param {string} pad Indent.
      * @returns {string} The statements.
      */
@@ -752,7 +760,8 @@ export class CjsFxOutputWGSL
     {
         const objectType = typeOf(object);
         const withMip = args.length === 4 && objectType.builtInType === T.OP_TEXTURECUBE;
-        if (!objectType.IsTexture() || objectType.IsTextureArray() || (args.length !== 2 && !withMip))
+        // Carbon's two-argument overloads are 2D and cube (MSLInclude.h:320-333).
+        if (!objectType.IsTexture() || objectType.IsTextureArray() || objectType.builtInType === T.OP_TEXTURE3D || (args.length !== 2 && !withMip))
         {
             throw new Error("CjsFxOutputWGSL: GetDimensions with these arguments is not supported yet");
         }
@@ -857,6 +866,65 @@ export class CjsFxOutputWGSL
             lines.push(`${outer}}`);
             return lines.join("\n");
         });
+    }
+
+    /**
+     * A call in statement position that passes a vector component to an
+     * `out` or `inout` parameter. WGSL cannot point at a vector component,
+     * so each such argument is copied into a temporary of the parameter's
+     * type, the call takes the temporary, and the temporary is copied back,
+     * which is HLSL's own copy-in/copy-out. An `out` temporary is not
+     * copied in. Each argument's side-effecting indices are evaluated once
+     * (`_targetOnce`).
+     *
+     * @adapted WGSL cannot take the address of a vector component
+     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The call.
+     * @param {Array<{ argument: import("../ASTNode/ASTNode.js").ASTNode, param: import("../ASTNode/ASTNode.js").ASTNode }>} copies The arguments to copy.
+     * @param {string} pad Indent.
+     * @returns {string} The statements.
+     */
+    _copyThrough(node, copies, pad)
+    {
+        const print = (index, indent) =>
+        {
+            if (index < copies.length)
+            {
+                return this._targetOnce(copies[index].argument, indent, inner => print(index + 1, inner));
+            }
+
+            const inner = `${indent}    `;
+            const lines = [ `${indent}{` ];
+            const temps = copies.map(() => `cjs_t${this._temps++}`);
+
+            copies.forEach(({ argument, param }, i) =>
+            {
+                const type = param.GetSymbol().type;
+                const wgsl = CjsFxWgslTypes.wgslType(type, symbol => this._nameOf(symbol));
+                const copyIn = param.GetToken().type === T.OP_INOUT ? ` = ${this._coerced(argument, type)}` : "";
+                lines.push(`${inner}var ${temps[i]} : ${wgsl}${copyIn};`);
+                this._copied.set(argument, temps[i]);
+            });
+
+            try
+            {
+                const call = this._expression(node);
+                lines.push(node.GetType().builtInType === T.OP_VOID || node.GetType().builtInType === 0 ? `${inner}${call};` : `${inner}_ = ${call};`);
+            }
+            finally
+            {
+                copies.forEach(({ argument }) => this._copied.delete(argument));
+            }
+
+            copies.forEach(({ argument, param }, i) =>
+            {
+                lines.push(`${inner}${this._lvalue(argument)} = ${this._convert(temps[i], param.GetSymbol().type, typeOf(argument))};`);
+            });
+
+            lines.push(`${indent}}`);
+            return lines.join("\n");
+        };
+
+        return print(0, pad);
     }
 
     /**
@@ -1146,7 +1214,33 @@ export class CjsFxOutputWGSL
      */
     _convertExplicit(node, type)
     {
+        if (type.IsMatrix() && typeOf(node).IsScalar())
+        {
+            return this._matrixSplat(this._coerced(node, scalarOf(type)), type);
+        }
         return `(${this._coerced(node, type)})`;
+    }
+
+    /**
+     * HLSL's scalar-to-matrix cast, `(float3x3)s`: every element is the
+     * scalar. WGSL has no matrix splat, so a generated helper takes the
+     * scalar once.
+     *
+     * @param {string} text The scalar, of the matrix's component type.
+     * @param {Type} type The matrix type.
+     * @returns {string} The call.
+     */
+    _matrixSplat(text, type)
+    {
+        const scalar = CjsFxWgslTypes.wgslScalar(type.builtInType);
+        const wgsl = `mat${type.height}x${type.width}<${scalar}>`;
+        const name = `cjs_splat_${type.height}x${type.width}`;
+        if (!this._helpers.has(name))
+        {
+            const elements = new Array(type.height * type.width).fill("s");
+            this._helpers.set(name, `fn ${name}(s : ${scalar}) -> ${wgsl}\n{\n    return ${wgsl}(${elements.join(", ")});\n}\n`);
+        }
+        return `${name}(${text})`;
     }
 
     /**
@@ -1694,7 +1788,12 @@ export class CjsFxOutputWGSL
             }
             if (param && isReferenceParam(param))
             {
-                parts.push(`&${this._lvalue(args[i])}`);
+                const copied = this._copied.get(args[i]);
+                if (copied === undefined && isVectorComponent(args[i]))
+                {
+                    throw new Error("CjsFxOutputWGSL: a vector component passed to an out or inout parameter of a call inside an expression is not supported yet");
+                }
+                parts.push(`&${copied ?? this._lvalue(args[i])}`);
                 continue;
             }
             parts.push(param ? this._coerced(args[i], param.GetSymbol().type) : this._expression(args[i]));
@@ -2286,6 +2385,57 @@ function storageLayout(type)
         size = roundUp(size, align) * type.arraySizes[i];
     }
     return { size, align, offsets };
+}
+
+/**
+ * Whether an argument is one component of a vector (`v.y`, `v[i]`, a
+ * matrix element `m[1][2]`), which WGSL cannot take the address of.
+ * A swizzle of more components is refused: it would be copied back per
+ * component.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The argument.
+ * @returns {boolean} True for one vector component.
+ * @throws {Error} For a swizzle of more than one component.
+ */
+function isVectorComponent(node)
+{
+    if (node.GetNodeType() !== N.NT_POSTFIX_EXPRESSION)
+    {
+        return false;
+    }
+    const swizzle = swizzleOf(node);
+    if (swizzle !== null && swizzle.length > 1)
+    {
+        throw new Error("CjsFxOutputWGSL: a swizzle of several components passed to an out or inout parameter is not supported yet");
+    }
+    return swizzle !== null || (node.GetToken().type === T.OP_LEFT_BRACKET && typeOf(node.GetChild(0)).IsVector());
+}
+
+/**
+ * The arguments of a user call that pass a vector component to an `out`
+ * or `inout` parameter.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The call.
+ * @returns {Array<{ argument: import("../ASTNode/ASTNode.js").ASTNode, param: import("../ASTNode/ASTNode.js").ASTNode }>} The arguments to copy.
+ */
+function componentReferences(node)
+{
+    const symbol = node.GetSymbol();
+    if (symbol === null || !symbol.definition || intrinsicName(node) !== null)
+    {
+        return [];
+    }
+    const header = symbol.definition.GetNodeType() === N.NT_FUNCTION_DEFINITION ? symbol.definition.GetChild(0) : symbol.definition;
+    const copies = [];
+    node.GetChildren().forEach((argument, i) =>
+    {
+        const param = header.GetChildOrNull(i);
+        if (param && isReferenceParam(param) && isVectorComponent(argument))
+        {
+            copies.push({ argument, param });
+        }
+    });
+    return copies;
 }
 
 /**
