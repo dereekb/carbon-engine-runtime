@@ -243,7 +243,7 @@ function withoutGuids(values)
   return JSON.parse(JSON.stringify(values, (key, value) => key === "_guid" ? undefined : typeof value === "bigint" ? `${value}n` : ArrayBuffer.isView(value) ? Array.from(value) : value));
 }
 
-/** A class mapping INotify that counts what it is told. */
+/** A class mapping INotify that counts what it is told; `a` has NOTIFY, `b` does not. */
 class NotifyNode
 {
   a = 0;
@@ -254,17 +254,27 @@ class NotifyNode
 meta.decorateField(NotifyNode, "a", type.int32);
 meta.decorateField(NotifyNode, "b", type.int32);
 meta.define(NotifyNode, { name: "GraphUpdaterNotifyNode", interfaces: [ INotify ], members: [
-    [ be.ATTR, "a", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "a", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "b", be.READWRITE | be.PERSIST ]
   ] });
 
-/** A class mapping INotify and IInitialize: the Copier tells it nothing and initializes it. */
+/** A class mapping INotify and IInitialize, counting its Initialize calls. */
 class InitializeNode extends NotifyNode
 {
   initialized = 0;
   Initialize() { this.initialized++; return true; }
 }
 meta.define(InitializeNode, { name: "GraphUpdaterInitializeNode", chainTo: NotifyNode, interfaces: [ INotify, IInitialize ] });
+
+/** A class holding an InitializeNode, for one Update makes. */
+class InitializeHolder
+{
+  child = null;
+}
+meta.decorateField(InitializeHolder, "child", type.rootRef(InitializeNode));
+meta.define(InitializeHolder, { name: "GraphUpdaterInitializeHolder", members: [
+    [ be.ATTR, "child", be.READWRITE | be.PERSIST ]
+  ] });
 
 /**
  * Members whose new instance holds a value its own type refuses, so values out cannot come back in: class defects,
@@ -277,6 +287,13 @@ const REFUSED = new Map([
   [ "CjsCharacterSceneCharacter", "animation_lipsync_audio_delay: a row of type INVALID, written as \"Error\"" ]
 ]);
 
+/**
+ * Classes whose OnModified changes another persisted member, so a new object told of its values differs from the
+ * source, which was not told: Carbon's attribute set does the same (BluePyWrap.cpp:937-952).
+ */
+const TOLD = new Map([ "AttributeMap", "Cycling", "Random", "Threshold" ].map(kind =>
+  [ `EveProceduralMethod${kind}Parameter`, "OnModified('child') sets the child's auto-load blocker (loadChildAutomatically false)" ]));
+
 test("Update takes values out back into a new object of every registered class", () =>
 {
   const differ = [];
@@ -284,10 +301,11 @@ test("Update takes values out back into a new object of every registered class",
   for (const registration of getClassRegistrations())
   {
     const object = newInstance(registration), name = registration.name;
-    if (object === null || REFUSED.has(name)) continue;
-    // Update initializes what it fills, as the Copier does (Copier.cpp:207-210), so the source is initialized too; a
-    // class whose Initialize cannot run without its services is left out.
-    if (BeClasses.QueryThisInterface(object, IInitialize, object.constructor, 1) !== null)
+    if (object === null || REFUSED.has(name) || TOLD.has(name)) continue;
+    // Update initializes nothing, so the source and the new object are each initialized by the test, the new one after
+    // its values are in, as a loader would. A class whose Initialize cannot run without its services is left out.
+    const initializes = BeClasses.QueryThisInterface(object, IInitialize, object.constructor, 1) !== null;
+    if (initializes)
     {
       try
       {
@@ -303,6 +321,7 @@ test("Update takes values out back into a new object of every registered class",
     {
       const values = BeClasses.Next_GetValues(object), fresh = createInstance(name);
       BeClasses.Next_Update(fresh, values);
+      if (initializes) fresh.Initialize();
       assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values));
     }
     catch (error)
@@ -418,18 +437,31 @@ test("null releases an object; a dry run writes nothing", () =>
   assert.equal(root.child, null);
 });
 
-test("OnModified once per changed member, none for an object that initializes, which is initialized instead", () =>
+test("a live object hears OnModified once per changed NOTIFY member and is never initialized", () =>
 {
   const notify = new NotifyNode();
   BeClasses.Next_Update(notify, { a: 1, b: 0 });
   assert.deepEqual(notify.modified, [ "a" ]);
-  BeClasses.Next_Update(notify, { a: 2, b: 2 });
-  assert.deepEqual(notify.modified, [ "a", "a", "b" ]);
+  assert.deepEqual([ ...BeClasses.Next_Update(notify, { a: 2, b: 2 }) ], [ [ notify, [ "a", "b" ] ] ]);
+  assert.deepEqual(notify.modified, [ "a", "a" ], "b changed but has no NOTIFY");
   BeClasses.Next_Update(notify, { a: 5 }, { dryRun: true });
-  assert.deepEqual(notify.modified, [ "a", "a", "b" ], "a dry run tells nothing");
+  assert.deepEqual(notify.modified, [ "a", "a" ], "a dry run tells nothing");
 
   const initializing = new InitializeNode();
   BeClasses.Next_Update(initializing, { a: 1, b: 1 });
-  assert.deepEqual(initializing.modified, []);
-  assert.equal(initializing.initialized, 1);
+  assert.deepEqual(initializing.modified, [ "a" ], "an object that initializes is told as any other");
+  assert.equal(initializing.initialized, 0);
+});
+
+test("an object Update makes hears nothing and is initialized only when asked", () =>
+{
+  const holder = new InitializeHolder(), values = { child: { _type: "GraphUpdaterInitializeNode", a: 1 } };
+  BeClasses.Next_Update(holder, values);
+  assert.equal(holder.child.a, 1);
+  assert.deepEqual(holder.child.modified, []);
+  assert.equal(holder.child.initialized, 0);
+
+  holder.child = null;
+  BeClasses.Next_Update(holder, values, { initialize: true });
+  assert.equal(holder.child.initialized, 1);
 });

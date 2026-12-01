@@ -317,7 +317,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial.
-   * @param {{mask?: number, dryRun?: boolean}} [options={}] See `GraphUpdater.Update`.
+   * @param {{mask?: number, dryRun?: boolean, initialize?: boolean}} [options={}] See `GraphUpdater.Update`.
    * @returns {Map<object, string[]>|false} What changed, or false.
    */
   Next_Update(object, values, options = {})

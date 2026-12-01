@@ -2,7 +2,8 @@
 // Source: blue/src/IRootWriter.cpp:14-268 (WriteMembers, WriteList, WriteDict)
 // Source: blue/src/YamlWriter.cpp:322-382 (WriteIRoot by reference and by pointer: the class event map and aliases)
 // Source: blueexposure/BlueMemberIterator.cpp:121-176 (SkipEquals, IsEqual, IsInteresting)
-// Source: blueexposure/Copier.cpp:137-213 (CopyToInternal: notify, compare, copy, OnModified, AssignTo, Initialize)
+// Source: blueexposure/Copier.cpp:150-188 (CopyToInternal: the member walk and compare)
+// Source: blueexposure/BluePyWrap.cpp:925-952 (the attribute set: store, then OnModified for a NOTIFY member)
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
@@ -26,9 +27,10 @@ const ERROR = Symbol("GraphUpdater.ERROR");
 /**
  * Ours: one walk over an object's members that gives its values and takes values back into it. Its values out are
  * Carbon's writer's member walk with values for a stream: each member its row's `ConvertToValues`, an object as its
- * values with `_type`, and an object met again as `{ _ref }` to the `_id` its first values take. Its values in are
- * Carbon's Copier with values for a source: only the members the values name, each compared and stored, an object
- * matched or made, and each object told and initialized as the Copier tells and initializes its destination.
+ * values with `_type`, and an object met again as `{ _ref }` to the `_id` its first values take. Its values in walk and
+ * compare as Carbon's Copier does, with values for a source: only the members the values name, each compared and
+ * stored, an object matched or made, and a live object told of each changed NOTIFY member as BluePyWrap's attribute
+ * set tells it.
  *
  * Carbon has no dict writer or reader of its own kind; its Python side converts one member at a time
  * (ConvertToPython, ConvertFromPython).
@@ -82,6 +84,14 @@ export class GraphUpdater
    * @type {boolean}
    */
   _dryRun = false;
+
+  /**
+   * Ours: whether `Update` initializes each object it makes, once its members are set (graph-methods-review.md § 5,
+   * decision 5).
+   *
+   * @type {boolean}
+   */
+  _initialize = false;
 
   /**
    * Ours: `Update`'s change record, each object changed to the names of its changed members.
@@ -360,15 +370,17 @@ export class GraphUpdater
 
   /**
    * Ours: takes values into an object. Only the members the values name are touched; each is compared with what the
-   * object holds and stored only when it differs; an object member is matched or made (`_UpdateObject`); and every
-   * object the values reach is told of its changed members and initialized, as Carbon's Copier does its destination.
+   * object holds and stored only when it differs; an object member is matched or made (`_UpdateObject`). A live object
+   * is told of each changed NOTIFY member, as BluePyWrap's attribute set tells it; nothing is initialized, except an
+   * object Update makes when `initialize` asks (graph-methods-review.md § 5, decisions 4-5).
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, dryRun?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits) and whether
-   *   nothing is written: the record then says what would change.
+   * @param {{mask?: number, dryRun?: boolean, initialize?: boolean}} [options={}] The rows walked
+   *   (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; and whether
+   *   each object made is initialized once its members are set.
    * @returns {Map<object, string[]>|false} Each object changed to the names of its changed members, or false when
    *   nothing changed.
    */
@@ -376,9 +388,10 @@ export class GraphUpdater
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._dryRun = options.dryRun === true;
+    this._initialize = options.initialize === true;
     try
     {
-      this._CopyToInternal(object, values);
+      this._SetMembers(object, values, false);
       return this._changes.size === 0 ? false : this._changes;
     }
     finally
@@ -389,29 +402,31 @@ export class GraphUpdater
   }
 
   /**
-   * Carbon: Copier::CopyToInternal (blueexposure/Copier.cpp:137-213): notification off when the destination
-   * initializes; each PERSIST member that differs copied, then OnModified for it; Initialize at the end.
+   * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
+   * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped); each stored member that has NOTIFY then
+   * told to a live object, as BluePyWrap's attribute set tells it (BluePyWrap.cpp:937-952). An object Update made
+   * hears nothing, since nothing listens to it yet, and is initialized only when `initialize` asks
+   * (graph-methods-review.md § 5, decision 5).
    *
-   * @adapted the source is values: only the members they name, each compared and stored by `_UpdateMember`; the
-   *   changed names are recorded. The source's ICopierCustomAssignment::AssignTo (:195-198) has no object to come from;
-   *   the containers that map it (BlueList, BlueStructureList) are members here, updated through their own doors. A
-   *   dry run writes nothing, tells nothing and initializes nothing.
+   * The Copier's notification-off and Initialize at the end (Copier.cpp:141-146, :207-210) belong to copying into a
+   * fresh object (CopyTo, CloneTo), not built here. Its ICopierCustomAssignment::AssignTo (:195-198) has no source
+   * object to come from: the containers that map it (BlueList, BlueStructureList) are members, updated through their
+   * own doors. A dry run writes nothing and tells nothing.
+   *
    * @param {object} dest The object.
    * @param {object} values Its values.
+   * @param {boolean} created Whether Update made it.
    * @returns {boolean} Whether a member changed.
    * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
    */
-  _CopyToInternal(dest, values)
+  _SetMembers(dest, values, created)
   {
     const classId = ClassInfo.exposeToBlue(dest.constructor).classId;
     if (Object.hasOwn(values, "_type") && values._type !== classId)
       throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
-    let notify = this._QueryInterface(dest, INotify);
-    const init = this._QueryInterface(dest, IInitialize);
-    if (init !== null) notify = null;
-
+    const notify = created || this._dryRun ? null : this._QueryInterface(dest, INotify);
     const changed = [];
     const rows = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
     for (let i = 0; i < rows.length; i++)
@@ -420,11 +435,15 @@ export class GraphUpdater
       if (!GraphUpdater._IsInteresting(entry) || !Object.hasOwn(values, entry.name)) continue;
       if (!this._UpdateMember(dest, entry, values[entry.name])) continue;
       changed.push(entry.name);
-      if (notify !== null && !this._dryRun) notify.OnModified(entry.name);
+      if (notify !== null && entry.notify) notify.OnModified(entry.name);
     }
-
     if (changed.length !== 0) this._changes.set(dest, changed);
-    if (init !== null && !this._dryRun) init.Initialize();
+
+    if (created && this._initialize)
+    {
+      const init = this._QueryInterface(dest, IInitialize);
+      if (init !== null) init.Initialize();
+    }
     return changed.length !== 0;
   }
 
@@ -455,7 +474,7 @@ export class GraphUpdater
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
         return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value));
       case VARTYPE.RAWSTRUCT:
-        return this._CopyToInternal(current, value);
+        return this._SetMembers(current, value, false);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
         if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value);
         return this._UpdateByValues(entry, holder, slot, current, value);
@@ -467,7 +486,7 @@ export class GraphUpdater
         if (entry.collection === "map") return this._UpdateDict(current, value);
         if (this._QueryInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
         if (entry.collection !== null) return this._UpdateList(current, value);
-        return this._CopyToInternal(current, value);
+        return this._SetMembers(current, value, false);
       default:
       {
         const scratch = {};
@@ -536,14 +555,14 @@ export class GraphUpdater
     if (Object.hasOwn(value, "_ref")) return this._ids.get(value._ref) ?? null;
     if (current !== null && this._Matches(current, value))
     {
-      this._CopyToInternal(current, value);
+      this._SetMembers(current, value, false);
       return current;
     }
     if (this._dryRun) return GraphUpdater._NEW;
 
     const created = createInstance(value._type);
     if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
-    this._CopyToInternal(created, value);
+    this._SetMembers(created, value, true);
     return created;
   }
 
