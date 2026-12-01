@@ -3,18 +3,21 @@
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
 // (custom/interior/skinnedavatarbrdflinear.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx), of the
 // portrait BRDF (custom/interior/portraitbasic.fx), of the eye
-// shader (custom/interior/eyeshader.fx) and of the glass (custom/interior/glassshader.fx), compile
+// shader (custom/interior/eyeshader.fx), of the glass (custom/interior/glassshader.fx) and of the eye wetness's two
+// effects (custom/interior/eyewetnessshader.fx and custom/interior/eyewetnessshader_dxt5n.fx), compile
 // for both targets at every tier, and each container, read back as the runtime reads it, keeps its shipped effect's
 // material inputs: the constants with their types, defaults, sRGB flags and annotations, the material textures with
 // their annotations and sRGB flags, the samplers' states, and the passes' render states (the quad v5 Shadow pass's,
-// the shipped two-sided Main, the shipped glass passes', or none). The expected values are those of the shipped
+// the shipped two-sided Main, the shipped glass and wetness passes', or none). The expected values are those of the shipped
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf,
 // res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic,
-// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader and
-// res:/graphics/effect.dx11/managed/interior/avatar/glassshader (build 3759378), read with our own effect reader, but
+// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader,
+// res:/graphics/effect.dx11/managed/interior/avatar/glassshader,
+// res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader and
+// res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader_dxt5n (build 3759378), read with our own effect reader, but
 // for the six gamma BRDF inputs the avatar shaders plan's Q4 decodes as sRGB.
 //
 // A pass is named by its technique for pass 0 and by "technique/n" for pass n (the glass's "Main/1").
@@ -71,8 +74,8 @@ const CASTER_STATES = {
  *   stageConstants The title of the per-stage constants test, and the material constants the Main and Shadow pixel
  *   stages read, and Main's later passes' by pass; no Shadow names without a Shadow technique.
  * @property {string} lit The pass whose pixel stage the shading samplers are checked in.
- * @property {number[]} skinSampler The skin samplers' states (Carbon's enums): minFilter, magFilter, mipFilter,
- *   addressU, addressV, addressW, maxAnisotropy.
+ * @property {number[]|null} skinSampler The skin samplers' states (Carbon's enums): minFilter, magFilter, mipFilter,
+ *   addressU, addressV, addressW, maxAnisotropy; null for an effect with no material sampler.
  * @property {number[]} [scatterSampler] The scatter texture's sampler states, in the same order; absent without a
  *   scatter texture.
  * @property {Object<string, string[]>} stageSamplers The container's sampler records per pixel stage, by name.
@@ -80,8 +83,8 @@ const CASTER_STATES = {
  *   states, in the same order.
  * @property {{ title: string, states: Object<string, Array<[number, number]>> }} renderStates The title of the render
  *   states test, and each pass's render states (Carbon's FX state and value), in technique and pass order.
- * @property {string} srgbPin The sRGB constant Main reads, for the CE-285 pin: one Depth does not read, or, with
- *   srgbLater, one that pass reads after Main.
+ * @property {string|null} srgbPin The sRGB constant Main reads, for the CE-285 pin: one Depth does not read, or, with
+ *   srgbLater, one that pass reads after Main; null for an effect with no sRGB constant.
  * @property {string} [srgbLater] A later pass whose pixel stage reads srgbPin and so loses its sRGB flag (CE-285).
  */
 
@@ -632,6 +635,57 @@ const GLASS = {
     srgbLater: "Main/1"
 };
 
+// The eye wetness's shipped material constants. The shipped containers of eyewetnessshader and eyewetnessshader_dxt5n
+// are one body, so both effects take one table but for the names.
+const EYE_WETNESS_CONSTANTS = {
+    TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
+    EyeWetnessOptions: [ 4, [ Math.fround(0.1), 100, 0, 0 ], false ]
+};
+
+/** @type {SkinEffectTable} */
+const EYE_WETNESS = {
+    name: "the space eye wetness",
+    effect: "/custom/interior/eyewetnessshader.fx",
+    // No Shadow, as shipped; no Depth: the plan's transparent exception.
+    techniques: [ "Main", "Picking" ],
+    // Its Main pixel stage binds 6 texture units (the sun shadow map, and the V5 lights' 3 textures and 2 buffers),
+    // within WebGL2's 16.
+    constants: EYE_WETNESS_CONSTANTS,
+    annotations: {
+        TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        EyeWetnessOptions: [ [ "Component1", "Specular strength" ], [ "Component2", "Specular Power" ], [ "Component3", "-" ], [ "Component4", "-" ], [ "Group", "Eye Wetness" ], [ "SasUiDescription", "Options for the eye wetness layer" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ]
+    },
+    // The shipped container's only textures are the interior spot shadow maps and noise map, which the V5 lights
+    // replace.
+    textures: {},
+    pixelResources: {
+        // No ambient and no occlusion, as the shipped stage has neither: no environment map, no SSAO map.
+        Main: MAIN_SCENE_RESOURCES.filter(r => r !== "EveSpaceSceneEnvMap" && r !== "SSAOMap"),
+        Picking: []
+    },
+    stageConstants: {
+        main: "the Main pixel stage reads the shipped Main's 1 constant",
+        mainNames: [ "EyeWetnessOptions" ],
+        passNames: {}
+    },
+    lit: "Main",
+    skinSampler: null,
+    stageSamplers: {
+        Main: [ "LightProfileSampler", "ShadowMapAtlasSampler" ],
+        Picking: []
+    },
+    ownSamplers: {},
+    // SRCBLEND 19 and DESTBLEND 20 at ONE (2), CULLMODE 22 at NONE (1), ALPHABLENDENABLE 27.
+    renderStates: {
+        title: "Main takes the shipped states (ONE/ONE, two-sided), Picking none",
+        states: { Main: [ [ 19, 2 ], [ 20, 2 ], [ 22, 1 ], [ 27, 1 ] ], Picking: [] }
+    },
+    srgbPin: null
+};
+
+/** @type {SkinEffectTable} */
+const EYE_WETNESS_DXT5N = { ...EYE_WETNESS, name: "the space eye wetness dxt5n", effect: "/custom/interior/eyewetnessshader_dxt5n.fx" };
+
 /**
  * Compiles an effect source for one target and tier.
  *
@@ -714,7 +768,15 @@ function defaultOf(stage, constant)
     return Array.from({ length: constant.dimension }, (_, i) => view.getFloat32(constant.offset + i * 4, true));
 }
 
-for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
+/**
+ * Names in a sentence: "a", "a and b", "a, b and c".
+ *
+ * @param {string[]} names The names.
+ * @returns {string} The list.
+ */
+const listed = names => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+
+for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WETNESS, EYE_WETNESS_DXT5N ])
 {
     const { name, effect } = table;
 
@@ -735,7 +797,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
     const others = table.techniques.filter(t => t !== "Main");
     for (const [ tier, shaderModel ] of TIERS)
     {
-        test(`${name}'s ${others.slice(0, -1).join(", ")} and ${others.at(-1)} compile for WebGL2 at ${tier}`, () =>
+        test(`${name}'s ${listed(others)} ${others.length > 1 ? "compile" : "compiles"} for WebGL2 at ${tier}`, () =>
         {
             const { bytes, messages } = compile(effect, Platform.PLATFORM_WEBGL2, TARGETS[1][2], shaderModel, readWithoutMain(effect));
             assert.deepEqual(messages, []);
@@ -813,12 +875,18 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
     });
 
     const { lit } = table;
-    test(`${name}: the material samplers keep the shipped states: DiffuseMapSampler dynamic, the others static`, () =>
+    const samplerTitle = table.skinSampler ? "the material samplers keep the shipped states: DiffuseMapSampler dynamic, the others static" : "no material sampler, as shipped: every sampler the lit pass binds is static";
+    test(`${name}: ${samplerTitle}`, () =>
     {
         const [ litTechnique, litPass ] = passOf(lit);
         const main = webgpu.manifest.stages.find(s => s.techniqueName === litTechnique && s.passIndex === litPass && s.stageName === "pixel");
         const states = b => [ "minFilter", "magFilter", "mipFilter", "addressU", "addressV", "addressW", "maxAnisotropy" ].map(k => b.carbon.sampler[k]);
         const samplers = main.bindings.filter(b => b.kind === "sampler");
+        if (table.skinSampler === null)
+        {
+            assert.ok(samplers.length > 0 && samplers.every(b => !b.carbon.sampler.isDynamic));
+            return;
+        }
         const diffuse = samplers.find(b => b.metadataName === "DiffuseMapSampler");
         assert.deepEqual(states(diffuse), table.skinSampler);
         assert.equal(diffuse.carbon.sampler.isDynamic, true);
@@ -830,7 +898,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
     // Carbon's MergeSamplers points a static sampler at an earlier one with equal states, so in Main
     // DiffuseScatterSampler (the scatter texture's) is LightProfileSampler's record, which the V5 lights declare first;
     // in the shipped interior container, without those lights, it is its own record.
-    test(`${name}: the sampler records carry the shipped names: GlowMapSampler static, DiffuseMapSampler dynamic${table.scatterSampler ? ", DiffuseScatterSampler's states" : ""}`, () =>
+    test(`${name}: the sampler records carry the shipped names${table.skinSampler ? ": GlowMapSampler static, DiffuseMapSampler dynamic" : ""}${table.scatterSampler ? ", DiffuseScatterSampler's states" : ""}`, () =>
     {
         const states = s => [ "minFilter", "magFilter", "mipFilter", "addressU", "addressV", "addressW", "maxAnisotropy" ].map(k => s.sampler[k]);
         for (const [ technique, expected ] of Object.entries(table.stageSamplers))
@@ -899,6 +967,16 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
         {
             assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
             assert.equal(webgpu.stage(srgbLater, 1).constants.find(c => c.name === srgbPin).isSRGB, false);
+        });
+    }
+    else if (srgbPin === null)
+    {
+        test(`${name}: no constant is sRGB, so CE-285 has no sRGB flag to drop`, () =>
+        {
+            for (const pass of webgpu.passes)
+            {
+                for (const type of [ 0, 1 ]) assert.ok(webgpu.stage(pass, type).constants.every(c => !c.isSRGB), `${pass} ${type}`);
+            }
         });
     }
     else
