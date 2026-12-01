@@ -368,6 +368,20 @@ export class EveStretch3 extends IEveFiringEffectElement
   _stretchState = EveStretch3.StretchState.STRETCH_STATE_UNDEFINED;
 
   /**
+   * Scratch for Carbon's local `params` in UpdateSyncronous (cpp:426), reset each pass by _resetParams. Per instance,
+   * not class scratch: a child's PlayFX behaviour runs its firing effects' passes inline (PlayFX.cpp:150-156), and
+   * one of those can be another stretch, so one class-level record would be overwritten mid-update while this pass
+   * still hands it out.
+   */
+  _syncParams = new EveChildUpdateParams();
+
+  /**
+   * Scratch for Carbon's local `params` in UpdateAsyncronous (cpp:478), reset each pass by _resetParams. Per instance
+   * for the same reason, through PlayFX::UpdateAsyncronous (PlayFX.cpp:141-148).
+   */
+  _asyncParams = new EveChildUpdateParams();
+
+  /**
    * Post-hydration hook; links any controller that is not already linked and
    * takes ownership of the dynamic bindings. JS stores lists without native parent locks.
    *
@@ -704,8 +718,13 @@ export class EveStretch3 extends IEveFiringEffectElement
    * length, and drives each child's synchronous phase with a fresh parameter
    * block: the source and stretch children under the source space object, the
    * move child at the interpolated offset, and the destination child under the
-   * destination space object at its translation. JS runs the task phase serially
-   * and passes seconds to the existing curve API. Skipped while update is false.
+   * destination space object at its translation. Skipped while update is false.
+   * Carbon: EveStretch3::UpdateSyncronous (EveStretch3.cpp:379-459), under the
+   * JS spelling.
+   *
+   * @implemented
+   * @param {EveUpdateContext} context The frame context.
+   * @returns {boolean} true
    */
   UpdateSynchronous(context)
   {
@@ -730,7 +749,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     if (this.dest) this.dest.Update__Ticks(time, this.destinationPosition);
     this.length.value = vec3.distance(this.sourcePosition, this.destinationPosition);
 
-    const params = this._makeParams();
+    const params = this._resetParams(this._syncParams);
     params.spaceObjectParent = this._sourceSpaceObject.Get() ?? this;
     if (this.sourceObject) this.sourceObject.UpdateSyncronous(context, params);
     if (this.stretchObject) this.stretchObject.UpdateSyncronous(context, params);
@@ -753,7 +772,7 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged.
    *
-   * @adapted
+   * @adapted Carbon's body lives in UpdateSynchronous, the JS spelling; this keeps Carbon's name and forwards.
    * @carbon
    */
 
@@ -769,8 +788,13 @@ export class EveStretch3 extends IEveFiringEffectElement
    * spanning the endpoints and re-centred on their midpoint; the move child at
    * the interpolated position carrying the span orientation; and the destination
    * at its scaled basis. Finally feeds both audio objects the current endpoints.
-   * JS runs the task phase serially with the existing seconds-based curve API.
    * Skipped entirely while update is false.
+   * Carbon: EveStretch3::UpdateAsyncronous (EveStretch3.cpp:461-538), under the
+   * JS spelling.
+   *
+   * @implemented
+   * @param {EveUpdateContext} context The frame context.
+   * @returns {boolean} true
    */
   UpdateAsynchronous(context)
   {
@@ -780,7 +804,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     const relative = time - this.startTime;
     for (const curveSet of this.curveSets) curveSet.Update__RealTimeSimTime(relative, relative);
 
-    const params = this._makeParams();
+    const params = this._resetParams(this._asyncParams);
     vec3.subtract(EveStretch3._moveDirection, this.sourcePosition, this.destinationPosition);
     quat.arcFromForwardCarbon(EveStretch3._moveRotation, EveStretch3._moveDirection);
     if (this.sourceObject)
@@ -828,7 +852,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Carbon's IEveSpaceObject2 spelling of UpdateAsynchronous; forwards
    * unchanged.
    *
-   * @adapted
+   * @adapted Carbon's body lives in UpdateAsynchronous, the JS spelling; this keeps Carbon's name and forwards.
    * @carbon
    */
 
@@ -1420,12 +1444,16 @@ export class EveStretch3 extends IEveFiringEffectElement
   }
 
   /**
-   * A fresh child-update parameter block carrying this stretch's visibility;
-   * each call site fills in the parent object and the world placement.
+   * Resets a pass's scratch child-update params to a fresh construction carrying this stretch's visibility, standing
+   * in for Carbon's stack `EveChildUpdateParams params;` in each pass (EveStretch3.cpp:426-431, :478-483); each call
+   * site then fills in the parent object and the world placement.
+   *
+   * @param {EveChildUpdateParams} params This instance's scratch for the pass, overwritten.
+   * @returns {EveChildUpdateParams} The same params, reset.
    */
-  _makeParams()
+  _resetParams(params)
   {
-    const params = new EveChildUpdateParams();
+    params.Copy(EveStretch3._freshParams);
     params.isVisible = this.display;
     return params;
   }
@@ -1433,6 +1461,8 @@ export class EveStretch3 extends IEveFiringEffectElement
   /** @carbon */
   static StretchState = StretchState;
   static _identity = mat4.create();
+  /** A never-written EveChildUpdateParams: the fresh construction each pass's scratch is reset to. */
+  static _freshParams = new EveChildUpdateParams();
   static _sourceTransform = mat4.create();
   static _sourceVisibility = mat4.create();
   static _destinationVisibility = mat4.create();

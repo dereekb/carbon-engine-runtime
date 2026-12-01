@@ -274,7 +274,7 @@
     "src/trinity/eve/renderable/stretch/EveRemotePositionCurve.js": 3,
     "src/trinity/eve/renderable/stretch/EveStretch.js": 1,
     "src/trinity/eve/renderable/stretch/EveStretch2.js": 5,
-    "src/trinity/eve/renderable/stretch/EveStretch3.js": 14,
+    "src/trinity/eve/renderable/stretch/EveStretch3.js": 12,
     "src/trinity/eve/scene/EveSpaceScene.js": 14,
     "src/trinity/eve/scene/picking/EvePendingPickingReadback.js": 6,
     "src/trinity/eve/scene/picking/EvePickingContext.js": 1,
