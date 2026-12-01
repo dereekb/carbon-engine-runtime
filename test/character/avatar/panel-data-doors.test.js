@@ -166,7 +166,7 @@ test("the section fields' labels are the old part classes' for every class that 
 
     // The palette and colour fields' labels: one row each, so the label most of the old classes gave the field (the eyes'
     // own colour names, and the hair's and eye shadow's "Colour" palette, are not kept). The old second area's label is
-    // the secondary palette's, the creator's Secondary Color pick (character-creator-reference.md), so area 2 has its own.
+    // the secondary palette's, the creator's Secondary Color pick, so area 2 has its own.
     for (const field of [ "palette", "color1", "color3" ])
     {
         const counts = new Map();
