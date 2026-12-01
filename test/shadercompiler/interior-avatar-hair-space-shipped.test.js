@@ -19,8 +19,8 @@
 // - Coverage: pass 0 keeps DiffuseMap.a 0.98 and above, pass 1 the rest but 0, on both sides; Depth keeps pass 0's
 //   pixels and writes its shading normal; Shadow discards the shipped Shadow's pixels, the checkerboard and the cut
 //   that DecalClip turns on.
-// - The vertex stage on a skinned grid, TEXCOORD7 among its varyings; CE-293 through the Shadow technique's real
-//   vertex stages: the cut follows one CutMaskMap texel.
+// - The vertex stage on a skinned grid, TEXCOORD7 among its varyings; through the Shadow technique's real vertex
+//   stages the cut mask is read at TEXCOORD0.zw = 0, a corner of the map, as shipped.
 // - The dxt5n effects differ from the plain-named ones only in the normal fetch, on both sides.
 // - Negative controls change one input of ours and must differ.
 //
@@ -728,7 +728,7 @@ test("our Main vertex stage gives the shipped one's varyings on a skinned grid, 
     assert.ok(zw > 500 && objectMoved > 500);
 });
 
-test("CE-293: through the Shadow technique's real vertex stages the cut follows the one CutMaskMap texel at ( 0, 0 ), on both sides alike", { skip }, async () =>
+test("through the Shadow technique's real vertex stages the cut follows CutMaskMap's corner at ( 0, 0 ), on both sides alike", { skip }, async () =>
 {
     const { shippedBound, oursBound, geometry } = gridScene();
     const shippedShadow = await pipeline(shipped.get("Shadow").vertex, shipped.get("Shadow").pixel, { buffers: GRID_LAYOUT });
@@ -747,7 +747,7 @@ test("CE-293: through the Shadow technique's real vertex stages the cut follows 
         result[`corner ${corner}`] = [ covered(s), covered(o) ];
         assert.deepEqual(Array.from(o).map((v, i) => i % 4 === 0 && v !== SENTINEL), Array.from(s).map((v, i) => i % 4 === 0 && v !== SENTINEL), `corner ${corner}`);
     }
-    measured.push([ "CE-293", 0, result ]);
+    measured.push([ "cut mask at the corner", 0, result ]);
     // The corner texel 1 and the rest 0: nothing is cut but the checkerboard, though the mask is 0 nearly everywhere.
     assert.ok(result["corner 1"][0] > 200, `${result["corner 1"][0]} pixels kept`);
     // The corner texel 0 and the rest 1: everything is cut, though the mask is 1 nearly everywhere.

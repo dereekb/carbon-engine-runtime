@@ -57,6 +57,7 @@ Texture2D CutMaskMap <bool SasUiVisible = true;>;
 
 // The shipped containers' sampler for TangentMap, with its name and states:
 // static, anisotropic up to 16, wrapped.
+// Its states equal EveSpaceSceneEnvMapSampler's, so the compiler merges the two and the container's record carries that name.
 SamplerState TangentSampler
 {
     MinFilter = Anisotropic;

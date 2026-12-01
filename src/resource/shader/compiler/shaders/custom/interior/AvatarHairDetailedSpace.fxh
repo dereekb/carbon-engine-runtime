@@ -170,9 +170,9 @@ float4 AvatarHairDetailedShadowPS( SkinShadowVSOutput input ) : SV_Target0
     }
 
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a * MaterialDiffuseColor.a;
-    // Quirk (shipped res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed;
-    // Carbon known defect CE-293): the vertex stage writes 0 in TEXCOORD0.zw, so
-    // the cut mask is read at one texel, not over the surface.
+    // As shipped (res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed):
+    // the vertex stage writes 0 in TEXCOORD0.zw, so the cut-mask read samples a
+    // corner of the map; no content sets the influence.
     float cutMask = CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r;
     float alpha = CutMaskInfluence < 1.0 ? lerp( baseAlpha, cutMask, CutMaskInfluence ) : saturate( baseAlpha + cutMask - 1.0 );
     if( DecalClip > 0.5 && alpha < 0.98 )

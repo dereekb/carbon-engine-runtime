@@ -1057,14 +1057,16 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
     // Carbon known defect CE-285: a constant's annotations are read only in the first stage that uses it
     // (EffectCompilerMetal.cpp:3753-3762; ours CjsFxEffectCompilerWebGPU, EffectCompilerMetal), so a later stage loses
     // its AutoRegister and Tr2sRGB flags. Reproduced and pinned. An effect without Depth reads CharacterSpaceSceneData
-    // in one stage only.
+    // in one stage only. The later stages still carry it, and the runtime binds it there by name through the global
+    // store, as Carbon does (Tr2Effect.js, Tr2Effect::BindConstants; Tr2Effect.cpp:1798-1823).
     if (table.techniques.includes("Depth"))
     {
-        test(`${name}: pinned: CharacterSpaceSceneData is autoregistered in Main's pixel stage and not in Depth's`, () =>
+        test(`${name}: pinned: CharacterSpaceSceneData is autoregistered in Main's pixel stage, and Depth and any later pass carry it unflagged`, () =>
         {
-            const flag = technique => webgpu.stage(technique, 1).constants.find(c => c.name === "CharacterSpaceSceneData").isAutoregister;
-            assert.equal(flag("Main"), true);
-            assert.equal(flag("Depth"), false);
+            const constant = technique => webgpu.stage(technique, 1).constants.find(c => c.name === "CharacterSpaceSceneData");
+            assert.equal(constant("Main").isAutoregister, true);
+            assert.equal(constant("Depth").isAutoregister, false);
+            for (const pass of Object.keys(table.stageConstants.passNames)) assert.equal(constant(pass).isAutoregister, false, pass);
         });
     }
 
