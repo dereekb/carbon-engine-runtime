@@ -1376,7 +1376,7 @@ export class CjsSOFUpdater
     {
       // Metadata has no member row.
       const field = FindEntry(object.constructor, name);
-      if (field !== null && field.notify) notify.OnModified(name);
+      if (field !== null && field.notify) notify.OnModified(field.key);
     }
   }
 

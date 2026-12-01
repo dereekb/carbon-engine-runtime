@@ -178,7 +178,7 @@ export class Tr2BindingPoint
       }
     }
     else return;
-    if (this._notifyPtr) this._notifyPtr.OnModified(this._entry.name);
+    if (this._notifyPtr) this._notifyPtr.OnModified(this._entry.key);
   }
 
   /**

@@ -310,7 +310,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * re-registers with the scene component registry.
    *
    * @implemented
-   * @param {*} [value=null] The modified member, by exposed name.
+   * @param {*} [value=null] The modified member, by JavaScript key.
    * @returns {boolean} Always true.
    * @carbon
    */
@@ -318,7 +318,7 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   OnModified(value = null)
   {
     // Blue's `locatorSet` is m_locatorSetName.
-    if (IsMatch(value, "source") || IsMatch(value, "locatorSet"))
+    if (IsMatch(value, "_source") || IsMatch(value, "locatorSet"))
     {
       this.reset = true;
     }

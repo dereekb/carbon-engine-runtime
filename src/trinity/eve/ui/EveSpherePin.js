@@ -291,7 +291,7 @@ export class EveSpherePin extends IInitialize
     if (IsMatch(name, "pinEffectResPath")) this.pinEffect.SetEffectPathName(this.pinEffectResPath);
     if (IsMatch(name, "centerNormal") || IsMatch(name, "pinRadius")
       || IsMatch(name, "pinMaxRadius") || IsMatch(name, "pinRotation")
-      || IsMatch(name, "pinColor") || IsMatch(name, "color")
+      || IsMatch(name, "pinColor")
       || IsMatch(name, "pinAlphaThreshold") || IsMatch(name, "uvAtlasScaleOffset"))
     {
       this.BuildBoundingSphere();

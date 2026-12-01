@@ -371,7 +371,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
   OnModified(value = null)
   {
-    if (IsMatch(value, "effect"))
+    if (IsMatch(value, "_effect"))
     {
       if (this._effect) this._effect.DisableEditMode(true);
     }
