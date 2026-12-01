@@ -448,11 +448,26 @@ test("a vector component passed to an out or inout parameter is copied through a
         /vector component passed to an out or inout parameter of a call inside an expression/u);
 });
 
-test("a scalar cast to a matrix is refused until its semantics are decided", () =>
+test("a scalar cast to a matrix prints only zero, which fill and diagonal agree on", async () =>
 {
-    // fxc fills every element; Carbon's Metal cast builds a diagonal matrix.
+    // Carbon's own (float4x4)0 (EveTurretSet.fxh:76-77); any other scalar is
+    // refused: no shipped shader shows whether fxc fills or makes a diagonal.
+    const zero = pixel(compile(`float4 ps():SV_Target { float4x4 m = (float4x4)0; float3x4 n = (float3x4)0.0; return m[1] + n[2] + float4(0, 0, 0, 1); }`));
+    assert.deepEqual(await draw(zero), [ 0, 0, 0, 1 ]);
     assert.throws(() => pixel(compile(`float4 ps():SV_Target { float3x4 m = (float3x4)2; return m[0]; }`)), /scalar cast to a matrix/u);
     assert.throws(() => pixel(compile(`float4 ps():SV_Target { float3x4 m = 2; return m[0]; }`)), /scalar converted to a matrix/u);
+});
+
+test("pow with a literal 2 or 4 is fxc's multiplies, defined for a negative base", async () =>
+{
+    // The shipped quadv5 and denoise1d bytes: pow(x, 2) is x * x and
+    // pow(x, 4) is t = x * x; t * t. pow(x, 10) stays native.
+    const fragment = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target { float x = -4.0 * p.x;
+        return float4(pow(x, 2), pow(x, 4.0), pow(float2(x, 1), 2).x, pow(abs(x), 10.0)); }`));
+    assert.doesNotMatch(fragment, /pow\(x, /u);
+    assert.match(fragment, /pow\(abs\(x\), 10\.0\)/u);
+    const output = await draw(fragment);
+    [ 4, 16, 4, 1024 ].forEach((expected, i) => assert.ok(Math.abs(output[i] - expected) < 1e-3, `component ${i}: expected ${expected}, received ${output[i]}`));
 });
 
 test("an all-scalar reflect is refused: WGSL's, like Metal's, takes vectors", () =>

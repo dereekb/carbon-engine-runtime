@@ -1222,6 +1222,12 @@ export class CjsFxOutputGLSL
             case N.NT_CONDITIONAL_EXPRESSION:
                 return this._conditional(node);
             case N.NT_CAST_EXPRESSION:
+                // A scalar cast to a matrix: only zero, the same whether it
+                // fills or makes a diagonal (as the WGSL printer).
+                if (node.GetType().IsMatrix() && typeOf(node.GetChild(0)).IsScalar() && isLiteralZero(node.GetChild(0)))
+                {
+                    return `${CjsFxGlslTypes.glslType(node.GetType(), s => this._nameOf(s))}(0.0)`;
+                }
                 return `(${this._coerced(node.GetChild(0), node.GetType())})`;
             case N.NT_FUNCTION_CALL:
                 return this._call(node);
@@ -2018,6 +2024,12 @@ export class CjsFxOutputGLSL
                 return this._smoothstep(args.map(sameAs), type);
             case "acos":
                 return this._acos(sameAs(args[0]), type);
+            case "pow":
+                if (expandedPower(args[1]) !== null)
+                {
+                    return this._smallPower(sameAs(args[0]), type, expandedPower(args[1]));
+                }
+                return `pow(${sameAs(args[0])}, ${sameAs(args[1])})`;
             case "distance":
             case "dot":
             {
@@ -2101,6 +2113,31 @@ export class CjsFxOutputGLSL
             ].join("\n"));
         }
         return `${name}(${args.join(", ")})`;
+    }
+
+    /**
+     * HLSL's `pow(x, 2)` and `pow(x, 4)` as fxc compiles them, as a
+     * generated helper that reads x once: `x * x`, and `t = x * x; t * t`
+     * (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5,
+     * res:/graphics/effect.dx11/managed/space/system/denoise1d). Native `pow`
+     * is undefined for a negative base, which the squares are not. As in the WGSL printer.
+     *
+     * @adapted fxc's multiplies; native pow is undefined for a negative base
+     * @param {string} x The base, converted to the result's type.
+     * @param {Type} type The result's type, a float scalar or vector.
+     * @param {number} power 2 or 4.
+     * @returns {string} The call.
+     */
+    _smallPower(x, type, power)
+    {
+        const glsl = CjsFxGlslTypes.glslVector("float", type.width);
+        const name = `cjs_pow${power}_${glsl}`;
+        if (!this._helpers.has(name))
+        {
+            const body = power === 2 ? "    return x * x;" : `    ${glsl} t = x * x;\n    return t * t;`;
+            this._helpers.set(name, `${glsl} ${name}(${glsl} x)\n{\n${body}\n}`);
+        }
+        return `${name}(${x})`;
     }
 
     /**
@@ -2397,4 +2434,35 @@ function integerLiteral(node)
         return "(-2147483647 - 1)";
     }
     return value < 0 ? `(-${-value})` : digits;
+}
+
+/**
+ * The exponent of a `pow` fxc expands into multiplies, as the shipped bytes
+ * show: 2 and 4 (avatar-shaders plan, the shipped bytes decide). Other
+ * exponents, and any that is not a literal, stay a native `pow`.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The exponent argument.
+ * @returns {number|null} 2 or 4, or null.
+ */
+function expandedPower(node)
+{
+    if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
+    {
+        return null;
+    }
+    const value = Number(node.GetToken().stringValue.ToString().replace(/[fFhHlLuU]$/u, ""));
+    return value === 2 || value === 4 ? value : null;
+}
+
+/**
+ * Whether an expression is the literal zero: the one scalar a matrix cast
+ * gives the same matrix whether it fills or makes a diagonal.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @returns {boolean} True for a literal 0.
+ */
+function isLiteralZero(node)
+{
+    return node.GetNodeType() === N.NT_CONSTANT && [ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type)
+        && Number(node.GetToken().stringValue.ToString().replace(/[fFhHlLuU]$/u, "")) === 0;
 }

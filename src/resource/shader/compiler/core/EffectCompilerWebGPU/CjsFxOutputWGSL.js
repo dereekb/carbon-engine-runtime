@@ -1219,12 +1219,17 @@ export class CjsFxOutputWGSL
      */
     _convertExplicit(node, type)
     {
-        // fxc fills every element; Carbon's Metal printer prints a cast
-        // (OutputHLSL.cpp:1452), which MSL builds as a diagonal matrix.
-        // Which to follow is cppctamber's call (avatar-shaders plan).
+        // fxc may fill every element; Carbon's Metal printer prints a cast
+        // (OutputHLSL.cpp:1452), which MSL builds as a diagonal matrix. No
+        // shipped shader shows which, so only zero, the same either way, is
+        // printed (Carbon's (float4x4)0, EveTurretSet.fxh:76-77).
         if (type.IsMatrix() && typeOf(node).IsScalar())
         {
-            throw new Error("CjsFxOutputWGSL: a scalar cast to a matrix is not supported yet");
+            if (!isLiteralZero(node))
+            {
+                throw new Error("CjsFxOutputWGSL: a scalar cast to a matrix is not supported yet");
+            }
+            return `${CjsFxWgslTypes.wgslType(type, s => this._nameOf(s))}()`;
         }
         return `(${this._coerced(node, type)})`;
     }
@@ -1926,6 +1931,12 @@ export class CjsFxOutputWGSL
                 return this._smoothstep(args.map(sameAs), type);
             case "acos":
                 return this._acos(sameAs(args[0]), type);
+            case "pow":
+                if (expandedPower(args[1]) !== null)
+                {
+                    return this._smallPower(sameAs(args[0]), type, expandedPower(args[1]));
+                }
+                return `pow(${sameAs(args[0])}, ${sameAs(args[1])})`;
             default:
                 break;
         }
@@ -1978,6 +1989,32 @@ export class CjsFxOutputWGSL
             ].join("\n"));
         }
         return `${name}(${args.join(", ")})`;
+    }
+
+    /**
+     * HLSL's `pow(x, 2)` and `pow(x, 4)` as fxc compiles them, as a
+     * generated helper that reads x once: `x * x`, and `t = x * x; t * t`
+     * (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5,
+     * res:/graphics/effect.dx11/managed/space/system/denoise1d). Native `pow`
+     * is undefined for a negative base, which the squares are not.
+     *
+     * @adapted fxc's multiplies; native pow is undefined for a negative base
+     * @param {string} x The base, converted to the result's type.
+     * @param {Type} type The result's type, a float scalar or vector.
+     * @param {number} power 2 or 4.
+     * @returns {string} The call.
+     */
+    _smallPower(x, type, power)
+    {
+        const width = type.width;
+        const name = `cjs_pow${power}_${width}`;
+        if (!this._helpers.has(name))
+        {
+            const wgsl = width === 1 ? "f32" : `vec${width}<f32>`;
+            const body = power === 2 ? "    return x * x;" : "    let t = x * x;\n    return t * t;";
+            this._helpers.set(name, `fn ${name}(x : ${wgsl}) -> ${wgsl}\n{\n${body}\n}\n`);
+        }
+        return `${name}(${x})`;
     }
 
     /**
@@ -2836,6 +2873,37 @@ export function normaliseComponent(letter)
 {
     const at = "rgba".indexOf(letter);
     return at >= 0 ? "xyzw"[at] : letter;
+}
+
+/**
+ * Whether an expression is the literal zero: the one scalar a matrix cast
+ * gives the same matrix whether it fills or makes a diagonal.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @returns {boolean} True for a literal 0.
+ */
+function isLiteralZero(node)
+{
+    return node.GetNodeType() === N.NT_CONSTANT && [ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type)
+        && Number(node.GetToken().stringValue.ToString().replace(/[fFhHlLuU]$/u, "")) === 0;
+}
+
+/**
+ * The exponent of a `pow` fxc expands into multiplies, as the shipped bytes
+ * show: 2 and 4 (avatar-shaders plan, the shipped bytes decide). Other
+ * exponents, and any that is not a literal, stay a native `pow`.
+ *
+ * @param {import("../ASTNode/ASTNode.js").ASTNode} node The exponent argument.
+ * @returns {number|null} 2 or 4, or null.
+ */
+function expandedPower(node)
+{
+    if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
+    {
+        return null;
+    }
+    const value = Number(node.GetToken().stringValue.ToString().replace(/[fFhHlLuU]$/u, ""));
+    return value === 2 || value === 4 ? value : null;
 }
 
 /**

@@ -548,6 +548,16 @@ test("a non-square matrix row is as wide as the matrix has columns in GLSL, and 
         /write to a matrix row .* not supported yet/u);
 });
 
+test("GLSL prints pow with a literal 2 or 4 as fxc's multiplies, and a zero matrix cast", () =>
+{
+    const pixel = compilePixelGlsl(`float4 ps(float4 p : SV_Position) : SV_Target { float4x4 m = (float4x4)0;
+        return float4(pow(p.x, 2), pow(p.y, 4.0), pow(p.z, 10.0), 1) + m[0]; }`);
+    assert.match(pixel, /cjs_pow2_float\(/u);
+    assert.match(pixel, /cjs_pow4_float\(/u);
+    assert.match(pixel, /pow\(.*, 10\.0\)/u);
+    assert.match(pixel, /mat4x4\(0\.0\)/u);
+});
+
 test("a whole struct read from a constant buffer is built from its members' registers in GLSL", () =>
 {
     const pixel = compilePixelGlsl(`struct Light { float4 position; float3 color; float radius; int kind; }; cbuffer C : register(b0) { float4 head; Light lights[2]; };
