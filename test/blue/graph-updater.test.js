@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSpaceScene } from "../../npm/dist/trinity/index.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
-import { BeClasses, createInstance, getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, createInstance, getClassRegistrations, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
@@ -42,6 +42,41 @@ meta.define(GuidNode, { name: "GraphUpdaterGuidNode", members: [
     [ be.ATTR, "child", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "items", be.READWRITE | be.PERSIST ]
   ] });
+
+/**
+ * GraphWriter's values in the shape values have, until GraphWriter itself switches: each member under its JavaScript
+ * key, not its exposed name; two names on one member once; the elements Carbon names one by one (`ATTR_INDEX` rows)
+ * folded into the whole array, unless a row of the whole member persists. GraphWriter writes only the elements Carbon
+ * names, where values carry the whole array, so a folded array starts as the matching values' and takes the named
+ * elements over it.
+ * @param {*} values GraphWriter's values.
+ * @param {*} mine The matching GetValues values, for the elements Carbon does not name.
+ * @returns {*} The values keyed by JavaScript key.
+ */
+function byKey(values, mine)
+{
+  if (values === null || typeof values !== "object" || ArrayBuffer.isView(values)) return values;
+  if (Array.isArray(values)) return values.map((value, i) => byKey(value, mine?.[i]));
+  if (!Object.hasOwn(values, "_type")) return Object.fromEntries(Object.entries(values).map(([ key, value ]) => [ key, byKey(value, mine?.[key]) ]));
+
+  const info = ClassInfo.exposeToBlue(getRegisteredConstructor(values._type)), mask = BLUE | BLUE_IMPOSTER;
+  const out = {}, elements = [];
+  for (const [ name, value ] of Object.entries(values))
+  {
+    const row = name.startsWith("_") ? null : info.GetEntry(name, mask);
+    if (row === null) out[name] = byKey(value, mine?.[name]);
+    else if (row.index >= 0) elements.push([ row, value ]);
+    else if (!Object.hasOwn(out, row.key)) out[row.key] = byKey(value, mine?.[row.key]);
+  }
+  const whole = new Set(Object.keys(out));
+  for (const [ row, value ] of elements)
+  {
+    if (whole.has(row.key)) continue;
+    out[row.key] ??= Array.isArray(mine?.[row.key]) ? mine[row.key].slice() : [];
+    out[row.key][row.index] = byKey(value, mine?.[row.key]?.[row.index]);
+  }
+  return out;
+}
 
 /**
  * Values in GraphWriter's form: each binary block base64, an empty block left out, and no `_guid`.
@@ -107,7 +142,7 @@ test("values are full: every persisted member with its default, and _type", () =
   assert.deepEqual(values.scaling, [ 1, 1, 1 ], "a member at its default is written");
   assert.equal(values.display, true);
   assert.deepEqual(values.children, []);
-  assert.deepEqual(values, new GraphWriter().WriteObject(new EveTransform(), { skipDefaults: false }));
+  assert.deepEqual(values, byKey(new GraphWriter().WriteObject(new EveTransform(), { skipDefaults: false })));
 });
 
 test("skipDefaults leaves out each member equal to the class's default", () =>
@@ -116,7 +151,7 @@ test("skipDefaults leaves out each member equal to the class's default", () =>
   transform.name = "a";
   transform.scaling[1] = 2;
   assert.deepEqual(BeClasses.Next_GetValues(transform, { skipDefaults: true }), { _type: "EveTransform", name: "a", scaling: [ 1, 2, 1 ] });
-  assert.deepEqual(BeClasses.Next_GetValues(transform, { skipDefaults: true }), new GraphWriter().WriteObject(transform));
+  assert.deepEqual(BeClasses.Next_GetValues(transform, { skipDefaults: true }), byKey(new GraphWriter().WriteObject(transform)));
 });
 
 test("an object met twice is written once, given _id, then as { _ref }", () =>
@@ -129,8 +164,8 @@ test("an object met twice is written once, given _id, then as { _ref }", () =>
   assert.equal(a.children[0]._id, 0, "anchored when first aliased");
   assert.deepEqual(b, { _ref: 0 });
   assert.equal("_id" in a, false, "an object met once has no _id");
-  assert.deepEqual(asGraphWriter(values), new GraphWriter().WriteObject(scene, { skipDefaults: false }));
-  assert.deepEqual(asGraphWriter(BeClasses.Next_GetValues(scene, { skipDefaults: true })), new GraphWriter().WriteObject(scene));
+  assert.deepEqual(asGraphWriter(values), byKey(new GraphWriter().WriteObject(scene, { skipDefaults: false })));
+  assert.deepEqual(asGraphWriter(BeClasses.Next_GetValues(scene, { skipDefaults: true })), byKey(new GraphWriter().WriteObject(scene)));
 });
 
 test("an object list's graph-root items carry their guids, kept between asks; nothing else does; skipGUIDs leaves them out", () =>
@@ -200,7 +235,8 @@ test("every registered class's new instance gives GraphWriter's full values", ()
     count++;
     try
     {
-      assert.deepEqual(asGraphWriter(BeClasses.Next_GetValues(object)), new GraphWriter().WriteObject(object, { skipDefaults: false }));
+      const values = asGraphWriter(BeClasses.Next_GetValues(object));
+      assert.deepEqual(values, byKey(new GraphWriter().WriteObject(object, { skipDefaults: false }), values));
     }
     catch (error)
     {
@@ -232,14 +268,15 @@ test("shipped files give GraphWriter's values, full and skipping defaults", { ti
     read++;
     const full = BeClasses.Next_GetValues(root);
     if (JSON.stringify(full, (key, value) => typeof value === "bigint" ? 0 : value).includes("\"_ref\"")) aliased++;
-    for (const [ values, expected ] of [
+    for (const [ values, written ] of [
       [ full, new GraphWriter().WriteObject(root, { skipDefaults: false }) ],
       [ BeClasses.Next_GetValues(root, { skipDefaults: true }), new GraphWriter().WriteObject(root) ]
     ])
     {
       try
       {
-        assert.deepEqual(asGraphWriter(values), expected);
+        const mine = asGraphWriter(values);
+        assert.deepEqual(mine, byKey(written, mine));
       }
       catch (error)
       {
@@ -713,7 +750,7 @@ meta.define(DampingNode, { name: "GraphUpdaterDampingNode", interfaces: [ INotif
 test("OnModified gets the member's JavaScript key from Update, a Copier copy and a Red read", () =>
 {
   const patched = new DampingNode();
-  BeClasses.Next_Update(patched, { damping: 2 });
+  BeClasses.Next_Update(patched, { dampingRatio: 2 });
   assert.deepEqual(patched.modified, [ "dampingRatio" ]);
 
   const source = new DampingNode(), copied = new DampingNode();
@@ -748,4 +785,38 @@ test("an OnModified that answers false stops the update at that member, which an
   assert.equal(refusing.a, 1, "the value is stored before it is told, as the attribute set stores it");
   assert.equal(refusing.b, 0, "nothing past it is set");
   assert.deepEqual(refusing.modified, [ "a" ]);
+});
+
+test("values are keyed by JavaScript key: a JSON file, another object's values and a plain object are one input", () =>
+{
+  const other = new DampingNode();
+  other.dampingRatio = 2;
+  const values = BeClasses.Next_GetValues(other);
+  assert.deepEqual(values, { _type: "GraphUpdaterDampingNode", dampingRatio: 2 }, "the member under its key, not its exposed name");
+
+  for (const input of [ JSON.parse("{ \"dampingRatio\": 2 }"), values, { dampingRatio: 2 } ])
+  {
+    const object = new DampingNode();
+    assert.deepEqual([ ...BeClasses.Next_Update(object, input) ], [ [ object, [ "dampingRatio" ] ] ]);
+    assert.equal(object.dampingRatio, 2);
+    assert.deepEqual(object.modified, [ "dampingRatio" ]);
+  }
+  assert.equal(BeClasses.Next_Update(new DampingNode(), { damping: 2 }), false, "an exposed name is not a values key");
+});
+
+test("an array whose elements Carbon names one by one is one member in values, the whole array under its key", () =>
+{
+  const set = createInstance("EveSOFDataFactionColorSet");
+  const info = ClassInfo.exposeToBlue(set.constructor);
+  const element = info.GetEntry("Primary");
+  assert.ok(element.index >= 0, "Primary names one element");
+  const values = BeClasses.Next_GetValues(set);
+  assert.equal("Primary" in values, false);
+  assert.equal(values[element.key].length, set[element.key].length);
+
+  values[element.key][element.index] = [ 0.25, 0.5, 0.75, 1 ];
+  const copy = createInstance("EveSOFDataFactionColorSet");
+  assert.deepEqual([ ...BeClasses.Next_Update(copy, values) ], [ [ copy, [ element.key ] ] ]);
+  assert.deepEqual(Array.from(copy[element.key][element.index]), [ 0.25, 0.5, 0.75, 1 ]);
+  assert.deepEqual(BeClasses.Next_GetValues(copy), values);
 });

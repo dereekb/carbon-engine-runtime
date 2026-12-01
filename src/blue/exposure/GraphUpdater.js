@@ -113,7 +113,7 @@ export class GraphUpdater
   _sources = new Map();
 
   /**
-   * Ours: `Update`'s change record, each object changed to the names of its changed members.
+   * Ours: `Update`'s change record, each object changed to the JavaScript keys of its changed members.
    *
    * @type {Map<object, string[]>}
    */
@@ -198,11 +198,13 @@ export class GraphUpdater
    * other member by its type. A member that cannot be written is "Error" and ends the object's members.
    *
    * @adapted the rows are `GetEntries(mask)` (graph-methods-review.md § 1b), walked as BlueMemberIterator walks a table
-   *   (`_IsInteresting`, SkipEquals through `AreEqual`); each value goes into the values under the member's name. The
-   *   default is the class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes
-   *   one per object (:25-30); a class with no factory is written without comparison (CE-260; cppctamber, 2026-12-01).
-   *   Carbon's first step, making the object behind an IBlueObjectProxy resident (:16-21), is left out: the proxy is
-   *   blue's, which this layer does not import (layers.json, blue/exposure).
+   *   (`_IsInteresting`, SkipEquals through `AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
+   *   into the values under the member's JavaScript key, the one shape values have everywhere (graph-methods-review.md
+   *   § 4, docs ca1ec37), an array whose elements Carbon names one by one as the whole array. The default is the
+   *   class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes one per object
+   *   (:25-30); a class with no factory is written without comparison (CE-260; cppctamber, 2026-12-01). Carbon's first
+   *   step, making the object behind an IBlueObjectProxy resident (:16-21), is left out: the proxy is blue's, which
+   *   this layer does not import (layers.json, blue/exposure).
    * @param {object} instance The object.
    * @param {?object} defaultInstance Its default, or null for its class's.
    * @param {object} values Its values, written into.
@@ -212,11 +214,17 @@ export class GraphUpdater
   {
     if (this._skipDefaults && defaultInstance === null) defaultInstance = ClassInfo.getDefaults(instance.constructor);
 
-    const rows = ClassInfo.exposeToBlue(instance.constructor).GetEntries(this.mask);
+    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(this.mask));
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
-      if (!GraphUpdater._IsInteresting(entry)) continue;
+      if (entry.index >= 0)
+      {
+        const elements = instance[entry.key], defaults = defaultInstance === null ? null : defaultInstance[entry.key];
+        if (this._skipDefaults && defaults !== null && elements.every((element, k) => entry.variable.AreEqual(entry, element, defaults[k]))) continue;
+        values[entry.key] = Array.from(elements, element => this._WriteMember(entry, element, null));
+        continue;
+      }
 
       const value = beMapMemberOffset(instance, entry)[entry.slot];
       const defaults = defaultInstance === null ? null : beMapMemberOffset(defaultInstance, entry)[entry.slot];
@@ -225,7 +233,7 @@ export class GraphUpdater
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
         const persist = this._QueryInterface(instance, ICustomPersist);
-        if (persist !== null) values[entry.name] = this._WriteBinaryBlock(persist, entry.name);
+        if (persist !== null) values[entry.key] = this._WriteBinaryBlock(persist, entry.name);
         continue;
       }
 
@@ -234,12 +242,50 @@ export class GraphUpdater
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Writer writing member '%s' of class %s",
           entry.name, entry.owner.classId);
-        values[entry.name] = "Error";
+        values[entry.key] = "Error";
         return;
       }
-      values[entry.name] = written;
+      values[entry.key] = written;
     }
   }
+
+  /**
+   * Ours: the rows values carry, one per JavaScript key: the first interesting (PERSIST) row of each key, so two Carbon
+   * names on one member are written once; an element row (`ATTR_INDEX`, Carbon's name for one element, which only Black
+   * and Red files need) is left out when a row of the whole member persists, and otherwise stands for the whole array.
+   * Kept per row list, which `GetEntries` remakes when a definition changes.
+   *
+   * Carbon's formats write each row under its exposed name; values are the JavaScript object's shape (cppctamber,
+   * 2026-12-02, docs ca1ec37).
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's rows, `GetEntries(mask)`.
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
+   */
+  static _ValueRows(rows)
+  {
+    let list = GraphUpdater._valueRows.get(rows);
+    if (list !== undefined) return list;
+
+    const whole = new Set();
+    for (const entry of rows) if (entry.index < 0 && GraphUpdater._IsInteresting(entry)) whole.add(entry.key);
+    const keys = new Set();
+    list = [];
+    for (const entry of rows)
+    {
+      if (!GraphUpdater._IsInteresting(entry) || keys.has(entry.key) || (entry.index >= 0 && whole.has(entry.key))) continue;
+      keys.add(entry.key);
+      list.push(entry);
+    }
+    GraphUpdater._valueRows.set(rows, list);
+    return list;
+  }
+
+  /**
+   * Ours: `_ValueRows`' lists, by the row list they were made from.
+   *
+   * @type {WeakMap<Array, Array>}
+   */
+  static _valueRows = new WeakMap();
 
   /**
    * Carbon: IRootWriter::WriteMembers' switch on the member's type (blue/src/IRootWriter.cpp:76-210): a value, an
@@ -389,8 +435,9 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: takes values into an object. Only the members the values name are touched; each is compared with what the
-   * object holds and stored only when it differs; an object member is matched or made (`_UpdateObject`). A live object
+   * Ours: takes values into an object: a JSON file's, another object's `GetValues()` or a plain object, one shape keyed
+   * by JavaScript key. Only the members the values name are touched; each is compared with what the object holds and
+   * stored only when it differs; an object member is matched or made (`_UpdateObject`). A live object
    * is told of each changed NOTIFY member, as BluePyWrap's attribute set tells it; nothing is initialized, except an
    * object Update makes when `initialize` asks (graph-methods-review.md § 5, decisions 4-5).
    *
@@ -401,7 +448,7 @@ export class GraphUpdater
    * @param {{mask?: number, dryRun?: boolean, initialize?: boolean}} [options={}] The rows walked
    *   (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; and whether
    *   each object made is initialized once its members are set.
-   * @returns {Map<object, string[]>|false} Each object changed to the names of its changed members, or false when
+   * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
    *   nothing changed or an OnModified answered false, which stops the update at that member as it fails Carbon's
    *   attribute set (BluePyWrap.cpp:944-950).
    */
@@ -560,13 +607,14 @@ export class GraphUpdater
     else if (!created && !this._dryRun) notify = this._QueryInterface(dest, INotify);
 
     const changed = [];
-    const rows = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
+    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask));
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
-      if (!GraphUpdater._IsInteresting(entry) || !Object.hasOwn(values, entry.name)) continue;
-      if (!this._UpdateMember(dest, entry, values[entry.name])) continue;
-      changed.push(entry.name);
+      if (!Object.hasOwn(values, entry.key)) continue;
+      const value = values[entry.key];
+      if (!(entry.index >= 0 ? this._UpdateElements(dest, entry, value) : this._UpdateMember(dest, entry, value))) continue;
+      changed.push(entry.key);
       if (notify === null || !(this._copying || entry.notify)) continue;
       // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
       if (notify.OnModified(entry.key) === false) throw GraphUpdater._FAILED;
@@ -595,12 +643,15 @@ export class GraphUpdater
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
+   * @param {object} [holder=beMapMemberOffset(object, entry)] What holds the member: the object, or an element row's
+   *   array.
+   * @param {string|number} [slot=entry.slot] The member's place in its holder.
    * @returns {boolean} Whether the member changed.
    * @throws {TypeError} When the row's variable refuses the value.
    */
-  _UpdateMember(object, entry, value)
+  _UpdateMember(object, entry, value, holder = beMapMemberOffset(object, entry), slot = entry.slot)
   {
-    const holder = beMapMemberOffset(object, entry), slot = entry.slot, current = holder[slot];
+    const current = holder[slot];
     switch (entry.type)
     {
       case VARTYPE.BINARYBLOCK:
@@ -634,6 +685,23 @@ export class GraphUpdater
         return true;
       }
     }
+  }
+
+  /**
+   * Ours: an array member whose elements Carbon names one by one (`ATTR_INDEX` rows), from the whole array its values
+   * hold: each element taken in place by its row, as `_UpdateMember` takes a member.
+   *
+   * @param {object} object The object.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry An element row of the member.
+   * @param {Array} values The elements' values.
+   * @returns {boolean} Whether an element changed.
+   */
+  _UpdateElements(object, entry, values)
+  {
+    const elements = object[entry.key];
+    let changed = false;
+    for (let i = 0; i < values.length; i++) if (this._UpdateMember(object, entry, values[i], elements, i)) changed = true;
+    return changed;
   }
 
   /**
