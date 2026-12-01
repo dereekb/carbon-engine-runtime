@@ -21,7 +21,7 @@ const resources = await clientResources();
 const skip = resources.skip ?? false;
 const base = skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
-/** The pieces and offsets Graphene's character preview placed (graphene `features/interior/balcony.js`). */
+/** The pieces and offsets the character stage's balcony is placed by. */
 const PIECES = [
   [ "walkway_01_cal", 0 ],
   [ "walkway_02_cal", 0 ],

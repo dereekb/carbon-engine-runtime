@@ -27,8 +27,7 @@ import { Tr2ShaderMaterial } from "../shader/Tr2ShaderMaterial.js";
  *
  * Ours: Carbon has no Incarna balcony builder (searched `balcony` and
  * `modular_walkway` over Carbon's source: only resource-index test data names
- * them). Moved from Graphene's character preview, behaviour unchanged, so the
- * interior stage and the space interior build it through one door.
+ * them). The interior stage and the space interior build it through it.
  */
 export class CjsIncarnaBalcony
 {
@@ -37,8 +36,8 @@ export class CjsIncarnaBalcony
    * Makes a solid area's Incarna shader write depth.
    *
    * Its passes author `ZWRITEENABLE` 0: Incarna drew a `_NormalDepth` pre-pass
-   * first, which laid the depth down, and the preview draws no such pass, so
-   * nothing occluded anything. Without that one authored state each pass draws
+   * first, which laid the depth down; a scene that draws no such pass needs the
+   * areas to write it themselves. Without that one authored state each pass draws
    * on the standard opaque states underneath it, which write depth; the glass
    * keeps its authored states and tests against that depth. The passes belong to
    * the effect's shared resource, so every area drawing that shader changes; the
