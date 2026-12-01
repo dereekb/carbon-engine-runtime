@@ -774,7 +774,12 @@ export class Tr2MeshBase extends IListNotify
     for (const area of areaList)
     {
       const batch = this.CreateGeometryBatch(geometry, area, perObjectData, reverseWinding, lod);
-      if (batch) committed = accumulator.Commit(batch) || committed;
+      if (batch)
+      {
+        // Only GetBatches sets the picking data (Tr2MeshBase.cpp:414).
+        batch.SetPickingData__MeshArea(this.meshIndex, area.GetIndex());
+        committed = accumulator.Commit(batch) || committed;
+      }
     }
     return committed;
   }
@@ -854,7 +859,6 @@ export class Tr2MeshBase extends IListNotify
     }
 
     batch.SetPerObjectData(perObjectData ?? null);
-    batch.SetPickingData__MeshArea(this.meshIndex, area.GetIndex());
     return batch;
   }
 

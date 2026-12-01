@@ -952,7 +952,6 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
       batch.SetMaterial(material);
       if (!batch.IsValid()) continue;
       batch.SetPerObjectData(perObjectData);
-      batch.SetPickingData__MeshArea(mesh.GetMeshIndex(), area.GetIndex());
       batch.SetGeometry__Allocation(group.GetVertexDeclarationHandle(), lod.vertexAllocation,
         reversed ? lod.reversedIndexAllocation : lod.indexAllocation);
       batch.SetStreamSource(1, this._shipInstanceBuffer, this._shipStride);

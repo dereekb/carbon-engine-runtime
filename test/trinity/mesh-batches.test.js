@@ -62,6 +62,10 @@ test("GetBatches emits one descriptor batch per displayed, materialled area", ()
   assert.equal(first.shader, effect.GetShaderStateInterface(), "the batch keys on the material's shader");
   assert.equal(first.objectData, perObjectData);
   assert.equal(first.pickingData, (3 << 8) | 2);
+  // Only GetBatches sets it (Tr2MeshBase.cpp:414); CreateGeometryBatch, which
+  // the skinned and interior objects call directly, leaves it unset.
+  const direct = mesh.CreateGeometryBatch(null, mesh.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE)[0], perObjectData);
+  assert.equal(direct.pickingData, new first.constructor().pickingData);
   assert.deepEqual(
     {
       meshIndex: first.geometrySource.meshIndex,
