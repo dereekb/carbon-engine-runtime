@@ -903,9 +903,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * placement task group (cpp:517-528) - both engine-owned, so the JS port
    * runs the DoUpdateAsyncronous body inline behind the same IsUpdating gate.
    *
-   * @adapted The GPU bone ring buffer, task-group dispatch, per-object VS/PS struct refresh,
-   *   and the Granny bone-list override are engine/animation seams; the CPU update fan-out is
-   *   ported.
+   * @adapted The GPU bone ring buffer, task-group dispatch and the Granny bone-list override are
+   *   engine/animation seams; the CPU update fan-out and the per-object refresh are ported.
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params - localToWorldTransform + boneCount/bones
    * @returns {Float32Array} worldTransform
@@ -927,11 +926,6 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     this.UpdateTransform(params.localToWorldTransform);
 
-    // Carbon cpp:563-579: inherit the hull's per-object values, rebase the clip
-    // data by this child's translation, then stamp our own transforms.
-    inheritParentPerObjectData(this._perObjectData, params.spaceObjectParent, this.translation);
-    stampChildTransforms(this._perObjectData, this.worldTransform, this._lastWorldTransform);
-
     const frequency = params.controllerUpdateFrequency;
     for (const controller of this.controllers)
     {
@@ -951,10 +945,14 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     this._activationStrength = params.activationStrength;
 
-    // Carbon (cpp:558-580): when attachments exist the per-object VS/PS
-    // structs are refreshed from the parent. This port retains persistent
-    // RawData and returns it from GetPerObjectData; no live-object serializer
-    // indirection is involved.
+    // Carbon cpp:558-579: with renderables (its attachments), after the modifiers, inherit the hull's per-object
+    // values, rebase the clip data by this child's translation, then stamp our own transforms. A write marks the
+    // RawData dirty, standing in for Carbon's InvalidateBufferData.
+    if (this.HasRenderables())
+    {
+      inheritParentPerObjectData(this._perObjectData, params.spaceObjectParent, this.translation);
+      stampChildTransforms(this._perObjectData, this.worldTransform, this._lastWorldTransform);
+    }
 
     const newParams = this._newParams.Copy(params);
     newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildContainer.cpp:500, 583)
@@ -1342,7 +1340,7 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::HasRenderables (cpp:1129-1132): the container
+   * Carbon EveChildContainer::HasRenderables (cpp:1150-1153): the container
    * renders only for its attachments.
    *
    * @implemented
