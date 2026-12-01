@@ -55,4 +55,29 @@ export class EveChildUpdateParams
   /** @carbon */
   @type.vec3
   worldVelocity = vec3.create();
+
+  /**
+   * Carbon's implicit EveChildUpdateParams copy assignment, which JavaScript cannot
+   * overload: every member copied, the matrix and vector into this record's own
+   * storage (IEveSpaceObjectChild.h:19-48). Carbon's ballPosition (h:47) is not
+   * declared here yet, so it is not copied.
+   *
+   * @renamed operator=
+   * @param {EveChildUpdateParams} other The params to copy.
+   * @returns {EveChildUpdateParams} this
+   */
+  Copy(other)
+  {
+    this.spaceObjectParent = other.spaceObjectParent;
+    this.childParent = other.childParent;
+    this.boneCount = other.boneCount;
+    this.bones = other.bones;
+    this.ownerMaxSpeed = other.ownerMaxSpeed;
+    this.activationStrength = other.activationStrength;
+    this.controllerUpdateFrequency = other.controllerUpdateFrequency;
+    this.isVisible = other.isVisible;
+    mat4.copy(this.localToWorldTransform, other.localToWorldTransform);
+    vec3.copy(this.worldVelocity, other.worldVelocity);
+    return this;
+  }
 }

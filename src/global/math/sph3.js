@@ -93,6 +93,53 @@ sph3.boundingSphereUpdateCarbon = function(sphere, pos)
 };
 
 /**
+ * Carbon: BoundingSphereIsSphereInside (trinity/trinity/Utilities/BoundingSphere.cpp:22-31)
+ * Whether testSphere lies wholly inside parentSphere. A larger testSphere never does; no tolerance is applied.
+ *
+ * @param {sph3} parentSphere The containing sphere.
+ * @param {sph3} testSphere The sphere tested.
+ * @returns {boolean} True when testSphere is inside parentSphere.
+ */
+sph3.boundingSphereIsSphereInsideCarbon = function(parentSphere, testSphere)
+{
+    if (parentSphere[3] < testSphere[3]) return false;
+
+    const x = testSphere[0] - parentSphere[0],
+        y = testSphere[1] - parentSphere[1],
+        z = testSphere[2] - parentSphere[2];
+    const radiusDelta = parentSphere[3] - testSphere[3];
+    return (x * x + y * y + z * z) <= radiusDelta * radiusDelta;
+};
+
+/**
+ * Carbon: BoundingSphereUpdate (trinity/trinity/Utilities/BoundingSphere.cpp:49-68)
+ * The sphere overload of boundingSphereUpdateCarbon: grows resultSphere just enough to hold addSphere. An addSphere
+ * already inside leaves it unchanged; a resultSphere inside addSphere becomes addSphere. Unlike sph3.union, a
+ * negative radius gets no special case. The output comes first, as in the point version; Carbon's order is
+ * (addSphere, resultSphere).
+ *
+ * @param {sph3} resultSphere The sphere to grow, in place.
+ * @param {sph3} addSphere The sphere to include.
+ * @returns {sph3} resultSphere
+ */
+sph3.boundingSphereUpdateCarbon__AddSphere = function(resultSphere, addSphere)
+{
+    if (sph3.boundingSphereIsSphereInsideCarbon(resultSphere, addSphere)) return resultSphere;
+    if (sph3.boundingSphereIsSphereInsideCarbon(addSphere, resultSphere)) return sph3.copy(resultSphere, addSphere);
+
+    const x = addSphere[0] - resultSphere[0],
+        y = addSphere[1] - resultSphere[1],
+        z = addSphere[2] - resultSphere[2];
+    const deltaLen = Math.sqrt(x * x + y * y + z * z);
+    const shift = 0.5 * (1 + (addSphere[3] - resultSphere[3]) / deltaLen);
+    resultSphere[0] += shift * x;
+    resultSphere[1] += shift * y;
+    resultSphere[2] += shift * z;
+    resultSphere[3] = 0.5 * (resultSphere[3] + addSphere[3] + deltaLen);
+    return resultSphere;
+};
+
+/**
  * Copies a sphere
  *
  * @param {sph3} a
@@ -978,5 +1025,7 @@ export const {
     transformMat4,
     translate,
     isPointInsideEllipsoidCarbon,
-    intersectEllipsoidRayClosestCarbon
+    intersectEllipsoidRayClosestCarbon,
+    boundingSphereIsSphereInsideCarbon,
+    boundingSphereUpdateCarbon__AddSphere
 } = sph3;

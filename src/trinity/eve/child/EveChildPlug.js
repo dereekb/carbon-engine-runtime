@@ -16,6 +16,8 @@ import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
+import { sph3 } from "#math/sph3";
 import { IsMatch, BlueList, BlueClasses } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { EveChildTransform } from "./EveChildTransform.js";
@@ -23,6 +25,9 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { ITr2Controller } from "../../controllers/ITr2Controller/ITr2Controller.js";
 import { UnlinkReason } from "../../controllers/enums.js";
 import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js";
+import { EveChildInheritProperties } from "./EveChildInheritProperties.js";
+import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
+import { BoundingSphereQuery } from "../../generated/eve/enums.js";
 
 /** A container of child objects plugged into a socket, forwarding controller events, controller variables and component registration to what it contains. */
 @be.define({
@@ -113,6 +118,25 @@ export class EveChildPlug extends EveSpaceObjectChild
 
   @type.list("ITr2Controller")
   controllers = new BlueList(ITr2Controller);
+
+  /** m_inheritProperties (EveChildInheritPropertiesPtr, EveChildPlug.h:110); not exposed, made by SetInheritProperties. @carbon */
+  @type.object.ref("EveChildInheritProperties")
+  _inheritProperties = null;
+
+  /**
+   * m_worldTransform (Matrix, EveChildPlug.h:111), identity at construction (cpp:16).
+   * Carbon: EveChildPlug.h:111 declares its own m_worldTransform, which hides EveChildTransform's
+   * (EveChildTransform.h:24); cpp:234 writes it and cpp:252 reads it.
+   * @carbon
+   */
+  _worldTransform = mat4.create();
+
+  /**
+   * Scratch for Carbon's local `newParams` (cpp:222, 236), the by-value copy of the caller's params handed to the
+   * objects. Per instance, not class scratch: a plug can hold a plug, so one class-level record would be overwritten
+   * mid-update while this plug's loop still hands it out.
+   */
+  _newParams = new EveChildUpdateParams();
 
   /**
    * Unlinks controllers for deletion and detaches this owner's native back pointers.
@@ -326,7 +350,7 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   HandleControllerEvent(name)
   {
-    for (const controller of this.controllers) controller?.HandleEvent(name);
+    for (const controller of this.controllers) controller.HandleEvent(name);
   }
 
   /**
@@ -339,8 +363,8 @@ export class EveChildPlug extends EveSpaceObjectChild
     const key = String(name);
     const next = Number(value);
     this._controllerVariables.set(key, next);
-    for (const controller of this.controllers) controller?.SetVariable(key, next);
-    for (const object of this.objects) object?.SetControllerVariable(key, next);
+    for (const controller of this.controllers) controller.SetVariable(key, next);
+    for (const object of this.objects) object.SetControllerVariable(key, next);
   }
 
   /**
@@ -350,7 +374,7 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   StartControllers()
   {
-    for (const controller of this.controllers) controller?.Start();
+    for (const controller of this.controllers) controller.Start();
   }
 
   /**
@@ -471,7 +495,7 @@ export class EveChildPlug extends EveSpaceObjectChild
 
   /**
    * Carbon EveChildPlug::Setup (EveChildPlug.cpp:355-357): empty. Carbon's plug takes its world transform from its
-   * parent's update params (cpp:234), so the SRT values passed here are not applied; ours has no UpdateAsyncronous yet.
+   * parent's update params in UpdateAsyncronous (cpp:234), so the SRT values passed here are not applied.
    *
    * @implemented
    * @param {Float32Array|null} _scale Unused.
@@ -483,6 +507,262 @@ export class EveChildPlug extends EveSpaceObjectChild
    */
   Setup(_scale, _rotation, _translation, _lowestLodVisible)
   {
+  }
+
+  /**
+   * Carbon EveChildPlug::UpdateVisibility (cpp:159-170): a displayed plug passes the parent's transform and LOD on to
+   * its objects unchanged.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The frame context.
+   * @param {Float32Array} parentTransform The parent's world transform, read only.
+   * @param {number} parentLod The parent's `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateVisibility(updateContext, parentTransform, parentLod)
+  {
+    if (!this.display)
+    {
+      return;
+    }
+
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].UpdateVisibility(updateContext, parentTransform, parentLod);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::GetRenderables (cpp:172-183): a displayed plug collects its objects' renderables; it
+   * renders nothing itself.
+   *
+   * @implemented
+   * @param {Array<ITr2Renderable>} renderables Receives the renderables.
+   * @returns {void}
+   * @carbon
+   */
+  GetRenderables(renderables)
+  {
+    if (!this.display)
+    {
+      return;
+    }
+
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].GetRenderables(renderables);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::GetBoundingSphere (cpp:185-198): the objects' spheres merged through
+   * BoundingSphereSetOrUpdate (Utilities/BoundingSphere.h:30-40). Carbon ignores the query and asks each object for
+   * EVE_BOUNDS_NORMAL, does not consult display, and reuses one sphere, initialised once to (0, 0, 0, -1), for every
+   * object. sphere is written only when an object answers.
+   *
+   * @implemented
+   * @param {vec4} sphere Receives the sphere (centre, radius).
+   * @param {number} [_query] A `BoundingSphereQuery`; unused, as in Carbon.
+   * @returns {boolean} Whether any object answered.
+   * @carbon
+   */
+  GetBoundingSphere(sphere, _query = BoundingSphereQuery.EVE_BOUNDS_NORMAL)
+  {
+    let success = false;
+    const bSphere = vec4.set(vec4.alloc(), 0, 0, 0, -1);
+    try
+    {
+      const objects = this.objects;
+      for (let i = 0; i < objects.length; i++)
+      {
+        if (objects[i].GetBoundingSphere(bSphere, BoundingSphereQuery.EVE_BOUNDS_NORMAL))
+        {
+          // BoundingSphereSetOrUpdate (Utilities/BoundingSphere.h:30-40): the first sphere is copied, later ones grow it.
+          if (success) sph3.boundingSphereUpdateCarbon__AddSphere(sphere, bSphere);
+          else vec4.copy(sphere, bSphere);
+          success = true;
+        }
+      }
+    }
+    finally
+    {
+      vec4.unalloc(bSphere);
+    }
+    return success;
+  }
+
+  /**
+   * Carbon EveChildPlug::RegisterWithQuadRenderer (cpp:200-206): each object registers; display is not consulted.
+   *
+   * @implemented
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RegisterWithQuadRenderer(quadRenderer)
+  {
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].RegisterWithQuadRenderer(quadRenderer);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::AddQuadsToQuadRenderer (cpp:208-218): a displayed plug lets each object add its quads.
+   *
+   * @implemented
+   * @param {TriFrustum} frustum The view frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @carbon
+   */
+  AddQuadsToQuadRenderer(frustum, quadRenderer)
+  {
+    if (!this.display)
+    {
+      return;
+    }
+
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::UpdateSyncronous (cpp:220-230): the objects update with a copy of the params, hidden when
+   * the plug is, and with this plug as their child parent. The transform is passed on unchanged.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The frame context.
+   * @param {EveChildUpdateParams} params The parent's params, read only.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateSyncronous(updateContext, params)
+  {
+    const newParams = this._newParams.Copy(params);
+    newParams.isVisible = params.isVisible && this.display;
+    newParams.childParent = this;
+
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].UpdateSyncronous(updateContext, newParams);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::UpdateAsyncronous (cpp:232-248): takes the params' transform as the plug's world transform
+   * (its own SRT is not applied), updates the objects as UpdateSyncronous does, then updates the controllers at the
+   * params' frequency.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The frame context.
+   * @param {EveChildUpdateParams} params The parent's params, read only.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateAsyncronous(updateContext, params)
+  {
+    // Carbon: EveChildPlug.h:111 declares its own m_worldTransform, which hides EveChildTransform's; cpp:234 writes
+    // it and cpp:252 reads it.
+    mat4.copy(this._worldTransform, params.localToWorldTransform);
+
+    const newParams = this._newParams.Copy(params);
+    newParams.isVisible = params.isVisible && this.display;
+    newParams.childParent = this;
+
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].UpdateAsyncronous(updateContext, newParams);
+    }
+
+    const controllers = this.controllers;
+    for (let i = 0; i < controllers.length; i++)
+    {
+      controllers[i].Update(params.controllerUpdateFrequency);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::GetLocalToWorldTransform (cpp:250-253): the world transform the last UpdateAsyncronous took
+   * from its params; identity before the first.
+   *
+   * @implemented
+   * @param {Float32Array} transform Receives the transform.
+   * @returns {Float32Array} transform.
+   * @carbon
+   */
+  GetLocalToWorldTransform(transform)
+  {
+    return mat4.copy(transform, this._worldTransform);
+  }
+
+  /**
+   * Carbon EveChildPlug::ChangeLOD (cpp:255-261): passes the LOD on to each object.
+   *
+   * @implemented
+   * @param {number} lod A `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  ChangeLOD(lod)
+  {
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      objects[i].ChangeLOD(lod);
+    }
+  }
+
+  /**
+   * Carbon EveChildPlug::SetInheritProperties (cpp:477-484): stores the colour set, creating the holder on first use.
+   * Not virtual in Carbon (h:93), and unlike EveChildContainer's it does not pass the set on to the objects.
+   *
+   * @implemented
+   * @param {Array<vec4>|null} colorSet The colours, in SOF property order.
+   * @returns {void}
+   * @carbon
+   */
+  SetInheritProperties(colorSet)
+  {
+    if (!this._inheritProperties)
+    {
+      this._inheritProperties = new EveChildInheritProperties();
+    }
+    this._inheritProperties.SetProperties(colorSet);
+  }
+
+  /**
+   * Carbon EveChildPlug::AddExternalParameter (cpp:467-470): appends to the external parameters list.
+   *
+   * @implemented
+   * @param {Tr2ExternalParameter} externalParameter The parameter.
+   * @returns {void}
+   * @carbon
+   */
+  AddExternalParameter(externalParameter)
+  {
+    this.externalParameters.Append(externalParameter);
+  }
+
+  /**
+   * Carbon EveChildPlug::GetExternalParameters (cpp:472-475): the external parameters list itself.
+   *
+   * @implemented
+   * @returns {BlueList<Tr2ExternalParameter>} The live list.
+   * @carbon
+   */
+  GetExternalParameters()
+  {
+    return this.externalParameters;
   }
 
   /**
