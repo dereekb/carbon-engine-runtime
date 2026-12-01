@@ -1,7 +1,7 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "./graphTraits.js";
-import { getRegisteredConstructor, registerClass } from "./registry.js";
+import { createInstance, getRegisteredConstructor, registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
 import { getOwnClassName } from "./className.js";
@@ -333,6 +333,22 @@ export class ClassInfo
    * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
    */
   _entriesWithOurs = null;
+
+  /**
+   * Ours: the class's default instance, made by `getDefaults` on its first ask, or null.
+   *
+   * Carbon's writer makes one per written object (IRootWriter.cpp:25-30).
+   *
+   * @type {object|null}
+   */
+  _defaults = null;
+
+  /**
+   * Ours: the `ClassInfo._revision` `_defaults` was made under; a definition since remakes it.
+   *
+   * @type {number}
+   */
+  _defaultsRevision = -1;
 
   /**
    * The persisted rows by exposed name.
@@ -1106,6 +1122,27 @@ export class ClassInfo
       if (info !== null) return ClassInfo.ready(info);
     }
     return null;
+  }
+
+  /**
+   * Ours: a class's default instance, what a writer skipping defaults compares each member against. It is made
+   * through the registry as Carbon's writer makes it, with no Initialize, on the first ask, and kept on the class's
+   * record until a definition changes (`_revision`). It is read-only: nothing writes to it, hands it on or ends it.
+   *
+   * Carbon's writer creates one per written object and releases it after (IRootWriter.cpp:25-30, :220).
+   *
+   * @param {Function} Constructor A class.
+   * @returns {?object} The default instance of its nearest record's class; null for a class with no factory.
+   */
+  static getDefaults(Constructor)
+  {
+    const info = ClassInfo.exposeToBlue(Constructor);
+    if (info._defaultsRevision !== ClassInfo._revision)
+    {
+      info._defaults = createInstance(info.classId);
+      info._defaultsRevision = ClassInfo._revision;
+    }
+    return info._defaults;
   }
 
   /**
