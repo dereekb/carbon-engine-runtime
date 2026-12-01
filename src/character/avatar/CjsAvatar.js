@@ -85,8 +85,7 @@ import "./animation/CjsAvatarPoseModifier.js";
  * A `CjsSpaceInterior` can hold it in a space scene (`SetSpaceObjectParent`). While held it draws with the space
  * per-object data, last frame's palette and world transform kept for velocity (`AdvanceFrame`) and the holder's SH
  * lighting, it sorts among transparents by its distance from the camera (`GetSortValue`), and its doll's area effects
- * resolve through its store, which the holder parents to its own. Ours
- * (extensions register: `CjsSpaceInterior`).
+ * resolve through its store, which the holder parents to its own.
  *
  * It is an `EveEntity` and an `IEveShadowCaster`, as a swarm's `EveSwarmRenderable` is (EveSwarm.h:19-24,
  * EveSwarm_Blue.cpp:7-12): the holder registers it in the space scene's registry, where it is a shadow caster
@@ -101,7 +100,7 @@ import "./animation/CjsAvatarPoseModifier.js";
 })
 export class CjsAvatar extends Tr2IntSkinnedObject
 {
-    // Inherited from EveEntity (EveEntity.h:58-61)
+    // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41)
 
     /** m_registry (EveComponentRegistry*) - runtime-only. */
     registry = null;
@@ -434,7 +433,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._spaceObjectParent === null) return false;
         if (renderReason === Tr2RenderReason.TR2RENDERREASON_REFLECTION) return false;
 
-        const { vec3_0, vec3_1, vec4_0 } = CjsAvatar.scratch;
+        const scratch = CjsAvatar.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec4_0 = scratch.vec4_0;
         if (!this.GetWorldBoundingBox(vec3_0, vec3_1)) return false;
         sph3.fromBounds(vec4_0, vec3_0, vec3_1);
 

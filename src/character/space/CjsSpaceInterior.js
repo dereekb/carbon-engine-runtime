@@ -60,7 +60,7 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
 })
 export class CjsSpaceInterior extends IEveSpaceObject2
 {
-  // Inherited from EveEntity (EveEntity.h:58-61)
+  // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41)
 
   /** m_registry (EveComponentRegistry*) - runtime-only. */
   registry = null;
@@ -168,8 +168,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * loading: as `Tr2InteriorScene::OnListModified` adds and removes its dynamics (Tr2InteriorScene.cpp:225-281), the
    * Incarna cell its statics (Interior/Tr2InteriorCell.cpp:141-177 at trinity 24d033fa~1), and
    * `EveChildCloud2::OnListModified` handles UNLOADSTART (EveChildCloud2.cpp:124-145). An avatar takes its holder and
-   * joins its registry (`_AddDynamic`), or leaves both (`_RemoveDynamic`); a cell's store takes its parent
-   * (`_SetCellParentStore`).
+   * joins its registry (`_addDynamic`), or leaves both (`_removeDynamic`); a cell's store takes its parent
+   * (`_setCellParentStore`).
    *
    * @param {number} event The BLUELISTEVENT.
    * @param {number} _key Unused.
@@ -186,29 +186,29 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (list === this.dynamics)
     {
       const dynamics = this.dynamics;
-      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._AddDynamic(this, value);
-      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._RemoveDynamic(this, value);
+      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._addDynamic(this, value);
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._removeDynamic(this, value);
       else if (masked === BLUELISTEVENT.BELIST_LOADFINISHED)
       {
-        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._AddDynamic(this, dynamics[i]);
+        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._addDynamic(this, dynamics[i]);
       }
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._RemoveDynamic(this, dynamics[i]);
+        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._removeDynamic(this, dynamics[i]);
       }
     }
     else if (list === this.cells)
     {
       const cells = this.cells, store = this.variableStore, global = Tr2VariableStore.globalStore();
-      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._SetCellParentStore(value, store);
-      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._SetCellParentStore(value, global);
+      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._setCellParentStore(value, store);
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._setCellParentStore(value, global);
       else if (masked === BLUELISTEVENT.BELIST_LOADFINISHED)
       {
-        for (let i = 0; i < cells.length; i++) CjsSpaceInterior._SetCellParentStore(cells[i], store);
+        for (let i = 0; i < cells.length; i++) CjsSpaceInterior._setCellParentStore(cells[i], store);
       }
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (let i = 0; i < cells.length; i++) CjsSpaceInterior._SetCellParentStore(cells[i], global);
+        for (let i = 0; i < cells.length; i++) CjsSpaceInterior._setCellParentStore(cells[i], global);
       }
     }
   }
@@ -228,7 +228,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * Last, each dynamic picks its model against the update context's frustum, the frame's view, as
    * `Tr2InteriorScene::VisibilityQuery` asks each dynamic for the frame (Tr2InteriorScene.cpp:521-548).
    *
-   * @adapted each dynamic's model is picked here, not in the visibility, as a space pick runs every object's visibility with its own frustum (EveSpaceScene.cpp:3811-3834) and Carbon's interior picks no model for a pick (ours, extensions register: `CjsSpaceInterior`)
+   * @adapted each dynamic's model is picked here, not in the visibility, as a space pick runs every object's visibility with its own frustum (EveSpaceScene.cpp:3811-3834) and Carbon's interior picks no model for a pick; so a paused scene (`update` false) holds edits, and they still commit when rendering is off (ours, extensions register: `CjsSpaceInterior`)
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
    *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
    *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame.
@@ -265,12 +265,12 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Keeps what is in the frustum: each cell's statics, then each dynamic, as `Tr2InteriorScene::ResolveVisibility`
-   * does (Tr2InteriorScene.cpp:553-581; the statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:
+   * does (Tr2InteriorScene.cpp:555-581; the statics first at trinity 24d033fa~1, Interior/Tr2InteriorScene.cpp:
    * 576-626). The frustum is the update context's, as `EveTransform::UpdateVisibility` takes it
    * (EveTransform.cpp:302-368): the frame's view, or a pick's (EveSpaceScene.cpp:3811-3834). The dynamics' models are
    * picked in the update (`UpdateSyncronous`).
    *
-   * @adapted the space scene's frustum, where the interior scene derives one from the renderer's view and projection
+   * @adapted the space scene's frustum, where the interior scene derives one from the renderer's view and projection, as the interior is drawn and picked by the space scene
    * @param {object} updateContext The frame's or a pick's EveUpdateContext.
    * @param {mat4} _parentTransform The parent's world transform; unused, as the interior sits at the origin.
    * @returns {void}
@@ -627,7 +627,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * @param {CjsAvatar} dynamic The avatar.
    * @returns {void}
    */
-  static _AddDynamic(interior, dynamic)
+  static _addDynamic(interior, dynamic)
   {
     dynamic.variableStore.SetParentVariableStore(interior.variableStore);
     dynamic.SetSpaceObjectParent(interior);
@@ -644,7 +644,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * @param {CjsAvatar} dynamic The avatar.
    * @returns {void}
    */
-  static _RemoveDynamic(interior, dynamic)
+  static _removeDynamic(interior, dynamic)
   {
     dynamic.variableStore.SetParentVariableStore(Tr2VariableStore.globalStore());
     dynamic.SetSpaceObjectParent(null);
@@ -660,7 +660,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * @param {Tr2VariableStore} store The interior's store, or the global store as it leaves.
    * @returns {void}
    */
-  static _SetCellParentStore(cell, store)
+  static _setCellParentStore(cell, store)
   {
     cell.variableStore.SetParentVariableStore(store);
     const statics = cell.statics;
