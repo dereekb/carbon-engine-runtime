@@ -753,11 +753,12 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * Carbon MAP_PROPERTY_READONLY "quadRenderer" over GetQuadRenderer
    * (EveSpaceScene_Blue.cpp:448-451): the shared quad renderer that batches
-   * space object attachments.
+   * space object attachments. ref.weak: the scene uses the singleton and does not own it, and no walk enters
+   * infrastructure, which manages itself.
    *
    * @implemented
    */
-  @type.rootRef("Tr2QuadRenderer")
+  @type.object.ref.weak("Tr2QuadRenderer")
   get quadRenderer()
   {
     return this.GetQuadRenderer();

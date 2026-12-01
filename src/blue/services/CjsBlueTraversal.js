@@ -2,8 +2,8 @@
 // blue-lifetime-plan.md § blue.traversal; graph-methods-review.md §§ 2-3). Blue's own EnumerateChildren and Find stay
 // Carbon's and do not come here. Nothing calls it yet.
 //
-// How each walk looks at objects is its plan's settings (CjsBlueTraversalPlan): the claims walk follows only what an
-// object owns and keeps out of resources; the others follow everything an object uses. The prebuilt
+// How each walk looks at objects is its plan's settings (CjsBlueTraversalPlan). The prebuilt plans walk alike: what an
+// object owns or keeps, visiting a resource and never entering it; the claims plan also does not visit one. The prebuilt
 // plans read every kind of row (BLUE | BLUE_IMPOSTER | CJS): a member our side adds can hold a resource or an object
 // a pending object needs.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
@@ -63,17 +63,6 @@ function HasGraphState(info)
 }
 
 /**
- * Whether a class's instances are no resources: what the claims plan enters.
- *
- * @param {ClassInfo} info The class.
- * @returns {boolean} Whether its handler mode is not RESOURCE.
- */
-function IsNoResource(info)
-{
-  return !IsResource(info);
-}
-
-/**
  * What the claims plan visits: a class with graph state that is no resource.
  *
  * @param {ClassInfo} info The class.
@@ -81,7 +70,7 @@ function IsNoResource(info)
  */
 function HasGraphStateNoResource(info)
 {
-  return IsNoResource(info) && HasGraphState(info);
+  return !IsResource(info) && HasGraphState(info);
 }
 
 /**
@@ -143,22 +132,16 @@ export class CjsBlueTraversal
 
   /**
    * The claims plan: calls `claim(object, parent, row, index)` on every object reached that carries graph state and
-   * is no resource, reading every kind of row and following only what each object owns (no `refWeak`); it does not
-   * enter a resource, which is resMan's, outside the desMan's remit. Runs whole (graph-methods-review.md § 3). The
-   * destruction manager supplies the claim.
+   * is no resource (resources are resMan's, outside the desMan's remit), reading every kind of row. It walks as the
+   * keep-alive plan does, so the two merge into one walk. Runs whole (graph-methods-review.md § 3). The destruction
+   * manager supplies the claim.
    *
    * @param {(object: object, parent: (object|null), row: (object|null), index: number) => void} claim The visit.
    * @returns {CjsBlueTraversalPlan} The plan.
    */
   CreateClaimsPlan(claim)
   {
-    return new CjsBlueTraversalPlan({
-      mask: ALL_ROWS,
-      edges: [ "embed", "ref" ],
-      enter: IsNoResource,
-      match: HasGraphStateNoResource,
-      visit: claim
-    });
+    return new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: HasGraphStateNoResource, visit: claim });
   }
 
   /**

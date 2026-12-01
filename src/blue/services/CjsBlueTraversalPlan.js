@@ -6,6 +6,7 @@
 // changes (`ClassInfo._revision`).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../global/consts/blue.js";
+import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 
 /**
@@ -44,22 +45,22 @@ export class CjsBlueTraversalPlan
   mask = ClassInfo.RowMask.BLUE;
 
   /**
-   * The edges the walk follows, by a row's `edgeKind`: `embed`, `ref`, `refWeak`, `weak`. By default everything an
-   * object uses, as Carbon's EnumerateChildren follows every IROOT and IROOTPTR (Find.h:78); no walk follows `weak`.
-   * The claims walk leaves out `refWeak`: ending an object must not end what it does not own
+   * The edges the walk follows, by a row's `edgeKind`: `embed`, `ref`, `refWeak`, `weak`. By default what an object
+   * owns or keeps: no `weak`, and no `refWeak`, which holds what another object owns (reached by that object's walk),
+   * a manager or infrastructure (which manages itself). A resource an object uses is a plain `ref`
    * (graph-methods-review.md § 3, round 3, point 9).
    *
    * @type {string[]}
    */
-  edges = [ "embed", "ref", "refWeak" ];
+  edges = [ "embed", "ref" ];
 
   /**
-   * Whether the walk reads the members of a class's objects; null reads every class's. The claims walk does not enter
-   * a resource: resources are resMan's, outside the desMan's remit.
+   * Whether the walk reads the members of a class's objects. By default every class but a resource: a walk visits a
+   * resource and never enters it, as what a resource holds is resMan's.
    *
-   * @type {((info: ClassInfo) => boolean)|null}
+   * @type {(info: ClassInfo) => boolean}
    */
-  enter = null;
+  enter = CjsBlueTraversalPlan.EntersClass;
 
   /**
    * The `__cjs` states that stop the walk at an object, which it then neither visits nor enters: by default one that
@@ -134,8 +135,8 @@ export class CjsBlueTraversalPlan
    *
    * @param {object} [options] The plan.
    * @param {number} [options.mask=ClassInfo.RowMask.BLUE] The kinds of row to read.
-   * @param {string[]} [options.edges=[ "embed", "ref", "refWeak" ]] The edges to follow.
-   * @param {((info: ClassInfo) => boolean)|null} [options.enter=null] Whether to read a class's members; null for all.
+   * @param {string[]} [options.edges=[ "embed", "ref" ]] The edges to follow.
+   * @param {(info: ClassInfo) => boolean} [options.enter=CjsBlueTraversalPlan.EntersClass] Whether to read a class's members.
    * @param {number[]} [options.stopStates=[ INDESTRUCTIBLE, DESTRUCTED ]] The states that stop the walk at an object.
    * @param {boolean} [options.resumable=false] Whether the walk may stop and resume.
    * @param {((info: ClassInfo) => boolean)|null} [options.match=null] Whether the plan visits a class.
@@ -143,8 +144,8 @@ export class CjsBlueTraversalPlan
    */
   constructor({
     mask = ClassInfo.RowMask.BLUE,
-    edges = [ "embed", "ref", "refWeak" ],
-    enter = null,
+    edges = [ "embed", "ref" ],
+    enter = CjsBlueTraversalPlan.EntersClass,
     stopStates = [ CjsGraphState.State.INDESTRUCTIBLE, CjsGraphState.State.DESTRUCTED ],
     resumable = false,
     match = null,
@@ -164,6 +165,17 @@ export class CjsBlueTraversalPlan
 
   /** A bit for each edge a row can hold its objects on, by `VarEntry.edgeKind`. */
   static Edge = { embed: 1, ref: 2, refWeak: 4, weak: 8 };
+
+  /**
+   * The default `enter`: every class but a resource.
+   *
+   * @param {ClassInfo} info The class.
+   * @returns {boolean} Whether its handler mode is not RESOURCE.
+   */
+  static EntersClass(info)
+  {
+    return info.ctor.resourceHandlerMode !== ResourceHandlerMode.RESOURCE;
+  }
 
   /**
    * One plan serving several: it visits a class for each plan that visits it, and is resumable only if all of them
@@ -248,7 +260,7 @@ export class CjsBlueTraversalPlan
   _CompileOwnPart(info)
   {
     const members = [];
-    if (this.enter !== null && !this.enter(info)) return { members, matches: this.match(info) ? 1 : 0 };
+    if (!this.enter(info)) return { members, matches: this.match(info) ? 1 : 0 };
     for (const row of this._FollowedRows(info))
     {
       if (members.some(member => member.key === row.key && member.index === row.index)) continue;

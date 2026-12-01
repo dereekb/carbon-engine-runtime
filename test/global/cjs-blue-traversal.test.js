@@ -166,7 +166,7 @@ test("a walk that is not resumable runs whole whatever its budget", () =>
   }
 });
 
-test("weak members are never followed; ref.weak members are, except by the claims walk", () =>
+test("no walk follows weak or ref.weak members; a resource held by ref is found and renewed", () =>
 {
   const traversal = new CjsBlueTraversal();
   const root = new TravNode("root");
@@ -175,20 +175,50 @@ test("weak members are never followed; ref.weak members are, except by the claim
   root.refWeak.resource = new TravResource();
   root.embedded = new TravSubNode("embedded");
   root.embedded.weak = root;
+  root.resource = new TravResource();
   const names = [];
-  assert.equal(traversal.Traverse(root, object => { names.push(object.name); }, { mask: ALL }), 4);
-  assert.deepEqual(names.filter(Boolean).sort(), [ "embedded", "refWeak", "root" ]);
+  assert.equal(traversal.Traverse(root, object => { names.push(object.name); }, { mask: ALL }), 3);
+  assert.deepEqual(names.filter(Boolean).sort(), [ "embedded", "root" ]);
 
-  // What the object uses is found and renewed through its ref.weak member.
-  assert.deepEqual(traversal.GetResources(root, []), [ root.refWeak.resource ]);
+  assert.deepEqual(traversal.GetResources(root, []), [ root.resource ]);
   TravResource.renewed.length = 0;
   traversal.KeepGraphAlive(root);
-  assert.deepEqual(TravResource.renewed, [ root.refWeak.resource ]);
+  assert.deepEqual(TravResource.renewed, [ root.resource ]);
 
-  // Ending the object does not claim what it does not own.
   const claimed = [];
   traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object.name); }));
   assert.deepEqual(claimed.sort(), [ "embedded", "root" ]);
+});
+
+test("every walk visits a resource and never enters it; claims and keep-alive merge into one walk", () =>
+{
+  /** A resource that holds an object. */
+  class TravHoldingResource extends ICjsGraphRoot
+  {
+    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
+    child = null;
+  }
+  meta.decorateField(TravHoldingResource, "child", type.object.ref("CjsTravNode"));
+  meta.define(TravHoldingResource, { name: "CjsTravHoldingResource", members: [ [ be.ATTR, "child", 3 ] ] });
+  class TravHolder2 extends ICjsGraphRoot
+  {
+    resource = null;
+  }
+  meta.decorateField(TravHolder2, "resource", type.object.ref("CjsTravHoldingResource"));
+  meta.define(TravHolder2, { name: "CjsTravHolder2", members: [ [ be.ATTR, "resource", 3 ] ] });
+
+  const traversal = new CjsBlueTraversal();
+  const root = new TravHolder2();
+  root.resource = new TravHoldingResource();
+  root.resource.child = new TravNode("inResource");
+  const reached = [];
+  assert.equal(traversal.Traverse(root, object => { reached.push(object); }, { mask: ALL }), 2);
+  assert.deepEqual(reached, [ root, root.resource ]);
+
+  const claimed = [];
+  const merged = CjsBlueTraversalPlan.merge([ traversal.keepAlivePlan, traversal.CreateClaimsPlan(object => { claimed.push(object); }) ]);
+  assert.equal(traversal.Walk(root, merged), 2);
+  assert.deepEqual(claimed, [ root ]);
 });
 
 test("Traverse reads Carbon's rows by default, ours on request, and false skips the children", () =>
@@ -503,9 +533,9 @@ test("merge refuses plans that read different rows, so no plan's visit sees what
   const blue = new CjsBlueTraversalPlan({ mask: ClassInfo.RowMask.BLUE, match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, blue ]), /different rows/);
   assert.equal(CjsBlueTraversalPlan.merge([ all, all ]).mask, ALL);
-  const owned = new CjsBlueTraversalPlan({ mask: ALL, edges: [ "embed", "ref" ], match: () => true, visit: () => {} });
-  assert.throws(() => CjsBlueTraversalPlan.merge([ all, owned ]), /different rows/);
-  assert.deepEqual(CjsBlueTraversalPlan.merge([ owned, owned ]).edges, [ "embed", "ref" ]);
+  const wide = new CjsBlueTraversalPlan({ mask: ALL, edges: [ "embed", "ref", "refWeak" ], match: () => true, visit: () => {} });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ all, wide ]), /different rows/);
+  assert.deepEqual(CjsBlueTraversalPlan.merge([ wide, wide ]).edges, [ "embed", "ref", "refWeak" ]);
   const closed = new CjsBlueTraversalPlan({ mask: ALL, enter: () => false, match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, closed ]), /different rows/);
   const open = new CjsBlueTraversalPlan({ mask: ALL, stopStates: [], match: () => true, visit: () => {} });

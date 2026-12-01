@@ -58,7 +58,9 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.float32
   positionScale = 0;
 
-  @type.object.ref.weak("ITr2TextureProvider")
+  // A plain ref, not ref.weak: the texture is resMan's, which only resMan ends, and walks must reach it so that resMan
+  // knows it is in use (graph-methods-review.md § 3, round 3, point 9).
+  @type.object.ref("ITr2TextureProvider")
   resource = null;
 
   /** m_isUsedByEffect (bool) [READ]; also the "usedByCurrentTechnique" row (TriTextureParameter_Blue.cpp:54-55). */
