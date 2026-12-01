@@ -402,7 +402,8 @@ export class GraphUpdater
    *   (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; and whether
    *   each object made is initialized once its members are set.
    * @returns {Map<object, string[]>|false} Each object changed to the names of its changed members, or false when
-   *   nothing changed.
+   *   nothing changed or an OnModified answered false, which stops the update at that member as it fails Carbon's
+   *   attribute set (BluePyWrap.cpp:944-950).
    */
   Update(object, values, options = {})
   {
@@ -413,6 +414,11 @@ export class GraphUpdater
     {
       this._SetMembers(object, values, false);
       return this._changes.size === 0 ? false : this._changes;
+    }
+    catch (error)
+    {
+      if (error === GraphUpdater._FAILED) return false;
+      throw error;
     }
     finally
     {
@@ -490,7 +496,7 @@ export class GraphUpdater
     }
     catch (error)
     {
-      if (error === GraphUpdater._COPY_FAILED) return null;
+      if (error === GraphUpdater._FAILED) return null;
       throw error;
     }
     finally
@@ -523,7 +529,8 @@ export class GraphUpdater
   /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped); each stored member that has NOTIFY then
-   * told to a live object, as BluePyWrap's attribute set tells it (BluePyWrap.cpp:937-952). An object Update made
+   * told to a live object, as BluePyWrap's attribute set tells it (BluePyWrap.cpp:937-952); a false answer stops the
+   * walk there, as it fails the set (:944-950). An object Update made
    * hears nothing, since nothing listens to it yet, and is initialized only when `initialize` asks
    * (graph-methods-review.md § 5, decision 5).
    *
@@ -562,7 +569,7 @@ export class GraphUpdater
       changed.push(entry.name);
       if (notify === null || !(this._copying || entry.notify)) continue;
       // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
-      if (notify.OnModified(entry.key) === false && this._copying) throw GraphUpdater._COPY_FAILED;
+      if (notify.OnModified(entry.key) === false) throw GraphUpdater._FAILED;
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
 
@@ -570,9 +577,9 @@ export class GraphUpdater
     {
       const assignment = this._QueryInterface(this._sources.get(values), ICopierCustomAssignment);
       if (assignment !== null && assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this) === false)
-        throw GraphUpdater._COPY_FAILED;
+        throw GraphUpdater._FAILED;
     }
-    if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._COPY_FAILED;
+    if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
     return changed.length !== 0;
   }
 
@@ -919,12 +926,13 @@ export class GraphUpdater
   static _NEW = {};
 
   /**
-   * Ours: what a failed copy throws to unwind to `CopyTo`, which answers null, as CopyToInternal's false returns up
-   * through every nested copy (Copier.cpp:187-188, :197-198, :207-210).
+   * Ours: what a failed walk throws to unwind to its door: a copy, to `CopyTo`, which answers null, as CopyToInternal's
+   * false returns up through every nested copy (Copier.cpp:187-188, :197-198, :207-210); a patch whose OnModified
+   * answered false, to `Update`, which answers false, as the attribute set fails (BluePyWrap.cpp:944-950).
    *
    * @type {object}
    */
-  static _COPY_FAILED = {};
+  static _FAILED = {};
 
   /**
    * Ours: Carbon's `BlueCastPtr` to an interface, through BlueClasses.QueryThisInterface, silent.

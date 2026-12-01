@@ -725,3 +725,27 @@ test("OnModified gets the member's JavaScript key from Update, a Copier copy and
   assert.equal(read.dampingRatio, 4);
   assert.deepEqual(read.modified, [ "dampingRatio" ]);
 });
+
+/** A class whose OnModified refuses every change. */
+class RefusingNode
+{
+  a = 0;
+  b = 0;
+  modified = [];
+  OnModified(name) { this.modified.push(name); return false; }
+}
+meta.decorateField(RefusingNode, "a", type.int32);
+meta.decorateField(RefusingNode, "b", type.int32);
+meta.define(RefusingNode, { name: "GraphUpdaterRefusingNode", interfaces: [ INotify ], members: [
+    [ be.ATTR, "a", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "b", be.READWRITE | be.PERSIST ]
+  ] });
+
+test("an OnModified that answers false stops the update at that member, which answers false", () =>
+{
+  const refusing = new RefusingNode();
+  assert.equal(BeClasses.Next_Update(refusing, { a: 1, b: 2 }), false);
+  assert.equal(refusing.a, 1, "the value is stored before it is told, as the attribute set stores it");
+  assert.equal(refusing.b, 0, "nothing past it is set");
+  assert.deepEqual(refusing.modified, [ "a" ]);
+});
