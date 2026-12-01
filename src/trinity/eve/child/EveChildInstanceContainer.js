@@ -861,6 +861,32 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   }
 
   /**
+   * Carbon EveChildInstanceContainer::GetBoundingSphere (cpp:455-464): nothing when hidden, else each instance's
+   * sphere into `sphere`; always true.
+   *
+   * Bug (EveChildInstanceContainer.cpp:462; Carbon known defect CE-297): every instance writes into the same `sphere`
+   * and EveChildMesh::GetBoundingSphere overwrites it (EveChildMesh.cpp:613-622), so the container reports the last
+   * instance that has a sphere, not their union.
+   *
+   * @implemented
+   * @param {Float32Array} sphere Receives the sphere: center and radius.
+   * @param {number} [query=0] The BoundingSphereQuery, passed to each instance.
+   * @returns {boolean} True.
+   * @carbon
+   */
+
+  GetBoundingSphere(sphere, query = 0)
+  {
+    if (!this.display)
+    {
+      return true;
+    }
+
+    this._RunOnInstances(instance => instance.GetBoundingSphere(sphere, query));
+    return true;
+  }
+
+  /**
    * Carbon EveChildInstanceContainer::RegisterWithQuadRenderer (cpp:467-473):
    * the shared source registers once for every instance.
    *
