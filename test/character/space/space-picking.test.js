@@ -295,7 +295,7 @@ test("the avatar's batches carry its candidate index, and the space Picking's by
     // CreateGeometryBatch sets none (Tr2MeshBase.cpp:341-375), Tr2IntSkinnedObject::GetBatches adds none
     // (Tr2IntSkinnedObject.cpp:308-310), and only Tr2MeshBase::GetBatches sets it (Tr2MeshBase.cpp:414). Ours set it in
     // Tr2MeshBase.CreateGeometryBatch, for every caller.
-    await t.test("areaId is Carbon's 0 for every batch and in the decode; awaits the Tr2MeshBase picking-data fix", { todo: true }, () =>
+    await t.test("areaId is Carbon's 0 for every batch and in the decode", () =>
     {
         assert.deepEqual(drawn.map(batch => batch.areaId), new Array(drawn.length).fill(0), "each batch's areaId");
         assert.equal(picked[1], 0, "decoded: the area");
