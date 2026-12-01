@@ -4,6 +4,7 @@ import { exposure as be } from "#be";
 import { BeClasses } from "./classes/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * Carbon's `IRoot`: the interface every Blue object implements. Carbon's is
@@ -64,6 +65,17 @@ export class IRoot
   IsDestructed()
   {
     return CjsGraph.isDestructed(this);
+  }
+
+  /**
+   * This object's guid, as a graph root's: IRoot is a graph root that does not extend ICjsGraphRoot yet.
+   *
+   * @delegates ICjsGraphRoot#GetGuid
+   * @returns {number} The guid, 1 or more.
+   */
+  GetGuid()
+  {
+    return ICjsGraphRoot.prototype.GetGuid.call(this);
   }
 
   /**

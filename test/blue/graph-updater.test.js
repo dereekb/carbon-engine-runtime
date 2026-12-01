@@ -126,8 +126,8 @@ test("an object met twice is written once, given _id, then as { _ref }", () =>
   assert.equal(a.children[0]._id, 0, "anchored when first aliased");
   assert.deepEqual(b, { _ref: 0 });
   assert.equal("_id" in a, false, "an object met once has no _id");
-  assert.deepEqual(values, new GraphWriter().WriteObject(scene, { skipDefaults: false }));
-  assert.deepEqual(BeClasses.Next_GetValues(scene, { skipDefaults: true }), new GraphWriter().WriteObject(scene));
+  assert.deepEqual(asGraphWriter(values), new GraphWriter().WriteObject(scene, { skipDefaults: false }));
+  assert.deepEqual(asGraphWriter(BeClasses.Next_GetValues(scene, { skipDefaults: true })), new GraphWriter().WriteObject(scene));
 });
 
 test("an object list's graph-root items carry their guids, kept between asks; nothing else does; skipGUIDs leaves them out", () =>
@@ -147,9 +147,23 @@ test("an object list's graph-root items carry their guids, kept between asks; no
   const plain = { _type: "GraphUpdaterGuidNode", value: 0, child: null, items: [] };
   assert.deepEqual(BeClasses.Next_GetValues(root, { skipGUIDs: true }), { ...plain, child: plain, items: [ plain, plain ] });
 
-  const scene = new EveSpaceScene();
-  scene.objects.Append(new EveTransform());
-  assert.equal("_guid" in BeClasses.Next_GetValues(scene).objects[0], false, "an IRoot is not a graph root");
+  const scene = new EveSpaceScene(), transform = new EveTransform();
+  scene.objects.Append(transform);
+  assert.equal(BeClasses.Next_GetValues(scene).objects[0]._guid, transform.GetGuid(), "an IRoot is a graph root");
+});
+
+test("a scene's objects reordered are matched by guid", () =>
+{
+  const scene = new EveSpaceScene(), a = new EveTransform(), b = new EveTransform();
+  a.name = "a";
+  b.name = "b";
+  scene.objects.Append(a);
+  scene.objects.Append(b);
+  const values = BeClasses.Next_GetValues(scene);
+  values.objects.reverse();
+  assert.deepEqual([ ...BeClasses.Next_Update(scene, values) ], [ [ scene, [ "objects" ] ] ]);
+  assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ b, a ], "the same objects, reordered");
+  assert.equal(BeClasses.Next_Update(scene, values), false);
 });
 
 test("the mask names the rows: Carbon's alone leave out our mapped rows", () =>
@@ -361,7 +375,8 @@ test("shipped files: values out, Update a new object, values out again give the 
 
       const read = new GraphReader().CreateObject(new GraphWriter().WriteObject(root, { skipDefaults: false }));
       const before = withoutGuids(BeClasses.Next_GetValues(read));
-      if (BeClasses.Next_Update(read, values) === false) unchanged++;
+      // A file carries no guids (skipGUIDs), so its lists match the read object's items by place.
+      if (BeClasses.Next_Update(read, BeClasses.Next_GetValues(root, { skipGUIDs: true })) === false) unchanged++;
       assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(read)), before, "GraphReader's object");
     }
     catch (error)

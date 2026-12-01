@@ -553,6 +553,17 @@ export class BlueStructureList extends Array
   }
 
   /**
+   * This object's guid, as a graph root's (IRoot.GetGuid).
+   *
+   * @returns {number} The guid, 1 or more.
+   * @delegates IBlueStructureList#GetGuid
+   */
+  GetGuid()
+  {
+    return IBlueStructureList.prototype.GetGuid.call(this);
+  }
+
+  /**
    * `ClassType()`: the class's Blue type information, from the class-info store (`ClassInfo.exposeToBlue`), as
    * Carbon's `ClassType_()` returns the `Be::ClassInfo` its exposure macros built.
    *

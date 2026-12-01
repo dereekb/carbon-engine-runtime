@@ -16,6 +16,7 @@ import { IBlueStructureList } from "./IBlueStructureList.js";
 import { ICustomPersist } from "./ICustomPersist.js";
 import { IInitialize } from "./IInitialize.js";
 import { IList } from "./IList.js";
+import { IRoot } from "./IRoot.js";
 import { INotify } from "./INotify.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
@@ -302,7 +303,8 @@ export class GraphUpdater
    * Carbon: IRootWriter::WriteList (blue/src/IRootWriter.cpp:244-254): each item as a pointer, in order.
    *
    * @adapted the items are iterated, a BlueList, a plain array or a Set alike, where Carbon calls GetSize and GetAt.
-   *   An item written here that is a graph root carries its guid as `_guid` (ours, `ICjsGraphRoot.getGuid`) unless
+   *   An item written here that is a graph root (`_IsGraphRoot`: an IRoot or an ICjsGraphRoot) carries its guid as
+   *   `_guid` (ours, `ICjsGraphRoot.getGuid`) unless
    *   skipping guids: list matching in `Update` is its one reader (graph-methods-review.md § 5).
    * @param {Iterable<?object>} list The list.
    * @returns {Array<?object>} The items' values.
@@ -313,7 +315,7 @@ export class GraphUpdater
     for (const item of list)
     {
       const values = this._WriteIRoot__Pointer(item);
-      if (!this._skipGUIDs && values !== null && Object.hasOwn(values, "_type") && BeClasses.DynamicCast(item, ICjsGraphRoot) !== null)
+      if (!this._skipGUIDs && values !== null && Object.hasOwn(values, "_type") && GraphUpdater._IsGraphRoot(item))
         values._guid = ICjsGraphRoot.getGuid(item);
       items.push(values);
     }
@@ -578,8 +580,20 @@ export class GraphUpdater
   _Matches(current, value)
   {
     if (Object.hasOwn(value, "_guid"))
-      return BeClasses.DynamicCast(current, ICjsGraphRoot) !== null && ICjsGraphRoot.getGuid(current) === value._guid;
+      return GraphUpdater._IsGraphRoot(current) && ICjsGraphRoot.getGuid(current) === value._guid;
     return ClassInfo.exposeToBlue(current.constructor).classId === value._type;
+  }
+
+  /**
+   * Ours: whether an object is a graph root, the one kind with a guid: an ICjsGraphRoot, or an IRoot, which holds the
+   * root's state until it extends ICjsGraphRoot (IRoot.js).
+   *
+   * @param {object} object The object.
+   * @returns {boolean} Whether it is.
+   */
+  static _IsGraphRoot(object)
+  {
+    return BeClasses.DynamicCast(object, IRoot) !== null || BeClasses.DynamicCast(object, ICjsGraphRoot) !== null;
   }
 
   /**
@@ -596,7 +610,7 @@ export class GraphUpdater
     const byGuid = new Map();
     for (const item of items)
     {
-      if (item === null || BeClasses.DynamicCast(item, ICjsGraphRoot) === null) continue;
+      if (item === null || !GraphUpdater._IsGraphRoot(item)) continue;
       const guid = ICjsGraphRoot.getGuid(item);
       if (!byGuid.has(guid)) byGuid.set(guid, item);
     }
