@@ -656,8 +656,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
       return;
     }
 
-    const boneMatrix = mat4.fromJointMatIndex(mat4.create(), params.bones, placement.boneIndex);
-    const placementMatrix = this._getInitialPlacementMatrix(placement);
+    const scratch = EveBaseDistributionMethod.scratch, mat4_0 = scratch.mat4_0, mat4_1 = scratch.mat4_1;
+    const boneMatrix = mat4.fromJointMatIndex(mat4_0, params.bones, placement.boneIndex);
+    const placementMatrix = this._GetInitialPlacementMatrixForPlacement(placement, mat4_1);
     // Carbon (row-vector): m = m * boneMatrix - placement first, bone last.
     mat4.multiply(placementMatrix, boneMatrix, placementMatrix);
     mat4.decomposeCarbon(placementMatrix, placement.initialRotation, placement.initialTranslation, placement.initialScale);
@@ -666,26 +667,30 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Rebuilds the matrix of the pooled placement a live entity came from, with
    * the spawn modifiers reapplied, returning identity when that origin placement
-   * no longer exists.
+   * no longer exists (EveBaseDistributionMethod.cpp:237-255).
    *
-   * @renamed GetInitialPlacementMatrixForPlacement
+   * @adapted the matrix is written into `out`, and Carbon's stack copy of the placement is a static scratch.
+   * @param {PlacementDataWithIdentifier} placement The live placement.
+   * @param {Float32Array} out Receives the matrix.
+   * @returns {Float32Array} `out`.
    * @carbon
    */
 
-  _getInitialPlacementMatrix(placement)
+  _GetInitialPlacementMatrixForPlacement(placement, out)
   {
     const originIndex = this._GetInitialPlacementIndexByID(placement.initialPlacementID);
     if (originIndex < 0)
     {
-      return mat4.create();
+      return mat4.identity(out);
     }
 
-    const initial = EveBaseDistributionMethod._clonePlacement(this._initialPlacements[originIndex].placement);
+    const initial = EveBaseDistributionMethod._copyPlacement(EveBaseDistributionMethod._placementCopy,
+      this._initialPlacements[originIndex].placement);
     for (const modifier of this.spawnModifiers)
     {
       modifier.ProcessSpawnModifier(initial, this._initialPlacements.length);
     }
-    return mat4.fromRotationTranslationScale(mat4.create(), initial.initialRotation, initial.initialTranslation, initial.initialScale);
+    return mat4.fromRotationTranslationScale(out, initial.initialRotation, initial.initialTranslation, initial.initialScale);
   }
 
   /**
@@ -752,13 +757,31 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    */
   static _spawnParams = new EveChildUpdateParams();
 
+  /** Scratch for _applyBoneTransform's bone and placement matrices. */
+  static scratch = { mat4_0: mat4.create(), mat4_1: mat4.create() };
+
+  /** Carbon's stack `placementCopy` in GetInitialPlacementMatrixForPlacement (cpp:246). */
+  static _placementCopy = new PlacementDataWithIdentifier();
+
   /**
    * Deep-copies a placement record so that a spawned entity never mutates the
    * pooled entry it came from.
    */
   static _clonePlacement(source)
   {
-    const placement = new PlacementDataWithIdentifier();
+    return EveBaseDistributionMethod._copyPlacement(new PlacementDataWithIdentifier(), source);
+  }
+
+  /**
+   * Carbon's implicit PlacementDataWithIdentifier copy assignment, which JavaScript cannot overload: every member
+   * copied into `placement`'s own storage.
+   *
+   * @param {PlacementDataWithIdentifier} placement Receives the copy.
+   * @param {PlacementDataWithIdentifier} source The record copied.
+   * @returns {PlacementDataWithIdentifier} `placement`.
+   */
+  static _copyPlacement(placement, source)
+  {
     placement.initialTranslation.set(source.initialTranslation);
     placement.initialRotation.set(source.initialRotation);
     placement.initialScale.set(source.initialScale);
