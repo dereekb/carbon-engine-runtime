@@ -739,6 +739,9 @@ export class CjsFxOutputWGSL
      * HLSL's `texture.GetDimensions(out width, out height)` on a 2D texture,
      * a statement in WGSL: each out argument is assigned its component of
      * `textureDimensions`, converted to the argument's type as HLSL does.
+     * On a cube, `GetDimensions(mip, out width, out height, out levels)` as
+     * Carbon's Metal overload (MSLInclude.h:335-341): the mip's size, and
+     * `textureNumLevels` for the level count.
      *
      * @param {import("../ASTNode/ASTNode.js").ASTNode} object The texture.
      * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The out arguments.
@@ -748,18 +751,25 @@ export class CjsFxOutputWGSL
     _getDimensions(object, args, pad)
     {
         const objectType = typeOf(object);
-        if (!objectType.IsTexture() || args.length !== 2 || objectType.IsTextureArray())
+        const withMip = args.length === 4 && objectType.builtInType === T.OP_TEXTURECUBE;
+        if (!objectType.IsTexture() || objectType.IsTextureArray() || (args.length !== 2 && !withMip))
         {
             throw new Error("CjsFxOutputWGSL: GetDimensions with these arguments is not supported yet");
         }
         const temp = `cjs_t${this._temps++}`;
         const uint = new Type();
         uint.FromTokenType(T.OP_UINT);
-        const lines = [`${pad}{`, `${pad}    let ${temp} = textureDimensions(${this._expression(object)});`];
-        args.forEach((arg, i) =>
+        const texture = this._expression(object);
+        const level = withMip ? `, ${this._coerced(args[0], uint)}` : "";
+        const lines = [`${pad}{`, `${pad}    let ${temp} = textureDimensions(${texture}${level});`];
+        (withMip ? args.slice(1, 3) : args).forEach((arg, i) =>
         {
             lines.push(`${pad}    ${this._lvalue(arg)} = ${this._convert(`${temp}.${"xy"[i]}`, uint, typeOf(arg))};`);
         });
+        if (withMip)
+        {
+            lines.push(`${pad}    ${this._lvalue(args[3])} = ${this._convert(`textureNumLevels(${texture})`, uint, typeOf(args[3]))};`);
+        }
         lines.push(`${pad}}`);
         return lines.join("\n");
     }

@@ -915,6 +915,10 @@ export class CjsFxOutputGLSL
     _getDimensions(object, args, pad)
     {
         const objectType = typeOf(object);
+        if (args.length === 4 && objectType.builtInType === T.OP_TEXTURECUBE)
+        {
+            throw new Error("CjsFxOutputGLSL: GetDimensions( mip, w, h, levels ) needs a texture's level count, which GLSL ES 3.00 cannot query");
+        }
         if (!objectType.IsTexture() || args.length !== 2 || objectType.IsTextureArray())
         {
             throw new Error("CjsFxOutputGLSL: GetDimensions with these arguments is not supported yet");

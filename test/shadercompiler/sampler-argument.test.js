@@ -270,14 +270,19 @@ test("SampleEnvironmentMap compiles in an effect that includes it only because n
     assert.ok(!/SampleEnvironmentMap|RoughnessToMip/u.test(compileGlsl(source, readLibraryFile).glsl));
 });
 
-test("SampleEnvironmentMap compiles when called, on both targets", { todo: "defect: GetDimensions( mip, w, h, levels ) is refused on both targets (\"GetDimensions with these arguments is not supported yet\"); GLSL would then refuse envMap as a texture parameter" }, () =>
+const ENVIRONMENT_MAP_CALLED = `#include "../carbon/include/Carbon/SpaceScene/EnvironmentMap.fxh"
+    float4 ps( float3 d : TEXCOORD0 ) : SV_Target { return float4( SampleEnvironmentMap( EveSpaceSceneEnvMap, d, 0.5 ), 1 ); }`;
+
+test("SampleEnvironmentMap compiles when called, on WebGPU", () =>
 {
-    const source = `#include "../carbon/include/Carbon/SpaceScene/EnvironmentMap.fxh"
-        float4 ps( float3 d : TEXCOORD0 ) : SV_Target { return float4( SampleEnvironmentMap( EveSpaceSceneEnvMap, d, 0.5 ), 1 ); }`;
-    for (const platform of [ Platform.PLATFORM_WEBGPU, Platform.PLATFORM_WEBGL2 ])
-    {
-        const { messages, bytes } = compile(source, platform, readLibraryFile);
-        assert.deepEqual(messages, []);
-        assert.ok(bytes);
-    }
+    const { messages, bytes } = compile(ENVIRONMENT_MAP_CALLED, Platform.PLATFORM_WEBGPU, readLibraryFile);
+    assert.deepEqual(messages, []);
+    assert.ok(bytes);
+});
+
+test("SampleEnvironmentMap compiles when called, on WebGL2", { todo: "GLSL ES 3.00 cannot query a texture's level count for GetDimensions( mip, w, h, levels ), and the printer refuses envMap as a texture parameter" }, () =>
+{
+    const { messages, bytes } = compile(ENVIRONMENT_MAP_CALLED, Platform.PLATFORM_WEBGL2, readLibraryFile);
+    assert.deepEqual(messages, []);
+    assert.ok(bytes);
 });

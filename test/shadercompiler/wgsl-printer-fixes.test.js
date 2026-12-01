@@ -432,6 +432,19 @@ test("sincos stores a multi-component swizzle out per component", async () =>
     output.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-4, `component ${i}: expected ${expected[i]}, received ${value}`));
 });
 
+test("a cube's GetDimensions( mip, w, h, levels ) reads the mip's size and the level count", async () =>
+{
+    // Carbon's Metal overload (MSLInclude.h:335-341): get_width( mip ),
+    // get_height( mip ), get_num_mip_levels().
+    const fragment = pixel(compile(`TextureCube T; float4 ps():SV_Target { float w, h, levels; T.GetDimensions(2, w, h, levels); return float4(w, h, levels, 1); }`));
+    assert.match(fragment, /textureDimensions\(T, u32\(2i\)\)/u);
+    assert.match(fragment, /textureNumLevels\(T\)/u);
+    assert.deepEqual(await wgslErrors(fragment), []);
+
+    // Carbon has the mip overload on a cube only.
+    assert.throws(() => pixel(compile(`Texture2D T; float4 ps():SV_Target { float w, h, levels; T.GetDimensions(2, w, h, levels); return float4(w, h, levels, 1); }`)));
+});
+
 test("statements printed as a block are refused in a for header", () =>
 {
     assert.throws(() => compile(`float4 ps():SV_Target { float s, c; for (int i = 0; i < 2; sincos(1.0, s, c)) { i++; } return float4(s, c, 0, 1); }`),
