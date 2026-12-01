@@ -192,15 +192,16 @@ export class Tr2InteriorStatic extends IRoot
    * piece's geometry, in its own space. False until the geometry is good, or
    * when a mesh has no box.
    *
-   * @adapted asks through GetGeometryResource, which renews the piece's link to
-   *   its geometry and reacquires an expired one, as every resource holder here does.
+   * @adapted IsGood(this) also renews the piece's link (Carbon's IsGood is pure).
+   *   It reads `geometry` as the donor reads m_geometryResource (cpp:89), so a box
+   *   rebuild never reacquires an expired geometry; culling does (IsInFrustum).
    * @param {vec3} minBounds Receives the minimum corner.
    * @param {vec3} maxBounds Receives the maximum corner.
    * @returns {boolean} Whether the box is known.
    */
   GetBoundingBox(minBounds, maxBounds)
   {
-    const geometry = this.GetGeometryResource();
+    const geometry = this.geometry;
     if (!geometry || !geometry.IsGood(this)) return false;
 
     const { vec3_0, vec3_1, vec3_2, vec3_3 } = Tr2InteriorStatic.scratch;
@@ -796,18 +797,22 @@ export class Tr2InteriorStatic extends IRoot
   }
 
   /**
-   * Lets go of an expired geometry.
+   * Lets go of an expired geometry, then runs the donor's ReleaseCachedData step: the parent cell rebuilds its box
+   * (cpp:566-569).
    *
-   * Carbon never expires a resource. The resource manager calls this when the link expires; the piece reloads from geometryResPath on its next InitializeGeometryResource.
+   * Carbon never expires a resource. The resource manager calls this when the link expires; the piece reloads from
+   * geometryResPath on its next use. It lets go first because our IsGood(owner) throws once the link is gone, and the
+   * box rebuild asks the geometry; Carbon's IsGood is pure.
    *
    * @param {object} resource The expired resource.
    * @returns {void}
    */
   RemoveCachedData(resource)
   {
-    this.ReleaseCachedData(resource);
-    if (this.geometry === resource) this.geometry = null;
+    const held = this.geometry === resource;
+    if (held) this.geometry = null;
     blue.resMan.notify.Remove(this, resource);
+    if (held && this._parentCell) this._parentCell.RebuildBoundingBox();
   }
 
   /**

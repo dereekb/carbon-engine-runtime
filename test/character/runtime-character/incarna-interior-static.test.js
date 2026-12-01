@@ -2,7 +2,7 @@ import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { prepareResourceFixture } from "../../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../../npm/dist/blue/index.js";
+import { BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 
 import { blackBuilder, readBlack } from "../../support/blackReader.js";
 import { ITr2Interior, ITr2InteriorDynamic, Tr2HighLevelShader, Tr2InteriorCell, Tr2InteriorScene, Tr2InteriorStatic, Tr2ShaderFloat4Desc, Tr2ShaderManager, Tr2ShaderMaterial, Tr2ShaderPermuteTag, Tr2ShaderTexDesc } from "../../../npm/dist/character/index.js";
@@ -188,6 +188,31 @@ test("a cell's light maps go into its own store and leave the global store alone
   assert.ok(cell.irradianceTexture && cell.reflectionMap);
   const after = Tr2VariableStore.globalStore().FindLocalVariable("IrradianceMap");
   assert.equal(after ? after.GetValue() : null, before);
+});
+
+test("resMan.Clear() with statics still in a cell: each lets go of its geometry, then the cell rebuilds its box", t =>
+{
+  renderSetup(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const cell = new Tr2InteriorCell(), statics = [ staticWith([ mesh(0) ]), staticWith([ mesh(4) ]) ];
+  for (const value of statics)
+  {
+    value.geometry = value.detailMeshes[0].GetGeometryResource();
+    value.geometryResPath = "res:/graphics/test/piece.gr2";
+    resMan.notify.Add(value, value.geometry);
+    cell.AddStatic(value);
+  }
+  cell.RebuildBoundingBox();
+  assert.equal(cell.GetBoundingBox([ 0, 0, 0 ], [ 0, 0, 0 ]), true);
+
+  // Clear expires each link in turn and calls the owner's RemoveCachedData; our IsGood(owner) throws on a held
+  // resource whose link is gone, so a static must let go before its cell's box rebuild asks it. The rebuild reads
+  // each static's geometry as the donor does and reacquires nothing.
+  t.mock.method(resMan, "GetResource", () => assert.fail("a box rebuild must not request a resource"));
+  resMan.Clear();
+  for (const value of statics) assert.equal(value.geometry, null);
+  assert.equal(cell.GetBoundingBox([ 0, 0, 0 ], [ 0, 0, 0 ]), false, "no geometry, no box");
 });
 
 test("the scene reaches a cell's statics: its box grows by them and a pick query finds them", t =>

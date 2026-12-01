@@ -206,15 +206,5 @@ test("the balcony is one cell of eight statics, in order, placed for the default
       writeDepth(effect);
     });
     const cell = await CjsIncarnaBalcony.build(CjsIncarnaBalcony.root());
-    try
-    {
-      CheckBalcony(cell, resMan, authored);
-    }
-    finally
-    {
-      // The cell lets go of its statics before the manager clears: a static whose geometry link the manager expires
-      // while it sits in a cell throws (Tr2InteriorStatic.RemoveCachedData has its cell rebuild its box from that
-      // geometry first).
-      cell.ClearStatics();
-    }
+    CheckBalcony(cell, resMan, authored);
   });
