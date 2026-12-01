@@ -2,19 +2,22 @@
 // (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx) and the single-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
 // (custom/interior/skinnedavatarbrdflinear.fx), of the gamma BRDF (custom/interior/skinnedavatarbrdf.fx), of the
-// portrait BRDF (custom/interior/portraitbasic.fx) and of the eye
-// shader (custom/interior/eyeshader.fx), compile
+// portrait BRDF (custom/interior/portraitbasic.fx), of the eye
+// shader (custom/interior/eyeshader.fx) and of the glass (custom/interior/glassshader.fx), compile
 // for both targets at every tier, and each container, read back as the runtime reads it, keeps its shipped effect's
 // material inputs: the constants with their types, defaults, sRGB flags and annotations, the material textures with
 // their annotations and sRGB flags, the samplers' states, and the passes' render states (the quad v5 Shadow pass's,
-// the shipped two-sided Main, or none). The expected values are those of the shipped
+// the shipped two-sided Main, the shipped glass passes', or none). The expected values are those of the shipped
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf,
-// res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic and
-// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader (build 3759378), read with our own effect reader, but for
-// the six gamma BRDF inputs the avatar shaders plan's Q4 decodes as sRGB.
+// res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic,
+// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader and
+// res:/graphics/effect.dx11/managed/interior/avatar/glassshader (build 3759378), read with our own effect reader, but
+// for the six gamma BRDF inputs the avatar shaders plan's Q4 decodes as sRGB.
+//
+// A pass is named by its technique for pass 0 and by "technique/n" for pass n (the glass's "Main/1").
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -63,20 +66,23 @@ const CASTER_STATES = {
  *   for a string one.
  * @property {Object<string, [boolean, string[]]>} textures The shipped material textures: sRGB, and the annotations
  *   (all bool true).
- * @property {Object<string, string[]>} pixelResources What each technique's pixel stage binds.
- * @property {{ main: string, mainNames: string[], shadowNames?: string[] }} stageConstants The title of the per-stage
- *   constants test, and the material constants the Main and Shadow pixel stages read; no Shadow names without a
- *   Shadow technique.
+ * @property {Object<string, string[]>} pixelResources What each pass's pixel stage binds.
+ * @property {{ main: string, mainNames: string[], passNames?: Object<string, string[]>, shadowNames?: string[] }}
+ *   stageConstants The title of the per-stage constants test, and the material constants the Main and Shadow pixel
+ *   stages read, and Main's later passes' by pass; no Shadow names without a Shadow technique.
+ * @property {string} [lit] The pass whose pixel stage the shading samplers are checked in; "Main" when absent.
  * @property {number[]} skinSampler The skin samplers' states (Carbon's enums): minFilter, magFilter, mipFilter,
  *   addressU, addressV, addressW, maxAnisotropy.
  * @property {number[]} [scatterSampler] The scatter texture's sampler states, in the same order; absent without a
  *   scatter texture.
  * @property {Object<string, string[]>} stageSamplers The container's sampler records per pixel stage, by name.
- * @property {Object<string, number[]>} ownSamplers The effect's other static samplers in Main, by name: their states,
- *   in the same order.
+ * @property {Object<string, number[]>} ownSamplers The effect's other static samplers in the lit pass, by name: their
+ *   states, in the same order.
  * @property {{ title: string, states: Object<string, Array<[number, number]>> }} renderStates The title of the render
- *   states test, and each technique's render states (Carbon's FX state and value), in technique order.
- * @property {string} srgbPin The sRGB constant Main reads and Depth does not, for the CE-285 pin.
+ *   states test, and each pass's render states (Carbon's FX state and value), in technique and pass order.
+ * @property {string} srgbPin The sRGB constant Main reads, for the CE-285 pin: one Depth does not read, or, with
+ *   srgbLater, one that pass reads after Main.
+ * @property {string} [srgbLater] A later pass whose pixel stage reads srgbPin and so loses its sRGB flag (CE-285).
  */
 
 // WebGL2's Main pixel stage binds 17 texture units (the skin's 9 maps, the environment map, the sun shadow and SSAO
@@ -529,6 +535,91 @@ const EYE = {
     srgbPin: "MaterialDiffuseColor"
 };
 
+// The glass's shipped constants, with the sRGB flag of the first stage that reads each: GlassTransparencyColor is
+// pass 0's, sRGB, and Carbon's GetConstant takes that first match for both passes.
+const GLASS_CONSTANTS = {
+    TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
+    MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    MaterialCutoutColor: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialCubeReflection: [ 4, [ 0, 0, 1, 0 ], false ],
+    MaterialCubeReflectionControl: [ 4, [ 0, 0, 0, 0 ], false ],
+    MaterialCubeReflectionColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    GlassOptions: [ 4, [ 0.5, 1, 1, 500 ], false ],
+    GlassOptions2: [ 4, [ 0, 1, 0, 0 ], false ],
+    GlowColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    GlassTransparencyColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    GlassTransparencyOptions: [ 4, [ 0, 0, 0, 0 ], false ],
+    CutMaskInfluence: [ 1, [ 0 ], false ]
+};
+
+// The shipped glass passes' states. Carbon's FX names: ZWRITEENABLE 14, ALPHATESTENABLE 15, SRCBLEND 19, DESTBLEND 20,
+// CULLMODE 22 (NONE 1), ALPHABLENDENABLE 27, BLENDOP 171, SEPARATEALPHABLENDENABLE 206, SRCBLENDALPHA 207,
+// DESTBLENDALPHA 208, BLENDOPALPHA 209; blends ZERO 1, ONE 2, SRCCOLOR 3, SRCALPHA 5, DESTALPHA 7; ADD 1.
+const GLASS_TINT_STATES = [ [ 14, 0 ], [ 15, 0 ], [ 19, 1 ], [ 20, 3 ], [ 22, 1 ], [ 27, 1 ], [ 171, 1 ], [ 206, 1 ], [ 207, 1 ], [ 208, 7 ], [ 209, 1 ] ];
+const GLASS_LIT_STATES = [ [ 14, 1 ], [ 19, 2 ], [ 20, 2 ], [ 27, 1 ], [ 206, 1 ], [ 207, 5 ], [ 208, 7 ] ];
+
+/** @type {SkinEffectTable} */
+const GLASS = {
+    name: "the space glass",
+    effect: "/custom/interior/glassshader.fx",
+    // No Depth: the plan's transparent exception.
+    techniques: [ "Main", "Picking", "Shadow" ],
+    // Its lit pixel stage binds 13 texture units (5 maps, the environment map, the sun shadow and SSAO maps, and the
+    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
+    constants: GLASS_CONSTANTS,
+    annotations: {
+        TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialDiffuseColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The material diffuse color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        MaterialCutoutColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The diffuse alpha fade out color" ], [ "SasUiVisible", true ], [ "UIWidget", "Color" ] ],
+        MaterialCubeReflection: [ [ "Component1", "Cube Reflection Intensity" ], [ "Component2", "Cube Reflection Fresnel Power" ], [ "Component3", "Gamma (do nothing = 1.0)" ], [ "Group", "Material" ], [ "SasUiDescription", "( -, Use specmap, Mipmap bias, - )" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflectionControl: [ [ "Component1", "Use specmap" ], [ "Component2", "Mipmap bias" ], [ "Component3", "Specalpha mipmap bias scale" ], [ "Group", "Material" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialCubeReflectionColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The cube reflection color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        GlassOptions: [ [ "Component1", "Reflection map intensity" ], [ "Component2", "Diffuse strength" ], [ "Component3", "Specular strength" ], [ "Component4", "Max Specular power" ], [ "Group", "Glass" ], [ "SasUiDescription", "Options for the glass shader" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        GlassOptions2: [ [ "Component1", "Fresnel intensity" ], [ "Component2", "Fresnel exp power" ], [ "Component3", "Glow scale" ], [ "Group", "Glass" ], [ "SasUiDescription", "Options for the glass shader" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        GlowColor: [ [ "Group", "Glass" ], [ "SasUiDescription", "Color for glow map" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        GlassTransparencyColor: [ [ "Group", "Glass" ], [ "SasUiDescription", "Glass Transparency Color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        GlassTransparencyOptions: [ [ "Component1", "Diffuse map mix-in" ], [ "Group", "Glass" ], [ "SasUiDescription", "Glass Transparency Options" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        CutMaskInfluence: [ [ "Group", "Cutmask" ], [ "SasUiDescription", "" ], [ "SasUiVisible", true ] ]
+    },
+    textures: {
+        GlowMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        NormalMap: [ false, [ "SasUiVisible" ] ],
+        SpecularMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        DiffuseMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        GlassReflectionCube: [ true, [ "Tr2sRGB" ] ],
+        CutMaskMap: [ false, [ "SasUiVisible" ] ]
+    },
+    pixelResources: {
+        Main: [ "DiffuseMap" ],
+        "Main/1": [ "GlowMap", "NormalMap", "SpecularMap", "DiffuseMap", "GlassReflectionCube", ...MAIN_SCENE_RESOURCES ],
+        Picking: [],
+        Shadow: [ "CutMaskMap" ]
+    },
+    stageConstants: {
+        main: "Main's pass 0 pixel stage reads the shipped one's 3 constants, pass 1's the shipped one's 11, Shadow's CutMaskInfluence alone",
+        mainNames: [ "MaterialCutoutColor", "GlassTransparencyColor", "GlassTransparencyOptions" ],
+        passNames: { "Main/1": Object.keys(GLASS_CONSTANTS).filter(n => n !== "CutMaskInfluence") },
+        shadowNames: [ "CutMaskInfluence" ]
+    },
+    lit: "Main/1",
+    skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
+    stageSamplers: {
+        Main: [ "DiffuseMapSampler" ],
+        "Main/1": [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ClothingReflectionCubeSampler" ],
+        Picking: [],
+        Shadow: [ "GlowMapSampler" ]
+    },
+    // GlassReflectionCube's sampler, as the shipped container names it: ANISOTROPIC / LINEAR / LINEAR, CLAMP on all
+    // three, max anisotropy 16.
+    ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
+    renderStates: {
+        title: "Main's passes take the shipped states (the tint ZERO/SRCCOLOR two-sided without depth write, the lit pass ONE/ONE with depth write), Shadow the quad v5 caster's, Picking none",
+        states: { Main: GLASS_TINT_STATES, "Main/1": GLASS_LIT_STATES, Picking: [], Shadow: CASTER_STATES.states.Shadow }
+    },
+    srgbPin: "GlassTransparencyColor",
+    srgbLater: "Main/1"
+};
+
 /**
  * Compiles an effect source for one target and tier.
  *
@@ -562,22 +653,40 @@ function readWithoutMain(effect)
     return path =>
     {
         const text = readLibraryFile(path);
-        return path === effect ? text.replace(/technique Main\s*\{\s*pass P0\s*\{[^}]*\}\s*\}/u, "") : text;
+        return path === effect ? text.replace(/technique Main\s*\{(?:\s*(?:\/\/[^\n]*\n\s*)*pass \w+\s*\{[^}]*\})+\s*\}/u, "") : text;
     };
 }
 
 /**
- * The read-back container: each technique's pixel stage, the pass's render states, and the binding manifest.
+ * A pass's technique and index from its name: "Main" for pass 0, "Main/1" for pass 1.
+ *
+ * @param {string} pass The pass's name.
+ * @returns {[string, number]} The technique and the pass index.
+ */
+function passOf(pass)
+{
+    const [ technique, index = "0" ] = pass.split("/");
+    return [ technique, +index ];
+}
+
+/**
+ * The read-back container: each pass's stages, the passes' names, and the binding manifest.
  *
  * @param {Uint8Array} bytes The container.
  * @param {string} effect The effect's library path.
- * @returns {{ description: object, manifest: object, stage: (technique: string, type: number) => object }} The parts.
+ * @returns {{ description: object, manifest: object, passes: string[], stage: (pass: string, type: number) => object }}
+ *   The parts.
  */
 function readBack(bytes, effect)
 {
     const { effectDescription: description, bindingManifest: manifest } = readEffectAnalysis(bytes, { source: effect });
-    const stage = (technique, type) => description.techniques.find(t => t.name === technique).passes[0].stageInputs.find(s => s.stageType === type);
-    return { description, manifest, stage };
+    const passes = description.techniques.flatMap(t => t.passes.map((_, i) => (i ? `${t.name}/${i}` : t.name)));
+    const stage = (pass, type) =>
+    {
+        const [ technique, index ] = passOf(pass);
+        return description.techniques.find(t => t.name === technique).passes[index].stageInputs.find(s => s.stageType === type);
+    };
+    return { description, manifest, passes, stage };
 }
 
 /**
@@ -593,7 +702,7 @@ function defaultOf(stage, constant)
     return Array.from({ length: constant.dimension }, (_, i) => view.getFloat32(constant.offset + i * 4, true));
 }
 
-for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
+for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS ])
 {
     const { name, effect } = table;
 
@@ -625,18 +734,24 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
     const webgpu = readBack(compile(effect, Platform.PLATFORM_WEBGPU, TARGETS[0][2], 5).bytes, effect);
     const count = Object.keys(table.constants).length;
 
+    // The sRGB flag is the first stage's that reads a constant; a later stage's is false (Carbon known defect CE-285),
+    // as the shipped glass container has GlassTransparencyColor.
     test(`${name}: the material constants are the shipped ${count}, with the shipped types, defaults and sRGB flags`, () =>
     {
         const seen = new Map();
         for (const technique of webgpu.description.techniques)
         {
-            for (const stage of technique.passes[0].stageInputs.filter(s => s.exists))
+            for (const pass of technique.passes)
             {
-                for (const constant of stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData"))
+                for (const stage of pass.stageInputs.filter(s => s.exists))
                 {
-                    const found = [ constant.type, constant.dimension, defaultOf(stage, constant), constant.isSRGB ];
-                    assert.deepEqual(found, [ 0, ...table.constants[constant.name] ?? [ "not shipped" ] ], `${technique.name} ${constant.name}`);
-                    seen.set(constant.name, found);
+                    for (const constant of stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData"))
+                    {
+                        const found = [ constant.type, constant.dimension, defaultOf(stage, constant), constant.isSRGB ];
+                        const [ dimension, value, srgb ] = table.constants[constant.name] ?? [ "not shipped" ];
+                        assert.deepEqual(found, [ 0, dimension, value, srgb && !seen.has(constant.name) ], `${technique.name} ${constant.name}`);
+                        if (!seen.has(constant.name)) seen.set(constant.name, found);
+                    }
                 }
             }
         }
@@ -660,8 +775,9 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
     {
         const names = stage => stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData").map(c => c.name).sort();
         assert.deepEqual(names(webgpu.stage("Main", 1)), [ ...table.stageConstants.mainNames ].sort());
+        for (const [ pass, expected ] of Object.entries(table.stageConstants.passNames ?? {})) assert.deepEqual(names(webgpu.stage(pass, 1)), [ ...expected ].sort(), pass);
         if (table.techniques.includes("Shadow")) assert.deepEqual(names(webgpu.stage("Shadow", 1)), table.stageConstants.shadowNames);
-        assert.deepEqual(names(webgpu.stage("Main", 0)), [ "TransformUV0" ]);
+        for (const pass of webgpu.passes.filter(p => passOf(p)[0] === "Main")) assert.deepEqual(names(webgpu.stage(pass, 0)), [ "TransformUV0" ], pass);
     });
 
     test(`${name}: each pixel stage binds the textures its technique needs, the material ones with the shipped sRGB flags and annotations`, () =>
@@ -684,9 +800,11 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
         }
     });
 
+    const lit = table.lit ?? "Main";
     test(`${name}: the material samplers keep the shipped states: DiffuseMapSampler dynamic, the others static`, () =>
     {
-        const main = webgpu.manifest.stages.find(s => s.techniqueName === "Main" && s.stageName === "pixel");
+        const [ litTechnique, litPass ] = passOf(lit);
+        const main = webgpu.manifest.stages.find(s => s.techniqueName === litTechnique && s.passIndex === litPass && s.stageName === "pixel");
         const states = b => [ "minFilter", "magFilter", "mipFilter", "addressU", "addressV", "addressW", "maxAnisotropy" ].map(k => b.carbon.sampler[k]);
         const samplers = main.bindings.filter(b => b.kind === "sampler");
         const diffuse = samplers.find(b => b.metadataName === "DiffuseMapSampler");
@@ -707,14 +825,16 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
         {
             const records = new Map([ ...webgpu.stage(technique, 1).samplers.values() ].map(s => [ s.name, s ]));
             assert.deepEqual([ ...records.keys() ], expected, technique);
-            if (!expected.length) continue;
-            assert.deepEqual([ states(records.get("GlowMapSampler")), records.get("GlowMapSampler").isDynamic ], [ table.skinSampler, false ], technique);
+            if (records.has("GlowMapSampler"))
+            {
+                assert.deepEqual([ states(records.get("GlowMapSampler")), records.get("GlowMapSampler").isDynamic ], [ table.skinSampler, false ], technique);
+            }
             if (records.has("DiffuseMapSampler"))
             {
                 assert.deepEqual([ states(records.get("DiffuseMapSampler")), records.get("DiffuseMapSampler").isDynamic ], [ table.skinSampler, true ], technique);
             }
         }
-        const main = new Map([ ...webgpu.stage("Main", 1).samplers.values() ].map(s => [ s.name, s ]));
+        const main = new Map([ ...webgpu.stage(lit, 1).samplers.values() ].map(s => [ s.name, s ]));
         if (table.scatterSampler)
         {
             const scatter = main.get("LightProfileSampler");
@@ -728,11 +848,15 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
 
     test(`${name}: ${table.renderStates.title}`, () =>
     {
-        const states = technique => webgpu.description.techniques.find(t => t.name === technique).passes[0].renderStateValues.map(s => [ s.state, s.value ]);
-        assert.deepEqual(Object.keys(table.renderStates.states), table.techniques);
-        for (const [ technique, expected ] of Object.entries(table.renderStates.states))
+        const states = pass =>
         {
-            assert.deepEqual(states(technique), expected, technique);
+            const [ technique, index ] = passOf(pass);
+            return webgpu.description.techniques.find(t => t.name === technique).passes[index].renderStateValues.map(s => [ s.state, s.value ]);
+        };
+        assert.deepEqual(Object.keys(table.renderStates.states), webgpu.passes);
+        for (const [ pass, expected ] of Object.entries(table.renderStates.states))
+        {
+            assert.deepEqual(states(pass), expected, pass);
         }
     });
 
@@ -744,18 +868,33 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE ])
 
     // Carbon known defect CE-285: a constant's annotations are read only in the first stage that uses it
     // (EffectCompilerMetal.cpp:3753-3762; ours CjsFxEffectCompilerWebGPU, EffectCompilerMetal), so a later stage loses
-    // its AutoRegister and Tr2sRGB flags. Reproduced and pinned.
-    test(`${name}: pinned: CharacterSpaceSceneData is autoregistered in Main's pixel stage and not in Depth's`, () =>
+    // its AutoRegister and Tr2sRGB flags. Reproduced and pinned. An effect without Depth reads CharacterSpaceSceneData
+    // in one stage only.
+    if (table.techniques.includes("Depth"))
     {
-        const flag = technique => webgpu.stage(technique, 1).constants.find(c => c.name === "CharacterSpaceSceneData").isAutoregister;
-        assert.equal(flag("Main"), true);
-        assert.equal(flag("Depth"), false);
-    });
+        test(`${name}: pinned: CharacterSpaceSceneData is autoregistered in Main's pixel stage and not in Depth's`, () =>
+        {
+            const flag = technique => webgpu.stage(technique, 1).constants.find(c => c.name === "CharacterSpaceSceneData").isAutoregister;
+            assert.equal(flag("Main"), true);
+            assert.equal(flag("Depth"), false);
+        });
+    }
 
-    const { srgbPin } = table;
-    test(`${name}: pinned: ${srgbPin} is sRGB in Main, and Depth does not read it, so the defect cannot reach it there`, () =>
+    const { srgbPin, srgbLater } = table;
+    if (srgbLater)
     {
-        assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
-        assert.equal(webgpu.stage("Depth", 1).constants.find(c => c.name === srgbPin), undefined);
-    });
+        test(`${name}: pinned: ${srgbPin} is sRGB in Main's pixel stage and not in ${srgbLater}'s, which reads it, as the shipped container has it`, () =>
+        {
+            assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
+            assert.equal(webgpu.stage(srgbLater, 1).constants.find(c => c.name === srgbPin).isSRGB, false);
+        });
+    }
+    else
+    {
+        test(`${name}: pinned: ${srgbPin} is sRGB in Main, and Depth does not read it, so the defect cannot reach it there`, () =>
+        {
+            assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
+            assert.equal(webgpu.stage("Depth", 1).constants.find(c => c.name === srgbPin), undefined);
+        });
+    }
 }

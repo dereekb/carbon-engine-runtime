@@ -1,0 +1,126 @@
+// Not in Carbon: the V5 space version of the avatar glass,
+// res:/graphics/effect.dx11/managed/interior/avatar/glassshader, its full body,
+// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// keeps the shipped BRDF, its Fresnel term and cube reflection, its two passes
+// and every shipped material input (AvatarMaterial.fxh, GlassShaderSurface.fxh,
+// GlassShaderStages.fxh) and changes only the light source and the output:
+// the lit pass is lit by the scene's ambient, environment map and SH, the sun
+// and the tile's transparent-list local lights, and writes gamma-adjusted sRGB
+// colour, as the shipped quad v5 space objects
+// (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth)
+// light and encode theirs.
+//
+// Techniques: Main, two passes as shipped, the unlit transmission tint and
+// then the lit pass, with the shipped render states; Picking, as shipped;
+// Shadow, the sun cascades' caster. No Depth technique: glass is a transparent
+// area, and Carbon's space depth pass draws only the opaque, decal and depth
+// lists (EveSpaceScene.cpp:2196-2201; the plan's transparent exception).
+//
+// The Main vertex stage, pass 0's pixel stage and the Shadow and Picking
+// stages are byte-identical across the five shipped glass effects, so they
+// are in GlassShaderStages.fxh, SkinVertex.fxh and SkinPicking.fxh; the lit
+// pass's surface and response, which glassshader_dxt5n and glassshadercellcube
+// share but for the normal and reflection fetches, in GlassShaderSurface.fxh
+// and GlassShaderSpace.fxh. This entry fetches the normal map's red and green
+// and its own reflection cube.
+
+#include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
+#include "../../carbon/include/Carbon/Math.fxh"
+#include "SpaceObjectLighting.fxh"
+#include "SpaceObjectOutput.fxh"
+#include "SpaceObjectShadow.fxh"
+#include "CharacterSpaceObjectData.fxh"
+#include "../character/CharacterSpaceSceneData.fxh"
+#include "GlassShaderSurface.fxh"
+
+TextureCube GlassReflectionCube <bool Tr2sRGB = true;>;
+
+EveSpaceSceneDataVS PerFrameVS;
+EveSpaceSceneDataPS PerFramePS;
+CharacterSkinnedObjectDataVS PerObjectVS;
+CharacterObjectDataPS PerObjectPS;
+
+// The vertex stages (SkinVertex.fxh, GlassShaderStages.fxh), AvatarSpaceEntry.fxh and GlassShaderSpace.fxh read the
+// per-frame and per-object data declared above.
+#include "SkinVertex.fxh"
+#include "SkinPicking.fxh"
+#include "AvatarSpaceEntry.fxh"
+#include "GlassShaderStages.fxh"
+#include "GlassShaderSpace.fxh"
+
+// --------------------------------------------------------------------------------------------------
+// Main
+// --------------------------------------------------------------------------------------------------
+
+// Main pass 1, the lit pass.
+float4 GlassShaderLitPS( SkinVSOutput input ) : SV_Target0
+{
+    float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
+    GlassShaderSurface surface = GetGlassShaderSurface( input.texCoord, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+    float3 reflection = GlassReflectionCube.SampleLevel( ClothingReflectionCubeSampler, surface.reflectionDirection, surface.reflectionMip ).rgb;
+    float3 color = GetGlassShaderSpaceColor( surface, reflection, input.worldPosition, input.position.xy );
+    return GetGlassShaderSpaceOutput( color, GetGlassShaderAlpha( surface.diffuseMap ) );
+}
+
+// --------------------------------------------------------------------------------------------------
+// techniques
+// --------------------------------------------------------------------------------------------------
+technique Main
+{
+    // The transmission tint: the target times the tint, its alpha times itself; two-sided, no depth write.
+    pass P0
+    {
+        ZWriteEnable = false;
+        AlphaTestEnable = false;
+        SrcBlend = ZERO;
+        DestBlend = SRCCOLOR;
+        CullMode = NONE;
+        AlphaBlendEnable = true;
+        BlendOp = ADD;
+        SeparateAlphaBlendEnable = true;
+        SrcBlendAlpha = ZERO;
+        DestBlendAlpha = DESTALPHA;
+        BlendOpAlpha = ADD;
+        VertexShader = compile vs_5_0 GlassShaderVS();
+        PixelShader = compile ps_5_0 GlassShaderTintPS();
+    }
+
+    // The lit pass, added to the target. It sets no cull mode, so the space scene's RM_ALPHA culls CW
+    // (Tr2EffectStateManager.cpp:113-115), and its depth write is held off by the read-only depth of the space main
+    // pass (EveSpaceScene.cpp:2658).
+    pass P1
+    {
+        ZWriteEnable = true;
+        SrcBlend = ONE;
+        DestBlend = ONE;
+        AlphaBlendEnable = true;
+        SeparateAlphaBlendEnable = true;
+        SrcBlendAlpha = SRCALPHA;
+        DestBlendAlpha = DESTALPHA;
+        VertexShader = compile vs_5_0 GlassShaderVS();
+        PixelShader = compile ps_5_0 GlassShaderLitPS();
+    }
+}
+
+technique Picking
+{
+    pass P0
+    {
+        VertexShader = compile vs_5_0 SkinPickingVS();
+        PixelShader = compile ps_5_0 SkinPickingPS();
+    }
+}
+
+// Departure: the quad v5 Shadow pass's states, where the shipped pass sets only AlphaBlendEnable false.
+technique Shadow
+{
+    pass P0
+    {
+        CullMode = CW;
+        ColorWriteEnable = 0;
+        DepthBias = 1.0;
+        SlopeScaleDepthBias = 1.0;
+        VertexShader = compile vs_5_0 SkinShadowVS();
+        PixelShader = compile ps_5_0 GlassShaderShadowPS();
+    }
+}

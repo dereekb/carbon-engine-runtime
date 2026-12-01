@@ -1,10 +1,11 @@
 // The Dawn harness of the V5 space avatar tests (interior-skin-double-space-shipped.test.js,
 // interior-skin-single-space-shipped.test.js, interior-avatar-linear-space-shipped.test.js,
-// interior-avatar-brdf-space-shipped.test.js and interior-avatar-portrait-space-shipped.test.js): each compares one of
+// interior-avatar-brdf-space-shipped.test.js, interior-avatar-portrait-space-shipped.test.js,
+// interior-avatar-eye-space-shipped.test.js and interior-avatar-glass-space-shipped.test.js): each compares one of
 // our space entries against its shipped .sm_depth container, translated to WGSL by the format reader.
 //
-// It compiles our effect with the test's tap technique and translates the shipped Main pass and, where the effect has
-// one, its Shadow pass; makes the
+// It compiles our effect with the test's tap technique and translates the shipped Main passes and, where the effect
+// has one, its Shadow pass; makes the
 // pipelines, bindings and textures; draws one point per pixel whose varyings come from one storage record, or a skinned
 // grid through the real vertex stages; and reads the rgba32float targets back. The test gives what is its own effect's:
 // the paths, the tap, the material, the shipped textures' registers and the maps.
@@ -45,8 +46,9 @@ import { clientResources } from "../../support/clientResources.js";
  *   has before fog and output.
  * @property {number} [glowRegister] The shipped Main pixel stage's cb0 register of SkinGlowColor, where the shipped
  *   stage is tapped by default.
- * @property {(pixel: string) => string} [tapShipped] Taps the translated shipped Main pixel stage where the test
+ * @property {(pixel: string) => string} [tapShipped] Taps the translated shipped lit pixel stage where the test
  *   compares it, for an effect with no glow; the glow tap at glowRegister when absent.
+ * @property {string} [lit] The shipped pass the tap and drawLit compare, "Main/1" for a pass 1; "Main" when absent.
  * @property {Object<string, number[]>} material The material, the same on both sides.
  * @property {string[]} shippedTextures The shipped Main pixel stage's textures, t0 on: a map's name, or "one" or
  *   "noise" for a scene input held at 1 or 0.3.
@@ -124,10 +126,12 @@ import { clientResources } from "../../support/clientResources.js";
  *
  * @typedef {object} SkinSpace
  * @property {string|false} skip Why the file skips, or false.
- * @property {Map<string, SkinTechnique>} [shipped] The shipped Main, and Shadow where the effect has one.
- * @property {Map<string, SkinTechnique>} [ours] Our techniques.
- * @property {Object<string, SkinPipeline>} [pipelines] The record pipelines: shippedTap, shippedMain, oursTap, oursMain
- *   and oursDepth, and shippedShadow and oursShadow where the shipped effect has a Shadow technique.
+ * @property {Map<string, SkinTechnique>} [shipped] The shipped Main passes, and Shadow where the effect has one, by
+ *   pass name ("Main" for pass 0, "Main/1" for pass 1).
+ * @property {Map<string, SkinTechnique>} [ours] Our passes, by the same names.
+ * @property {Object<string, SkinPipeline>} [pipelines] The record pipelines: shippedTap and oursTap; shippedMain and
+ *   oursMain, and shippedMain/n and oursMain/n for a later Main pass; shippedShadow and oursShadow where the shipped
+ *   effect has a Shadow technique; and oursDepth where ours has a Depth technique.
  */
 
 /**
@@ -178,44 +182,60 @@ export function compileOurs(path, source)
     const techniques = new Map();
     for (const technique of results[0].techniques)
     {
-        const { stages } = technique.passes[0];
-        const text = stage => (typeof stage.shaderData === "string" ? stage.shaderData : new TextDecoder().decode(stage.shaderData));
-        const vertex = stages.find(stage => stage.type === 0), pixel = stages.find(stage => stage.type === 1);
-        techniques.set(technique.name, {
-            vertex: text(vertex),
-            pixel: text(pixel),
-            vertexConstants: { constants: vertex.constants, defaults: vertex.defaultValues },
-            constants: pixel.constants,
-            defaults: pixel.defaultValues
+        technique.passes.forEach(({ stages }, index) =>
+        {
+            const text = stage => (typeof stage.shaderData === "string" ? stage.shaderData : new TextDecoder().decode(stage.shaderData));
+            const vertex = stages.find(stage => stage.type === 0), pixel = stages.find(stage => stage.type === 1);
+            techniques.set(passName(technique.name, index), {
+                vertex: text(vertex),
+                pixel: text(pixel),
+                vertexConstants: { constants: vertex.constants, defaults: vertex.defaultValues },
+                constants: pixel.constants,
+                defaults: pixel.defaultValues
+            });
         });
     }
     return techniques;
 }
 
 /**
- * The shipped container's Main pass, and its Shadow pass where it has one, translated, with their stages' constants
+ * A pass's name: its technique's for pass 0, "technique/n" for pass n.
+ *
+ * @param {string} technique The technique.
+ * @param {number} index The pass.
+ * @returns {string} The name.
+ */
+function passName(technique, index)
+{
+    return index ? `${technique}/${index}` : technique;
+}
+
+/**
+ * The shipped container's Main passes, and its Shadow pass where it has one, translated, with their stages' constants
  * and defaults.
  *
  * @param {Uint8Array} bytes The shipped container.
  * @param {string} source The container's res:/ path.
- * @returns {Map<string, SkinTechnique>} The techniques, as compileOurs gives ours.
+ * @returns {Map<string, SkinTechnique>} The passes, by name, as compileOurs gives ours.
  */
 function translateShipped(bytes, source)
 {
     const { effectDescription } = readEffectAnalysis(bytes, { source });
     const techniques = new Map();
-    for (const name of [ "Main", "Shadow" ].filter(n => effectDescription.techniques.some(t => t.name === n)))
+    for (const technique of effectDescription.techniques.filter(t => t.name === "Main" || t.name === "Shadow"))
     {
-        const built = CjsWebgpuFormat.buildEffect(bytes, { source, mode: "selected", selection: { techniqueName: name, passIndex: 0, stageNames: [ "vertex", "pixel" ] } });
-        const code = stageName => built.wgsl.shaders.find(shader => shader.stageName === stageName).code;
-        const stages = effectDescription.techniques.find(t => t.name === name).passes[0].stageInputs;
-        const pixel = stages.find(s => s.stageType === 1), vertex = stages.find(s => s.stageType === 0);
-        techniques.set(name, {
-            vertex: code("vertex"),
-            pixel: code("pixel"),
-            vertexConstants: { constants: vertex.constants, defaults: vertex.constantValues },
-            constants: pixel.constants,
-            defaults: pixel.constantValues
+        technique.passes.forEach((pass, index) =>
+        {
+            const built = CjsWebgpuFormat.buildEffect(bytes, { source, mode: "selected", selection: { techniqueName: technique.name, passIndex: index, stageNames: [ "vertex", "pixel" ] } });
+            const code = stageName => built.wgsl.shaders.find(shader => shader.stageName === stageName).code;
+            const pixel = pass.stageInputs.find(s => s.stageType === 1), vertex = pass.stageInputs.find(s => s.stageType === 0);
+            techniques.set(passName(technique.name, index), {
+                vertex: code("vertex"),
+                pixel: code("pixel"),
+                vertexConstants: { constants: vertex.constants, defaults: vertex.constantValues },
+                constants: pixel.constants,
+                defaults: pixel.constantValues
+            });
         });
     }
     return techniques;
@@ -743,19 +763,31 @@ export async function setup(given)
     dummies.array = texture("r32float", 1, 1, new Float32Array([ 0 ]), 4, { layers: 1, dimension: "2d-array" });
     dummies.depth = device.createTexture({ size: [ 1, 1 ], format: "depth32float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT }).createView();
 
-    const main = shipped.get("Main").pixel;
-    const tapped = effect.tapShipped ? effect.tapShipped(main) : tapGlow(main, effect.glowRegister);
+    const lit = shipped.get(effect.lit ?? "Main").pixel;
+    const tapped = effect.tapShipped ? effect.tapShipped(lit) : tapGlow(lit, effect.glowRegister);
     pipelines.shippedTap = await pipeline(RECORD_SHIPPED_VS, tapped, { records: true });
-    pipelines.shippedMain = await pipeline(RECORD_SHIPPED_VS, main, { records: true });
     pipelines.oursTap = await pipeline(recordOursVS(ours.get("Tap").pixel), ours.get("Tap").pixel, { records: true });
-    pipelines.oursMain = await pipeline(recordOursVS(ours.get("Main").pixel), ours.get("Main").pixel, { records: true, targets: 2 });
-    pipelines.oursDepth = await pipeline(recordOursVS(ours.get("Depth").pixel), ours.get("Depth").pixel, { records: true });
-    if (shipped.has("Shadow"))
+    // Every shipped pass and ours of the same name: shippedMain and oursMain, shippedShadow and oursShadow, and a later
+    // pass n as shippedMain/n and oursMain/n; and our Depth, where we have one.
+    for (const [ name, pass ] of shipped)
     {
-        pipelines.shippedShadow = await pipeline(RECORD_SHIPPED_VS, shipped.get("Shadow").pixel, { records: true });
-        pipelines.oursShadow = await pipeline(recordOursVS(ours.get("Shadow").pixel), ours.get("Shadow").pixel, { records: true });
+        pipelines[`shipped${name}`] = await pipeline(RECORD_SHIPPED_VS, pass.pixel, { records: true });
+        const own = ours.get(name).pixel;
+        pipelines[`ours${name}`] = await pipeline(recordOursVS(own), own, { records: true, targets: targetsOf(own) });
     }
+    if (ours.has("Depth")) pipelines.oursDepth = await pipeline(recordOursVS(ours.get("Depth").pixel), ours.get("Depth").pixel, { records: true });
     return { skip: false, shipped, ours, pipelines };
+}
+
+/**
+ * How many colour targets one of our pixel stages writes.
+ *
+ * @param {string} pixel Our pixel WGSL.
+ * @returns {number} The targets.
+ */
+function targetsOf(pixel)
+{
+    return /struct FragmentOutput\s*\{([^}]*)\}/u.exec(pixel)[1].match(/@location/gu).length;
 }
 
 /**
@@ -767,7 +799,7 @@ export async function setup(given)
  */
 export async function drawLit(c)
 {
-    const [ a ] = await draw(pipelines.shippedTap, shippedResources(shipped.get("Main"), c), { records: c.records });
+    const [ a ] = await draw(pipelines.shippedTap, shippedResources(shipped.get(effect.lit ?? "Main"), c), { records: c.records });
     const [ b ] = await draw(pipelines.oursTap, oursResources(ours.get("Tap"), c), { records: c.records });
     return { all: compare(a, b), nan: compare(a, b, c.nanNormal), a, b };
 }

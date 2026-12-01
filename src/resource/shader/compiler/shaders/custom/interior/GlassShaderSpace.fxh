@@ -1,0 +1,71 @@
+// Not in Carbon: the lit pass of the V5 space entries of the full glass body
+// (GlassShaderSurface.fxh): the colour of the shipped
+// res:/graphics/effect.dx11/managed/interior/avatar/glassshader's Main pass 1
+// with the light source changed to V5, and what that pass writes in a space
+// scene's transparent list. An entry fetches the surface's normal map and its
+// reflection, which the dxt5n and cellcube effects fetch otherwise, and hands
+// both here.
+//
+// The including effect includes SpaceObjectLighting.fxh, SpaceObjectOutput.fxh,
+// SpaceObjectShadow.fxh, CharacterSpaceSceneData.fxh, AvatarSpaceEntry.fxh and
+// GlassShaderSurface.fxh, and declares EveSpaceSceneDataPS PerFramePS.
+
+#ifndef GLASS_SHADER_SPACE_FXH
+#define GLASS_SHADER_SPACE_FXH
+
+// The surface's colour before output: the ambient, the sun, the tile's
+// transparent-list lights, the specular map's Fresnel term and the cube
+// reflection, times the ambient occlusion; then the glow.
+float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, float3 worldPosition, float2 vpos )
+{
+    // The shipped multiplier: DiffuseMap times MaterialDiffuseColor, without GlassOptions.y, which only the lights take.
+    // Departure: ambient from V5, in place of the interior scene's ambient colour, which the shipped stage raises to 2.2.
+    float3 color = GetAvatarSpaceAmbient( surface.normal ) * surface.ambientColor;
+
+    // The sun is one more light, scaled by the interior's sun scale.
+    // Departure: the sun added, with its shadow.
+    // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
+    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    color += GetGlassShaderLight( surface, PerFramePS.SunDirection.xyz, sunColor );
+
+    // Glass has no Depth technique, so it is not in the depth the opaque lists
+    // are built from; the transparent list is Carbon's list for that case
+    // (DynamicLighting.fxh, LIGHT_LIST_TYPE_TRANSPARENT). No shipped space
+    // material walks it yet.
+    // Departure: local lights from the transparent tile list, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
+    ShadowData shadowData = GetShadowData( vpos, PerFramePS );
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
+    {
+        ComputedDynamicLight light;
+        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        {
+            color += GetGlassShaderLight( surface, light.lightDirection, light.lightColor );
+        }
+    }
+
+    // The specular map's Fresnel term and the material's own reflection, always, as shipped: not the scene's
+    // environment map.
+    color += surface.fresnelColor;
+    color += GetGlassShaderReflection( surface, reflection );
+
+    color = ApplyAvatarSpaceOcclusion( color, vpos );
+    return color + surface.glow;
+}
+
+// What the lit pass writes: the colour raised to the scene's gamma brightness
+// and encoded as sRGB, as a space object writes it, with the shipped alpha. Its
+// blend adds the colour to the target.
+// Departure: gamma brightness and the sRGB encode, as a space object writes them.
+// Departure: none of the shipped stage's saturate and power of 1 / 2.2.
+// No fog, as the shipped stage: a shipped additive space pass applies none
+// either (res:/graphics/effect.dx11/managed/space/spaceobject/v5/fx/fxv5).
+// Colour only, as the shipped stage: Carbon binds only the back buffer while
+// it draws the transparent list (EveSpaceSceneRenderDriver.cpp:707; the
+// velocity map is pushed for the opaque batches alone, EveSpaceScene.cpp:2666-2677),
+// so a velocity target would go nowhere.
+float4 GetGlassShaderSpaceOutput( float3 color, float alpha )
+{
+    return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), alpha );
+}
+
+#endif // GLASS_SHADER_SPACE_FXH
