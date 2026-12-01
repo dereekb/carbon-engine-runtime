@@ -356,8 +356,8 @@ test("Update takes values out back into a new object of every registered class",
   {
     const object = newInstance(registration), name = registration.name;
     if (object === null || REFUSED.has(name) || TOLD.has(name)) continue;
-    // Update initializes nothing, so the source and the new object are each initialized by the test, the new one after
-    // its values are in, as a loader would. A class whose Initialize cannot run without its services is left out.
+    // Update is told to initialize nothing (skipInitialize), so the source and the new object are each initialized by
+    // the test, the new one after its values are in, as a loader would. A class whose Initialize cannot run without its services is left out.
     const initializes = BeClasses.QueryThisInterface(object, IInitialize, object.constructor, 1) !== null;
     if (initializes)
     {
@@ -374,7 +374,7 @@ test("Update takes values out back into a new object of every registered class",
     try
     {
       const values = BeClasses.Next_GetValues(object), fresh = createInstance(name);
-      BeClasses.Next_Update(fresh, values);
+      BeClasses.Next_Update(fresh, values, { skipInitialize: true });
       if (initializes) fresh.Initialize();
       assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values));
     }
@@ -410,9 +410,9 @@ test("shipped files: values out, then Update a new object or FromValues, then va
     try
     {
       const fresh = createInstance(values._type);
-      BeClasses.Next_Update(fresh, values);
+      BeClasses.Next_Update(fresh, values, { skipInitialize: true });
       assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values), "round trip");
-      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(BeClasses.Next_FromValues(values))), withoutGuids(values), "fromValues");
+      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(BeClasses.Next_FromValues(values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
 
       const read = new GraphReader().CreateObject(new GraphWriter().WriteObject(root, { skipDefaults: false }));
       const before = withoutGuids(BeClasses.Next_GetValues(read));
@@ -509,37 +509,37 @@ test("a live object hears OnModified once per changed NOTIFY member and is never
   assert.equal(initializing.initialized, 0);
 });
 
-test("an object Update makes hears nothing and is initialized only when asked", () =>
+test("an object Update makes hears nothing and is initialized once its members are set, unless skipInitialize", () =>
 {
   const holder = new InitializeHolder(), values = { child: { _type: "GraphUpdaterInitializeNode", a: 1 } };
   BeClasses.Next_Update(holder, values);
   assert.equal(holder.child.a, 1);
   assert.deepEqual(holder.child.modified, []);
-  assert.equal(holder.child.initialized, 0);
+  assert.equal(holder.child.initialized, 1);
 
   holder.child = null;
-  BeClasses.Next_Update(holder, values, { initialize: true });
-  assert.equal(holder.child.initialized, 1);
+  BeClasses.Next_Update(holder, values, { skipInitialize: true });
+  assert.equal(holder.child.initialized, 0);
 });
 
 // ---- FromValues, reached through BeClasses.Next_FromValues.
 
-test("FromValues makes an object of the values' class and sets its members; nothing is initialized unless asked", () =>
+test("FromValues makes an object of the values' class and sets its members, initialized unless skipInitialize", () =>
 {
   const transform = new EveTransform();
   transform.name = "made";
   transform.scaling[0] = 3;
   const values = BeClasses.Next_GetValues(transform);
-  const made = BeClasses.Next_FromValues(values);
+  const made = BeClasses.Next_FromValues(values, { skipInitialize: true });
   assert.equal(made.constructor, EveTransform);
   assert.notEqual(made, transform);
   assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(made)), withoutGuids(values));
 
   const plain = BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode", a: 1 });
   assert.equal(plain.a, 1);
-  assert.equal(plain.initialized, 0);
+  assert.equal(plain.initialized, 1);
   assert.deepEqual(plain.modified, [], "a new object hears nothing");
-  assert.equal(BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode" }, { initialize: true }).initialized, 1);
+  assert.equal(BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode" }, { skipInitialize: true }).initialized, 0);
   assert.throws(() => BeClasses.Next_FromValues({ _type: "GraphUpdaterNoSuchClass" }), /no registered class/);
 });
 
@@ -778,13 +778,13 @@ meta.define(RefusingNode, { name: "GraphUpdaterRefusingNode", interfaces: [ INot
     [ be.ATTR, "b", be.READWRITE | be.PERSIST ]
   ] });
 
-test("an OnModified that answers false stops the update at that member, which answers false", () =>
+test("an OnModified that answers false fails the update, which answers false", () =>
 {
   const refusing = new RefusingNode();
   assert.equal(BeClasses.Next_Update(refusing, { a: 1, b: 2 }), false);
-  assert.equal(refusing.a, 1, "the value is stored before it is told, as the attribute set stores it");
-  assert.equal(refusing.b, 0, "nothing past it is set");
-  assert.deepEqual(refusing.modified, [ "a" ]);
+  assert.equal(refusing.a, 1, "the members are stored before the object is told");
+  assert.equal(refusing.b, 2);
+  assert.deepEqual(refusing.modified, [ "a" ], "b has no NOTIFY");
 });
 
 test("values are keyed by JavaScript key: a JSON file, another object's values and a plain object are one input", () =>
@@ -819,4 +819,48 @@ test("an array whose elements Carbon names one by one is one member in values, t
   assert.deepEqual([ ...BeClasses.Next_Update(copy, values) ], [ [ copy, [ element.key ] ] ]);
   assert.deepEqual(Array.from(copy[element.key][element.index]), [ 0.25, 0.5, 0.75, 1 ]);
   assert.deepEqual(BeClasses.Next_GetValues(copy), values);
+});
+
+/** A class whose NOTIFY members' hook reads both members, and one member without NOTIFY. */
+class HookNode
+{
+  a = 0;
+  b = 0;
+  quiet = 0;
+  seen = [];
+  OnModified(name) { this.seen.push([ name, this.a, this.b ]); return true; }
+}
+meta.decorateField(HookNode, "a", type.int32);
+meta.decorateField(HookNode, "b", type.int32);
+meta.decorateField(HookNode, "quiet", type.int32);
+meta.define(HookNode, { name: "GraphUpdaterHookNode", interfaces: [ INotify ], members: [
+    [ be.ATTR, "a", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "b", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "quiet", be.READWRITE | be.PERSIST ]
+  ] });
+
+test("CommitValues tells each named NOTIFY member, or every NOTIFY member, and no member without NOTIFY", () =>
+{
+  const node = new HookNode();
+  assert.equal(BeClasses.Next_CommitValues(node, [ "b", "quiet" ]), true);
+  assert.deepEqual(node.seen.map(([ name ]) => name), [ "b" ]);
+  node.seen.length = 0;
+  BeClasses.Next_CommitValues(node);
+  assert.deepEqual(node.seen.map(([ name ]) => name), [ "a", "b" ]);
+  node.seen.length = 0;
+  BeClasses.Next_CommitValues(node, [ "quiet" ], { all: true });
+  assert.deepEqual(node.seen.map(([ name ]) => name), [ "quiet" ], "all tells a member without NOTIFY, as the Copier does");
+  assert.equal(BeClasses.Next_CommitValues(new RefusingNode(), [ "a" ]), false);
+});
+
+test("Update stores every member before it commits, so a hook sees the final state; skipCommit tells nothing", () =>
+{
+  const node = new HookNode();
+  BeClasses.Next_Update(node, { a: 1, b: 2, quiet: 3 });
+  assert.deepEqual(node.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
+
+  const quiet = new HookNode();
+  assert.deepEqual([ ...BeClasses.Next_Update(quiet, { a: 1, b: 2 }, { skipCommit: true }) ], [ [ quiet, [ "a", "b" ] ] ]);
+  assert.deepEqual(quiet.seen, []);
+  assert.deepEqual(BeClasses.Next_CloneTo(node, { skipCommit: true }).seen, []);
 });

@@ -88,12 +88,21 @@ export class GraphUpdater
   _dryRun = false;
 
   /**
-   * Ours: whether `Update` initializes each object it makes, once its members are set (graph-methods-review.md § 5,
-   * decision 5).
+   * Ours: whether `Update` and `FromValues` initialize each object they make, once its members are set, as Carbon's
+   * readers initialize what they create (DictReader.cpp:157-168); off with `skipInitialize`, for a caller that calls
+   * Initialize itself (graph-methods-review.md § 5, decision 5).
    *
    * @type {boolean}
    */
   _initialize = false;
+
+  /**
+   * Ours: whether the walk stores values without telling the objects (`skipCommit`): no CommitValues
+   * (graph-methods-review.md § 5, decision 3).
+   *
+   * @type {boolean}
+   */
+  _skipCommit = false;
 
   /**
    * Ours: whether the walk is copying an object (`CopyTo`, `CloneTo`), so the Copier's rules apply: every object
@@ -437,26 +446,29 @@ export class GraphUpdater
   /**
    * Ours: takes values into an object: a JSON file's, another object's `GetValues()` or a plain object, one shape keyed
    * by JavaScript key. Only the members the values name are touched; each is compared with what the object holds and
-   * stored only when it differs; an object member is matched or made (`_UpdateObject`). A live object
-   * is told of each changed NOTIFY member, as BluePyWrap's attribute set tells it; nothing is initialized, except an
-   * object Update makes when `initialize` asks (graph-methods-review.md § 5, decisions 4-5).
+   * stored only when it differs; an object member is matched or made (`_UpdateObject`). Each live object's changed
+   * members are all stored first, then the object is told once through `CommitValues`, so its hooks see the final
+   * state; it is never initialized. An object Update makes is not told, and is initialized once its members are set,
+   * as Carbon's readers initialize what they create (DictReader.cpp:157-168), unless `skipInitialize`
+   * (graph-methods-review.md § 5, decisions 3-5).
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, dryRun?: boolean, initialize?: boolean}} [options={}] The rows walked
-   *   (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; and whether
-   *   each object made is initialized once its members are set.
+   * @param {{mask?: number, dryRun?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] The rows
+   *   walked (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; whether
+   *   values are stored without CommitValues; and whether the objects made are left for the caller to initialize.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
-   *   nothing changed or an OnModified answered false, which stops the update at that member as it fails Carbon's
-   *   attribute set (BluePyWrap.cpp:944-950).
+   *   nothing changed or an OnModified answered false, which fails the update as it fails Carbon's attribute set
+   *   (BluePyWrap.cpp:944-950).
    */
   Update(object, values, options = {})
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._dryRun = options.dryRun === true;
-    this._initialize = options.initialize === true;
+    this._skipCommit = options.skipCommit === true;
+    this._initialize = options.skipInitialize !== true;
     try
     {
       this._SetMembers(object, values, false);
@@ -476,15 +488,16 @@ export class GraphUpdater
 
   /**
    * Ours: a new object from values: made through the registry from their `_type`, then its members set as `Update`
-   * sets an object it makes. It hears nothing, and it and the objects made for its members are initialized only when
-   * `initialize` asks (graph-methods-review.md § 5, decisions 1 and 5).
+   * sets an object it makes. It hears nothing, and it and the objects made for its members are initialized once their
+   * members are set, unless `skipInitialize` (graph-methods-review.md § 5, decisions 1 and 5).
    *
    * Carbon has no values reader of its own kind; its Copier makes a destination through the registry
    * (Copier.cpp:84-94).
    *
    * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, initialize?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits) and whether
-   *   each object made is initialized once its members are set.
+   * @param {{mask?: number, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] The rows walked
+   *   (`ClassInfo.RowMask` bits); whether values are stored without CommitValues (nothing is told a new object
+   *   anyway); and whether the objects made are left for the caller to initialize.
    * @returns {object} The new object.
    * @throws {TypeError} When the values name no registered class.
    */
@@ -492,7 +505,8 @@ export class GraphUpdater
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._dryRun = false;
-    this._initialize = options.initialize === true;
+    this._skipCommit = options.skipCommit === true;
+    this._initialize = options.skipInitialize !== true;
     try
     {
       return this._UpdateObject(null, values);
@@ -521,7 +535,8 @@ export class GraphUpdater
    *   A failure answers null, where Carbon answers false and leaves `dest` unset.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
-   * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
+   * @param {{mask?: number, skipCommit?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits), and whether
+   *   values are stored without CommitValues.
    * @returns {?object} The destination, or null when the copy failed.
    * @throws {TypeError} When the destination is of another class, as CopyTo refuses it (Copier.cpp:97-112).
    */
@@ -531,6 +546,7 @@ export class GraphUpdater
     this._skipDefaults = false;
     this._skipGUIDs = true;
     this._dryRun = false;
+    this._skipCommit = options.skipCommit === true;
     this._initialize = false;
     try
     {
@@ -565,7 +581,7 @@ export class GraphUpdater
    *
    * @adapted takes no destination: a clone is always a new object.
    * @param {object} source The object copied.
-   * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
+   * @param {{mask?: number, skipCommit?: boolean}} [options={}] As `CopyTo`.
    * @returns {?object} The new object, or null when the copy failed.
    */
   CloneTo(source, options = {})
@@ -575,18 +591,17 @@ export class GraphUpdater
 
   /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
-   * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped); each stored member that has NOTIFY then
-   * told to a live object, as BluePyWrap's attribute set tells it (BluePyWrap.cpp:937-952); a false answer stops the
-   * walk there, as it fails the set (:944-950). An object Update made
-   * hears nothing, since nothing listens to it yet, and is initialized only when `initialize` asks
-   * (graph-methods-review.md § 5, decision 5).
+   * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live object, its changed members all
+   * stored, is then told once through `CommitValues` (graph-methods-review.md § 5, decisions 3-4); a false answer fails
+   * the walk, as it fails Carbon's attribute set (BluePyWrap.cpp:944-950). An object the walk made hears nothing,
+   * since nothing listens to it yet, and is initialized when `_initialize` says (decision 5).
    *
    * While copying (`CopyTo`, `CloneTo`) the Copier's own rules apply instead (Copier.cpp:141-146, :187, :195-198,
-   * :207-210): notification off for a destination that initializes, OnModified for every changed member, then the
-   * source's ICopierCustomAssignment::AssignTo and Initialize; a false answer from any of them fails the whole copy, as
-   * `CopyToInternal` returns it up through every nested copy. Outside a copy there is no source object to assign from:
-   * the containers that map it (BlueList, BlueStructureList) are members, updated through their own doors. A dry run
-   * writes nothing and tells nothing.
+   * :207-210): notification off for a destination that initializes, every changed member told (through
+   * `CommitValues`, `all`), then the source's ICopierCustomAssignment::AssignTo and Initialize; a false answer from
+   * any of them fails the whole copy, as `CopyToInternal` returns it up through every nested copy. Outside a copy
+   * there is no source object to assign from: the containers that map it (BlueList, BlueStructureList) are members,
+   * updated through their own doors. A dry run writes nothing and tells nothing.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
@@ -602,9 +617,6 @@ export class GraphUpdater
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
     const init = this._copying || (created && this._initialize) ? this._QueryInterface(dest, IInitialize) : null;
-    let notify = null;
-    if (this._copying) notify = init === null ? this._QueryInterface(dest, INotify) : null;
-    else if (!created && !this._dryRun) notify = this._QueryInterface(dest, INotify);
 
     const changed = [];
     const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask));
@@ -615,20 +627,54 @@ export class GraphUpdater
       const value = values[entry.key];
       if (!(entry.index >= 0 ? this._UpdateElements(dest, entry, value) : this._UpdateMember(dest, entry, value))) continue;
       changed.push(entry.key);
-      if (notify === null || !(this._copying || entry.notify)) continue;
-      // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
-      if (notify.OnModified(entry.key) === false) throw GraphUpdater._FAILED;
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
 
     if (this._copying)
     {
+      // @adapted one notify route: the Copier tells each changed member inline (Copier.cpp:141-146, :187); ours tells
+      //   them all, NOTIFY or not, through CommitValues once the object's members are set.
+      if (init === null && !this._skipCommit
+        && !this.CommitValues(dest, changed, { mask: this.mask, all: true })) throw GraphUpdater._FAILED;
       const assignment = this._QueryInterface(this._sources.get(values), ICopierCustomAssignment);
       if (assignment !== null && assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this) === false)
         throw GraphUpdater._FAILED;
     }
+    else if (!created && !this._dryRun && !this._skipCommit && changed.length !== 0
+      && !this.CommitValues(dest, changed, { mask: this.mask })) throw GraphUpdater._FAILED;
     if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
     return changed.length !== 0;
+  }
+
+  /**
+   * Ours: tells an object its members changed: OnModified once for each named member, by JavaScript key, whose row has
+   * NOTIFY, or for every NOTIFY member when no names are given; with `all`, for every named member, NOTIFY or not, as
+   * the Copier tells (Copier.cpp:187). Never Initialize. The one door through which anything that changed members
+   * directly, GraphUpdater included, tells the object (graph-methods-review.md § 5, decisions 3-4).
+   *
+   * Carbon's attribute set tells one member as it sets it, and fails on a false answer (BluePyWrap.cpp:937-952).
+   *
+   * @param {object} object The object.
+   * @param {?string[]} [names=null] The changed members' JavaScript keys, or null for every NOTIFY member.
+   * @param {{mask?: number, all?: boolean}} [options={}] The rows read (`ClassInfo.RowMask` bits), and whether every
+   *   named member is told, NOTIFY or not.
+   * @returns {boolean} False when an OnModified answered false, which stops the telling there.
+   */
+  CommitValues(object, names = null, options = {})
+  {
+    const notify = this._QueryInterface(object, INotify);
+    if (notify === null) return true;
+
+    const rows = ClassInfo.exposeToBlue(object.constructor).GetEntries(options.mask ?? BLUE | BLUE_IMPOSTER);
+    const all = options.all === true;
+    const keys = new Set(names ?? rows.filter(row => row.notify).map(row => row.key));
+    for (const key of keys)
+    {
+      if (!all && !rows.some(row => row.key === key && row.notify)) continue;
+      // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
+      if (notify.OnModified(key) === false) return false;
+    }
+    return true;
   }
 
   /**

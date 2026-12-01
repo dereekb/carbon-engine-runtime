@@ -317,7 +317,8 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial.
-   * @param {{mask?: number, dryRun?: boolean, initialize?: boolean}} [options={}] See `GraphUpdater.Update`.
+   * @param {{mask?: number, dryRun?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] See
+   *   `GraphUpdater.Update`.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false.
    */
   Next_Update(object, values, options = {})
@@ -330,7 +331,7 @@ export class BlueClasses extends IBlueClasses
    * (`GraphUpdater.FromValues`). It takes its final name then (graph-methods-review.md § 5).
    *
    * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, initialize?: boolean}} [options={}] See `GraphUpdater.FromValues`.
+   * @param {{mask?: number, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] See `GraphUpdater.FromValues`.
    * @returns {object} The new object.
    */
   Next_FromValues(values, options = {})
@@ -339,12 +340,26 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
+   * Ours, for tests until CjsGraph goes: tells an object its members changed through a fresh GraphUpdater
+   * (`GraphUpdater.CommitValues`). It takes its final name then (graph-methods-review.md § 5).
+   *
+   * @param {object} object The object.
+   * @param {?string[]} [names=null] The changed members' JavaScript keys, or null for every NOTIFY member.
+   * @param {{mask?: number, all?: boolean}} [options={}] See `GraphUpdater.CommitValues`.
+   * @returns {boolean} False when an OnModified answered false.
+   */
+  Next_CommitValues(object, names = null, options = {})
+  {
+    return new GraphUpdater().CommitValues(object, names, options);
+  }
+
+  /**
    * Ours, for tests until CjsGraph goes: an object copied into another, or a new one, through a fresh GraphUpdater
    * (`GraphUpdater.CopyTo`). It takes its final name then (graph-methods-review.md § 5).
    *
    * @param {object} source The object copied.
    * @param {?object} dest An object of its class, or null for a new one.
-   * @param {{mask?: number}} [options={}] See `GraphUpdater.CopyTo`.
+   * @param {{mask?: number, skipCommit?: boolean}} [options={}] See `GraphUpdater.CopyTo`.
    * @returns {?object} The destination, or null when the copy failed.
    */
   Next_CopyTo(source, dest, options = {})
@@ -357,7 +372,7 @@ export class BlueClasses extends IBlueClasses
    * (`GraphUpdater.CloneTo`). It takes its final name then (graph-methods-review.md § 5).
    *
    * @param {object} source The object copied.
-   * @param {{mask?: number}} [options={}] See `GraphUpdater.CloneTo`.
+   * @param {{mask?: number, skipCommit?: boolean}} [options={}] See `GraphUpdater.CloneTo`.
    * @returns {?object} The new object, or null when the copy failed.
    */
   Next_CloneTo(source, options = {})
