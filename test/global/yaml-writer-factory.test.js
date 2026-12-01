@@ -40,21 +40,39 @@ test("writer defaults come from the factory registered for the instance's class 
         const reader = new YamlReader();
         reader.SetDoInitialize(false);
         assert.equal(reader.CreateObjectFromString(serialized).value, 1);
+        const written = factoryCalls; // the reader creates through the factory too
 
+        // Carbon calls the factory on every write; ours keeps the class's default until a definition or a
+        // registration changes (ClassInfo.getDefaults), so what the factory returns later is not asked for.
         factory = () => null;
-        assert.throws(() => write(source), TypeError, "native writer does not recover from a failed default factory");
+        assert.equal(write(source), all);
+        assert.equal(factoryCalls, written);
+
+        // A registration asks the factory again.
+        const register = () => assert.equal(ClassInfo.registerClassInfo({ name, type: Source, createFn()
+        {
+            factoryCalls++;
+            return factory();
+        } }), true);
         factory = () => new Source();
+        unregisterClass(name);
+        register();
         assert.equal(write(source), `type: ${name}\n`);
+        assert.equal(factoryCalls, written + 1);
 
-        // An unexposed subclass's ClassType() is its parent's, so the parent's factory makes its defaults.
+        // An unexposed subclass's ClassType() is its parent's, so the parent's default serves it.
         class Child extends Source {}
-        const beforeChild = factoryCalls;
         assert.equal(write(new Child()), `type: ${name}\n`);
-        assert.equal(factoryCalls, beforeChild + 1);
+        assert.equal(factoryCalls, written + 1);
 
+        // A factory's exception leaves the writer, and nothing is kept.
         const failure = new Error("canonical defaults failed");
         factory = () => { throw failure; };
+        unregisterClass(name);
+        register();
         assert.throws(() => write(source), error => error === failure);
+        assert.throws(() => write(source), error => error === failure);
+
         const beforeOverrides = factoryCalls;
         class SuppliedDefaultsWriter extends YamlWriter
         {

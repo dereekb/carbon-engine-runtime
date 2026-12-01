@@ -2,7 +2,7 @@
 // Source: blue/src/IRootWriter.cpp:9-261
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
-import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
 import { exposure as be } from "#be";
@@ -57,11 +57,14 @@ export class IRootWriter extends IRoot
   WriteObjectToStream(root, stream) {}
 
   /**
-   * Walks BlueMemberIterator, skipping equal defaults and dispatching each VARTYPE (IRootWriter.cpp:14-227).
+   * Walks BlueMemberIterator, skipping equal defaults and dispatching each VARTYPE (IRootWriter.cpp:14-221).
    * @adapted Shared rows and JavaScript storage replace native offsets; runtime-only resource rows are omitted.
-   *   Native smart-pointer scopes call Lock/Unlock. Plain authored classes have no reference-count API.
+   *   Native smart-pointer scopes call Lock/Unlock. Plain authored classes have no reference-count API. Members
+   *   compare against the class's cached default (ClassInfo.getDefaults), which the writer never releases, where
+   *   Carbon creates one per object and releases it (:25-30, :220); with defaults not skipped nothing compares, so
+   *   none is made.
    * @param {object} instance The source.
-   * @param {?object} [defaultInstance=null] Embedded defaults, or null to create comparison defaults.
+   * @param {?object} [defaultInstance=null] Embedded defaults, or null for the class's.
    * @returns {void}
    */
   _WriteMembers(instance, defaultInstance = null)
@@ -70,8 +73,9 @@ export class IRootWriter extends IRoot
     try
     {
       if (proxy !== null) proxy.GetObject();
-      if (defaultInstance === null) defaultInstance = createInstance(ClassInfo.exposeToBlue(instance.constructor).classId);
-      else this._Lock(defaultInstance);
+      const embedded = defaultInstance !== null;
+      if (embedded) this._Lock(defaultInstance);
+      else if (this._skipDefaults) defaultInstance = ClassInfo.getDefaults(instance.constructor);
 
       for (const it = new BlueMemberIterator(instance, this.allowedOrigins); ; it.Next())
       {
@@ -91,18 +95,20 @@ export class IRootWriter extends IRoot
         }
 
         const value = it.Var()[entry.slot];
-        const defaults = it.Var(defaultInstance)[entry.slot];
+        const defaults = defaultInstance === null ? null : it.Var(defaultInstance)[entry.slot];
         this._WriteMemberName(entry.name);
         if (!this._WriteMember(entry, value, defaults))
         {
           CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"),
             "Writer writing member '%s' of class %s", entry.name, it.Type().classId);
           this._WriteChar("Error");
-          // Bug (IRootWriter.cpp:215-226; Carbon known defect CE-260): this return skips defaultInstance->Unlock.
+          // Bug (IRootWriter.cpp:213-220; Carbon known defect CE-260): this return skips a passed-in default's Unlock.
+          // Ours unlocks only a passed-in default, so a class with no factory is written without comparison where Carbon
+          // crashes; a wrapped member still throws on the missing default (departure approved by cppctamber, 2026-12-01).
           return;
         }
       }
-      this._Unlock(defaultInstance);
+      if (embedded) this._Unlock(defaultInstance);
     }
     finally
     {

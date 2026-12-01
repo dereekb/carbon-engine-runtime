@@ -102,13 +102,15 @@ test("supplied YAML defaults and full graph values do not call the registered fa
   }
 });
 
-test("a refusal factory is not replaced with constructor defaults and fails at native release", () => {
+test("a refusal factory is not replaced with constructor defaults; the class is written in full (CE-260)", () => {
   let constructions = 0;
   class Root { value = 1; constructor() { constructions++; } }
   register(Root, { value: type.int32 }, { abstract: true });
   const root = new Root();
   constructions = 0;
-  assert.throws(() => write(root), TypeError, "Carbon leaves a null comparison factory result unchecked");
+  // Carbon dereferences the null default at its release and crashes (IRootWriter.cpp:220); ours never releases the
+  // class's default (departure approved by cppctamber, 2026-12-01).
+  assert.equal(parse(write(root)).value, 1);
   assert.equal(constructions, 0);
 });
 

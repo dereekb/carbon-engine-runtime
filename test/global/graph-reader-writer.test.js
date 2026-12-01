@@ -251,7 +251,7 @@ test("a Graph file writes a non-finite float as text; values keep the number", (
   assert.deepEqual(GraphReader.parseJSON('{"a":[1]}'), { a: [1] });
 });
 
-test("full output retains native spare construction and refuses legacy selection options", () =>
+test("full output makes no comparison instance and refuses legacy selection options", () =>
 {
   let builds = 0;
   class Settings extends IRoot { constructor() { super(); builds++; } plain = 2; writable = 3; readOnly = 4; }
@@ -260,7 +260,8 @@ test("full output retains native spare construction and refuses legacy selection
   const source = new Settings(), writer = new GraphWriter(), before = builds;
   const options = { full: true, typeTags: false };
   assert.deepEqual(writer.WriteObject(source, options), { writable: 3 });
-  assert.equal(builds, before + 1, "IRootWriter creates its native comparison instance even with skipDefaults off");
+  // Carbon creates one regardless (IRootWriter.cpp:25-30); with skipDefaults off nothing compares, so ours makes none.
+  assert.equal(builds, before, "no comparison instance with skipDefaults off");
   assert.throws(() => writer.WriteObject(source, { ...options, roundTrip: true }), /caller migration/);
   assert.throws(() => writer.WriteObject(source, { ...options, persistOnly: false }), /caller migration/);
 });

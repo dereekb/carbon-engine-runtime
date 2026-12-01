@@ -59,8 +59,9 @@ not a rollback or retry operation.
 Blue rows through `IRootWriter` and `BlueMemberIterator`. Dispatch uses each
 row's numeric type and storage, without schema descriptors. Defaults come from
 the registered class factory without initialization; a supplied embedded default
-is retained during its write. Comparison is enabled by default. Disabling it
-still creates and releases the comparison instance, as Carbon does.
+is retained during its write. Comparison is enabled by default, against the
+class's default instance, made once and kept (`ClassInfo.getDefaults`); with
+comparison disabled none is made.
 
 Repeated objects share YAML anchors. Structure lists emit their declared layout
 and native data-type components, including unsigned promotion, half-float bits

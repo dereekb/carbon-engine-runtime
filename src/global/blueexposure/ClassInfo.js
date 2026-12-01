@@ -1,7 +1,7 @@
 import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "./graphTraits.js";
-import { createInstance, getRegisteredConstructor, registerClass } from "./registry.js";
+import { createInstance, getClassRegistrationRevision, getRegisteredConstructor, registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
 import { getOwnClassName } from "./className.js";
@@ -349,6 +349,13 @@ export class ClassInfo
    * @type {number}
    */
   _defaultsRevision = -1;
+
+  /**
+   * Ours: the registry's revision `_defaults` was made under; any class registered or removed since remakes it.
+   *
+   * @type {number}
+   */
+  _defaultsRegistrations = -1;
 
   /**
    * The persisted rows by exposed name.
@@ -1127,7 +1134,8 @@ export class ClassInfo
   /**
    * Ours: a class's default instance, what a writer skipping defaults compares each member against. It is made
    * through the registry as Carbon's writer makes it, with no Initialize, on the first ask, and kept on the class's
-   * record until a definition changes (`_revision`). It is read-only: nothing writes to it, hands it on or ends it.
+   * record until a definition (`_revision`) or a registration (the registry's revision) changes. It is read-only:
+   * nothing writes to it, hands it on or ends it.
    *
    * Carbon's writer creates one per written object and releases it after (IRootWriter.cpp:25-30, :220).
    *
@@ -1136,11 +1144,12 @@ export class ClassInfo
    */
   static getDefaults(Constructor)
   {
-    const info = ClassInfo.exposeToBlue(Constructor);
-    if (info._defaultsRevision !== ClassInfo._revision)
+    const info = ClassInfo.exposeToBlue(Constructor), registrations = getClassRegistrationRevision();
+    if (info._defaultsRevision !== ClassInfo._revision || info._defaultsRegistrations !== registrations)
     {
       info._defaults = createInstance(info.classId);
       info._defaultsRevision = ClassInfo._revision;
+      info._defaultsRegistrations = registrations;
     }
     return info._defaults;
   }

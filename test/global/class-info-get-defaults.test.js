@@ -3,12 +3,13 @@ import { test } from "node:test";
 import { ImportDist } from "../support/allDistClasses.js";
 
 // ClassInfo.getDefaults: one default instance per class, made through the registry on the first ask and kept on the
-// class's record until a definition changes. Carbon's writer makes one per written object (IRootWriter.cpp:25-30).
+// class's record until a definition or a registration changes. Carbon's writer makes one per written object
+// (IRootWriter.cpp:25-30).
 
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 
-test("getDefaults makes a class's default once, through its registration, and remakes it after a definition", () =>
+test("getDefaults makes a class's default once, through its registration, and remakes it after a definition or a registration", () =>
 {
   let made = 0;
   class DefaultsProbe
@@ -43,6 +44,11 @@ test("getDefaults makes a class's default once, through its registration, and re
     assert.notEqual(remade, defaults, "a definition remakes it");
     assert.equal(ClassInfo.getDefaults(DefaultsProbe), remade);
     assert.equal(made, 2);
+
+    unregisterClass("DefaultsProbe");
+    ClassInfo.registerClassInfo({ name: "DefaultsProbe", type: DefaultsProbe, createFn, classInfo: ci });
+    assert.notEqual(ClassInfo.getDefaults(DefaultsProbe), remade, "a registration remakes it");
+    assert.equal(made, 3);
   }
   finally
   {
