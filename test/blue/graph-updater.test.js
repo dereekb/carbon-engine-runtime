@@ -16,6 +16,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
 // GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
 // BeClasses.Next_GetValues. The oracle is the Red-shaped GraphWriter (cppctamber, 2026-12-01). Values carry a binary
@@ -695,4 +696,32 @@ test("a copy fails when an Initialize answers false, up through every nested cop
   assert.equal(BeClasses.Next_CloneTo(holder), null, "a nested failure fails the clone");
   holder.child = null;
   assert.notEqual(BeClasses.Next_CloneTo(holder), null);
+});
+
+/** A class whose NOTIFY row's JavaScript key differs from its exposed name. */
+class DampingNode
+{
+  dampingRatio = 1;
+  modified = [];
+  OnModified(name) { this.modified.push(name); return true; }
+}
+meta.decorateField(DampingNode, "dampingRatio", type.float32);
+meta.define(DampingNode, { name: "GraphUpdaterDampingNode", interfaces: [ INotify ], members: [
+    [ be.ATTR, "damping", be.READWRITE | be.PERSIST | be.NOTIFY, "dampingRatio" ]
+  ] });
+
+test("OnModified gets the member's JavaScript key from Update, a Copier copy and a Red read", () =>
+{
+  const patched = new DampingNode();
+  BeClasses.Next_Update(patched, { damping: 2 });
+  assert.deepEqual(patched.modified, [ "dampingRatio" ]);
+
+  const source = new DampingNode(), copied = new DampingNode();
+  source.dampingRatio = 3;
+  new Copier().CopyTo(source, copied);
+  assert.deepEqual(copied.modified, [ "dampingRatio" ]);
+
+  const read = new YamlReader().CreateObjectFromString("type: GraphUpdaterDampingNode\ndamping: 4\n");
+  assert.equal(read.dampingRatio, 4);
+  assert.deepEqual(read.modified, [ "dampingRatio" ]);
 });

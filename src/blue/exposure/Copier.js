@@ -227,7 +227,8 @@ export class Copier extends ICopier
           && !Copier._sameListType(src.value, dst.value)) return false;
         if (Copier._isUnchanged(entry, src.value, dst.value)) continue;
         if (!entry.variable.Copy(entry, dst.target, src.target, entry.slot, this)) return false;
-        if (notify !== null && notify.OnModified(entry.name) === false) return false;
+        // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
+        if (notify !== null && notify.OnModified(entry.key) === false) return false;
       }
 
       assignment = this._QueryInterface(source, ICopierCustomAssignment);

@@ -299,9 +299,9 @@ test("canonical members copy backing keys and indexes without invoking live prop
   assert.equal(dest._slots, storage);
   assert.deepEqual(dest._slots, [ 12, 34, 91 ], "only declared storage indexes are copied");
   assert.equal(dest._label, "wide label");
-  assert.deepEqual(dest.changes, [ "first", "second", "label" ], "Copier.cpp:190 does not require NOTIFY");
+  assert.deepEqual(dest.changes, [ "_slots", "_slots", "_label" ], "Copier.cpp:190 does not require NOTIFY; OnModified gets the JavaScript key");
   blue.classes.CopyTo(source, dest);
-  assert.deepEqual(dest.changes, [ "first", "second", "label" ], "equal stored values are not notified twice");
+  assert.deepEqual(dest.changes, [ "_slots", "_slots", "_label" ], "equal stored values are not notified twice");
 });
 
 test("same-name inherited members copy derived first without merging declarations", () =>
@@ -323,7 +323,7 @@ test("same-name inherited members copy derived first without merging declaration
   ] });
   const source = Object.assign(new CopierStoredDerived(), { derivedValue: 2, baseValue: 1 });
   const copy = blue.classes.CopyTo(source, null);
-  assert.deepEqual(copy.changes, [ [ "value", 2, 0 ], [ "value", 2, 1 ] ], "Copier.cpp:151-169 walks each native member table");
+  assert.deepEqual(copy.changes, [ [ "derivedValue", 2, 0 ], [ "baseValue", 2, 1 ] ], "Copier.cpp:151-169 walks each native member table; OnModified gets the JavaScript key");
 });
 
 test("declared storage rejects accessors on either side and at an indexed element", () =>

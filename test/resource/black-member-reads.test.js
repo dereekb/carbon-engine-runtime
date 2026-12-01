@@ -138,7 +138,7 @@ test("each stored write of a NOTIFY member is reported, and an unmapped Initiali
   const root = readBlack(f.Finish(f.Object(1, "BlackReadsNotified", [ [ "value", u32(7) ], [ "value", u32(7) ], [ "quiet", u32(9) ] ])));
   assert.equal(new BlueClasses().QueryThisInterface(root, IInitialize, Notified, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
   assert.equal(root.quiet, 9);
-  assert.deepEqual(notifications, [ [ "value", 7, 0 ], [ "value", 7, 0 ] ]);
+  assert.deepEqual(notifications, [ [ "_value", 7, 0 ], [ "_value", 7, 0 ] ]);
 });
 
 test("a fixed-length member fills the instance's own typed array, and fails on anything else", () =>

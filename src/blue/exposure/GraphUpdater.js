@@ -561,7 +561,8 @@ export class GraphUpdater
       if (!this._UpdateMember(dest, entry, values[entry.name])) continue;
       changed.push(entry.name);
       if (notify === null || !(this._copying || entry.notify)) continue;
-      if (notify.OnModified(entry.name) === false && this._copying) throw GraphUpdater._COPY_FAILED;
+      // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
+      if (notify.OnModified(entry.key) === false && this._copying) throw GraphUpdater._COPY_FAILED;
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
 

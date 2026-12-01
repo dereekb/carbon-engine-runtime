@@ -242,7 +242,8 @@ export class IRootReaderBase
 
         if (notify !== null && entry.notify)
         {
-            notify.OnModified(entry.name);
+            // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
+            notify.OnModified(entry.key);
         }
     }
 
