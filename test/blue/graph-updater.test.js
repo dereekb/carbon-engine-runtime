@@ -506,18 +506,19 @@ test("FromValues makes an object of the values' class and sets its members; noth
 });
 
 // ---- CopyTo and CloneTo, reached through BeClasses.Next_CopyTo and Next_CloneTo. The oracle is the Red-shaped Copier
-// (blue/exposure/Copier.js). One difference is known and normalized by `asCopier`: a float member holding a number
-// float32 cannot, which the Copier copies as stored and values store as a float. Neither copies a binary block (CE-298).
+// (blue/exposure/Copier.js). Two differences are known and normalized by `asCopier`: a binary block, which Carbon's
+// Copier skips (CE-298) and ours copies through ICustomPersist, a departure approved by cppctamber 2026-12-02; and a
+// float member holding a number float32 cannot, which the Copier copies as stored and values store as a float.
 
 /**
- * Values as the Copier's copy gives them: numbers compared as float32, guids left out.
+ * Values as the Copier's copy gives them: binary blocks left out, numbers compared as float32, guids left out.
  * @param {*} values Values from GetValues.
  * @returns {*} Plain values.
  */
 function asCopier(values)
 {
   return JSON.parse(JSON.stringify(values, (key, value) =>
-    key === "_guid" ? undefined
+    key === "_guid" || value instanceof Uint8Array ? undefined
       : typeof value === "bigint" ? `${value}n`
         : ArrayBuffer.isView(value) ? Array.from(value)
           : typeof value === "number" ? Math.fround(value) : value));
@@ -657,12 +658,12 @@ test("a copy follows the Copier: every changed member told, none for one that in
   assert.equal(BeClasses.Next_CloneTo(assigned).assignedFrom, assigned);
 });
 
-test("a binary block goes in and out through ICustomPersist, and a clone loses it, as Carbon's Copier does (CE-298)", () =>
+test("a binary block goes in and out through ICustomPersist, and a clone keeps it, where Carbon's Copier drops it (CE-298)", () =>
 {
   const buffer = createInstance("EveSOFDataDecalIndexBuffer"), bytes = new Uint8Array([ 1, 0, 0, 0, 2, 0, 0, 0 ]);
   assert.deepEqual([ ...BeClasses.Next_Update(buffer, { indexBuffer: bytes }) ], [ [ buffer, [ "indexBuffer" ] ] ]);
   assert.deepEqual(BeClasses.Next_GetValues(buffer).indexBuffer, bytes);
-  assert.equal(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(buffer)).indexBuffer.byteLength, 0);
+  assert.deepEqual(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(buffer)).indexBuffer, bytes);
 });
 
 /** A class whose Initialize always fails. */
