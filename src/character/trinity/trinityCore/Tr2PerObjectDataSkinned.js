@@ -9,7 +9,6 @@ import { Tr2PerObjectData } from "../../../trinity/core/rawData/perObjectData/Tr
 import { Tr2PerObjectDataPSBuffer } from "../../../trinity/core/rawData/perObjectData/Tr2PerObjectDataPSBuffer.js";
 import { Tr2RenderUtils } from "../../../trinity/core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS } from "../../../trinity/core/Tr2Renderer.js";
-import { Tr2PerAreaDataSkinned } from "./Tr2PerAreaDataSkinned.js";
 
 /** Carbon's per-area joint limit (Tr2PerObjectData.h:98). */
 export const TR2_MAX_BONES_PER_MESHAREA = 69;
@@ -158,20 +157,6 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
     const floats = new Float32Array(destination.buffer, destination.byteOffset, destination.byteLength / 4); // alloc: view of the AL's mapped shader buffer
     floats.set(this._worldMat, TR2_MAX_BONES_PER_MESHAREA * 12);
     floats.set(this._mirrorMatrix, TR2_MAX_BONES_PER_MESHAREA * 12 + 20);
-  }
-
-  /**
-   * Makes the per-area data a mesh area of this object draws with (`Tr2IntSkinnedObject.GetBatches`): here a plain
-   * `Tr2PerAreaDataSkinned`. Ours: the area's register layout belongs to the per-object data, so a subclass with
-   * another layout makes its own area class (`CjsSpacePerObjectDataSkinned`); Carbon allocates the area directly
-   * (Tr2IntSkinnedObject.cpp:266).
-   *
-   * @param {import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} _area The mesh area; unused here.
-   * @returns {Tr2PerAreaDataSkinned} A new per-area data.
-   */
-  CreatePerAreaData(_area)
-  {
-    return new Tr2PerAreaDataSkinned();
   }
 
   /** The inherited RawData PS lease replaces Carbon's inline PS storage. */

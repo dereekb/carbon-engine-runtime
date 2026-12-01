@@ -291,13 +291,6 @@ export class CjsAvatarDoll
     @type.object.embed("CjsAvatarDollPublisher")
     _publisher = new CjsAvatarDollPublisher(this);
 
-    /**
-     * @type {import("../../trinity/core/variable/Tr2VariableStore.js").Tr2VariableStore|null} The store its slots' area
-     *   effects resolve through (`SetVariableStore`): its avatar's while a space object holds the avatar; null
-     *   otherwise, so they resolve against the global store.
-     */
-    _variableStore = null;
-
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
     static scratch = { resources: [], owned: new Set(), parameters: [] };
 
@@ -499,8 +492,7 @@ export class CjsAvatarDoll
      * swaps (cpp:795-805). In a debug mode the drawn areas are found again and bound to their flat textures at once
      * (`_ApplyDebugMode`), so the frame that first draws the update draws it in debug colours. The update's areas that
      * sample a composed output as sRGB take its copy (`CjsAvatarDollPublisher.CommitUpdate`), which is of the output's
-     * current revision: the update waits for it (`IsComposed`). While the doll has a store (`SetVariableStore`), each
-     * slot put in has its areas' effects bound to it.
+     * current revision: the update waits for it (`IsComposed`).
      * @returns {boolean} Whether the model gained or lost a mesh.
      */
     CommitUpdate()
@@ -531,7 +523,6 @@ export class CjsAvatarDoll
                 changed = true;
             }
             if (old !== undefined && old !== slot) replaced.push(old);
-            if (this._variableStore !== null) this._BindVariableStore(slot);
         }
         this._pending.clear();
         for (const old of replaced)
@@ -552,59 +543,6 @@ export class CjsAvatarDoll
         this._debugBinds = null;
         if (this._debugMode !== CjsAvatar.DebugMode.DEBUG_NONE) this._ApplyDebugMode();
         return changed;
-    }
-
-    /**
-     * Sets the store its slots' area effects resolve through, the avatar's while a space object holds the avatar or null
-     * (`CjsAvatar.SetSpaceObjectParent`), and binds every slot's effects to it (`_BindVariableStore`). Slots put in
-     * later are bound as they go in (`CommitUpdate`). Ours (extensions register: `CjsSpaceInterior`): Carbon never
-     * hands `Tr2IntSkinnedObject`'s store to an effect (`Tr2IntSkinnedObject.cpp:33-38`).
-     * @param {import("../../trinity/core/variable/Tr2VariableStore.js").Tr2VariableStore|null} store The store, or null for the global store.
-     * @returns {void}
-     */
-    SetVariableStore(store)
-    {
-        this._variableStore = store;
-        for (const slot of this._slots.values()) this._BindVariableStore(slot);
-    }
-
-    /**
-     * Binds the effects of the areas a slot built, in its own meshes and in another slot's, to the doll's store, then
-     * rebuilds each so it maps its constants again through the store's chain, as an Incarna static binds its areas'
-     * effects to its cell's store (`Tr2InteriorStatic.BindLowLevelShaders`) and `EveChildCloud2` its effect to its own
-     * (EveChildCloud2.cpp:169-174).
-     * @param {CjsAvatarDollSlot} slot The slot.
-     * @returns {void}
-     */
-    _BindVariableStore(slot)
-    {
-        for (const effect of CjsAvatarDoll._GetAreaEffects(slot, []))
-        {
-            effect.SetVariableStore(this._variableStore);
-            effect.RebuildCachedData();
-        }
-    }
-
-    /**
-     * Gathers the effects of the areas a slot built, in its own meshes and in another slot's; an area with no effect
-     * gives none.
-     * @param {CjsAvatarDollSlot} slot The slot.
-     * @param {Tr2Effect[]} out The effects, added to.
-     * @returns {Tr2Effect[]} out
-     */
-    static _GetAreaEffects(slot, out)
-    {
-        for (const item of slot.built)
-        {
-            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-            if (mesh !== null)
-            {
-                for (const area of mesh.GetAllAreas()) if (area.effect !== null) out.push(area.effect);
-            }
-            const area = BeClasses.DynamicCast(item, Tr2MeshArea);
-            if (area !== null && area.effect !== null) out.push(area.effect);
-        }
-        return out;
     }
 
     /**
@@ -1768,10 +1706,19 @@ export class CjsAvatarDoll
      */
     _GetTextureParameters(out)
     {
-        const effects = [];
-        for (const slot of this._slots.values()) CjsAvatarDoll._GetAreaEffects(slot, effects);
-        for (const slot of this._pending.values()) CjsAvatarDoll._GetAreaEffects(slot, effects);
-        for (const effect of effects) CjsAvatarDoll._AddTextureParameters(effect, out);
+        for (const slots of [ this._slots, this._pending ])
+        {
+            for (const slot of slots.values())
+            {
+                for (const item of slot.built)
+                {
+                    const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
+                    if (mesh !== null) for (const area of mesh.GetAllAreas()) CjsAvatarDoll._AddTextureParameters(area.effect, out);
+                    const area = BeClasses.DynamicCast(item, Tr2MeshArea);
+                    if (area !== null) CjsAvatarDoll._AddTextureParameters(area.effect, out);
+                }
+            }
+        }
         for (const entry of this.layers)
         {
             CjsAvatarDoll._AddTextureParameters(entry.effect, out);

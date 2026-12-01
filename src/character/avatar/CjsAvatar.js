@@ -7,17 +7,6 @@ import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2GrannyAnimationOwner.js";
 import { ITr2ControllerOwner } from "../../trinity/controllers/ITr2ControllerOwner.js";
 import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2TimelineController.js";
-import { IEveSpaceObject2ParentData } from "../../trinity/eve/spaceObject/IEveSpaceObject2ParentData.js";
-import { EveEntity } from "../../trinity/eve/EveEntity.js";
-import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
-import { IEveShadowCaster } from "../../trinity/eve/IEveShadowCaster.js";
-import { Tr2RenderReason } from "../../trinity/generated/trinityCore/enums.js";
-import { TriBatchType } from "#consts/graphics";
-import { mat4 } from "#math/mat4";
-import { sph3 } from "#math/sph3";
-import { vec3 } from "#math/vec3";
-import { vec4 } from "#math/vec4";
-import { CjsSpacePerObjectDataSkinned } from "../space/CjsSpacePerObjectDataSkinned.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
 
@@ -81,35 +70,14 @@ import "./animation/CjsAvatarPoseModifier.js";
  * (`GetAnimationController`). Its animation pauses as Carbon's updater does (`TogglePauseAnimations`), its updater and
  * timelines with it, and its actions read its animation time (`GetAnimationTime`). Ours (extensions register: movement
  * on Carbon's controllers).
- *
- * A `CjsSpaceInterior` can hold it in a space scene (`SetSpaceObjectParent`). While held it draws with the space
- * per-object data, last frame's palette and world transform kept for velocity (`AdvanceFrame`) and the holder's SH
- * lighting, it sorts among transparents by its distance from the camera (`GetSortValue`), and its doll's area effects
- * resolve through its store, which the holder parents to its own.
- *
- * It is an `EveEntity` and an `IEveShadowCaster`, as a swarm's `EveSwarmRenderable` is (EveSwarm.h:19-24,
- * EveSwarm_Blue.cpp:7-12): the holder registers it in the space scene's registry, where it is a shadow caster
- * (`RegisterComponents`) and its opaque batches draw into the sun cascades with their `Shadow` technique and the space
- * per-object data (`GetShadowBatches`, `GetShadowPerObjectData`). Ours (extensions register: `CjsSpaceInterior`).
  */
 @meta.define({
     name: "CjsAvatar",
-    inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveShadowCaster, EveEntity ],
-    interfaces: [ EveEntity, IEveShadowCaster ],
+    inherit: [ ITr2ControllerOwner, ITr2GrannyAnimationOwner ],
     chainTo: Tr2IntSkinnedObject
 })
 export class CjsAvatar extends Tr2IntSkinnedObject
 {
-    // Inherited from EveEntity (EveEntity.h:58-61); its constructor body is empty (EveEntity.cpp:36-41)
-
-    /** m_registry (EveComponentRegistry*) - runtime-only. */
-    registry = null;
-
-    /** m_componentIndexLookup (std::vector<std::pair<uint32_t, uint32_t>>) - runtime-only. */
-    _componentIndexLookup = new Map();
-
-    /** m_indexInRegistry (size_t) - runtime-only. */
-    indexInRegistry = -1;
 
     /** @type {CjsAvatarDoll|null} The doll whose model is `visualModel`. */
     _front = null;
@@ -220,46 +188,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     debugMode = CjsAvatar.DebugMode.DEBUG_NONE;
 
     /**
-     * The space object that holds the avatar (`CjsSpaceInterior.AddDynamic`), or null outside one: Carbon's parent link,
-     * as a space object's children are handed theirs (`EveChildUpdateParams::spaceObjectParent`,
-     * `IEveSpaceObjectChild.h:36`). While it is set the avatar draws with the space per-object data (`GetPerObjectData`).
-     * Ours (extensions register: `CjsSpaceInterior`).
-     * @type {import("../../trinity/eve/IEveSpaceObject2.js").IEveSpaceObject2|null}
-     */
-    _spaceObjectParent = null;
-
-    /**
-     * What the holder hands down (`GetParentData`), refreshed for each space per-object fill, as `EveChildMesh` keeps its
-     * parent's (`m_parentData`, `EveChildMesh.cpp:996-999`).
-     * @type {IEveSpaceObject2ParentData}
-     */
-    _parentData = new IEveSpaceObject2ParentData();
-
-    /**
-     * This frame's palette, taken at its first space per-object fill, or null before it (`AdvanceFrame`); the current
-     * frame offset of Carbon's `Tr2RingBufferOffsets` (`Tr2RingBuffer.h:101`).
-     * @type {Float32Array|null}
-     */
-    _currentSkinningMatrices = null;
-
-    /**
-     * Last frame's palette, or null when last frame took none; the previous frame offset (`Tr2RingBuffer.h:102`).
-     * @type {Float32Array|null}
-     */
-    _previousSkinningMatrices = null;
-
-    /** This frame's world transform, taken with `_currentSkinningMatrices`. */
-    _currentTransform = mat4.create();
-
-    /** Last frame's world transform, kept with `_previousSkinningMatrices`. */
-    _previousTransform = mat4.create();
-
-    /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
-     * no frame draws the model in its rest pose. While a space object holds the avatar, the doll it shows resolves its
-     * area effects through the avatar's store and the doll it showed through the global store again
-     * (`CjsAvatarDoll.SetVariableStore`, as `SetSpaceObjectParent` binds them).
+     * no frame draws the model in its rest pose.
      *
      * @adapted the model comes from a doll, not the LOD helper; a doll with no model yet shows none
      * @param {CjsAvatarDoll} doll The doll to show.
@@ -267,13 +198,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     SetFrontDoll(doll)
     {
-        const old = this._front;
         this._front = doll;
-        if (this._spaceObjectParent !== null && doll !== old)
-        {
-            if (old !== null) old.SetVariableStore(null);
-            doll.SetVariableStore(this.variableStore);
-        }
 
         if (doll.model !== this.visualModel)
         {
@@ -323,164 +248,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     GetFrontDoll()
     {
         return this._front;
-    }
-
-    /**
-     * Sets or clears the space object that holds the avatar (`_spaceObjectParent`), which `CjsSpaceInterior.AddDynamic`
-     * and `RemoveDynamic` call once they have parented the avatar's store. While held, the doll's area effects resolve
-     * through the avatar's store (`CjsAvatarDoll.SetVariableStore`), so they find what the holder's store holds before
-     * the global store; outside one they resolve against the global store, as Carbon's, which never attaches the
-     * avatar's store (`Tr2IntSkinnedObject.cpp:33-38`). Ours (extensions register: `CjsSpaceInterior`).
-     * @param {import("../../trinity/eve/IEveSpaceObject2.js").IEveSpaceObject2|null} parent The holder, or null.
-     * @returns {void}
-     */
-    SetSpaceObjectParent(parent)
-    {
-        this._spaceObjectParent = parent;
-        this._front.SetVariableStore(parent === null ? null : this.variableStore);
-    }
-
-    /**
-     * Makes this frame's palette and world transform last frame's, and clears this frame's, which the next space
-     * per-object fill takes (`GetPerObjectData`). `CjsSpaceInterior.UpdateSyncronous` calls it once a frame, before its
-     * dynamics update. Ours (extensions register: `CjsSpaceInterior`).
-     *
-     * Modelled on: Tr2RingBufferOffsets::AdvanceFrame (trinity/trinity/Tr2RingBuffer.cpp:190-194)
-     * @returns {void}
-     */
-    AdvanceFrame()
-    {
-        this._previousSkinningMatrices = this._currentSkinningMatrices;
-        mat4.copy(this._previousTransform, this._currentTransform);
-        this._currentSkinningMatrices = null;
-    }
-
-    /**
-     * The per-object data the avatar draws with. Outside a space object it is `Tr2IntSkinnedObject`'s, which interior
-     * picking and sculpt picking read (`ITr2PickableScene::GetBatches`, ITr2PickableScene.cpp:225-250).
-     *
-     * While a `CjsSpaceInterior` holds it, it is the space layout (`CjsSpacePerObjectDataSkinned`): gated on a model and
-     * display as `Tr2IntSkinnedObject::GetPerObjectData` is (Tr2IntSkinnedObject.cpp:184-191); this frame's palette and
-     * world transform, taken at the frame's first fill, with last frame's the same when last frame took none, as
-     * `Tr2RingBufferOffsets::UploadTransforms` fills its offsets (Tr2RingBuffer.cpp:177-188); the holder's SH
-     * lighting (`GetParentData`); and whether the model has a skeleton, which decides each area's joints as
-     * `GetBatches` decides them (`CjsSpacePerObjectDataSkinned.CreatePerAreaData`).
-     *
-     * @adapted the layout follows the holder: the space layout while a space object holds the avatar (ours, extensions register: `CjsSpaceInterior`)
-     * @param {object} accumulator The batch accumulator.
-     * @returns {object|null} The per-object data, or null with no model or display.
-     */
-    GetPerObjectData(accumulator)
-    {
-        // Ours: the space layout only while a space object holds the avatar; the interior's otherwise.
-        const parent = this._spaceObjectParent;
-        if (parent === null) return super.GetPerObjectData(accumulator);
-        if (!this.visualModel || !this.DoDisplay()) return null;
-
-        this.UpdatePerObjectData();
-        if (this._currentSkinningMatrices === null)
-        {
-            this._currentSkinningMatrices = this.GetSkinningMatrices();
-            mat4.copy(this._currentTransform, this.GetSkinningTransform());
-            if (this._previousSkinningMatrices === null)
-            {
-                this._previousSkinningMatrices = this._currentSkinningMatrices;
-                mat4.copy(this._previousTransform, this._currentTransform);
-            }
-        }
-
-        const data = new CjsSpacePerObjectDataSkinned();
-        data.SetSkinningMatrices(this.skinningMatrixCount, this._currentSkinningMatrices);
-        data.SetLastSkinningMatrices(this._previousSkinningMatrices);
-        data.SetWorldMatrix(this._currentTransform);
-        data.SetLastWorldMatrix(this._previousTransform);
-        data.SetShLighting(parent.GetParentData(this._parentData).shLighting);
-        data.SetHasSkeleton(this.visualModel.GetSkeleton() !== null);
-        return data;
-    }
-
-    /**
-     * Where the avatar sorts among transparent renderables. Outside a space object it is `Tr2SkinnedObject`'s, 0. While
-     * a `CjsSpaceInterior` holds it, it is the distance from the view position to its world translation, as
-     * `EveSpaceObject2::GetSortValue` (EveSpaceObject2.cpp:1219-1224), so the space scene sorts it among ships by
-     * distance from the camera. Its translation is the world one, as the holder sits at the origin.
-     *
-     * @adapted departs from Tr2SkinnedObject::GetSortValue (Tr2SkinnedObject.h:116-119) while held: characters in space sort by distance from the camera (plan avatar-shaders 6.5)
-     * @returns {number} The sort value.
-     */
-    GetSortValue()
-    {
-        if (this._spaceObjectParent === null) return super.GetSortValue();
-
-        const viewPosition = Tr2Renderer.GetViewPosition(), transform = this.transform;
-        return Math.hypot(viewPosition[0] - transform[12], viewPosition[1] - transform[13], viewPosition[2] - transform[14]);
-    }
-
-    /**
-     * Whether it casts into a sun cascade: not without a holder, nor for a reflection; otherwise when its sphere is in
-     * the cascade's shadow frustum and covers more than 15 of its pixels, which it writes as its size in the shadow.
-     * Carbon: EveSwarmRenderable::IsCastingShadow (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:242-267).
-     *
-     * @adapted the sphere is its own world box's, as each avatar draws its own model, where a swarmer takes its owner's radius at its translation, every swarmer drawing the owner's mesh; a length-one array is Carbon's float& sizeInShadow
-     * @param {object} cameraFrustum The cascade's slice of the camera frustum (TriFrustum).
-     * @param {object} shadowFrustum The cascade's shadow frustum (IEveShadowFrustum).
-     * @param {number} renderReason A Tr2RenderReason.
-     * @param {number[]} sizeInShadow Receives its size in the shadow map, in pixels, at index 0.
-     * @returns {boolean} Whether it casts.
-     */
-    IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadow)
-    {
-        if (this._spaceObjectParent === null) return false;
-        if (renderReason === Tr2RenderReason.TR2RENDERREASON_REFLECTION) return false;
-
-        const scratch = CjsAvatar.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec4_0 = scratch.vec4_0;
-        if (!this.GetWorldBoundingBox(vec3_0, vec3_1)) return false;
-        sph3.fromBounds(vec4_0, vec3_0, vec3_1);
-
-        sizeInShadow[0] = 0;
-        if (shadowFrustum.IsVisible(cameraFrustum, vec4_0)) sizeInShadow[0] = shadowFrustum.GetSizeInShadow(vec4_0);
-        return sizeInShadow[0] > 15;
-    }
-
-    /**
-     * Commits its opaque batches into a cascade's list, whose effects the cascades draw with their `Shadow` technique.
-     * Carbon: EveSwarmRenderable::GetShadowBatches (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:269-298).
-     *
-     * @adapted its opaque batches as `GetBatches` makes them, where a swarmer commits its mesh's displayed opaque areas at the LOD for the shadow's pixel size; the avatar's model has no LOD
-     * @param {object} batches The cascade's accumulator.
-     * @param {object|null} perObjectData What `GetShadowPerObjectData` gave.
-     * @param {number} _shadowPixelSize Its size in the shadow; unused.
-     * @returns {void}
-     */
-    GetShadowBatches(batches, perObjectData, _shadowPixelSize)
-    {
-        this.GetBatches(batches, TriBatchType.TRIBATCHTYPE_OPAQUE, perObjectData);
-    }
-
-    /**
-     * Its per-object data for a cascade: what it draws with (`GetPerObjectData`), the space layout while held.
-     * Carbon: EveSwarmRenderable::GetShadowPerObjectData (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:300-303).
-     *
-     * @implemented
-     * @param {object} accumulator The cascade's accumulator.
-     * @returns {object|null} The per-object data, or null with no model or display.
-     */
-    GetShadowPerObjectData(accumulator)
-    {
-        return this.GetPerObjectData(accumulator);
-    }
-
-    /**
-     * Registers itself as a shadow caster in its registry.
-     * Carbon: EveSwarmRenderable::RegisterComponents (trinity/trinity/Eve/SpaceObject/EveSwarm.cpp:306-313).
-     *
-     * @implemented
-     * @returns {void}
-     */
-    RegisterComponents()
-    {
-        const registry = this.GetComponentRegistry();
-        if (registry) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
     }
 
     /**
@@ -1041,195 +808,4 @@ export class CjsAvatar extends Tr2IntSkinnedObject
   {
     return ITr2ControllerOwner.prototype.StartControllers.call(this);
   }
-
-    /**
-     * Carbon's bare IsCastingShadow, for literal ports: routes on the second argument to IsCastingShadow__PositionRadius
-     * or IsCastingShadow__ShadowFrustum (IEveShadowCaster.h:144-145).
-     *
-     * @adapted JavaScript overload dispatch selects the named shadow-frustum or position/radius form.
-     * @param {object} cameraFrustum Camera frustum.
-     * @param {vec3|object} second Position or shadow frustum selecting the overload.
-     * @param {number} third Radius or render reason for the selected overload.
-     * @param {number|number[]} fourth Render reason or shadow-size output for the selected overload.
-     * @returns {boolean}
-     * @delegates IEveShadowCaster#IsCastingShadow
-     */
-    IsCastingShadow(cameraFrustum, second, third, fourth)
-    {
-        return IEveShadowCaster.prototype.IsCastingShadow.call(this, cameraFrustum, second, third, fourth);
-    }
-
-    /**
-     * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason ) (IEveShadowCaster.h:145): false.
-     *
-     * @implemented
-     * @param {object} cameraFrustum Camera frustum.
-     * @param {vec3} position Light position.
-     * @param {number} radius Light radius.
-     * @param {number} renderReason Tr2RenderReason.
-     * @returns {boolean}
-     * @delegates IEveShadowCaster#IsCastingShadow__PositionRadius
-     */
-    IsCastingShadow__PositionRadius(cameraFrustum, position, radius, renderReason)
-    {
-        return IEveShadowCaster.prototype.IsCastingShadow__PositionRadius.call(this, cameraFrustum, position, radius, renderReason);
-    }
-
-    /**
-     * Carbon's PushRtGeometry (IEveShadowCaster.h:152): raytraced shadows; empty.
-     *
-     * @implemented
-     * @param {object} raytracingManager The Tr2RaytracingManager.
-     * @returns {void}
-     * @delegates IEveShadowCaster#PushRtGeometry
-     */
-    PushRtGeometry(raytracingManager)
-    {
-        return IEveShadowCaster.prototype.PushRtGeometry.call(this, raytracingManager);
-    }
-
-    /**
-     * Carbon's MarkRtDirty (IEveShadowCaster.h:155): empty.
-     *
-     * @implemented
-     * @returns {void}
-     * @delegates IEveShadowCaster#MarkRtDirty
-     */
-    MarkRtDirty()
-    {
-        return IEveShadowCaster.prototype.MarkRtDirty.call(this);
-    }
-
-    /**
-     * Carbon's IsShadowCastingDirty (IEveShadowCaster.h:158): false.
-     *
-     * @implemented
-     * @returns {boolean}
-     * @delegates IEveShadowCaster#IsShadowCastingDirty
-     */
-    IsShadowCastingDirty()
-    {
-        return IEveShadowCaster.prototype.IsShadowCastingDirty.call(this);
-    }
-
-    /**
-     * Whether this entity currently belongs to a component registry.
-     *
-     * @implemented
-     * @returns {boolean} True while registered.
-     * @delegates EveEntity#IsInRegistry
-     */
-    IsInRegistry()
-    {
-        return EveEntity.prototype.IsInRegistry.call(this);
-    }
-
-    /**
-     * Joins a component registry, leaving the previous one first.
-     *
-     * @implemented
-     * @param {object|null} registry The EveComponentRegistry to join.
-     * @returns {void}
-     * @delegates EveEntity#Register
-     */
-    Register(registry)
-    {
-        return EveEntity.prototype.Register.call(this, registry);
-    }
-
-    /**
-     * Leaves the given registry when it is the one this entity is in.
-     *
-     * @implemented
-     * @param {object|null} registry The EveComponentRegistry to leave.
-     * @returns {void}
-     * @delegates EveEntity#UnRegister
-     */
-    UnRegister(registry)
-    {
-        return EveEntity.prototype.UnRegister.call(this, registry);
-    }
-
-    /**
-     * Asks the current registry to re-evaluate this entity's components.
-     *
-     * @implemented
-     * @returns {void}
-     * @delegates EveEntity#ReRegister
-     */
-    ReRegister()
-    {
-        return EveEntity.prototype.ReRegister.call(this);
-    }
-
-    /**
-     * The registry this entity belongs to, or null.
-     *
-     * @implemented
-     * @returns {object|null} The EveComponentRegistry.
-     * @delegates EveEntity#GetComponentRegistry
-     */
-    GetComponentRegistry()
-    {
-        return EveEntity.prototype.GetComponentRegistry.call(this);
-    }
-
-    /**
-     * The registry slot index recorded for a component bit.
-     *
-     * @implemented
-     * @param {number} componentBit The component bit.
-     * @returns {number|undefined} The slot index, or undefined.
-     * @delegates EveEntity#GetComponentIndex
-     */
-    GetComponentIndex(componentBit)
-    {
-        return EveEntity.prototype.GetComponentIndex.call(this, componentBit);
-    }
-
-    /**
-     * Records the slot index a registry assigned for a component bit.
-     *
-     * @implemented
-     * @param {number} componentBit The component bit.
-     * @param {number} index The slot index.
-     * @returns {void}
-     * @delegates EveEntity#SetComponentState
-     */
-    SetComponentState(componentBit, index)
-    {
-        return EveEntity.prototype.SetComponentState.call(this, componentBit, index);
-    }
-
-    /**
-     * Drops the recorded slot index for a component bit.
-     *
-     * @implemented
-     * @param {number} componentBit The component bit.
-     * @returns {void}
-     * @delegates EveEntity#RemoveComponentState
-     */
-    RemoveComponentState(componentBit)
-    {
-        return EveEntity.prototype.RemoveComponentState.call(this, componentBit);
-    }
-
-    /**
-     * Releases components it published itself; it published none beyond what the registry drops.
-     *
-     * @implemented
-     * @returns {void}
-     * @delegates EveEntity#UnRegisterComponents
-     */
-    UnRegisterComponents()
-    {
-        return EveEntity.prototype.UnRegisterComponents.call(this);
-    }
-
-    /** Scratch slots, written before they are read. */
-    static scratch = {
-        vec3_0: vec3.create(),
-        vec3_1: vec3.create(),
-        vec4_0: vec4.create()
-    };
 }
