@@ -17,11 +17,23 @@ import { EveChildPlug } from "./EveChildPlug.js";
 import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
 import { quat } from "#math/quat";
+import { VARTYPE } from "#consts/blue";
 import { EveChildTransform } from "./EveChildTransform.js";
+import { EveSocketParameterBool } from "../socket/EveSocketParameterBool.js";
+import { EveSocketParameterInt } from "../socket/EveSocketParameterInt.js";
+import { EveSocketParameterFloat } from "../socket/EveSocketParameterFloat.js";
+import { EveSocketParameterVector2 } from "../socket/EveSocketParameterVector2.js";
+import { EveSocketParameterVector3 } from "../socket/EveSocketParameterVector3.js";
+import { EveSocketParameterVector4 } from "../socket/EveSocketParameterVector4.js";
+import { EveSocketParameterColor } from "../socket/EveSocketParameterColor.js";
+import { EveSocketParameterFilePath } from "../socket/EveSocketParameterFilePath.js";
 import { EveSocketParameterString } from "../socket/EveSocketParameterString.js";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { IEveSocketParameter } from "../socket/IEveSocketParameter.js";
+import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
+import { BoundingSphereQuery } from "../../generated/eve/enums.js";
 
 /** A named attachment point on a ship that resolves and hot-reloads a plugged-in child resource, forwarding controller and registration calls to it. */
 @be.define({
@@ -140,6 +152,12 @@ export class EveChildSocket extends EveSpaceObjectChild
   plug = null;
 
   /**
+   * Scratch for Carbon's local `newParams` (cpp:313, 328), the by-value copy of the caller's params handed to the
+   * plug. Per instance, not class scratch: a plug can hold another socket, whose update runs inside this one's.
+   */
+  _newParams = new EveChildUpdateParams();
+
+  /**
    * Carbon EveChildSocket.cpp:431-437 forwards an event. Adapted: retain calls
    * made while the synchronous native load is pending in JavaScript.
    *
@@ -152,32 +170,158 @@ export class EveChildSocket extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon BindParameters (EveChildSocket.cpp:146-178), exposed as Rebind by
-   * EveChildSocket_Blue.cpp:67-72. Adapted: the existing partial port creates
-   * string bindings only; already-authored parameter classes bind directly.
+   * Whether the string holds the term, compared in lower case. Only the string is lowered; Carbon's callers pass a
+   * lower-case term.
+   * Carbon: Contains (EveChildSocket.cpp:47-51). Carbon's is a file-scope free function (cpp:47), not a member and
+   * declared in no header; it becomes a static here.
    *
-   * @adapted
+   * @implemented
+   * @param {string} str The text to search.
+   * @param {string} term The term to find.
+   * @returns {boolean} Whether the lowered text contains the term.
+   * @carbon
+   */
+  static contains(str, term)
+  {
+    return str.toLowerCase().includes(term);
+  }
+
+  /**
+   * Carbon EveChildSocket::AddParameterForExternal (cpp:53-140): makes a socket parameter whose type matches the
+   * external parameter's destination member, names it after the external parameter, binds it, takes the destination's
+   * current value as its own and appends it. A four-float member whose name contains "color" gets a colour parameter,
+   * a string member whose name contains "path" a file path parameter. An unbound external parameter, or a member type
+   * no socket parameter handles, logs a warning and adds nothing.
+   *
+   * @implemented
+   * @param {Tr2ExternalParameter} externalParam The plug's external parameter.
+   * @returns {boolean} Whether a parameter was added.
+   * @carbon
+   */
+  AddParameterForExternal(externalParam)
+  {
+    const channel = CcpLog.GetModuleChannel("trinity");
+    const destination = externalParam.GetDestinationEntry();
+    if (!destination || !externalParam.IsValid())
+    {
+      CcpLog.CCP_LOGWARN_CH(channel, "EveChildSocket: destinationObject is not set for one of the plug's external parameters.");
+      return false;
+    }
+
+    let ptr = null;
+    switch (destination.type)
+    {
+      case VARTYPE.BYTE:
+      case VARTYPE.BOOL:
+        ptr = new EveSocketParameterBool();
+        break;
+
+      case VARTYPE.SHORT:
+      case VARTYPE.LONG:
+      case VARTYPE.INT64:
+        ptr = new EveSocketParameterInt();
+        break;
+
+      case VARTYPE.FLOAT:
+      case VARTYPE.DOUBLE:
+        ptr = new EveSocketParameterFloat();
+        break;
+
+      case VARTYPE.FLOATARRAY:
+        if (destination.GetFloatArraySize() === 2)
+        {
+          ptr = new EveSocketParameterVector2();
+        }
+        else if (destination.GetFloatArraySize() === 3)
+        {
+          ptr = new EveSocketParameterVector3();
+        }
+        else if (destination.GetFloatArraySize() === 4)
+        {
+          if (EveChildSocket.contains(destination.name, "color"))
+          {
+            ptr = new EveSocketParameterColor();
+          }
+          else
+          {
+            ptr = new EveSocketParameterVector4();
+          }
+        }
+        else
+        {
+          CcpLog.CCP_LOGWARN_CH(channel, "EveChildSocket: Unsupported value type.");
+        }
+        break;
+
+      case VARTYPE.STDSTRING:
+      case VARTYPE.STDWSTRING:
+      case VARTYPE.CHARARRAY:
+      case VARTYPE.CSTRING:
+      case VARTYPE.WCSTRING:
+        if (EveChildSocket.contains(destination.name, "path"))
+        {
+          ptr = new EveSocketParameterFilePath();
+        }
+        else
+        {
+          ptr = new EveSocketParameterString();
+        }
+        break;
+
+      default:
+        CcpLog.CCP_LOGWARN_CH(channel, "EveChildSocket: Unsupported value type.");
+        break;
+    }
+
+    if (ptr)
+    {
+      ptr.SetName(externalParam.GetName());
+      ptr.BindToExternalParameter(externalParam);
+      ptr.SetValueToDefault();
+      this.parameters.Append(ptr);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Carbon EveChildSocket::BindParameters (cpp:142-172), exposed as Rebind (EveChildSocket_Blue.cpp:67-72): with a
+   * plug, clears every parameter's bindings, then binds each of the plug's external parameters to the first socket
+   * parameter that takes it, making a new one through AddParameterForExternal when none does.
+   *
+   * @implemented
+   * @returns {void}
+   * @carbon
    */
   BindParameters()
   {
-    if (!this.plug) return false;
-    for (const parameter of this.parameters) parameter.ClearBindings();
-    for (const external of this.plug.externalParameters ?? [])
+    if (this.plug)
     {
-      let bound = this.parameters.some(parameter => parameter.BindToExternalParameter(external));
-      if (!bound && typeof external.GetValue() === "string")
+      const parameters = this.parameters;
+      for (let i = 0; i < parameters.length; i++)
       {
-        const parameter = new EveSocketParameterString();
-        parameter.SetName(external.GetName());
-        bound = parameter.BindToExternalParameter(external);
-        if (bound)
+        parameters[i].ClearBindings();
+      }
+
+      const externalParams = this.plug.GetExternalParameters();
+      for (let i = 0; i < externalParams.length; i++)
+      {
+        let paramBound = false;
+        for (let j = 0; j < parameters.length; j++)
         {
-          parameter.SetValueToDefault();
-          this.parameters.push(parameter);
+          if (parameters[j].BindToExternalParameter(externalParams[i]))
+          {
+            paramBound = true;
+            break;
+          }
+        }
+        // No appropriate socket parameter found, so make a new one if possible.
+        if (!paramBound)
+        {
+          this.AddParameterForExternal(externalParams[i]);
         }
       }
     }
-    return true;
   }
 
   /**
@@ -536,6 +680,219 @@ export class EveChildSocket extends EveSpaceObjectChild
   RemoveFromEffectChildrenList(_child)
   {
   }
+
+  /**
+   * Carbon EveChildSocket::UpdateVisibility (cpp:256-266): a displayed socket passes the parent's transform and LOD
+   * on to its plug unchanged.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The frame context.
+   * @param {Float32Array} parentTransform The parent's world transform, read only.
+   * @param {number} parentLod The parent's `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateVisibility(updateContext, parentTransform, parentLod)
+  {
+    if (!this.display)
+    {
+      return;
+    }
+    if (this.plug)
+    {
+      this.plug.UpdateVisibility(updateContext, parentTransform, parentLod);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::GetRenderables (cpp:268-274): a displayed socket collects its plug's renderables; it
+   * renders nothing itself.
+   *
+   * @implemented
+   * @param {Array<ITr2Renderable>} renderables Receives the renderables.
+   * @returns {void}
+   * @carbon
+   */
+  GetRenderables(renderables)
+  {
+    if (this.display && this.plug)
+    {
+      this.plug.GetRenderables(renderables);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::GetBoundingSphere (cpp:276-286): the plug's sphere. Carbon asks the plug with its default
+   * query (EveChildPlug.h:65, EVE_BOUNDS_NORMAL), so the query passed here is unused, and does not consult display.
+   * sphere is written only when the plug answers.
+   *
+   * @implemented
+   * @param {vec4} sphere Receives the sphere (centre, radius).
+   * @param {number} [_query] A `BoundingSphereQuery`; unused, as in Carbon.
+   * @returns {boolean} Whether the plug answered.
+   * @carbon
+   */
+  GetBoundingSphere(sphere, _query = BoundingSphereQuery.EVE_BOUNDS_NORMAL)
+  {
+    let success = false;
+    const bSphere = vec4.set(vec4.alloc(), 0, 0, 0, -1);
+    try
+    {
+      if (this.plug && this.plug.GetBoundingSphere(bSphere))
+      {
+        // BoundingSphereSetOrUpdate( bSphere, sphere, success ) (Utilities/BoundingSphere.h:30-40) with success still
+        // false: a copy.
+        vec4.copy(sphere, bSphere);
+        success = true;
+      }
+    }
+    finally
+    {
+      vec4.unalloc(bSphere);
+    }
+    return success;
+  }
+
+  /**
+   * Carbon EveChildSocket::RegisterWithQuadRenderer (cpp:288-294): the plug registers; display is not consulted.
+   *
+   * @implemented
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @carbon
+   */
+  RegisterWithQuadRenderer(quadRenderer)
+  {
+    if (this.plug)
+    {
+      this.plug.RegisterWithQuadRenderer(quadRenderer);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::AddQuadsToQuadRenderer (cpp:296-302): a displayed socket lets its plug add its quads.
+   *
+   * @implemented
+   * @param {TriFrustum} frustum The view frustum.
+   * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @returns {void}
+   * @carbon
+   */
+  AddQuadsToQuadRenderer(frustum, quadRenderer)
+  {
+    if (this.display && this.plug)
+    {
+      this.plug.AddQuadsToQuadRenderer(frustum, quadRenderer);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::UpdateSyncronous (cpp:304-320): with a plug, propagates every socket parameter, then
+   * updates the plug with a copy of the params, hidden when the socket is, with this socket as the child parent and
+   * the socket's world transform as the transform. That world transform is the one the last UpdateAsyncronous built.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The frame context.
+   * @param {EveChildUpdateParams} params The parent's params, read only.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateSyncronous(updateContext, params)
+  {
+    if (this.plug)
+    {
+      const parameters = this.parameters;
+      for (let i = 0; i < parameters.length; i++)
+      {
+        parameters[i].Propagate();
+      }
+
+      const newParams = this._newParams.Copy(params);
+      newParams.isVisible = params.isVisible && this.display;
+      newParams.childParent = this;
+      mat4.copy(newParams.localToWorldTransform, this.worldTransform);
+
+      this.plug.UpdateSyncronous(updateContext, newParams);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::UpdateAsyncronous (cpp:322-337): builds the socket's world transform from its SRT and the
+   * params' transform through EveChildTransform::UpdateTransform, whether or not there is a plug, then updates the
+   * plug with a copy of the params carrying that world transform, hidden when the socket is, and with this socket as
+   * the child parent.
+   *
+   * @implemented
+   * @param {EveUpdateContext} updateContext The frame context.
+   * @param {EveChildUpdateParams} params The parent's params, read only.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateAsyncronous(updateContext, params)
+  {
+    // Carbon copies params.localToWorldTransform into a local first (cpp:324); UpdateTransform only reads it, so it is
+    // passed as it is.
+    this.UpdateTransform(params.localToWorldTransform);
+
+    const newParams = this._newParams.Copy(params);
+    newParams.isVisible = params.isVisible && this.display;
+    newParams.childParent = this;
+    mat4.copy(newParams.localToWorldTransform, this.worldTransform);
+
+    if (this.plug)
+    {
+      this.plug.UpdateAsyncronous(updateContext, newParams);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::GetLocalToWorldTransform (cpp:339-342): the world transform the last UpdateAsyncronous
+   * built; identity before the first.
+   *
+   * @implemented
+   * @param {Float32Array} transform Receives the transform.
+   * @returns {Float32Array} transform.
+   * @carbon
+   */
+  GetLocalToWorldTransform(transform)
+  {
+    return mat4.copy(transform, this.worldTransform);
+  }
+
+  /**
+   * Carbon EveChildSocket::ChangeLOD (cpp:415-421): passes the LOD on to the plug.
+   *
+   * @implemented
+   * @param {number} lod A `Tr2Lod`.
+   * @returns {void}
+   * @carbon
+   */
+  ChangeLOD(lod)
+  {
+    if (this.plug)
+    {
+      this.plug.ChangeLOD(lod);
+    }
+  }
+
+  /**
+   * Carbon EveChildSocket::SetInheritProperties (cpp:439-445): passes the colour set on to the plug. Not virtual in
+   * Carbon (h:96), and EveChildSocket is not an IEveInheritPropertiesOwner (h:21-31), so Carbon's owners, which reach
+   * children through that interface, never call it.
+   *
+   * @implemented
+   * @param {Array<vec4>|null} colorSet The colours, in SOF property order.
+   * @returns {void}
+   * @carbon
+   */
+  SetInheritProperties(colorSet)
+  {
+    if (this.plug)
+    {
+      this.plug.SetInheritProperties(colorSet);
+    }
+  }
+
   /**
    * Carbon EveChildSocket::SetShaderOption (cpp:402-408): forwards to the plug.
    *
