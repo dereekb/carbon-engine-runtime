@@ -1,15 +1,17 @@
 // The V5 space versions of the two single-pass skins, the two-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_double.fx) and the single-material
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx), of the linear BRDF
-// (custom/interior/skinnedavatarbrdflinear.fx) and of the portrait BRDF (custom/interior/portraitbasic.fx), compile
+// (custom/interior/skinnedavatarbrdflinear.fx), of the portrait BRDF (custom/interior/portraitbasic.fx) and of the eye
+// shader (custom/interior/eyeshader.fx), compile
 // for both targets at every tier, and each container, read back as the runtime reads it, keeps its shipped effect's
 // material inputs: the constants with their types, defaults, sRGB flags and annotations, the material textures with
 // their annotations and sRGB flags, the samplers' states, and the passes' render states (the quad v5 Shadow pass's,
-// or the shipped two-sided Main). The expected values are those of the shipped
+// the shipped two-sided Main, or none). The expected values are those of the shipped
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single,
-// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear and
-// res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic (build 3759378), read with our own effect reader.
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdflinear,
+// res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic and
+// res:/graphics/effect.dx11/managed/interior/avatar/eyeshader (build 3759378), read with our own effect reader.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
@@ -71,6 +73,8 @@ const CASTER_STATES = {
  *   in the same order.
  * @property {{ title: string, states: Object<string, Array<[number, number]>> }} renderStates The title of the render
  *   states test, and each technique's render states (Carbon's FX state and value), in technique order.
+ * @property {string} [srgbPin] The sRGB constant Main reads and Depth does not, for the CE-285 pin;
+ *   MaterialSpecularColor when absent.
  */
 
 // WebGL2's Main pixel stage binds 17 texture units (the skin's 9 maps, the environment map, the sun shadow and SSAO
@@ -376,6 +380,61 @@ const PORTRAIT = {
     }
 };
 
+const EYE_CONSTANTS = {
+    TransformUV0: [ 4, [ 0, 0, 1, 1 ], false ],
+    MaterialDiffuseColor: [ 4, [ 1, 1, 1, 1 ], true ],
+    EyeOptions: [ 4, [ 0.5, 1, Math.fround(1.1347), Math.fround(2.0662) ], false ],
+    EyeOptions2: [ 4, [ 500, 50, Math.fround(3.6074), 0 ], false ]
+};
+
+/** @type {SkinEffectTable} */
+const EYE = {
+    name: "the space eye shader",
+    effect: "/custom/interior/eyeshader.fx",
+    // No Shadow, as shipped.
+    techniques: [ "Main", "Depth", "Picking" ],
+    // Its Main pixel stage binds 12 texture units (4 maps, the environment map, the sun shadow and SSAO maps, and the
+    // V5 lights' 3 textures and 2 buffers), within WebGL2's 16.
+    constants: EYE_CONSTANTS,
+    annotations: {
+        TransformUV0: [ [ "SasUiDescription", "Transformation data of UV set #0" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        MaterialDiffuseColor: [ [ "Group", "Material" ], [ "SasUiDescription", "The material diffuse color" ], [ "SasUiVisible", true ], [ "Tr2sRGB", true ], [ "UIWidget", "Color" ] ],
+        EyeOptions: [ [ "Component1", "Reflection map intensity" ], [ "Component2", "Diffuse strength" ], [ "Component3", "Specular strength" ], [ "Component4", "Caustic strength" ], [ "Group", "Eyes" ], [ "SasUiDescription", "Options for the eye shader" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ],
+        EyeOptions2: [ [ "Component1", "Max Specular power" ], [ "Component2", "Caustic Specular power" ], [ "Component3", "Diffuse normal scale" ], [ "Component4", "unused" ], [ "Group", "Eyes" ], [ "SasUiDescription", "More options for the eye shader" ], [ "SasUiVisible", true ], [ "UIWidget", "VectorMixed" ] ]
+    },
+    textures: {
+        NormalMap: [ false, [ "SasUiVisible" ] ],
+        SpecularMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        DiffuseMap: [ true, [ "SasUiVisible", "Tr2sRGB" ] ],
+        EyeReflectionCube: [ true, [ "Tr2sRGB" ] ]
+    },
+    pixelResources: {
+        Main: [ "NormalMap", "SpecularMap", "DiffuseMap", "EyeReflectionCube", ...MAIN_SCENE_RESOURCES ],
+        Depth: [ "NormalMap" ],
+        Picking: []
+    },
+    stageConstants: {
+        main: "the Main pixel stage reads the shipped Main's 3 constants",
+        mainNames: Object.keys(EYE_CONSTANTS).filter(n => n !== "TransformUV0")
+    },
+    skinSampler: [ 3, 2, 2, 1, 1, 3, 4 ],
+    stageSamplers: {
+        Main: [ "EveSpaceSceneEnvMapSampler", "LightProfileSampler", "ShadowMapAtlasSampler", "GlowMapSampler", "DiffuseMapSampler", "ClothingReflectionCubeSampler" ],
+        Depth: [ "GlowMapSampler" ],
+        Picking: []
+    },
+    // EyeReflectionCube's sampler, as the shipped container names it: ANISOTROPIC / LINEAR / LINEAR, CLAMP on all three,
+    // max anisotropy 16.
+    ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
+    // The shipped passes set no render state.
+    renderStates: {
+        title: "no pass sets a render state, as shipped",
+        states: { Main: [], Depth: [], Picking: [] }
+    },
+    // The effect has no MaterialSpecularColor.
+    srgbPin: "MaterialDiffuseColor"
+};
+
 /**
  * Compiles an effect source for one target and tier.
  *
@@ -440,7 +499,7 @@ function defaultOf(stage, constant)
     return Array.from({ length: constant.dimension }, (_, i) => view.getFloat32(constant.offset + i * 4, true));
 }
 
-for (const table of [ DOUBLE, SINGLE, LINEAR, PORTRAIT ])
+for (const table of [ DOUBLE, SINGLE, LINEAR, PORTRAIT, EYE ])
 {
     const { name, effect } = table;
 
@@ -599,9 +658,10 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, PORTRAIT ])
         assert.equal(flag("Depth"), false);
     });
 
-    test(`${name}: pinned: MaterialSpecularColor is sRGB in Main, and Depth does not read it, so the defect cannot reach it there`, () =>
+    const srgbPin = table.srgbPin ?? "MaterialSpecularColor";
+    test(`${name}: pinned: ${srgbPin} is sRGB in Main, and Depth does not read it, so the defect cannot reach it there`, () =>
     {
-        assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === "MaterialSpecularColor").isSRGB, true);
-        assert.equal(webgpu.stage("Depth", 1).constants.find(c => c.name === "MaterialSpecularColor"), undefined);
+        assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
+        assert.equal(webgpu.stage("Depth", 1).constants.find(c => c.name === srgbPin), undefined);
     });
 }
