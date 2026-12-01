@@ -73,8 +73,7 @@ const CASTER_STATES = {
  *   in the same order.
  * @property {{ title: string, states: Object<string, Array<[number, number]>> }} renderStates The title of the render
  *   states test, and each technique's render states (Carbon's FX state and value), in technique order.
- * @property {string} [srgbPin] The sRGB constant Main reads and Depth does not, for the CE-285 pin;
- *   MaterialSpecularColor when absent.
+ * @property {string} srgbPin The sRGB constant Main reads and Depth does not, for the CE-285 pin.
  */
 
 // WebGL2's Main pixel stage binds 17 texture units (the skin's 9 maps, the environment map, the sun shadow and SSAO
@@ -168,7 +167,8 @@ const DOUBLE = {
         Shadow: [ "GlowMapSampler", "DiffuseMapSampler" ]
     },
     ownSamplers: {},
-    renderStates: CASTER_STATES
+    renderStates: CASTER_STATES,
+    srgbPin: "MaterialSpecularColor"
 };
 
 const SINGLE_CONSTANTS = {
@@ -244,7 +244,8 @@ const SINGLE = {
         Shadow: [ "GlowMapSampler" ]
     },
     ownSamplers: {},
-    renderStates: CASTER_STATES
+    renderStates: CASTER_STATES,
+    srgbPin: "MaterialSpecularColor"
 };
 
 const LINEAR_CONSTANTS = {
@@ -321,7 +322,8 @@ const LINEAR = {
     },
     // ANISOTROPIC / LINEAR / LINEAR, CLAMP on all three, max anisotropy 16.
     ownSamplers: { ClothingReflectionCubeSampler: [ 3, 2, 2, 3, 3, 3, 16 ] },
-    renderStates: CASTER_STATES
+    renderStates: CASTER_STATES,
+    srgbPin: "MaterialSpecularColor"
 };
 
 const PORTRAIT_CONSTANTS = {
@@ -377,7 +379,8 @@ const PORTRAIT = {
     renderStates: {
         title: "Main and Depth are drawn two-sided (CullMode NONE), as the shipped Main; Picking takes no states",
         states: { Main: [ [ 22, 1 ] ], Depth: [ [ 22, 1 ] ], Picking: [] }
-    }
+    },
+    srgbPin: "MaterialSpecularColor"
 };
 
 const EYE_CONSTANTS = {
@@ -658,7 +661,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, PORTRAIT, EYE ])
         assert.equal(flag("Depth"), false);
     });
 
-    const srgbPin = table.srgbPin ?? "MaterialSpecularColor";
+    const { srgbPin } = table;
     test(`${name}: pinned: ${srgbPin} is sRGB in Main, and Depth does not read it, so the defect cannot reach it there`, () =>
     {
         assert.equal(webgpu.stage("Main", 1).constants.find(c => c.name === srgbPin).isSRGB, true);
