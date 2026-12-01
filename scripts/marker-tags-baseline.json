@@ -243,7 +243,7 @@
     "src/trinity/eve/child/lineSetPaths/EveLineChildContainer.js": 2,
     "src/trinity/eve/child/procedural/selection/EveProceduralMethodRandom.js": 1,
     "src/trinity/eve/child/procedural/selection/IEveProceduralSelectionMethod.js": 1,
-    "src/trinity/eve/distribution/EveBaseDistributionMethod.js": 8,
+    "src/trinity/eve/distribution/EveBaseDistributionMethod.js": 7,
     "src/trinity/eve/distribution/IEveDistributionMethod.js": 3,
     "src/trinity/eve/distribution/attributeModifiers/EveDistributionModifierScaleBySpaceObjectParent.js": 1,
     "src/trinity/eve/distribution/attributeModifiers/EveDistributionModifierTransformOffset.js": 1,

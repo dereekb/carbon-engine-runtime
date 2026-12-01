@@ -281,12 +281,13 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Advances the distribution one frame: honours any generator's regeneration request, ages the live placements by the playtime-scaled delta, applies bone transforms and lifetime modifiers, recomputes the placement centre and finally ticks the spawners.
    *
-   * @adapted
-   * @param params Supplies the bone array and the space-object parent read by the bone transform and the lifetime modifiers.
+   * @adapted the re-trigger timeouts and the bone transform run in helpers; the placement loop advances only past survivors
+   *   where Carbon steps indx back.
+   * @param {EveChildUpdateParams} params Supplies the bone array and the space-object parent read by the bone transform and the lifetime modifiers.
    * @carbon
    */
 
-  UpdateSyncronous(updateContext, params = new EveChildUpdateParams())
+  UpdateSyncronous(updateContext, params)
   {
     for (const generator of this.placementGenerators)
     {
@@ -590,10 +591,9 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
       modifier.ProcessSpawnModifier(placement, this._initialPlacements.length);
     }
 
-    const params = new EveChildUpdateParams();
     for (const modifier of this.lifetimeModifiers)
     {
-      modifier.ProcessDistributionModifier(placement, 0, params);
+      modifier.ProcessDistributionModifier(placement, 0, EveBaseDistributionMethod._spawnParams);
     }
     return placement;
   }
@@ -745,6 +745,13 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
     replacement.uniqueID = this.entitiesSpawned++;
     this.placementData[index] = replacement;
   }
+
+  /**
+   * Carbon's spawn-pass `EveChildUpdateParams params;` (EveBaseDistributionMethod.cpp:348): a fresh construction
+   * nothing writes; the lifetime modifiers only read it (`const&`).
+   * @type {EveChildUpdateParams}
+   */
+  static _spawnParams = new EveChildUpdateParams();
 
   /**
    * Deep-copies a placement record so that a spawned entity never mutates the

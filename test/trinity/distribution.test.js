@@ -128,16 +128,16 @@ test("distribution updates release timed-out locators and recompute centers", ()
   distribution.AddEntity();
 
   const context = { GetDeltaT: () => 2 };
-  distribution.UpdateSyncronous(context);
+  distribution.UpdateSyncronous(context, new EveChildUpdateParams());
   assert.deepEqual(Array.from(distribution.GetPlacementDataCenter()), [4, 5, 6]);
   assert.equal(distribution.GetFreePlacementCount(), 0);
 
-  distribution.UpdateSyncronous(context);
+  distribution.UpdateSyncronous(context, new EveChildUpdateParams());
   assert.equal(distribution.GetFreePlacementCount(), 1);
 
   generator.OnStructureListModified(0, null, 0, generator.locators);
   assert.equal(generator.IsRequestingRegeneration(), true);
-  distribution.UpdateSyncronous(context);
+  distribution.UpdateSyncronous(context, new EveChildUpdateParams());
   assert.equal(generator.IsRequestingRegeneration(), false);
   assert.equal(distribution.GetNumberOfPlacements(), 0);
   assert.equal(distribution.GetFreePlacementCount(), 1);
@@ -245,7 +245,7 @@ test("a lifetime replacement with no free placement produces Carbon's default re
     }
   });
 
-  distribution.UpdateSyncronous({ GetDeltaT: () => 1 });
+  distribution.UpdateSyncronous({ GetDeltaT: () => 1 }, new EveChildUpdateParams());
   assert.equal(distribution.GetNumberOfPlacements(), 1);
   assert.equal(distribution.GetFreePlacementCount(), 0);
   assert.ok(distribution.placementData[0] instanceof PlacementDataWithIdentifier);
@@ -271,9 +271,9 @@ test("burst and interval spawners drive Carbon distribution owners", () =>
   distribution.placementGenerators.push(generator);
   distribution.spawnTriggers.push(burst);
   distribution.Initialize();
-  distribution.UpdateSyncronous({ GetDeltaT: () => 0 });
+  distribution.UpdateSyncronous({ GetDeltaT: () => 0 }, new EveChildUpdateParams());
   assert.equal(distribution.GetNumberOfPlacements(), 3);
-  distribution.UpdateSyncronous({ GetDeltaT: () => 10 });
+  distribution.UpdateSyncronous({ GetDeltaT: () => 10 }, new EveChildUpdateParams());
   assert.equal(distribution.GetNumberOfPlacements(), 3);
 
   const additions = [];
