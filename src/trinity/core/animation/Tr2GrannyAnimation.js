@@ -45,8 +45,11 @@ function getName(value)
 }
 
 
-/** No bones: the shape every consumer already handles, per Carbon's else branch. */
-const NO_BONES = Object.freeze({ bones: null, boneCount: 0 });
+/**
+ * The record `getBoneList` fills and returns: Carbon's two output references (`bones`, `boneCount`). One shared record,
+ * overwritten by the next call, so a caller reads it at once and never keeps it.
+ */
+const BONE_LIST = { bones: null, boneCount: 0 };
 
 /**
  * Renews one animation resource's use through `KeepAlive`, which keeps it from
@@ -66,29 +69,32 @@ function RenewAnimationResource(resource, target)
 /**
  * The mesh bone palette of an animation updater, or nulls when it has none.
  *
- * Carbon `Tr2GrannyAnimationUtils::GetBoneList` (Tr2GrannyAnimation.cpp:24-33),
+ * Carbon `Tr2GrannyAnimationUtils::GetBoneList` (Tr2GrannyAnimation.cpp:24-45),
  * which every bone consumer calls before threading `(bones, boneCount)` down.
  * An uninitialised updater or a zero bone count yields the same shape as no
  * updater at all, so callers need one branch rather than three.
  *
  * The palette is BORROWED - it is the updater's live buffer, rewritten in place
  * each frame. Do not retain it across frames or mutate it.
+ *
+ * @adapted Carbon writes two output references and returns whether there are bones; ours fills and returns one shared
+ *   record, read at once by every caller.
+ * @param {?Tr2GrannyAnimation} animationUpdater The updater, or null.
+ * @returns {{bones: ?Float32Array, boneCount: number}} The shared record, valid until the next call.
  */
 export function getBoneList(animationUpdater)
 {
-  if (!animationUpdater || !animationUpdater.IsInitialized())
+  BONE_LIST.bones = null;
+  BONE_LIST.boneCount = 0;
+  if (animationUpdater && animationUpdater.IsInitialized())
   {
-    return NO_BONES;
+    BONE_LIST.boneCount = animationUpdater.GetMeshBoneCount();
+    if (BONE_LIST.boneCount)
+    {
+      BONE_LIST.bones = animationUpdater.GetMeshBoneMatrixList();
+    }
   }
-
-  const boneCount = animationUpdater.GetMeshBoneCount();
-
-  if (!boneCount)
-  {
-    return NO_BONES;
-  }
-
-  return { bones: animationUpdater.GetMeshBoneMatrixList(), boneCount };
+  return BONE_LIST;
 }
 
 

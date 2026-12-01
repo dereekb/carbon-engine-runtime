@@ -163,7 +163,7 @@ test("a rotated bone survives the pack/unpack round trip", () =>
 
 test("getBoneList collapses every no-bones case to one shape", () =>
 {
-  // Carbon's Tr2GrannyAnimationUtils::GetBoneList (cpp:24-33) - callers branch
+  // Carbon's Tr2GrannyAnimationUtils::GetBoneList (cpp:24-45) - callers branch
   // once, not three times.
   assert.deepEqual(getBoneList(null), { bones: null, boneCount: 0 }, "no updater");
   assert.deepEqual(getBoneList(new Tr2GrannyAnimation()), { bones: null, boneCount: 0 }, "uninitialised");
@@ -171,6 +171,10 @@ test("getBoneList collapses every no-bones case to one shape", () =>
   const { bones, boneCount } = getBoneList(createAnimation());
   assert.ok(bones instanceof Float32Array, "initialised updater yields the palette");
   assert.equal(boneCount, 2);
+
+  // Carbon's two output references: one shared record, refilled by each call, so nothing is allocated per frame.
+  assert.equal(getBoneList(createAnimation()), getBoneList(null));
+  assert.deepEqual(getBoneList(null), { bones: null, boneCount: 0 }, "a later call clears what an earlier one filled");
 });
 
 
