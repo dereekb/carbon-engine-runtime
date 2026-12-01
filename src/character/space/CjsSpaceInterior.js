@@ -15,9 +15,7 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
  * so their batches join the space scene's own lists. It sits at the origin: its local-to-world transform is the
  * identity, and its members are placed in space coordinates.
  *
- * Not yet: the space per-object and per-area data, the variable-store chain and `CharacterSpaceSceneData` (step 2);
- * the characters' sort value and their shadow casting, which makes it an `EveEntity` (step 3). Until then it has
- * `IEveSpaceObject2`'s defaults for everything else, and its members draw with their interior per-object data.
+ * Everything else is `IEveSpaceObject2`'s default, and its members draw with their interior per-object data.
  *
  * Ours: Carbon has no interior in space; registered in non-carbon-extensions (`CjsSpaceInterior`), plan item 6.5.
  *
@@ -93,10 +91,11 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * 309-442 at trinity 24d033fa~1): each cell's box (:357-364), each cell's statics and maps (:393-400), every
    * dynamic's pre-physics update (:402-410), then every dynamic's post-physics update (:418-427), with no physics scene
    * as `Tr2SkinnedObject::SetLOD` passes none (Tr2SkinnedObject.cpp:804). The time is the update context's, as
-   * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:117).
+   * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
-   *   frame; there are no curve sets, lights, pending loads or cell membership tests.
+   *   frame; there are no curve sets, lights, pending loads or cell membership tests, and no once-per-time guard
+   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
    */
@@ -230,7 +229,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Writes the model centre: the centre of its members' box, or the origin when no member has one. Modelled on:
-   * EveTransform::UpdateModelCenterWorldPosition (EveTransform.cpp:435-441).
+   * EveEffectRoot2::UpdateModelCenterWorldPosition (EveEffectRoot2.cpp:403-412), its bounds' centre.
    *
    * @adapted nothing is updated: the interior has no ball or curves to move it.
    * @param {vec3} position Receives the position.
@@ -244,7 +243,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Writes the model centre: the centre of its members' box, or the origin, the identity transform's translation,
-   * when no member has one. Modelled on: EveTransform::GetModelCenterWorldPosition (EveTransform.cpp:454-457).
+   * when no member has one. Modelled on: EveEffectRoot2::GetModelCenterWorldPosition
+   * (EveEffectRoot2.cpp:414-418), its bounds' centre.
    *
    * @param {vec3} position Receives the position.
    * @returns {void}
