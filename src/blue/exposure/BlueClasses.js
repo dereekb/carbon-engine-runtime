@@ -345,7 +345,7 @@ export class BlueClasses extends IBlueClasses
    * @param {object} source The object copied.
    * @param {?object} dest An object of its class, or null for a new one.
    * @param {{mask?: number}} [options={}] See `GraphUpdater.CopyTo`.
-   * @returns {object} The destination.
+   * @returns {?object} The destination, or null when the copy failed.
    */
   Next_CopyTo(source, dest, options = {})
   {
@@ -358,7 +358,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object} source The object copied.
    * @param {{mask?: number}} [options={}] See `GraphUpdater.CloneTo`.
-   * @returns {object} The new object.
+   * @returns {?object} The new object, or null when the copy failed.
    */
   Next_CloneTo(source, options = {})
   {

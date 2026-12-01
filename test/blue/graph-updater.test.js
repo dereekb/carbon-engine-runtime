@@ -551,7 +551,12 @@ function bothClones(source)
   {
     return null;
   }
-  return { ours: asCopier(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(source))), copier: asCopier(BeClasses.Next_GetValues(theirs)) };
+  const ours = BeClasses.Next_CloneTo(source);
+  // A failed copy is null on both sides (Copier.cpp:207-210).
+  return {
+    ours: ours === null ? null : asCopier(BeClasses.Next_GetValues(ours)),
+    copier: theirs === null ? null : asCopier(BeClasses.Next_GetValues(theirs))
+  };
 }
 
 test("CloneTo gives the Copier's copy for every registered class's new instance", () =>
@@ -575,10 +580,7 @@ test("CloneTo gives the Copier's copy for every registered class's new instance"
     }
   }
   assert.ok(count > 700, `${count} classes`);
-  // The Copier gives no clone of a new Tr2GrannyAnimation: its Initialize answers false with no resource, and
-  // CopyToInternal returns that answer (Copier.cpp:207-210), so CloneTo gives null and values out of null fail. Ours
-  // does not read Initialize's answer.
-  assert.deepEqual(differ, [ "Tr2GrannyAnimation: Cannot read properties of null (reading 'constructor')" ]);
+  assert.deepEqual(differ, []);
 });
 
 test("shipped files: CloneTo gives the Copier's copy", { timeout: 600000 }, async t =>
@@ -661,4 +663,35 @@ test("a binary block goes in and out through ICustomPersist, and a clone loses i
   assert.deepEqual([ ...BeClasses.Next_Update(buffer, { indexBuffer: bytes }) ], [ [ buffer, [ "indexBuffer" ] ] ]);
   assert.deepEqual(BeClasses.Next_GetValues(buffer).indexBuffer, bytes);
   assert.equal(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(buffer)).indexBuffer.byteLength, 0);
+});
+
+/** A class whose Initialize always fails. */
+class FailingNode
+{
+  Initialize() { return false; }
+}
+meta.define(FailingNode, { name: "GraphUpdaterFailingNode", interfaces: [ IInitialize ] });
+
+/** A class holding any object. */
+class FailHolder
+{
+  child = null;
+}
+meta.decorateField(FailHolder, "child", type.rootRef("IRoot"));
+meta.define(FailHolder, { name: "GraphUpdaterFailHolder", members: [
+    [ be.ATTR, "child", be.READWRITE | be.PERSIST ]
+  ] });
+
+test("a copy fails when an Initialize answers false, up through every nested copy, on ours and the Copier alike", () =>
+{
+  const animation = createInstance("Tr2GrannyAnimation");
+  assert.equal(animation.Initialize(), false, "no resource");
+  assert.equal(BeClasses.Next_CloneTo(createInstance("Tr2GrannyAnimation")), null);
+  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(createInstance("Tr2GrannyAnimation")), null);
+
+  const holder = new FailHolder();
+  holder.child = new FailingNode();
+  assert.equal(BeClasses.Next_CloneTo(holder), null, "a nested failure fails the clone");
+  holder.child = null;
+  assert.notEqual(BeClasses.Next_CloneTo(holder), null);
 });

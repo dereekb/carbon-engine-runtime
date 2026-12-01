@@ -458,15 +458,17 @@ export class GraphUpdater
    *
    * Carbon: Copier::CopyTo (blueexposure/Copier.cpp:46-132) and CopyToInternal (:137-213): notification off for a
    * destination that initializes, OnModified per changed member, the source's ICopierCustomAssignment::AssignTo,
-   * Initialize at the end.
+   * Initialize at the end. A false answer from OnModified, AssignTo or Initialize anywhere fails the copy (:187, :197,
+   * :209), and CopyTo answers false.
    *
    * @adapted the source is walked to values first (`GetValues`, guids left out), which the walk takes in, where
    *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is not copied, as
    *   Carbon's Copier copies none (CE-298, at `_UpdateMember`). The copy-override and post-copy callbacks are not built.
+   *   A failure answers null, where Carbon answers false and leaves `dest` unset.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
    * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
-   * @returns {object} The destination.
+   * @returns {?object} The destination, or null when the copy failed.
    * @throws {TypeError} When the destination is of another class, as CopyTo refuses it (Copier.cpp:97-112).
    */
   CopyTo(source, dest, options = {})
@@ -484,6 +486,11 @@ export class GraphUpdater
       if (dest === null) return this._UpdateObject(null, values);
       this._SetMembers(dest, values, false);
       return dest;
+    }
+    catch (error)
+    {
+      if (error === GraphUpdater._COPY_FAILED) return null;
+      throw error;
     }
     finally
     {
@@ -505,7 +512,7 @@ export class GraphUpdater
    * @adapted takes no destination: a clone is always a new object.
    * @param {object} source The object copied.
    * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
-   * @returns {object} The new object.
+   * @returns {?object} The new object, or null when the copy failed.
    */
   CloneTo(source, options = {})
   {
@@ -521,7 +528,8 @@ export class GraphUpdater
    *
    * While copying (`CopyTo`, `CloneTo`) the Copier's own rules apply instead (Copier.cpp:141-146, :187, :195-198,
    * :207-210): notification off for a destination that initializes, OnModified for every changed member, then the
-   * source's ICopierCustomAssignment::AssignTo and Initialize. Outside a copy there is no source object to assign from:
+   * source's ICopierCustomAssignment::AssignTo and Initialize; a false answer from any of them fails the whole copy, as
+   * `CopyToInternal` returns it up through every nested copy. Outside a copy there is no source object to assign from:
    * the containers that map it (BlueList, BlueStructureList) are members, updated through their own doors. A dry run
    * writes nothing and tells nothing.
    *
@@ -551,16 +559,18 @@ export class GraphUpdater
       if (!GraphUpdater._IsInteresting(entry) || !Object.hasOwn(values, entry.name)) continue;
       if (!this._UpdateMember(dest, entry, values[entry.name])) continue;
       changed.push(entry.name);
-      if (notify !== null && (this._copying || entry.notify)) notify.OnModified(entry.name);
+      if (notify === null || !(this._copying || entry.notify)) continue;
+      if (notify.OnModified(entry.name) === false && this._copying) throw GraphUpdater._COPY_FAILED;
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
 
     if (this._copying)
     {
       const assignment = this._QueryInterface(this._sources.get(values), ICopierCustomAssignment);
-      if (assignment !== null) assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this);
+      if (assignment !== null && assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this) === false)
+        throw GraphUpdater._COPY_FAILED;
     }
-    if (init !== null) init.Initialize();
+    if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._COPY_FAILED;
     return changed.length !== 0;
   }
 
@@ -907,6 +917,14 @@ export class GraphUpdater
    * @type {object}
    */
   static _NEW = {};
+
+  /**
+   * Ours: what a failed copy throws to unwind to `CopyTo`, which answers null, as CopyToInternal's false returns up
+   * through every nested copy (Copier.cpp:187-188, :197-198, :207-210).
+   *
+   * @type {object}
+   */
+  static _COPY_FAILED = {};
 
   /**
    * Ours: Carbon's `BlueCastPtr` to an interface, through BlueClasses.QueryThisInterface, silent.
