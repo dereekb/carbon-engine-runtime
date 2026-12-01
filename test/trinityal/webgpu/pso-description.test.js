@@ -129,6 +129,7 @@ test("two equal descriptions key the same, and any difference splits them", () =
     [ "UNORM stand-in", { unormTargets: [ true ] } ],
     [ "unclipped depth", { unclippedDepth: true } ],
     [ "coverage discard", { coverageDiscard: 1 } ],
+    [ "read-only depth", { readOnlyDepth: true } ],
     [ "strip index format", { stripIndexFormat: "uint16" } ],
     [ "stride of a stream the layout reads", { streamStrides: strides(32) } ]
   ];
@@ -137,6 +138,21 @@ test("two equal descriptions key the same, and any difference splits them", () =
   {
     assert.equal(description().Equals(description(changed)), false, `${name} must split the key`);
   }
+});
+
+test("read-only depth turns depth writes off, as Carbon's depth write mask", () =>
+{
+  // Tr2RenderContextDx12.cpp:419: the mask is ALL only while ZWRITEENABLE is
+  // set and depth is not read-only. A depth-writing setup is the case that
+  // matters: read-only must win over it.
+  const writing = Tr2RenderStateSetup.fromKeyValues([ 14, 1 ]);
+
+  assert.equal(description({ renderStateSetup: writing }).BuildRecipe().depthStencil.depthWriteEnabled, true);
+  assert.equal(description({ renderStateSetup: writing, readOnlyDepth: true }).BuildRecipe().depthStencil.depthWriteEnabled, false);
+
+  // It also wins over the depth-of-field coverage pass, which forces writes on.
+  const coverage = description({ renderStateSetup: writing, dofLayerPass: CjsDofLayerPass.COVERAGE_DEPTH, readOnlyDepth: true });
+  assert.equal(coverage.BuildRecipe().depthStencil.depthWriteEnabled, false);
 });
 
 test("what does not change the pipeline does not split the key", () =>

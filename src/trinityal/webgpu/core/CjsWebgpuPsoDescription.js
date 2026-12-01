@@ -71,7 +71,8 @@ const SLOT_UNORM_TARGETS = SLOT_SAMPLE_COUNT + 1;
 const SLOT_UNCLIPPED_DEPTH = SLOT_UNORM_TARGETS + 1;
 const SLOT_COVERAGE_DISCARD = SLOT_UNCLIPPED_DEPTH + 1;
 const SLOT_DOF_LAYER_PASS = SLOT_COVERAGE_DISCARD + 1;
-const SLOT_STRIP_INDEX_FORMAT = SLOT_DOF_LAYER_PASS + 1;
+const SLOT_READ_ONLY_DEPTH = SLOT_DOF_LAYER_PASS + 1;
+const SLOT_STRIP_INDEX_FORMAT = SLOT_READ_ONLY_DEPTH + 1;
 const SLOT_STREAM_MASK = SLOT_STRIP_INDEX_FORMAT + 1;
 const SLOT_STREAM_STRIDES = SLOT_STREAM_MASK + 1;
 const BLOCK_SIZE = SLOT_STREAM_STRIDES + MAX_VERTEX_STREAMS;
@@ -225,6 +226,12 @@ export class CjsWebgpuPsoDescription
   dofLayerPass = CjsDofLayerPass.NONE;
 
   /**
+   * m_readOnlyDepth, which Carbon folds into the depth write mask
+   * (Tr2RenderContextDx12.cpp:419): while set, no pipeline writes depth.
+   */
+  readOnlyDepth = false;
+
+  /**
    * `primitive.stripIndexFormat` for an indexed strip, or null. WebGPU bakes
    * the index format into a strip pipeline; nothing else carries it.
    */
@@ -285,6 +292,11 @@ export class CjsWebgpuPsoDescription
     if (this.dofLayerPass === CjsDofLayerPass.COVERAGE_DEPTH && state.depthStencil)
     {
       state.depthStencil = { ...state.depthStencil, depthWriteEnabled: true };
+    }
+
+    if (this.readOnlyDepth && state.depthStencil)
+    {
+      state.depthStencil = { ...state.depthStencil, depthWriteEnabled: false };
     }
 
     // A BOUND TARGET THE PIXEL SHADER DOES NOT WRITE gets writeMask 0 and no
@@ -380,7 +392,8 @@ export class CjsWebgpuPsoDescription
    *   the interned integers of `identityOf`, and formats are interned integers
    *   rather than Carbon's PixelFormat values. The strip index format, UNORM
    *   bits, unclipped depth and coverage discard are WebGPU pipeline inputs
-   *   Carbon's block has no slot for.
+   *   Carbon's block has no slot for. Read-only depth has its own slot where
+   *   Carbon's block holds it through the depth write mask.
    * @returns {number} The hash, also kept as `hash`.
    */
   UpdateHash()
@@ -406,6 +419,7 @@ export class CjsWebgpuPsoDescription
     block[SLOT_UNCLIPPED_DEPTH] = this.unclippedDepth ? 1 : 0;
     block[SLOT_COVERAGE_DISCARD] = this.coverageDiscard;
     block[SLOT_DOF_LAYER_PASS] = this.dofLayerPass;
+    block[SLOT_READ_ONLY_DEPTH] = this.readOnlyDepth ? 1 : 0;
     block[SLOT_STRIP_INDEX_FORMAT] = FormatId(this.stripIndexFormat);
 
     const mask = StreamMask(this.vertexLayout);

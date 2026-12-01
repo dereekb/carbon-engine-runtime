@@ -3303,17 +3303,22 @@ export class CjsWebgpuRenderContextAL
    * depth changed (`CjsWebgpuWorkQueue._RefreshDepthShadows`), so turning
    * this on copies nothing itself.
    *
-   * The flag itself is STORED, NOT YET APPLIED. WebGPU expresses it as
-   * `depthReadOnly` on the render-pass descriptor, which `_Descriptor`
-   * builds; wiring it there is a pass-descriptor change rather than a state
-   * one, and the flag has to exist before it can be read.
+   * Carbon's DX12 and Metal fold the flag into the depth write state
+   * (Tr2RenderContextDx12.cpp:419, Tr2RenderContextMetal.mm:720), and so does
+   * this: the pipeline description turns depth writes off while it is set.
+   * Their resource barriers have no WebGPU counterpart: the shadow copy above
+   * is what the shaders read.
    *
    * @adapted
    * @param {boolean} enable Whether depth is read-only.
    */
   SetReadOnlyDepth(enable)
   {
-    this._readOnlyDepth = !!enable;
+    if (this._readOnlyDepth === enable) return;
+
+    this._readOnlyDepth = enable;
+    this._psoDescription.readOnlyDepth = enable;
+    this._pipelineDirty = true;
   }
 
   /**
