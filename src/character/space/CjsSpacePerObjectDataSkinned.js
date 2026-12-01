@@ -44,6 +44,21 @@ export class CjsSpacePerObjectDataSkinned extends Tr2PerObjectDataSkinned
   /** The holder's packed SH lighting coefficients, seven vec4s, the pixel stage's whole buffer. */
   _shLighting = new Float32Array(7 * 4); // alloc: the per-object pixel buffer, Carbon's inline m_pixelShaderFloatConstantBuffer
 
+  /** Whether the object's model had a skeleton when this was filled (`SetHasSkeleton`). */
+  _hasSkeleton = false;
+
+  /**
+   * Records whether the object's model has a skeleton, which `CreatePerAreaData` tests as `GetBatches` tests
+   * `GetSkeleton()`.
+   *
+   * @param {boolean} hasSkeleton Whether the model has a skeleton.
+   * @returns {void}
+   */
+  SetHasSkeleton(hasSkeleton)
+  {
+    this._hasSkeleton = hasSkeleton;
+  }
+
   /**
    * Borrows last frame's palette.
    *
@@ -92,9 +107,8 @@ export class CjsSpacePerObjectDataSkinned extends Tr2PerObjectDataSkinned
   /**
    * Makes a mesh area's data in this layout (`CjsSpacePerAreaDataSkinned`) with last frame's joints already in it,
    * remapped through the area's animation-rig mapping as `Tr2IntSkinnedObject.GetBatches` then remaps the current ones
-   * (Tr2IntSkinnedObject.cpp:285-304): each of the area's joints, or the identity for every joint where the area has
-   * no mapping. A mapping exists only on a model bound to its rig (`Tr2MeshBase.BindToRig`, which `UpdateBones` calls
-   * only with a skeleton), so the mapping alone tells the two branches apart.
+   * (Tr2IntSkinnedObject.cpp:285-304): each of the area's joints where the model has a skeleton (`SetHasSkeleton`) and
+   * the area a mapping, as `GetBatches` decides (cpp:285), or the identity for every joint otherwise.
    *
    * @param {import("../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} area The mesh area.
    * @returns {CjsSpacePerAreaDataSkinned} A new per-area data.
@@ -103,7 +117,7 @@ export class CjsSpacePerObjectDataSkinned extends Tr2PerObjectDataSkinned
   {
     const data = new CjsSpacePerAreaDataSkinned();
     const mapping = area.GetJointMappingAnimRig();
-    if (mapping !== null)
+    if (this._hasSkeleton && mapping !== null)
     {
       const count = area.GetJointCount();
       for (let joint = 0; joint < count; joint++) data.SetLastJointTransform(joint, this.GetLastSkinningMatrix(mapping[joint]));

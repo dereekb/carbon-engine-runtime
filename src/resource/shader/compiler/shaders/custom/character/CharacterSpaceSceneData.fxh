@@ -8,9 +8,9 @@
 // An AutoRegister variable, as Carbon's scene values outside the per-frame
 // buffers are (OcclusionBufferOffset, include/Carbon/SpaceScene/EveOccluder.fxh:11,
 // registered by EveOccluder.cpp:158; PickingComponents, registered by
-// Tr2InteriorScene.cpp:169): whatever draws the characters of an
-// interior scene inside a space scene registers it in the global variable
-// store under this name. Nothing registers it yet; the default is an
+// Tr2InteriorScene.cpp:169): CjsSpaceInterior registers it in its own
+// variable store each update, the parent of the stores its characters'
+// effects resolve through. Where no store holds it, the default is an
 // unmirrored view and the full sun.
 
 #ifndef CHARACTERSPACESCENEDATA_FXH

@@ -15,16 +15,22 @@ import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js"
 import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
 
 /**
+ * @typedef {import("../avatar/CjsAvatar.js").CjsAvatar} CjsAvatar
+ */
+
+/**
  * Characters and Incarna cells in a space scene: an `IEveSpaceObject2` that sits in `EveSpaceScene.objects` and holds
- * dynamics (avatars) and cells as `Tr2InteriorScene` holds them. It updates them in the interior scene's order, culls
- * them against the space scene's frustum, and hands the visible statics and dynamics to the scene as its renderables,
- * so their batches join the space scene's own lists. It sits at the origin: its local-to-world transform is the
+ * dynamics and cells as `Tr2InteriorScene` holds them. Its dynamics are avatars (`CjsAvatar`): it calls their
+ * `SetSpaceObjectParent` and `AdvanceFrame`, which no other `ITr2InteriorDynamic` has. It updates them in the interior
+ * scene's order, culls them against the space scene's frustum, and hands the visible statics and dynamics to the scene
+ * as its renderables, so their batches join the space scene's own lists. It sits at the origin: its local-to-world transform is the
  * identity, and its members are placed in space coordinates.
  *
  * It receives SH lighting as a space object does and hands it to the avatars it holds (`GetParentData`), which draw
  * with the space per-object data while it holds them (`CjsAvatar.GetPerObjectData`). Per-interior shader inputs reach
  * its members' effects through its variable store, which holds `CharacterSpaceSceneData` and is the parent of each held
- * avatar's and cell's store. Everything else is `IEveSpaceObject2`'s default.
+ * avatar's and cell's store. Each list's members are set up as they join and torn down as they leave
+ * (`OnListModified`). Everything else is `IEveSpaceObject2`'s default.
  *
  * Ours: Carbon has no interior in space; registered in non-carbon-extensions (`CjsSpaceInterior`), plan item 6.5.
  *
@@ -38,7 +44,7 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
   interfaces: [ IEveSpaceObject2, ITr2ShLightingReceiver, IListNotify ],
   members: [
     [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
-    [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "cells", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "variableStore", meta.READ ],
     [ meta.ATTR, "characterSpaceSceneData", meta.READWRITE | meta.PERSIST ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
@@ -48,7 +54,10 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
 export class CjsSpaceInterior extends IEveSpaceObject2
 {
 
-  /** The dynamic objects (avatars) it holds, as `Tr2InteriorScene.dynamics` (Tr2InteriorScene_Blue.cpp:337). */
+  /**
+   * The avatars it holds, as `Tr2InteriorScene.dynamics` holds its dynamics (Tr2InteriorScene_Blue.cpp:337).
+   * @type {BlueList<CjsAvatar>}
+   */
   @type.list("ITr2InteriorDynamic")
   dynamics = new BlueList(ITr2InteriorDynamic);
 
@@ -80,25 +89,26 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   _visibleObjects = [];
 
   /**
-   * Hears its cells list, and makes its store with `CharacterSpaceSceneData` registered, as `Tr2IntSkinnedObject`
-   * makes and fills its own (Tr2IntSkinnedObject.cpp:33-38).
+   * Hears its dynamics and cells lists, as `Tr2InteriorScene` hears its dynamics (Tr2InteriorScene.cpp:225-281), and
+   * makes its store with `CharacterSpaceSceneData` registered, as `Tr2IntSkinnedObject` makes and fills its own
+   * (Tr2IntSkinnedObject.cpp:33-38).
    */
   constructor()
   {
     super();
+    this.dynamics.SetNotify(this);
     this.cells.SetNotify(this);
     this.variableStore = new Tr2VariableStore();
     this.variableStore.RegisterVariableInternal("CharacterSpaceSceneData", TriVariableContentType.TRIVARIABLE_FLOAT4, this.characterSpaceSceneData);
   }
 
   /**
-   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). The dynamic's
-   * store takes the interior's as its parent, and the dynamic is handed the interior as its parent
-   * (`CjsAvatar.SetSpaceObjectParent`).
+   * Adds an avatar once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015). The list's event
+   * sets it up (`OnListModified`).
    *
-   * @adapted there is no physics scene in space, so the dynamic is not added to one (`AddToScene`) and there is no
+   * @adapted there is no physics scene in space, so the avatar is not added to one (`AddToScene`) and there is no
    *   pending-load list.
-   * @param {ITr2InteriorDynamic|null} dynamic The dynamic to add.
+   * @param {CjsAvatar|null} dynamic The avatar to add.
    * @returns {void}
    */
   AddDynamic(dynamic)
@@ -112,17 +122,15 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (this.dynamics.FindKey(dynamic) !== -1) return;
 
     this.dynamics.Insert(-1, dynamic);
-    dynamic.variableStore.SetParentVariableStore(this.variableStore);
-    dynamic.SetSpaceObjectParent(this);
   }
 
   /**
-   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). The
-   * dynamic's store takes the global store as its parent again, and its parent is cleared.
+   * Removes an avatar it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046). The
+   * list's event tears it down (`OnListModified`).
    *
-   * @adapted there is no physics scene in space, so the dynamic leaves none (`RemoveFromScene`) and there is no
+   * @adapted there is no physics scene in space, so the avatar leaves none (`RemoveFromScene`) and there is no
    *   pending-load list.
-   * @param {ITr2InteriorDynamic|null} dynamic The dynamic to remove.
+   * @param {CjsAvatar|null} dynamic The avatar to remove.
    * @returns {void}
    */
   RemoveDynamic(dynamic)
@@ -135,35 +143,56 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     }
 
     this.dynamics.Remove(index);
-    dynamic.variableStore.SetParentVariableStore(Tr2VariableStore.globalStore());
-    dynamic.SetSpaceObjectParent(null);
   }
 
   /**
-   * Gives a cell that joins `cells` the interior's store as its store's parent, and the global store again when it
-   * leaves, then binds its statics' effects again so they find what the chain now holds, as a cell binds a static that
-   * joins it (`Tr2InteriorCell::OnListModified`, Interior/Tr2InteriorCell.cpp:141-177 at trinity 24d033fa~1).
+   * Sets up each member that joins `dynamics` or `cells` and tears down each that leaves, one at a time (INSERTED,
+   * REMOVED) or the whole list (LOADFINISHED after a read, UNLOADSTART before a clear), and skips events sent while
+   * loading: as `Tr2InteriorScene::OnListModified` adds and removes its dynamics (Tr2InteriorScene.cpp:225-281), the
+   * Incarna cell its statics (Interior/Tr2InteriorCell.cpp:141-177 at trinity 24d033fa~1), and
+   * `EveChildCloud2::OnListModified` handles UNLOADSTART (EveChildCloud2.cpp:124-145). An avatar takes its holder
+   * (`_SetDynamicParent`); a cell's store takes its parent (`_SetCellParentStore`).
    *
    * @param {number} event The BLUELISTEVENT.
    * @param {number} _key Unused.
    * @param {number} _key2 Unused.
-   * @param {Tr2InteriorCell|null} value The inserted or removed cell.
+   * @param {CjsAvatar|Tr2InteriorCell|null} value The inserted or removed member.
    * @param {object|null} list The list that changed.
    * @returns {void}
    */
   OnListModified(event, _key, _key2, value, list)
   {
-    if (list !== this.cells) return;
+    if ((event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
 
     const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
-    let parent;
-    if (masked === BLUELISTEVENT.BELIST_INSERTED) parent = this.variableStore;
-    else if (masked === BLUELISTEVENT.BELIST_REMOVED) parent = Tr2VariableStore.globalStore();
-    else return;
-
-    value.variableStore.SetParentVariableStore(parent);
-    const statics = value.statics;
-    for (let i = 0; i < statics.length; i++) statics[i].BindLowLevelShaders();
+    if (list === this.dynamics)
+    {
+      const dynamics = this.dynamics;
+      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._SetDynamicParent(value, this);
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._SetDynamicParent(value, null);
+      else if (masked === BLUELISTEVENT.BELIST_LOADFINISHED)
+      {
+        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._SetDynamicParent(dynamics[i], this);
+      }
+      else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
+      {
+        for (let i = 0; i < dynamics.length; i++) CjsSpaceInterior._SetDynamicParent(dynamics[i], null);
+      }
+    }
+    else if (list === this.cells)
+    {
+      const cells = this.cells, store = this.variableStore, global = Tr2VariableStore.globalStore();
+      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSpaceInterior._SetCellParentStore(value, store);
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSpaceInterior._SetCellParentStore(value, global);
+      else if (masked === BLUELISTEVENT.BELIST_LOADFINISHED)
+      {
+        for (let i = 0; i < cells.length; i++) CjsSpaceInterior._SetCellParentStore(cells[i], store);
+      }
+      else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
+      {
+        for (let i = 0; i < cells.length; i++) CjsSpaceInterior._SetCellParentStore(cells[i], global);
+      }
+    }
   }
 
   /**
@@ -367,7 +396,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    * smaller than the same fraction of its radius (`secondaryLightingRadiusCutoffFactor`). With no member it has no
    * sphere and keeps no lighting.
    *
-   * @adapted full intensity: there is no pixel-diameter estimate to fade it by, as the avatars have no LOD.
+   * @adapted samples at its members' sphere centre and cuts off by that sphere's radius, where Carbon uses its
+   *   `m_worldPosition` and `m_boundingSphereRadius`, as the interior sits at the origin with no bounds of its own; full
+   *   intensity, as there is no pixel-diameter estimate to fade it by, the avatars having no LOD.
    * @param {import("../../trinity/core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @param {object} _updateContext The frame's EveUpdateContext; unused, as nothing fades.
    * @returns {void}
@@ -427,4 +458,34 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     vec3_4: vec3.create(),
     vec3_5: vec3.create()
   };
+
+  /**
+   * Hands an avatar its holder, or none: its store's parent becomes the holder's store, or the global store again, and
+   * it is told its holder (`CjsAvatar.SetSpaceObjectParent`).
+   *
+   * @param {CjsAvatar} dynamic The avatar.
+   * @param {CjsSpaceInterior|null} interior The holder, or null as it leaves.
+   * @returns {void}
+   */
+  static _SetDynamicParent(dynamic, interior)
+  {
+    dynamic.variableStore.SetParentVariableStore(interior === null ? Tr2VariableStore.globalStore() : interior.variableStore);
+    dynamic.SetSpaceObjectParent(interior);
+  }
+
+  /**
+   * Gives a cell's store its parent, then binds its statics' effects again so they find what the chain now holds, as a
+   * cell binds a static that joins it (`Tr2InteriorStatic.BindLowLevelShaders`).
+   *
+   * @param {Tr2InteriorCell} cell The cell.
+   * @param {Tr2VariableStore} store The interior's store, or the global store as it leaves.
+   * @returns {void}
+   */
+  static _SetCellParentStore(cell, store)
+  {
+    cell.variableStore.SetParentVariableStore(store);
+    const statics = cell.statics;
+    for (let i = 0; i < statics.length; i++) statics[i].BindLowLevelShaders();
+  }
 }
+

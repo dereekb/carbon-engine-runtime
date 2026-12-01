@@ -578,25 +578,33 @@ export class CjsAvatarDoll
      */
     _BindVariableStore(slot)
     {
-        for (const item of slot.built)
+        for (const effect of CjsAvatarDoll._GetAreaEffects(slot, []))
         {
-            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-            if (mesh !== null) for (const area of mesh.GetAllAreas()) this._BindEffect(area.effect);
-            const area = BeClasses.DynamicCast(item, Tr2MeshArea);
-            if (area !== null) this._BindEffect(area.effect);
+            effect.SetVariableStore(this._variableStore);
+            effect.RebuildCachedData();
         }
     }
 
     /**
-     * Binds one area's effect to the doll's store and rebuilds it (`_BindVariableStore`); an area with no effect is left.
-     * @param {Tr2Effect|null} effect The effect.
-     * @returns {void}
+     * Gathers the effects of the areas a slot built, in its own meshes and in another slot's; an area with no effect
+     * gives none.
+     * @param {CjsAvatarDollSlot} slot The slot.
+     * @param {Tr2Effect[]} out The effects, added to.
+     * @returns {Tr2Effect[]} out
      */
-    _BindEffect(effect)
+    static _GetAreaEffects(slot, out)
     {
-        if (effect === null) return;
-        effect.SetVariableStore(this._variableStore);
-        effect.RebuildCachedData();
+        for (const item of slot.built)
+        {
+            const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
+            if (mesh !== null)
+            {
+                for (const area of mesh.GetAllAreas()) if (area.effect !== null) out.push(area.effect);
+            }
+            const area = BeClasses.DynamicCast(item, Tr2MeshArea);
+            if (area !== null && area.effect !== null) out.push(area.effect);
+        }
+        return out;
     }
 
     /**
@@ -1760,19 +1768,10 @@ export class CjsAvatarDoll
      */
     _GetTextureParameters(out)
     {
-        for (const slots of [ this._slots, this._pending ])
-        {
-            for (const slot of slots.values())
-            {
-                for (const item of slot.built)
-                {
-                    const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
-                    if (mesh !== null) for (const area of mesh.GetAllAreas()) CjsAvatarDoll._AddTextureParameters(area.effect, out);
-                    const area = BeClasses.DynamicCast(item, Tr2MeshArea);
-                    if (area !== null) CjsAvatarDoll._AddTextureParameters(area.effect, out);
-                }
-            }
-        }
+        const effects = [];
+        for (const slot of this._slots.values()) CjsAvatarDoll._GetAreaEffects(slot, effects);
+        for (const slot of this._pending.values()) CjsAvatarDoll._GetAreaEffects(slot, effects);
+        for (const effect of effects) CjsAvatarDoll._AddTextureParameters(effect, out);
         for (const entry of this.layers)
         {
             CjsAvatarDoll._AddTextureParameters(entry.effect, out);

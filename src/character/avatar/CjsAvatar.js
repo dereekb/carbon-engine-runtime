@@ -336,10 +336,11 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * picking and sculpt picking read (`ITr2PickableScene::GetBatches`, ITr2PickableScene.cpp:225-250).
      *
      * While a `CjsSpaceInterior` holds it, it is the space layout (`CjsSpacePerObjectDataSkinned`): gated on a model and
-     * display as `Tr2IntSkinnedObject::GetPerObjectData` is (Tr2IntSkinnedObject.cpp:173-180); this frame's palette and
+     * display as `Tr2IntSkinnedObject::GetPerObjectData` is (Tr2IntSkinnedObject.cpp:184-191); this frame's palette and
      * world transform, taken at the frame's first fill, with last frame's the same when last frame took none, as
-     * `Tr2RingBufferOffsets::UploadTransforms` fills its offsets (Tr2RingBuffer.cpp:177-188); and the holder's SH
-     * lighting (`GetParentData`).
+     * `Tr2RingBufferOffsets::UploadTransforms` fills its offsets (Tr2RingBuffer.cpp:177-188); the holder's SH
+     * lighting (`GetParentData`); and whether the model has a skeleton, which decides each area's joints as
+     * `GetBatches` decides them (`CjsSpacePerObjectDataSkinned.CreatePerAreaData`).
      *
      * @adapted the layout follows the holder: the space layout while a space object holds the avatar (ours, extensions register: `CjsSpaceInterior`)
      * @param {object} accumulator The batch accumulator.
@@ -370,6 +371,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         data.SetWorldMatrix(this._currentTransform);
         data.SetLastWorldMatrix(this._previousTransform);
         data.SetShLighting(parent.GetParentData(this._parentData).shLighting);
+        data.SetHasSkeleton(this.visualModel.GetSkeleton() !== null);
         return data;
     }
 

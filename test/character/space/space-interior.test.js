@@ -232,6 +232,29 @@ function Upload(data)
 }
 
 /**
+ * A stand-in mesh area: what `CreatePerAreaData` asks of one.
+ * @param {number[]|null} mapping Each of the area's joints' animation-rig bone, or null for an area with no mapping.
+ * @returns {object} The area.
+ */
+function MeshArea(mapping)
+{
+    return {
+        GetJointMappingAnimRig: () => mapping === null ? null : Uint32Array.from(mapping),
+        GetJointCount: () => mapping === null ? 0 : mapping.length
+    };
+}
+
+/**
+ * A doll stand-in that records the stores its area effects are bound to (`CjsAvatarDoll.SetVariableStore`).
+ * @param {Array} calls Receives each bound store.
+ * @returns {object} The doll.
+ */
+function RecordingDoll(calls)
+{
+    return { model: null, SetVariableStore: store => calls.push(store) };
+}
+
+/**
  * The effect of the first area of the doll's model that has one.
  * @param {object} avatar The avatar.
  * @returns {object} The effect.
@@ -411,14 +434,15 @@ test("the space per-object data fills CharacterSkinnedObjectDataVS's 427 registe
     object.SetWorldMatrix(world);
     object.SetLastWorldMatrix(lastWorld);
     object.SetShLighting(sh);
+    object.SetHasSkeleton(true);
 
-    // An area whose joints 0 and 1 are the rig's 2 and 0, current and last remapped alike.
-    const area = new CjsSpacePerAreaDataSkinned();
+    // An area whose joints 0 and 1 are the rig's 2 and 0: last frame's remapped by the per-object data, then the
+    // current ones as GetBatches remaps them.
+    const area = object.CreatePerAreaData(MeshArea([ 2, 0 ]));
+    assert.equal(area.constructor, CjsSpacePerAreaDataSkinned);
     area.SetJointCount(2);
     area.SetJointTransform(0, object.GetSkinningMatrix(2));
     area.SetJointTransform(1, object.GetSkinningMatrix(0));
-    area.SetLastJointTransform(0, object.GetLastSkinningMatrix(2));
-    area.SetLastJointTransform(1, object.GetLastSkinningMatrix(0));
     area.SetPerObjectData(object);
 
     const { vs, ps, bound } = Upload(area);
@@ -433,6 +457,26 @@ test("the space per-object data fills CharacterSkinnedObjectDataVS's 427 registe
     assert.deepEqual(Array.from(ps), Array.from(sh), "the SH lighting, the whole pixel buffer");
     assert.deepEqual(bound, [ [ 0, 3 ], [ 1, 4 ] ], "bound at the per-object vertex and pixel registers");
     assert.deepEqual(Array.from(object.GetLastSkinningMatrix(0xffffffff)), [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ], "an unbound joint is the identity");
+});
+
+test("an area's last joints are remapped where the model has a skeleton and the area a mapping, and the identity otherwise", () =>
+{
+    // Tr2IntSkinnedObject::GetBatches's condition for the current ones (Tr2IntSkinnedObject.cpp:285).
+    const object = new CjsSpacePerObjectDataSkinned();
+    const last = Float32Array.from({ length: 3 * 12 }, (_, i) => 200 + i);
+    object.SetSkinningMatrices(3, Float32Array.from({ length: 3 * 12 }, (_, i) => 100 + i));
+    object.SetLastSkinningMatrices(last);
+    const identity = joints => Array.from({ length: joints }, () => [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ]).flat();
+    const lastJoints = data => Array.from(data.GetLastMatrices());
+    const all = object.CreatePerAreaData(MeshArea(null)).GetLastMatrices().length / 12;
+
+    object.SetHasSkeleton(true);
+    const mapped = object.CreatePerAreaData(MeshArea([ 2, 0 ]));
+    assert.deepEqual(lastJoints(mapped).slice(0, 2 * 12), [ ...last.subarray(24, 36), ...last.subarray(0, 12) ], "a skeleton and a mapping: remapped");
+    assert.deepEqual(lastJoints(object.CreatePerAreaData(MeshArea(null))), identity(all), "no mapping: the identity for every joint");
+
+    object.SetHasSkeleton(false);
+    assert.deepEqual(lastJoints(object.CreatePerAreaData(MeshArea([ 2, 0 ]))), identity(all), "a mapping but no skeleton: the identity for every joint");
 });
 
 test("the interior samples SH lighting at its members' sphere and hands it down by reference", t =>
@@ -481,6 +525,52 @@ test("a cell in cells resolves through the interior's store, and through the glo
     interior.cells.Remove(0);
     assert.equal(cell.variableStore.GetParentVariableStore(), Tr2VariableStore.globalStore());
     assert.equal(bind.mock.callCount(), 2);
+});
+
+test("cells and avatars are set up however they join the lists, and torn down however they leave", t =>
+{
+    const interior = new CjsSpaceInterior(), global = Tr2VariableStore.globalStore();
+    const Member = () =>
+    {
+        const cell = new Tr2InteriorCell(), piece = new Tr2InteriorStatic();
+        cell.statics.Append(piece);
+        const avatar = new CjsAvatar(), dollStores = [];
+        avatar.SetFrontDoll(RecordingDoll(dollStores));
+        return { cell, bind: t.mock.method(piece, "BindLowLevelShaders"), avatar, dollStores };
+    };
+    const Held = (member, held) =>
+    {
+        const store = held ? interior.variableStore : global;
+        assert.equal(member.cell.variableStore.GetParentVariableStore(), store, "the cell's store's parent");
+        assert.equal(member.avatar.variableStore.GetParentVariableStore(), store, "the avatar's store's parent");
+        assert.equal(member.dollStores.at(-1), held ? member.avatar.variableStore : null, "the store the avatar's doll binds");
+    };
+
+    // Appended, then cleared.
+    const one = Member();
+    interior.cells.Append(one.cell);
+    interior.dynamics.Append(one.avatar);
+    Held(one, true);
+    assert.equal(one.bind.mock.callCount(), 1);
+    interior.cells.Clear();
+    interior.dynamics.Clear();
+    Held(one, false);
+    assert.equal(one.bind.mock.callCount(), 2);
+    assert.deepEqual(one.dollStores, [ one.avatar.variableStore, null ]);
+
+    // Read from values (the graph's list write: Remove(-1), a quiet fill, then LOADFINISHED), then cleared by the
+    // next read, which leaves the lists empty.
+    const two = Member(), three = Member();
+    interior.cells.ReplaceItems([ two.cell, three.cell ]);
+    interior.dynamics.ReplaceItems([ two.avatar, three.avatar ]);
+    Held(two, true);
+    Held(three, true);
+    interior.cells.ReplaceItems([]);
+    interior.dynamics.ReplaceItems([]);
+    Held(two, false);
+    Held(three, false);
+    assert.equal(two.bind.mock.callCount(), 2);
+    assert.deepEqual(three.dollStores, [ three.avatar.variableStore, null ]);
 });
 
 test("a held avatar's new front doll resolves through its store, and the doll it showed through the global store again", () =>
@@ -545,7 +635,7 @@ test("an avatar the interior holds writes the space layout and resolves through 
     interior.AddDynamic(avatar);
     assert.equal(avatar.variableStore.GetParentVariableStore(), interior.variableStore, "its store's parent is the interior's");
     assert.equal(effect.variableStore, avatar.variableStore, "its effects resolve through its store");
-    assert.ok(rebuilt.mock.callCount() > 0, "and map their constants again");
+    assert.equal(rebuilt.mock.callCount(), 1, "and map their constants again, once");
 
     // A value set on the interior is what the effect's lookup finds: its store, then the interior's.
     vec4.set(interior.characterSpaceSceneData, -1, 0, 0.5, 0);
@@ -570,14 +660,23 @@ test("an avatar the interior holds writes the space layout and resolves through 
     assert.ok(avatar.skinningMatrixCount > 0);
     for (let i = 0; i < avatar.skinningMatrixCount; i++) assert.deepEqual(first.GetLastSkinningMatrix(i), first.GetSkinningMatrix(i));
 
-    // A second frame, the avatar moved: last frame's are the first frame's.
+    // A second frame, the avatar moved and its first joint posed anew: last frame's are the first frame's.
     avatar.SetPosition(vec3.fromValues(1, 2, 3));
+    const posed = avatar.GetSkinningMatrices();
+    for (let i = 0; i < 12; i++) posed[i] += 1;
+    const pose = t.mock.method(avatar, "GetSkinningMatrices", () => posed);
     await Frame(gpu, scene, facing, ++frame);
     const second = avatar.GetPerObjectData(Accumulator());
+    pose.mock.restore();
     const two = Upload(second);
     assert.deepEqual(registers(two.vs, 207, 4).slice(12, 15), [ 1, 2, 3 ], "this frame's world");
     assert.deepEqual(registers(two.vs, 423, 4), registers(one.vs, 207, 4), "last frame's world");
-    for (let i = 0; i < avatar.skinningMatrixCount; i++) assert.deepEqual(second.GetLastSkinningMatrix(i), first.GetSkinningMatrix(i));
+    assert.notDeepEqual(second.GetSkinningMatrix(0), first.GetSkinningMatrix(0), "the two frames' poses differ");
+    for (let i = 0; i < avatar.skinningMatrixCount; i++)
+    {
+        assert.deepEqual(second.GetSkinningMatrix(i), posed.subarray(i * 12, (i + 1) * 12));
+        assert.deepEqual(second.GetLastSkinningMatrix(i), first.GetSkinningMatrix(i));
+    }
 
     // Its areas are the space ones, last frame's joints remapped through the area's mapping as the current ones are.
     const heldAreas = AreasOf(avatar, second, Accumulator(), t);

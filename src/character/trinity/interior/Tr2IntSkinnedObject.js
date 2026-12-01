@@ -193,7 +193,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
 
   /**
-   * Carbon GetPerObjectData (h:75, cpp:173-180): display-gated local lighting.
+   * Carbon GetPerObjectData (h:75, cpp:184-191): display-gated local lighting.
    *
    * @implemented
    * @carbon
@@ -239,7 +239,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Carbon GetBatches (h:76, cpp:184-302), including interior transparent depth.
+   * Carbon GetBatches (h:76, cpp:195-313), including interior transparent depth.
    *
    * @adapted uses the shared lazy geometry allocator and JS area objects in
    *   place of native arena allocations. Scratch bounds start at zero rather
