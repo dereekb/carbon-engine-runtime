@@ -10,7 +10,7 @@
 // the velocity map.
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
-// normal; Picking, as shipped; Shadow, the sun cascades' caster.
+// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"

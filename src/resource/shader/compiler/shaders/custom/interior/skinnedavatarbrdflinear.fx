@@ -10,7 +10,7 @@
 // the velocity map.
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
-// normal; Picking, as shipped; Shadow, the sun cascades' caster. The shipped
+// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster. The shipped
 // vertex stages and Picking pixel stage are byte-identical to the skins', so
 // SkinVertex.fxh and SkinPicking.fxh serve this effect too.
 

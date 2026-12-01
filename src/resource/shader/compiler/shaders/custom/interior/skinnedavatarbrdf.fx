@@ -17,7 +17,7 @@
 // Departure: the shipped gamma-space lighting, under linear light colours, not reproduced (Q4).
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
-// normal; Picking, as shipped; Shadow, the sun cascades' caster. The shipped
+// normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster. The shipped
 // vertex stages and Picking stages are byte-identical to the linear BRDF's, so
 // SkinVertex.fxh and SkinPicking.fxh serve this effect too.
 

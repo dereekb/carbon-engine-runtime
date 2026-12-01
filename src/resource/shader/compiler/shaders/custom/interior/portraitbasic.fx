@@ -10,7 +10,7 @@
 // the velocity map.
 //
 // Techniques: Main, two-sided as shipped; Depth, the space depth pass, which
-// writes the shading normal; Picking, as shipped. No Shadow, as shipped: the
+// writes the shading normal; Picking, as the shipped space V5 Picking. No Shadow, as shipped: the
 // effect has no caster.
 //
 // The shipped Main vertex stage takes no second texture-coordinate set and

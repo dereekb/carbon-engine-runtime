@@ -8,7 +8,7 @@
 //
 // Techniques: Main, two passes as shipped, the opaque pixels and then the
 // blended fringe, with the shipped render states; Depth, the space depth pass,
-// which writes the shading normal; Picking, as shipped; Shadow, the sun
+// which writes the shading normal; Picking, as the shipped space V5 Picking; Shadow, the sun
 // cascades' caster.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"

@@ -11,7 +11,7 @@
 // light and encode theirs.
 //
 // Techniques: Main, two passes as shipped, the unlit transmission tint and
-// then the lit pass, with the shipped render states; Picking, as shipped;
+// then the lit pass, with the shipped render states; Picking, as the shipped space V5 Picking;
 // Shadow, the sun cascades' caster. No Depth technique: glass is a transparent
 // area, and Carbon's space depth pass draws only the opaque, decal and depth
 // lists (EveSpaceScene.cpp:2196-2201; the plan's transparent exception).

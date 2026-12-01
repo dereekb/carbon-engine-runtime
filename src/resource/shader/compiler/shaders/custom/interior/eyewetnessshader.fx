@@ -9,7 +9,7 @@
 // shipped _dxt5n container is.
 //
 // Techniques: Main, one pass as shipped, with the shipped render states;
-// Picking, as shipped. No Shadow, as shipped: the effect has no caster. No
+// Picking, as the shipped space V5 Picking. No Shadow, as shipped: the effect has no caster. No
 // Depth technique: the wetness is a transparent area, and Carbon's space depth
 // pass draws only the opaque, decal and depth lists
 // (EveSpaceScene.cpp:2196-2201; the plan's transparent exception).

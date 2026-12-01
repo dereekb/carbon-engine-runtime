@@ -15,7 +15,7 @@
 // Departure: the shipped gamma-space lighting, under linear light colours, not reproduced (Q4).
 //
 // Techniques: Main, as shipped, with its render states; Depth, the space depth
-// pass, which writes the shading normal; Picking, as shipped; Shadow, the sun
+// pass, which writes the shading normal; Picking, as the shipped space V5 Picking; Shadow, the sun
 // cascades' caster.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"

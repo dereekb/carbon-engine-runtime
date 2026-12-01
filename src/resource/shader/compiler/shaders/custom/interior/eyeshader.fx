@@ -10,7 +10,7 @@
 // the velocity map. The reflection's weight comes from the same lights.
 //
 // Techniques: Main, with no render states, as shipped; Depth, the space depth
-// pass, which writes the shading normal; Picking, as shipped. No Shadow, as
+// pass, which writes the shading normal; Picking, as the shipped space V5 Picking. No Shadow, as
 // shipped.
 //
 // The shipped Main vertex stage takes no second texture-coordinate set, writes

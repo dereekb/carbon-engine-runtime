@@ -20,8 +20,8 @@
 // - The clip: Main and Depth discard the pixels the shipped Main discards, and Shadow those the shipped Shadow does.
 // - Ours against our linear BRDF (custom/interior/skinnedavatarbrdflinear.fx) fed the same stored inputs: the plan's
 //   Q4 makes the two compute the same colour.
-// - The vertex stages and the Picking stage are the skins' (SkinVertex.fxh, SkinPicking.fxh), whose shipped bytecode
-//   is this effect's too, and the skin double's test covers the vertex stages.
+// - The vertex stages are the skins' (SkinVertex.fxh), whose shipped bytecode is this effect's too, and the skin
+//   double's test covers them. Picking (SkinPicking.fxh) is the shipped space V5 Picking's; its own test covers it.
 //
 // Game files are never committed: the shipped container is read through tools-core's service and the file skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).

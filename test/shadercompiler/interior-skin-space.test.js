@@ -23,7 +23,8 @@
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n and
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair (build 3759378), read with our own effect reader, but
-// for the six gamma BRDF inputs and the five plain hair inputs the avatar shaders plan's Q4 decodes as sRGB.
+// for the six gamma BRDF inputs and the five plain hair inputs the avatar shaders plan's Q4 decodes as sRGB, and for
+// Picking's pixel stage, which is the shipped space V5 Picking's (SPACE_PICKING).
 //
 // A pass is named by its technique for pass 0 and by "technique/n" for pass n (the glass's "Main/1").
 import { test } from "node:test";
@@ -48,6 +49,16 @@ const TIERS = [ [ "sm_lo", 3 ], [ "sm_hi", 4 ], [ "sm_depth", 5 ] ];
 const MAIN_SCENE_RESOURCES = [ "EveSpaceSceneEnvMap", "EveSpaceSceneShadowMap", "SSAOMap", "LightProfileArray", "ShadowMapAtlas", "EveSpaceSceneDynamicShadowMap", "LightIndexBuffer", "LightBuffer" ];
 
 const ONE = 0x3f800000;
+
+// The Picking pixel stage of the shipped res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth
+// (and skinned_quadv5.sm_depth, byte-identical), read with our own effect reader, which every entry's Picking takes:
+// float objectId and areaId, not autoregistered, both zero by default, and one float4 target; its values are compared
+// on Dawn in interior-avatar-picking-space-shipped.test.js.
+const SPACE_PICKING = {
+    constants: [ [ "objectId", 0, 1, 0, false, false ], [ "areaId", 0, 1, 4, false, false ] ],
+    defaults: [ 0, 0 ],
+    outputs: [ [ 0, "vec4<f32>" ] ]
+};
 
 // The techniques of the space entries with a Shadow caster.
 const TECHNIQUES = [ "Main", "Depth", "Picking", "Shadow" ];
@@ -993,7 +1004,9 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
     const count = Object.keys(table.constants).length;
 
     // The sRGB flag is the first stage's that reads a constant; a later stage's is false (Carbon known defect CE-285),
-    // as the shipped glass container has GlassTransparencyColor.
+    // as the shipped glass container has GlassTransparencyColor. Picking's objectId and areaId are not autoregistered,
+    // as shipped, and not material; SPACE_PICKING's test checks them.
+    const picking = new Set(SPACE_PICKING.constants.map(([ constantName ]) => constantName));
     test(`${name}: the material constants are the shipped ${count}, with the shipped types, defaults and sRGB flags`, () =>
     {
         const seen = new Map();
@@ -1003,7 +1016,7 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
             {
                 for (const stage of pass.stageInputs.filter(s => s.exists))
                 {
-                    for (const constant of stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData"))
+                    for (const constant of stage.constants.filter(c => !c.isAutoregister && c.name !== "CharacterSpaceSceneData" && !(technique.name === "Picking" && picking.has(c.name))))
                     {
                         const found = [ constant.type, constant.dimension, defaultOf(stage, constant), constant.isSRGB ];
                         const [ dimension, value, srgb ] = table.constants[constant.name] ?? [ "not shipped" ];
@@ -1124,10 +1137,15 @@ for (const table of [ DOUBLE, SINGLE, LINEAR, BRDF, PORTRAIT, EYE, GLASS, EYE_WE
         }
     });
 
-    test(`${name}: Picking keeps the shipped autoregistered objectId, areaId and PickingComponents`, () =>
+    test(`${name}: Picking's pixel stage reads the shipped space V5 Picking's constants and writes its one float4 target`, () =>
     {
-        const constants = webgpu.stage("Picking", 1).constants.map(c => [ c.name, c.isAutoregister ]);
-        assert.deepEqual(constants, [ [ "objectId", true ], [ "areaId", true ], [ "PickingComponents", true ] ]);
+        const stage = webgpu.stage("Picking", 1);
+        const constants = stage.constants.map(c => [ c.name, c.type, c.dimension, c.offset, c.isAutoregister, c.isSRGB ]);
+        assert.deepEqual(constants, SPACE_PICKING.constants);
+        assert.deepEqual(Array.from(new Float32Array(stage.constantValues.slice().buffer)), SPACE_PICKING.defaults);
+        const pixel = new TextDecoder().decode(stage.sourceProgram.bytes);
+        const outputs = [ .../struct FragmentOutput\s*\{([^}]*)\}/u.exec(pixel)[1].matchAll(/@location\((\d+)\) \w+ : ([\w<>]+),/gu) ];
+        assert.deepEqual(outputs.map(([ , location, type ]) => [ +location, type ]), SPACE_PICKING.outputs);
     });
 
     // Carbon known defect CE-285: a constant's annotations are read only in the first stage that uses it
