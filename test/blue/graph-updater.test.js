@@ -506,21 +506,21 @@ test("FromValues makes an object of the values' class and sets its members; noth
 });
 
 // ---- CopyTo and CloneTo, reached through BeClasses.Next_CopyTo and Next_CloneTo. The oracle is the Red-shaped Copier
-// (blue/exposure/Copier.js). Two differences are known and normalized by `asCopier`: a binary block, which Carbon's
-// Copier does not copy (its row has no size to compare, Copier.cpp:165-176) and ours copies through ICustomPersist; and
-// a float member holding a number float32 cannot, which the Copier copies as stored and values store as a float.
+// (blue/exposure/Copier.js). One difference is known and normalized by `asCopier`: a float member holding a number
+// float32 cannot, which the Copier copies as stored and values store as a float. Neither copies a binary block (CE-298).
 
 /**
- * Values as the Copier's copy gives them: binary blocks left out, numbers compared as float32.
+ * Values as the Copier's copy gives them: numbers compared as float32, guids left out.
  * @param {*} values Values from GetValues.
  * @returns {*} Plain values.
  */
 function asCopier(values)
 {
   return JSON.parse(JSON.stringify(values, (key, value) =>
-    key === "_guid" || value instanceof Uint8Array ? undefined
+    key === "_guid" ? undefined
       : typeof value === "bigint" ? `${value}n`
-        : typeof value === "number" ? Math.fround(value) : value));
+        : ArrayBuffer.isView(value) ? Array.from(value)
+          : typeof value === "number" ? Math.fround(value) : value));
 }
 
 /** A class mapping ICopierCustomAssignment, which records the source it is assigned from. */
@@ -575,8 +575,9 @@ test("CloneTo gives the Copier's copy for every registered class's new instance"
     }
   }
   assert.ok(count > 700, `${count} classes`);
-  // The Copier's clone of a new Tr2GrannyAnimation, whose embedded boneOffset starts null, leaves the clone's member null
-  // and puts a GrannyBoneOffset into the source's; values out of that clone then meet a null embedded object.
+  // The Copier gives no clone of a new Tr2GrannyAnimation: its Initialize answers false with no resource, and
+  // CopyToInternal returns that answer (Copier.cpp:207-210), so CloneTo gives null and values out of null fail. Ours
+  // does not read Initialize's answer.
   assert.deepEqual(differ, [ "Tr2GrannyAnimation: Cannot read properties of null (reading 'constructor')" ]);
 });
 
@@ -652,4 +653,12 @@ test("a copy follows the Copier: every changed member told, none for one that in
 
   const assigned = new AssignNode();
   assert.equal(BeClasses.Next_CloneTo(assigned).assignedFrom, assigned);
+});
+
+test("a binary block goes in and out through ICustomPersist, and a clone loses it, as Carbon's Copier does (CE-298)", () =>
+{
+  const buffer = createInstance("EveSOFDataDecalIndexBuffer"), bytes = new Uint8Array([ 1, 0, 0, 0, 2, 0, 0, 0 ]);
+  assert.deepEqual([ ...BeClasses.Next_Update(buffer, { indexBuffer: bytes }) ], [ [ buffer, [ "indexBuffer" ] ] ]);
+  assert.deepEqual(BeClasses.Next_GetValues(buffer).indexBuffer, bytes);
+  assert.equal(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(buffer)).indexBuffer.byteLength, 0);
 });

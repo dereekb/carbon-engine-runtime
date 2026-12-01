@@ -461,9 +461,8 @@ export class GraphUpdater
    * Initialize at the end.
    *
    * @adapted the source is walked to values first (`GetValues`, guids left out), which the walk takes in, where
-   *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is copied through
-   *   ICustomPersist, where Carbon's Copier has no size to compare and copies none. The copy-override and post-copy
-   *   callbacks are not built.
+   *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is not copied, as
+   *   Carbon's Copier copies none (CE-298, at `_UpdateMember`). The copy-override and post-copy callbacks are not built.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
    * @param {{mask?: number}} [options={}] The rows walked (`ClassInfo.RowMask` bits).
@@ -586,6 +585,10 @@ export class GraphUpdater
     switch (entry.type)
     {
       case VARTYPE.BINARYBLOCK:
+        // Bug (Copier.cpp:164-175; Carbon known defect CE-298): a custom binary block's row has size 0
+        // (BlueExposureMacros.h:157-161), so the Copier's memcmp finds it equal and copies nothing: a copy or clone
+        // loses the block, such as a hull's decal index buffers. Values in take it through ICustomPersist.
+        if (this._copying) return false;
         return this._UpdateBinaryBlock(object, entry, value);
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
         return false;
