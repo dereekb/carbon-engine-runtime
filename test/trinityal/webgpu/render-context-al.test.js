@@ -6,10 +6,8 @@ import { Tr2ColorAttachment, Tr2DepthAttachment } from "../../../npm/dist/trinit
 import { Tr2RenderContextALStub, Tr2BufferAL, Tr2BufferDescriptionAL, Tr2BitmapDimensions, ALResult } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { Failed } from "../../../npm/dist/trinityal/index.js";
-import { BlueClasses } from "../../../npm/dist/blue/index.js";
-
-// ClearUav casts through BeClasses, which library start-up installs.
-BlueClasses.initialize();
+// ClearUav casts through BeClasses, which BlueClasses installs when it loads.
+import "../../../npm/dist/blue/index.js";
 
 /** A stand-in `Tr2ShaderProgramAL` value: valid, holding the given implementation. */
 const programValue = implementation => ({ IsValid: () => true, TrinityALImpl_GetObject: () => implementation });

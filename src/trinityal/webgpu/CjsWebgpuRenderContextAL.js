@@ -3303,9 +3303,9 @@ export class CjsWebgpuRenderContextAL
    * depth changed (`CjsWebgpuWorkQueue._RefreshDepthShadows`), so turning
    * this on copies nothing itself.
    *
-   * Carbon's DX12 and Metal fold the flag into the depth write state
-   * (Tr2RenderContextDx12.cpp:419, Tr2RenderContextMetal.mm:720), and so does
-   * this: the pipeline description turns depth writes off while it is set.
+   * Carbon's Metal folds the flag into the depth write state
+   * (Tr2RenderContextMetal.mm:720, :962), and so does this: the pipeline
+   * description turns depth writes off while it is set and back on after.
    * Their resource barriers have no WebGPU counterpart: the shadow copy above
    * is what the shaders read.
    *

@@ -255,8 +255,10 @@ test("read-only depth dirties the pipeline and the next draw writes no depth", (
 
   // Back to writable depth: the first pipeline is found again.
   al.SetReadOnlyDepth(false);
+  assert.equal(al.IsPipelineDirty(), true);
   al.DrawIndexedInstanced(36, 1);
   assert.equal(pipelines.length, 2);
+  assert.equal(al.DrainTransitions().filter(event => event.type === "pipeline").map(event => event.created).join(","), "true,true,false");
 });
 
 test("a forced hash collision still resolves each state to its own pipeline", () =>
