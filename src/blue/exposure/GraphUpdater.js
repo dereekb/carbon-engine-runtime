@@ -130,7 +130,9 @@ export class GraphUpdater
    * Carbon: YamlWriter::WriteIRoot( const IRoot& instance, IRoot* defaultInstance ) (blue/src/YamlWriter.cpp:322-345):
    * the object recorded before its members, its class name, then its members.
    *
-   * @adapted values in place of mapping events, `_type` for the `type` key. The object's metadata is not written.
+   * @adapted values in place of mapping events, `_type` for the `type` key.
+   * @notImplemented the object's metadata (`__bluemetadata__`, :330-342): its store, BeObjectMetadata, is blue's, which
+   *   this layer does not import (layers.json, blue/exposure); not built until GraphUpdater can reach it.
    * @param {object} instance The object.
    * @param {?object} defaultInstance Its default, or null for its class's.
    * @returns {object} Its values.
