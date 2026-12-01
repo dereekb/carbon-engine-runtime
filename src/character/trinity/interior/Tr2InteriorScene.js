@@ -883,12 +883,14 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
-   * Carbon Update (h:84, cpp:405-486): once per simulation time, publishes this scene's own sun direction (negated,
+   * Carbon Update (h:75, cpp:401-482): once per simulation time, publishes this scene's own sun direction (negated,
    * normalized), sun diffuse and specular colours, ambient colour and the camera position into the shared variables
    * its shaders read (Sun.DirWorld, Sun.WodDiffuseColor, Sun.SpecularColor, Scene.AmbientColor, Camera.eyePosWorld),
-   * so each scene renders with its own values; then updates its curve sets, retries dynamics still waiting to join
-   * the scene, runs every dynamic's PrePhysicsUpdate and then PostPhysicsUpdate (cpp:452-472), and updates its lights.
+   * so each scene renders with its own values; then updates its curve sets and its cells' bounding boxes, retries
+   * dynamics still waiting to join the scene, updates its cells, runs every dynamic's PrePhysicsUpdate and then
+   * PostPhysicsUpdate (cpp:453-473), and updates its lights.
    *
+   * @adapted keeps Incarna's cell steps (Interior/Tr2InteriorScene.cpp:357-400 at trinity 24d033fa~1); Carbon has no cells.
    * @param {number} realTime Real time in Blue ticks.
    * @param {number} simTime Simulation time in Blue ticks.
    * @returns {void}
@@ -926,14 +928,15 @@ export class Tr2InteriorScene extends IInitialize
       if (index !== -1) this._dynamicsPendingLoad.splice(index, 1);
     }
 
-    // Carbon (cpp:452-472): every dynamic's pre-physics update, then every post-physics update, once per scene update;
+    // Incarna's cells then updated their statics and republished their maps, before the dynamics' pre- and post-physics
+    // (cpp:393-427 at trinity 24d033fa~1).
+    // Its UpdateLights, UpdateDynamics and UpdateCells, which tested lights and dynamics against cells, are not ported.
+    for (const cell of this.cells) cell.Update(simTime);
+
+    // Carbon (cpp:453-473): every dynamic's pre-physics update, then every post-physics update, once per scene update;
     // Carbon moved them here from the cells so a skinned object crossing a portal ticks once.
     for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PrePhysicsUpdate(simTime);
     for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PostPhysicsUpdate(simTime, this._apexScene);
-
-    // Incarna's cells then updated their statics and republished their maps (cpp:393-400 at trinity 24d033fa~1).
-    // Its UpdateLights, UpdateDynamics and UpdateCells, which tested lights and dynamics against cells, are not ported.
-    for (const cell of this.cells) cell.Update(simTime);
 
     for (let i = 0; i < this.lights.length; i++) this.lights[i].Update(simTime);
   }

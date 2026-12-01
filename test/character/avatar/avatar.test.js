@@ -10,7 +10,7 @@
 // rig named after that skeleton's first joint, playing a clip that moves it along x, on a device clock the test sets.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatar, CjsAvatarDataMgr, CjsAvatarDoll, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatar, CjsAvatarDataMgr, CjsAvatarDoll, Tr2InteriorCell, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
@@ -170,7 +170,7 @@ test("the scene's update reaches an added avatar: every PrePhysicsUpdate, then e
     assert.equal(scene.dynamics.FindKey(avatar) !== -1, true);
 
     for (let frame = 1; frame <= 3; frame++) scene.Update(frame * TICKS, frame * TICKS);
-    // A second update at the same simulation time is ignored (Tr2InteriorScene.cpp:409-413).
+    // A second update at the same simulation time is ignored (Tr2InteriorScene.cpp:405-408).
     scene.Update(3 * TICKS, 3 * TICKS);
 
     assert.deepEqual(calls, [
@@ -178,6 +178,25 @@ test("the scene's update reaches an added avatar: every PrePhysicsUpdate, then e
         [ "pre", 2 * TICKS ], [ "post", 2 * TICKS, null ],
         [ "pre", 3 * TICKS ], [ "post", 3 * TICKS, null ]
     ]);
+});
+
+test("the scene's update runs its cells' Update before the dynamics' pre- and post-physics", t =>
+{
+    // Incarna's order (Interior/Tr2InteriorScene.cpp:393-427 at trinity 24d033fa~1); current Carbon has no cells.
+    const { Scene } = Setup(t);
+    const scene = Scene();
+    const cell = new Tr2InteriorCell();
+    const avatar = new CjsAvatar();
+    const calls = [];
+    t.mock.method(cell, "Update", time => calls.push([ "cell", time ]));
+    t.mock.method(avatar, "PrePhysicsUpdate", time => calls.push([ "pre", time ]));
+    t.mock.method(avatar, "PostPhysicsUpdate", time => calls.push([ "post", time ]));
+    scene.cells.Append(cell);
+    scene.AddDynamic(avatar);
+
+    scene.Update(TICKS, TICKS);
+
+    assert.deepEqual(calls, [ [ "cell", TICKS ], [ "pre", TICKS ], [ "post", TICKS ] ]);
 });
 
 test("PrePhysicsUpdate hands the frame to the doll, then runs Carbon's update", t =>
