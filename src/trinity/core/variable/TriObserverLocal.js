@@ -113,6 +113,13 @@ export class TriObserverLocal extends ITriObserverLocal
     this.SetObserver(value);
   }
 
+  /**
+   * m_parentBall (TriObserverLocal.h:54): the observer cast to ITr2AudParentBall, null when the observer is not an
+   * audio emitter. Nothing assigns it yet: the cast in SetObserver and Initialize is not ported.
+   * @type {object|null}
+   * @carbon
+   */
+  _parentBall = null;
 
   /**
    * Transforms the local position and front vector by the given world transform
@@ -156,6 +163,24 @@ export class TriObserverLocal extends ITriObserverLocal
       if (up) vec3.unalloc(up);
       if (front) vec3.unalloc(front);
       vec3.unalloc(position);
+    }
+  }
+
+  /**
+   * Tells an audio emitter observer which ball it is mounted on; does nothing for other observers.
+   * Carbon: TriObserverLocal::SetParentBall (cpp:46-52).
+   *
+   * @implemented
+   * @param {object|null} ball The owner's translation curve, or null when it has none.
+   * @returns {void}
+   * @carbon
+   */
+
+  SetParentBall(ball)
+  {
+    if (this._parentBall)
+    {
+      this._parentBall.SetParentBall(ball);
     }
   }
 

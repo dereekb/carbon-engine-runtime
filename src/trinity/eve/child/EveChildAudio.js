@@ -89,23 +89,36 @@ export class EveChildAudio extends EveSpaceObjectChild
   audioEmitter = null;
 
   /**
+   * m_parentBall (EveChildAudio.h:89): the emitter cast to ITr2AudParentBall, null when it is not one. Nothing
+   * assigns it yet: the cast in Initialize (cpp:23, 41) is not ported.
+   * @type {object|null}
+   * @carbon
+   */
+  _parentBall = null;
+
+  /**
    * Carbon EveChildAudio::Initialize (EveChildAudio.cpp:18-46): creates the emitter from the schema registry when
    * none was authored and initializes it at the position of this class's own m_worldTransform, which is always
    * identity (CE-281, on `_worldTransform`); returns false when no AudEmitter class is registered, and true when an
    * emitter already exists.
    *
-   * @adapted no m_parentBall: ITr2AudParentBall is not ported (cpp:23, 41)
+   * @notImplemented the ITr2AudParentBall cast (cpp:23, 41): the interface is not ported.
    * @carbon
    */
 
   Initialize()
   {
-    if (this.audioEmitter) return true;
+    if (this.audioEmitter)
+    {
+      // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_audioEmitter.p ) (cpp:23): ITr2AudParentBall is not ported.
+      return true;
+    }
     const Emitter = getRegisteredConstructor("AudEmitter");
     if (!Emitter) return false;
     this.audioEmitter = new Emitter();
     const position = mat4.getTranslation(vec3.create(), this._worldTransform);
     this.audioEmitter.Initialize__WithParameters(this.name || "audio_object", "", position);
+    // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_audioEmitter.p ) (cpp:41): ITr2AudParentBall is not ported.
     return true;
   }
 
@@ -176,9 +189,10 @@ export class EveChildAudio extends EveSpaceObjectChild
    * Carbon EveChildAudio::UpdateSyncronous (EveChildAudio.cpp:88-119): rebuilds EveChildTransform's world transform
    * from the child parent's output buffer, else the space-object parent's, else identity; the parent's return value
    * is unused. While unmuted, sets the emitter's position and orientation from this class's own m_worldTransform,
-   * which is always identity (CE-281, on `_worldTransform`, cpp:112-113).
+   * which is always identity (CE-281, on `_worldTransform`, cpp:112-113), after handing the params' ball position
+   * to the emitter's ITr2AudParentBall cast (cpp:107-110).
    *
-   * @adapted no m_parentBall: ITr2AudParentBall is not ported, so SetParentBall (cpp:107-110) is skipped
+   * @implemented
    * @carbon
    */
 
@@ -197,6 +211,11 @@ export class EveChildAudio extends EveSpaceObjectChild
 
     if (this.audioEmitter && !this.mute)
     {
+      if (this._parentBall)
+      {
+        this._parentBall.SetParentBall(params.ballPosition);
+      }
+
       const position = mat4.getTranslation(vec3.create(), this._worldTransform);
       const rotation = mat4.getRotation(quat.create(), this._worldTransform);
       const front = vec3.transformQuat(vec3.create(), EveChildAudio.FRONT, rotation);

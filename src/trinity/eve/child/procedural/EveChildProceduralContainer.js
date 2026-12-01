@@ -137,6 +137,13 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
   selectionMethod = null;
 
   /**
+   * Scratch for Carbon's local `newParams` (cpp:84, 111), the by-value copy of the caller's params handed to the
+   * selected object. Per instance, not class scratch: a procedural container can select another, so one class-level
+   * record would be overwritten mid-update while this container still hands it out.
+   */
+  _newParams = new EveChildUpdateParams();
+
+  /**
    * Carbon EveChildProceduralContainer::Initialize (cpp:29-32).
    *
    * @implemented
@@ -378,7 +385,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
 
   /**
    * Sync-side frame update (Carbon EveChildProceduralContainer::
-   * UpdateSyncronous, cpp:91-107): rebase the params onto this container's
+   * UpdateSyncronous, cpp:82-98): rebase the params onto this container's
    * world transform, tick the selected child, then reconfigure when the
    * selection method reports a change.
    *
@@ -390,8 +397,8 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
 
   UpdateSyncronous(updateContext, params)
   {
-    const newParams = EveChildProceduralContainer._DeriveChildParams(params);
-    newParams.isVisible = (params?.isVisible !== false) && this.display;
+    const newParams = this._newParams.Copy(params);
+    newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (cpp:85)
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
@@ -405,7 +412,7 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
 
   /**
    * Per-frame async update (Carbon EveChildProceduralContainer::
-   * UpdateAsyncronous, cpp:109-134): rebuild the world transform from the
+   * UpdateAsyncronous, cpp:100-125): rebuild the world transform from the
    * parent (the Carbon row-vector m_localTransform * parentTransform
    * composition lives in EveChildTransform.UpdateTransform as
    * mat4.multiply(world, parent, local)), fold the transform modifiers, then
@@ -420,17 +427,12 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
 
   UpdateAsyncronous(updateContext, params)
   {
-    const parentTransform = params?.localToWorldTransform;
+    this.UpdateTransform(params.localToWorldTransform);
 
-    if (parentTransform && parentTransform.length === 16)
-    {
-      this.UpdateTransform(parentTransform);
-    }
+    applyTransformModifiers(this, params.boneCount, params.bones);
 
-    applyTransformModifiers(this, params?.boneCount ?? 0, params?.bones ?? null);
-
-    const newParams = EveChildProceduralContainer._DeriveChildParams(params);
-    newParams.isVisible = (params?.isVisible !== false) && this.display;
+    const newParams = this._newParams.Copy(params);
+    newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (cpp:112)
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
@@ -722,43 +724,6 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
       if (entity) entity.UnRegister(registry);
     }
   }
-
-  // Copies the caller's params into a fresh child-facing record (Carbon copies
-  // EveChildUpdateParams by value, cpp:93/120). Allocated per call like
-  // EveChildContainer's fan-out - selected children can nest further
-  // containers, making a module scratch record unsafe.
-
-  /**
-   * Copies the caller's update params into a fresh child-facing record (Carbon
-   * passes EveChildUpdateParams by value, cpp:93/120); allocated per call
-   * because a selected child can itself nest further containers, making a shared
-   * module scratch record unsafe.
-   */
-  static _DeriveChildParams(params)
-  {
-    const next = new EveChildUpdateParams();
-    if (params)
-    {
-      next.spaceObjectParent = params.spaceObjectParent ?? null;
-      next.childParent = params.childParent ?? null;
-      next.boneCount = params.boneCount ?? 0;
-      next.bones = params.bones ?? null;
-      next.ownerMaxSpeed = Number(params.ownerMaxSpeed) || 0;
-      next.activationStrength = Number(params.activationStrength ?? 1);
-      next.controllerUpdateFrequency = Number(params.controllerUpdateFrequency ?? 0.5);
-      next.isVisible = params.isVisible !== false;
-      if (params.localToWorldTransform?.length === 16)
-      {
-        mat4.copy(next.localToWorldTransform, params.localToWorldTransform);
-      }
-      if (params.worldVelocity)
-      {
-        vec3.copy(next.worldVelocity, params.worldVelocity);
-      }
-    }
-    return next;
-  }
-
 
   /**
    * Leaves observer attachment to owners that override this native default.

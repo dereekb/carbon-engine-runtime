@@ -57,10 +57,18 @@ export class EveChildUpdateParams
   worldVelocity = vec3.create();
 
   /**
+   * The root space object's translation curve, usually its destiny ball; null when it has none
+   * (IEveSpaceObjectChild.h:46-47).
+   *
+   * @carbon
+   */
+  @type.object.weak("ITriVectorFunction")
+  ballPosition = null;
+
+  /**
    * Carbon's implicit EveChildUpdateParams copy assignment, which JavaScript cannot
    * overload: every member copied, the matrix and vector into this record's own
-   * storage (IEveSpaceObjectChild.h:19-48). Carbon's ballPosition (h:47) is not
-   * declared here yet, so it is not copied.
+   * storage (IEveSpaceObjectChild.h:19-48).
    *
    * @renamed operator=
    * @param {EveChildUpdateParams} other The params to copy.
@@ -78,6 +86,7 @@ export class EveChildUpdateParams
     this.isVisible = other.isVisible;
     mat4.copy(this.localToWorldTransform, other.localToWorldTransform);
     vec3.copy(this.worldVelocity, other.worldVelocity);
+    this.ballPosition = other.ballPosition;
     return this;
   }
 }

@@ -1905,7 +1905,8 @@ export class EveSpaceObject2 extends IInitialize
     const observerTransform = this.GetObserverTransform(this._observerTransform);
     for (const observer of this.observers)
     {
-      observer?.Update(observerTransform);
+      observer.SetParentBall(this.translationCurve); // Carbon: SetParentBall( m_ballPosition ) (cpp:577)
+      observer.Update(observerTransform);
     }
 
     // Carbon cpp:560-566: PrePhysicsAnimation reads Tr2Renderer's animation
@@ -1936,6 +1937,7 @@ export class EveSpaceObject2 extends IInitialize
       params.ownerMaxSpeed = Number(this.maxSpeed) || 0;
       params.activationStrength = this.activationStrength;
       this.GetLocalToWorldTransform(params.localToWorldTransform);
+      params.ballPosition = this.translationCurve; // Carbon: params.ballPosition = m_ballPosition (cpp:592)
       // Carbon cpp:598/724 borrows the root mesh-bone palette in both phases.
       const { bones, boneCount } = getBoneList(this.animationUpdater);
       params.bones = bones;
@@ -2056,6 +2058,7 @@ export class EveSpaceObject2 extends IInitialize
       params.activationStrength = this.activationStrength;
       params.controllerUpdateFrequency = frequency;
       this.GetLocalToWorldTransform(params.localToWorldTransform);
+      params.ballPosition = this.translationCurve; // Carbon: params.ballPosition = m_ballPosition (cpp:717)
       // Carbon cpp:598/724 borrows the root mesh-bone palette in both phases.
       const { bones, boneCount } = getBoneList(this.animationUpdater);
       params.bones = bones;

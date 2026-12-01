@@ -340,7 +340,12 @@ export class EveEffectRoot2 extends IWorldPosition
     this._secondaryLightingSphereRadiusWorld = this.secondaryLightingSphereRadius *
       (this.scaling[0] + this.scaling[1] + this.scaling[2]) / 3;
 
-    for (const observer of this.observers) observer.Update(this._lastUpdateMatrix);
+    const observers = this.observers;
+    for (let i = 0; i < observers.length; i++)
+    {
+      observers[i].SetParentBall(this.translationCurve); // Carbon: SetParentBall( m_ballPosition ) (cpp:209)
+      observers[i].Update(this._lastUpdateMatrix);
+    }
     if (this.effectChildren.length)
     {
       const params = this._CreateChildUpdateParams();
@@ -1556,8 +1561,8 @@ export class EveEffectRoot2 extends IWorldPosition
 
   /**
    * Builds the per-frame child update parameters naming this root as the
-   * space-object parent, carrying its display state and a copy of the current
-   * root matrix.
+   * space-object parent, carrying its display state, a copy of the current
+   * root matrix and its translation curve as the ball position (cpp:224, 273).
    */
   _CreateChildUpdateParams()
   {
@@ -1565,6 +1570,7 @@ export class EveEffectRoot2 extends IWorldPosition
     params.spaceObjectParent = this;
     params.isVisible = this.display;
     mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
+    params.ballPosition = this.translationCurve;
     return params;
   }
 

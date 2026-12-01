@@ -56,10 +56,6 @@ import { IEveFxAttribute } from "../spaceObject/fxAttributes/IEveFxAttribute.js"
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
 
-// Module scratch (read-only zero vector; container recursion forbids mutable
-// module scratch here - see GetBoundingSphere).
-const ZERO_VEC3 = vec3.create();
-
 
 /**
  * Space-object child that groups other children under one transform, owning
@@ -274,6 +270,13 @@ export class EveChildContainer extends EveSpaceObjectChild
 
   /** Carbon's local `lastWorldTransform`, kept across frames here. */
   _lastWorldTransform = mat4.create();
+
+  /**
+   * Scratch for Carbon's local `newParams` (cpp:499, 582), the by-value copy of the caller's params handed to the
+   * children. Per instance, not class scratch: a container can hold a container, so one class-level record would be
+   * overwritten mid-update while this container's loop still hands it out.
+   */
+  _newParams = new EveChildUpdateParams();
 
   /** @carbon */
   _hasUpdated = false;
@@ -859,9 +862,9 @@ export class EveChildContainer extends EveSpaceObjectChild
 
   /**
    * Sync-side frame update (Carbon EveChildContainer::UpdateSyncronous,
-   * cpp:496-518): gate on IsUpdating, remember the owner max speed, then
+   * cpp:490-508): gate on IsUpdating, remember the owner max speed, then
    * recurse into the children with childParent params rebased onto this
-   * container's world transform, and refresh the local observers.
+   * container's world transform.
    *
    * @implemented
    * @param {Object} updateContext - frame context (EveUpdateContext)
@@ -876,9 +879,9 @@ export class EveChildContainer extends EveSpaceObjectChild
       return;
     }
 
-    this._ownerMaxSpeed = Number(params?.ownerMaxSpeed) || 0;
+    this._ownerMaxSpeed = params.ownerMaxSpeed;
 
-    const newParams = EveChildContainer._DeriveChildParams(params);
+    const newParams = this._newParams.Copy(params);
     newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildContainer.cpp:500, 583)
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
@@ -887,20 +890,17 @@ export class EveChildContainer extends EveSpaceObjectChild
     {
       child.UpdateSyncronous(updateContext, newParams);
     }
-    for (const observer of this.observers)
-    {
-      observer.Update(this.worldTransform);
-    }
   }
 
   /**
    * Per-frame async update (Carbon EveChildContainer::UpdateAsyncronous +
-   * DoUpdateAsyncronous, cpp:520-641): rebuild the world transform from the
+   * DoUpdateAsyncronous, cpp:510-638): rebuild the world transform from the
    * parent, tick the controllers, fold the transform modifiers, then recurse
    * into the children with childParent params, update the curve sets and fx
-   * attributes, and refresh light/attachment bone state. Carbon's wrapper
+   * attributes, refresh light/attachment bone state, and place the local
+   * observers with the params' ball position (cpp:631-635). Carbon's wrapper
    * advances the GPU bone ring buffer and may dispatch the body onto the
-   * placement task group (cpp:522-538) - both engine-owned, so the JS port
+   * placement task group (cpp:517-528) - both engine-owned, so the JS port
    * runs the DoUpdateAsyncronous body inline behind the same IsUpdating gate.
    *
    * @adapted The GPU bone ring buffer, task-group dispatch, per-object VS/PS struct refresh,
@@ -914,7 +914,7 @@ export class EveChildContainer extends EveSpaceObjectChild
 
   UpdateAsyncronous(updateContext, params)
   {
-    // Carbon cpp:516: re-arm the once-per-frame palette upload, before the gate.
+    // Carbon cpp:512: re-arm the once-per-frame palette upload, before the gate.
     this._boneOffsets.AdvanceFrame();
 
     if (!this.IsUpdating())
@@ -922,22 +922,17 @@ export class EveChildContainer extends EveSpaceObjectChild
       return this.worldTransform;
     }
 
-    const parentTransform = params?.localToWorldTransform;
-
     // Carbon captures the OUTGOING transform before rebuilding.
     mat4.copy(this._lastWorldTransform, this.worldTransform);
 
-    if (parentTransform && parentTransform.length === 16)
-    {
-      this.UpdateTransform(parentTransform);
-    }
+    this.UpdateTransform(params.localToWorldTransform);
 
-    // Carbon cpp:576-589: inherit the hull's per-object values, rebase the clip
+    // Carbon cpp:563-579: inherit the hull's per-object values, rebase the clip
     // data by this child's translation, then stamp our own transforms.
-    inheritParentPerObjectData(this._perObjectData, params?.spaceObjectParent, this.translation);
+    inheritParentPerObjectData(this._perObjectData, params.spaceObjectParent, this.translation);
     stampChildTransforms(this._perObjectData, this.worldTransform, this._lastWorldTransform);
 
-    const frequency = params?.controllerUpdateFrequency ?? 0.5;
+    const frequency = params.controllerUpdateFrequency;
     for (const controller of this.controllers)
     {
       controller.Update(frequency);
@@ -945,32 +940,32 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     // Carbon's DoUpdateAsyncronous overrides boneCount/bones from this
     // container's own animation controller here (Tr2GrannyAnimationUtils::
-    // GetBoneList, cpp:556-559) before folding modifiers. AttachToBone already
+    // GetBoneList, cpp:546-549) before folding modifiers. AttachToBone already
     // consumes an explicitly threaded params palette; overriding that palette
     // from the animation controller remains deferred until the Granny
     // bone-list API is ported.
-    const boneCount = params?.boneCount ?? 0;
-    const bones = params?.bones ?? null;
+    const boneCount = params.boneCount;
+    const bones = params.bones;
 
     applyTransformModifiers(this, boneCount, bones);
 
-    this._activationStrength = Number(params?.activationStrength ?? 1);
+    this._activationStrength = params.activationStrength;
 
-    // Carbon (cpp:568-590): when attachments exist the per-object VS/PS
+    // Carbon (cpp:558-580): when attachments exist the per-object VS/PS
     // structs are refreshed from the parent. This port retains persistent
     // RawData and returns it from GetPerObjectData; no live-object serializer
     // indirection is involved.
 
-    const newParams = EveChildContainer._DeriveChildParams(params);
+    const newParams = this._newParams.Copy(params);
     newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildContainer.cpp:500, 583)
     newParams.childParent = this;
     newParams.boneCount = boneCount;
     newParams.bones = bones;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
-    // Carbon (cpp:599-610): a space-object-rooted container samples the
+    // Carbon (cpp:589-600): a space-object-rooted container samples the
     // owner's world velocity; nested containers inherit it via params.
-    if (params?.spaceObjectParent)
+    if (params.spaceObjectParent)
     {
       if (!params.childParent)
       {
@@ -979,7 +974,7 @@ export class EveChildContainer extends EveSpaceObjectChild
       }
       else
       {
-        vec3.copy(this._worldVelocity, params.worldVelocity ?? ZERO_VEC3);
+        vec3.copy(this._worldVelocity, params.worldVelocity);
       }
     }
 
@@ -988,7 +983,7 @@ export class EveChildContainer extends EveSpaceObjectChild
       child.UpdateAsyncronous(updateContext, newParams);
     }
 
-    // Carbon (cpp:617-624): container-owned curve sets tick with the frame
+    // Carbon (cpp:607-614): container-owned curve sets tick with the frame
     // time as BOTH realTime and simTime.
     if (this.curveSets.length)
     {
@@ -1013,6 +1008,13 @@ export class EveChildContainer extends EveSpaceObjectChild
     {
       if (!attachment) continue;
       attachment.UpdateLights(this.worldTransform, bones, boneCount, this._activationStrength, 0);
+    }
+
+    const observers = this.observers;
+    for (let i = 0; i < observers.length; i++)
+    {
+      observers[i].SetParentBall(params.ballPosition);
+      observers[i].Update(this.worldTransform);
     }
 
     this._hasUpdated = true;
@@ -1836,41 +1838,6 @@ export class EveChildContainer extends EveSpaceObjectChild
       }
     }
     return null;
-  }
-
-  // Copies the caller's params into a fresh child-facing record (Carbon copies
-  // EveChildUpdateParams by value, cpp:505/592). Allocated per call like
-  // EveSpaceObject2's child fan-out - container recursion makes a module
-  // scratch record unsafe.
-
-  /**
-   * Copies the caller's update params into a fresh child-facing record (Carbon
-   * passes EveChildUpdateParams by value, cpp:505/592); allocated per call
-   * because container recursion makes a shared module scratch record unsafe.
-   */
-  static _DeriveChildParams(params)
-  {
-    const next = new EveChildUpdateParams();
-    if (params)
-    {
-      next.spaceObjectParent = params.spaceObjectParent ?? null;
-      next.childParent = params.childParent ?? null;
-      next.boneCount = params.boneCount ?? 0;
-      next.bones = params.bones ?? null;
-      next.ownerMaxSpeed = Number(params.ownerMaxSpeed) || 0;
-      next.activationStrength = Number(params.activationStrength ?? 1);
-      next.controllerUpdateFrequency = Number(params.controllerUpdateFrequency ?? 0.5);
-      next.isVisible = params.isVisible !== false;
-      if (params.localToWorldTransform?.length === 16)
-      {
-        mat4.copy(next.localToWorldTransform, params.localToWorldTransform);
-      }
-      if (params.worldVelocity)
-      {
-        vec3.copy(next.worldVelocity, params.worldVelocity);
-      }
-    }
-    return next;
   }
 
   /** @carbon */

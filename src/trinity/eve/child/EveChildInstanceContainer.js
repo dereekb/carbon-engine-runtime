@@ -144,6 +144,13 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   /** @carbon */
   _worldVelocity = vec3.create();
 
+  /**
+   * Scratch for Carbon's local `newParams` (cpp:404, 429), the by-value copy of the caller's params handed to the
+   * instances. Per instance, not class scratch: an instance container can hold another, so one class-level record
+   * would be overwritten mid-update while this container's loop still hands it out.
+   */
+  _newParams = new EveChildUpdateParams();
+
   /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST, NOTIFY] */
 
 
@@ -744,34 +751,6 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
     }
   }
 
-  /** Carbon copies the incoming params before overriding (cpp:404-407,
-   * 429-432); the duck-tolerant reads mirror EveChildContainer, because the
-   * turret ambient path passes a plain object literal, not a full params. */
-  static _DeriveChildParams(params)
-  {
-    const next = new EveChildUpdateParams();
-    if (params)
-    {
-      next.spaceObjectParent = params.spaceObjectParent ?? null;
-      next.childParent = params.childParent ?? null;
-      next.boneCount = params.boneCount ?? 0;
-      next.bones = params.bones ?? null;
-      next.ownerMaxSpeed = Number(params.ownerMaxSpeed) || 0;
-      next.activationStrength = Number(params.activationStrength ?? 1);
-      next.controllerUpdateFrequency = Number(params.controllerUpdateFrequency ?? 0.5);
-      next.isVisible = params.isVisible !== false;
-      if (params.localToWorldTransform?.length === 16)
-      {
-        mat4.copy(next.localToWorldTransform, params.localToWorldTransform);
-      }
-      if (params.worldVelocity)
-      {
-        vec3.copy(next.worldVelocity, params.worldVelocity);
-      }
-    }
-    return next;
-  }
-
   /**
    * Recreates pending instances, captures owner speed, and forwards native child params (cpp:388-410).
    *
@@ -785,12 +764,12 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
 
     if (this.reset)
     {
-      this.CreateInstances(params?.spaceObjectParent ?? null);
+      this.CreateInstances(params.spaceObjectParent);
       this.reset = false;
     }
-    this._ownerMaxSpeed = Number(params?.ownerMaxSpeed) || 0;
+    this._ownerMaxSpeed = params.ownerMaxSpeed;
 
-    const newParams = EveChildInstanceContainer._DeriveChildParams(params);
+    const newParams = this._newParams.Copy(params);
     newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildInstanceContainer.cpp:405, 430)
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
@@ -814,20 +793,16 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
   {
     if (!this.display) return;
 
-    const parentTransform = params?.localToWorldTransform;
-    if (parentTransform && parentTransform.length === 16)
-    {
-      this.UpdateTransform(parentTransform);
-    }
+    this.UpdateTransform(params.localToWorldTransform);
 
-    const newParams = EveChildInstanceContainer._DeriveChildParams(params);
+    const newParams = this._newParams.Copy(params);
     newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (EveChildInstanceContainer.cpp:405, 430)
     newParams.childParent = this;
     mat4.copy(newParams.localToWorldTransform, this.worldTransform);
 
     this._RunOnInstances(child => child.UpdateAsyncronous(updateContext, newParams));
 
-    if (params?.spaceObjectParent && !params.childParent)
+    if (params.spaceObjectParent && !params.childParent)
     {
       params.spaceObjectParent.GetWorldVelocity(this._worldVelocity);
     }

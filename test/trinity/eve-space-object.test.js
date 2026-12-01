@@ -267,6 +267,10 @@ test("EveEffectRoot2 owns Carbon effect transforms, lifecycle, LOD, and target s
   Object.setPrototypeOf(child, ITr2CurveSetOwner.prototype);
   effect.effectChildren.push(child);
   effect.observers.push({
+    SetParentBall(ball)
+    {
+      calls.push(["observer-ball", ball]);
+    },
     Update(transform)
     {
       calls.push(["observer", Array.from(transform.slice(12, 15))]);
@@ -293,9 +297,13 @@ test("EveEffectRoot2 owns Carbon effect transforms, lifecycle, LOD, and target s
   assert.equal(sync[1], context);
   assert.equal(sync[2].spaceObjectParent, effect);
   assertVecNear(sync[2].localToWorldTransform.slice(12, 15), [10, 2, 0]);
+  // EveEffectRoot2.cpp:209, 224: the observers and the effect children get the translation curve as the ball.
+  assert.equal(calls.find(call => call[0] === "observer-ball")[1], effect.translationCurve);
+  assert.equal(sync[2].ballPosition, effect.translationCurve);
   assert.equal(effect.UpdateAsyncronous(context), 0.5);
   assert.deepEqual(calls.find(call => call[0] === "controller-update"), ["controller-update", 0.5]);
   assert.deepEqual(calls.find(call => call[0] === "curve-update"), ["curve-update", 4, 4]);
+  assert.equal(calls.find(call => call[0] === "child-async")[2].ballPosition, effect.translationCurve); // cpp:273
 
   effect.dynamicLOD = true;
   const visibilityContext = UpdateContext({

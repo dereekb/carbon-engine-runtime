@@ -19,6 +19,7 @@ import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
+import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 
@@ -139,6 +140,13 @@ export class EveChildRef extends EveSpaceObjectChild
 
   /** Which LoadChild request is current, so a superseded load is dropped. */
   _loadRequest = 0;
+
+  /**
+   * Scratch for Carbon's local `newParams` (cpp:185, 200), the by-value copy of the caller's params handed to the
+   * child. Per instance, not class scratch: a ref can reach another ref through a container, so one class-level
+   * record would be overwritten while that container still reads it as its params.
+   */
+  _newParams = new EveChildUpdateParams();
 
   /**
    * Carbon EveChildRef::GetResPath (cpp:22-25).
@@ -421,16 +429,20 @@ export class EveChildRef extends EveSpaceObjectChild
     if (this.child) this.child.UpdateAsyncronous(updateContext, this._ChildParams(params));
   }
 
-  /** The params the child gets: visible only if this is displayed, parented and placed here. */
+  /**
+   * The params the child gets: a copy of the caller's, visible only if this is displayed, parented and placed here
+   * (cpp:185-188, 200-203).
+   *
+   * @param {EveChildUpdateParams} params The caller's params, read only.
+   * @returns {EveChildUpdateParams} This ref's params scratch, filled for the child.
+   */
   _ChildParams(params)
   {
-    return {
-      ...params,
-      // Carbon: newParams.isVisible &= m_display (cpp:185, 199).
-      isVisible: params.isVisible && this.display,
-      childParent: this,
-      localToWorldTransform: this.worldTransform
-    };
+    const newParams = this._newParams.Copy(params);
+    newParams.isVisible = params.isVisible && this.display; // Carbon: newParams.isVisible &= m_display (cpp:186, 201)
+    newParams.childParent = this;
+    mat4.copy(newParams.localToWorldTransform, this.worldTransform);
+    return newParams;
   }
 
   /**

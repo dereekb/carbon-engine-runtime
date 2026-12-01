@@ -20,6 +20,7 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { EveChildBulletStorm } from "../../npm/dist/trinity/eve/child/EveChildBulletStorm.js";
 import { EveChildExplosion } from "../../npm/dist/trinity/eve/child/EveChildExplosion.js";
 import { EveUpdateContext } from "../../npm/dist/trinity/eve/EveUpdateContext.js";
+import { EveChildUpdateParams } from "../../npm/dist/trinity/eve/EveChildUpdateParams.js";
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { EveChildInstanceContainer } from "../../npm/dist/trinity/eve/child/EveChildInstanceContainer.js";
 import { EveChildPlug } from "../../npm/dist/trinity/eve/child/EveChildPlug.js";
@@ -420,7 +421,7 @@ test("EveChildExplosion schedules local and global Carbon explosion children", (
   const context = new EveUpdateContext();
   context.SetTime(10_000_000);
   context.SetTime(11_000_000);
-  explosion.UpdateSyncronous(context, {});
+  explosion.UpdateSyncronous(context, new EveChildUpdateParams());
   const spawned = explosion.objects.find(object => object.name === "local");
   assert.ok(spawned, "the local explosion was spawned");
   assert.notEqual(spawned, local, "as a copy, not the source");
@@ -1552,21 +1553,23 @@ test("EveChildInstanceContainer runs Carbon's instance fan-out and gates", () =>
   const sourceLog = [];
   const container = new EveChildInstanceContainer();
   container.source = makeChild(sourceLog);
-  container.UpdateSyncronous({}, {});
+  container.UpdateSyncronous({}, new EveChildUpdateParams());
   assert.equal(sourceLog.length, 1);
   assert.equal(sourceLog[0][1], container, "childParent rebased onto the container");
 
   // Instances win over the source once present.
   const instanceLog = [];
   container.instances.push(makeChild(instanceLog));
-  container.UpdateSyncronous({}, {});
+  container.UpdateSyncronous({}, new EveChildUpdateParams());
   assert.equal(sourceLog.length, 1, "source no longer called");
   assert.equal(instanceLog.length, 1);
 
   // GetRenderables is armed only by a completed async update (m_hasUpdated).
   assert.deepEqual(container.GetRenderables([]), [], "not armed before async");
   const parent = mat4.fromTranslation(mat4.create(), [ 3, 4, 5 ]);
-  container.UpdateAsyncronous({}, { localToWorldTransform: parent, isVisible: true });
+  const asyncParams = new EveChildUpdateParams();
+  mat4.copy(asyncParams.localToWorldTransform, parent);
+  container.UpdateAsyncronous({}, asyncParams);
   assert.equal(instanceLog.at(-1)[0], "async");
   assert.ok(Math.abs(container.worldTransform[12] - 3) < 1e-6, "async rebuilt the world transform");
   assert.deepEqual(container.GetRenderables([]), ["child"], "armed after async");
@@ -1579,7 +1582,7 @@ test("EveChildInstanceContainer runs Carbon's instance fan-out and gates", () =>
 
   // The display gate closes everything.
   container.display = false;
-  container.UpdateSyncronous({}, {});
+  container.UpdateSyncronous({}, new EveChildUpdateParams());
   container.UpdateVisibility({}, parent, 2);
   assert.deepEqual(container.GetRenderables([]), []);
   assert.equal(instanceLog.filter(entry => entry[0] === "sync").length, 1);
