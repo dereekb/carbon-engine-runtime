@@ -100,13 +100,19 @@ async function drawCases(device, pixel, format)
     return format === "rgba32float" ? new Float32Array(data) : new Uint8Array(data);
 }
 
-test("our Picking pixel stage writes the shipped space V5 Picking's values, bit for bit, for the same constants", { skip }, async () =>
+// Within 1 ULP, not bit for bit: the shipped stage multiplies each byte by 0.0039215689 (fl(1/255)) where ours divides
+// by 255.0, and a correctly rounded divide differs from that multiply by 1 ULP for 126 of the 256 byte values. The two
+// agree bit for bit only where the backend turns the divide into a reciprocal multiply. Every value is in [0, 1], so a
+// float's bits order as the float does and 1 ULP is a difference of 1 in them.
+test("our Picking pixel stage writes the shipped space V5 Picking's values, within 1 ULP, for the same constants", { skip }, async () =>
 {
     const device = await getDevice();
     const ours = await drawCases(device, compileOurs(EFFECT, readLibraryFile(EFFECT)).get("Picking").pixel, "rgba32float");
     const shipped = await drawCases(device, await shippedPixel(), "rgba32float");
-    const bits = values => Array.from(new Uint32Array(values.buffer, 0, CASES.length * 4));
-    assert.deepEqual(bits(ours), bits(shipped));
+    const oursBits = new Uint32Array(ours.buffer, 0, CASES.length * 4), shippedBits = new Uint32Array(shipped.buffer, 0, CASES.length * 4);
+    const apart = [];
+    oursBits.forEach((bits, i) => { if (Math.abs(bits - shippedBits[i]) > 1) apart.push([ i, ours[i], shipped[i] ]); });
+    assert.deepEqual(apart, [], "values more than 1 ULP apart: [index, ours, shipped]");
 });
 
 test("in the space scene's BGRA8 pick target, ours writes the shipped bytes, which decode to the constants drawn", { skip }, async () =>

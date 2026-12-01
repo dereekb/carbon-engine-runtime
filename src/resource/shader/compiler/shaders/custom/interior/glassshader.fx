@@ -16,13 +16,14 @@
 // area, and Carbon's space depth pass draws only the opaque, decal and depth
 // lists (EveSpaceScene.cpp:2196-2201; the plan's transparent exception).
 //
-// The Main vertex stage, pass 0's pixel stage and the Shadow and Picking
-// stages are byte-identical across the five shipped glass effects, so they
-// are in GlassShaderStages.fxh, SkinVertex.fxh and SkinPicking.fxh; the lit
-// pass's surface and response, which glassshader_dxt5n and glassshadercellcube
-// share but for the normal and reflection fetches, in GlassShaderSurface.fxh
-// and GlassShaderSpace.fxh. This entry fetches the normal map's red and green
-// and its own reflection cube.
+// The Main vertex stage, pass 0's pixel stage and the Shadow stages are
+// byte-identical across the five shipped glass effects, so they are in
+// GlassShaderStages.fxh and SkinVertex.fxh. Picking's vertex stage is the
+// skins' (SkinVertex.fxh) and its pixel stage the shipped space V5 Picking's
+// (SkinPicking.fxh). The lit pass's surface and response, which
+// glassshader_dxt5n and glassshadercellcube share but for the normal and
+// reflection fetches, are in GlassShaderSurface.fxh and GlassShaderSpace.fxh.
+// This entry fetches the normal map's red and green and its own reflection cube.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"

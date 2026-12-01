@@ -1,16 +1,15 @@
 // Picking an avatar through the space scene (avatar shaders plan, item 6.5): an avatar a `CjsSpaceInterior` holds in an
-// `EveSpaceScene` is a candidate of the scene's pick, and decodes to the avatar in each picking framework the runtime
-// has, as a ship does (scene-picking.test.js, picking-framework.test.js).
+// `EveSpaceScene` is a candidate of the scene's pick in the default objectId framework.
 //
-// The stub AL runs no shader, so the test stops at what it can see: the constants the picking walk sets for each of the
-// avatar's batches, and the decode of the value the space entries' Picking writes for them. The value is written here as
-// the shader computes it:
-// - objectId (default): custom/interior/SkinPicking.fxh, which writes what the shipped
-//   res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth Picking writes, objectId + 1 and
-//   areaId + 1 as high and low bytes in red, green, blue and alpha of the BGRA8 target. That the stage writes those
-//   bytes is interior-avatar-picking-space-shipped.test.js's, on Dawn.
-// - pointer: Carbon's CreatePickingOutput (Carbon/Picking.fxh), the two pointer words, the area and 0. Neither the
-//   shipped space effects nor ours write it: on a GPU, a float output into that UINT target decodes neither.
+// The stub AL runs no shader, so the test stops at what it can see: the objectId and areaId constants the picking walk
+// sets for each of the avatar's batches, and that the bytes the space entries' Picking writes for them decode back to the
+// avatar. The bytes are written here as custom/interior/SkinPicking.fxh computes them, which writes what the shipped
+// res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5.sm_depth Picking writes: objectId + 1 and
+// areaId + 1 as high and low bytes in red, green, blue and alpha of the BGRA8 target. That the stage writes those bytes
+// is interior-avatar-picking-space-shipped.test.js's, on Dawn.
+//
+// The pointer framework is not tested: what it decodes is Carbon's CreatePickingOutput (Carbon/Picking.fxh), which
+// neither the shipped space effects nor ours write, so its decode here would be of a value no shader writes.
 //
 // Not tested here: the avatar's draws use the effects its doll carries, the shipped interior ones until the catalogue
 // names the space entries (plan item 6.6), so no space entry runs in this pick.
@@ -24,7 +23,7 @@ import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInteri
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import {
-    EveSpaceScene, Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
+    EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
     Tr2VariableStore, TriDevice, TriFrustum, TriProjection, TriView, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { ALResult, Tr2ReadbackAL, Tr2RenderContextALStub, Tr2TextureAL } from "../../../npm/dist/trinityal/index.js";
@@ -248,33 +247,26 @@ async function HeldAvatar(t)
 }
 
 /**
- * Picks the centre pixel in one framework, recording the constants the walk sets for each batch it draws, and reading
- * back what the given encoding writes for the last of them.
+ * Picks the centre pixel, recording the constants the walk sets for each batch it draws, and reading back the bytes
+ * the space entries' Picking writes for the last of them.
  * @param {import("node:test").TestContext} t The test.
  * @param {{ gpu: object, scene: EveSpaceScene }} held The scene.
- * @param {string} framework "objectId" or "pointer".
- * @param {(drawn: object) => Uint8Array} written The target's bytes for the last batch drawn.
  * @returns {Promise<{ picked: Array, drawn: object[] }>} The pick's result (object, area, extra) and each batch drawn.
  */
-async function Pick(t, { gpu, scene }, framework, written)
+async function Pick(t, { gpu, scene })
 {
-    const previous = Tr2RenderContext.eveSpacePickingFramework;
-    Tr2RenderContext.eveSpacePickingFramework = framework;
-    t.after(() => { Tr2RenderContext.eveSpacePickingFramework = previous; });
-
     const store = Tr2VariableStore.globalStore(), drawn = [];
     const value = name => store.FindLocalVariable(name).GetValue();
     const submit = gpu.context.SubmitGeometry;
     const submitted = t.mock.method(gpu.context, "SubmitGeometry", function(batch)
     {
-        drawn.push(framework === "objectId"
-            ? { objectData: batch.objectData, pickingData: batch.pickingData, objectId: value("objectId"), areaId: value("areaId") }
-            : { objectData: batch.objectData, pickingData: batch.pickingData, low: value("pickingObjectLowBits") >>> 0, high: value("pickingObjectHighBits") >>> 0, areaId: value("areaId") >>> 0 });
+        drawn.push({ objectData: batch.objectData, objectId: value("objectId"), areaId: value("areaId") });
         return submit.call(this, batch);
     });
     const readback = t.mock.method(Tr2TextureAL.prototype, "CreateReadback", () =>
     {
-        const data = written(drawn.at(-1));
+        const last = drawn.at(-1);
+        const data = Uint8Array.from([ ...SpacePickingBytes(last.objectId, last.areaId), ...new Array(12).fill(0) ]);
         const mapped = () => ({ result: ALResult.S_OK, data, pitch: 16 });
         return new Tr2ReadbackAL({ implementation: { IsReady: () => true, IsValid: () => true, Map: mapped, Destroy() {} } });
     });
@@ -285,35 +277,27 @@ async function Pick(t, { gpu, scene }, framework, written)
     return { picked, drawn };
 }
 
-// The area: the walk sets areaId to each batch's picking data. Carbon's skinned batches carry none (0): its free
-// CreateGeometryBatch sets none (Tr2MeshBase.cpp:341-375) and Tr2IntSkinnedObject::GetBatches adds none
-// (Tr2IntSkinnedObject.cpp:308-310). Ours carry the mesh and area index, which Tr2MeshBase.CreateGeometryBatch sets for
-// every caller where Carbon sets it in Tr2MeshBase::GetBatches alone (Tr2MeshBase.cpp:414); open, not this test's. So the
-// area is checked as the walk forwards it, not as 0.
-test("objectId (default): the avatar's batches carry its candidate index and their picking data, and the space Picking's bytes for them decode to the avatar", { skip, timeout: 3600000 }, async t =>
+test("the avatar's batches carry its candidate index, and the space Picking's bytes for them decode to the avatar", { skip, timeout: 3600000 }, async t =>
 {
     const held = await HeldAvatar(t);
-    const { picked, drawn } = await Pick(t, held, "objectId", last => Uint8Array.from([ ...SpacePickingBytes(last.objectId, last.areaId), ...new Array(12).fill(0) ]));
+    const { picked, drawn } = await Pick(t, held);
 
     assert.ok(drawn.length > 0, "the walk drew the avatar's Picking batches");
     for (const batch of drawn)
     {
         assert.equal(batch.objectData.GetUserData(), 0, "the avatar is the pick's only candidate");
-        assert.deepEqual([ batch.objectId, batch.areaId ], [ 0, batch.pickingData ], "objectId is the candidate's index, areaId its batch's picking data");
+        assert.equal(batch.objectId, 0, "objectId is the candidate's index");
     }
-    assert.deepEqual(picked, [ held.avatar, drawn.at(-1).pickingData, 0 ], "decoded: the avatar, and the last batch's picking data");
-});
+    assert.equal(picked[0], held.avatar, "decoded: the avatar");
+    assert.equal(picked[2], 0, "decoded: no extra data");
 
-test("pointer: the avatar's batches carry its retained pointer words and their picking data, and Carbon's CreatePickingOutput for them decodes to the avatar", { skip, timeout: 3600000 }, async t =>
-{
-    const held = await HeldAvatar(t);
-    const { picked, drawn } = await Pick(t, held, "pointer", last => new Uint8Array(Uint32Array.from([ last.low, last.high, last.areaId, 0 ]).buffer));
-
-    assert.ok(drawn.length > 0, "the walk drew the avatar's Picking batches");
-    for (const batch of drawn)
+    // The walk sets areaId to each batch's picking data. Carbon's skinned batches carry none: its free
+    // CreateGeometryBatch sets none (Tr2MeshBase.cpp:341-375), Tr2IntSkinnedObject::GetBatches adds none
+    // (Tr2IntSkinnedObject.cpp:308-310), and only Tr2MeshBase::GetBatches sets it (Tr2MeshBase.cpp:414). Ours set it in
+    // Tr2MeshBase.CreateGeometryBatch, for every caller.
+    await t.test("areaId is Carbon's 0 for every batch and in the decode; awaits the Tr2MeshBase picking-data fix", { todo: true }, () =>
     {
-        const pointer = batch.objectData.GetPickingPointer();
-        assert.deepEqual([ batch.low, batch.high, batch.areaId ], [ Number(pointer & 0xffffffffn), Number(pointer >> 32n), batch.pickingData ], "the pointer's two words and the batch's picking data");
-    }
-    assert.deepEqual(picked, [ held.avatar, drawn.at(-1).pickingData, 0 ], "decoded: the avatar, the last batch's picking data, and 0");
+        assert.deepEqual(drawn.map(batch => batch.areaId), new Array(drawn.length).fill(0), "each batch's areaId");
+        assert.equal(picked[1], 0, "decoded: the area");
+    });
 });

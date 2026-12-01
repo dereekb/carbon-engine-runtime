@@ -18,8 +18,9 @@
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
 // normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster. The shipped
-// vertex stages and Picking stages are byte-identical to the linear BRDF's, so
-// SkinVertex.fxh and SkinPicking.fxh serve this effect too.
+// vertex stages are byte-identical to the linear BRDF's, so SkinVertex.fxh serves this effect
+// too. Picking's vertex stage is the skins' (SkinVertex.fxh) and its pixel stage the shipped
+// space V5 Picking's (SkinPicking.fxh).
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"

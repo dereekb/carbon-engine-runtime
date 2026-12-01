@@ -15,9 +15,9 @@
 //
 // The shipped Main vertex stage takes no second texture-coordinate set and
 // writes 0 where the skins write it, so this effect has its own Main and Depth
-// vertex entry points, which call SkinVertex.fxh's shared bodies. Its Picking
-// stages are byte-identical to the skins', so SkinVertex.fxh and SkinPicking.fxh
-// serve Picking.
+// vertex entry points, which call SkinVertex.fxh's shared bodies. Picking's
+// vertex stage is the skins' (SkinVertex.fxh) and its pixel stage the shipped
+// space V5 Picking's (SkinPicking.fxh).
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"

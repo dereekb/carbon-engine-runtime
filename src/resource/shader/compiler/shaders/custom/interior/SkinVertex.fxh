@@ -193,7 +193,9 @@ SkinShadowVSOutput SkinShadowVS( SkinVSInput input )
 }
 
 // The shipped Picking stage: position and first texture-coordinate set only, and the eye offset
-// with 1.0 in w where the main stage has its length.
+// with 1.0 in w where the main stage has its length. Nothing reads texCoord or eyeOffset: the
+// Picking pixel stage (SkinPicking.fxh) reads none of its input, and the shipped space V5 Picking's vertex
+// stage also writes outputs its pixel stage never reads.
 SkinPickingVSOutput SkinPickingVS( SkinPickingVSInput input )
 {
     SkinPickingVSOutput output;
