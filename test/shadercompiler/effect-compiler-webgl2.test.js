@@ -548,6 +548,13 @@ test("a non-square matrix row is as wide as the matrix has columns in GLSL, and 
         /write to a matrix row .* not supported yet/u);
 });
 
+test("a whole struct read from a constant buffer is built from its members' registers in GLSL", () =>
+{
+    const pixel = compilePixelGlsl(`struct Light { float4 position; float3 color; float radius; int kind; }; cbuffer C : register(b0) { float4 head; Light lights[2]; };
+        float4 ps(float4 p : SV_Position) : SV_Target { Light l = lights[int(p.x)]; return float4(l.position.y, l.color.z, l.radius, l.kind); }`);
+    assert.match(pixel, /Light l = Light\(ps_cb0\[1 \+ /u);
+});
+
 // PatchMatrixRows reads a row everywhere but an assignment's target, so a row passed to an out or inout parameter
 // reaches the printer as a read, which is not a GLSL lvalue.
 test("a matrix row, or part of one, passed to an out or inout parameter or incremented is refused in GLSL; an element is not", () =>

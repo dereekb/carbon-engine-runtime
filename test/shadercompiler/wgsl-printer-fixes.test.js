@@ -1196,6 +1196,18 @@ async function drawWithConstants(source, data)
     }
 }
 
+test("a whole struct read from a constant buffer is each member at its packed offset", async () =>
+{
+    // InteriorObjectLightData light = PerObjectPS.lights[i]: HLSL copies the struct.
+    const source = pixel(compile(`struct Light { float4 position; float3 color; float radius; int kind; }; cbuffer C:register(b0) { float4 head; Light lights[2]; };
+        float4 ps(float4 p:SV_Position):SV_Target { Light l = lights[int(p.x) + 1]; return float4(l.position.y, l.color.z, l.radius, l.kind); }`));
+    // head is register 0; each Light takes three: position, color and radius, kind. lights[1] is registers 4 to 6.
+    const data = new Float32Array(28);
+    data.set([ 10, 11, 12, 13, 20, 21, 22, 23 ], 16);
+    new Int32Array(data.buffer)[24] = 7;
+    assert.deepEqual(await drawWithConstants(source, data), [ 11, 22, 23, 7 ]);
+});
+
 for (const majorness of ["column_major", "row_major"])
 {
     test(`a ${majorness} float4x4 constant is read by HLSL rows`, async () =>

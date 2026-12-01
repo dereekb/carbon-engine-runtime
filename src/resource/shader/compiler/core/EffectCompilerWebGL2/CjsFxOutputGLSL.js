@@ -1543,13 +1543,13 @@ export class CjsFxOutputGLSL
         {
             throw new Error(`CjsFxOutputGLSL: constant buffer ${root.name.ToString()} is used whole, which registers cannot express`);
         }
-        if (type.IsStruct())
+        if (type.IsStruct() || type.arrayDimensions > 0)
         {
-            throw new Error(`CjsFxOutputGLSL: a whole struct is read from constant buffer ${root.name.ToString()}, which is not supported yet`);
-        }
-        if (type.arrayDimensions > 0)
-        {
-            return this._readArray(cbuffer.name, offset, type, dynamicIndex);
+            if (consumed < path.length)
+            {
+                throw new Error(`CjsFxOutputGLSL: unsupported access after constant-buffer member in ${root.name.ToString()}`);
+            }
+            return this._readValue(cbuffer.name, offset, type, dynamicIndex);
         }
         let text = this._readRegisters(cbuffer.name, offset, type, dynamicIndex);
         // Anything after the member (a swizzle or an index into a vector) applies to the value.
@@ -1588,7 +1588,7 @@ export class CjsFxOutputGLSL
      *
      * @param {string} name The buffer variable.
      * @param {number} offset The array's byte offset.
-     * @param {Type} type The array type, one dimension, its elements not structs.
+     * @param {Type} type The array type, one dimension.
      * @param {string|null} dynamicIndex A register offset computed at run time, or null.
      * @returns {string} The expression.
      */
@@ -1601,9 +1601,54 @@ export class CjsFxOutputGLSL
         const elements = [];
         for (let i = 0; i < type.arraySizes[0]; ++i)
         {
-            elements.push(this._readRegisters(name, offset + i * stride, element, dynamicIndex));
+            elements.push(this._readValue(name, offset + i * stride, element, dynamicIndex));
         }
         return `${glsl}(${elements.join(", ")})`;
+    }
+
+    /**
+     * Reads a whole struct at a byte offset of a constant buffer as a struct
+     * constructor, each member read at its packed offset. HLSL copies a
+     * struct read from a constant buffer (`Light l = PerObjectPS.lights[i];`),
+     * so this copy is the value.
+     *
+     * @param {string} name The buffer variable.
+     * @param {number} offset The struct's byte offset.
+     * @param {Type} type The struct type, not an array.
+     * @param {string|null} dynamicIndex A register offset computed at run time, or null.
+     * @returns {string} The expression.
+     */
+    _readStruct(name, offset, type, dynamicIndex)
+    {
+        const members = [];
+        for (const member of CjsFxHlslPacking.structLayout(type.symbol).members.values())
+        {
+            members.push(this._readValue(name, offset + member.offset, member.type, dynamicIndex));
+        }
+        return `${CjsFxGlslTypes.glslType(type, s => this._nameOf(s))}(${members.join(", ")})`;
+    }
+
+    /**
+     * Reads a value of any type at a byte offset of a constant buffer: an
+     * array, a struct or registers.
+     *
+     * @param {string} name The buffer variable.
+     * @param {number} offset The value's byte offset.
+     * @param {Type} type Its type.
+     * @param {string|null} dynamicIndex A register offset computed at run time, or null.
+     * @returns {string} The expression.
+     */
+    _readValue(name, offset, type, dynamicIndex)
+    {
+        if (type.arrayDimensions > 0)
+        {
+            return this._readArray(name, offset, type, dynamicIndex);
+        }
+        if (type.IsStruct())
+        {
+            return this._readStruct(name, offset, type, dynamicIndex);
+        }
+        return this._readRegisters(name, offset, type, dynamicIndex);
     }
 
     /**
