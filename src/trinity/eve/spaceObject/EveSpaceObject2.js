@@ -1057,6 +1057,12 @@ export class EveSpaceObject2 extends IInitialize
   static _shapeRadiusScratch = vec3.create();
 
   /**
+   * Shared scratch for Carbon's `Vector4( v, 0.f )` temporaries in the per-frame shader-data fill (cpp:669-670).
+   * @type {Float32Array}
+   */
+  static _vector4Scratch = vec4.create();
+
+  /**
    * A never-written EveChildUpdateParams: the fresh construction each pass's scratch is reset to.
    * @type {EveChildUpdateParams}
    */
@@ -2038,12 +2044,13 @@ export class EveSpaceObject2 extends IInitialize
     const shapeCenter = EveSpaceObject2._shapeCenterScratch;
     const shapeRadius = EveSpaceObject2._shapeRadiusScratch;
     this.GetShapeEllipsoid(shapeCenter, shapeRadius);
-    this._vsData.Set("ellpsoidRadii", [ shapeRadius[0], shapeRadius[1], shapeRadius[2], 0 ]);
-    this._vsData.Set("ellpsoidCenter", [ shapeCenter[0], shapeCenter[1], shapeCenter[2], 0 ]);
+    const vector4 = EveSpaceObject2._vector4Scratch;
+    this._vsData.Set("ellpsoidRadii", vec4.set(vector4, shapeRadius[0], shapeRadius[1], shapeRadius[2], 0));
+    this._vsData.Set("ellpsoidCenter", vec4.set(vector4, shapeCenter[0], shapeCenter[1], shapeCenter[2], 0));
 
     if (this.impactOverlay)
     {
-      this._psData.Set("impactDataOffset", [ this.impactOverlay.GetDataTextureOffset() ]);
+      this._psData.Set("impactDataOffset", this.impactOverlay.GetDataTextureOffset());
     }
 
     for (let slot = 0; slot < EveSpaceObject2.CUSTOM_MASK_MAX; slot++)
