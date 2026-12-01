@@ -18,6 +18,9 @@
 // whose every declaration the detailed hair containers list alike. Its own
 // inputs are declared as those containers list them: names, types, defaults,
 // annotations, sRGB flags, and sampler names and states.
+// NormalizeAvatarHairFrame, GetAvatarHairBumpedNormal and
+// GetAvatarHairDarkening are in AvatarHairSharedSurface.fxh, which the plain
+// hair's surface includes too.
 
 #ifndef AVATAR_HAIR_DETAILED_SURFACE_FXH
 #define AVATAR_HAIR_DETAILED_SURFACE_FXH
@@ -73,22 +76,8 @@ SamplerState TangentSampler
 // surface
 // --------------------------------------------------------------------------------------------------
 
-// A frame vector divided by its length where its squared length is above
-// 0.0001, else as it is.
-float3 NormalizeAvatarHairFrame( float3 v )
-{
-    float lengthSquared = dot( v, v );
-    return lengthSquared > 0.0001 ? v / sqrt( lengthSquared ) : v;
-}
-
-// The bumped normal: the normal map's normal, its xy biased by ( 0.0175, 0.01 ),
-// over the interpolated frame, x mirrored by cullDirection. The shading normal
-// is this normalized.
-float3 GetAvatarHairBumpedNormal( float2 normalMap, float3 normal, float3 tangent, float3 binormal, float cullDirection )
-{
-    float3 texNormal = DecodeAvatarNormal( normalMap, float2( 0.0175, 0.01 ) );
-    return NormalizeAvatarHairFrame( ( -texNormal.x * cullDirection ) * NormalizeAvatarHairFrame( tangent ) + texNormal.y * NormalizeAvatarHairFrame( binormal ) + texNormal.z * NormalizeAvatarHairFrame( normal ) );
-}
+// NormalizeAvatarHairFrame, GetAvatarHairBumpedNormal and GetAvatarHairDarkening.
+#include "AvatarHairSharedSurface.fxh"
 
 // The strand: the interpolated binormal made perpendicular to the bumped
 // normal, turned about that normal by TangentMap's red, read where the texture
@@ -140,16 +129,6 @@ AvatarHairSurface GetAvatarHairDetailedSurface( float2 texCoord, float2 normalMa
     surface.power2 = 1.0 + specularMap.a * ( HairSpecularFactors2.z - 1.0 );
     surface.tint2 = ( surface.albedo * HairSpecularFactors2.w + HairSpecularFactors2.x ) * HairSpecularColor2.rgb;
     return surface;
-}
-
-// The head darkening: what is lit is dimmed to a fifth at the head's centre,
-// 1.6 units up in object space, and left whole from 0.14 units away. The whole
-// lit colour is multiplied by it.
-float GetAvatarHairDarkening( float3 objectPosition )
-{
-    float distance = length( objectPosition - float3( 0.0, 1.6, 0.0 ) ) * 0.625;
-    float outside = pow( min( distance * distance * 130.0, 1.0 ), 1.5 );
-    return outside + 0.2 * ( 1.0 - outside );
 }
 
 // Main pass 0's clip: it keeps the opaque pixels, DiffuseMap.a 0.98 and above.
