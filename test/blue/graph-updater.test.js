@@ -11,6 +11,9 @@ import { readBlack } from "../support/blackReader.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
+import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 
 // GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
 // BeClasses.Next_GetValues. The oracle is the Red-shaped GraphWriter (cppctamber, 2026-12-01). Values carry a binary
@@ -230,4 +233,203 @@ test("shipped files give GraphWriter's values, full and skipping defaults", { ti
   assert.ok(read > 100, `${read} files read`);
   assert.ok(aliased > 0, "some files share objects");
   assert.deepEqual(differ, []);
+});
+
+// ---- Values in: Update (the port map's "Values in" row), reached through BeClasses.Next_Update.
+
+/** Values without `_guid`, which a new object cannot share with the one written. */
+function withoutGuids(values)
+{
+  return JSON.parse(JSON.stringify(values, (key, value) => key === "_guid" ? undefined : typeof value === "bigint" ? `${value}n` : ArrayBuffer.isView(value) ? Array.from(value) : value));
+}
+
+/** A class mapping INotify that counts what it is told. */
+class NotifyNode
+{
+  a = 0;
+  b = 0;
+  modified = [];
+  OnModified(name) { this.modified.push(name); return true; }
+}
+meta.decorateField(NotifyNode, "a", type.int32);
+meta.decorateField(NotifyNode, "b", type.int32);
+meta.define(NotifyNode, { name: "GraphUpdaterNotifyNode", interfaces: [ INotify ], members: [
+    [ be.ATTR, "a", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "b", be.READWRITE | be.PERSIST ]
+  ] });
+
+/** A class mapping INotify and IInitialize: the Copier tells it nothing and initializes it. */
+class InitializeNode extends NotifyNode
+{
+  initialized = 0;
+  Initialize() { this.initialized++; return true; }
+}
+meta.define(InitializeNode, { name: "GraphUpdaterInitializeNode", chainTo: NotifyNode, interfaces: [ INotify, IInitialize ] });
+
+/**
+ * Members whose new instance holds a value its own type refuses, so values out cannot come back in: class defects,
+ * not GraphUpdater's.
+ */
+const REFUSED = new Map([
+  [ "TriTextureRes", "type: a LONG member that starts null" ],
+  [ "CjsCharacterModifier", "weight: a DOUBLE member that starts null" ],
+  [ "paperDoll.AvatarPartMetaData", "soundTag: a member that starts null, which its type refuses" ],
+  [ "CjsCharacterSceneCharacter", "animation_lipsync_audio_delay: a row of type INVALID, written as \"Error\"" ]
+]);
+
+test("Update takes values out back into a new object of every registered class", () =>
+{
+  const differ = [];
+  let count = 0;
+  for (const registration of getClassRegistrations())
+  {
+    const object = newInstance(registration), name = registration.name;
+    if (object === null || REFUSED.has(name)) continue;
+    // Update initializes what it fills, as the Copier does (Copier.cpp:207-210), so the source is initialized too; a
+    // class whose Initialize cannot run without its services is left out.
+    if (BeClasses.QueryThisInterface(object, IInitialize, object.constructor, 1) !== null)
+    {
+      try
+      {
+        object.Initialize();
+      }
+      catch
+      {
+        continue;
+      }
+    }
+    count++;
+    try
+    {
+      const values = BeClasses.Next_GetValues(object), fresh = createInstance(name);
+      BeClasses.Next_Update(fresh, values);
+      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values));
+    }
+    catch (error)
+    {
+      differ.push(`${name}: ${String(error.message).slice(0, 200)}`);
+    }
+  }
+  assert.ok(count > 700, `${count} classes`);
+  assert.deepEqual(differ, []);
+});
+
+test("shipped files: values out, Update a new object, values out again give the same values; Update leaves a GraphReader-read object as it was", { timeout: 600000 }, async t =>
+{
+  const resources = await clientResources();
+  if (resources.skip) return t.skip(resources.skip);
+
+  const differ = [];
+  let read = 0, unchanged = 0;
+  for (const path of resources.Sample(".black", 150))
+  {
+    let root;
+    try
+    {
+      root = readBlack(await resources.Read(path), { initialize: false });
+    }
+    catch
+    {
+      continue;
+    }
+    read++;
+    const values = BeClasses.Next_GetValues(root);
+    try
+    {
+      const fresh = createInstance(values._type);
+      BeClasses.Next_Update(fresh, values);
+      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values), "round trip");
+
+      const read = new GraphReader().CreateObject(new GraphWriter().WriteObject(root, { skipDefaults: false }));
+      const before = withoutGuids(BeClasses.Next_GetValues(read));
+      if (BeClasses.Next_Update(read, values) === false) unchanged++;
+      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(read)), before, "GraphReader's object");
+    }
+    catch (error)
+    {
+      differ.push(`${path}: ${String(error.message).slice(0, 300)}`);
+    }
+  }
+  assert.ok(read > 100, `${read} files read`);
+  assert.deepEqual(differ, []);
+  t.diagnostic(`${unchanged} of ${read} GraphReader objects unchanged by Update`);
+});
+
+test("a partial patch touches only the members it names", () =>
+{
+  const transform = new EveTransform();
+  transform.name = "before";
+  const before = BeClasses.Next_GetValues(transform);
+  const changes = BeClasses.Next_Update(transform, { name: "after", display: true });
+  assert.deepEqual([ ...changes ], [ [ transform, [ "name" ] ] ], "display was already true");
+  assert.deepEqual(BeClasses.Next_GetValues(transform), { ...before, name: "after" });
+  assert.equal(BeClasses.Next_Update(transform, { name: "after" }), false, "nothing changed");
+});
+
+test("object lists match items by guid, record an order change once, and make an item whose guid matches nothing", () =>
+{
+  const root = new GuidNode(), a = new GuidNode(), b = new GuidNode();
+  a.value = 1;
+  b.value = 2;
+  root.items.push(a, b);
+  const values = BeClasses.Next_GetValues(root);
+  values.items.reverse();
+  values.items[0].value = 20;
+
+  assert.deepEqual([ ...BeClasses.Next_Update(root, values) ], [ [ b, [ "value" ] ], [ root, [ "items" ] ] ]);
+  assert.deepEqual(root.items, [ b, a ], "the same objects, reordered");
+  assert.equal(b.value, 20);
+  assert.equal(BeClasses.Next_Update(root, values), false, "the order is recorded only when it changes");
+
+  // Staged guids: an item whose guid matches nothing is made from _type; a guid given twice matches once.
+  values.items[1]._guid = -1;
+  BeClasses.Next_Update(root, values);
+  assert.equal(root.items[0], b);
+  assert.notEqual(root.items[1], a);
+  assert.equal(root.items[1].value, 1);
+  const kept = root.items[1];
+  kept.GetGuid();
+  kept.__cjs.guid = b.GetGuid();
+  const twice = BeClasses.Next_GetValues(root);
+  BeClasses.Next_Update(root, twice);
+  assert.equal(root.items[0], b, "the first of a guid given twice matches");
+  assert.notEqual(root.items[1], kept, "the second is made");
+});
+
+test("a list without identity matches its items by place", () =>
+{
+  const { scene, a, b } = sharedScene();
+  const values = BeClasses.Next_GetValues(scene, { skipGUIDs: true });
+  values.objects[0].name = "first";
+  values.objects[1] = { _type: "EveTransform", name: "second" };
+  assert.deepEqual([ ...BeClasses.Next_Update(scene, values) ], [ [ a, [ "name" ] ], [ b, [ "name" ] ] ]);
+  assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ a, b ]);
+});
+
+test("null releases an object; a dry run writes nothing", () =>
+{
+  const root = new GuidNode(), child = new GuidNode();
+  root.child = child;
+  assert.deepEqual([ ...BeClasses.Next_Update(root, { child: null, value: 3 }, { dryRun: true }) ], [ [ root, [ "value", "child" ] ] ]);
+  assert.equal(root.child, child);
+  assert.equal(root.value, 0);
+
+  assert.deepEqual([ ...BeClasses.Next_Update(root, { child: null }) ], [ [ root, [ "child" ] ] ]);
+  assert.equal(root.child, null);
+});
+
+test("OnModified once per changed member, none for an object that initializes, which is initialized instead", () =>
+{
+  const notify = new NotifyNode();
+  BeClasses.Next_Update(notify, { a: 1, b: 0 });
+  assert.deepEqual(notify.modified, [ "a" ]);
+  BeClasses.Next_Update(notify, { a: 2, b: 2 });
+  assert.deepEqual(notify.modified, [ "a", "a", "b" ]);
+  BeClasses.Next_Update(notify, { a: 5 }, { dryRun: true });
+  assert.deepEqual(notify.modified, [ "a", "a", "b" ], "a dry run tells nothing");
+
+  const initializing = new InitializeNode();
+  BeClasses.Next_Update(initializing, { a: 1, b: 1 });
+  assert.deepEqual(initializing.modified, []);
+  assert.equal(initializing.initialized, 1);
 });

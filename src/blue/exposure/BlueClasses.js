@@ -312,6 +312,20 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
+   * Ours, for tests until CjsGraph goes: values taken into an object through a fresh GraphUpdater
+   * (`GraphUpdater.Update`). It takes its final name then (graph-methods-review.md § 5).
+   *
+   * @param {object} object The object.
+   * @param {object} values Its values, whole or partial.
+   * @param {{mask?: number, dryRun?: boolean}} [options={}] See `GraphUpdater.Update`.
+   * @returns {Map<object, string[]>|false} What changed, or false.
+   */
+  Next_Update(object, values, options = {})
+  {
+    return new GraphUpdater().Update(object, values, options);
+  }
+
+  /**
    * `GetRtti( const Be::ClassInfo *ci )` (BlueClasses.cpp:586-593): the
    * class's run-time type information view, built on the first request
    * and kept on the class info. The view reads its current canonical rows.

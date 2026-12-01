@@ -2,17 +2,20 @@
 // Source: blue/src/IRootWriter.cpp:14-268 (WriteMembers, WriteList, WriteDict)
 // Source: blue/src/YamlWriter.cpp:322-382 (WriteIRoot by reference and by pointer: the class event map and aliases)
 // Source: blueexposure/BlueMemberIterator.cpp:121-176 (SkipEquals, IsEqual, IsInteresting)
+// Source: blueexposure/Copier.cpp:137-213 (CopyToInternal: notify, compare, copy, OnModified, AssignTo, Initialize)
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { meta } from "#schema";
-import { BeClasses } from "./classes/registry.js";
+import { BeClasses, createInstance } from "./classes/registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { IBlueStructureList } from "./IBlueStructureList.js";
 import { ICustomPersist } from "./ICustomPersist.js";
+import { IInitialize } from "./IInitialize.js";
 import { IList } from "./IList.js";
+import { INotify } from "./INotify.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 const { BLUE, BLUE_IMPOSTER } = ClassInfo.RowMask;
@@ -21,11 +24,14 @@ const { BLUE, BLUE_IMPOSTER } = ClassInfo.RowMask;
 const ERROR = Symbol("GraphUpdater.ERROR");
 
 /**
- * Ours: one walk over an object's members that gives its values and, in a later step, takes values back into it. Its
- * values out are Carbon's writer's member walk with values for a stream: each member its row's `ConvertToValues`, an
- * object as its values with `_type`, and an object met again as `{ _ref }` to the `_id` its first values take.
+ * Ours: one walk over an object's members that gives its values and takes values back into it. Its values out are
+ * Carbon's writer's member walk with values for a stream: each member its row's `ConvertToValues`, an object as its
+ * values with `_type`, and an object met again as `{ _ref }` to the `_id` its first values take. Its values in are
+ * Carbon's Copier with values for a source: only the members the values name, each compared and stored, an object
+ * matched or made, and each object told and initialized as the Copier tells and initializes its destination.
  *
- * Carbon has no dict writer; its Python side converts one member at a time (ConvertToPython).
+ * Carbon has no dict writer or reader of its own kind; its Python side converts one member at a time
+ * (ConvertToPython, ConvertFromPython).
  *
  * Modelled on: IRootWriter::WriteMembers (blue/src/IRootWriter.cpp:14-230)
  * Modelled on: Copier::CopyToInternal (blueexposure/Copier.cpp:137-213)
@@ -69,6 +75,27 @@ export class GraphUpdater
    * @type {number}
    */
   _anchorNumber = 0;
+
+  /**
+   * Ours: whether `Update` only records what would change, writing nothing.
+   *
+   * @type {boolean}
+   */
+  _dryRun = false;
+
+  /**
+   * Ours: `Update`'s change record, each object changed to the names of its changed members.
+   *
+   * @type {Map<object, string[]>}
+   */
+  _changes = new Map();
+
+  /**
+   * Ours: `Update`'s anchors, each `_id` the values give to the object it names, for a later `{ _ref }`.
+   *
+   * @type {Map<number, object>}
+   */
+  _ids = new Map();
 
   /**
    * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`,
@@ -328,6 +355,403 @@ export class GraphUpdater
     persist.ReleaseWriteBuffer(buffer);
     return bytes;
   }
+
+  /**
+   * Ours: takes values into an object. Only the members the values name are touched; each is compared with what the
+   * object holds and stored only when it differs; an object member is matched or made (`_UpdateObject`); and every
+   * object the values reach is told of its changed members and initialized, as Carbon's Copier does its destination.
+   *
+   * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
+   *
+   * @param {object} object The object.
+   * @param {object} values Its values, whole or partial, in `GetValues`' form.
+   * @param {{mask?: number, dryRun?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits) and whether
+   *   nothing is written: the record then says what would change.
+   * @returns {Map<object, string[]>|false} Each object changed to the names of its changed members, or false when
+   *   nothing changed.
+   */
+  Update(object, values, options = {})
+  {
+    this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
+    this._dryRun = options.dryRun === true;
+    try
+    {
+      this._CopyToInternal(object, values);
+      return this._changes.size === 0 ? false : this._changes;
+    }
+    finally
+    {
+      this._changes = new Map();
+      this._ids.clear();
+    }
+  }
+
+  /**
+   * Carbon: Copier::CopyToInternal (blueexposure/Copier.cpp:137-213): notification off when the destination
+   * initializes; each PERSIST member that differs copied, then OnModified for it; Initialize at the end.
+   *
+   * @adapted the source is values: only the members they name, each compared and stored by `_UpdateMember`; the
+   *   changed names are recorded. The source's ICopierCustomAssignment::AssignTo (:195-198) has no object to come from;
+   *   the containers that map it (BlueList, BlueStructureList) are members here, updated through their own doors. A
+   *   dry run writes nothing, tells nothing and initializes nothing.
+   * @param {object} dest The object.
+   * @param {object} values Its values.
+   * @returns {boolean} Whether a member changed.
+   * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
+   */
+  _CopyToInternal(dest, values)
+  {
+    const classId = ClassInfo.exposeToBlue(dest.constructor).classId;
+    if (Object.hasOwn(values, "_type") && values._type !== classId)
+      throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
+    if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
+
+    let notify = this._QueryInterface(dest, INotify);
+    const init = this._QueryInterface(dest, IInitialize);
+    if (init !== null) notify = null;
+
+    const changed = [];
+    const rows = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
+    for (let i = 0; i < rows.length; i++)
+    {
+      const entry = rows[i];
+      if (!GraphUpdater._IsInteresting(entry) || !Object.hasOwn(values, entry.name)) continue;
+      if (!this._UpdateMember(dest, entry, values[entry.name])) continue;
+      changed.push(entry.name);
+      if (notify !== null && !this._dryRun) notify.OnModified(entry.name);
+    }
+
+    if (changed.length !== 0) this._changes.set(dest, changed);
+    if (init !== null && !this._dryRun) init.Initialize();
+    return changed.length !== 0;
+  }
+
+  /**
+   * Ours: one member from its values, by its type as `_WriteMember` writes it: a value converted and stored when it
+   * differs, an embedded object updated in place, a pointer matched or made, a list, dict or structure list updated
+   * through its own doors. CHARARRAY and PYOBJECTPTR, which the writer cannot write, are not read.
+   *
+   * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is compared with
+   * its row's `AreEqual` against its `ConvertFromValues`, and our containers of values and a wrapped member, whose
+   * `AreEqual` never answers equal, by their values.
+   *
+   * @param {object} object The object.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {*} value The member's values.
+   * @returns {boolean} Whether the member changed.
+   * @throws {TypeError} When the row's variable refuses the value.
+   */
+  _UpdateMember(object, entry, value)
+  {
+    const holder = beMapMemberOffset(object, entry), slot = entry.slot, current = holder[slot];
+    switch (entry.type)
+    {
+      case VARTYPE.BINARYBLOCK:
+        return this._UpdateBinaryBlock(object, entry, value);
+      case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
+        return false;
+      case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
+        return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value));
+      case VARTYPE.RAWSTRUCT:
+        return this._CopyToInternal(current, value);
+      case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
+        if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value);
+        return this._UpdateByValues(entry, holder, slot, current, value);
+      case VARTYPE.VALUESMAP:
+        return this._UpdateByValues(entry, holder, slot, current, value);
+      case VARTYPE.IROOT:
+        if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
+        if (this._QueryInterface(current, IList) !== null) return this._UpdateList(current, value);
+        if (entry.collection === "map") return this._UpdateDict(current, value);
+        if (this._QueryInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
+        if (entry.collection !== null) return this._UpdateList(current, value);
+        return this._CopyToInternal(current, value);
+      default:
+      {
+        const scratch = {};
+        if (!entry.variable.ConvertFromValues(entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
+        if (entry.variable.AreEqual(entry, current, scratch[slot])) return false;
+        if (!this._dryRun) entry.variable.ConvertFromValues(entry, holder, slot, value);
+        return true;
+      }
+    }
+  }
+
+  /**
+   * Ours: a member whose `AreEqual` cannot compare (our containers of values, a wrapped member): compared by its values,
+   * then converted and stored when they differ.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} slot Its slot.
+   * @param {*} current What it holds.
+   * @param {*} value Its values.
+   * @returns {boolean} Whether it changed.
+   * @throws {TypeError} When the row's variable refuses the value.
+   */
+  _UpdateByValues(entry, holder, slot, current, value)
+  {
+    if (GraphUpdater._SameValues(this._WriteMember(entry, current, null), value)) return false;
+    if (!this._dryRun && !entry.variable.ConvertFromValues(entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
+    return true;
+  }
+
+  /**
+   * Ours: stores an object member's new object, when it is another than the one held; null releases it.
+   *
+   * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438) stores what CopyTo made.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} slot Its slot.
+   * @param {?object} current The object held.
+   * @param {?object} next The object the values give.
+   * @returns {boolean} Whether it changed.
+   * @throws {TypeError} When the row's variable refuses the object.
+   */
+  _Store(entry, holder, slot, current, next)
+  {
+    if (next === (current ?? null)) return false;
+    if (!this._dryRun && !entry.variable.ConvertFromValues(entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
+    return true;
+  }
+
+  /**
+   * Ours: the object an object member's values give: null; the object an earlier `_id` named (`{ _ref }`); the object
+   * held, updated, when the values match it (`_Matches`); else a new one of the values' `_type`, made through the
+   * registry and updated. A dry run makes none, and answers a stand-in that matches nothing.
+   *
+   * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94).
+   *
+   * @param {?object} current The object held.
+   * @param {?object} value Its values.
+   * @returns {?object} The object.
+   * @throws {TypeError} When the values name no registered class.
+   */
+  _UpdateObject(current, value)
+  {
+    if (value === null) return null;
+    if (Object.hasOwn(value, "_ref")) return this._ids.get(value._ref) ?? null;
+    if (current !== null && this._Matches(current, value))
+    {
+      this._CopyToInternal(current, value);
+      return current;
+    }
+    if (this._dryRun) return GraphUpdater._NEW;
+
+    const created = createInstance(value._type);
+    if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
+    this._CopyToInternal(created, value);
+    return created;
+  }
+
+  /**
+   * Ours: whether an object's values are for the object held: by guid when they carry one (only a graph root has one,
+   * `ICjsGraphRoot.getGuid`), otherwise by class, as an item without identity matches by position
+   * (graph-methods-review.md § 5).
+   *
+   * @param {object} current The object held.
+   * @param {object} value Its values.
+   * @returns {boolean} Whether they match.
+   */
+  _Matches(current, value)
+  {
+    if (Object.hasOwn(value, "_guid"))
+      return BeClasses.DynamicCast(current, ICjsGraphRoot) !== null && ICjsGraphRoot.getGuid(current) === value._guid;
+    return ClassInfo.exposeToBlue(current.constructor).classId === value._type;
+  }
+
+  /**
+   * Ours: the objects an object list's values give, in order: an item with `_guid` matches the first held item of that
+   * guid, each held item once, so a guid given twice is matched once; an item without identity matches the held item
+   * at its place.
+   *
+   * @param {Array<?object>} items The items held.
+   * @param {Array<?object>} values The items' values.
+   * @returns {Array<?object>} The items.
+   */
+  _UpdateItems(items, values)
+  {
+    const byGuid = new Map();
+    for (const item of items)
+    {
+      if (item === null || BeClasses.DynamicCast(item, ICjsGraphRoot) === null) continue;
+      const guid = ICjsGraphRoot.getGuid(item);
+      if (!byGuid.has(guid)) byGuid.set(guid, item);
+    }
+
+    const next = [];
+    for (let i = 0; i < values.length; i++)
+    {
+      const value = values[i];
+      let held = null;
+      if (value !== null && Object.hasOwn(value, "_guid"))
+      {
+        held = byGuid.get(value._guid) ?? null;
+        byGuid.delete(value._guid);
+      }
+      else if (i < items.length) held = items[i];
+      next.push(this._UpdateObject(held, value));
+    }
+    return next;
+  }
+
+  /**
+   * Ours: an object list's items from its values, the list's contents replaced only when its items or their order
+   * changed: a BlueList through Carbon's IList doors, `Remove(-1)` then `Append` (BlueListUtil.h:594-660),
+   * a plain array or Set in place.
+   *
+   * @param {Iterable<?object>} list The list.
+   * @param {Array<?object>} values Its items' values.
+   * @returns {boolean} Whether its items or their order changed.
+   */
+  _UpdateList(list, values)
+  {
+    const items = Array.from(list), next = this._UpdateItems(items, values);
+    if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
+    if (this._dryRun) return true;
+
+    if (this._QueryInterface(list, IList) !== null)
+    {
+      list.Remove(-1);
+      for (const item of next) list.Append(item);
+    }
+    else if (list instanceof Set)
+    {
+      list.clear();
+      for (const item of next) list.add(item);
+    }
+    else
+    {
+      list.length = 0;
+      list.push(...next);
+    }
+    return true;
+  }
+
+  /**
+   * Ours: an array of objects (our STD_VECTOR or VALUES of object rows) from its values, as an object list.
+   *
+   * @param {object} holder The member's holder.
+   * @param {string|number} slot Its slot.
+   * @param {?Array<?object>} current The array held, or null.
+   * @param {?Array<?object>} values Its items' values, or null.
+   * @returns {boolean} Whether it changed.
+   */
+  _UpdateObjectArray(holder, slot, current, values)
+  {
+    if (values === null || current === null)
+    {
+      const next = values === null ? null : this._UpdateItems([], values);
+      if (next === current) return false;
+      if (!this._dryRun) holder[slot] = next;
+      return true;
+    }
+    return this._UpdateList(current, values);
+  }
+
+  /**
+   * Ours: a dict's objects from its values, each key matching the object it holds; the dict's entries replaced only
+   * when they changed.
+   *
+   * @param {Map<string, ?object>} dict The dict.
+   * @param {object} values Its objects' values by key.
+   * @returns {boolean} Whether its entries changed.
+   */
+  _UpdateDict(dict, values)
+  {
+    const keys = Object.keys(values), next = keys.map(key => this._UpdateObject(dict.get(key) ?? null, values[key]));
+    if (keys.length === dict.size && keys.every((key, i) => dict.has(key) && dict.get(key) === next[i])) return false;
+    if (this._dryRun) return true;
+
+    dict.clear();
+    for (let i = 0; i < keys.length; i++) dict.set(keys[i], next[i]);
+    return true;
+  }
+
+  /**
+   * Ours: a structure list's records from their script records, replaced through its script doors (`PyClear`,
+   * `PyAppend`, BlueStructureList.h:271-288) only when they differ.
+   *
+   * @param {BlueStructureList} list The structure list.
+   * @param {object[]} values Its records' script records.
+   * @returns {boolean} Whether its records changed.
+   */
+  _UpdateStructureList(list, values)
+  {
+    if (GraphUpdater._SameValues(this._WriteStructureList(list), values)) return false;
+    if (this._dryRun) return true;
+
+    list.PyClear();
+    for (const record of values) list.PyAppend(record);
+    return true;
+  }
+
+  /**
+   * Ours: a binary block's bytes, given to its owner's ICustomPersist as a reader gives them (AllocateReadBuffer, then
+   * SetBufferAndSize) when they differ from the bytes it holds.
+   *
+   * Carbon's Copier copies no binary block: its row has no size to compare (Copier.cpp:165-176).
+   *
+   * @param {object} object The owner.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {Uint8Array} value The bytes.
+   * @returns {boolean} Whether they changed.
+   */
+  _UpdateBinaryBlock(object, entry, value)
+  {
+    const persist = this._QueryInterface(object, ICustomPersist);
+    if (persist === null) return false;
+    if (GraphUpdater._SameValues(this._WriteBinaryBlock(persist, entry.name), value)) return false;
+    if (this._dryRun) return true;
+
+    const buffer = persist.AllocateReadBuffer(entry.name, value.byteLength);
+    buffer.set(value);
+    persist.SetBufferAndSize(entry.name, buffer, value.byteLength);
+    return true;
+  }
+
+  /**
+   * Ours: whether a row's values hold objects: an object pointer, a weak reference or an embedded object.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} item The item row.
+   * @returns {boolean} Whether they do.
+   */
+  static _HoldsObjects(item)
+  {
+    return item.type === VARTYPE.IROOTPTR || item.type === VARTYPE.IROOTWEAKREF || item.type === VARTYPE.IROOT;
+  }
+
+  /**
+   * Ours: whether two values are the same: numbers by value (NaN as NaN, -0 as 0), arrays and typed arrays element by
+   * element, objects key by key.
+   *
+   * @param {*} a A value.
+   * @param {*} b A value.
+   * @returns {boolean} Whether they are the same.
+   */
+  static _SameValues(a, b)
+  {
+    if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return true;
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+    if (Array.isArray(a) || ArrayBuffer.isView(a))
+    {
+      if (!(Array.isArray(b) || ArrayBuffer.isView(b)) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!GraphUpdater._SameValues(a[i], b[i])) return false;
+      return true;
+    }
+    const keys = Object.keys(a);
+    if (keys.length !== Object.keys(b).length) return false;
+    for (const key of keys) if (!Object.hasOwn(b, key) || !GraphUpdater._SameValues(a[key], b[key])) return false;
+    return true;
+  }
+
+  /**
+   * Ours: what a dry run answers for an object it would make: matches nothing held, so the member counts as changed.
+   *
+   * @type {object}
+   */
+  static _NEW = {};
 
   /**
    * Ours: Carbon's `BlueCastPtr` to an interface, through BlueClasses.QueryThisInterface, silent.
