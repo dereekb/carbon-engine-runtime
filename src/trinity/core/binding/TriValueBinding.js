@@ -105,7 +105,7 @@ export class TriValueBinding extends INotify
    * @implemented
    * @returns {object|null} Binding result.
    */
-  @type.rootRef("IRoot")
+  @type.object.ref.weak("IRoot")
   get sourceObject()
   {
     return this.GetCurrentSourceObject();
@@ -147,7 +147,7 @@ export class TriValueBinding extends INotify
    * @implemented
    * @returns {object|null} Binding result.
    */
-  @type.rootRef("IRoot")
+  @type.object.ref.weak("IRoot")
   get destinationObject()
   {
     return this.GetCurrentDestinationObject();
