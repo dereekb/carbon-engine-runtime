@@ -1,6 +1,6 @@
 // Not in Carbon: the Picking pixel stage of the shipped effects under
 // res:/graphics/effect.dx11/managed/interior/avatar/ (the single-pass skins, the
-// linear BRDF and portrait basic), whose Picking pixel stages are byte-identical,
+// linear BRDF, portrait basic and the eye), whose Picking pixel stages are byte-identical,
 // with the constants it reads, for their V5 space entries. Its vertex stage,
 // SkinPickingVS, is in SkinVertex.fxh.
 

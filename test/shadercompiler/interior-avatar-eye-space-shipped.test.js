@@ -15,6 +15,11 @@
 // - The reflection's weight: the shipped stage sums it over its interior lights, ours over the sun and the tile's
 //   lights. With one light, with several, and with lights out of range, which the shipped stage counts in slot 4 and
 //   on, and ours does not (the marked departure).
+// - The sun's scale and shadow on the reflection's weight: ours at sun scale z and sun shadow s against the shipped
+//   stage's one light under a spot shadow of z * s, which scales that light's share of the weight as ours scales the
+//   sun's.
+// - The ambient's normal: ours with the environment map and SH on, against the ambient computed here along the shipped
+//   stage's bumped normal, since no shipped input reaches it (the shipped ambient reads no normal).
 // - The lower-eye mask on both sides of its threshold; the ambient and MaterialDiffuseColor; CE-291.
 // - Negative controls change one input of ours and must differ.
 // - Main has no clip: the shipped Main and our Main and Depth cover every pixel.
@@ -29,7 +34,7 @@ import assert from "node:assert/strict";
 import { getDevice, releaseDevice } from "./support/dawn.js";
 import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, makeRecords, setup, drawLit, litCase,
-    draw, pipeline, uniformBuffer, registers, shippedResources, oursResources,
+    draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources,
     makeGrid, GRID_LAYOUT, sceneRegisters, dumpPS, SHIPPED_VARYINGS, OURS_VARYINGS
 } from "./support/skinSpaceDawn.js";
 
@@ -534,6 +539,211 @@ test("the ambient: the shipped scene ambient and our AmbientColor of the same li
     assert.ok(worst <= 2e-4, `ambient differs by ${worst} relative`);
     assert.ok(worstTinted > 1e-2, `tinted: ${worstTinted}`);
     assert.equal(untinted.maxAbs, 0);
+});
+
+// ---------------------------------------------------------------- the sun's scale and shadow, and the ambient's normal
+/**
+ * A 1x1 map of one value.
+ *
+ * @param {number} value The value.
+ * @returns {GPUTextureView} The view.
+ */
+const solidMap = value => texture("rgba32float", 1, 1, new Float32Array([ value, value, value, value ]), 16);
+
+/**
+ * The shipped side's resources with one light of colour 0 under a spot shadow of k / 25: SpotlightShadow0 a 5x5 map
+ * whose first k texels pass the depth compare (1) and the rest fail (0), NoiseMap 0 so the taps are not rotated, and
+ * invShadowSize 0.2, so the 25 taps around the projection (0.5, 0.5) land one on each texel's centre.
+ *
+ * @param {import("./support/skinSpaceDawn.js").SkinCase} c The case.
+ * @param {number} k The taps that pass.
+ * @returns {object} The resources by name.
+ */
+function shippedSpotShadow(c, k)
+{
+    const data = new Float32Array(25 * 4);
+    data.fill(1, 0, k * 4);
+    return {
+        ...shippedResources(shipped.get("Main"), c),
+        cb2: uniformBuffer(registers(15, { 4: [ 0, 0, 0, 0 ], 9: [ 0, 0, 0, c.cull ], 14: [ 0, 0, 0.2, 1 ] })),
+        cb4: shippedLights([ { position: c.light.position, radius: 1e6, color: [ 0, 0, 0 ] } ]),
+        t3: texture("rgba32float", 5, 5, data, 16),
+        t7: solidMap(0)
+    };
+}
+
+/**
+ * Our side's resources with the sun of colour 0 along the case's light, no tile lights, the sun scale z and the sun's
+ * shadow s.
+ *
+ * @param {import("./support/skinSpaceDawn.js").SkinCase} c The case.
+ * @param {number} z CharacterSpaceSceneData.z.
+ * @param {number} s EveSpaceSceneShadowMap's value.
+ * @returns {Promise<object>} The resources by name.
+ */
+async function oursSun(c, z, s)
+{
+    const tap = ours.get("Tap");
+    return {
+        ...oursResources(tap, c),
+        ...await oursLights(direction(c.light), [ 0, 0, 0 ], []),
+        "pixel:cb0": uniformBuffer(localConstants(tap, tap.pixel, { ...MATERIAL, ...c.material, CharacterSpaceSceneData: [ c.cull, 1, z, 0 ] })),
+        EveSpaceSceneShadowMap: solidMap(s)
+    };
+}
+
+test("the sun's scale and shadow on the reflection's weight: ours at sun scale z and sun shadow s matches the shipped stage's one light under a spot shadow of z * s", { skip }, async () =>
+{
+    // The lights' colours 0, so only the reflection is left: saturate( shadow * EyeOptions.y * N.L ) * EyeOptions.x * R.
+    // EyeOptions.y 0.6 keeps the weight under 1, so its saturate holds nothing, with z and s or without them.
+    const c = eyeCase(1515, { light: LIGHTS[0], cull: 1, material: { EyeOptions: [ 0.8, 0.6, 1.1347, 2.0662 ] } });
+    const drawBoth = async (k, z, s) =>
+    {
+        const [ a ] = await draw(pipelines.shippedTap, shippedSpotShadow(c, k), { records: c.records });
+        const [ b ] = await draw(pipelines.oursTap, await oursSun(c, z, s), { records: c.records });
+        return [ a, b ];
+    };
+    // The shipped stage unshadowed: where it reflects, and its own response to its shadow, k / 25 of this.
+    const [ full ] = await drawBoth(25, 1, 1);
+    const reflecting = Array.from({ length: W * H }, (_, p) => full[p * 4] > 1e-4).filter(Boolean).length;
+    const results = [];
+    for (const [ name, k, z, s ] of [
+        [ "sun scale 0", 0, 0, 1 ],
+        [ "sun scale 0.4", 10, 0.4, 1 ],
+        [ "sun shadow 0.4", 10, 1, 0.4 ],
+        [ "sun scale 0.5, shadow 0.8", 10, 0.5, 0.8 ]
+    ])
+    {
+        const [ a, b ] = await drawBoth(k, z, s);
+        let linear = 0;
+        for (let p = 0; p < W * H; p++)
+        {
+            for (let ch = 0; ch < 3; ch++)
+            {
+                if (full[p * 4 + ch] > 1e-4) linear = Math.max(linear, Math.abs(a[p * 4 + ch] / full[p * 4 + ch] - k / 25));
+            }
+        }
+        const r = compareTargets(a, b);
+        results.push([ name, r, linear ]);
+        measured.push([ `reflection, ${name}`, 1515, { ...r, reflecting, linear } ]);
+    }
+    assert.ok(reflecting > 500, `${reflecting} pixels reflect`);
+    for (const [ name, r, linear ] of results)
+    {
+        assert.equal(r.cases, W * H);
+        assert.ok(linear <= 1e-5, `${name}: the shipped reflection is off k / 25 of the unshadowed by ${linear}`);
+        assert.ok(r.maxRel <= 2e-6 && r.maxAbs <= 1e-6, `${name}: largest differences ${r.maxRel} relative, ${r.maxAbs} absolute`);
+    }
+});
+
+// EveSpaceSceneEnvMap's faces, +X, -X, +Y, -Y, +Z and -Z, one colour each.
+const ENV_FACES = [ [ 0.9, 0.2, 0.1 ], [ 0.1, 0.8, 0.3 ], [ 0.2, 0.3, 0.9 ], [ 0.6, 0.6, 0.1 ], [ 0.3, 0.1, 0.5 ], [ 0.7, 0.4, 0.8 ] ];
+// The object's SH, as EvaluateShLighting reads it: rows 0-2 each channel's linear band and constant, rows 3-5 each
+// channel's xy, yz, zz and zx terms, row 6 the x * x - y * y term.
+const SH = [ [ 0.3, 0.5, -0.2, 0.9 ], [ -0.4, 0.2, 0.3, 0.8 ], [ 0.1, -0.3, 0.4, 0.7 ], [ 0.05, -0.04, 0.03, 0.02 ], [ -0.03, 0.05, 0.02, -0.04 ], [ 0.04, 0.02, -0.05, 0.03 ], [ 0.03, -0.02, 0.04, 0 ] ];
+// AmbientColor: rgb, and in a the environment map's weight.
+const AMBIENT = [ 0.05, 0.04, 0.03, 0.7 ];
+
+/**
+ * A pixel's bumped normal as the shipped stage builds it: the normal map decoded with its biases, its xy scaled, on the
+ * normalized interpolated frame. Scale 1 gives the shading normal Nc; EyeOptions2.z gives the diffuse's Nd.
+ *
+ * @param {import("./support/skinSpaceDawn.js").SkinCase} c The case, with centred records.
+ * @param {number} seed The maps' seed.
+ * @param {number} p The pixel.
+ * @param {number} scale The scale of the decoded xy.
+ * @returns {number[]} The unit normal.
+ */
+function bumpedNormal(c, seed, p, scale)
+{
+    const x = p % W, y = Math.floor(p / W);
+    const texel = p % 37 === 0 ? [ 0.99, 0.99 ] : [ 0.1 + 0.8 * hash(x, y, seed + 4), 0.1 + 0.8 * hash(x, y, seed + 5) ];
+    const tx = (Math.fround(texel[0]) + 0.0175) * 2 - 1, ty = (Math.fround(texel[1]) + 0.01) * 2 - 1;
+    const tz = Math.sqrt(Math.max(1 - (tx * tx + ty * ty), 0));
+    const unit = v => v.map(e => e / Math.hypot(...v));
+    const [ n, t, b ] = [ 8, 12, 16 ].map(o => unit(Array.from(c.records.subarray(p * 32 + o, p * 32 + o + 3))));
+    return unit([ 0, 1, 2 ].map(k => -(tx * scale) * c.cull * t[k] + ty * scale * b[k] + tz * n[k]));
+}
+
+/**
+ * The environment map's face a direction samples: its largest component's axis and sign.
+ *
+ * @param {number[]} n The direction.
+ * @returns {number} The face.
+ */
+function envFace(n)
+{
+    const [ ax, ay, az ] = n.map(Math.abs);
+    if (ax >= ay && ax >= az) return n[0] > 0 ? 0 : 1;
+    return ay >= az ? (n[1] > 0 ? 2 : 3) : (n[2] > 0 ? 4 : 5);
+}
+
+/**
+ * The ambient light along a normal: AmbientColor, the environment map weighted by AmbientColor.a, and the SH over pi.
+ *
+ * @param {number[]} n The unit normal.
+ * @returns {number[]} The light.
+ */
+function ambientAlong(n)
+{
+    const [ x, y, z ] = n;
+    const quadratic = [ y * x, z * y, z * z, x * z ];
+    const dot = (row, v) => row.reduce((sum, e, i) => sum + e * v[i], 0);
+    return [ 0, 1, 2 ].map(k =>
+    {
+        const sh = Math.max(dot(SH[k], [ x, y, z, 1 ]) + dot(SH[3 + k], quadratic) + SH[6][k] * (x * x - y * y), 0);
+        return AMBIENT[k] + ENV_FACES[envFace(n)][k] * AMBIENT[3] + sh / Math.PI;
+    });
+}
+
+test("the ambient reads the shading normal Nc, not the diffuse's: ours with the environment map and SH on matches the ambient computed along Nc", { skip }, async () =>
+{
+    // No shipped input reaches this: the shipped ambient reads no normal. The expected colour is computed here from the
+    // shipped stage's bumped normal (the normal map with its biases on the normalized frame), the scene's ambient, the
+    // environment map's face along that normal and the SH, times DiffuseMap at the pixel and MaterialDiffuseColor.
+    // The sun's colour 0 and EyeOptions.x 0 leave the ambient alone; EyeOptions2.z 3.6074 sets Nd apart from Nc.
+    const envMap = texture("rgba32float", 1, 1, new Float32Array(ENV_FACES.flatMap(rgb => [ ...rgb, 1 ])), 16, { layers: 6, dimension: "cube" });
+    const results = [];
+    for (const [ seed, cull ] of [ [ 1616, 1 ], [ 1717, -1 ] ])
+    {
+        const c = litCase(seed, { light: LIGHTS[0], cull, material: { EyeOptions: [ 0, 0.6, 1.1347, 2.0662 ] } });
+        const [ b ] = await draw(pipelines.oursTap, {
+            ...oursResources(ours.get("Tap"), c),
+            "pixel:cb2": uniformBuffer(registers(118, { 12: [ ...direction(c.light), 0 ], 13: [ 0, 0, 0, 0 ], 14: AMBIENT, 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] })),
+            "pixel:cb4": uniformBuffer(registers(7, SH)),
+            EveSpaceSceneEnvMap: envMap
+        }, { records: c.records });
+        // Pixels whose Nc lies within 0.1% of a cube edge are left out: which face the sampler takes there is not decided.
+        let compared = 0, worst = 0, worstNd = 0, apart = 0, facesApart = 0;
+        for (let p = 0; p < W * H; p++)
+        {
+            const nc = bumpedNormal(c, seed, p, 1), nd = bumpedNormal(c, seed, p, MATERIAL.EyeOptions2[2]);
+            const sorted = nc.map(Math.abs).sort((u, v) => v - u);
+            if (sorted[1] >= 0.999 * sorted[0]) continue;
+            compared++;
+            const x = p % W, y = Math.floor(p / W);
+            const albedo = [ 0, 1, 2 ].map(k => Math.fround(0.05 + 0.9 * hash(x, y, seed + 25 + k)) * Math.fround(MATERIAL.MaterialDiffuseColor[k]));
+            const along = ambientAlong(nc).map((v, k) => v * albedo[k]), alongNd = ambientAlong(nd).map((v, k) => v * albedo[k]);
+            if (envFace(nc) !== envFace(nd)) facesApart++;
+            let differs = false;
+            for (let k = 0; k < 3; k++)
+            {
+                worst = Math.max(worst, Math.abs(b[p * 4 + k] - along[k]) / along[k]);
+                worstNd = Math.max(worstNd, Math.abs(b[p * 4 + k] - alongNd[k]) / alongNd[k]);
+                if (Math.abs(alongNd[k] - along[k]) > 1e-3 * along[k]) differs = true;
+            }
+            if (differs) apart++;
+        }
+        results.push([ seed, compared, worst, apart, facesApart ]);
+        measured.push([ `ambient normal, cull ${cull}`, seed, { compared, worst, worstNd, apart, facesApart } ]);
+    }
+    for (const [ seed, compared, worst, apart, facesApart ] of results)
+    {
+        assert.ok(compared > W * H * 0.9, `${seed}: ${compared} pixels compared`);
+        // Along Nd the expected ambient differs from Nc's at most pixels, and at some by the environment map's face.
+        assert.ok(apart > compared / 2 && facesApart > 50, `${seed}: Nc and Nd apart at ${apart} pixels, ${facesApart} by face`);
+        assert.ok(worst <= 1e-4, `${seed}: the ambient differs by ${worst} relative`);
+    }
 });
 
 test("negative controls: our diffuse normal scale, our caustic power, our view mirrored, or our sun turned, differ from the shipped stage", { skip }, async () =>

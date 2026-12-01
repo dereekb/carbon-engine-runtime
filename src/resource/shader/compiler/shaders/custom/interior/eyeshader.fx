@@ -79,6 +79,7 @@ float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, f
 {
     // The shipped multiplier: DiffuseMap at the unparallaxed texture coordinate times MaterialDiffuseColor.
     // The shipped ambient reads no normal; this one reads the shading normal, as the plan's Ambient asks.
+    // Nc, not the diffuse's normal: no shipped evidence decides it, and every V5 entry passes its Depth normal.
     float3 color = GetAvatarSpaceAmbient( surface.normal ) * surface.ambientColor;
 
     // The sun is one more light, scaled by the interior's sun scale.
@@ -90,8 +91,8 @@ float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, f
     color += GetEyeShaderLight( surface, PerFramePS.SunDirection.xyz, sunColor, sunWeight );
 
     // The reflection's weight: each light's share times its shadow, summed over the lights, saturated after the sum.
-    // Departure: the space scene's lights in place of the interior's: the shipped sum counted all ten interior slots, in range or not, and the tile list holds only the tile's lights.
-    float reflectionWeight = sunShadow * sunWeight;
+    // Departure: the space scene's lights in place of the interior's: the shipped sum counted all ten interior slots, in range or not, and the tile list holds only the tile's lights. The sun scale scales the sun's share as it scales its light.
+    float reflectionWeight = sunShadow * CharacterSpaceSceneData.z * sunWeight;
 
     // Departure: local lights from the opaque tile list only, unshadowed, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
