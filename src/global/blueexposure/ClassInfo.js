@@ -358,6 +358,31 @@ export class ClassInfo
   _defaultsRegistrations = -1;
 
   /**
+   * Ours: `GetEntries`' lists, by mask, each made on its first ask.
+   *
+   * Carbon walks its member tables on each iteration.
+   *
+   * @type {Array<import("./VarEntry.js").VarEntry[]>}
+   */
+  _rows = [];
+
+  /**
+   * Ours: `GetEntry`'s persisted rows by name, a Map per mask, each made on its first ask.
+   *
+   * Carbon's FindEntry walks the member tables on each lookup (IRootReader.cpp:304-320).
+   *
+   * @type {Array<Map<string, import("./VarEntry.js").VarEntry>>}
+   */
+  _rowsByName = [];
+
+  /**
+   * Ours: the `ClassInfo._revision` `_rows` and `_rowsByName` were made under; a definition since drops both.
+   *
+   * @type {number}
+   */
+  _rowsRevision = -1;
+
+  /**
    * The persisted rows by exposed name.
    *
    * The lazy face of `_entries`: built on the first ask after a compile.
@@ -410,6 +435,77 @@ export class ClassInfo
       row.edgeKind !== null
       && (ClassInfo.RowMask[row.origin] & mask) !== 0
       && !(row.edgeKind === "embed" && (row.edgeType.length === 0 || ClassInfo._HoldsNoClass(row.edgeType[0]))));
+  }
+
+  /**
+   * Ours: the class's rows of the mask's kinds. The rows decision makes it the one door through which a caller takes a
+   * class's rows (graph-methods-review.md § 1b, decision on rows): the class's own rows, then each exposure parent's
+   * along `parentClassInfo`, a name once, from the nearest class that has a row of that kind for it. A class's own rows
+   * of one name (an attribute beside a property) stay together, as its compiled rows hold them
+   * (`ClassInfoCompile.ownMembers`), and a property row that does not persist is left out. The list is made once per
+   * mask and dropped when a definition changes (`_revision`); it is shared, so a caller does not write to it.
+   *
+   * Carbon has one kind of row and walks `mMemberTable` along `mParentClassInfo` each time
+   * (blueexposure/BlueMemberIterator.cpp:59-118; blueexposure/Copier.cpp:150-189), visiting each table's row of a name
+   * the chain repeats.
+   *
+   * @param {number} [mask=ClassInfo.RowMask.BLUE] The kinds of row, `ClassInfo.RowMask` bits.
+   * @returns {import("./VarEntry.js").VarEntry[]} The rows.
+   */
+  GetEntries(mask = ClassInfo.RowMask.BLUE)
+  {
+    ClassInfo.ready(this);
+    if (this._rowsRevision !== ClassInfo._revision)
+    {
+      this._rows = [];
+      this._rowsByName = [];
+      this._rowsRevision = ClassInfo._revision;
+    }
+
+    let rows = this._rows[mask];
+    if (rows !== undefined) return rows;
+
+    rows = [];
+    const names = new Set();
+    for (const owner of this.compiled.chain)
+    {
+      const own = owner.compiled.ownMembers.filter(row => (ClassInfo.RowMask[row.origin] & mask) !== 0);
+      for (const row of own) if (!names.has(row.name)) rows.push(row);
+      for (const row of own) names.add(row.name);
+    }
+    this._rows[mask] = rows;
+    return rows;
+  }
+
+  /**
+   * Ours: the persisted row of a name among `GetEntries(mask)`, its first with PERSIST: Carbon's own rows by Carbon's
+   * edit flags alone, ours by their edit flags and graph flags together. The rows decision makes `GetEntries` the one
+   * door, so a name is looked up among its rows (graph-methods-review.md § 1b). Kept by name per mask, and dropped with
+   * `GetEntries`' lists.
+   *
+   * Carbon's IRootReaderBase::FindEntry walks `mMemberTable` along `mParentClassInfo` on each lookup
+   * (blue/src/IRootReader.cpp:304-320), so it can find a base's PERSIST row under a nearer row of its name that does not
+   * persist; this does not.
+   *
+   * @param {string} name The exposed name.
+   * @param {number} [mask=ClassInfo.RowMask.BLUE] The kinds of row, `ClassInfo.RowMask` bits.
+   * @returns {?import("./VarEntry.js").VarEntry} The row, or null.
+   */
+  GetEntry(name, mask = ClassInfo.RowMask.BLUE)
+  {
+    const rows = this.GetEntries(mask);
+    let byName = this._rowsByName[mask];
+    if (byName === undefined)
+    {
+      byName = new Map();
+      for (const row of rows)
+      {
+        const flags = row.origin === ClassInfo.Origin.BLUE ? row.editFlags : row.editFlags | row.flags;
+        if ((flags & EDITFLAGS.PERSIST) !== 0 && !byName.has(row.name)) byName.set(row.name, row);
+      }
+      this._rowsByName[mask] = byName;
+    }
+    return byName.get(name) ?? null;
   }
 
   /**
