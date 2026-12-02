@@ -1015,6 +1015,19 @@ export class Tr2InteriorScene extends IInitialize
   }
 
   /**
+   * Carbon (Incarna, trinity 24d033fa~1): SetVisibilityResults (Interior/Tr2InteriorScene.cpp:571-574).
+   * Current Carbon dropped it; nothing calls this setter now. Does not run or clear a query.
+   * @implemented
+   * @param {Tr2VisibilityResults|null} visibilityResults The result set to retain.
+   * @returns {void}
+   * @carbon
+   */
+  SetVisibilityResults(visibilityResults)
+  {
+    this.visibilityResults = visibilityResults;
+  }
+
+  /**
    * Carbon VisibilityQuery (h:83, cpp:511-560): choose LOD before culling.
    *
    * @implemented
@@ -1079,6 +1092,36 @@ export class Tr2InteriorScene extends IInitialize
     event.eventType = Tr2VisibilityEvent.EventType.QUERY_BEGIN;
     if (this._visibilityQueryType === VisibilityQueryType.PRIMARY_QUERY)
       this.visibilityResults.AddVisibilityEvent(event);
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): OnQueryEnd (Interior/Tr2InteriorScene.cpp:1388-1397).
+   * Current Carbon dropped it; nothing calls this hook now. Existing query and gather paths are unchanged.
+   * @implemented
+   * @protected
+   * @returns {void}
+   * @carbon
+   */
+  _OnQueryEnd()
+  {
+    const event = new Tr2VisibilityEvent();
+    event.eventType = Tr2VisibilityEvent.EventType.QUERY_END;
+    if (this._visibilityQueryType === VisibilityQueryType.PRIMARY_QUERY)
+      this.visibilityResults.AddVisibilityEvent(event);
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): LogNextVisibilityQuery (Interior/Tr2InteriorScene.h:285).
+   * Current Carbon dropped it; nothing calls this declaration now.
+   * @notImplemented The Incarna donor declares this method but supplies no implementation.
+   * @private
+   * @returns {void}
+   * @throws {Error} Until a donor implementation is identified.
+   * @carbon
+   */
+  _LogNextVisibilityQuery()
+  {
+    throw new Error("Tr2InteriorScene.LogNextVisibilityQuery is not implemented: the Incarna donor has no body.");
   }
 
   /**
