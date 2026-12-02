@@ -91,3 +91,64 @@ test("GetEntry finds a name's persisted row among the mask's rows", () =>
   const readOnly = info.GetEntry("readOnly", BLUE | BLUE_IMPOSTER);
   assert.equal(readOnly.origin, ClassInfo.Origin.BLUE_IMPOSTER, "the name's persisted row is ours, Carbon's is READ");
 });
+
+test("GetAllObjectMembers selects the mask before a nearer row hides a base reference", () =>
+{
+  class ObjectRowsBase { child = null; }
+  meta.decorateField(ObjectRowsBase, "child", type.object.ref("ObjectRowsBase"));
+  meta.define(ObjectRowsBase, { name: "ObjectRowsBase", members: [
+      [ be.ATTR, "child", be.READWRITE | be.PERSIST ]
+    ] });
+
+  class ObjectRowsChild extends ObjectRowsBase { ours = null; }
+  meta.decorateField(ObjectRowsChild, "ours", type.object.ref("ObjectRowsBase"));
+  meta.define(ObjectRowsChild, { name: "ObjectRowsChild", chainTo: ObjectRowsBase, members: [
+      [ meta.ATTR, "child", meta.PERSIST, "ours" ]
+    ] });
+
+  const info = ClassInfo.exposeToBlue(ObjectRowsChild);
+  assert.deepEqual(label(info.GetAllObjectMembers(BLUE)), [ "ObjectRowsBase.child" ]);
+  assert.deepEqual(label(info.GetAllObjectMembers(BLUE | BLUE_IMPOSTER)), [ "ObjectRowsChild.child" ]);
+  assert.equal(info.GetAllObjectMembers(BLUE)[0], info.GetEntry("child", BLUE));
+  assert.equal(info.GetAllObjectMembers(BLUE | BLUE_IMPOSTER)[0].key, "ours");
+});
+
+test("GetAllObjectMembers keeps nonpersistent properties with the selected owner's precedence", () =>
+{
+  class ObjectPropertiesBase
+  {
+    kept = null;
+    get shadowed() { return null; }
+    get inherited() { return null; }
+  }
+  for (const key of [ "kept", "shadowed", "inherited" ])
+    meta.decorateField(ObjectPropertiesBase, key, type.object.ref("ObjectPropertiesBase"));
+  meta.define(ObjectPropertiesBase, { name: "ObjectPropertiesBase", members: [
+      [ be.ATTR, "kept", be.READWRITE | be.PERSIST ],
+      [ be.PROP_RO, "shadowed" ],
+      [ be.PROP_RO, "inherited" ]
+    ] });
+
+  class ObjectPropertiesChild extends ObjectPropertiesBase
+  {
+    ours = null;
+    get pair() { return null; }
+  }
+  meta.decorateField(ObjectPropertiesChild, "ours", type.object.ref("ObjectPropertiesBase"));
+  meta.decorateField(ObjectPropertiesChild, "pair", type.object.ref("ObjectPropertiesBase"));
+  meta.define(ObjectPropertiesChild, { name: "ObjectPropertiesChild", chainTo: ObjectPropertiesBase, members: [
+      [ be.ATTR, "pair", be.READWRITE | be.PERSIST, "ours" ],
+      [ be.PROP_RO, "pair" ],
+      [ meta.ATTR, "shadowed", meta.PERSIST, "ours" ]
+    ] });
+
+  const info = ClassInfo.exposeToBlue(ObjectPropertiesChild);
+  assert.deepEqual(label(info.GetAllObjectMembers(BLUE)), [
+    "ObjectPropertiesChild.pair", "ObjectPropertiesBase.kept", "ObjectPropertiesChild.pair",
+    "ObjectPropertiesBase.shadowed", "ObjectPropertiesBase.inherited"
+  ]);
+  assert.deepEqual(label(info.GetAllObjectMembers(BLUE | BLUE_IMPOSTER)), [
+    "ObjectPropertiesChild.pair", "ObjectPropertiesChild.shadowed", "ObjectPropertiesBase.kept",
+    "ObjectPropertiesChild.pair", "ObjectPropertiesBase.inherited"
+  ]);
+});

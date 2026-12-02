@@ -414,8 +414,9 @@ export class ClassInfo
    * whose type is one, or a raw struct of a registered class. Not an embedded member of no class, nor a raw struct of
    * a native type with no class: a member without a type is not walked (graph-methods-review.md § 3, round 2,
    * point 1). Weak rows are included; a walk decides what it follows. Built each call; a caller caches what it keeps.
-   * The compiled members leave out a property that does not persist, which values do not carry
-   * (`ClassInfoCompile._compileOwnMembers`); its row is taken from the exposure chain after them.
+   * GetEntries selects the mask before a nearer class's row hides a base row. It leaves out a property that does
+   * not persist, which values do not carry (`ClassInfoCompile._compileOwnMembers`); those rows follow the selected
+   * entries, with the same nearest-selected-class precedence. A class's own same-name rows stay together.
    *
    * Carbon's EnumerateChildren picks the IROOT and IROOTPTR rows and the list and dict interfaces as it walks
    * (blueexposure/include/Find.h:72-135).
@@ -425,15 +426,23 @@ export class ClassInfo
    */
   GetAllObjectMembers(mask = ClassInfo.RowMask.BLUE)
   {
-    const { members, chain } = ClassInfo.ready(this).compiled;
-    const rows = members.slice();
+    const rows = this.GetEntries(mask).slice();
+    const chain = this.compiled.chain;
     for (const info of chain)
     {
-      for (const row of info.memberTable) if (row.role === "property" && !rows.includes(row)) rows.push(row);
+      for (const row of info.memberTable)
+      {
+        if (row.role === "property" && (ClassInfo.RowMask[row.origin] & mask) !== 0 && !rows.includes(row)) rows.push(row);
+      }
+    }
+    const owners = new Map();
+    for (const info of chain)
+    {
+      for (const row of rows) if (row.owner === info && !owners.has(row.name)) owners.set(row.name, info);
     }
     return rows.filter(row =>
-      row.edgeKind !== null
-      && (ClassInfo.RowMask[row.origin] & mask) !== 0
+      owners.get(row.name) === row.owner
+      && row.edgeKind !== null
       && !(row.edgeKind === "embed" && (row.edgeType.length === 0 || ClassInfo._HoldsNoClass(row.edgeType[0]))));
   }
 
