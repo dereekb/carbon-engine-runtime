@@ -2884,8 +2884,14 @@ export function normaliseComponent(letter)
  */
 function isLiteralZero(node)
 {
-    return node.GetNodeType() === N.NT_CONSTANT && [ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type)
-        && Number(node.GetToken().stringValue.ToString().replace(/[fFhHlLuU]$/u, "")) === 0;
+    if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
+    {
+        return false;
+    }
+    const value = node.GetToken().type === T.OP_INT_CONST
+        ? integerLiteralBits(integerLiteralDigits(node))
+        : Number(node.GetToken().stringValue.ToString().replace(/[fFhHlL]$/u, ""));
+    return value === 0;
 }
 
 /**
@@ -2902,7 +2908,9 @@ function expandedPower(node)
     {
         return null;
     }
-    const value = Number(node.GetToken().stringValue.ToString().replace(/[fFhHlLuU]$/u, ""));
+    const value = node.GetToken().type === T.OP_INT_CONST
+        ? integerLiteralBits(integerLiteralDigits(node))
+        : Number(node.GetToken().stringValue.ToString().replace(/[fFhHlL]$/u, ""));
     return value === 2 || value === 4 ? value : null;
 }
 

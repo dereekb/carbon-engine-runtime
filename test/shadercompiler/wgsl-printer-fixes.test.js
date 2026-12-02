@@ -1411,3 +1411,29 @@ test("a whole 2-D, float3 or float4x3 constant-buffer array passed as an argumen
     const data = new Float32Array(48).map((_, n) => n);
     assert.deepEqual(await drawWithConstants(source, data), [8 + 20 + 39, 9 + 21 + 43, 10 + 22 + 47, 11]);
 });
+
+
+test("hex integer digits are not floating suffixes in pow or scalar matrix casts", async () =>
+{
+    const fragment = pixel(compile(`float4 ps(float4 p:SV_Position):SV_Target {
+        float x = 1.0 + 0.02 * p.x;
+        return float4(pow(x, 0x2F), pow(x, 0x4f), pow(x, 0x2u), pow(x, 04));
+    }`));
+    assert.match(fragment, /pow\(x, f32\(0x2Fu\)\)/u);
+    assert.match(fragment, /pow\(x, f32\(0x4fu\)\)/u);
+    assert.match(fragment, /cjs_pow2_/u);
+    assert.match(fragment, /cjs_pow4_/u);
+    const output = await draw(fragment);
+    [47, 79, 2, 4].forEach((power, i) => {
+        const expected = Math.pow(1.01, power);
+        assert.ok(Math.abs(output[i] - expected) < 1e-4, `power ${power}: ${output[i]} versus ${expected}`);
+    });
+    for (const literal of ["0x0F", "0x0f", "0x0Fu", "15"])
+    {
+        assert.throws(() => pixel(compile(`float4 ps():SV_Target { float4x4 m = (float4x4)${literal}; return m[0]; }`)), /scalar cast to a matrix/u);
+    }
+    for (const literal of ["0x0u", "00", "0.0f"])
+    {
+        assert.match(pixel(compile(`float4 ps():SV_Target { float4x4 m = (float4x4)${literal}; return m[0]; }`)), /mat4x4<f32>\(\)/u);
+    }
+});

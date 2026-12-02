@@ -648,3 +648,24 @@ test("a whole float3 or float4x3 constant-buffer array passed as an argument is 
     assert.ok(pixel.includes("vec3[2](ps_cb4[0].xyz, ps_cb4[1].xyz)"));
     assert.ok(pixel.includes("mat3x4[2](mat3x4(ps_cb4[2], ps_cb4[3], ps_cb4[4]), mat3x4(ps_cb4[5], ps_cb4[6], ps_cb4[7]))"));
 });
+
+
+test("hex integer digits are not floating suffixes in GLSL pow or scalar matrix casts", () =>
+{
+    const fragment = compilePixelGlsl(`float4 ps(float4 p:SV_Position):SV_Target {
+        float x = 1.0 + 0.02 * p.x;
+        return float4(pow(x, 0x2F), pow(x, 0x4f), pow(x, 0x2u), pow(x, 04));
+    }`);
+    assert.match(fragment, /pow\(x, float\(0x2Fu\)\)/u);
+    assert.match(fragment, /pow\(x, float\(0x4fu\)\)/u);
+    assert.match(fragment, /cjs_pow2_/u);
+    assert.match(fragment, /cjs_pow4_/u);
+    for (const literal of ["0x0F", "0x0f", "0x0Fu", "15"])
+    {
+        assert.throws(() => compilePixelGlsl(`float4 ps():SV_Target { float4x4 m = (float4x4)${literal}; return m[0]; }`), /conversion .*float4x4/u);
+    }
+    for (const literal of ["0x0u", "00", "0.0f"])
+    {
+        assert.match(compilePixelGlsl(`float4 ps():SV_Target { float4x4 m = (float4x4)${literal}; return m[0]; }`), /mat4x4\(0\.0\)/u);
+    }
+});
