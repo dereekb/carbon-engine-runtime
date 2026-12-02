@@ -1285,3 +1285,27 @@ test("post quality follows the driver and visualization temporarily forces LOW",
   driver._PropagateSettings();
   assert.equal(driver.postProcess.GetPostProcessingQuality(), quality.HIGH);
 });
+
+for (const attachmentCount of [ 0, 1, 2, 3, 4 ])
+{
+  test(`BeginRenderPass clears every unused target after ${attachmentCount} colour attachments`, () =>
+  {
+    // Carbon 8122108a: every old target must be released, including slot 2.
+    const targets = Array.from({ length: 4 }, () => ({}));
+    const attachments = Array.from({ length: attachmentCount }, () => ({}));
+    const depth = {};
+    let boundDepth;
+    let viewportSet = false;
+    const esm = {
+      SetRenderTarget(index, target) { targets[index] = target; },
+      SetDepthStencilBuffer(target) { boundDepth = target; },
+      SetFullScreenViewport() { viewportSet = true; }
+    };
+
+    EveSpaceSceneRenderDriver.prototype._BeginRenderPass.call(null, esm, attachments, depth);
+
+    assert.deepEqual(targets, [ ...attachments, ...new Array(4 - attachmentCount).fill(null) ]);
+    assert.equal(boundDepth, depth);
+    assert.equal(viewportSet, true);
+  });
+}

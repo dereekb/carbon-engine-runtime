@@ -1122,14 +1122,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   };
 
   /**
-   * Carbon's anonymous-namespace BeginRenderPass (cpp:23-38): binds the colour
+   * Carbon's anonymous-namespace BeginRenderPass: binds the colour
    * attachments through the effect state manager, unbinds the slots after
    * them, binds the depth, and sets the full-screen viewport - which the
    * projection and frustum then read.
    *
-   * QUIRK, reproduced: Carbon's clearing loop increments `index` twice per
-   * iteration (`SetRenderTarget( index++, ... )` inside `for( ; ...; ++index )`),
-   * so after one attachment it unbinds slots 1 and 3 and leaves slot 2 bound.
+   * Carbon: trinity/Eve/EveSpaceSceneRenderDriver.cpp:27-42 (1bcd480b).
+   * @adapted Carbon's free helper is a driver method taking the effect state manager directly.
    *
    * @param {Tr2EffectStateManager} esm The context's effect state manager.
    * @param {object[]} colorAttachments Colour targets for slots 0..n-1.
@@ -1143,7 +1142,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // Generously assuming max 4 render targets, as Carbon's comment says.
     const maxRenderTargets = 4;
-    for (; index < maxRenderTargets; ++index) esm.SetRenderTarget(index++, null);
+    for (; index < maxRenderTargets; ++index) esm.SetRenderTarget(index, null);
 
     esm.SetDepthStencilBuffer(depthAttachment);
     esm.SetFullScreenViewport();
