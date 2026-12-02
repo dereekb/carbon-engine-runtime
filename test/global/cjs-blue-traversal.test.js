@@ -541,3 +541,85 @@ test("merge refuses plans that read different rows, so no plan's visit sees what
   const open = new CjsBlueTraversalPlan({ mask: ALL, stopStates: [], match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, open ]), /different rows/);
 });
+
+for (const refreshSharedPlan of [ false, true ])
+{
+  test(`a paused walk refuses changed definitions (shared plan refreshed: ${refreshSharedPlan})`, () =>
+  {
+    class RevisionNode extends ICjsGraphRoot { child = null; }
+    const name = "CjsTravPausedRevision" + refreshSharedPlan;
+    meta.decorateField(RevisionNode, "child", type.object.ref(name));
+    meta.define(RevisionNode, { name, members: [ [ be.ATTR, "child", 3 ] ] });
+    const root = new RevisionNode();
+    root.child = new RevisionNode();
+    const seen = [];
+    const plan = new CjsBlueTraversalPlan({
+      mask: ClassInfo.RowMask.BLUE, resumable: true, match: () => true, visit: object => { seen.push(object); }
+    });
+    const walk = new CjsBlueTraversalWalk(), monotonic = BlueOS.monotonic;
+    let time = 0;
+    BlueOS.monotonic = () => time++;
+    try
+    {
+      walk.Start(root, plan);
+      assert.equal(walk.Run(0), false);
+      assert.deepEqual(seen, [ root ]);
+      // Remove the BLUE row, so this plan no longer follows child.
+      ClassInfo.setData(RevisionNode, { memberTable: [] });
+      if (refreshSharedPlan)
+      {
+        const other = new CjsBlueTraversalWalk();
+        other.Start(root, plan);
+        assert.equal(other.Run(), true);
+        assert.equal(other.count, 1);
+      }
+      seen.length = 0;
+      assert.throws(() => walk.Run(), /class definitions changed; restart the walk/);
+      assert.deepEqual(seen, [], "no child is visited through obsolete rows");
+      assert.equal(walk.count, 1);
+      assert.equal(walk._stack.length, 0);
+      assert.equal(walk._seen.size, 0);
+      assert.equal(walk._visits.length, 0);
+      assert.equal(walk._plan, null);
+      assert.equal(walk._parts, null);
+      assert.equal(walk._root, null);
+      walk.Start(root, plan);
+      assert.equal(walk.Run(), true);
+      assert.deepEqual(seen, [ root ], "a fresh start uses the current definition");
+    }
+    finally
+    {
+      BlueOS.monotonic = monotonic;
+    }
+  });
+}
+
+test("a definition changed before the first Run is adopted for every subsequent slice", () =>
+{
+  class FreshRevisionNode extends ICjsGraphRoot { child = null; }
+  meta.decorateField(FreshRevisionNode, "child", type.object.ref("CjsTravFreshRevision"));
+  const definition = { name: "CjsTravFreshRevision", members: [ [ be.ATTR, "child", 3 ] ] };
+  meta.define(FreshRevisionNode, definition);
+  const root = new FreshRevisionNode();
+  root.child = new FreshRevisionNode();
+  const seen = [];
+  const plan = new CjsBlueTraversalPlan({
+    mask: ALL, resumable: true, match: () => true, visit: object => { seen.push(object); }
+  });
+  const walk = new CjsBlueTraversalWalk(), monotonic = BlueOS.monotonic;
+  let time = 0;
+  BlueOS.monotonic = () => time++;
+  try
+  {
+    walk.Start(root, plan);
+    class LaterDefinition {}
+    meta.define({ name: "CjsTravRegisteredBeforeFirstRun" })(LaterDefinition);
+    assert.equal(walk.Run(0), false);
+    assert.equal(walk.Run(), true);
+    assert.deepEqual(seen, [ root, root.child ]);
+  }
+  finally
+  {
+    BlueOS.monotonic = monotonic;
+  }
+});

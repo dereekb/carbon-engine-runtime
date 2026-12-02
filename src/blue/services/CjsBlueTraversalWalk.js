@@ -51,6 +51,13 @@ export class CjsBlueTraversalWalk
   _parts = null;
 
   /**
+   * Class definitions used when this walk first reaches its root; queued member arrays belong to that revision.
+   *
+   * @type {number}
+   */
+  _revision = -1;
+
+  /**
    * The visit of each of the plan's plans, by bit.
    *
    * @type {Function[]}
@@ -107,6 +114,7 @@ export class CjsBlueTraversalWalk
    *
    * @param {number} [budget=Infinity] Milliseconds this call may take.
    * @returns {boolean} True when the walk has ended.
+   * @throws {Error} When definitions changed while member arrays were queued; start a new walk to use them.
    */
   Run(budget = Infinity)
   {
@@ -116,9 +124,14 @@ export class CjsBlueTraversalWalk
     let suspended = false;
     try
     {
+      if (stack.length !== 0 && this._revision !== ClassInfo._revision)
+      {
+        throw new Error("CjsBlueTraversalWalk.Run: class definitions changed; restart the walk.");
+      }
       this._plan.Refresh();
       if (this._root !== null)
       {
+        this._revision = ClassInfo._revision;
         const root = this._root;
         this._root = null;
         this._Reach(root, null, null, -1);
@@ -184,6 +197,7 @@ export class CjsBlueTraversalWalk
     this._visits.length = 0;
     this._plan = null;
     this._parts = null;
+    this._revision = -1;
     this._root = null;
   }
 
