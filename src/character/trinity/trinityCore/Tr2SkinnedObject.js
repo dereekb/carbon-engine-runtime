@@ -510,7 +510,7 @@ export class Tr2SkinnedObject extends IRoot
    * @returns {void}
    * @carbon
    */
-  ExplicitBoundsChanged()
+  _ExplicitBoundsChanged()
   {
   }
 

@@ -14,10 +14,10 @@ test("Incarna ExplicitBoundsChanged is an empty hook, not wired into current OnM
 {
   const object = new Tr2SkinnedObject();
   object.explicitMinBounds.set([ 1, 2, 3 ]);
-  assert.equal(object.ExplicitBoundsChanged(), undefined);
+  assert.equal(object._ExplicitBoundsChanged(), undefined);
   assert.deepEqual(Array.from(object.explicitMinBounds), [ 1, 2, 3 ]);
   let calls = 0;
-  object.ExplicitBoundsChanged = () => { ++calls; };
+  object._ExplicitBoundsChanged = () => { ++calls; };
   for (const name of [ "useExplicitBounds", "explicitMinBounds", "explicitMaxBounds" ])
   {
     assert.equal(object.OnModified(name), false);
