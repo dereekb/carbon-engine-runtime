@@ -2092,6 +2092,37 @@ export class EveSpaceScene
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
+  /** Ours: the SceneMipLodBias the background effect's colour draw reads, or null for the frame's. */
+  _backgroundMipLodBias = null;
+
+  /**
+   * Sets the SceneMipLodBias the background effect's colour draw reads, in place of the post process's (TAA's -1).
+   * The background shader samples only its star map with that bias (the nebula and its alpha cube sample plainly), so
+   * this sets how fine a mip the stars draw from without touching any other draw's textures. Held until changed; null
+   * restores the frame's bias.
+   *
+   * Ours, not Carbon's: scene-director keeps the starfield's density independent of the canvas's pixel density. Only
+   * the BACKGROUND_RENDER_COLOR pass reads it; the reflection pass keeps the frame's bias.
+   *
+   * @param {number|null} bias The bias, or null.
+   */
+  SetBackgroundMipLodBias(bias)
+  {
+    this._backgroundMipLodBias = bias == null || !Number.isFinite(bias) ? null : bias;
+  }
+
+  /**
+   * The SceneMipLodBias the background effect's colour draw reads, or null for the frame's.
+   *
+   * Ours, not Carbon's: see SetBackgroundMipLodBias.
+   *
+   * @returns {number|null} The bias.
+   */
+  GetBackgroundMipLodBias()
+  {
+    return this._backgroundMipLodBias;
+  }
+
   /** The record PopulatePerFrameVSData fills. */
   GetPerFrameVSData()
   {
@@ -3185,6 +3216,7 @@ export class EveSpaceScene
    *   and the warp tunnel each log
    *   a warning once when the scene has them, rather than being skipped
    *   silently, so this never reports distortion batches yet.
+   * @adapted the colour pass draws the background at its own SceneMipLodBias when one is set (SetBackgroundMipLodBias).
    * @param {object|null} depthMap The scene depth.
    * @param {object|null} distortionMap The distortion map.
    * @param {Tr2RenderContext} renderContext The frame's context.
@@ -3208,7 +3240,16 @@ export class EveSpaceScene
       renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_OPAQUE);
       // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
       if (this.backgroundEffect.IsGood())
+      {
+        // Ours: the colour pass draws the stars at their own bias (SetBackgroundMipLodBias). Every fill lands in its
+        // own region of the frame's constant arena, so the refill holds for this draw and the restore for the rest.
+        const bias = reason === EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_COLOR ? this._backgroundMipLodBias : null;
+        const frameBias = bias == null ? null : this._perFramePS.Get("SceneMipLodBias")[0];
+        const rebias = frameBias != null && frameBias !== Math.fround(bias);
+        if (rebias) this._SetPerFramePSBias(bias, renderContext);
         Tr2Renderer.drawCameraSpaceScreenQuad(renderContext, this.backgroundEffect.GetShaderStateInterface(), this.backgroundEffect);
+        if (rebias) this._SetPerFramePSBias(frameBias, renderContext);
+      }
 
       if (reason === EveSpaceScene.BackgroundRenderingReason.BACKGROUND_RENDER_REFLECTION)
       {
@@ -4561,6 +4602,20 @@ export class EveSpaceScene
   ApplyPerFrameData(renderContext)
   {
     this._FillAndSetPerFrameConstants(this._perFrameVS, this._perFramePS, renderContext);
+  }
+
+  /**
+   * Ours: writes SceneMipLodBias into the per-frame PS record and fills and binds the PS buffer again (the VS buffer is
+   * untouched). RenderBackgroundPassObjects brackets the background's colour draw with it.
+   *
+   * @param {number} bias The bias.
+   * @param {Tr2RenderContext} renderContext The context to bind on.
+   */
+  _SetPerFramePSBias(bias, renderContext)
+  {
+    this._perFramePS.Set("SceneMipLodBias", bias);
+    const ps = this._perFramePS.GetData();
+    Tr2RenderUtils.fillAndSetConstants(this._perFramePSBuffer, ps, ps.byteLength, 1 << ShaderType.PIXEL_SHADER, PER_FRAME_PS, renderContext);
   }
 
   /**
