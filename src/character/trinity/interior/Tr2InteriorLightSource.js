@@ -137,11 +137,11 @@ export class Tr2InteriorLightSource extends INotify
   @type.float32
   shadowImportance = 1;
 
-  /** m_importanceScale (float), retired: read from old records, nothing uses it. */
+  /** m_importanceScale (float), retired: retained for the Incarna importance queries. */
   @type.float32
   importanceScale = 1;
 
-  /** m_importanceBias (float), retired: read from old records, nothing uses it. */
+  /** m_importanceBias (float), retired: retained for the Incarna importance queries. */
   @type.float32
   importanceBias = 0;
 
@@ -173,6 +173,179 @@ export class Tr2InteriorLightSource extends INotify
   _boundsMin = vec3.fromValues(-1, -1, -1);
 
   _boundsMax = vec3.fromValues(1, 1, 1);
+
+  /**
+   * Retained view of m_worldBoundingBox's two existing vectors; it owns no second bounds storage.
+   * Carbon (Incarna, trinity 24d033fa~1): Utilities/BoundingBox.h:11-28.
+   * @adapted A min/max pair replaces AxisAlignedBoundingBox while preserving the returned reference and vector identities.
+   * @type {{ min: vec3, max: vec3 }}
+   */
+  _worldBoundingBox = { min: this._boundsMin, max: this._boundsMax };
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2InteriorLightSource::GetBoundingBox (Interior/Tr2InteriorLightSource.cpp:214-217).
+   * Current Carbon dropped it; nothing calls it now.
+   * @adapted Returns a retained min/max view of the existing arrays instead of the native AxisAlignedBoundingBox reference.
+   * @returns {{ min: vec3, max: vec3 }} The live world box.
+   * @carbon
+   */
+  GetBoundingBox()
+  {
+    return this._worldBoundingBox;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): GetImportanceScale (Interior/Tr2InteriorLightSource.h:78).
+   * Current Carbon dropped it; nothing calls it now.
+   * @implemented
+   * @returns {number} The authored importance scale.
+   * @carbon
+   */
+  GetImportanceScale()
+  {
+    return this.importanceScale;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): GetImportanceBias (Interior/Tr2InteriorLightSource.h:80).
+   * Current Carbon dropped it; nothing calls it now.
+   * @implemented
+   * @returns {number} The authored importance bias.
+   * @carbon
+   */
+  GetImportanceBias()
+  {
+    return this.importanceBias;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): GetCurrentViewImportance (Interior/Tr2InteriorLightSource.cpp:276-287).
+   * Current Carbon dropped it; nothing calls it now. The donor does not guard a coincident viewer or clamp radius.
+   * @adapted Uses vec3.squaredDistance and JavaScript number intermediates instead of a temporary float32 Vector3.
+   * @param {vec3} viewerPos The world-space viewer position.
+   * @returns {number} Radius squared over squared distance, scaled and biased.
+   * @carbon
+   */
+  GetCurrentViewImportance(viewerPos)
+  {
+    const distToViewer = vec3.squaredDistance(viewerPos, this.position);
+    const res = this.radius * this.radius / distToViewer;
+    return res * this.importanceScale + this.importanceBias;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): RebuildCachedData (Interior/Tr2InteriorLightSource.cpp:134-136).
+   * Current Carbon dropped it; nothing calls it now. No resource registration is introduced here.
+   * @implemented
+   * @param {BlueAsyncRes} resource The unused native argument.
+   * @returns {void}
+   * @carbon
+   */
+  RebuildCachedData(resource)
+  {
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): ReleaseCachedData (Interior/Tr2InteriorLightSource.h:63).
+   * Current Carbon dropped it; nothing calls it now. No resource registration is introduced here.
+   * @implemented
+   * @param {BlueAsyncRes} resource The unused native argument.
+   * @returns {void}
+   * @carbon
+   */
+  ReleaseCachedData(resource)
+  {
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): ReleaseResources (Interior/Tr2InteriorLightSource.cpp:143-145).
+   * Current Carbon dropped it; nothing calls it now. No resource registration is introduced here.
+   * @implemented
+   * @param {number} storage The unused native argument.
+   * @returns {void}
+   * @carbon
+   */
+  ReleaseResources(storage)
+  {
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): OnPrepareResources (Interior/Tr2InteriorLightSource.cpp:152-155).
+   * Current Carbon dropped it; nothing calls it now. No resource registration is introduced here.
+   * @implemented
+   * @private
+   * @returns {boolean}
+   * @carbon
+   */
+  _OnPrepareResources()
+  {
+    return true;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): RemoveFromScene (Interior/Tr2InteriorLightSource.cpp:296-298).
+   * Current Carbon dropped it; nothing calls it now. No resource registration is introduced here.
+   * @implemented
+   * @returns {void}
+   * @carbon
+   */
+  RemoveFromScene()
+  {
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): IsDirty (Interior/Tr2InteriorLightSource.h:87).
+   * Current Carbon dropped it; nothing calls it now.
+   * @notImplemented Native dirty state must be maintained by the existing OnModified path.
+   * @returns {boolean}
+   * @throws {Error} Until the named native integration is ported.
+   * @carbon
+   */
+  IsDirty()
+  {
+    throw new Error("Tr2InteriorLightSource.IsDirty is not implemented: Native dirty state must be maintained by the existing OnModified path.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): SetDirtyFlag (Interior/Tr2InteriorLightSource.h:89).
+   * Current Carbon dropped it; nothing calls it now.
+   * @notImplemented Native dirty state must be maintained by the existing OnModified path.
+   * @param {boolean} isDirty The donor argument.
+   * @returns {void}
+   * @throws {Error} Until the named native integration is ported.
+   * @carbon
+   */
+  SetDirtyFlag(isDirty)
+  {
+    throw new Error("Tr2InteriorLightSource.SetDirtyFlag is not implemented: Native dirty state must be maintained by the existing OnModified path.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): AddToScene (Interior/Tr2InteriorLightSource.cpp:289-293).
+   * Current Carbon dropped it; nothing calls it now.
+   * @notImplemented Native dirty state must be maintained by the existing OnModified path.
+   * @returns {void}
+   * @throws {Error} Until the named native integration is ported.
+   * @carbon
+   */
+  AddToScene()
+  {
+    throw new Error("Tr2InteriorLightSource.AddToScene is not implemented: Native dirty state must be maintained by the existing OnModified path.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): TestCellIntersectionAndAdd (Interior/Tr2InteriorLightSource.cpp:230-264).
+   * Current Carbon dropped it; nothing calls it now.
+   * @notImplemented The native spotlight volume and existing cell sphere/OBB intersection methods are not implemented.
+   * @param {Tr2InteriorCell} cell The donor argument.
+   * @returns {boolean}
+   * @throws {Error} Until the named native integration is ported.
+   * @carbon
+   */
+  TestCellIntersectionAndAdd(cell)
+  {
+    throw new Error("Tr2InteriorLightSource.TestCellIntersectionAndAdd is not implemented: The native spotlight volume and existing cell sphere/OBB intersection methods are not implemented.");
+  }
 
   /**
    * Carbon method IsSpotLight (MAP_METHOD_AND_WRAP, h:90-93).
