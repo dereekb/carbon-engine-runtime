@@ -556,7 +556,8 @@ test("the binding family accepts what a draw needs bound", () =>
   assert.equal(al.SetStreamSource(0, { id: "vertices" }, 0, 32), ALResult.S_OK);
   assert.equal(al.SetIndices__Stride({ id: "indices" }, 2), ALResult.S_OK);
   assert.equal(al.SetShaderProgram({ id: "program" }), ALResult.S_OK);
-  assert.equal(al.SetResourceSet({ id: "resources" }), ALResult.S_OK);
+  assert.equal(al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 0, null), ALResult.S_OK);
+  assert.equal(al.SetSampler(ShaderType.PIXEL_SHADER, 0, null), ALResult.S_OK);
   assert.equal(al.SetConstants({ id: "perObject" }, ShaderType.PIXEL_SHADER, 4), ALResult.S_OK);
   assert.equal(al.SetRenderStates([ 1, 2 ], 1), ALResult.S_OK);
   assert.equal(al.EndScene(), ALResult.S_OK);

@@ -5,7 +5,7 @@ import { ALResult } from "../ALResult.js";
 import { Tr2BufferAL } from "../Tr2BufferAL/Tr2BufferAL.js";
 import { Tr2TextureAL } from "../Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SamplerStateAL } from "../Tr2SamplerStateAL/Tr2SamplerStateAL.js";
-import { MAX_RESOURCES_IN_STAGE } from "../Tr2ResourceSetAL/Tr2RegisterMapAL.js";
+import { MAX_RESOURCES_IN_STAGE } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 import { ShaderType } from "#consts/render-context";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format/carbonEffect/carbonEffectBackendBlock";
 
@@ -101,7 +101,7 @@ export function placeWebgl2AddressModes(program, readSampler)
 
 /**
  * Retains direct resources for the selected WebGL2 program.
- * Carbon: Tr2ResourceBindings (trinityal/dx11/Tr2ResourceBindingsDx11.h).
+ * Carbon: Tr2ResourceBindings (trinity/trinityal/dx11/Tr2ResourceBindingsDx11.h:27-60)
  * @carbon
  */
 @meta.define({ name: "Tr2ResourceBindingsWebgl2" })

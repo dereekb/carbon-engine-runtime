@@ -65,7 +65,6 @@ import { float32FromBits } from "#utils/bytes";
 import { ALResult, Failed } from "../ALResult.js";
 import { Tr2DrawUPHelper } from "../Tr2DrawUPHelper.js";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
-import { Tr2ResourceSetAL } from "../Tr2ResourceSetAL/Tr2ResourceSetAL.js";
 import { Tr2ResourceBindingsWebgl2 } from "./Tr2ResourceBindingsWebgl2.js";
 import { SamplerDescriptionKey } from "../Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { Tr2MsaaDesc } from "../Tr2HalHelperStructures/Tr2MsaaDesc.js";
@@ -73,7 +72,6 @@ import { Tr2BufferALWebgl2 } from "./Tr2BufferALWebgl2.js";
 import { Tr2CapsALWebgl2, Tr2Webgl2PlatformCaps } from "./Tr2CapsALWebgl2.js";
 import { Tr2ConstantBufferALWebgl2 } from "./Tr2ConstantBufferALWebgl2.js";
 import { Tr2FenceALWebgl2 } from "./Tr2FenceALWebgl2.js";
-import { Tr2ResourceSetALWebgl2 } from "./Tr2ResourceSetALWebgl2.js";
 import { Tr2SamplerStateALWebgl2 } from "./Tr2SamplerStateALWebgl2.js";
 import { Tr2ShaderALWebgl2 } from "./Tr2ShaderALWebgl2.js";
 import { Tr2ShaderProgramALWebgl2 } from "./Tr2ShaderProgramALWebgl2.js";
@@ -322,8 +320,6 @@ export class Tr2RenderContextALWebgl2
   _indexStride = 0;
 
   _shaderProgram = null;
-
-  _resourceSet = null;
 
   /** Direct bindings for the currently selected shader program. */
   _resourceBindings = new Tr2ResourceBindingsWebgl2();
@@ -672,29 +668,6 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Creates a resource set; with `implementationOnly`, the backend object and
-   * its result for the shared `Tr2ResourceSetAL` handle to own.
-   *
-   * @param {object} description A `Tr2ResourceSetDescriptionAL`.
-   * @param {object} program A `Tr2ShaderProgramALWebgl2`.
-   * @param {boolean} [implementationOnly] Whether the handle is asking.
-   * @returns {object|null} The set, `{ result, implementation }`, or null.
-   */
-  CreateResourceSet(description, program, implementationOnly = false)
-  {
-    if (implementationOnly)
-    {
-      const implementation = new Tr2ResourceSetALWebgl2();
-      const result = implementation.Create(description, program, this);
-      if (Failed(result)) implementation.Destroy();
-      return { result, implementation };
-    }
-
-    const resourceSet = new Tr2ResourceSetAL();
-    return Failed(resourceSet.Create__Program(description, program, this)) ? null : resourceSet;
-  }
-
-  /**
    * Carbon's `Tr2ObjectFactory::Get` on `m_samplerStateFactory`
    * (`Tr2ObjectFactory.h:14-33`, reached from `Tr2SamplerStateAL.cpp:25-28`):
    * one implementation per distinct description, an invalid cached one erased
@@ -1001,8 +974,6 @@ export class Tr2RenderContextALWebgl2
     this._shaderProgram = null;
     this._resourceBindings.SetProgram(null);
     this._boneBlockUploaded = null;
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
     return ALResult.S_OK;
   }
 
@@ -1319,8 +1290,6 @@ export class Tr2RenderContextALWebgl2
     const gl = this._gl;
     if (!this._isValid) return;
 
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
 
     const primary = this._boundRenderTargets[0].texture;
     const depth = this._depthStencil;
@@ -1659,23 +1628,6 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Binds a resource set (`:1977-2139`). Its units are bound at the draw,
-   * against the bound program.
-   *
-   * @adapted
-   * @param {object} resourceSet A `Tr2ResourceSetAL`.
-   * @returns {number} `S_OK`.
-   */
-  SetResourceSet(resourceSet)
-  {
-    const next = resourceSet ? new Tr2ResourceSetAL({ copy: resourceSet }) : null;
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = next;
-    this._resourceBindings.Reset();
-    return ALResult.S_OK;
-  }
-
-  /**
    * Sets a buffer SRV at a stage register.
    * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp).
    * @adapted The backend resolves logical resource registers for the selected program.
@@ -1771,20 +1723,13 @@ export class Tr2RenderContextALWebgl2
    */
   ResetResourceBindings()
   {
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
     return this._resourceBindings.Reset();
   }
 
-  /** A write to an active direct slot releases the legacy set. */
+  /** Converts an unmapped-slot no-op to the public success result. */
   _SetDirectResource(result)
   {
     if (result === ALResult.S_FALSE) return ALResult.S_OK;
-    if (result === ALResult.S_OK && this._resourceSet)
-    {
-      this._resourceSet.Destroy();
-      this._resourceSet = null;
-    }
     return result;
   }
 
@@ -1880,17 +1825,8 @@ export class Tr2RenderContextALWebgl2
       this._currentProgram = native;
     }
 
-    let resources;
-    if (this._resourceSet)
-    {
-      const set = this._resourceSet._resourceSet.implementation;
-      resources = set.IsValid() ? set : null;
-    }
-    else
-    {
-      resources = this._resourceBindings;
-      if (Failed(resources.Commit())) return false;
-    }
+    const resources = this._resourceBindings;
+    if (Failed(resources.Commit())) return false;
 
     this._ApplyDrawBuffers(program._fragmentOutputMask);
     this._ApplyConstants(program, resources);
@@ -3031,8 +2967,6 @@ export class Tr2RenderContextALWebgl2
     this._depthStencilStack = [];
     this._samplerStates.clear();
     this._shaderProgram = null;
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
     this._resourceBindings.SetProgram(null);
     this._vertexLayout = null;
     this._streams = [];
@@ -3045,5 +2979,5 @@ export class Tr2RenderContextALWebgl2
   }
 }
 
-// States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, GetBackBufferFormat (UNKNOWN before the back buffer exists), SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetResourceSet), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, GetGpuPageFaultResource, AddGpuMarker).
+// States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, GetBackBufferFormat (UNKNOWN before the back buffer exists), SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetSrv and SetSampler), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, GetGpuPageFaultResource, AddGpuMarker).
 meta.define("Tr2RenderContextALWebgl2")(Tr2RenderContextALWebgl2);

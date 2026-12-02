@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult, Tr2ShaderAL, Tr2SamplerDescription, Tr2ResourceSetDescriptionAL, Tr2ResourceSetAL,
+import { ALResult, Tr2ShaderAL, Tr2SamplerDescription,
     Tr2ConstantUsageAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "../../../npm/dist/resource/format/carbonEffect/carbonEffectBackendBlock.js";
@@ -65,17 +65,9 @@ function sampler(context, modes)
     }));
 }
 
-function resourceSet(context, linked, state = null)
+function draw(context, linked)
 {
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-    if (state) description.SetSampler(PIXEL, 3, state);
-    return context.CreateResourceSet(description, linked);
-}
-
-function draw(context, linked, set)
-{
-    context.SetShaderProgram(linked);
-    context.SetResourceSet(set);
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
     assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
 }
 
@@ -88,49 +80,51 @@ test("resolved shared sampler modes reach each resource row through the serializ
     const { gl, calls, context } = device();
     const linked = program(context);
     const state = sampler(context, [4, 2, 5]);
-    const set = resourceSet(context, linked, state);
-    const binding = addressBinding(linked);
-    const modes = set._resourceSet.implementation.GetAddressModes(binding);
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    assert.equal(context.SetSampler(PIXEL, 3, state), ALResult.S_OK);
+    calls.length = 0;
+    draw(context, linked);
+    const modes = uploads(calls, "cb5")[0][2];
     assert.deepEqual([...modes.subarray(44)], [4, 2, 5, 0, 4, 2, 5, 0], "both resources take sampler s3");
     assert.ok(modes.subarray(0, 44).every(value => value === 0), "absent resource rows stay zero");
     const native = state.TrinityALImpl_GetObject().GetGpuResource();
     assert.deepEqual([native.parameters.get(gl.TEXTURE_WRAP_S), native.parameters.get(gl.TEXTURE_WRAP_T), native.parameters.get(gl.TEXTURE_WRAP_R)],
         [gl.CLAMP_TO_EDGE, gl.MIRRORED_REPEAT, gl.CLAMP_TO_EDGE]);
-    calls.length = 0;
-    draw(context, linked, set);
     assert.equal(uploads(calls, "cb5").length, 1);
-    assert.equal(uploads(calls, "cb5")[0][2], modes, "upload uses the set's retained array");
+    assert.equal(context._resourceBindings.GetAddressModes(addressBinding(linked)), modes, "upload uses the committed batch's retained array");
     context.Destroy();
-    set.Destroy();
+    state.Destroy();
+    linked.Destroy();
 });
 
-test("sampler overrides rebuild cached rows and set switches update without draw-time allocation", () =>
+test("sampler overrides rebuild rows and unchanged draws skip repeat uploads", () =>
 {
     const { calls, context } = device();
     const linked = program(context);
-    const original = resourceSet(context, linked, sampler(context, [4, 1, 3]));
-    const overridden = resourceSet(context, linked, sampler(context, [1, 4, 5]));
-    const binding = addressBinding(linked);
-    const originalModes = original._resourceSet.implementation.GetAddressModes(binding);
-    const overrideModes = overridden._resourceSet.implementation.GetAddressModes(binding);
+    const original = sampler(context, [4, 1, 3]);
+    const overridden = sampler(context, [1, 4, 5]);
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
     const constants = context.CreateConstantBuffer(16, Tr2ConstantUsageAL.ONE_SHOT, new Float32Array([9, 8, 7, 6]));
     context.SetConstants(constants, PIXEL, 12);
     context.SetConstants(constants, PIXEL, 5);
     calls.length = 0;
-    draw(context, linked, original);
-    draw(context, linked, original);
-    draw(context, linked, overridden);
-    draw(context, linked, overridden);
-    draw(context, linked, original);
-    assert.deepEqual(uploads(calls, "cb5").map(call => call[2]), [originalModes, overrideModes, originalModes]);
-    assert.equal(uploads(calls, "cb5")[1][2], overrideModes);
-    assert.deepEqual([...overrideModes.subarray(44)], [1, 4, 5, 0, 1, 4, 5, 0]);
-    assert.deepEqual([...originalModes.subarray(44)], [4, 1, 3, 0, 4, 1, 3, 0], "override does not mutate the old set");
+    assert.equal(context.SetSampler(PIXEL, 3, original), ALResult.S_OK);
+    draw(context, linked);
+    draw(context, linked);
+    assert.equal(context.SetSampler(PIXEL, 3, overridden), ALResult.S_OK);
+    draw(context, linked);
+    draw(context, linked);
+    assert.equal(context.SetSampler(PIXEL, 3, original), ALResult.S_OK);
+    draw(context, linked);
+    const rows = uploads(calls, "cb5").map(call => [...call[2].subarray(44)]);
+    assert.deepEqual(rows, [[4, 1, 3, 0, 4, 1, 3, 0], [1, 4, 5, 0, 1, 4, 5, 0], [4, 1, 3, 0, 4, 1, 3, 0]]);
     assert.equal(uploads(calls, "cb12").length, 5);
     assert.ok(uploads(calls, "cb12").every(call => [...call[2]].join() === "9,8,7,6"), "ordinary high register stays native");
     context.Destroy();
     original.Destroy();
     overridden.Destroy();
+    constants.Destroy();
+    linked.Destroy();
 });
 
 test("missing samplers clear modes, programs retain separate uniform state, and no helper uploads nothing", () =>
@@ -140,27 +134,25 @@ test("missing samplers clear modes, programs retain separate uniform state, and 
     const second = program(context, 9);
     const plain = program(context, 5, false);
     const state = sampler(context, [4, 5, 4]);
-    const firstSet = resourceSet(context, first, state);
-    const secondSet = resourceSet(context, second, state);
-    const emptySet = resourceSet(context, first);
     calls.length = 0;
-    draw(context, first, firstSet);
-    draw(context, second, secondSet);
-    draw(context, first, firstSet);
-    assert.equal(uploads(calls, "cb5").length, 1, "returning to a program preserves its unchanged uniforms");
+    assert.equal(context.SetShaderProgram(first), ALResult.S_OK);
+    assert.equal(context.SetSampler(PIXEL, 3, state), ALResult.S_OK);
+    draw(context, first);
+    draw(context, second);
+    draw(context, first);
+    assert.equal(uploads(calls, "cb5").length, 2, "selecting another program discards the prior batch");
     assert.equal(uploads(calls, "cb9").length, 1);
-    draw(context, first, emptySet);
     assert.ok(uploads(calls, "cb5").at(-1)[2].every(value => value === 0));
-    draw(context, first, new Tr2ResourceSetAL());
-    assert.ok(uploads(calls, "cb5").at(-1)[2].every(value => value === 0), "invalid handle also clears modes");
+    assert.ok(uploads(calls, "cb9")[0][2].every(value => value === 0));
     calls.length = 0;
-    draw(context, plain, null);
+    draw(context, plain);
     assert.equal(calls.filter(call => call[0] === "uniform4fv").length, 0);
     assert.equal(addressBinding(plain), undefined);
     context.Destroy();
-    firstSet.Destroy();
-    secondSet.Destroy();
-    emptySet.Destroy();
+    state.Destroy();
+    first.Destroy();
+    second.Destroy();
+    plain.Destroy();
 });
 
 test("direct WebGL2 samplers update the paired resource rows and clear at reset", () =>
@@ -168,18 +160,16 @@ test("direct WebGL2 samplers update the paired resource rows and clear at reset"
     const { calls, context } = device();
     const linked = program(context);
     const authored = sampler(context, [4, 2, 5]);
-    const legacy = resourceSet(context, linked, authored);
     context.SetShaderProgram(linked);
-    context.SetResourceSet(legacy);
     assert.equal(context.SetSampler(PIXEL, 31, authored), ALResult.S_OK);
     assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
     const first = uploads(calls, "cb5").at(-1)[2];
-    assert.deepEqual([...first.subarray(44)], [4, 2, 5, 0, 4, 2, 5, 0]);
+    assert.ok(first.every(value => value === 0), "an unmapped sampler has no effect");
 
     assert.equal(context.SetSampler(PIXEL, 3, authored), ALResult.S_OK);
     assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
     const modes = uploads(calls, "cb5").at(-1)[2];
-    assert.notEqual(modes, first, "the active direct slot displaced the old set");
+    assert.notEqual(modes, first, "the mapped sampler starts a new committed batch");
     assert.deepEqual([...modes.subarray(44)], [4, 2, 5, 0, 4, 2, 5, 0]);
     assert.equal(context.SetSamplerHeapView(PIXEL, 3), ALResult.E_INVALIDCALL);
     assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
@@ -190,7 +180,6 @@ test("direct WebGL2 samplers update the paired resource rows and clear at reset"
     assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
     assert.ok(uploads(calls, "cb5").at(-1)[2].every(value => value === 0));
     context.Destroy();
-    legacy.Destroy();
     authored.Destroy();
     linked.Destroy();
 });

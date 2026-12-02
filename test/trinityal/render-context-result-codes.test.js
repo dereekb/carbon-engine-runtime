@@ -32,7 +32,6 @@ const VERBS = [
   [ "SetTopology", 1 ],
   [ "SetVertexLayout", new Tr2VertexLayoutAL() ],
   [ "SetShaderProgram", new Tr2ShaderProgramAL() ],
-  [ "SetResourceSet", null ],
   [ "SetConstants", new Tr2ConstantBufferAL(), 0, 0 ],
   [ "SetRenderState", 0, 0 ],
   [ "SetRenderStates", null ],

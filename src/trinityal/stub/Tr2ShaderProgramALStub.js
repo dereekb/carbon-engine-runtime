@@ -14,7 +14,7 @@ import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
-import { Tr2RegisterMapAL } from "../Tr2ResourceSetAL/Tr2RegisterMapAL.js";
+import { Tr2RegisterMapAL } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 
 
 /**

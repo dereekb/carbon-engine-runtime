@@ -108,13 +108,13 @@ test("heap views derive from parameter annotations without a resource-set instan
 {
     const { description } = load(buildSyntheticDescription());
     const pass = description.techniques[0].passes[0];
-    assert.equal(pass.resourceSetDesc, null);
+    assert.equal("resourceSetDesc" in pass, false);
     const binding = buildEffectBindingManifest(description).resolve({
         techniqueName: "Main", passIndex: 0, stageType: 0, symbol: "t0"
     });
     assert.equal(binding.heapView, true);
     assert.equal(binding.carbon.isSRGB, true);
-    assert.equal(pass.resourceSetDesc, null);
+    assert.equal("resourceSetDesc" in pass, false);
 });
 
 test("header projection shares bytes and never decodes bodies", () =>

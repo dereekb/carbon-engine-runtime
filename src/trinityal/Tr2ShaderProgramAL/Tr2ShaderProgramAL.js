@@ -5,8 +5,8 @@
 // manager holds one per registered program (`s_shaderPrograms`,
 // `Tr2EffectStateManager.cpp:572-576`), it is invalid until `Create` links an
 // array of `Tr2ShaderAL` values into it, a render context holds the bound one
-// by value (`Tr2RenderContextDx11.cpp:1569-1606`), and a resource set lays its
-// entries out against it (`Tr2ResourceSetAL::Create( description, program, ... )`).
+// by value, and its resource bindings select the program
+// (`Tr2RenderContextMetal.mm:913-930`).
 //
 // The render context allocates the implementation where Carbon includes the
 // platform's `TrinityALImpl::Tr2ShaderProgramAL` at compile time
@@ -17,7 +17,7 @@ import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
-import { Tr2RegisterMapAL } from "../Tr2ResourceSetAL/Tr2RegisterMapAL.js";
+import { Tr2RegisterMapAL } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 
 
 /**

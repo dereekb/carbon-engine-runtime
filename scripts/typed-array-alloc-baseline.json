@@ -328,7 +328,7 @@
     "src/trinityal/stub/Tr2ShaderALStub.js": 4,
     "src/trinityal/stub/Tr2TextureALStub.js": 1,
     "src/trinityal/Tr2DrawUPHelper.js": 2,
-    "src/trinityal/Tr2ResourceSetAL/Tr2RegisterMapAL.js": 3,
+    "src/trinityal/Tr2RegisterMapAL/Tr2RegisterMapAL.js": 3,
     "src/trinityal/webgl2/Tr2BufferALWebgl2.js": 10,
     "src/trinityal/webgl2/Tr2ConstantBufferALWebgl2.js": 4,
     "src/trinityal/webgl2/Tr2RenderContextALWebgl2.js": 5,

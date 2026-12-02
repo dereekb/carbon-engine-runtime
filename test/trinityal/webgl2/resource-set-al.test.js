@@ -2,8 +2,8 @@ import { StubTarget, StubBuffer } from "../../support/stubContext.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Tr2RenderContextALWebgl2, Tr2ResourceSetALWebgl2, Tr2ShaderALWebgl2, Tr2ShaderProgramALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult, Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL, Tr2SamplerStateAL, Tr2ShaderAL, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2, Tr2ShaderProgramALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
+import { ALResult, Tr2SamplerStateAL, Tr2ShaderAL, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, Tr2ColorSpace } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { FakeRenderContext, FakeWebgl2 } from "./fakeWebgl2.js";
@@ -76,37 +76,30 @@ function program(gl, { vertexRegisters = [], pixelRegisters = PIXEL_REGISTERS } 
     return linked;
 }
 
-function create(linked, description)
-{
-    const set = new Tr2ResourceSetALWebgl2();
-    return { set, result: set.Create(description, linked, null) };
-}
-
 test("each texture unit gets its register's resource and its paired sampler", () =>
 {
     const { gl } = FakeWebgl2();
     const linked = program(gl);
+    const context = new Tr2RenderContextALWebgl2({ gl });
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
     const texture = StubTarget();
     const buffer = StubBuffer();
-    // Tr2SamplerStateAL values sharing stand-in implementations; the set
-    // reads each one's implementation (Tr2ResourceSetALDx11.cpp:78).
+    // Direct bindings copy sampler handles while retaining their implementations.
     const first = new Tr2SamplerStateAL();
     first._sampler = { kind: "sampler s3", IsValid: () => true };
     const second = new Tr2SamplerStateAL();
     second._sampler = { kind: "sampler s0", IsValid: () => true };
 
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-    description.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 0, texture, Tr2ColorSpace.COLOR_SPACE_SRGB);
-    description.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 1, buffer);
-    description.SetSampler(ShaderType.PIXEL_SHADER, 3, first);
-    description.SetSampler(ShaderType.PIXEL_SHADER, 0, second);
+    context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 0, texture, Tr2ColorSpace.COLOR_SPACE_SRGB);
+    context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 1, buffer);
+    context.SetSampler(ShaderType.PIXEL_SHADER, 3, first);
+    context.SetSampler(ShaderType.PIXEL_SHADER, 0, second);
 
-    const { set, result } = create(linked, description);
-    assert.equal(result, ALResult.S_OK);
-    assert.equal(set.IsValid(), true);
-    assert.equal(set.GetUnits()[0].resource.Equals(texture), true);
-    assert.equal(set.GetUnits()[1].resource.Equals(buffer), true);
-    assert.deepEqual(set.GetUnits().map(({ resource, ...unit }) => unit), [
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
+    const units = context._resourceBindings.GetUnits();
+    assert.equal(units[0].resource.Equals(texture), true);
+    assert.equal(units[1].resource.Equals(buffer), true);
+    assert.deepEqual(units.map(({ resource, ...unit }) => unit), [
         { unit: 0, colorSpace: Tr2ColorSpace.COLOR_SPACE_SRGB, isBuffer: false, sampler: first.TrinityALImpl_GetObject(), samplerConflict: false },
         { unit: 1, colorSpace: 0, isBuffer: true, sampler: second.TrinityALImpl_GetObject(), samplerConflict: true }
     ]);
@@ -116,49 +109,38 @@ test("an empty slot leaves its unit empty", () =>
 {
     const { gl } = FakeWebgl2();
     const linked = program(gl);
-    const { set, result } = create(linked, new Tr2ResourceSetDescriptionAL({ program: linked }));
-
-    assert.equal(result, ALResult.S_OK);
-    assert.ok(set.GetUnits().every(unit => unit.resource === null && unit.sampler === null));
-});
-
-test("dx11's refusals: another program's register map, and a descriptor heap view", () =>
-{
-    const { gl } = FakeWebgl2();
-    const linked = program(gl);
-
-    const foreign = new Tr2ResourceSetDescriptionAL({ registers: new Tr2RegisterMapAL() });
-    assert.equal(create(linked, foreign).result, ALResult.E_INVALIDARG);
-
-    const heap = new Tr2ResourceSetDescriptionAL({ program: linked });
-    heap.SetSrvHeapView(ShaderType.PIXEL_SHADER, 0);
-    const { set, result } = create(linked, heap);
-    assert.equal(result, ALResult.E_INVALIDARG);
-    assert.equal(set.IsValid(), false);
+    const context = new Tr2RenderContextALWebgl2({ gl });
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
+    const units = context._resourceBindings.GetUnits();
+    assert.ok(units.every(unit => unit.resource === null && unit.sampler === null));
 });
 
 test("an unordered-access view outside the pixel and compute stages is refused", () =>
 {
     const { gl } = FakeWebgl2();
     const linked = program(gl, { vertexRegisters: [ { registerType: UAV, registerIndex: 0 } ] });
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-
-    assert.equal(create(linked, description).result, ALResult.S_OK, "an empty UAV slot is skipped before the check");
-
-    description.SetUav__TextureAL(ShaderType.VERTEX_SHADER, 0, { kind: "texture" });
-    assert.equal(create(linked, description).result, ALResult.E_INVALIDARG);
+    const context = new Tr2RenderContextALWebgl2({ gl });
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK, "an empty UAV slot is skipped before the check");
+    assert.equal(context.SetUav__TextureAL(ShaderType.VERTEX_SHADER, 0, null), ALResult.E_INVALIDARG);
 });
 
 test("a pixel-stage unordered-access view is accepted, and resolves to nothing", () =>
 {
     const { gl } = FakeWebgl2();
     const linked = program(gl, { pixelRegisters: [ ...PIXEL_REGISTERS, { registerType: UAV, registerIndex: 1 } ] });
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-    description.SetUav__TextureAL(ShaderType.PIXEL_SHADER, 1, { kind: "texture" }, 0);
-
-    const { set, result } = create(linked, description);
-    assert.equal(result, ALResult.S_OK);
-    assert.equal(set._uavs[1], null, "no WebGL2 resource has an unordered-access view");
+    const context = new Tr2RenderContextALWebgl2({ gl });
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    const texture = StubTarget();
+    assert.equal(texture.IsValid(), true);
+    const retained = texture._texture;
+    assert.equal(retained.owners, 1);
+    assert.equal(context.SetUav__TextureAL(ShaderType.PIXEL_SHADER, 1, texture, 0), ALResult.S_OK);
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
+    assert.equal(retained.owners, 1, "WebGL2 does not retain an unsupported view");
+    texture.Destroy();
+    assert.equal(retained.owners, 0);
 });
 
 test("WebGL2 rejects all direct heap views regardless of the selected register", () =>
@@ -181,15 +163,4 @@ test("WebGL2 rejects all direct heap views regardless of the selected register",
     }
     context.ResetResourceBindings();
     linked.Destroy();
-});
-
-test("Destroy clears the set", () =>
-{
-    const { gl } = FakeWebgl2();
-    const linked = program(gl);
-    const { set } = create(linked, new Tr2ResourceSetDescriptionAL({ program: linked }));
-
-    set.Destroy();
-    assert.equal(set.IsValid(), false);
-    assert.deepEqual(set.GetUnits(), []);
 });

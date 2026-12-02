@@ -28,9 +28,6 @@ export class Tr2Pass
   /** shaderProgram (unsigned int) */
   shaderProgram = 0;
 
-  /** resourceSetDesc (Tr2ResourceSetDescriptionAL) */
-  resourceSetDesc = null;
-
   /** indirectLayout (Tr2IndirectDrawBufferLayout) */
   indirectLayout = null;
 

@@ -5,7 +5,7 @@ import { ALResult } from "../ALResult.js";
 import { Tr2BufferAL } from "../Tr2BufferAL/Tr2BufferAL.js";
 import { Tr2TextureAL } from "../Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2SamplerStateAL } from "../Tr2SamplerStateAL/Tr2SamplerStateAL.js";
-import { MAX_RESOURCES_IN_STAGE } from "../Tr2ResourceSetAL/Tr2RegisterMapAL.js";
+import { MAX_RESOURCES_IN_STAGE } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 import { ShaderType } from "#consts/render-context";
 
 const REGISTER_GROUPS = {
@@ -43,9 +43,9 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   if (binding.sampler)
   {
     const slot = findBindingSlot(readSlot, "sampler", binding);
-    // The record holds a Tr2SamplerStateAL by value (Tr2ResourceSetAL.h:116);
-    // Metal reads its implementation's state (`sampler.sampler.m_sampler->GetMetalSamplerState()`,
-    // Tr2ResourceSetALMetal.mm:209); the null sampler takes the dummy.
+    // Metal's Tr2ResourceBindings::Sampler holds the state by value; Commit
+    // reads its implementation (Tr2ResourceBindingsMetal.h/.mm).
+    // The null sampler takes the backend dummy.
     const state = slot?.type === 1 && slot.sampler && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
     const sampler = state ? state.GetSampler() : null;
 
@@ -65,7 +65,7 @@ function resolveBinding(readSlot, binding, renderContext, storage)
   }
 
   // A storage texture is a UAV bound at one mip; the description keeps the mip
-  // in the slot's colour-space word (Tr2ResourceSetDescriptionAL.SetUav).
+  // in the slot's colour-space word (Tr2ResourceBindingsMetal.h Resource union).
   //
   // WEBGPU REFUSES TWO WRITABLE BINDINGS OF ONE SUBRESOURCE in a dispatch or
   // draw, where D3D allows them: Carbon binds CORTAO's pack slots past the
@@ -148,7 +148,7 @@ export function getWebgpuAddressModes(readSlot, registerCount)
 
 /**
  * Retains direct resources for the program selected by the render context.
- * Carbon: Tr2ResourceBindings (trinityal/metal/Tr2ResourceBindingsMetal.h).
+ * Carbon: Tr2ResourceBindings (trinity/trinityal/metal/Tr2ResourceBindingsMetal.h:27-55)
  * @carbon
  */
 @meta.define({ name: "CjsWebgpuResourceBindings" })

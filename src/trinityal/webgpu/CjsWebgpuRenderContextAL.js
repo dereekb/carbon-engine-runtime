@@ -87,7 +87,6 @@ import { Tr2PipelineStatsQueryAL } from "../Tr2PipelineStatsQueryAL/index.js";
 import { meta } from "#schema";
 import { isTyped } from "#utils/is";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { Tr2ResourceSetAL } from "../Tr2ResourceSetAL/Tr2ResourceSetAL.js";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { Tr2ColorAttachment, Tr2ConstantUsageAL, Tr2DepthAttachment, Tr2VertexLayoutALStub, resolveBindingPlan, ALResult, Failed, Tr2DrawUPHelper } from "#trinityal";
@@ -100,7 +99,6 @@ import { CjsWebgpuFenceAL } from "./CjsWebgpuFenceAL.js";
 import { CjsWebgpuDevice } from "./CjsWebgpuDevice.js";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format";
 import { CjsWebgpuSamplerStateAL } from "./CjsWebgpuSamplerStateAL.js";
-import { CjsWebgpuResourceSetAL } from "./CjsWebgpuResourceSetAL.js";
 import { CjsWebgpuTextureAL, DEPTH_SHADOW_VIEWS } from "./CjsWebgpuTextureAL.js";
 import { CjsWebgpuConstantArena } from "./core/CjsWebgpuConstantArena.js";
 import { CjsWebgpuUtils } from "./core/CjsWebgpuUtils.js";
@@ -276,9 +274,6 @@ export class CjsWebgpuRenderContextAL
 
   /** m_shaderProgram */
   _shaderProgram = null;
-
-  /** m_resourceSet */
-  _resourceSet = null;
 
   /** Direct bindings for the currently selected shader program. */
   _resourceBindings = new CjsWebgpuResourceBindings();
@@ -1107,8 +1102,6 @@ export class CjsWebgpuRenderContextAL
     // `m_needsDrawResourceCheck` - nothing is assumed resolved across frames.
     this._vertexLayout = null;
     this._psoDescription.vertexLayout = null;
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
     this._resourceBindings.SetProgram(null);
     this._shaderProgram = null;
     this._psoDescription.shaderProgram = null;
@@ -2187,7 +2180,7 @@ export class CjsWebgpuRenderContextAL
    * (`Tr2RenderContextDx12.h:269`), and are committed at `SetAllState`
    * (`:875`); Metal binds per stage inside `EmitRenderEncoderState`
    * (`MetalWorkQueue.mm:2613-2690`). A WebGPU bind group is an immutable object
-   * made of both the set's entries and the bound constant buffers, so it is
+   * made of both the resource bindings and the bound constant buffers, so it is
    * made here, at the draw, and kept by the identities that produced it.
    */
   _bindGroups = new Map();
@@ -2199,9 +2192,8 @@ export class CjsWebgpuRenderContextAL
    * The program's uniform slots read the constant buffers `SetConstants` bound
    * at that stage and register - Carbon's parallel road for CBs - uploading
    * each buffer's shadow if it changed, which is where Carbon's token is
-   * consumed. Every other slot reads the resource set; with no set bound, or a
-   * set made for another program, the slots take dummies, which is Metal's
-   * `SetDummyResources` (`Tr2RenderContextMetal.mm:527-530`).
+   * consumed. Every other slot reads the selected program's resource bindings;
+   * unbound slots take the backend's typed dummy resources.
    *
    * @returns {boolean} Whether every group could be built.
    */
@@ -2212,21 +2204,12 @@ export class CjsWebgpuRenderContextAL
 
     if (!layouts.length)
     {
-      return this._resourceSet ? true : !Failed(this._resourceBindings.Commit(this));
+      return !Failed(this._resourceBindings.Commit(this));
     }
 
-    let resources;
-    if (this._resourceSet)
-    {
-      const set = this._resourceSet._resourceSet.implementation;
-      resources = set.IsValid() && set.GetProgram() === program ? set : null;
-    }
-    else
-    {
-      resources = this._resourceBindings;
-      if (Failed(resources.Commit(this))) return false;
-    }
-    const entries = resources ? resources.GetEntries() : null;
+    const resources = this._resourceBindings;
+    if (Failed(resources.Commit(this))) return false;
+    const entries = resources.GetEntries();
     const bindings = program.GetBindings();
     const device = this._webgpu.GetDevice();
 
@@ -2737,34 +2720,6 @@ export class CjsWebgpuRenderContextAL
     return Failed(value.Create(desc, msaa, gpuUsage, cpuUsage, initialData, this)) ? null : value;
   }
 
-  /**
-   * Creates a resource set, this backend's kind of `Tr2ResourceSetAL`.
-   *
-   *
-   * Adapted: JavaScript chooses the AL implementation through this context factory instead
-   * of a compile-time platform include. The private allocation branch preserves the native
-   * Create result.
-   *
-   * @param {object} description A `Tr2ResourceSetDescriptionAL`.
-   * @param {object} program The `CjsWebgpuShaderProgramAL` it binds against.
-   * @returns {object|null} The set, or null when Create refused.
-   */
-  CreateResourceSet(description, program, implementationOnly = false)
-  {
-    // JS platform selection for the public facade; the allocation branch
-    // returns the native status code without collapsing it to null.
-    if (implementationOnly)
-    {
-      const implementation = new CjsWebgpuResourceSetAL();
-      const result = implementation.Create(description, program, this);
-      if (Failed(result)) implementation.Destroy();
-      return { result, implementation };
-    }
-    const resourceSet = new Tr2ResourceSetAL();
-    if (Failed(resourceSet.Create__Program(description, program, this))) return null;
-    return resourceSet;
-  }
-
   /** Records why a draw cannot proceed and says no. */
   _RefusePipeline(reason)
   {
@@ -2883,25 +2838,6 @@ export class CjsWebgpuRenderContextAL
   }
 
   /**
-   * Binds a prepared set of textures, samplers and buffers.
-   *
-   *
-   * @adapted A copied public wrapper retains the shared ownership record while this context
-   *   binds the WebGPU implementation.
-   * @param {object} resourceSet A `Tr2ResourceSetAL`.
-   * @returns {number} `S_OK`.
-   */
-  SetResourceSet(resourceSet)
-  {
-    const next = resourceSet ? new Tr2ResourceSetAL({ copy: resourceSet }) : null;
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = next;
-    this._resourceBindings.Reset();
-
-    return ALResult.S_OK;
-  }
-
-  /**
    * Sets a buffer SRV at a stage register.
    * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm).
    * @adapted The backend resolves logical resource registers for the selected program.
@@ -2997,20 +2933,13 @@ export class CjsWebgpuRenderContextAL
    */
   ResetResourceBindings()
   {
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
     return this._resourceBindings.Reset();
   }
 
-  /** A write to an active direct slot releases the legacy set. */
+  /** Converts an unmapped-slot no-op to the public success result. */
   _SetDirectResource(result)
   {
     if (result === ALResult.S_FALSE) return ALResult.S_OK;
-    if (result === ALResult.S_OK && this._resourceSet)
-    {
-      this._resourceSet.Destroy();
-      this._resourceSet = null;
-    }
     return result;
   }
 
@@ -3187,8 +3116,6 @@ export class CjsWebgpuRenderContextAL
     this._psoDescription.streamStrides.fill(0);
     this._shaderProgram = null;
     this._psoDescription.shaderProgram = null;
-    if (this._resourceSet) this._resourceSet.Destroy();
-    this._resourceSet = null;
     this._resourceBindings.SetProgram(null);
     this._indexBuffer = null;
     this._indexStride = 0;
@@ -3938,8 +3865,7 @@ export class CjsWebgpuRenderContextAL
       indexStride: this._indexStride,
       streams: this._streams.map(stream => (stream ? { ...stream } : stream)),
       vertexLayout: this._vertexLayout,
-      shaderProgram: this._shaderProgram,
-      resourceSet: this._resourceSet
+      shaderProgram: this._shaderProgram
     };
   }
 

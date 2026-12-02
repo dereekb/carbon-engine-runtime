@@ -8,7 +8,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
-import { Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2ResourceSetDescriptionAL, ALResult } from "../../../npm/dist/trinityal/index.js";
+import { Tr2BitmapDimensions, Tr2BufferDescriptionAL, ALResult } from "../../../npm/dist/trinityal/index.js";
 import { buildEffectPackage } from "../../../npm/dist/resource/formats/webgpu/core/packageEffect.js";
 import { readEffectAnalysis } from "../../../npm/dist/resource/formats/webgpu/core/effectAnalysis.js";
 import { buildEffectAnalysis } from "../../../npm/dist/resource/formats/webgpu/core/helpers.js";
@@ -259,12 +259,6 @@ test("a pattern mask on a border-overridden dynamic sampler reads its border out
   });
   const mask = al.CreateTexture(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(4, 4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM),
     { gpuUsage: Tr2GpuUsage.SHADER_RESOURCE });
-  const description = new Tr2ResourceSetDescriptionAL({ program });
-
-  description.SetSampler(ShaderType.PIXEL_SHADER, samplerRegister, override);
-  description.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, textureRegister, mask);
-
-  const set = al.CreateResourceSet(description, program);
   const geometry = () => al.CreateBuffer(Tr2BufferDescriptionAL.create__Stride(4, 64,
     Tr2GpuUsage.VERTEX_BUFFER | Tr2GpuUsage.INDEX_BUFFER, Tr2CpuUsage.WRITE));
 
@@ -274,11 +268,10 @@ test("a pattern mask on a border-overridden dynamic sampler reads its border out
   al.SetIndices__Stride(geometry(), 2);
   al.SetShaderProgram(program);
   al.SetRenderStates(Tr2RenderStateSetup.fromKeyValues([]));
-  al.SetResourceSet(set);
+  assert.equal(al.SetSampler(ShaderType.PIXEL_SHADER, samplerRegister, override), ALResult.S_OK);
+  assert.equal(al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, textureRegister, mask), ALResult.S_OK);
 
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK, al._pipelineFailure ?? "drew");
-  assert.deepEqual([ ...set._resourceSet.implementation.GetAddressModes(samplerRegister + 1).slice(samplerRegister * 4, samplerRegister * 4 + 4) ],
-    [ 4, 4, 1, 0 ], "the set reports border for the register");
 
   // The GPUSampler the draw binds: border flattened to clamp-to-edge, as
   // WebGPU has no border mode; the emulation stands in for the rest.

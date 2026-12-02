@@ -1860,9 +1860,8 @@ export class Tr2EffectStateManager
    * program belongs to the backend that realized it.
    *
    * Carbon's `GetShaderProgram` (`Tr2EffectStateManager.cpp:780-787`), which
-   * `Tr2Material::ApplyMaterialDataForPass` calls to hand the program to
-   * `Tr2ResourceSetAL::Create` (`Tr2Material.cpp:232-234`). Public for the
-   * same caller here.
+   * `ApplyShaderProgram` uses to select the active program; material program
+   * overrides also read it before applying bindings (`Tr2Material.cpp:235`).
    *
    * @adapted
    * @param {number} handle A shader-program handle.

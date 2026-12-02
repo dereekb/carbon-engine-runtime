@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2, Tr2ResourceSetALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult, Tr2BufferDescriptionAL, Tr2MemoryCounterAL, Tr2ResourceSetDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
+import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
+import { ALResult, Tr2BufferDescriptionAL, Tr2MemoryCounterAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
@@ -91,17 +91,14 @@ function program(t, context, options = {})
     return value;
 }
 
-/** Retains both original source registers through the ordinary copied description. */
-function resourceSet(t, context, linked, indices, data)
+/** Binds both original source registers through the selected program. */
+function bindPair(context, linked, indices, data)
 {
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-    if (indices) description.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices);
-    if (data) description.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 9, data);
-    const set = context.CreateResourceSet(description, linked);
-    description.ClearResources();
-    assert.ok(set);
-    t.after(() => set.Destroy());
-    return set;
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 9, data), ALResult.S_OK);
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
+    return context._resourceBindings.GetUnits()[0].packedLocalLights;
 }
 
 /** Reconstructs a small wire fixture's uploaded texels, including row boundaries and zero padding. */
@@ -115,7 +112,7 @@ function pixels(uploads, view)
     return result;
 }
 
-test("packed views resolve both registers, preserve raw words and padding, and share across sets", t =>
+test("packed views resolve both registers, preserve raw words and padding, and share across binding batches", t =>
 {
     const { gl, calls, context, state, uploads, reads } = device(t);
     const indexWords = new Uint32Array([ 0, 3, 5, 7, 0xffffffff, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61 ]);
@@ -123,9 +120,8 @@ test("packed views resolve both registers, preserve raw words and padding, and s
         5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26 ]);
     const indices = buffer(t, context, indexWords), data = buffer(t, context, dataWords);
     const linked = program(t, context);
-    const first = resourceSet(t, context, linked, indices, data), second = resourceSet(t, context, linked, indices, data);
-    const view = first._resourceSet.implementation.GetUnits()[0].packedLocalLights;
-    assert.equal(second._resourceSet.implementation.GetUnits()[0].packedLocalLights, view);
+    const view = bindPair(context, linked, indices, data);
+    assert.equal(bindPair(context, linked, indices, data), view);
     assert.equal(view.indexWords.buffer, indices.TrinityALImpl_GetObject().GetCpuBytes().buffer, "no combined CPU copy");
     assert.equal(view.dataWords.buffer, data.TrinityALImpl_GetObject().GetCpuBytes().buffer);
     assert.equal(view.tail.byteLength, 16);
@@ -140,13 +136,13 @@ test("packed views resolve both registers, preserve raw words and padding, and s
     assert.deepEqual(pixels(uploads, view), expected, "indices, NaN payloads, signed zero and padding are exact");
     assert.equal(calls.filter(call => call[0] === "texStorage2D" && call[3] === gl.RGBA32UI).length, 1);
     const count = uploads.length;
-    context.SetResourceSet(first);
-    context._ApplyTextureUnits(context._resourceSet._resourceSet.implementation);
-    context.SetResourceSet(second);
-    context._ApplyTextureUnits(context._resourceSet._resourceSet.implementation);
-    assert.equal(uploads.length, count, "set switches and unchanged draws do not upload again");
+    context.SetTopology(Topology.TOP_TRIANGLES);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.equal(bindPair(context, linked, indices, data), view);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.equal(uploads.length, count, "rebound and unchanged buffer pairs do not upload again");
     assert.ok(calls.some(call => call[0] === "bindTexture" && call[2] === view.texture));
-    context.SetResourceSet(null);
+    assert.equal(context.ResetResourceBindings(), ALResult.S_OK);
 });
 
 test("successful writes, range unmaps and copies invalidate only the affected source span", t =>
@@ -154,8 +150,7 @@ test("successful writes, range unmaps and copies invalidate only the affected so
     const { context, uploads } = device(t);
     const indices = buffer(t, context, new Uint32Array(32));
     const data = buffer(t, context, new Uint32Array(16), PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT);
-    const set = resourceSet(t, context, program(t, context, { dataTexelBase: 8 }), indices, data);
-    const view = set._resourceSet.implementation.GetUnits()[0].packedLocalLights;
+    const view = bindPair(context, program(t, context, { dataTexelBase: 8 }), indices, data);
     view.index._GetPackedShaderResourceTexture(view);
     uploads.length = 0;
     assert.equal(data.UpdateBuffer(4, 4, new Uint32Array([ 0x7fc98765 ]), context), ALResult.S_OK);
@@ -185,21 +180,19 @@ test("successful writes, range unmaps and copies invalidate only the affected so
     assert.deepEqual([ uploads[0].width, uploads[0].height ], [ 4, 2 ], "whole-map writes upload whole source rows");
 });
 
-test("copied descriptions retain the source pair and its counted texture until the last set releases it", t =>
+test("a direct batch retains the source pair and its counted texture until reset", t =>
 {
     const { calls, context } = device(t);
     const indices = buffer(t, context, new Uint32Array(8)), data = buffer(t, context, new Uint32Array(8));
     const linked = program(t, context, { dataTexelBase: 2 });
     const before = Tr2MemoryCounterAL.gpuMemoryTextureEst;
-    const first = resourceSet(t, context, linked, indices, data), second = resourceSet(t, context, linked, indices, data);
-    const view = first._resourceSet.implementation.GetUnits()[0].packedLocalLights;
+    const view = bindPair(context, linked, indices, data);
     const texture = view.texture;
     assert.equal(Tr2MemoryCounterAL.gpuMemoryTextureEst - before, view.width * view.height * 16);
     indices.Destroy();
     data.Destroy();
-    first.Destroy();
     assert.equal(view.index._GetPackedShaderResourceTexture(view), texture);
-    second.Destroy();
+    assert.equal(context.ResetResourceBindings(), ALResult.S_OK);
     assert.equal(view.texture, null);
     assert.equal(view.indexWords, null);
     assert.equal(view.dataWords, null);
@@ -207,20 +200,19 @@ test("copied descriptions retain the source pair and its counted texture until t
     assert.equal(calls.filter(call => call[0] === "deleteTexture" && call[1] === texture).length, 1);
 });
 
-test("source recreation preserves old copied sets and creates a distinct pair for new descriptions", t =>
+test("source recreation preserves the committed pair until the next batch", t =>
 {
     const { context } = device(t);
     const indices = buffer(t, context, new Uint32Array(8)), data = buffer(t, context, new Uint32Array(8));
     const linked = program(t, context, { dataTexelBase: 4 });
-    const oldSet = resourceSet(t, context, linked, indices, data);
-    const old = oldSet._resourceSet.implementation.GetUnits()[0].packedLocalLights;
+    const old = bindPair(context, linked, indices, data);
+    const previousTexture = old.texture;
     assert.equal(indices.Create(Tr2BufferDescriptionAL.create__Format(PixelFormat.PIXEL_FORMAT_R32_UINT, 12,
         Tr2GpuUsage.SHADER_RESOURCE, Tr2CpuUsage.WRITE), new Uint32Array(12), context), ALResult.S_OK);
-    const newSet = resourceSet(t, context, linked, indices, data);
-    const current = newSet._resourceSet.implementation.GetUnits()[0].packedLocalLights;
+    assert.equal(old.texture, previousTexture, "the committed batch retains the old source");
+    const current = bindPair(context, linked, indices, data);
     assert.notEqual(current, old);
-    assert.notEqual(current.texture, old.texture);
-    oldSet.Destroy();
+    assert.notEqual(current.texture, previousTexture);
     assert.equal(old.texture, null);
     assert.ok(current.texture);
     assert.equal(data.TrinityALImpl_GetObject()._packedViews.length, 1);
@@ -237,15 +229,12 @@ test("invalid layouts and incomplete source pairs reject while two absent slots 
     assert.equal(indexImpl._GetPackedShaderResource(dataImpl, 4, 16), null, "height must fit the device");
     state.set(gl.MAX_TEXTURE_SIZE, 16384);
     const linked = program(t, context);
-    const absent = resourceSet(t, context, linked, null, null);
-    assert.equal(absent._resourceSet.implementation.GetUnits()[0].resource, null);
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-    description.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices);
-    const implementation = new Tr2ResourceSetALWebgl2();
-    assert.equal(implementation.Create(description, linked, context), ALResult.E_INVALIDARG);
-    assert.equal(implementation._description, null, "a rejected pair releases its copied handles");
-    description.ClearResources();
-    implementation.Destroy();
+    assert.equal(bindPair(context, linked, null, null), null);
+    assert.equal(context._resourceBindings.GetUnits()[0].resource, null);
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
+    assert.equal(context._resourceBindings.Commit(), ALResult.E_INVALIDARG);
+    assert.equal(context._resourceBindings.GetUnits(), null, "a rejected pair cannot publish units");
+    assert.equal(context.ResetResourceBindings(), ALResult.S_OK);
 });
 
 test("native-capacity data base uploads only actual compact source ranges without a combined CPU image", t =>

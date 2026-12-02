@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { Tr2GpuTimerALStub, Tr2OcclusionQueryALStub, Tr2PipelineStatsQueryALStub, Tr2RegisterMapAL, Tr2ResourceSetAL, Tr2ResourceSetALStub, Tr2VideoAdapterInfoStub } from "../../npm/dist/trinityal/index.js";
-import { Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2FenceALStub, Tr2RenderContextALStub, Tr2ResourceSetDescriptionAL, Tr2SamplerStateAL, ALResult } from "../../npm/dist/trinityal/index.js";
+import { Tr2GpuTimerALStub, Tr2OcclusionQueryALStub, Tr2PipelineStatsQueryALStub, Tr2RegisterMapAL, Tr2VideoAdapterInfoStub } from "../../npm/dist/trinityal/index.js";
+import { Tr2FenceALStub, Tr2RenderContextALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { Tr2FenceAL, Tr2GpuTimerAL, Tr2OcclusionQueryAL, Tr2PipelineStatsQueryAL, Tr2ShaderAL, Tr2ShaderProgramAL, Tr2SwapChainAL, Tr2VertexLayoutAL } from "../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage, ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
+import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
 
 const device = () =>
 {
@@ -14,15 +14,6 @@ const device = () =>
 
   return context;
 };
-
-function resources(t)
-{
-  const al = device();
-  const texture = al.CreateTexture(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(4, 4, 1, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM), { gpuUsage: Tr2GpuUsage.RENDER_TARGET });
-  const buffer = al.CreateBuffer(Tr2BufferDescriptionAL.create__Stride(4, 4, Tr2GpuUsage.VERTEX_BUFFER, Tr2CpuUsage.WRITE));
-  t.after(() => { texture.Destroy(); buffer.Destroy(); al.Destroy(); });
-  return { texture, buffer };
-}
 
 const signature = (...registers) => ({ registers: registers.map(([ registerType, registerIndex ]) => ({ registerType, registerIndex })) });
 const mapFor = () => new Tr2RegisterMapAL({
@@ -50,109 +41,6 @@ test("register maps retain input traversal, counts and 255 sentinels", () =>
   const duplicate = new Tr2RegisterMapAL({ stage: 1, signature: signature([36, 7], [36, 7], [0, 2]) });
   assert.equal(duplicate.srvCount, 2);
   assert.equal(duplicate.srvs[1][7], 1, "duplicates increment and overwrite; constants are ignored");
-});
-
-test("descriptions allocate from maps and retain inactive fields and qualifiers", t =>
-{
-  const desc = new Tr2ResourceSetDescriptionAL({ registers: mapFor() });
-  const { texture, buffer } = resources(t);
-  const sampler = new Tr2RenderContextALStub().CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
-  assert.equal(new Tr2ResourceSetDescriptionAL().SetSrv__TextureAL(1, 3, texture), false);
-  assert.equal(desc.SetSrv__TextureAL(1, 31, texture), false);
-  assert.throws(() => desc.SetSrv__TextureAL(99, 3, texture), RangeError, "Carbon's map lookup is unchecked");
-  assert.throws(() => desc.SetSrv__TextureAL(1, -1, texture), RangeError);
-  assert.throws(() => desc.SetSrv__TextureAL(1, 32, texture), RangeError);
-  assert.throws(() => desc.SetSampler(1, 32, sampler), RangeError);
-  assert.throws(() => desc.SetUavHeapView(99, 4), RangeError);
-  assert.equal(desc.SetSrv__TextureAL(1, 3, texture), true);
-  assert.equal(desc.SetSrv__TextureAL(1, 3, texture), false);
-  assert.equal(desc.SetSrv__TextureAL(1, 3, texture, 1), true);
-  const hash = desc.ComputeHash();
-  assert.equal(desc.SetSrv__TextureAL(1, 3, texture, 0), true);
-  assert.equal(desc.ComputeHash(), hash, "Carbon quirk: qualifiers are absent from the hash");
-  assert.equal(desc.SetSrv__BufferAL(1, 3, buffer), true);
-  assert.notEqual(desc._srv[0].texture, texture);
-  assert.equal(desc._srv[0].texture.Equals(texture), true, "inactive texture is retained");
-  assert.equal(desc.SetUav__TextureAL(1, 4, texture, 7), true);
-  assert.equal(desc.SetUav__BufferAL(1, 4, buffer), true);
-  assert.equal(desc._uav[0].colorSpace, 7, "union qualifier survives the buffer overload");
-  assert.equal(desc.SetSampler(1, 2, sampler), true);
-  desc.ClearResources();
-  assert.equal(desc._srv[0].type, 0);
-  assert.equal(desc._srv[0].buffer, null);
-  assert.equal(desc._uav[0].colorSpace, 7);
-  assert.equal(desc._samplers[0].sampler.Equals(sampler), true, "the sampler record keeps its value (Tr2ResourceSetAL.cpp:439-455)");
-  assert.equal(desc._registerMap.srvCount, 2);
-});
-
-test("copy and move preserve Carbon's array-identity equality quirk", t =>
-{
-  const first = new Tr2ResourceSetDescriptionAL({ registers: mapFor() });
-  const { texture: resource } = resources(t);
-  first.SetSrv__TextureAL(1, 3, resource);
-  const copy = new Tr2ResourceSetDescriptionAL({ copy: first });
-  assert.equal(copy.Equals(first), false);
-  assert.notEqual(copy._srv[0].texture, resource);
-  assert.equal(copy._srv[0].texture.Equals(resource), true);
-  assert.notEqual(copy._srv[0], first._srv[0]);
-  assert.equal(copy.ComputeHash(), first.ComputeHash());
-  copy.ClearResources();
-  assert.equal(first._srv[0].texture.Equals(resource), true);
-  const allocation = first._srv;
-  const moved = new Tr2ResourceSetDescriptionAL({ move: first });
-  assert.equal(moved._srv, allocation);
-  t.after(() => moved.ClearResources());
-  assert.equal(first._srv, null);
-  assert.equal(first._registerMap.srvCount, 2, "native moved-from map is not reset");
-  assert.throws(() => first.ClearResources(), TypeError, "Carbon dereferences the moved-from null storage");
-  assert.throws(() => first.ComputeHash(), TypeError);
-  assert.equal(new Tr2ResourceSetDescriptionAL().Equals(new Tr2ResourceSetDescriptionAL()), true);
-});
-
-test("heap views are shared description operations, with native enum-byte hashes", () =>
-{
-  const desc = new Tr2ResourceSetDescriptionAL({ registers: mapFor() });
-  assert.equal(desc.ComputeHash(), 0);
-  assert.equal(desc.SetSrvHeapView(1, 3), true);
-  assert.equal(desc.SetSrvHeapView(1, 3), false);
-  assert.equal(desc.ComputeHash(), 0xBCB419E1, "FNV1 from seed zero over int32 enum 3");
-  assert.equal(desc.SetUavHeapView(1, 4), true);
-  assert.equal(desc.SetSamplerHeapView(1, 2), true);
-  assert.equal(desc.SetSamplerHeapView(1, 2), false);
-});
-
-test("the stub Create succeeds even without a context, as the donor does", () =>
-{
-  const set = new Tr2ResourceSetALStub();
-  const description = new Tr2ResourceSetDescriptionAL();
-  const program = {};
-  assert.equal(set.Create(description, program, null), ALResult.S_OK);
-  assert.equal(set.IsValid(), true);
-  assert.notEqual(set.GetDescription(), description);
-  assert.equal(set.GetDescription().ComputeHash(), description.ComputeHash());
-  assert.equal(set.GetDescription()._registerMap.equals(description._registerMap), true);
-  set.Destroy();
-  assert.equal(set.IsValid(), false);
-});
-
-test("public resource-set copies retain implementations across recreate and reset", () =>
-{
-  const context = device();
-  const description = new Tr2ResourceSetDescriptionAL();
-  const original = context.CreateResourceSet(description, {});
-  const copy = new Tr2ResourceSetAL({ copy: original });
-  const old = copy._resourceSet.implementation;
-  assert.equal(original.SetName(null), ALResult.E_INVALIDARG);
-  assert.equal(original.SetName(""), ALResult.S_OK);
-  assert.equal(original.Create__Program(description, {}, context), ALResult.S_OK);
-  assert.notEqual(original._resourceSet.implementation, old);
-  original.Destroy();
-  assert.equal(original.SetName("x"), ALResult.E_INVALIDCALL);
-  assert.equal(copy.IsValid(), true);
-  assert.equal(copy.Create__Pipeline(description, {}, context), ALResult.E_FAIL);
-  assert.equal(copy.IsValid(), false);
-  assert.equal(old.IsValid(), false, "failed recreation released the final owner");
-  context.Destroy();
 });
 
 test("a fence marks one point, and a second is an error", () =>
@@ -244,7 +132,7 @@ test("the adapter's available mode is not its current mode", () =>
 });
 
 
-test("stub program maps remain empty while signature-built descriptions have resources", t =>
+test("stub program maps remain empty while signature-built maps have resources", () =>
 {
   const context = device();
   const input = signature([36, 3]);
@@ -252,27 +140,14 @@ test("stub program maps remain empty while signature-built descriptions have res
   const program = context.CreateShaderProgram([shader]);
   assert.equal(program.IsValid(), true);
   assert.equal(program.GetRegisterMap().srvCount, 0, "Carbon stub quirk");
-  const desc = new Tr2ResourceSetDescriptionAL({ registers: new Tr2RegisterMapAL({ shaders: [shader] }) });
-  assert.equal(desc._registerMap.srvCount, 1);
-  assert.equal(desc.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, resources(t).texture), true);
-  desc.ClearResources();
+  const map = new Tr2RegisterMapAL({ shaders: [shader] });
+  assert.equal(map.srvCount, 1);
+  assert.equal(map.srvs[ShaderType.PIXEL_SHADER][3], 0);
   shader.Destroy();
   program.Destroy();
+  context.Destroy();
 });
 
-
-test("explicit invalid buffer, texture and sampler bindings retain distinct hash identities", () =>
-{
-  const desc = new Tr2ResourceSetDescriptionAL({ registers: mapFor() });
-  desc.SetSrv__BufferAL(1, 3, null);
-  const bufferHash = desc.ComputeHash();
-  desc.SetSrv__TextureAL(1, 3, null);
-  const textureHash = desc.ComputeHash();
-  desc.ClearResources();
-  desc.SetSampler(1, 2, new Tr2SamplerStateAL());
-  const samplerHash = desc.ComputeHash();
-  assert.equal(new Set([0, bufferHash, textureHash, samplerHash]).size, 4);
-});
 
 // THE BACKEND-NEUTRAL HANDLES (trinityal/include/*.h): each is invalid until
 // Create, realized against a context whose backend supplies the

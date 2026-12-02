@@ -30,7 +30,7 @@ function mappedResources()
   const effect = new Tr2Effect();
   effect.shader = {
     GetEffect: () => ({ techniques: [{ passes: [{ stageInputs: [stage],
-      resourceSetDesc: null, renderStateValues: [], stageOrder: [] }] }] }),
+      renderStateValues: [], stageOrder: [] }] }] }),
     ProcessEffect() {}
   };
   effect.RebuildCachedData();

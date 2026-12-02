@@ -6,9 +6,8 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake
 // 2026-09-06.
 //
-// CopyToResourceSet (cpp:415-433) is deliberately NOT here: it is
-// Tr2ResourceSetDescriptionAL/Tr2TextureAL device work and stays with the
-// engine lane.
+// Editable-volume texture binding remains an unimplemented device operation;
+// the direct-binding migration does not add its missing GPU implementation.
 import { type } from "#schema";
 import { ITriEffectResourceParameter } from "../../shader/parameter/ITriEffectResourceParameter.js";
 import { FNV1_INITIAL, hashFnv1Identity } from "#utils/hash";

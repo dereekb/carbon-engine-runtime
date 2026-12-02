@@ -65,8 +65,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   _stepExecutor = DIRECT_STEP_EXECUTOR;
 
-
-
   /**
    * The abstraction-layer backend. THERE IS ALWAYS ONE.
    *
@@ -140,8 +138,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     this._stepExecutor = executor ?? DIRECT_STEP_EXECUTOR;
     return this;
   }
-
-
 
   /**
    * Delegates step setup to the installed nominal executor.
@@ -702,21 +698,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   }
 
   /**
-   * Binds a realized resource set for following draws.
-   *
-   * Carbon's `Tr2Material::ApplyMaterialDataForPass` ends in exactly this call.
-   * Trinity fills a `Tr2ResourceSetDescriptionAL`, the abstraction layer turns
-   * it into whatever its API calls a bind group, and this binds the result.
-   *
-   * @param {object} resourceSet A `Tr2ResourceSetAL`.
-   * @returns {number} An `ALResult`: whether the AL accepted it.
-   */
-  SetResourceSet(resourceSet)
-  {
-    return this._requireAL("SetResourceSet").SetResourceSet(resourceSet);
-  }
-
-  /**
    * Binds a constant buffer to one shader stage at one register.
    *
    * @param {object} buffer A `Tr2ConstantBufferAL`.
@@ -788,26 +769,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   }
 
   /**
-   * Creates a resource set of the running backend's kind from a filled
-   * description and the realized program it binds against.
-   *
-   * Carbon's `Tr2ResourceSetAL::Create( description, program, context )` is a
-   * member call on a default-constructed set (`Tr2Material.cpp:234`); the
-   * context makes it here for the reason `CreateBuffer` is here.
-   *
-   * Ours: forwards the JS platform selection and its internal allocation mode (implementationOnly) to the installed
-   * abstraction-layer context.
-   *
-   * @param {object} description A `Tr2ResourceSetDescriptionAL`.
-   * @param {object} program A `Tr2ShaderProgramAL`.
-   * @returns {object|null} A `Tr2ResourceSetAL`, or null when Create refused.
-   */
-  CreateResourceSet(description, program, implementationOnly = false)
-  {
-    return this._requireAL("CreateResourceSet").CreateResourceSet(description, program, implementationOnly);
-  }
-
-  /**
    * Creates a texture of the running backend's kind.
    *
    * Carbon's `Tr2TextureAL::Create( desc, usage, cpuUsage, initialData, ctx )`
@@ -822,7 +783,6 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   {
     return this._requireAL("CreateTexture").CreateTexture(desc, options);
   }
-
 
   /**
    * Binds the shader program following draws use.

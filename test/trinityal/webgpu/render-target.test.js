@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ALResult, Tr2BitmapDimensions, Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL } from "../../../npm/dist/trinityal/index.js";
+import { ALResult, Tr2BitmapDimensions, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
@@ -354,7 +354,7 @@ test("a colour-only canvas still rejects a requested depth clear", () =>
 });
 
 for (const submit of [true, false]) test(submit
-  ? "the final bound resource-set share releases texture storage only after submission"
+  ? "the final direct binding releases texture storage only after submission"
   : "abandoning a frame releases the final bound texture once without submission", () =>
 {
   const { device, target } = fakeSetup();
@@ -371,20 +371,13 @@ for (const submit of [true, false]) test(submit
   const destroy = storage.destroy.bind(storage);
   storage.destroy = () => { events.push("destroy"); destroy(); };
   const map = new Tr2RegisterMapAL({ stage: 1, signature: { registers: [{ registerType: 36, registerIndex: 0 }] } });
-  const description = new Tr2ResourceSetDescriptionAL({ registers: map });
-  description.SetSrv__TextureAL(1, 0, value);
-  const linked = { IsValid: () => true, GetRegisterMap: () => map,
-    GetBindings: () => [{ group: 0, binding: 0, registerIndex: 0, visibility: 2, texture: { viewDimension: "2d" } }] };
-  // A stand-in Tr2ShaderProgramAL value holding that implementation.
-  const program = { IsValid: () => true, GetRegisterMap: () => map, TrinityALImpl_GetObject: () => linked };
-  const set = al.CreateResourceSet(description, program);
-  assert.ok(set && set.IsValid());
-  al.BeginScene();
-  al.SetResourceSet(set);
-  description.ClearResources();
+  const linked = { GetRegisterMap: () => map };
+  const program = { IsValid: () => true, TrinityALImpl_GetObject: () => linked };
+  assert.equal(al.BeginScene(), ALResult.S_OK);
+  assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
+  assert.equal(al.SetSrv__TextureAL(1, 0, value), ALResult.S_OK);
   value.Destroy();
-  set.Destroy();
-  assert.equal(implementation.IsValid(), true, "context owns the remaining resource-set share");
+  assert.equal(implementation.IsValid(), true, "context owns the remaining texture handle");
   assert.deepEqual(events, []);
   if (submit) al.EndScene();
   else al.Destroy();

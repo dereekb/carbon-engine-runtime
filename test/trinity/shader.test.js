@@ -30,7 +30,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import * as ResourceShader from "../../npm/dist/resource/shader/index.js";
 import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { CjsCarbonEffectFormat } from "../../npm/dist/resource/formats/carbonEffect/index.js";
-import { Tr2ConstantBufferAL, Tr2RegisterMapAL, Tr2RenderContextALStub, Tr2ResourceSetDescriptionAL, Tr2SamplerStateALStub, ALResult } from "../../npm/dist/trinityal/index.js";
+import { Tr2ConstantBufferAL, Tr2RenderContextALStub, Tr2SamplerStateALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
@@ -961,30 +961,6 @@ test("a vector parameter still refreshes from its reroute destination on read", 
 
   assertEquals(parameter.GetValue(new Float32Array(4))[1], 42, "GetValue refreshes from the reroute");
   assertEquals(parameter.y, 42, "and so does a component getter");
-});
-
-test("ClearResources drops resources and keeps samplers, as Carbon's does", () =>
-{
-  // Carbon walks the srv and uav slots and touches nothing else
-  // (trinityal/src/Tr2ResourceSetAL.cpp:439-455). The asymmetry matters: a
-  // sampler is authored static state arriving with the effect, so clearing it
-  // would throw away a binding nothing puts back.
-  const desc = new Tr2ResourceSetDescriptionAL({ registers: new Tr2RegisterMapAL({ stages: [0, 1], signatures: [ { registers: [{registerType:36, registerIndex:3}, {registerType:1, registerIndex:2}] }, { registers: [{registerType:64, registerIndex:4}] } ] }) });
-  const texture = { id: "texture" };
-  const buffer = { id: "buffer" };
-  const al = new Tr2RenderContextALStub();
-  const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
-
-  assert(desc.SetSrv__TextureAL(0, 3, texture));
-  assert(desc.SetUav__TextureAL(1, 4, buffer));
-  assert(desc.SetSampler(0, 2, sampler));
-
-  desc.ClearResources();
-
-  assertEquals(desc._srv[0].type, 0, "srv cleared");
-  assertEquals(desc._uav[0].type, 0, "uav cleared");
-  assert(desc._samplers[0].sampler.Equals(sampler), "sampler kept");
-  assertEquals(desc._samplers[0].type, 1, "and still a sampler record");
 });
 
 test("applying reflected material data binds static state before stage constants, SRVs and UAVs", () =>

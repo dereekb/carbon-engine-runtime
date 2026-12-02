@@ -6,7 +6,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
 import { PixelFormat, RenderState, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
-import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2ResourceSetDescriptionAL } from "../../../npm/dist/trinityal/index.js";
+import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 
 // A draw verb resolves its pipeline from BOUND STATE, inside the verb, the way
@@ -471,27 +471,23 @@ const GROUPED_BLOCK = () => writeBackendBlock({
   transforms: []
 });
 
-test("a program that declares bind groups draws with the bound constant buffer and the set's entries", async () =>
+test("a program that declares bind groups draws with the bound constant buffer and direct resource entries", async () =>
 {
   const { al, log, pipelines, bindGroups, created } = composed();
   const program = programFor(al, { block: GROUPED_BLOCK() });
 
   // b0 travels SetConstants, as Carbon's constant buffers do; the texture and
-  // sampler travel the resource set.
+  // sampler are set directly at their registers.
   const constants = al.CreateConstantBuffer(64);
   const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
-  const description = new Tr2ResourceSetDescriptionAL({ program });
-
-  description.SetSampler(ShaderType.PIXEL_SHADER, 3, sampler);
-  description.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, deviceTexture("diffuse", al));
-
-  const set = al.CreateResourceSet(description, program);
+  const texture = deviceTexture("diffuse", al);
 
   bindGeometry(al, program);
   constants.Lock(al).data.set([ 1, 2, 3 ]);
   constants.Unlock(al);
   al.SetConstants(constants, ShaderType.VERTEX_SHADER, 0);
-  al.SetResourceSet(set);
+  al.SetSampler(ShaderType.PIXEL_SHADER, 3, sampler);
+  al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, texture);
 
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
@@ -543,7 +539,8 @@ test("a program that declares bind groups draws with the bound constant buffer a
 
   bindGeometry(al, program);
   al.SetConstants(other, ShaderType.VERTEX_SHADER, 0);
-  al.SetResourceSet(set);
+  al.SetSampler(ShaderType.PIXEL_SHADER, 3, sampler);
+  al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, texture);
   al.DrawIndexedInstanced(36, 1);
   assert.equal(created.writes.at(-1)[1], 0, "frame two starts at offset zero");
 });
@@ -553,7 +550,7 @@ test("slots nothing filled take dummies, as Metal's Create fills them", () =>
   const { al, bindGroups, created } = composed();
   const program = programFor(al, { block: GROUPED_BLOCK() });
 
-  // No constant buffer bound, no resource set bound: DX12's null CB and
+  // No constant buffer bound, no shader resources bound: DX12's null CB and
   // Metal's dummy texture and sampler.
   bindGeometry(al, program);
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
@@ -568,14 +565,27 @@ test("slots nothing filled take dummies, as Metal's Create fills them", () =>
   assert.equal(entries[1].resource.dimension, "2d");
   assert.equal(created.samplers.length, 1, "a default sampler");
 
-  // A set made against ANOTHER program does not answer for this one.
-  const foreign = programFor(al, { block: GROUPED_BLOCK() });
-  const set = al.CreateResourceSet(new Tr2ResourceSetDescriptionAL({ program: foreign }), foreign);
+  const pixel = ShaderType.PIXEL_SHADER;
+  const texture = deviceTexture("previous-program", al);
+  const retained = texture._texture;
+  const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
+  assert.equal(al.SetSrv__TextureAL(pixel, 3, texture), ALResult.S_OK);
+  assert.equal(al.SetSampler(pixel, 3, sampler), ALResult.S_OK);
+  texture.Destroy();
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(retained.owners, 1, "the selected program's batch retains the texture");
+  const populated = bindGroups.at(-1).descriptor.entries;
+  assert.equal(populated[1].resource.id, "previous-program");
+  assert.equal(populated[2].resource, sampler.TrinityALImpl_GetObject().GetSampler());
 
-  al.SetResourceSet(set);
-  al.DrawIndexedInstanced(36, 1);
-  assert.equal(created.textures.length, 1, "the dummies are shared, created once");
-  assert.equal(bindGroups.length, 1, "and the same group is reused - the set did not apply");
+  const next = programFor(al, { block: GROUPED_BLOCK() });
+  assert.equal(al.SetShaderProgram(next), ALResult.S_OK);
+  assert.equal(retained.owners, 0, "selecting a different program releases the previous batch");
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  const nextEntries = bindGroups.at(-1).descriptor.entries;
+  assert.equal(nextEntries[1].resource, entries[1].resource, "the next program sees the dummy texture");
+  assert.equal(nextEntries[2].resource, entries[2].resource, "the next program sees the dummy sampler");
+  sampler.Destroy();
 });
 
 test("direct WebGPU bindings use the current program and retain only the committed batch", () =>
@@ -834,15 +844,11 @@ test("a draw fills the emulated-addressing modes buffer from the bound sampler s
   });
   const program = programFor(al, { block });
   const decal = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 4, addressV: 4, addressW: 3 });
-  const description = new Tr2ResourceSetDescriptionAL({ program });
-
-  description.SetSampler(ShaderType.PIXEL_SHADER, 3, decal);
-  description.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, deviceTexture("decal", al));
-
-  const set = al.CreateResourceSet(description, program);
+  const texture = deviceTexture("decal", al);
 
   bindGeometry(al, program);
-  al.SetResourceSet(set);
+  al.SetSampler(ShaderType.PIXEL_SHADER, 3, decal);
+  al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, texture);
 
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
   assert.notEqual(al._addressModes, null, "the backend recognised the buffer");

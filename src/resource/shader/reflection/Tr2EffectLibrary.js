@@ -49,15 +49,6 @@ export class Tr2EffectLibrary
   localInput = new Tr2EffectStageInput();
 
   /**
-   * globalResourceSetDesc (Tr2ResourceSetDescriptionAL)
-   *
-   * Adapted: Carbon embeds it by value (Tr2EffectDescription.h:229), but the
-   * class lives in trinityal, which the resource layer may not import
-   * (layers.json), so the member starts null here.
-   */
-  globalResourceSetDesc = null;
-
-  /**
    * Exact source library program metadata and owned bytes.
    *
    * Adapted: Carbon interns the library bytecode while reading

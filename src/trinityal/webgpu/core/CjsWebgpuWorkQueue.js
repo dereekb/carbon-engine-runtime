@@ -18,7 +18,7 @@
 //   fill, sample state               setter; `Tr2RenderStateSetup.GetWebgpuRecipe`
 //                                    projects the authored setup and
 //                                    `CjsWebgpuPsoDescription` resolves it once.
-//   SetTextures/SetSamplers/      -> `CjsWebgpuResourceSetAL` and the bind
+//   SetTextures/SetSamplers/      -> `CjsWebgpuResourceBindings` and the bind
 //   SetBuffers/SetConstants          groups the render context assembles.
 //   Draw*/Dispatch*               -> `CjsWebgpuRenderContextAL`'s draw verbs.
 //   Blit, mipmaps, MSAA resolve,  -> not ported, each recorded where it refuses.

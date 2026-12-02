@@ -46,8 +46,7 @@ import { Tr2StubPlatformCaps } from "../Tr2CapsALStub.js";
 
 
 import { meta } from "#schema";
-import { Tr2ResourceSetAL } from "../../Tr2ResourceSetAL/Tr2ResourceSetAL.js";
-import { ALResult, Failed, Tr2BitmapDimensions, Tr2BufferALStub, Tr2CapsALStub, Tr2ConstantBufferALStub, Tr2ConstantUsageAL, Tr2FenceALStub, Tr2ResourceSetALStub, Tr2SamplerStateALStub, Tr2ShaderALStub, Tr2ShaderProgramALStub, Tr2TextureALStub, Tr2VertexLayoutALStub } from "../../../trinityal/index.js";
+import { ALResult, Failed, Tr2BitmapDimensions, Tr2BufferALStub, Tr2CapsALStub, Tr2ConstantBufferALStub, Tr2ConstantUsageAL, Tr2FenceALStub, Tr2SamplerStateALStub, Tr2ShaderALStub, Tr2ShaderProgramALStub, Tr2TextureALStub, Tr2VertexLayoutALStub } from "../../../trinityal/index.js";
 import { SamplerDescriptionKey } from "../../Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { Tr2MsaaDesc } from "../../Tr2HalHelperStructures/Tr2MsaaDesc.js";
 import { INVALID_UPSCALING_CONTEXT_ID, PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "../../../global/consts/renderContext/index.js";
@@ -117,7 +116,6 @@ export class Tr2RenderContextALStub
   /** Every draw the context was asked for, so a headless caller can assert. */
   _drawCount = 0;
 
-
   /** Clears the context asked for; the bookkeeping IS the feature here. */
   _clearCount = 0;
 
@@ -163,7 +161,6 @@ export class Tr2RenderContextALStub
     primaryRenderContext = this;
   }
 
-
   /**
    * Installs the primary render context.
    *
@@ -174,7 +171,6 @@ export class Tr2RenderContextALStub
   {
     primaryRenderContext = renderContext;
   }
-
 
   /**
    * The primary render context, which must exist.
@@ -193,7 +189,6 @@ export class Tr2RenderContextALStub
     return primaryRenderContext;
   }
 
-
   /**
    * The primary render context, or null when none is installed.
    *
@@ -207,7 +202,6 @@ export class Tr2RenderContextALStub
   {
     return primaryRenderContext;
   }
-
 
   /**
    * Brings the context up. Carbon's `CreateDevice` sets validity and installs
@@ -430,13 +424,6 @@ export class Tr2RenderContextALStub
   }
 
   /**
-   * Creates a resource set, this backend's kind of `Tr2ResourceSetAL`.
-   *
-   * @param {object} description A `Tr2ResourceSetDescriptionAL`.
-   * @param {object} program A `Tr2ShaderProgramAL`.
-   * @returns {object|null} The set, or null when Create refused.
-   */
-  /**
    * Creates a texture, this backend's kind of `Tr2TextureAL`.
    *
    * @param {object} desc A `Tr2BitmapDimensions`.
@@ -455,33 +442,6 @@ export class Tr2RenderContextALStub
     }
     const value = new Tr2TextureAL();
     return Failed(value.Create(desc, msaa, gpuUsage, cpuUsage, initialData, this)) ? null : value;
-  }
-
-  /**
-   * Creates a resource set for a program.
-   *
-   * Adapted: JavaScript chooses the AL implementation through this context factory instead
-   * of a compile-time platform include. The private allocation branch preserves the native
-   * Create result.
-   *
-   * @param {object} description A `Tr2ResourceSetDescriptionAL`.
-   * @param {object} program The shader program the bindings belong to.
-   * @returns {object|null} The set, or null when it could not be created.
-   */
-  CreateResourceSet(description, program, implementationOnly = false)
-  {
-    // JS platform selection for the public facade; the allocation branch
-    // returns the native status code without collapsing it to null.
-    if (implementationOnly)
-    {
-      const implementation = new Tr2ResourceSetALStub();
-      const result = implementation.Create(description, program, this);
-      if (Failed(result)) implementation.Destroy();
-      return { result, implementation };
-    }
-    const resourceSet = new Tr2ResourceSetAL();
-    if (Failed(resourceSet.Create__Program(description, program, this))) return null;
-    return resourceSet;
   }
 
   /** Carbon's `Tr2SamplerStateALFactory`, keyed on the description. */
@@ -1092,22 +1052,6 @@ export class Tr2RenderContextALStub
   }
 
   /**
-   * Binds a prepared set of textures, samplers and buffers in one call.
-   *
-   * This is the verb the resource-set caching exists for: Carbon builds a
-   * `Tr2ResourceSetAL` once and rebinds it per draw, rather than binding each
-   * resource individually.
-   *
-   * @implemented
-   * @param {object} _resourceSet A `Tr2ResourceSetAL`.
-   * @returns {number} `S_OK`.
-   */
-  SetResourceSet(_resourceSet)
-  {
-    return ALResult.S_OK;
-  }
-
-  /**
    * Binds a buffer as a shader resource on the stub.
    *
    * Carbon: Tr2RenderContextAL::SetSrv (trinityal/stub/Tr2RenderContextStub.cpp:308).
@@ -1412,7 +1356,6 @@ export class Tr2RenderContextALStub
     return { setup: this._renderStateSetup, overrides: this._renderStateOverrides };
   }
 
-
   /**
    * Carbon: RunComputeShader (trinity/trinityal/stub/Tr2RenderContextStub.h:171-174).
    * The stub cannot execute compute work and reports failure.
@@ -1612,7 +1555,6 @@ export class Tr2RenderContextALStub
     return this._frameNumber;
   }
 
-
   /**
    * Video memory the adapter reports.
    *
@@ -1626,7 +1568,6 @@ export class Tr2RenderContextALStub
   {
     return 0;
   }
-
 
   /**
    * Makes a resource list resident for a draw.
@@ -1644,7 +1585,6 @@ export class Tr2RenderContextALStub
     return ALResult.S_OK;
   }
 
-
   /**
    * Binds a top-level acceleration structure for raytracing.
    *
@@ -1656,7 +1596,6 @@ export class Tr2RenderContextALStub
   {
     return ALResult.S_OK;
   }
-
 
   /**
    * Dispatches a raytracing pipeline.
@@ -1675,7 +1614,6 @@ export class Tr2RenderContextALStub
     return ALResult.E_FAIL;
   }
 
-
   /**
    * The GPU's last known state, for a crash report.
    *
@@ -1686,7 +1624,6 @@ export class Tr2RenderContextALStub
   {
     return ALResult.E_FAIL;
   }
-
 
   /**
    * The resource a GPU page fault touched, for a crash report.
@@ -1699,7 +1636,6 @@ export class Tr2RenderContextALStub
     return ALResult.E_FAIL;
   }
 
-
   /**
    * Marks a point in the frame for a profiler.
    *
@@ -1709,7 +1645,6 @@ export class Tr2RenderContextALStub
   MarkFrameEvent(_frameEvent)
   {
   }
-
 
   /**
    * Turns upscaling on.
@@ -1731,7 +1666,6 @@ export class Tr2RenderContextALStub
     return UpscalingResult.OK;
   }
 
-
   /**
    * An existing upscaling context.
    *
@@ -1743,7 +1677,6 @@ export class Tr2RenderContextALStub
   {
     return null;
   }
-
 
   /**
    * Creates an upscaling context, or reuses one.
@@ -1758,7 +1691,6 @@ export class Tr2RenderContextALStub
     return null;
   }
 
-
   /**
    * Destroys an upscaling context.
    *
@@ -1768,7 +1700,6 @@ export class Tr2RenderContextALStub
   DeleteUpscalingContext(_contextId)
   {
   }
-
 
   /**
    * What an upscaling context is doing.
@@ -1798,7 +1729,6 @@ export class Tr2RenderContextALStub
     };
   }
 
-
   /**
    * The techniques an adapter supports.
    *
@@ -1810,7 +1740,6 @@ export class Tr2RenderContextALStub
   {
     return [];
   }
-
 
   /**
    * The upscaling currently set up.

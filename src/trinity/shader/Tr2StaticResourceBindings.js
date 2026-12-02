@@ -3,7 +3,7 @@ import { meta } from "#schema";
 import { ShaderType } from "#consts/render-context";
 import { ALResult, Failed } from "../../trinityal/ALResult.js";
 import { Tr2SamplerStateAL } from "../../trinityal/Tr2SamplerStateAL/Tr2SamplerStateAL.js";
-import { MAX_RESOURCES_IN_STAGE } from "../../trinityal/Tr2ResourceSetAL/Tr2RegisterMapAL.js";
+import { MAX_RESOURCES_IN_STAGE } from "../../trinityal/Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 
 const Kind = Object.freeze({
   KIND_SAMPLER: 0,
@@ -14,7 +14,7 @@ const Kind = Object.freeze({
 
 /**
  * Retains a pass's static sampler and descriptor-heap bindings in insertion order.
- * Carbon: Tr2StaticResourceBindings (trinity/Shader/Tr2StaticResourceBindings.h:7-43; 1bcd480b).
+ * Carbon: Tr2StaticResourceBindings (trinity/trinity/Shader/Tr2StaticResourceBindings.h:7-43)
  * @carbon
  */
 @meta.define({ name: "Tr2StaticResourceBindings" })

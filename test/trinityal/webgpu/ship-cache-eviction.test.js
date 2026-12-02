@@ -6,12 +6,9 @@ import { BlueResMan, MotherLode, TriGeometryRes } from "../../../npm/dist/resour
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2RenderContext } from "../../../npm/dist/trinity/core/index.js";
-import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
-import { Tr2EffectTechniqueInputs } from "../../../npm/dist/trinity/shader/material/Tr2EffectTechniqueInputs.js";
-import { Tr2EffectPassParameters } from "../../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { CreateLodAllocations, SharedGeometryBuffer, ReleaseSharedGeometryBuffer } from "../../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
-import { Tr2ResourceSetDescriptionAL, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
+import { ALResult, Tr2RegisterMapAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 
@@ -74,21 +71,16 @@ test("switching ships lets the idle owner's GPU objects expire while the current
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 10, now: () => now });
   const counts = () => [ live.textures.size, live.buffers.size ];
   const initial = counts();
+  const pixel = ShaderType.PIXEL_SHADER;
+  const map = new Tr2RegisterMapAL({ stage: pixel, signature: { registers: [ { registerType: 32, registerIndex: 0 } ] } });
+  const implementation = { GetRegisterMap: () => map };
+  assert.equal(al.SetShaderProgram({ IsValid: () => true, TrinityALImpl_GetObject: () => implementation }), ALResult.S_OK);
   async function ship(name)
   {
     const fetched = manager.FetchResource(`res:/${name}.dds`);
     await manager.Wait();
     const texture = await fetched;
     RealizeTexture(texture, al);
-    const description = new Tr2ResourceSetDescriptionAL({ registerMap: new Tr2RegisterMapAL({
-      stage: ShaderType.PIXEL_SHADER, signature: { registers: [ { registerType: 32, registerIndex: 0 } ] }
-    }) });
-    description.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 0, texture.GetTexture());
-    const effect = new Tr2Effect();
-    const technique = new Tr2EffectTechniqueInputs(), pass = new Tr2EffectPassParameters();
-    pass.resourceSetDesc = description;
-    technique.passes.push(pass);
-    effect.parametersForPasses = [ technique ];
     const geometry = new TriGeometryRes();
     resourceIdentityFixture(geometry, `res:/${name}.gr2`, "gr2");
     const mesh = {
@@ -102,15 +94,16 @@ test("switching ships lets the idle owner's GPU objects expire while the current
     const lod = geometry.GetMeshLod__LodIndex(0, 0);
     CreateLodAllocations(geometry, 0, lod, render);
     const allocation = lod.vertexAllocation;
-    return { texture, geometry, allocation, mesh, effect };
+    return { texture, geometry, allocation, mesh };
   }
   const a = await ship("first");
+  assert.equal(al.SetSrv__TextureAL(pixel, 0, a.texture.GetTexture()), ALResult.S_OK);
   const first = counts();
   now = 5;
   const b = await ship("second");
   assert.deepEqual(counts(), [first[0] + 1, first[1]], "geometry slices share the pool's buffer");
-  a.effect.Destruct();
-  assert.equal(destroyed.length, 0, "retiring material bindings leaves the cache owner's texture until idle expiry");
+  assert.equal(al.SetSrv__TextureAL(pixel, 0, b.texture.GetTexture()), ALResult.S_OK);
+  assert.equal(destroyed.length, 0, "replacing a direct texture binding leaves the cache owner's texture until idle expiry");
   now = 11;
   manager.Update();
   assert.deepEqual(counts(), first, "physical texture count returns to one ship");
@@ -136,8 +129,7 @@ test("switching ships lets the idle owner's GPU objects expire while the current
   assert.equal(pool.GetBlocks().length, 1, "the expired geometry's space is reused");
   assert.deepEqual(counts(), [beforeReuse[0] + 1, beforeReuse[1]]);
   assert.equal(again.allocation.IsValid(), true);
-  b.effect.Destruct();
-  again.effect.Destruct();
+  assert.equal(al.ResetResourceBindings(), ALResult.S_OK);
   manager.Clear();
   ReleaseSharedGeometryBuffer(render);
   assert.deepEqual(counts(), initial, "context shutdown releases the shared GPU block too");

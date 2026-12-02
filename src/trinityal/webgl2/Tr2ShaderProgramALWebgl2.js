@@ -39,7 +39,7 @@ import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult, Failed } from "../ALResult.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { RenderContextALOf } from "../renderContextAL.js";
-import { Tr2RegisterMapAL } from "../Tr2ResourceSetAL/Tr2RegisterMapAL.js";
+import { Tr2RegisterMapAL } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 import { ShaderType } from "#consts/render-context";
 import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format/carbonEffect/carbonEffectBackendBlock";
 

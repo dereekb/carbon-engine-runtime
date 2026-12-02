@@ -36,7 +36,7 @@ export * from "./Tr2MemoryCounterAL.js";
 export * from "./Tr2LockGuard.js";
 export * from "./Tr2HalHelperStructures/index.js";
 export * from "./Tr2RenderPassAL/index.js";
-export * from "./Tr2ResourceSetAL/index.js";
+export * from "./Tr2RegisterMapAL/index.js";
 export * from "./ITr2RenderContextEvents.js";
 export * from "./renderContextAL.js";
 export * from "./vertexLayoutMatch.js";

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
-import { ALResult, Tr2ResourceSetDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
-import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { ALResult, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
+import { ShaderType, Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
@@ -94,19 +94,12 @@ test("a unit with no resource clears its array, cube and 3D targets, so a sample
     assert.ok(linked);
     t.after(() => linked.Destroy());
 
-    const description = new Tr2ResourceSetDescriptionAL({ program: linked });
-    const set = al.CreateResourceSet(description, linked);
-    assert.ok(set);
-    t.after(() => set.Destroy());
-    const [ unit ] = set._resourceSet.implementation.GetUnits();
-    assert.equal(unit.resource, null, "nothing is bound at the profile register");
-
+    assert.equal(al.SetShaderProgram(linked), ALResult.S_OK);
+    al.SetTopology(Topology.TOP_TRIANGLES);
     calls.length = 0;
-    al.SetResourceSet(set);
-    al._ApplyTextureUnits(al._resourceSet._resourceSet.implementation);
-    al.SetResourceSet(null);
+    assert.equal(al.DrawPrimitive(0, 1), ALResult.S_OK);
 
-    const active = calls.findIndex(call => call[0] === "activeTexture" && call[1] === gl.TEXTURE0 + unit.unit);
+    const active = calls.findIndex(call => call[0] === "activeTexture" && call[1] === gl.TEXTURE0);
     assert.ok(active >= 0);
     const binds = calls.slice(active + 1).filter(call => call[0] === "bindTexture").slice(0, 4);
     assert.deepEqual(binds, [

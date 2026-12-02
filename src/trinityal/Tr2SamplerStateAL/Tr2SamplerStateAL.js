@@ -3,15 +3,14 @@
 //
 // The backend-neutral sampler state: Carbon's PIMPL value. An owner holds one
 // BY VALUE (`Tr2SamplerOverrideData::sampler`, `Shader/Tr2Material.h:33`;
-// `Tr2ResourceSetDescriptionAL::Sampler::sampler`, `Tr2ResourceSetAL.h:116`),
-// it is invalid until `Create` fills it, and the backends read the shared
-// implementation behind it (`desc.sampler.m_sampler->m_samplerState`,
-// `Tr2ResourceSetALDx11.cpp:78`).
+// `Tr2ResourceBindings::Sampler::sampler`, `Tr2ResourceBindingsMetal.h`),
+// it is invalid until `Create` fills it, and resource binding Commit reads
+// the shared sampler implementation (`Tr2ResourceBindingsMetal.mm`).
 //
 // `Create` IS A FACTORY LOOKUP (`Tr2SamplerStateAL.cpp:25-28`): the primary
 // context's `Tr2SamplerStateALFactory` (`Tr2ObjectFactory.h`) keeps one
 // implementation per distinct description and hands every handle that asks a
-// share of it, which is why a resource set can compare samplers by identity.
+// share of it, so sampler handles can compare the implementation identity.
 // Ours is the render context's `CreateSamplerState(description, true)`, for the
 // reason the context allocates every AL implementation: it is the one place the
 // backend is known.

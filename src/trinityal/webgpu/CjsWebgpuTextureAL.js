@@ -495,7 +495,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   /**
    * The view a storage (UAV) binding writes: ONE mip level, every layer.
    *
-   * Carbon binds a UAV at a mip (`Tr2ResourceSetDescriptionAL::SetUav`'s
+   * Carbon binds a UAV at a mip (`Tr2ResourceBindings::SetUav`'s
    * `mip`), and a WebGPU storage view must name exactly one. A cube is bound
    * as a 2d-array of its faces, which is how a compute shader writes one.
    *
