@@ -141,11 +141,9 @@ test("scene audio wrappers delegate through an optional runtime-audio emitter", 
   params.childParent = parent;
   child.UpdateSyncronous(null, params);
   assert(calls.includes("name:child"));
-  // Bug (EveChildAudio.h:86; EveChildAudio.cpp:85, 103, 112-113; Carbon known defect CE-281): an audio child's own m_worldTransform hides
-  // EveChildTransform's and stays identity. The parent audio answers identity, so the child's world transform holds
-  // only its own translation, and the emitter sits at the origin.
-  assertEquals([ ...child.worldTransform.subarray(12, 15) ].join(","), "7,8,9");
-  assert(calls.includes("position:0,0,0"));
+  // Carbon 1bcd480b: both audio children use their inherited world transform.
+  assertEquals([ ...child.worldTransform.subarray(12, 15) ].join(","), "11,13,15");
+  assert(calls.includes("position:11,13,15"));
   assertEquals(child.GetBoundingSphere(vec4.create()), false);
 });
 

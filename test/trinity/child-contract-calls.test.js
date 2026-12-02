@@ -47,6 +47,44 @@ test("audio children read a concrete child parent", () =>
   assert.deepEqual([...child.worldTransform].slice(12, 15), [1, 2, 3]);
 });
 
+test("audio emitters and child transforms share the rotated parent and local offset (Carbon 1bcd480b)", () =>
+{
+  const parent = new EveChildAudio();
+  mat4.fromZRotation(parent.worldTransform, Math.PI / 2);
+  mat4.setTranslation(parent.worldTransform, [ 4, 5, 6 ]);
+  const child = new EveChildAudio();
+  child.translation.set([ 7, 8, 9 ]);
+  child.rotation.set([ Math.SQRT1_2, 0, 0, Math.SQRT1_2 ]);
+  const positions = [];
+  child.audioEmitter = {
+    SetPosition(front, top, position)
+    {
+      positions.push([ Array.from(front), Array.from(top), Array.from(position) ]);
+    }
+  };
+  const params = new EveChildUpdateParams();
+  params.childParent = parent;
+  child.UpdateSyncronous(new EveUpdateContext(), params);
+
+  const expected = [ [ 0, 0, 1 ], [ 1, 0, 0 ], [ -4, 12, 15 ] ];
+  assert.equal(positions.length, 1);
+  for (let axis = 0; axis < 3; axis++)
+  {
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(positions[0][axis][i] - expected[axis][i]) < 1e-5);
+  }
+  const out = mat4.create();
+  assert.equal(child.GetLocalToWorldTransform(out), out);
+  assert.deepEqual(Array.from(out), Array.from(child.worldTransform));
+  assert.equal(Object.hasOwn(child, "_worldTransform"), false);
+
+  child.mute = true;
+  child.translation.set([ 1, 0, 0 ]);
+  child.UpdateSyncronous(new EveUpdateContext(), params);
+  assert.equal(positions.length, 1, "muting suppresses emitter updates, not child transform updates");
+  const translated = child.GetLocalToWorldTransform(out).subarray(12, 15);
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(translated[i] - [ 4, 6, 6 ][i]) < 1e-5);
+});
+
 test("sphere pins require the update-context clock", () =>
 {
   const pin = new EveChildSpherePin();
