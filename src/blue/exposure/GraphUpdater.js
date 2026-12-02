@@ -483,7 +483,7 @@ export class GraphUpdater
    *   walked (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; whether
    *   values are stored without CommitValues; and whether the objects made are left for the caller to initialize.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
-   *   nothing changed or an OnModified answered false, which fails the update as it fails Carbon's attribute set
+   *   nothing changed or a container operation or OnModified answered false, which fails the update as it fails Carbon's attribute set
    *   (BluePyWrap.cpp:944-950).
    */
   Update(object, values, options = {})
@@ -976,8 +976,8 @@ export class GraphUpdater
 
     if (this._QueryInterface(list, IList) !== null)
     {
-      list.Remove(-1);
-      for (const item of next) list.Append(item);
+      if (list.Remove(-1) === false) throw GraphUpdater._FAILED;
+      for (const item of next) if (list.Append(item) === false) throw GraphUpdater._FAILED;
     }
     else if (list instanceof Set)
     {

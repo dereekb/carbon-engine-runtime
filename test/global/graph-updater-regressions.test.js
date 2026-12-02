@@ -144,3 +144,34 @@ test("copying an embedded structure list assigns existing records without clear/
   assert.equal(held.value, 7);
   assert.deepEqual(events, []);
 });
+
+class Other extends IRoot {}
+meta.define(Other, { name: "UpdaterInadmissibleItem" });
+
+test("Update propagates typed-list insertion refusal after the accepted prefix", () =>
+{
+  const root = new Node();
+  root.children.Append(new Node());
+  const result = new GraphUpdater().Update(root, { children: [
+    { _type: "UpdaterRegressionNode", value: 3 }, { _type: "UpdaterInadmissibleItem" }
+  ] });
+  assert.equal(result, false);
+  assert.equal(root.children.length, 1);
+  assert.equal(root.children[0].value, 3, "failure does not roll back successful writes");
+});
+
+class RefusingList extends NodeList
+{
+  Remove() { return false; }
+}
+meta.define(RefusingList, { name: "UpdaterRefusingList", interfaces: [IList, ICopierCustomAssignment] });
+
+test("Update stops before append when IList refuses removal", () =>
+{
+  const root = new Node(), held = new Node();
+  root.children = new RefusingList();
+  root.children.Append(held);
+  const result = new GraphUpdater().Update(root, { children: [{ _type: "UpdaterRegressionNode", _guid: -1 }] });
+  assert.equal(result, false);
+  assert.deepEqual(Array.from(root.children), [held]);
+});
