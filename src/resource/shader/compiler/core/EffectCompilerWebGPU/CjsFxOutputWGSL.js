@@ -772,14 +772,20 @@ export class CjsFxOutputWGSL
         const texture = this._expression(object);
         const level = withMip ? `, ${this._coerced(args[0], uint)}` : "";
         const lines = [`${pad}{`, `${pad}    let ${temp} = textureDimensions(${texture}${level});`];
-        (withMip ? args.slice(1, 3) : args).forEach((arg, i) =>
+        const outputs = withMip ? args.slice(1) : args;
+        const printOutputs = (index, indent) =>
         {
-            lines.push(`${pad}    ${this._lvalue(arg)} = ${this._convert(`${temp}.${"xy"[i]}`, uint, typeOf(arg))};`);
-        });
-        if (withMip)
-        {
-            lines.push(`${pad}    ${this._lvalue(args[3])} = ${this._convert(`textureNumLevels(${texture})`, uint, typeOf(args[3]))};`);
-        }
+            if (index < outputs.length)
+            {
+                return this._targetOnce(outputs[index], indent, inner => printOutputs(index + 1, inner), true);
+            }
+            return outputs.map((arg, i) =>
+            {
+                const value = i === 2 ? `textureNumLevels(${texture})` : `${temp}.${"xy"[i]}`;
+                return `${indent}${this._lvalue(arg)} = ${this._convert(value, uint, typeOf(arg))};`;
+            }).join("\n");
+        };
+        lines.push(printOutputs(0, `${pad}    `));
         lines.push(`${pad}}`);
         return lines.join("\n");
     }
@@ -875,7 +881,7 @@ export class CjsFxOutputWGSL
      * so each such argument is copied into a temporary of the parameter's
      * type, the call takes the temporary, and the temporary is copied back,
      * which is HLSL's own copy-in/copy-out. An `out` temporary is not
-     * copied in. Each argument's side-effecting indices are evaluated once
+     * copied in. Each argument's dynamic indices are captured before the call
      * (`_targetOnce`).
      *
      * @adapted WGSL cannot take the address of a vector component
@@ -890,7 +896,7 @@ export class CjsFxOutputWGSL
         {
             if (index < copies.length)
             {
-                return this._targetOnce(copies[index].argument, indent, inner => print(index + 1, inner));
+                return this._targetOnce(copies[index].argument, indent, inner => print(index + 1, inner), true);
             }
 
             const inner = `${indent}    `;
@@ -929,21 +935,21 @@ export class CjsFxOutputWGSL
     }
 
     /**
-     * A statement that prints its target more than once, which HLSL evaluates
-     * once. Each index in the target that may have side effects
-     * (sideEffectIndices) is evaluated first into a temporary, in a block of
-     * its own, and the statement reads the temporary. A target without one
-     * prints as it is.
+     * Captures target indices in temporaries before printing a lowered statement.
+     * Repeated assignments capture side-effecting indices; copied calls and
+     * output writes also capture pure dynamic selectors so later writes cannot
+     * change the selected destination. A target without such indices prints as is.
      *
      * @adapted HLSL evaluates a compound assignment's target once; WGSL's longhand form names it twice
      * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
      * @param {string} pad Indent.
      * @param {(pad: string) => string} print Prints the statement at an indent.
+     * @param {boolean} [captureDynamic] Capture dynamic selectors before a call or earlier output write.
      * @returns {string} The statement or statements.
      */
-    _targetOnce(target, pad, print)
+    _targetOnce(target, pad, print, captureDynamic = false)
     {
-        const indices = sideEffectIndices(target);
+        const indices = sideEffectIndices(target, [], captureDynamic);
         if (indices === null)
         {
             throw new Error("CjsFxOutputWGSL: an assignment whose target has side effects outside an index is not supported");
@@ -2810,34 +2816,36 @@ function isPureCall(node)
 }
 
 /**
- * The indices in an assignable expression that may have side effects
- * (mayHaveSideEffects), outermost only and in evaluation order: an array's
- * index, or a matrix row's as PatchMatrixRows calls it. A printer that prints
- * a target more than once evaluates each of them once into a temporary.
+ * Collects target indices in evaluation order for capture into temporaries:
+ * side-effecting indices for repeated assignments, or all dynamic selectors
+ * when a call or earlier output write could change their values. Matrix row
+ * selectors include the calls produced by PatchMatrixRows.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
  * @param {import("../ASTNode/ASTNode.js").ASTNode[]} [out] Receives the indices.
+ * @param {boolean} [captureDynamic] Include pure dynamic selectors that could read a changed value later.
  * @returns {import("../ASTNode/ASTNode.js").ASTNode[]|null} The indices, or null when something other than an index may have side effects.
  */
-export function sideEffectIndices(node, out = [])
+export function sideEffectIndices(node, out = [], captureDynamic = false)
 {
     const type = node.GetNodeType();
     const token = node.GetToken() ? node.GetToken().type : 0;
     if ((type === N.NT_POSTFIX_EXPRESSION && token === T.OP_LEFT_BRACKET) || isMatrixRowCall(node) || isMatrixRowWriteCall(node))
     {
-        if (sideEffectIndices(node.GetChild(0), out) === null)
+        if (sideEffectIndices(node.GetChild(0), out, captureDynamic) === null)
         {
             return null;
         }
-        if (mayHaveSideEffects(node.GetChild(1)))
+        const index = node.GetChild(1);
+        if (captureDynamic ? index.GetNodeType() !== N.NT_CONSTANT : mayHaveSideEffects(index))
         {
-            out.push(node.GetChild(1));
+            out.push(index);
         }
         return out;
     }
     if ((type === N.NT_POSTFIX_EXPRESSION && token === T.OP_ID) || (type === N.NT_EXPRESSION && (token === T.OP_LEFT_PAREN || token === 0)))
     {
-        return sideEffectIndices(node.GetChild(0), out);
+        return sideEffectIndices(node.GetChild(0), out, captureDynamic);
     }
     return mayHaveSideEffects(node) ? null : out;
 }

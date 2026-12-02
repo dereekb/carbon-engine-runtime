@@ -448,6 +448,17 @@ test("a vector component passed to an out or inout parameter is copied through a
         /vector component passed to an out or inout parameter of a call inside an expression/u);
 });
 
+test("a copied output keeps its selected component when the call changes the index", async () =>
+{
+    for (const [qualifier, operation, value] of [ [ "out", "=", 7 ], [ "inout", "+=", 8 ] ])
+    {
+        const fragment = pixel(compile(`void SetAndMove(${qualifier} float value, inout int index) { value ${operation} 7; index = 1; }
+            float4 ps():SV_Target { float2 values = float2(1, 2); int index = 0;
+                SetAndMove(values[index], index); return float4(values, float(index), 1); }`));
+        assert.deepEqual(await draw(fragment), [ value, 2, 1, 1 ]);
+    }
+});
+
 test("a scalar cast to a matrix prints only zero, which fill and diagonal agree on", async () =>
 {
     // Carbon's own (float4x4)0 (EveTurretSet.fxh:76-77); any other scalar is
@@ -500,6 +511,30 @@ test("a cube's GetDimensions( mip, w, h, levels ) reads the mip's size and the l
     {
         assert.throws(() => pixel(compile(`${texture} T; float4 ps():SV_Target { float w, h; T.GetDimensions(w, h); return float4(w, h, 0, 1); }`)),
             /GetDimensions with these arguments/u);
+    }
+});
+
+test("cube GetDimensions selects every output before writing an aliased index", async () =>
+{
+    const result = compile(`TextureCube T; float4 ps():SV_Target {
+        uint i = 0u; uint4 sizes = uint4(7u, 9u, 5u, 6u);
+        T.GetDimensions(2u, i, sizes[i], sizes[i + 2u]);
+        return float4(float(sizes.x), float(sizes.y), float(sizes.z), float(i)); }`);
+    const fragment = pixel(result);
+    const device = await getDevice();
+    const texture = device.createTexture({
+        size: [4, 4, 6], mipLevelCount: 3, format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING
+    });
+    try
+    {
+        const bindings = readBackendBlock(result.pass.backendBlock).bindGroups[0].bindings;
+        assert.deepEqual(bindings.map(binding => binding.generatedSymbol), [ "T" ]);
+        const entries = [ { binding: bindings[0].binding, resource: texture.createView({ dimension: "cube" }) } ];
+        assert.deepEqual(await draw(fragment, entries), [ 1, 9, 3, 1 ]);
+    }
+    finally
+    {
+        texture.destroy();
     }
 });
 
@@ -1435,5 +1470,37 @@ test("hex integer digits are not floating suffixes in pow or scalar matrix casts
     for (const literal of ["0x0u", "00", "0.0f"])
     {
         assert.match(pixel(compile(`float4 ps():SV_Target { float4x4 m = (float4x4)${literal}; return m[0]; }`)), /mat4x4<f32>\(\)/u);
+    }
+});
+
+test("output selectors are captured before copied calls and dimension writes in WGSL text", () =>
+{
+    for (const qualifier of ["out", "inout"])
+    {
+        const source = pixel(compile(`void SetAndMove(${qualifier} float value, inout int index) { value = 7; index = 1; }
+            float4 ps():SV_Target { float2 values = float2(1, 2); int index = 0;
+                SetAndMove(values[index], index); return float4(values, float(index), 1); }`));
+        const capture = /let (cjs_t\d+) = index;/u.exec(source);
+        assert.ok(capture, source);
+        assert.ok(source.indexOf(capture[0]) < source.indexOf("SetAndMove(&"));
+        assert.match(source, new RegExp(`values\\[${capture[1]}\\] = cjs_t\\d+;`, "u"));
+        if (qualifier === "inout") assert.match(source, new RegExp(`var cjs_t\\d+ : f32 = values\\[${capture[1]}\\];`, "u"));
+    }
+    for (const call of ["T.GetDimensions(i, sizes[i])", "T.GetDimensions(2u, i, sizes[i], sizes[i + 2u])"])
+    {
+        const source = pixel(compile(`TextureCube T; float4 ps():SV_Target { uint i = 0u;
+            uint4 sizes = uint4(7u, 9u, 5u, 6u); ${call}; return float4(sizes); }`));
+        const capture = /let (cjs_t\d+) = i;/u.exec(source);
+        assert.ok(capture, source);
+        const firstWrite = source.indexOf("i = cjs_t");
+        assert.ok(source.indexOf(capture[0]) < firstWrite);
+        assert.match(source, new RegExp(`sizes\\[${capture[1]}\\] = cjs_t\\d+\\.y;`, "u"));
+        if (call.includes("2u,"))
+        {
+            const levels = /let (cjs_t\d+) = \(i \+ 2u\);/u.exec(source);
+            assert.ok(levels, source);
+            assert.ok(source.indexOf(levels[0]) < firstWrite);
+            assert.ok(source.includes(`sizes[${levels[1]}] = textureNumLevels(T);`));
+        }
     }
 });

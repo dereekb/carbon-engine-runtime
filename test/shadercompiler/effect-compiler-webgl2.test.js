@@ -445,6 +445,21 @@ test("a float %= prints as an fmod assignment in GLSL", () =>
     assert.ok(!/\s%= [^3]/u.test(pixel));
 });
 
+test("cube GetDimensions captures its output index before storing dimensions in GLSL", () =>
+{
+    const declarations = "TextureCube T; void SetAndMove(out float value, inout int index) { value = 7; index = 1; }";
+    const source = compilePixelGlsl(`${declarations}
+        float4 ps():SV_Target { uint i = 0u; uint2 sizes = uint2(7u, 9u); T.GetDimensions(i, sizes[i]);
+            float2 values = float2(1, 2); int index = 0; SetAndMove(values[index], index);
+            return float4(float2(sizes), values.x, float(index)); }`);
+    assert.match(source, /uint (cjs_t\d+) = i;\s*i = uint\(cjs_t\d+\.x\);\s*sizes\[\1\] = uint\(cjs_t\d+\.y\);/u);
+    assert.match(source, /SetAndMove\(values\[index\], index\);/u);
+    assert.throws(() => compilePixelGlsl(`TextureCube T;
+        float4 ps():SV_Target { uint i = 0u, levels = 0u; uint2 sizes = uint2(7u, 9u);
+            T.GetDimensions(2u, i, sizes[i], levels); return float4(float2(sizes), float(i), float(levels)); }`),
+        /level count, which GLSL ES 3\.00 cannot query/u);
+});
+
 // HLSL evaluates an assignment's target once. The longhand forms GLSL needs (a type-changing a op= b, a float %=, a
 // matrix *=) name the target twice, so an index that may have side effects is evaluated once into a temporary first.
 // Casts and pure intrinsics are not side effects, and their targets print as they are.

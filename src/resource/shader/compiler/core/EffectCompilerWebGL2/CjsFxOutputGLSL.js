@@ -929,10 +929,20 @@ export class CjsFxOutputGLSL
         const int = new Type();
         int.FromTokenType(T.OP_INT);
         const lines = [`${pad}{`, `${pad}    ivec2 ${temp} = textureSize(${this._expression(object)}, 0);`];
-        args.forEach((arg, i) =>
+        const outputs = args;
+        const printOutputs = (index, indent) =>
         {
-            lines.push(`${pad}    ${this._lvalue(arg)} = ${this._convert(`${temp}.${"xy"[i]}`, int, typeOf(arg))};`);
-        });
+            if (index < outputs.length)
+            {
+                return this._targetOnce(outputs[index], indent, inner => printOutputs(index + 1, inner), true);
+            }
+            return outputs.map((arg, i) =>
+            {
+                const value = `${temp}.${"xy"[i]}`;
+                return `${indent}${this._lvalue(arg)} = ${this._convert(value, int, typeOf(arg))};`;
+            }).join("\n");
+        };
+        lines.push(printOutputs(0, `${pad}    `));
         lines.push(`${pad}}`);
         return lines.join("\n");
     }
@@ -990,21 +1000,21 @@ export class CjsFxOutputGLSL
     }
 
     /**
-     * A statement that prints its target more than once, which HLSL evaluates
-     * once. Each index in the target that may have side effects
-     * (sideEffectIndices) is evaluated first into a temporary, in a block of
-     * its own, and the statement reads the temporary. A target without one
-     * prints as it is.
+     * Captures target indices in temporaries before printing a lowered statement.
+     * Repeated assignments capture side-effecting indices; copied calls and
+     * output writes also capture pure dynamic selectors so later writes cannot
+     * change the selected destination. A target without such indices prints as is.
      *
      * @adapted HLSL evaluates a compound assignment's target once; GLSL's longhand form names it twice
      * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
      * @param {string} pad Indent.
      * @param {(pad: string) => string} print Prints the statement at an indent.
+     * @param {boolean} [captureDynamic] Capture dynamic selectors before a call or earlier output write.
      * @returns {string} The statement or statements.
      */
-    _targetOnce(target, pad, print)
+    _targetOnce(target, pad, print, captureDynamic = false)
     {
-        const indices = sideEffectIndices(target);
+        const indices = sideEffectIndices(target, [], captureDynamic);
         if (indices === null)
         {
             throw new Error("CjsFxOutputGLSL: an assignment whose target has side effects outside an index is not supported");
