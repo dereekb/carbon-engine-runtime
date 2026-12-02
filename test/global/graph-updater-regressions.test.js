@@ -58,3 +58,20 @@ test("forward aliases create one object and unresolved aliases do not silently r
   assert.equal(clone.children[0], clone.children[1]);
   assert.notEqual(clone.children[0], made.children[0]);
 });
+
+test("recursive custom list assignment keeps one copy of each source until the outer CopyTo completes", () =>
+{
+  const updater = new GraphUpdater(), source = new NodeList(), dest = new NodeList(), item = new Node();
+  item.value = 9;
+  source.Append(item);
+  source.Append(item);
+  assert.equal(updater.CopyTo(source, dest), dest);
+  assert.equal(dest.length, 2);
+  assert.equal(dest[0], dest[1]);
+  assert.notEqual(dest[0], item);
+  assert.equal(dest[0].value, 9);
+  const first = dest[0];
+  assert.equal(updater.CopyTo(source, dest), dest);
+  assert.equal(dest[0], dest[1]);
+  assert.notEqual(dest[0], first, "a completed outer call releases its memo");
+});

@@ -113,6 +113,12 @@ export class GraphUpdater
    */
   _copying = false;
 
+  /** Carbon's Copier::mLevel: only the outer copy releases operation state. @type {number} */
+  _level = 0;
+
+  /** Carbon's Copier::mPointers: source identity to its allocated copy, across custom assignments. @type {Map<object, object>} */
+  _pointers = new Map();
+
   /**
    * Ours: while copying, each object's values to the source object they were written from, for its custom
    * assignment (ICopierCustomAssignment::AssignTo).
@@ -553,15 +559,19 @@ export class GraphUpdater
    */
   CopyTo(source, dest, options = {})
   {
-    this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
-    this._skipDefaults = false;
-    this._skipGUIDs = true;
-    this._dryRun = false;
-    this._skipCommit = options.skipCommit === true;
-    this._initialize = false;
+    if (this._level === 0)
+    {
+      this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
+      this._skipDefaults = false;
+      this._skipGUIDs = true;
+      this._dryRun = false;
+      this._skipCommit = options.skipCommit === true;
+      this._initialize = false;
+    }
+    this._level++;
     try
     {
-      const values = this._WriteIRoot__Reference(source, null);
+      const values = this._classEventMap.get(source) ?? this._WriteIRoot__Reference(source, null);
       this._IndexValues(values);
       for (const [ object, written ] of this._classEventMap) this._sources.set(written, object);
       this._copying = true;
@@ -576,14 +586,18 @@ export class GraphUpdater
     }
     finally
     {
-      this._copying = false;
-      this._skipGUIDs = false;
-      this._classEventMap.clear();
-      this._anchorNumber = 0;
-      this._sources.clear();
-      this._changes = new Map();
-      this._ids.clear();
-      this._definitions.clear();
+      if (--this._level === 0)
+      {
+        this._copying = false;
+        this._skipGUIDs = false;
+        this._classEventMap.clear();
+        this._anchorNumber = 0;
+        this._sources.clear();
+        this._pointers.clear();
+        this._changes = new Map();
+        this._ids.clear();
+        this._definitions.clear();
+      }
     }
   }
 
@@ -848,6 +862,8 @@ export class GraphUpdater
     if (Object.hasOwn(value, "_ref") && this._ids.has(value._ref)) return this._ids.get(value._ref);
     value = this._ResolveValues(value);
     if (Object.hasOwn(value, "_id") && this._ids.has(value._id)) return this._ids.get(value._id);
+    const source = this._copying ? this._sources.get(value) : null;
+    if (this._copying && this._pointers.has(source)) return this._pointers.get(source);
     if (!this._copying && current !== null && this._Matches(current, value))
     {
       this._SetMembers(current, value, false);
@@ -857,6 +873,7 @@ export class GraphUpdater
 
     const created = createInstance(value._type);
     if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
+    if (this._copying) this._pointers.set(source, created);
     this._SetMembers(created, value, true);
     return created;
   }
