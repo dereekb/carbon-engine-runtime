@@ -3084,6 +3084,9 @@ export class EveSpaceScene extends ITr2Scene
    * The dynamic-object block of Carbon's RenderReflectionPass (cpp:1897-1992):
    * the visible ITr2Renderables, depth first, optional reflection shadows, then
    * opaque, fog and transparent batches with culling left as the cube needs it.
+   *
+   * @adapted retains the separate reflection pass; Carbon's GatherBatches now takes a view reason
+   *   (Eve/EveSpaceScene.cpp:1578-1583 at 1bcd480b).
    */
   _RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer)
   {
@@ -3097,10 +3100,8 @@ export class EveSpaceScene extends ITr2Scene
     const batches = this._secondaryBatches;
     this.ClearBatches(batches);
 
-    // Carbon cpp:1915-1925: the shared instanced meshes, into the secondary
-    // batches. Carbon quirk, reproduced: no reason is passed, so the
-    // manager's default TR2RENDERREASON_NORMAL drops the RENDER_IN_REFLECTION
-    // filter and every instanced mesh reflects (CE-183).
+    // Carbon: GatherBatches (Eve/EveSpaceScene.cpp:1578-1583 at 1bcd480b).
+    // The reflection view passes its reason so non-reflecting instances are filtered.
     const hasInstancedBatches = this.instancedMeshManager.GetBatches(
       this.updateContext.GetFrustum(),
       this.updateContext.GetInvLodFactor(),
@@ -3109,7 +3110,7 @@ export class EveSpaceScene extends ITr2Scene
         [ TriBatchType.TRIBATCHTYPE_DECAL, batches.get(TriBatchType.TRIBATCHTYPE_DECAL) ],
         [ TriBatchType.TRIBATCHTYPE_ADDITIVE, batches.get(TriBatchType.TRIBATCHTYPE_ADDITIVE) ],
         [ TriBatchType.TRIBATCHTYPE_DEPTH, batches.get(TriBatchType.TRIBATCHTYPE_DEPTH) ]
-      ]) > 0;
+      ], Tr2RenderReason.TR2RENDERREASON_REFLECTION) > 0;
 
     this.instancedMeshManager.ReportUsedScreenSizes();
 
