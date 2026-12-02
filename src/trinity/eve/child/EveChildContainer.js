@@ -27,6 +27,7 @@ import { EveChildTransform, applyTransformModifiers } from "./EveChildTransform.
 import { EveChildInheritProperties } from "./EveChildInheritProperties.js";
 import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
 import { EveComponentType } from "../EntityComponents.js";
+import { BoundingSphereQuery } from "../../generated/eve/enums.js";
 import { Origin } from "../../generated/eve/child/enums.js";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
 import { TR2SHADERMODEL } from "#consts/graphics";
@@ -1097,41 +1098,48 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildContainer::GetBoundingSphere (cpp:434-452): the union of
-   * the children's spheres (BoundingSphereSetOrUpdate -> sph3.union). The
-   * child sphere is a per-call local rather than module scratch because
-   * containers nest - a shared scratch would be clobbered between recursion
-   * levels; this is a bounds query, not the per-frame update hot path.
+   * Combines the children's spheres using Carbon's BoundingSphereSetOrUpdate.
+   * The temporary sphere is seeded once per call and reused across children, including those that leave it unchanged.
    *
    * @implemented
-   * @carbon
+   * @param {vec4} out Receives the combined sphere when a child reports one.
+   * @param {number} [_query] A BoundingSphereQuery; unused, as in Carbon.
+   * @returns {boolean} Whether any child reports a sphere.
+   * @carbon EveChildContainer.cpp:428-446; Utilities/BoundingSphere.h:30-40
    */
 
-  GetBoundingSphere(out, _query = 0)
+  GetBoundingSphere(out, _query = BoundingSphereQuery.EVE_BOUNDS_NORMAL)
   {
     if (!this.IsUpdating())
     {
       return false;
     }
 
-    const childSphere = vec4.create();
-    let success = false;
-    for (const child of this.objects)
+    const childSphere = vec4.set(vec4.alloc(), 0, 0, 0, -1);
+    try
     {
-      if (child.GetBoundingSphere(childSphere))
+      let success = false;
+      for (const child of this.objects)
       {
-        if (success)
+        if (child.GetBoundingSphere(childSphere, BoundingSphereQuery.EVE_BOUNDS_NORMAL))
         {
-          sph3.union(out, out, childSphere);
+          if (success)
+          {
+            sph3.boundingSphereUpdateCarbon__AddSphere(out, childSphere);
+          }
+          else
+          {
+            vec4.copy(out, childSphere);
+          }
+          success = true;
         }
-        else
-        {
-          vec4.copy(out, childSphere);
-        }
-        success = true;
       }
+      return success;
     }
-    return success;
+    finally
+    {
+      vec4.unalloc(childSphere);
+    }
   }
 
   /**
