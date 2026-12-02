@@ -76,6 +76,20 @@ for (const [ backend, make ] of BACKENDS)
   });
 }
 
+test("direct binding on the stub follows the unconditional Carbon result", () =>
+{
+  const stub = new Tr2RenderContextALStub();
+  assert.equal(stub.SetSrv__BufferAL(999, 999, null), ALResult.S_OK);
+  assert.equal(stub.SetSrv__TextureAL(999, 999, null), ALResult.S_OK);
+  assert.equal(stub.SetUav__BufferAL(999, 999, null), ALResult.S_OK);
+  assert.equal(stub.SetUav__TextureAL(999, 999, null), ALResult.S_OK);
+  assert.equal(stub.SetSampler(999, 999, null), ALResult.S_OK);
+  assert.equal(stub.SetSrvHeapView(999, 999), ALResult.S_OK);
+  assert.equal(stub.SetUavHeapView(999, 999), ALResult.S_OK);
+  assert.equal(stub.SetSamplerHeapView(999, 999), ALResult.S_OK);
+  assert.equal(stub.ResetResourceBindings(), ALResult.S_OK);
+});
+
 /** The verbs as a regular-expression alternation. */
 const VERB_PATTERN = [ ...VERBS.map(([ verb ]) => verb), "Clear", "BeginScene", "EndScene", "Present",
   "DrawIndexedInstanced", "DrawInstanced", "DrawIndexedPrimitive", "DrawPrimitive", "DrawIndexedPrimitiveUP",

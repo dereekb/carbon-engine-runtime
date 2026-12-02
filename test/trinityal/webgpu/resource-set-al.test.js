@@ -59,10 +59,10 @@ function composed()
   return { al, created };
 }
 
-function programWith(al, bindings)
+function programWith(al, bindings, registers = null)
 {
   const block = writeBackendBlock({ bindGroups: [ { group: 0, bindings } ], transforms: [] });
-  const signature = { registers: bindings.map(binding => ({ registerType: binding.resourceKind === "sampler" ? 1 : binding.resourceKind === "uniform-buffer" ? 0 : binding.resourceKind === "storage-resource" ? 64 : 32, registerIndex: binding.registerIndex })), pipelineInputs: [], backendBlock: { bytes: block, size: block.byteLength } };
+  const signature = { registers: registers ?? bindings.map(binding => ({ registerType: binding.resourceKind === "sampler" ? 1 : binding.resourceKind === "uniform-buffer" ? 0 : binding.resourceKind === "storage-resource" ? 64 : 32, registerIndex: binding.registerIndex })), pipelineInputs: [], backendBlock: { bytes: block, size: block.byteLength } };
 
   return al.CreateShaderProgram([
     al.CreateShader(ShaderType.VERTEX_SHADER, VERTEX_WGSL, signature, "v.wgsl"),
@@ -140,6 +140,27 @@ test("what the description leaves empty takes a dummy of the slot's kind, and a 
   // Dummies are the context's and shared: a second set creates none.
   al.CreateResourceSet(new Tr2ResourceSetDescriptionAL({ program }), program);
   assert.equal(created.textures + created.samplers + created.buffers, 3);
+});
+
+test("layout bindings absent from the native register map receive typed dummies", () =>
+{
+  const { al, created } = composed();
+  const program = programWith(al, BINDINGS, []);
+  const nativeMap = program.GetRegisterMap();
+  assert.deepEqual([ nativeMap.srvCount, nativeMap.uavCount, nativeMap.samplerCount ], [ 0, 0, 0 ]);
+  assert.equal(program.TrinityALImpl_GetObject().GetBindings().length, BINDINGS.length);
+
+  const description = new Tr2ResourceSetDescriptionAL({ program });
+  const set = al.CreateResourceSet(description, program);
+  assert.ok(set);
+  const entries = set._resourceSet.implementation.GetEntries();
+  assert.equal(entries.get("0:1").dimension, "cube");
+  assert.equal(entries.get("0:2").kind, "sampler");
+  assert.equal(entries.get("0:3").buffer.kind, "buffer");
+  assert.deepEqual(created, { buffers: 1, textures: 1, samplers: 1 });
+  assert.ok(set._resourceSet.implementation.GetAddressModes(3).every(mode => mode === 0));
+  set.Destroy();
+  program.Destroy();
 });
 
 test("no description, or an unlinked program, is refused", () =>

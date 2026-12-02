@@ -1108,6 +1108,114 @@ export class Tr2RenderContextALStub
   }
 
   /**
+   * Binds a buffer as a shader resource on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/stub/Tr2RenderContextStub.cpp:308).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetSrv__BufferAL(_stage, _registerIndex, _buffer)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds a texture as a shader resource on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/stub/Tr2RenderContextStub.cpp:313).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetSrv__TextureAL(_stage, _registerIndex, _texture, _colorSpace = 0)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds a buffer as an unordered-access resource on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/stub/Tr2RenderContextStub.cpp:318).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetUav__BufferAL(_stage, _registerIndex, _buffer)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds a texture mip as an unordered-access resource on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/stub/Tr2RenderContextStub.cpp:323).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetUav__TextureAL(_stage, _registerIndex, _texture, _mip = 0)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds a shader-resource heap view on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/stub/Tr2RenderContextStub.cpp:328).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetSrvHeapView(_stage, _registerIndex)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds an unordered-access heap view on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/stub/Tr2RenderContextStub.cpp:333).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetUavHeapView(_stage, _registerIndex)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds a sampler heap view on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/stub/Tr2RenderContextStub.cpp:338).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetSamplerHeapView(_stage, _registerIndex)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Binds a sampler on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/stub/Tr2RenderContextStub.cpp:343).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  SetSampler(_stage, _registerIndex, _sampler)
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Resets resource bindings on the stub.
+   *
+   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/stub/Tr2RenderContextStub.cpp:348).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
+  ResetResourceBindings()
+  {
+    return ALResult.S_OK;
+  }
+
+  /**
    * Binds a constant buffer at one register for one shader stage.
    *
    * The register is the one `Tr2Renderer` names - b0 effect, b1/b2 per frame,

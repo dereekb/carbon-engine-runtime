@@ -26,37 +26,17 @@ import { Tr2ResourceSetDescriptionAL } from "../Tr2ResourceSetAL/Tr2ResourceSetD
 import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
-import { ShaderType } from "#consts/render-context";
-
-/** GPUShaderStage bits to the Carbon stage whose description slot answers. */
-const STAGE_OF_VISIBILITY = Object.freeze([
-  [ 1, ShaderType.VERTEX_SHADER ],
-  [ 2, ShaderType.PIXEL_SHADER ],
-  [ 4, ShaderType.COMPUTE_SHADER ]
-]);
+import { getWebgpuAddressModes, resolveWebgpuBindings } from "./CjsWebgpuResourceBindings.js";
 
 let nextResourceSetId = 1;
 
-/**
- * The description slot a binding reads, trying each stage it is visible to.
- *
- * A binding two stages share was merged by the container because both read
- * the same register; whichever stage the material filled answers.
- */
-function SlotFor(description, kind, binding)
+/** Reads one register from an existing resource-set description. */
+function descriptionSlot(description, kind, stage, registerIndex)
 {
-  for (const [ bit, stage ] of STAGE_OF_VISIBILITY)
-  {
-    if ((binding.visibility & bit) === 0) continue;
-
-    const map = description._registerMap;
-    const slots = kind === "srv" ? map.srvs : kind === "uav" ? map.uavs : map.samplers;
-    const records = kind === "srv" ? description._srv : kind === "uav" ? description._uav : description._samplers;
-    const slot = records?.[slots[stage][binding.registerIndex]];
-    if (slot && slot.type !== 0) return slot;
-  }
-
-  return null;
+  const map = description._registerMap;
+  const slots = kind === "srv" ? map.srvs : kind === "uav" ? map.uavs : map.samplers;
+  const records = kind === "srv" ? description._srv : kind === "uav" ? description._uav : description._samplers;
+  return records ? records[slots[stage][registerIndex]] ?? null : null;
 }
 
 /**
@@ -110,96 +90,14 @@ export class CjsWebgpuResourceSetAL
       || description._uav?.some(record => record.type === 3)
       || description._samplers?.some(record => record.type === 2)) return ALResult.E_FAIL;
 
-    const entries = new Map();
-    // The writable storage views bound so far, and the dummies handed out;
-    // see the storage-texture branch of _Resolve.
-    const storage = { written: new Set(), dummies: 0 };
-
-    for (const binding of program.GetBindings())
-    {
-      // Constant buffers are not the set's; see the head note.
-      if (binding.buffer && binding.buffer.type === "uniform") continue;
-
-      entries.set(`${binding.group}:${binding.binding}`, this._Resolve(description, binding, renderContext, storage));
-    }
-
-    this._entries = entries;
+    this._entries = resolveWebgpuBindings(program, (kind, stage, registerIndex) =>
+      descriptionSlot(description, kind, stage, registerIndex), renderContext);
     this._description = new Tr2ResourceSetDescriptionAL({ copy: description });
     this._program = program;
     this._id = nextResourceSetId;
     nextResourceSetId += 1;
 
     return ALResult.S_OK;
-  }
-
-  /**
-   * One slot's resource, or the dummy Metal would put there.
-   *
-   * @adapted Resolves dense native records to WebGPU views and buffers; a pending resource
-   *   or empty slot uses the context dummy, following Metal.
-   */
-  _Resolve(description, binding, renderContext, storage)
-  {
-    if (binding.sampler)
-    {
-      const slot = SlotFor(description, "sampler", binding);
-      // The record holds a Tr2SamplerStateAL by value (Tr2ResourceSetAL.h:116);
-      // Metal reads its implementation's state (`sampler.sampler.m_sampler->GetMetalSamplerState()`,
-      // Tr2ResourceSetALMetal.mm:209); the null sampler takes the dummy.
-      const state = slot?.type === 1 && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
-      const sampler = state ? state.GetSampler() : null;
-
-      return sampler ?? renderContext.GetDummySampler(binding.sampler.type);
-    }
-
-    if (binding.texture)
-    {
-      const slot = SlotFor(description, "srv", binding);
-      const texture = slot?.type === 2 ? slot.texture : null;
-      const dimension = binding.texture.viewDimension ?? "2d";
-      const view = texture && texture.IsValid()
-        ? texture.TrinityALImpl_GetObject().GetDeviceTextureView(dimension, slot.colorSpace, binding.texture.sampleType)
-        : null;
-
-      return view ?? renderContext.GetDummyTexture(dimension, binding.texture.sampleType);
-    }
-
-    // A storage texture is a UAV bound at one mip; the description keeps the mip
-    // in the slot's colour-space word (Tr2ResourceSetDescriptionAL.SetUav).
-    //
-    // WEBGPU REFUSES TWO WRITABLE BINDINGS OF ONE SUBRESOURCE in a dispatch or
-    // draw, where D3D allows them: Carbon binds CORTAO's pack slots past the
-    // last mip to the last mip (Tr2SSAO.cpp:659-665), and the kernel never
-    // writes those slots. A repeat takes a dummy instead, as an empty slot
-    // does, and each dummy is the slot's own, so no two dummies alias either.
-    // A texture's storage view is cached per mip, so the view is the
-    // subresource's identity.
-    if (binding.storageTexture)
-    {
-      const slot = SlotFor(description, "uav", binding);
-      const texture = slot?.type === 2 ? slot.texture : null;
-      const { format, viewDimension, access } = binding.storageTexture;
-      const view = texture && texture.IsValid()
-        ? texture.TrinityALImpl_GetObject().GetDeviceStorageView(viewDimension, slot.colorSpace)
-        : null;
-      const writable = access !== "read-only";
-
-      if (view && !(writable && storage.written.has(view)))
-      {
-        if (writable) storage.written.add(view);
-        return view;
-      }
-
-      return renderContext.GetDummyStorageTexture(format, viewDimension, storage.dummies++);
-    }
-
-    // A storage buffer: read-only ones are SRVs, writable ones UAVs.
-    const kind = binding.buffer && binding.buffer.type === "storage" ? "uav" : "srv";
-    const slot = SlotFor(description, kind, binding);
-    const resource = slot?.type === 1 ? slot.buffer : null;
-    const buffer = resource && resource.IsValid() ? resource.TrinityALImpl_GetObject().GetDeviceBuffer() : null;
-
-    return { buffer: buffer ?? renderContext.GetNullBuffer(binding.buffer?.minBindingSize ?? 16, "STORAGE") };
   }
 
   /**
@@ -213,18 +111,8 @@ export class CjsWebgpuResourceSetAL
    */
   GetAddressModes(registerCount)
   {
-    const modes = new Float32Array(registerCount * 4);
-
-    for (let registerIndex = 0; registerIndex < registerCount; registerIndex += 1)
-    {
-      const slot = this._description ? SlotFor(this._description, "sampler", { visibility: 2, registerIndex }) : null;
-      const state = slot?.type === 1 && slot.sampler.IsValid() ? slot.sampler.TrinityALImpl_GetObject() : null;
-      const description = state ? state.GetDescription() : null;
-
-      if (description) modes.set([ description.addressU, description.addressV, description.addressW, 0 ], registerIndex * 4);
-    }
-
-    return modes;
+    return getWebgpuAddressModes((kind, stage, registerIndex) => this._description
+      ? descriptionSlot(this._description, kind, stage, registerIndex) : null, registerCount);
   }
 
   /** The resolved entries by `"group:binding"`. @returns {Map<string, object>} */

@@ -35,7 +35,7 @@ import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
 import { MAX_RESOURCES_IN_STAGE } from "../Tr2ResourceSetAL/Tr2RegisterMapAL.js";
-import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "#resource/format/carbonEffect/carbonEffectBackendBlock";
+import { placeWebgl2AddressModes, placeWebgl2Units } from "./Tr2ResourceBindingsWebgl2.js";
 
 /** Tr2ResourceSetDescriptionAL::Resource::Type (`Tr2ResourceSetAL.h:74-80`). */
 const RESOURCE_NONE = 0;
@@ -279,51 +279,8 @@ export class Tr2ResourceSetALWebgl2 extends Tr2DeviceResourceAL
    */
   _PlaceUnits(program)
   {
-    const textures = program.GetTextures();
-    const units = [];
-    for (let i = 0; i < textures.length; ++i)
-    {
-      const texture = textures[i];
-      const stage = this._stages[texture.stage];
-      if (texture.localLightRole === "packed-texture")
-      {
-        if (texture.format !== "RGBA32UI"
-          || !Number.isInteger(texture.lightIndexRegister) || texture.lightIndexRegister < 0 || texture.lightIndexRegister >= MAX_RESOURCES
-          || !Number.isInteger(texture.lightDataRegister) || texture.lightDataRegister < 0 || texture.lightDataRegister >= MAX_RESOURCES) return null;
-        const indices = stage.resources[texture.lightIndexRegister];
-        const data = stage.resources[texture.lightDataRegister];
-        let packedLocalLights = null;
-        if (indices || data)
-        {
-          if (!indices?.isBuffer || !data?.isBuffer || !indices.resource.IsValid() || !data.resource.IsValid()) return null;
-          const indexBuffer = indices.resource.TrinityALImpl_GetObject();
-          const dataBuffer = data.resource.TrinityALImpl_GetObject();
-          if (typeof indexBuffer._GetPackedShaderResource !== "function") return null;
-          packedLocalLights = indexBuffer._GetPackedShaderResource(dataBuffer, texture.width, texture.dataTexelBase);
-          if (!packedLocalLights) return null;
-        }
-        units.push({
-          unit: texture.unit, resource: indices?.resource ?? null, colorSpace: 0, isBuffer: true,
-          sampler: null, samplerConflict: false, packedLocalLights
-        });
-        continue;
-      }
-      const slot = texture.kind === "uavTexture"
-        ? this._uavs[texture.registerIndex]
-        : stage.resources[texture.registerIndex];
-      const sampler = texture.samplerRegister === null ? null : stage.samplers[texture.samplerRegister];
-
-      units.push({
-        unit: texture.unit,
-        resource: slot?.resource ?? null,
-        colorSpace: slot?.colorSpace ?? 0,
-        isBuffer: slot?.isBuffer ?? false,
-        sampler,
-        samplerConflict: texture.samplerConflict,
-        ...(texture.rawDepthLinearState ? { rawDepthLinearState: texture.rawDepthLinearState } : {})
-      });
-    }
-    return units;
+    return placeWebgl2Units(program, (stage, registerIndex) => this._stages[stage].resources[registerIndex],
+      (stage, registerIndex) => this._stages[stage].samplers[registerIndex]);
   }
 
   /**
@@ -353,25 +310,7 @@ export class Tr2ResourceSetALWebgl2 extends Tr2DeviceResourceAL
    */
   _PlaceAddressModes(program)
   {
-    for (const binding of program.GetConstantBuffers())
-    {
-      if (binding.symbol !== CARBON_BACKEND_ADDRESS_MODES_SYMBOL) continue;
-      const modes = new Float32Array(binding.sizeInVec4 * 4);
-      const stage = this._stages[binding.stage];
-      for (const texture of program.GetTextures())
-      {
-        if (texture.stage !== binding.stage || texture.samplerRegister === null
-          || texture.registerIndex >= binding.sizeInVec4) continue;
-        const sampler = stage.samplers[texture.samplerRegister];
-        const description = sampler ? sampler.GetDescription() : null;
-        if (!description) continue;
-        const offset = texture.registerIndex * 4;
-        modes[offset] = description.addressU;
-        modes[offset + 1] = description.addressV;
-        modes[offset + 2] = description.addressW;
-      }
-      this._addressModes.set(binding, modes);
-    }
+    this._addressModes = placeWebgl2AddressModes(program, (stage, registerIndex) => this._stages[stage].samplers[registerIndex]);
   }
 
   /**

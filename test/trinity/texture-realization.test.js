@@ -1,6 +1,6 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { CjsTextureArrayBridge } from "../../npm/dist/trinity/shader/parameter/CjsTextureArrayBridge.js";
-import { CjsWebgpuResourceSetAL } from "../../npm/dist/trinityal/webgpu/CjsWebgpuResourceSetAL.js";
+import { resolveWebgpuBindings } from "../../npm/dist/trinityal/webgpu/CjsWebgpuResourceBindings.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import assert from "node:assert/strict";
@@ -167,8 +167,10 @@ test("merged texture parameters bind a fallback while pending, then a shared AL 
       bridge.CopyToResourceSet(description, 1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
       const dummy = {};
       const binding = { texture: { viewDimension: "2d" }, registerIndex: 3, visibility: 2 };
-      const backend = new CjsWebgpuResourceSetAL();
-      assert.equal(backend._Resolve(description, binding, { GetDummyTexture: () => dummy }, {}), dummy);
+      const entries = resolveWebgpuBindings(
+        { GetBindings: () => [{ ...binding, group: 0, binding: 0 }] },
+        () => description._srv[0], { GetDummyTexture: () => dummy });
+      assert.equal(entries.get("0:0"), dummy);
       assert.equal(description._srv[0].texture, null, "a pending provider must never enter an AL value copy");
       const resource = bridge.GetResource();
       const before = changed;

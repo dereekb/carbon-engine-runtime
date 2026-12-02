@@ -561,12 +561,12 @@ test("raw depth filtering switches off again for color and uploads only changed 
     const state = { location: { name: "cjsRawDepthLinear_s0" }, current: false };
     const unit = { unit: 0, resource: depth, colorSpace: 0, isBuffer: false, samplerConflict: false,
         rawDepthLinearState: state, sampler: { GetRawDepthLinearResource: () => point, GetGpuResource: () => authored } };
-    context._resourceSet = { _resourceSet: { implementation: { IsValid: () => true, GetUnits: () => [unit] } } };
-    context._ApplyTextureUnits();
-    context._ApplyTextureUnits();
+    const resources = { GetUnits: () => [unit] };
+    context._ApplyTextureUnits(resources);
+    context._ApplyTextureUnits(resources);
     unit.resource = color;
-    context._ApplyTextureUnits();
-    context._ApplyTextureUnits();
+    context._ApplyTextureUnits(resources);
+    context._ApplyTextureUnits(resources);
 
     assert.deepEqual(calledWith(calls, "uniform1i").filter(call => call[0] === "cjsRawDepthLinear_s0"),
         [["cjsRawDepthLinear_s0", 1], ["cjsRawDepthLinear_s0", 0]]);

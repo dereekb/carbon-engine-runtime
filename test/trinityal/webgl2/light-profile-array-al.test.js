@@ -103,7 +103,7 @@ test("a unit with no resource clears its array, cube and 3D targets, so a sample
 
     calls.length = 0;
     al.SetResourceSet(set);
-    al._ApplyTextureUnits();
+    al._ApplyTextureUnits(al._resourceSet._resourceSet.implementation);
     al.SetResourceSet(null);
 
     const active = calls.findIndex(call => call[0] === "activeTexture" && call[1] === gl.TEXTURE0 + unit.unit);

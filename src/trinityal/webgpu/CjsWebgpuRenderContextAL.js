@@ -88,6 +88,7 @@ import { meta } from "#schema";
 import { isTyped } from "#utils/is";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { Tr2ResourceSetAL } from "../Tr2ResourceSetAL/Tr2ResourceSetAL.js";
+import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { Tr2ColorAttachment, Tr2ConstantUsageAL, Tr2DepthAttachment, Tr2VertexLayoutALStub, resolveBindingPlan, ALResult, Failed, Tr2DrawUPHelper } from "#trinityal";
 import { CjsWebgpuWorkQueue, DEPTH_WRITING_PIPELINES, EncoderType } from "./core/CjsWebgpuWorkQueue.js";
@@ -278,6 +279,9 @@ export class CjsWebgpuRenderContextAL
 
   /** m_resourceSet */
   _resourceSet = null;
+
+  /** Direct bindings for the currently selected shader program. */
+  _resourceBindings = new CjsWebgpuResourceBindings();
 
   // Carbon's m_psoDescription half that exists so far: the authored setup and
   // the overrides it must be projected through, plus m_dirtyPso. The rest of
@@ -1105,6 +1109,7 @@ export class CjsWebgpuRenderContextAL
     this._psoDescription.vertexLayout = null;
     if (this._resourceSet) this._resourceSet.Destroy();
     this._resourceSet = null;
+    this._resourceBindings.SetProgram(null);
     this._shaderProgram = null;
     this._psoDescription.shaderProgram = null;
     this._pipelineDirty = true;
@@ -1735,6 +1740,7 @@ export class CjsWebgpuRenderContextAL
     if (this._shaderProgram === shaderProgram) return ALResult.S_OK;
 
     this._shaderProgram = shaderProgram;
+    this._resourceBindings.SetProgram(shaderProgram);
     this._psoDescription.shaderProgram = shaderProgram;
     this._pipelineDirty = true;
 
@@ -2204,10 +2210,23 @@ export class CjsWebgpuRenderContextAL
     const program = this._shaderProgram;
     const layouts = program.GetBindGroupLayouts();
 
-    if (!layouts.length) return true;
+    if (!layouts.length)
+    {
+      return this._resourceSet ? true : !Failed(this._resourceBindings.Commit(this));
+    }
 
-    const set = this._resourceSet?._resourceSet.implementation;
-    const entries = set && set.IsValid() && set.GetProgram() === program ? set.GetEntries() : null;
+    let resources;
+    if (this._resourceSet)
+    {
+      const set = this._resourceSet._resourceSet.implementation;
+      resources = set.IsValid() && set.GetProgram() === program ? set : null;
+    }
+    else
+    {
+      resources = this._resourceBindings;
+      if (Failed(resources.Commit(this))) return false;
+    }
+    const entries = resources ? resources.GetEntries() : null;
     const bindings = program.GetBindings();
     const device = this._webgpu.GetDevice();
 
@@ -2237,7 +2256,7 @@ export class CjsWebgpuRenderContextAL
           // their offsets, which is the whole economy of the arena.
           const size = binding.buffer.minBindingSize ?? 16;
           const constantBuffer = binding.generatedSymbol === CARBON_BACKEND_ADDRESS_MODES_SYMBOL
-            ? this._AddressModesBuffer(entries ? set : null, size)
+            ? this._AddressModesBuffer(resources, size)
             : this._ConstantBufferFor(binding);
 
           if (constantBuffer)
@@ -2519,11 +2538,11 @@ export class CjsWebgpuRenderContextAL
    * is filled here, per draw, from the sampler states the resource set binds,
    * so an override that rebinds a sampler is what the shader reads.
    *
-   * @param {object|null} set The draw's `CjsWebgpuResourceSetAL`, or null.
+   * @param {object|null} resources Supplies the draw’s authored sampler modes.
    * @param {number} size The binding's size in bytes, a vec4 per sampler register.
    * @returns {object} The constant buffer, filled.
    */
-  _AddressModesBuffer(set, size)
+  _AddressModesBuffer(resources, size)
   {
     if (!this._addressModes?.IsValid() || this._addressModes.GetSize() < size)
     {
@@ -2532,7 +2551,7 @@ export class CjsWebgpuRenderContextAL
     }
 
     const { data } = this._addressModes.Lock(this);
-    const modes = set ? set.GetAddressModes(size / 16) : new Float32Array(size / 4);
+    const modes = resources ? resources.GetAddressModes(size / 16) : new Float32Array(size / 4);
 
     data.fill(0);
     data.set(new Uint8Array(modes.buffer, modes.byteOffset, modes.byteLength));
@@ -2877,8 +2896,122 @@ export class CjsWebgpuRenderContextAL
     const next = resourceSet ? new Tr2ResourceSetAL({ copy: resourceSet }) : null;
     if (this._resourceSet) this._resourceSet.Destroy();
     this._resourceSet = next;
+    this._resourceBindings.Reset();
 
     return ALResult.S_OK;
+  }
+
+  /**
+   * Sets a buffer SRV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetSrv__BufferAL(stage, registerIndex, buffer)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetSrv__BufferAL(stage, registerIndex, buffer));
+  }
+
+  /**
+   * Sets a texture SRV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace));
+  }
+
+  /**
+   * Sets a buffer UAV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetUav__BufferAL(stage, registerIndex, buffer)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetUav__BufferAL(stage, registerIndex, buffer));
+  }
+
+  /**
+   * Sets a texture mip UAV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetUav__TextureAL(stage, registerIndex, texture, mip));
+  }
+
+  /**
+   * Sets a sampler at a stage register.
+   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetSampler(stage, registerIndex, sampler)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetSampler(stage, registerIndex, sampler));
+  }
+
+  /**
+   * Handles a shader resource heap-view request.
+   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @notSupported WebGPU has no Carbon descriptor heap views.
+   * @returns {number} An ALResult.
+   */
+  SetSrvHeapView(stage, registerIndex)
+  {
+    return this._resourceBindings.SetSrvHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Handles an unordered-access heap-view request.
+   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @notSupported WebGPU has no Carbon descriptor heap views.
+   * @returns {number} An ALResult.
+   */
+  SetUavHeapView(stage, registerIndex)
+  {
+    return this._resourceBindings.SetUavHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Handles a sampler heap-view request.
+   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @notSupported WebGPU has no Carbon descriptor heap views.
+   * @returns {number} An ALResult.
+   */
+  SetSamplerHeapView(stage, registerIndex)
+  {
+    return this._resourceBindings.SetSamplerHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Clears the resources of the selected program.
+   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/metal/Tr2RenderContextMetal.mm).
+   * @adapted Releases retained JavaScript resource handles.
+   * @returns {number} S_OK.
+   */
+  ResetResourceBindings()
+  {
+    if (this._resourceSet) this._resourceSet.Destroy();
+    this._resourceSet = null;
+    return this._resourceBindings.Reset();
+  }
+
+  /** A write to an active direct slot releases the legacy set. */
+  _SetDirectResource(result)
+  {
+    if (result === ALResult.S_FALSE) return ALResult.S_OK;
+    if (result === ALResult.S_OK && this._resourceSet)
+    {
+      this._resourceSet.Destroy();
+      this._resourceSet = null;
+    }
+    return result;
   }
 
   /**
@@ -3056,6 +3189,7 @@ export class CjsWebgpuRenderContextAL
     this._psoDescription.shaderProgram = null;
     if (this._resourceSet) this._resourceSet.Destroy();
     this._resourceSet = null;
+    this._resourceBindings.SetProgram(null);
     this._indexBuffer = null;
     this._indexStride = 0;
     this._isValid = false;
@@ -3144,6 +3278,7 @@ export class CjsWebgpuRenderContextAL
     this._ReleasePipelines();
     this._computePipelines = new WeakMap();
     this._mipGenerator = null;
+    this._resourceBindings.Reset();
     if (this._constantArena) this._constantArena.Destruct();
     this._constantArena = null;
     this._drawUP.Destroy();

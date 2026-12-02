@@ -2,7 +2,7 @@ import { StubTarget, StubBuffer } from "../../support/stubContext.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Tr2ResourceSetALWebgl2, Tr2ShaderALWebgl2, Tr2ShaderProgramALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
+import { Tr2RenderContextALWebgl2, Tr2ResourceSetALWebgl2, Tr2ShaderALWebgl2, Tr2ShaderProgramALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL, Tr2SamplerStateAL, Tr2ShaderAL, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, Tr2ColorSpace } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
@@ -159,6 +159,28 @@ test("a pixel-stage unordered-access view is accepted, and resolves to nothing",
     const { set, result } = create(linked, description);
     assert.equal(result, ALResult.S_OK);
     assert.equal(set._uavs[1], null, "no WebGL2 resource has an unordered-access view");
+});
+
+test("WebGL2 rejects all direct heap views regardless of the selected register", () =>
+{
+    const { gl } = FakeWebgl2();
+    const context = new Tr2RenderContextALWebgl2({ gl });
+    const stage = ShaderType.PIXEL_SHADER;
+    const heapRegisters = [ [ "SetSrvHeapView", 0 ], [ "SetUavHeapView", 1 ], [ "SetSamplerHeapView", 0 ] ];
+    for (const [ method, registerIndex ] of heapRegisters)
+    {
+        assert.equal(context[method](stage, registerIndex), ALResult.E_INVALIDCALL, method + " without a program");
+    }
+
+    const linked = program(gl, { pixelRegisters: [ ...PIXEL_REGISTERS, { registerType: UAV, registerIndex: 1 } ] });
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    for (const [ method, registerIndex ] of heapRegisters)
+    {
+        assert.equal(context[method](stage, registerIndex), ALResult.E_INVALIDCALL, method + " active");
+        assert.equal(context[method](stage, 31), ALResult.E_INVALIDCALL, method + " inactive");
+    }
+    context.ResetResourceBindings();
+    linked.Destroy();
 });
 
 test("Destroy clears the set", () =>

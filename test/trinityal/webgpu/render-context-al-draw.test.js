@@ -16,7 +16,7 @@ import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinitya
 
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
 const BUFFER_USAGE = Object.freeze({ UNIFORM: 16, COPY_DST: 32, VERTEX: 64, INDEX: 128, STORAGE: 256 });
-const TEXTURE_USAGE = Object.freeze({ TEXTURE_BINDING: 4, COPY_DST: 2, RENDER_ATTACHMENT: 16 });
+const TEXTURE_USAGE = Object.freeze({ TEXTURE_BINDING: 4, COPY_DST: 2, STORAGE_BINDING: 8, RENDER_ATTACHMENT: 16 });
 const VERTEX_WGSL = "@vertex fn main() -> @builtin(position) vec4f { return vec4f(0); }";
 const FRAGMENT_WGSL = "@fragment fn main() -> @location(0) vec4f { return vec4f(1); }";
 
@@ -35,6 +35,7 @@ function composed()
     drawIndexed: (...args) => log.push(`drawIndexed:${args.join(",")}`),
     draw: (...args) => log.push(`draw:${args.join(",")}`),
     drawIndirect: (buffer, offset) => log.push(`drawIndirect:${buffer}:${offset}`),
+    dispatchWorkgroups: (...args) => log.push("dispatch:" + args.join(",")),
     drawIndexedIndirect: (buffer, offset) => log.push(`drawIndexedIndirect:${buffer}:${offset}`),
     end: () => log.push("pass.end")
   };
@@ -67,7 +68,7 @@ function composed()
     {
       created.textures.push(descriptor);
 
-      return { kind: "texture", descriptor, destroy() {}, createView: view => ({ kind: "view", dimension: view.dimension }) };
+      return { kind: "texture", descriptor, destroy() {}, createView: view => ({ kind: "view", dimension: view.dimension, baseMipLevel: view.baseMipLevel }) };
     },
     createSampler(descriptor)
     {
@@ -84,7 +85,8 @@ function composed()
 
       return pipeline;
     },
-    createCommandEncoder: () => ({ beginRenderPass: () => pass, finish: () => "command-buffer" }),
+    createComputePipeline: descriptor => ({ id: "compute", descriptor }),
+    createCommandEncoder: () => ({ beginRenderPass: () => pass, beginComputePass: () => pass, finish: () => "command-buffer" }),
     pushErrorScope() {},
     popErrorScope() { return Promise.resolve(null); }
   };
@@ -574,6 +576,113 @@ test("slots nothing filled take dummies, as Metal's Create fills them", () =>
   al.DrawIndexedInstanced(36, 1);
   assert.equal(created.textures.length, 1, "the dummies are shared, created once");
   assert.equal(bindGroups.length, 1, "and the same group is reused - the set did not apply");
+});
+
+test("direct WebGPU bindings use the current program and retain only the committed batch", () =>
+{
+  const { al, bindGroups, created } = composed();
+  const program = programFor(al, { block: GROUPED_BLOCK() });
+  const pixel = ShaderType.PIXEL_SHADER;
+  const stale = deviceTexture("before-program", al);
+  assert.equal(al.SetSrv__TextureAL(pixel, 3, stale), ALResult.S_OK);
+  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.S_OK);
+  assert.equal(stale._texture.owners, 1, "no resource is retained without a selected program");
+  stale.Destroy();
+
+  bindGeometry(al, program);
+  const texture = deviceTexture("first-direct", al);
+  const retained = texture._texture;
+  const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
+  assert.equal(al.SetSrv__TextureAL(pixel, 3, texture), ALResult.S_OK);
+  assert.equal(al.SetSampler(pixel, 3, sampler), ALResult.S_OK);
+  texture.Destroy();
+  assert.equal(retained.owners, 1, "the context has its own handle value");
+  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_FAIL);
+  assert.equal(al.SetSrv__TextureAL(pixel, 100, null), ALResult.E_INVALIDARG);
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(bindGroups.length, 1, "an unchanged program and batch reuse the group");
+  assert.equal(bindGroups[0].descriptor.entries[1].resource.id, "first-direct");
+  assert.equal(bindGroups[0].descriptor.entries[2].resource, sampler.TrinityALImpl_GetObject().GetSampler());
+
+  const replacement = deviceTexture("second-direct", al);
+  assert.equal(al.SetSrv__TextureAL(pixel, 3, replacement), ALResult.S_OK);
+  assert.equal(retained.owners, 0, "first write after a draw releases the previous batch");
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, "second-direct");
+  assert.notEqual(bindGroups.at(-1).descriptor.entries[2].resource, sampler.TrinityALImpl_GetObject().GetSampler());
+  assert.equal(replacement._texture.owners, 2);
+  assert.equal(al.ResetResourceBindings(), ALResult.S_OK);
+  assert.equal(replacement._texture.owners, 1);
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.dimension, "2d");
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, undefined);
+  assert.ok(created.textures.length > 0);
+  replacement.Destroy();
+  sampler.Destroy();
+});
+
+test("an inactive WebGPU heap request starts a new direct batch after a draw", () =>
+{
+  const { al, bindGroups } = composed();
+  const program = programFor(al, { block: GROUPED_BLOCK() });
+  const texture = deviceTexture("bound-before-heap", al);
+  const pixel = ShaderType.PIXEL_SHADER;
+  bindGeometry(al, program);
+  assert.equal(al.SetSrv__TextureAL(pixel, 3, texture), ALResult.S_OK);
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, "bound-before-heap");
+
+  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_FAIL);
+  assert.equal(texture._texture.owners, 2, "refusing an active slot leaves the committed batch bound");
+  assert.equal(al.SetSrvHeapView(pixel, 31), ALResult.S_OK);
+  assert.equal(texture._texture.owners, 1, "an inactive logical write gives up the old batch");
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, undefined);
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.dimension, "2d");
+  texture.Destroy();
+});
+
+test("direct compute UAV writes bind distinct mips and substitute a dummy for a writable alias", () =>
+{
+  const { al, bindGroups, log } = composed();
+  const compute = ShaderType.COMPUTE_SHADER;
+  const bindings = [ 0, 1, 2 ].map(registerIndex => ({
+    group: 0, binding: registerIndex, resourceKind: "storage-resource", registerSpace: 0, registerIndex,
+    visibility: [ "compute" ], type: "texture_storage_2d<r32float, write>", generatedSymbol: "u" + registerIndex
+  }));
+  const bytes = writeBackendBlock({ bindGroups: [ { group: 0, bindings } ], transforms: [] });
+  const registers = bindings.map(({ registerIndex }) => ({ registerType: 64, registerIndex }));
+  const shader = al.CreateShader(compute, "@compute @workgroup_size(1) fn main() {}",
+    { registers, backendBlock: { bytes, size: bytes.byteLength } }, "direct storage fixture");
+  const program = al.CreateShaderProgram([ shader ]);
+  const texture = al.CreateTexture(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(64, 64, 7, PixelFormat.PIXEL_FORMAT_R32_FLOAT),
+    { gpuUsage: Tr2GpuUsage.UNORDERED_ACCESS });
+  assert.ok(texture.IsValid());
+  assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
+
+  assert.equal(al.SetUav__TextureAL(compute, 0, texture, 6), ALResult.S_OK);
+  assert.equal(al.SetUav__TextureAL(compute, 1, texture, 6), ALResult.S_OK);
+  assert.equal(al.RunComputeShader(1, 1, 1), ALResult.S_OK);
+  const alias = bindGroups.at(-1).descriptor.entries;
+  assert.equal(alias[0].resource.baseMipLevel, 6);
+  assert.equal(alias[1].resource.baseMipLevel, undefined);
+  assert.notEqual(alias[1].resource, alias[2].resource, "writable dummy views must be distinct");
+
+  assert.equal(al.SetUav__TextureAL(compute, 0, texture, 6), ALResult.S_OK);
+  assert.equal(al.SetUav__TextureAL(compute, 1, texture, 5), ALResult.S_OK);
+  assert.equal(al.RunComputeShader(1, 1, 1), ALResult.S_OK);
+  const distinct = bindGroups.at(-1).descriptor.entries;
+  assert.equal(distinct[0].resource, alias[0].resource);
+  assert.equal(distinct[1].resource.baseMipLevel, 5);
+  assert.equal(log.filter(entry => entry === "dispatch:1,1,1").length, 2);
+  const pipelineIndex = log.indexOf("setPipeline:compute");
+  assert.ok(pipelineIndex >= 0 && pipelineIndex < log.findIndex(entry => entry.startsWith("setBindGroup:")));
+  al.ResetResourceBindings();
+  texture.Destroy();
+  program.Destroy();
+  shader.Destroy();
 });
 
 test("what the vertex half cannot say refuses the draw and names the gap", () =>

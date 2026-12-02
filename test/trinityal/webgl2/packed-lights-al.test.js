@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2, Tr2ResourceSetALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2BufferDescriptionAL, Tr2MemoryCounterAL, Tr2ResourceSetDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
-import { PixelFormat, ShaderType, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
+import { PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 
@@ -141,9 +141,9 @@ test("packed views resolve both registers, preserve raw words and padding, and s
     assert.equal(calls.filter(call => call[0] === "texStorage2D" && call[3] === gl.RGBA32UI).length, 1);
     const count = uploads.length;
     context.SetResourceSet(first);
-    context._ApplyTextureUnits();
+    context._ApplyTextureUnits(context._resourceSet._resourceSet.implementation);
     context.SetResourceSet(second);
-    context._ApplyTextureUnits();
+    context._ApplyTextureUnits(context._resourceSet._resourceSet.implementation);
     assert.equal(uploads.length, count, "set switches and unchanged draws do not upload again");
     assert.ok(calls.some(call => call[0] === "bindTexture" && call[2] === view.texture));
     context.SetResourceSet(null);
@@ -260,4 +260,24 @@ test("native-capacity data base uploads only actual compact source ranges withou
     assert.equal(uploads.reduce((sum, upload) => sum + upload.words.byteLength, 0), 32 + 144);
     assert.equal(view.indexWords.byteLength, 20);
     assert.equal(view.dataWords.byteLength, 144);
+});
+
+test("direct WebGL2 packed-light bindings resolve both source registers at the draw", t =>
+{
+    const { context, uploads } = device(t);
+    const indices = buffer(t, context, new Uint32Array(16).fill(7));
+    const data = buffer(t, context, new Uint32Array(16).fill(13), PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT);
+    const linked = program(t, context);
+    context.SetTopology(Topology.TOP_TRIANGLES);
+    context.SetShaderProgram(linked);
+
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.E_FAIL, "the draw refuses an incomplete source pair");
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 9, data), ALResult.S_OK);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.ok(uploads.some(upload => upload.words.includes(7)));
+    assert.ok(uploads.some(upload => upload.words.includes(13)));
+    const count = uploads.length;
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.equal(uploads.length, count, "an unchanged batch does not reupload either source");
 });

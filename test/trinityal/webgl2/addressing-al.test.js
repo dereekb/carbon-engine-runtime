@@ -162,3 +162,35 @@ test("missing samplers clear modes, programs retain separate uniform state, and 
     secondSet.Destroy();
     emptySet.Destroy();
 });
+
+test("direct WebGL2 samplers update the paired resource rows and clear at reset", () =>
+{
+    const { calls, context } = device();
+    const linked = program(context);
+    const authored = sampler(context, [4, 2, 5]);
+    const legacy = resourceSet(context, linked, authored);
+    context.SetShaderProgram(linked);
+    context.SetResourceSet(legacy);
+    assert.equal(context.SetSampler(PIXEL, 31, authored), ALResult.S_OK);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    const first = uploads(calls, "cb5").at(-1)[2];
+    assert.deepEqual([...first.subarray(44)], [4, 2, 5, 0, 4, 2, 5, 0]);
+
+    assert.equal(context.SetSampler(PIXEL, 3, authored), ALResult.S_OK);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    const modes = uploads(calls, "cb5").at(-1)[2];
+    assert.notEqual(modes, first, "the active direct slot displaced the old set");
+    assert.deepEqual([...modes.subarray(44)], [4, 2, 5, 0, 4, 2, 5, 0]);
+    assert.equal(context.SetSamplerHeapView(PIXEL, 3), ALResult.E_INVALIDCALL);
+    assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.equal(uploads(calls, "cb5").length, 2, "the unchanged draw reuses the packed modes");
+
+    assert.equal(context.ResetResourceBindings(), ALResult.S_OK);
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.ok(uploads(calls, "cb5").at(-1)[2].every(value => value === 0));
+    context.Destroy();
+    legacy.Destroy();
+    authored.Destroy();
+    linked.Destroy();
+});

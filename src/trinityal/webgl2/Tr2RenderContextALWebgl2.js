@@ -66,6 +66,7 @@ import { ALResult, Failed } from "../ALResult.js";
 import { Tr2DrawUPHelper } from "../Tr2DrawUPHelper.js";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { Tr2ResourceSetAL } from "../Tr2ResourceSetAL/Tr2ResourceSetAL.js";
+import { Tr2ResourceBindingsWebgl2 } from "./Tr2ResourceBindingsWebgl2.js";
 import { SamplerDescriptionKey } from "../Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { Tr2MsaaDesc } from "../Tr2HalHelperStructures/Tr2MsaaDesc.js";
 import { Tr2BufferALWebgl2 } from "./Tr2BufferALWebgl2.js";
@@ -323,6 +324,9 @@ export class Tr2RenderContextALWebgl2
   _shaderProgram = null;
 
   _resourceSet = null;
+
+  /** Direct bindings for the currently selected shader program. */
+  _resourceBindings = new Tr2ResourceBindingsWebgl2();
 
   _renderStateSetup = null;
 
@@ -995,6 +999,7 @@ export class Tr2RenderContextALWebgl2
   BeginScene()
   {
     this._shaderProgram = null;
+    this._resourceBindings.SetProgram(null);
     this._boneBlockUploaded = null;
     if (this._resourceSet) this._resourceSet.Destroy();
     this._resourceSet = null;
@@ -1649,6 +1654,7 @@ export class Tr2RenderContextALWebgl2
   SetShaderProgram(shaderProgram)
   {
     this._shaderProgram = shaderProgram.IsValid() ? shaderProgram.TrinityALImpl_GetObject() : null;
+    this._resourceBindings.SetProgram(this._shaderProgram);
     return ALResult.S_OK;
   }
 
@@ -1665,7 +1671,121 @@ export class Tr2RenderContextALWebgl2
     const next = resourceSet ? new Tr2ResourceSetAL({ copy: resourceSet }) : null;
     if (this._resourceSet) this._resourceSet.Destroy();
     this._resourceSet = next;
+    this._resourceBindings.Reset();
     return ALResult.S_OK;
+  }
+
+  /**
+   * Sets a buffer SRV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetSrv__BufferAL(stage, registerIndex, buffer)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetSrv__BufferAL(stage, registerIndex, buffer));
+  }
+
+  /**
+   * Sets a texture SRV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace));
+  }
+
+  /**
+   * Sets a buffer UAV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @adapted WebGL2 records no UAV view.
+   * @returns {number} An ALResult.
+   */
+  SetUav__BufferAL(stage, registerIndex, buffer)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetUav__BufferAL(stage, registerIndex, buffer));
+  }
+
+  /**
+   * Sets a texture mip UAV at a stage register.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @adapted WebGL2 records no UAV view.
+   * @returns {number} An ALResult.
+   */
+  SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetUav__TextureAL(stage, registerIndex, texture, mip));
+  }
+
+  /**
+   * Sets a sampler at a stage register.
+   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @adapted The backend resolves logical resource registers for the selected program.
+   * @returns {number} An ALResult.
+   */
+  SetSampler(stage, registerIndex, sampler)
+  {
+    return this._SetDirectResource(this._resourceBindings.SetSampler(stage, registerIndex, sampler));
+  }
+
+  /**
+   * Handles a shader resource heap-view request.
+   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @notSupported WebGL2 has no Carbon descriptor heap views.
+   * @returns {number} An ALResult.
+   */
+  SetSrvHeapView(stage, registerIndex)
+  {
+    return this._resourceBindings.SetSrvHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Handles an unordered-access heap-view request.
+   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @notSupported WebGL2 has no Carbon descriptor heap views.
+   * @returns {number} An ALResult.
+   */
+  SetUavHeapView(stage, registerIndex)
+  {
+    return this._resourceBindings.SetUavHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Handles a sampler heap-view request.
+   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @notSupported WebGL2 has no Carbon descriptor heap views.
+   * @returns {number} An ALResult.
+   */
+  SetSamplerHeapView(stage, registerIndex)
+  {
+    return this._resourceBindings.SetSamplerHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Clears the resources of the selected program.
+   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * @adapted Releases retained JavaScript resource handles.
+   * @returns {number} S_OK.
+   */
+  ResetResourceBindings()
+  {
+    if (this._resourceSet) this._resourceSet.Destroy();
+    this._resourceSet = null;
+    return this._resourceBindings.Reset();
+  }
+
+  /** A write to an active direct slot releases the legacy set. */
+  _SetDirectResource(result)
+  {
+    if (result === ALResult.S_FALSE) return ALResult.S_OK;
+    if (result === ALResult.S_OK && this._resourceSet)
+    {
+      this._resourceSet.Destroy();
+      this._resourceSet = null;
+    }
+    return result;
   }
 
   /**
@@ -1760,16 +1880,28 @@ export class Tr2RenderContextALWebgl2
       this._currentProgram = native;
     }
 
+    let resources;
+    if (this._resourceSet)
+    {
+      const set = this._resourceSet._resourceSet.implementation;
+      resources = set.IsValid() ? set : null;
+    }
+    else
+    {
+      resources = this._resourceBindings;
+      if (Failed(resources.Commit())) return false;
+    }
+
     this._ApplyDrawBuffers(program._fragmentOutputMask);
-    this._ApplyConstants(program);
+    this._ApplyConstants(program, resources);
     if (!this._ApplyBoneBlocks(program)) return false;
-    this._ApplyTextureUnits();
+    this._ApplyTextureUnits(resources);
     this._ApplyClipFlip(program, native);
     return this._ApplyVertexAttributes(baseVertex, startInstance);
   }
 
   /** Each of the program's constant buffers from the slot it reads. */
-  _ApplyConstants(program)
+  _ApplyConstants(program, resources)
   {
     const gl = this._gl;
 
@@ -1779,8 +1911,7 @@ export class Tr2RenderContextALWebgl2
       const record = records[index];
       if (record.addressModes)
       {
-        const set = this._resourceSet ? this._resourceSet._resourceSet.implementation : null;
-        const modes = set && set.IsValid() ? set.GetAddressModes(record) ?? record.addressModes.empty : record.addressModes.empty;
+        const modes = (resources && resources.GetAddressModes(record)) ?? record.addressModes.empty;
         if (record.location && record.addressModes.current !== modes)
         {
           gl.uniform4fv(record.location, modes);
@@ -1873,13 +2004,12 @@ export class Tr2RenderContextALWebgl2
    *   point fetches plus shader filtering; GLES forbids native linear depth sampling.
    * @adapted A null unit reads (0,0,0,1) from GL's unbound target; a dx11 null view reads (0,0,0,0).
    */
-  _ApplyTextureUnits()
+  _ApplyTextureUnits(resources)
   {
-    const gl = this._gl;
-    const set = this._resourceSet ? this._resourceSet._resourceSet.implementation : null;
-    if (!set || !set.IsValid()) return;
+    if (!resources) return;
 
-    const units = set.GetUnits();
+    const gl = this._gl;
+    const units = resources.GetUnits();
     const readOnlyDepth = this._isDepthReadOnly && this._depthStencil && this._depthStencil.IsValid()
       ? this._depthStencil.TrinityALImpl_GetObject() : null;
     for (let i = 0; i < units.length; ++i)
@@ -2835,6 +2965,7 @@ export class Tr2RenderContextALWebgl2
    */
   ReleaseDeviceResources()
   {
+    this._resourceBindings.Reset();
     for (const bound of this._boundRenderTargets)
     {
       if (bound.texture) bound.texture.Destroy();
@@ -2902,6 +3033,7 @@ export class Tr2RenderContextALWebgl2
     this._shaderProgram = null;
     if (this._resourceSet) this._resourceSet.Destroy();
     this._resourceSet = null;
+    this._resourceBindings.SetProgram(null);
     this._vertexLayout = null;
     this._streams = [];
     this._indexBuffer = null;
