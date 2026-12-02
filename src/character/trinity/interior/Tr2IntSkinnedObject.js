@@ -197,9 +197,9 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
-   * Scratch for the transform decompositions in SetRotation and SetScaling.
+   * Scratch for transform decompositions, bounds, probe positions and cell intersection queries.
    *
-   * @adapted
+   * @adapted Reuses vectors, quaternions and a matrix in place of Carbon's stack temporaries.
    */
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create(), vec3_2: vec3.create(), vec3_3: vec3.create(), vec3_4: vec3.create(), quat_0: quat.create(), quat_1: quat.create(), mat4_0: mat4.create() };
 
@@ -531,7 +531,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetShProbePosition (Interior/Tr2IntSkinnedObject.cpp:222-228),
    * ITr2InteriorDynamic. Writes the world box centre plus probeOffset. Current Carbon dropped it; nothing calls it now.
    *
-   * Quirk (Interior/Tr2IntSkinnedObject.cpp:224-227 at trinity 40395591~1; Carbon known defect, CE not yet assigned): the
+   * Quirk (Interior/Tr2IntSkinnedObject.cpp:224-227 at trinity 40395591~1; Carbon known defect CE-300): the
    * world box's answer is ignored and the result is always true, so without local bounds the position comes from
    * boxes Carbon never wrote (uninitialised locals there, whatever the scratch slots last held here).
    *

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2IntSkinnedObject, Tr2InteriorCell } from "../../../npm/dist/character/index.js";
+import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 
 /** An object whose world box is [min, max] through its explicit bounds, at the identity transform. */
@@ -94,7 +95,10 @@ test("IsShadowCaster is always true", () =>
 
 test("probeOffset is a persisted row, zero by default, and GetShProbePosition adds it to the world box centre", () =>
 {
-  assert.ok(CjsGraph.getClassInfo(Tr2IntSkinnedObject).memberTable.some(row => row.name === "probeOffset"));
+  const row = CjsGraph.getClassInfo(Tr2IntSkinnedObject).memberTable.find(row => row.name === "probeOffset");
+  assert.ok(row);
+  const expected = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
+  assert.equal(row.flags & expected, expected);
 
   const object = objectWithBounds([ 0, 2, 4 ], [ 2, 4, 8 ]);
   assert.deepEqual(Array.from(object.probeOffset), [ 0, 0, 0 ]);
@@ -109,8 +113,12 @@ test("probeOffset is a persisted row, zero by default, and GetShProbePosition ad
   assert.deepEqual(Array.from(position), [ 11.5, 2, 8 ]);
 });
 
-test("GetShProbePosition answers true without bounds, from boxes the query never wrote", () =>
+test("CE-300: GetShProbePosition answers true without bounds and uses the retained scratch values", () =>
 {
-  const position = vec3.create();
-  assert.equal(new Tr2IntSkinnedObject().GetShProbePosition(position), true);
+  const object = new Tr2IntSkinnedObject(), position = vec3.create();
+  vec3.set(Tr2IntSkinnedObject.scratch.vec3_0, 2, 4, 6);
+  vec3.set(Tr2IntSkinnedObject.scratch.vec3_1, 8, 10, 12);
+  vec3.set(object.probeOffset, 1, -2, 3);
+  assert.equal(object.GetShProbePosition(position), true);
+  assert.deepEqual(Array.from(position), [ 6, 5, 12 ]);
 });
