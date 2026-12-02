@@ -1,6 +1,7 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Interior/Tr2InteriorLightSet.h
 import { meta } from "#schema";
+import { mat4 } from "#math/mat4";
 import { Tr2InteriorPerObjectLightData } from "../../generated/interior/Tr2InteriorPerObjectLightData.js";
 import { Tr2InteriorLightSource } from "./Tr2InteriorLightSource.js";
 
@@ -25,6 +26,27 @@ export class Tr2InteriorLightSet
   AddLight(lightSource, _viewPosition)
   {
     this._lightInstances.push({
+      lightSource,
+      lightDataValid: false,
+      lightData: new Tr2InteriorPerObjectLightData()
+    });
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): AddInstancedLight (Interior/Tr2InteriorLightSet.cpp:56-70).
+   * Current Carbon dropped it; nothing calls it now. Stores the mirror transform by value as the native instance does.
+   * Current PopulateLightData still has its current-Carbon non-mirrored path; restoring mirrored population is separate.
+   * @implemented
+   * @param {ITr2InteriorLight} lightSource The source identity.
+   * @param {vec3} viewPosition Unused by the donor.
+   * @param {mat4} mirrorToWorld The instance's mirror-to-world transform.
+   * @returns {void}
+   * @carbon
+   */
+  AddInstancedLight(lightSource, viewPosition, mirrorToWorld)
+  {
+    this._lightInstances.push({
+      mirrorToWorldMatrix: mat4.clone(mirrorToWorld), // alloc: the instance owns its native matrix value.
       lightSource,
       lightDataValid: false,
       lightData: new Tr2InteriorPerObjectLightData()
