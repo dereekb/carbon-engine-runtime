@@ -136,6 +136,13 @@ export class GraphUpdater
   _ids = new Map();
 
   /**
+   * Ours: input definitions by id, so an edited list may put an alias before its definition.
+   * Only supplied values are indexed; no live object graph is traversed.
+   * @type {Map<number, object>}
+   */
+  _definitions = new Map();
+
+  /**
    * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`,
    * `_type`, and, on an object list's items that are graph roots, `_guid` unless `skipGUIDs`. An object met again is
    * `{ _ref }` to the `_id` its first values are given then.
@@ -471,6 +478,7 @@ export class GraphUpdater
     this._initialize = options.skipInitialize !== true;
     try
     {
+      this._IndexValues(values);
       this._SetMembers(object, values, false);
       return this._changes.size === 0 ? false : this._changes;
     }
@@ -483,6 +491,7 @@ export class GraphUpdater
     {
       this._changes = new Map();
       this._ids.clear();
+      this._definitions.clear();
     }
   }
 
@@ -509,12 +518,14 @@ export class GraphUpdater
     this._initialize = options.skipInitialize !== true;
     try
     {
+      this._IndexValues(values);
       return this._UpdateObject(null, values);
     }
     finally
     {
       this._changes = new Map();
       this._ids.clear();
+      this._definitions.clear();
     }
   }
 
@@ -551,6 +562,7 @@ export class GraphUpdater
     try
     {
       const values = this._WriteIRoot__Reference(source, null);
+      this._IndexValues(values);
       for (const [ object, written ] of this._classEventMap) this._sources.set(written, object);
       this._copying = true;
       if (dest === null) return this._UpdateObject(null, values);
@@ -571,6 +583,7 @@ export class GraphUpdater
       this._sources.clear();
       this._changes = new Map();
       this._ids.clear();
+      this._definitions.clear();
     }
   }
 
@@ -790,7 +803,34 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: the object an object member's values give: null; the object an earlier `_id` named (`{ _ref }`); the object
+   * Ours: indexes input definitions independently of edited list order. The approved shared-list update can put an
+   * alias before its definition; native Red's stream alias rules remain unchanged.
+   * @param {*} values Supplied values.
+   * @returns {void}
+   */
+  _IndexValues(values)
+  {
+    if (values === null || typeof values !== "object" || ArrayBuffer.isView(values)) return;
+    if (Object.hasOwn(values, "_type") && Object.hasOwn(values, "_id")) this._definitions.set(values._id, values);
+    for (const value of Object.values(values)) this._IndexValues(value);
+  }
+
+  /**
+   * Ours: resolves an input alias to its supplied definition before choosing a held list item by guid.
+   * @param {?object} value Supplied object values or alias.
+   * @returns {?object} The object definition, or null.
+   * @throws {TypeError} When an alias has no supplied definition.
+   */
+  _ResolveValues(value)
+  {
+    if (value === null || !Object.hasOwn(value, "_ref")) return value;
+    const definition = this._definitions.get(value._ref);
+    if (definition === undefined) throw new TypeError(`GraphUpdater: no definition for reference ${value._ref}`);
+    return definition;
+  }
+
+  /**
+   * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
    * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
    * `_type`, made through the registry and updated. A dry run makes none, and answers a stand-in that matches nothing.
    *
@@ -805,7 +845,9 @@ export class GraphUpdater
   _UpdateObject(current, value)
   {
     if (value === null) return null;
-    if (Object.hasOwn(value, "_ref")) return this._ids.get(value._ref) ?? null;
+    if (Object.hasOwn(value, "_ref") && this._ids.has(value._ref)) return this._ids.get(value._ref);
+    value = this._ResolveValues(value);
+    if (Object.hasOwn(value, "_id") && this._ids.has(value._id)) return this._ids.get(value._id);
     if (!this._copying && current !== null && this._Matches(current, value))
     {
       this._SetMembers(current, value, false);
@@ -869,7 +911,7 @@ export class GraphUpdater
     const next = [];
     for (let i = 0; i < values.length; i++)
     {
-      const value = values[i];
+      const value = this._ResolveValues(values[i]);
       let held = null;
       if (value !== null && Object.hasOwn(value, "_guid"))
       {
