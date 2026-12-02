@@ -788,8 +788,8 @@ export class EveChildContainer extends EveSpaceObjectChild
   }
 
   /**
-   * Stores the Granny animation owner supplied by SOF placement; the bone-list
-   * override that would consume it awaits the JS animation seam.
+   * Stores the Granny animation owner supplied by SOF placement; its controller's bone list replaces the
+   * params' in the async pass and feeds the attachments' lights.
    *
    * @implemented
    * @carbon
@@ -903,8 +903,8 @@ export class EveChildContainer extends EveSpaceObjectChild
    * placement task group (cpp:517-528) - both engine-owned, so the JS port
    * runs the DoUpdateAsyncronous body inline behind the same IsUpdating gate.
    *
-   * @adapted The GPU bone ring buffer, task-group dispatch and the Granny bone-list override are
-   *   engine/animation seams; the CPU update fan-out and the per-object refresh are ported.
+   * @adapted The GPU bone ring buffer and task-group dispatch are engine seams; the CPU update fan-out, the
+   *   animation owner's bone list and the per-object refresh are ported.
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params - localToWorldTransform + boneCount/bones
    * @returns {Float32Array} worldTransform
@@ -926,20 +926,21 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     this.UpdateTransform(params.localToWorldTransform);
 
+    let boneCount = params.boneCount, bones = params.bones;
     const frequency = params.controllerUpdateFrequency;
     for (const controller of this.controllers)
     {
       controller.Update(frequency);
     }
 
-    // Carbon's DoUpdateAsyncronous overrides boneCount/bones from this
-    // container's own animation controller here (Tr2GrannyAnimationUtils::
-    // GetBoneList, cpp:546-549) before folding modifiers. AttachToBone already
-    // consumes an explicitly threaded params palette; overriding that palette
-    // from the animation controller remains deferred until the Granny
-    // bone-list API is ported.
-    const boneCount = params.boneCount;
-    const bones = params.bones;
+    // Carbon cpp:546-549: the animation owner's palette, when it has a controller, replaces the params' before the
+    // modifiers fold, and is what the children receive.
+    if (this.animationOwner && this.animationOwner.GetAnimationController())
+    {
+      const boneList = getBoneList(this.animationOwner.GetAnimationController());
+      boneCount = boneList.boneCount;
+      bones = boneList.bones;
+    }
 
     applyTransformModifiers(this, boneCount, bones);
 

@@ -54,3 +54,55 @@ test("without attachments, the container leaves its per-object data alone", () =
   assert.deepEqual(calls, [], "the parent's per-object values are not asked for");
   assert.deepEqual(Array.from(container._perObjectData.vs.Get("worldTransform")), before);
 });
+
+// Carbon snapshots incoming bones before controller updates, then consults the owner's current controller
+// (EveChildContainer.cpp:538-549; Tr2GrannyAnimation.cpp:24-45).
+for (const state of [ "absent owner", "null controller", "uninitialized", "empty", "ready" ])
+{
+  test(`animation-owner bone propagation: ${state}`, () =>
+  {
+    const incoming = new Float32Array(9 * 12), palette = new Float32Array(2 * 12);
+    const controller = {
+      IsInitialized: () => state !== "uninitialized",
+      GetMeshBoneCount: () => state === "empty" ? 0 : 2,
+      GetMeshBoneMatrixList: () => palette
+    };
+    const container = new EveChildContainer(), params = new EveChildUpdateParams(), seen = [];
+    params.boneCount = 9;
+    params.bones = incoming;
+    let currentController = null;
+    if (state !== "absent owner") container.SetAnimationOwner({ GetAnimationController: () => currentController });
+    Array.prototype.push.call(container.controllers, {
+      Update()
+      {
+        // Changing the borrowed caller record pins the snapshot's position relative to this callback.
+        if (state === "absent owner" || state === "null controller")
+        {
+          params.boneCount = 0;
+          params.bones = null;
+        }
+        currentController = state === "null controller" ? null : controller;
+      }
+    });
+    Array.prototype.push.call(container.transformModifiers, {
+      ApplyTransform(source, boneCount, bones, out)
+      {
+        seen.push([ boneCount, bones ]);
+        return mat4.copy(out, source);
+      }
+    });
+    Array.prototype.push.call(container.objects, {
+      UpdateAsyncronous: (_context, childParams) => seen.push([ childParams.boneCount, childParams.bones ])
+    });
+    container.UpdateAsyncronous({}, params);
+    const usesIncoming = state === "absent owner" || state === "null controller";
+    const expectedCount = usesIncoming ? 9 : state === "ready" ? 2 : 0;
+    const expectedBones = usesIncoming ? incoming : state === "ready" ? palette : null;
+    assert.equal(seen.length, 2);
+    for (const [ count, bones ] of seen)
+    {
+      assert.equal(count, expectedCount);
+      assert.equal(bones, expectedBones, "the borrowed palette is passed through by identity");
+    }
+  });
+}
