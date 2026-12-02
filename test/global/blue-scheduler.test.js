@@ -8,6 +8,32 @@ import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
 const whole = { resumable: false };
 const resumable = { resumable: true };
 
+test("a fresh whole walk waits at zero allowance until its deadline forces it", () =>
+{
+  const scheduler = new CjsBlueScheduler(), manager = { budget: 0 }, root = new ICjsGraphRoot();
+  scheduler.AddManager(manager, "budget", 1, 1);
+  scheduler.AddWalk(whole, 2, 2);
+
+  const times = [];
+  for (let frame = 0; frame < 3; frame++)
+  {
+    scheduler.BeginFrame();
+    scheduler.RecordUse(manager, 3);
+    times.push(scheduler.GetWalkTime(whole, root));
+  }
+  assert.deepEqual(times, [ 0, 0, Infinity ], "unknown cost does not bypass exhausted allowance before the deadline");
+});
+
+test("a fresh whole root cannot start after another root exhausts the walk's slice", () =>
+{
+  const scheduler = new CjsBlueScheduler(), first = new ICjsGraphRoot(), next = new ICjsGraphRoot();
+  scheduler.AddWalk(whole, 2, 100);
+  scheduler.BeginFrame();
+  assert.equal(scheduler.GetWalkTime(whole, first), Infinity, "a fresh root may start while allowance is positive");
+  scheduler.RecordWalk(whole, first, 2);
+  assert.equal(scheduler.GetWalkTime(whole, next), 0);
+});
+
 test("bug 1: each manager's own slice is written to its budget member in its unit, every frame, whatever it overran", () =>
 {
   const scheduler = new CjsBlueScheduler(), desMan = new CjsBlueDesMan(), ticker = { mainThreadTimeSlice: 0 };

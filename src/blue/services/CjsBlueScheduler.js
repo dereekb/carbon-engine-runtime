@@ -159,8 +159,8 @@ export class CjsBlueScheduler
   /**
    * The milliseconds a walk of a root may take now, for the walk's `Run(budget)`; 0 means not now. A walk past its
    * deadline gets Infinity. A resumable walk gets what is left of its allowance. Any other walk runs whole, so it
-   * gets Infinity when the root's last walk cost fits in what is left, else 0. A root never walked has cost 0, so
-   * its first whole walk runs.
+   * gets Infinity when allowance is positive and the root's last walk cost fits in what is left, else 0. A root
+   * never walked has cost 0, so its first whole walk runs while allowance remains.
    *
    * @param {CjsBlueWalkPlan} plan An added walk's plan.
    * @param {object} root The root to walk.
@@ -172,7 +172,7 @@ export class CjsBlueScheduler
     if (walk.waited > walk.deadline) return Infinity;
 
     const left = Math.max(0, Math.min(walk.slice - walk.used, this._walkSlice - this._overrun - this._walkUsed));
-    if (plan.resumable) return left;
+    if (left === 0 || plan.resumable) return left;
     return CjsGraph.getState(root).walkCost <= left ? Infinity : 0;
   }
 
