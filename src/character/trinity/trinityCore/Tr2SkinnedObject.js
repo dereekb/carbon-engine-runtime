@@ -488,6 +488,33 @@ export class Tr2SkinnedObject extends IRoot
   display = true;
 
   /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2SkinnedObject::GetSkinningMatrixFrameDelay (Tr2SkinnedObject.cpp:851-854).
+   * Current Carbon retains the declaration but dropped the body; nothing calls it now.
+   * This reads the stored delay, without adding delayed skinning to the current immediate palette path.
+   *
+   * @implemented
+   * @returns {number} The stored frame delay.
+   * @carbon
+   */
+  GetSkinningMatrixFrameDelay()
+  {
+    return this.frameDelay;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2SkinnedObject::ExplicitBoundsChanged (Tr2SkinnedObject.h:131).
+   * Empty base hook. Current Carbon dropped it; nothing calls it now. Restoring its old OnModified caller is separate.
+   *
+   * @implemented
+   * @protected
+   * @returns {void}
+   * @carbon
+   */
+  ExplicitBoundsChanged()
+  {
+  }
+
+  /**
    * Carbon INotify hook: retains active model changes in the selected proxy.
    *
    * @implemented
