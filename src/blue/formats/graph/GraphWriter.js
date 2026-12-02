@@ -331,7 +331,11 @@ export class GraphWriter extends IRootWriter
     this._WriteMemberName(propertyName);
 
     // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug emits a key without a value for a one-byte block.
-    if (size === 1) throw new Error("GraphWriter: Carbon's one-byte binary block produces a member without a value.");
+    if (size === 1)
+    {
+      persist.ReleaseWriteBuffer(buffer);
+      throw new Error("GraphWriter: Carbon's one-byte binary block produces a member without a value.");
+    }
     this._AddEvent(Base64.ToBase64(buffer));
 
     persist.ReleaseWriteBuffer(buffer);
