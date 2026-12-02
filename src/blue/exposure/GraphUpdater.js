@@ -378,9 +378,19 @@ export class GraphUpdater
   _WriteEmbedded(entry, value, defaults)
   {
     if (entry.wrapped !== null) return entry.variable.ConvertToValues(entry, value);
-    if (this._QueryInterface(value, IList) !== null) return this._WriteList(value);
+    if (this._QueryInterface(value, IList) !== null)
+    {
+      const values = this._WriteList(value);
+      if (this._level !== 0) this._sources.set(values, value);
+      return values;
+    }
     if (entry.collection === "map") return this._WriteDict(value);
-    if (this._QueryInterface(value, IBlueStructureList) !== null) return this._WriteStructureList(value);
+    if (this._QueryInterface(value, IBlueStructureList) !== null)
+    {
+      const values = this._WriteStructureList(value);
+      if (this._level !== 0) this._sources.set(values, value);
+      return values;
+    }
     if (entry.collection !== null) return this._WriteList(value);
     return this._WriteIRoot__Reference(value, defaults);
   }
@@ -744,6 +754,14 @@ export class GraphUpdater
         return this._UpdateByValues(entry, holder, slot, current, value);
       case VARTYPE.IROOT:
         if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
+        // Carbon's embedded Copy<IROOT> recurses through the copier, including the container's AssignTo.
+        // Values retain the source container only during copying; live updates still use its mutation doors.
+        if (this._copying && (this._QueryInterface(current, IList) !== null
+          || this._QueryInterface(current, IBlueStructureList) !== null))
+        {
+          if (this.CopyTo(this._sources.get(value), current) === null) throw GraphUpdater._FAILED;
+          return true;
+        }
         if (this._QueryInterface(current, IList) !== null) return this._UpdateList(current, value);
         if (entry.collection === "map") return this._UpdateDict(current, value);
         if (this._QueryInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);

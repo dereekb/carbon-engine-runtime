@@ -3,8 +3,12 @@ import test from "node:test";
 import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { IList } from "../../src/blue/exposure/IList.js";
 import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAssignment.js";
+import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
+import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
+import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { type, meta, be } from "../../src/global/blueexposure/index.js";
 
 class Node extends IRoot
@@ -24,6 +28,26 @@ class NodeList extends BlueList
   constructor() { super(Node, { className: "UpdaterRegressionNode" }); }
 }
 meta.define(NodeList, { name: "UpdaterRegressionNodeList", interfaces: [IList, ICopierCustomAssignment] });
+
+class Observer extends IListNotify
+{
+  events = [];
+  OnListModified(event) { this.events.push(event); }
+}
+
+class RefusingNode extends Node
+{
+  Initialize() { return false; }
+}
+meta.define(RefusingNode, { name: "UpdaterRefusingNode", interfaces: [Node, IInitialize] });
+
+class Row { value = 0; }
+meta.decorateField(Row, "value", meta.struct.FLOAT32_1(0));
+meta.struct.define({ size: 4 })(Row);
+meta.define(Row, { name: "UpdaterCopyRow" });
+class StructureOwner extends IRoot { rows = new BlueStructureList(Row); }
+meta.decorateField(StructureOwner, "rows", type.structList("UpdaterCopyRow"));
+be.define({ name: "UpdaterStructureOwner", members: [[be.ATTR, "rows", be.PERSIST]] })(StructureOwner);
 
 test("reordering a shared list resolves an alias before its nested definition", () =>
 {
@@ -74,4 +98,49 @@ test("recursive custom list assignment keeps one copy of each source until the o
   assert.equal(updater.CopyTo(source, dest), dest);
   assert.equal(dest[0], dest[1]);
   assert.notEqual(dest[0], first, "a completed outer call releases its memo");
+});
+
+test("copying an embedded list uses its assignment notifications rather than insertion events", () =>
+{
+  const source = new Node(), dest = new Node(), observer = new Observer();
+  source.children.Append(new Node());
+  source.children.Append(new Node());
+  dest.children.Append(new Node());
+  dest.children.SetNotify(observer);
+  const storage = dest.children;
+  assert.equal(new GraphUpdater().CopyTo(source, dest), dest);
+  assert.equal(dest.children, storage);
+  assert.deepEqual(observer.events, [BLUELISTEVENT.BELIST_UNLOADSTART, BLUELISTEVENT.BELIST_LOADFINISHED]);
+  assert.equal(dest.children.length, 2);
+  assert.notEqual(dest.children[0], source.children[0]);
+});
+
+test("a failed embedded list copy retains the assigned prefix without LOADFINISHED", () =>
+{
+  const source = new Node(), dest = new Node(), observer = new Observer();
+  source.children.Append(new Node());
+  assert.equal(source.children.Append(new RefusingNode()), true);
+  dest.children.Append(new Node());
+  const old = dest.children[0];
+  dest.children.SetNotify(observer);
+  assert.equal(new GraphUpdater().CopyTo(source, dest), null);
+  assert.equal(dest.children.length, 1);
+  assert.notEqual(dest.children[0], old);
+  assert.notEqual(dest.children[0], source.children[0]);
+  assert.deepEqual(observer.events, [BLUELISTEVENT.BELIST_UNLOADSTART]);
+});
+
+test("copying an embedded structure list assigns existing records without clear/append notifications", () =>
+{
+  const source = new StructureOwner(), dest = new StructureOwner(), row = new Row();
+  row.value = 7;
+  source.rows.Append(row);
+  dest.rows.Append(new Row());
+  const storage = dest.rows, held = dest.rows.GetAt(0), events = [];
+  dest.rows.SetNotify({ OnStructureListModified: (...args) => events.push(args) });
+  assert.equal(new GraphUpdater().CopyTo(source, dest), dest);
+  assert.equal(dest.rows, storage);
+  assert.equal(dest.rows.GetAt(0), held);
+  assert.equal(held.value, 7);
+  assert.deepEqual(events, []);
 });
