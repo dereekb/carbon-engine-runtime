@@ -61,6 +61,111 @@ export class ITr2InteriorDynamic extends ITr2Interior
   RemoveFromScene() {}
 
   /**
+   * Carbon (Incarna, trinity 24d033fa~1): ITr2InteriorDynamic::TestCellIntersectionAndAdd (Include/ITr2Interior.h:61).
+   * Current Carbon dropped this obligation. Existing Tr2IntSkinnedObject implementation is unchanged.
+   *
+   * @abstract
+   * @param {Tr2InteriorCell} cell The cell to test.
+   * @returns {boolean} Whether the dynamic intersects the cell.
+   * @carbon
+   */
+  @be.abstract
+  TestCellIntersectionAndAdd(cell) {}
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): ITr2InteriorDynamic::IsDirty (Include/ITr2Interior.h:62).
+   * Current Carbon dropped this obligation. Nothing calls this declaration now.
+   *
+   * @abstract
+   * @returns {boolean} Whether cell membership needs updating.
+   * @carbon
+   */
+  @be.abstract
+  IsDirty() {}
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): ITr2InteriorDynamic::SetDirtyFlag (Include/ITr2Interior.h:64).
+   * Current Carbon dropped this obligation. Nothing calls this declaration now.
+   *
+   * @abstract
+   * @param {boolean} isDirty Whether cell membership needs updating.
+   * @returns {void}
+   * @carbon
+   */
+  @be.abstract
+  SetDirtyFlag(isDirty) {}
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): ITr2InteriorDynamic::IsShadowCaster (Include/ITr2Interior.h:65).
+   * Current Carbon dropped this obligation. Existing Tr2IntSkinnedObject implementation is unchanged.
+   *
+   * @abstract
+   * @returns {boolean} Whether the dynamic casts shadows.
+   * @carbon
+   */
+  @be.abstract
+  IsShadowCaster() {}
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): ITr2InteriorDynamic::GetShProbePosition (Include/ITr2Interior.h:70).
+   * Current Carbon dropped this obligation. Existing Tr2IntSkinnedObject implementation is unchanged.
+   *
+   * @abstract
+   * @param {vec3} position Receives the probe position.
+   * @returns {boolean} Whether a probe position is available.
+   * @carbon
+   */
+  @be.abstract
+  GetShProbePosition(position) {}
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): ITr2InteriorDynamic::GetRedLightProbeMatrix (Include/ITr2Interior.h:75).
+   * Current Carbon dropped this obligation. Nothing calls this declaration now.
+   *
+   * @abstract
+   * @returns {mat4} The mutable red light-probe matrix.
+   * @carbon
+   */
+  @be.abstract
+  GetRedLightProbeMatrix() {}
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): ITr2InteriorDynamic::GetGreenLightProbeMatrix (Include/ITr2Interior.h:76).
+   * Current Carbon dropped this obligation. Nothing calls this declaration now.
+   *
+   * @abstract
+   * @returns {mat4} The mutable green light-probe matrix.
+   * @carbon
+   */
+  @be.abstract
+  GetGreenLightProbeMatrix() {}
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): ITr2InteriorDynamic::GetBlueLightProbeMatrix (Include/ITr2Interior.h:77).
+   * Current Carbon dropped this obligation. Nothing calls this declaration now.
+   *
+   * @abstract
+   * @returns {mat4} The mutable blue light-probe matrix.
+   * @carbon
+   */
+  @be.abstract
+  GetBlueLightProbeMatrix() {}
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): ITr2InteriorDynamic::IsStatic (Include/ITr2Interior.h:67-69).
+   * Default for dynamics not placed as statics. Current Carbon dropped it; nothing calls it now.
+   * Concrete secondary-base methods are declared explicitly; interface registration installs no methods.
+   *
+   * @implemented
+   * @returns {boolean} False.
+   * @carbon
+   */
+  IsStatic()
+  {
+    return false;
+  }
+
+  /**
    * Selects the dynamic level of detail.
    *
    * @abstract
