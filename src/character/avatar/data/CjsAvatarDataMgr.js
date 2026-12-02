@@ -4003,12 +4003,6 @@ export class CjsAvatarDataMgr
     /** The extension a remote listing names a stored model by (`BlueResFileSystemRemote.cpp:23-36`). */
     static listedModelExtension = ".red";
 
-    /** The region `CjsCharacterTextureRoles.placeInRegion` names an area covering the whole image by. */
-    static identityRegion = "identity";
-
-    /** Each `TriBatchType` value's name, by which area shader rules name batches. */
-    static batchNames = Object.fromEntries(Object.entries(TriBatchType).map(([ name, value ]) => [ value, name ]));
-
     /**
      * A listed model's path by its stored `.black`.
      * @param {string} path A listed `res:` path.
@@ -4017,16 +4011,6 @@ export class CjsAvatarDataMgr
     static modelPath(path)
     {
         return path.endsWith(CjsAvatarDataMgr.listedModelExtension) ? path.slice(0, -CjsAvatarDataMgr.listedModelExtension.length) + CjsAvatarDataMgr.modelExtension : path;
-    }
-
-    /**
-     * An effect's shader file name, lowercase, by which its area shader data is found.
-     * @param {string} effectFilePath The effect's shader path.
-     * @returns {string}
-     */
-    static shaderName(effectFilePath)
-    {
-        return effectFilePath.slice(effectFilePath.lastIndexOf("/") + 1).toLowerCase();
     }
 
     /**
@@ -4045,7 +4029,7 @@ export class CjsAvatarDataMgr
 
     /**
      * The area shaders' generic data compiled for lookup, by shader file name. A rule's batch and region
-     * names must be ones areas carry (a `TriBatchType` name; an atlas region or `identityRegion`), or it would pick nothing
+     * names must be ones areas carry (a `TriBatchType` name; an atlas region or `identity`), or it would pick nothing
      * without saying so.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @param {CjsCharacterTextureRoleSet} roles The texture tables built from it.
