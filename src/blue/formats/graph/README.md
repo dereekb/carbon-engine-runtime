@@ -19,13 +19,13 @@ an embedded member requires a definition rather than an alias.
 Reader options are `allowedOrigins`, `initialize`/`skipInitialize`, `skipEvents`, `idMap` and `onCreated`.
 Origins default to `ClassInfo.valuesOrigins`; rows still require PERSIST. `onCreated` observes fresh allocation
 before population. `valuesMode` and `importContext` are unsupported legacy creation options and throw.
-`skipEvents` suppresses reader completion/notification calls; it does not change callbacks made inside native
+`skipEvents` suppresses member and reader-issued list notifications, not Initialize. It does not change callbacks inside native
 constructors or collection operations themselves.
 
 `GraphWriter.WriteObject(object, options)` returns a bag in declaration order. The first occurrence contains a
-definition; later pointers use `_ref`, adding `_id` to that definition. Default omission uses native fresh
-comparison instances, including native factory/proxy behavior. `full: true` or `skipDefaults: false` includes
-defaults; native comparison-instance construction still occurs. `allowedOrigins`, `refs`, `typeTags`,
+definition; later pointers use `_ref`, adding `_id` to that definition. This maintained writer compares against
+cached class defaults when omitting defaults; embedded members use their supplied default. `full: true` or
+`skipDefaults: false` includes defaults without constructing a comparison instance. `allowedOrigins`, `refs`, `typeTags`,
 `forceTypeTags`, `metadata` and `copyOverride` control their named representation features. `copyOverride`
 applies to pointer members, not the document root, whose entry uses the native reference overload. Native persisted
 member selection remains authoritative: `persistOnly: false` and `roundTrip: true` throw pending caller migration.
@@ -42,8 +42,8 @@ failure. This is not a new binary format.
 
 Structure fields use the existing Graph variable conversions of the item class's rows, including integer width
 coercion and boolean integer inputs; the stricter list script converter is not used.
-The native Red writer handles actual lists; the current Red reader still requires declared item-class arrays.
-Thus Red comparisons cover matching layout/value output and declared-row reads, not an actual-list Red round trip.
+The maintained Red reader and writer also handle owner-held structure lists. Earlier proofs that covered only
+declared-row reads remain limited to that coverage; they do not establish a later implementation's round trip.
 
 `CreateObjectFromString` and `WriteObjectToString` handle JSON at the boundary (`GraphReader.parseJSON`,
 `GraphWriter.stringifyJSON`) and convert members with each row variable's `ConvertFromJSON` and `ConvertToJSON`;
