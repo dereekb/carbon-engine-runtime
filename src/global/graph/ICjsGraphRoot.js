@@ -3,10 +3,15 @@ import { CjsGraphState } from "./CjsGraphState.js";
 import { guid } from "../utils/guid.js";
 
 /**
- * Base class for objects that take part in graph operations: thin forwards and per-object state.
- * It holds no logic: each method is one call into CjsGraph, which works without it.
+ * Our graph ingress for exposure, reading and writing: thin doors over the Blue graph classes (GraphUpdater,
+ * the formats and ClassInfo), with per-object state. It has no Carbon donor; its ownership is recorded in
+ * the non-Carbon extension register, under ICjsGraphRoot.
  *
- * Our class, above IRoot.
+ * The current doors route through CjsGraph. This root remains when that facade is removed, and owns our values,
+ * guid and destruct doors; {@link IRoot} owns Carbon's Blue behaviour.
+ *
+ * Planned: the OnModified(key | keys | undefined, opts) door lives here, including for classes that do not extend
+ * IRoot. Carbon's OnModified bodies become _OnNotifyMember (graph-methods-review decision 4); this is not built yet.
  */
 export class ICjsGraphRoot
 {

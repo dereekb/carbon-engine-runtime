@@ -7,11 +7,13 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
- * Carbon's `IRoot`: the interface every Blue object implements. Carbon's is
- * pure virtual and the `RootQIImpl` and `RootRefLock` templates supply the
- * bodies; JavaScript has one class, so the bodies live here. `QueryInterface`
- * forwards to `BeClasses`, as `RootQIImpl` does. Lock and Unlock are deferred
- * no-ops; reference-count introspection remains unsupported.
+ * Carbon's `IRoot`: the interface every Blue object implements, responsible only for real Blue behaviour.
+ * Carbon's interface is pure virtual; `RootQIImpl` and `RootRefLock` supply the bodies, which live here in JavaScript.
+ * `QueryInterface` forwards to `BeClasses`. Lock and Unlock remain deferred no-ops; reference-count introspection
+ * remains unsupported.
+ *
+ * Our graph ingress belongs to {@link ICjsGraphRoot}: values, guid, the planned OnModified door and destruct doors.
+ * The graph state and doors temporarily declared here remain that root's responsibility until IRoot inherits it.
  *
  * Carbon: IRoot (blueexposure/include/BlueTypes.h:483-510)
  */
