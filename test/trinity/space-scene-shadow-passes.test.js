@@ -112,7 +112,7 @@ function recordingCasters(scene, esm, calls, specs)
         calls.push({ call: "IsCastingShadow", id: spec.id, camera, shadowFrustum, reason, viewport: { ...esm.GetViewport() } });
         if (spec.size === undefined) return false;
         sizeInShadow[0] = spec.size;
-        return true;
+        return spec.result ?? true;
       },
       GetShadowPerObjectData: batches =>
       {
@@ -138,9 +138,9 @@ test("RenderIntoCloudShadowMap gathers into the first shadow accumulator and dra
   const instanced = [];
   const drawn = [];
 
-  // A at 12 and C at 3 write their sizes; B returns before writing, so
-  // Carbon's one shared sizeInShadow hands it A's 12 (cpp:2405-2414).
-  recordingCasters(scene, esm, calls, [ { id: "A", size: 12 }, { id: "B" }, { id: "C", size: 3 } ]);
+  // Carbon 34233a24: B returns without writing and must not inherit A's size.
+  // D writes a passing size but returns false: the return is still ignored.
+  recordingCasters(scene, esm, calls, [ { id: "A", size: 12 }, { id: "B" }, { id: "C", size: 3 }, { id: "D", size: 18, result: false } ]);
 
   scene.instancedMeshManager.GetShadowBatches = (...args) => { instanced.push(args); return 0; };
   context.RenderBatches = (drawnBatches, technique) =>
@@ -173,10 +173,10 @@ test("RenderIntoCloudShadowMap gathers into the first shadow accumulator and dra
   // Each caster is asked, then gathered when over the threshold, in turn.
   assert.deepEqual(calls.map(entry => `${entry.call}:${entry.id}`), [
     "IsCastingShadow:A", "GetShadowPerObjectData:A", "GetShadowBatches:A",
-    "IsCastingShadow:B", "GetShadowPerObjectData:B", "GetShadowBatches:B",
-    "IsCastingShadow:C"
+    "IsCastingShadow:B", "IsCastingShadow:C",
+    "IsCastingShadow:D", "GetShadowPerObjectData:D", "GetShadowBatches:D"
   ]);
-  assert.deepEqual(calls.filter(entry => entry.call === "GetShadowBatches").map(entry => entry.size), [ 12, 12 ]);
+  assert.deepEqual(calls.filter(entry => entry.call === "GetShadowBatches").map(entry => entry.size), [ 12, 18 ]);
   for (const entry of calls.filter(entry => entry.call !== "IsCastingShadow")) assert.equal(entry.batches, batches);
 
   // The casters' camera is a fresh frustum whose far plane sits at the cloud
@@ -351,8 +351,9 @@ test("RenderShadowMapForSpotLight culls in its atlas cell and draws DynamicLight
   const instanced = [];
   const drawn = [];
 
-  // A's 100 is capped at the 64 texel cell; B's 20 is not (cpp:2539).
-  recordingCasters(scene, esm, calls, [ { id: "A", size: 100 }, { id: "B", size: 20 } ]);
+  // A's 100 is capped at 64; B's 20 is not. C must not inherit B's size.
+  // D proves the false return is still ignored when a size is written (Carbon 34233a24).
+  recordingCasters(scene, esm, calls, [ { id: "A", size: 100 }, { id: "B", size: 20 }, { id: "C" }, { id: "D", size: 7, result: false } ]);
   scene.instancedMeshManager.GetShadowBatches = (...args) => { instanced.push(args); return 0; };
   context.RenderBatches = (drawnBatches, technique) =>
   {
@@ -371,14 +372,15 @@ test("RenderShadowMapForSpotLight culls in its atlas cell and draws DynamicLight
   // Gathered in the light's cell, against the update context's frustum.
   const asked = calls.filter(entry => entry.call === "IsCastingShadow");
 
-  assert.equal(asked.length, 2);
+  assert.equal(asked.length, 4);
   for (const entry of asked)
   {
     assert.equal(entry.camera, camera);
     assert.equal(entry.reason, Tr2RenderReason.TR2RENDERREASON_NORMAL);
     assert.deepEqual([ entry.viewport.x, entry.viewport.y, entry.viewport.width, entry.viewport.height ], [ 64, 128, 64, 64 ]);
   }
-  assert.deepEqual(calls.filter(entry => entry.call === "GetShadowBatches").map(entry => entry.size), [ 64, 20 ]);
+  assert.deepEqual(calls.filter(entry => entry.call === "GetShadowBatches").map(entry => entry.id), [ "A", "B", "D" ]);
+  assert.deepEqual(calls.filter(entry => entry.call === "GetShadowBatches").map(entry => entry.size), [ 64, 20, 7 ]);
 
   // The shadow frustum is derived from the light camera and the cell viewport (cpp:2527-2528).
   const shadow = asked[0].shadowFrustum.shadow;

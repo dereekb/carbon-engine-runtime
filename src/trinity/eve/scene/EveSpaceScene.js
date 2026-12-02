@@ -4084,8 +4084,8 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon EveSpaceScene::RenderIntoCloudShadowMap (cpp:2387-2446): draws the
-   * shadow casters between the camera and a cloud into the cloud's shadow
+   * Carbon: RenderIntoCloudShadowMap (Eve/EveSpaceScene.cpp:2293-2352 at 1bcd480b).
+   * Draws the shadow casters between the camera and a cloud into the cloud's shadow
    * map, with their "Shadow" technique and the cloud's light view-projection.
    * The cloud's PrepareCloudShadowMap pushed the target, depth-stencil and
    * viewport this pops.
@@ -4140,14 +4140,14 @@ export class EveSpaceScene extends ITr2Scene
 
     const shadowFrustum = TriShadowOrthoFrustum.create__AllFields(cloudShadowInformation.shadowFrustum, cloudShadowInformation.shadowMapSize, this.sunDirection);
 
-    // Carbon quirk (CE-187), reproduced: one sizeInShadow serves every caster
-    // (cpp:2405) and IsCastingShadow's result is ignored, so a caster that
-    // returns before writing the size is gathered with the previous caster's
-    // size.
     const sizeInShadow = [ 0 ];
 
-    for (const caster of shadowCasters)
+    for (let i = 0; i < shadowCasters.length; i++)
     {
+      const caster = shadowCasters[i];
+      // Carbon initializes the scalar per caster; reuse its JS output box.
+      // The return value remains ignored (Eve/EveSpaceScene.cpp:2313-2316 at 1bcd480b).
+      sizeInShadow[0] = 0;
       caster.IsCastingShadow__ShadowFrustum(frustum, shadowFrustum, Tr2RenderReason.TR2RENDERREASON_NORMAL, sizeInShadow);
 
       // special threshold check
@@ -4241,14 +4241,14 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Carbon EveSpaceScene::RenderShadowMapForSpotLight (cpp:2505-2572): draws
-   * the shadow casters seen by one light camera into its cell of the light
+   * Carbon: RenderShadowMapForSpotLight (Eve/EveSpaceScene.cpp:2412-2479 at 1bcd480b).
+   * Draws the shadow casters seen by one light camera into its cell of the light
    * shadow atlas, with their "DynamicLightShadow" technique. Point lights
    * call it once per cube face.
    *
    * @adapted the accumulator draws from the context's pool allocator, where
    *   Carbon gives it its own (cpp:245-250). Carbon builds a temporary
-   *   `TriShadowFrustum( shadowFrustum )` for every caster (cpp:2534); each is
+   *   `TriShadowFrustum( shadowFrustum )` for every caster (cpp:2441 at 1bcd480b); each is
    *   a copy of the same frustum, so one built before the loop is the same
    *   value. The per-frame record is the cascades', as in
    *   RenderIntoCloudShadowMap.
@@ -4262,7 +4262,7 @@ export class EveSpaceScene extends ITr2Scene
    * @param {mat4} projection The light camera's reversed-depth projection.
    * @param {object} shadowMap The light shadow atlas.
    * @returns {void}
-   * Carbon declaration: EveSpaceScene::RenderShadowMapForSpotLight (trinity/trinity/Eve/EveSpaceScene.h:660).
+   * Carbon declaration: EveSpaceScene::RenderShadowMapForSpotLight (trinity/trinity/Eve/EveSpaceScene.h:681-690 at 1bcd480b).
    * @carbon
    */
   RenderShadowMapForSpotLight(renderContext, shadowCasters, shadowMapScale, shadowMapOffsetX, shadowMapOffsetY, lightPosition, view, projection, shadowMap)
@@ -4297,13 +4297,14 @@ export class EveSpaceScene extends ITr2Scene
 
     const casterShadowFrustum = TriShadowFrustum.create__Shadow(shadowFrustum);
 
-    // Carbon quirk (CE-187), reproduced: one sizeInShadow serves every caster
-    // (cpp:2531) and IsCastingShadow's result is ignored, as in
-    // RenderIntoCloudShadowMap.
     const sizeInShadow = [ 0 ];
 
-    for (const caster of shadowCasters)
+    for (let i = 0; i < shadowCasters.length; i++)
     {
+      const caster = shadowCasters[i];
+      // Carbon initializes the scalar per caster; reuse its JS output box.
+      // The return value remains ignored (Eve/EveSpaceScene.cpp:2440-2443 at 1bcd480b).
+      sizeInShadow[0] = 0;
       caster.IsCastingShadow__ShadowFrustum(this.updateContext.GetFrustum(), casterShadowFrustum, Tr2RenderReason.TR2RENDERREASON_NORMAL, sizeInShadow);
 
       // special threshold check
