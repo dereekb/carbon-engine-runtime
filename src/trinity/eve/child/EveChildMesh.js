@@ -1112,11 +1112,11 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     applyTransformModifiers(this, params.boneCount, params.bones);
 
-    // Carbon cpp:932-954: inherit the hull's per-object values, rebase the clip
+    // Carbon cpp:995-1025: inherit the hull's per-object values, rebase the clip
     // data by this child's translation, then stamp our own transforms.
     const parent = params.spaceObjectParent;
     inheritParentPerObjectData(this._perObjectData, parent, this.translation);
-    // Carbon cpp:1015: the decals' parent data comes from the space object
+    // Carbon cpp:999: the decals' parent data comes from the space object
     // parent, then is made relevant to this child below.
     if (parent) parent.GetParentData(this._parentData);
     // Carbon cpp:1001-1006: only a parent that casts to EveSpaceObject2 lends its overlay effects.
@@ -1128,18 +1128,20 @@ export class EveChildMesh extends EveSpaceObjectChild
     }
     if (parent && !this.inheritOverlayEffects)
     {
-      this._perObjectData.vs.Set("clipData", [ 0, 0, 0, 0 ]);
+      // Carbon cpp:1012 clears only w; the inherited xyz was already rebased above (cpp:1023-1025).
+      const clipData = this._perObjectData.vs.Get("clipData");
+      this._perObjectData.vs.Set("clipData", [ clipData[0], clipData[1], clipData[2], 0 ]);
       this._perObjectData.ps.Set("clipRadiusSq", [ 0 ]);
       this._perObjectData.ps.Set("clipRadius2Sq", [ 0 ]);
       this._perObjectData.ps.Set("clipSphereFactor", [ 0 ]);
       this._perObjectData.ps.Set("clipSphereFactor2", [ 0 ]);
-      // cpp:1033-1036: the decals lose the inherited clip sphere too.
+      // cpp:1017-1020: the decals lose the inherited clip sphere too.
       this._parentData.clipRadiusSq = 0;
       this._parentData.clipRadius2Sq = 0;
       this._parentData.clipFactor = 0;
       this._parentData.clipFactor2 = 0;
     }
-    // cpp:1044: the decals are placed by this child's world transform.
+    // cpp:1027-1028: the decals are placed by this child's world transform.
     if (parent) mat4.copy(this._parentData.transform, this.worldTransform);
     stampChildTransforms(this._perObjectData, this.worldTransform, this._lastWorldTransform);
 
