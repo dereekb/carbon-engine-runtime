@@ -107,18 +107,14 @@ test("owned Granny paths refresh while borrowed and explicit resources retain ow
   }
 });
 
-test("texture animation material registrations retain duplicates and invalidate only resource sets", () =>
+test("texture animation changes notify every registered material occurrence", () =>
 {
   const parameter = new Tr2TextureAnimationParameter();
-  let invalidations = 0;
+  let notifications = 0;
   const material = {
-    InvalidateResourceSets()
-    {
-      invalidations++;
-    },
     ResourceChanged()
     {
-      assert.fail("native hook does not call ResourceChanged");
+      notifications++;
     },
     MarkConstantBuffersDirty()
     {
@@ -128,15 +124,15 @@ test("texture animation material registrations retain duplicates and invalidate 
   parameter.OnAddedToMaterial(material);
   parameter.OnAddedToMaterial(material);
   parameter.OnModified("channel");
-  assert.equal(invalidations, 0);
+  assert.equal(notifications, 0);
   parameter.OnModified("animation");
-  assert.equal(invalidations, 2);
+  assert.equal(notifications, 2);
   parameter.OnRemovedFromMaterial(material);
   parameter.OnModified("animation");
-  assert.equal(invalidations, 3);
+  assert.equal(notifications, 3);
   parameter.OnRemovedFromMaterial(material);
   parameter.OnModified("animation");
-  assert.equal(invalidations, 3);
+  assert.equal(notifications, 3);
 });
 
 test("each update renews the resources a controller samples, every one, decoded data passed over", () =>

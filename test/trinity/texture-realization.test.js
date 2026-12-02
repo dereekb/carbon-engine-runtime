@@ -1,6 +1,5 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { CjsTextureArrayBridge } from "../../npm/dist/trinity/shader/parameter/CjsTextureArrayBridge.js";
-import { resolveWebgpuBindings } from "../../npm/dist/trinityal/webgpu/CjsWebgpuResourceBindings.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import assert from "node:assert/strict";
@@ -11,7 +10,7 @@ import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriTextureParameter } from "../../npm/dist/trinity/index.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
-import { Tr2ResourceSetDescriptionAL, Tr2RegisterMapAL, Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
+import { Tr2TextureAL, Tr2TextureALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
 
 // Carbon's TriTextureRes creates its Tr2TextureAL in DoPrepare from the decoded
@@ -117,7 +116,7 @@ test("RealizeTexture makes the resource's texture once it is prepared, and store
   assert.equal(CreateTexture(new TriTextureRes(), context), null);
 });
 
-test("a texture parameter binds the realized texture, or the resource until it is ready, and re-dirties on completion", () =>
+test("a texture parameter replaces its empty SRV with the prepared texture on the applying context", () =>
 {
   // Carbon's textures are made through a context whose device exists.
   const context = new Tr2RenderContext();
@@ -125,26 +124,29 @@ test("a texture parameter binds the realized texture, or the resource until it i
   context.GetRenderContextAL().CreateDevice();
   const resource = new TriTextureRes();
   const parameter = new TriTextureParameter();
-  const description = new Tr2ResourceSetDescriptionAL({ registers: new Tr2RegisterMapAL({ stage: 1, signature: { registers: [ { registerType: 36, registerIndex: 3 } ] } }) });
+  const bindings = [];
+  context.SetSrv__TextureAL = (stage, register, texture, colorSpace) => { bindings.push({ stage, register, texture, colorSpace }); return 0; };
   const dirtied = [];
 
   parameter.SetResource(resource);
   parameter.OnAddedToMaterial({ ResourceChanged: () => dirtied.push("changed"), MarkConstantBuffersDirty() {} });
 
   // Not ready: an empty AL texture selects the backend fallback.
-  assert.equal(parameter.CopyToResourceSet(description, 1, 3, 0, context), true);
-  assert.equal(description._srv[0].texture, null);
+  parameter.SetSrv(1, 3, 0, context);
+  assert.deepEqual(bindings[0], { stage: 1, register: 3, texture: null, colorSpace: Tr2ColorSpace.COLOR_SPACE_LINEAR });
 
   resource.CreateFromHostBitmap(bc1Bitmap());
   prepareResourceFixture(resource);
 
   assert.ok(dirtied.length >= 1, "becoming prepared fired m_onTextureChange, which re-dirtied the material");
-  assert.equal(parameter.CopyToResourceSet(description, 1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context), true, "the slot changed: texture replaces the fallback");
+  parameter.SetSrv(1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
 
-  const bound = description._srv[0];
+  const bound = bindings[1];
 
   assert.ok(bound.texture.constructor === Tr2TextureAL && bound.texture.TrinityALImpl_GetObject().constructor === Tr2TextureALStub);
-  assert.equal(bound.colorSpace, Tr2ColorSpace.COLOR_SPACE_SRGB);
+  assert.deepEqual(bound, { stage: 1, register: 3, texture: resource.GetTexture(), colorSpace: Tr2ColorSpace.COLOR_SPACE_SRGB });
+  parameter.SetSrv(1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
+  assert.deepEqual(bindings[2], bound, "the ready resource supplies the same realized handle");
 });
 
 
@@ -163,27 +165,22 @@ test("merged texture parameters bind a fallback while pending, then a shared AL 
     for (const packed of [false, true])
     {
       const bridge = new CjsTextureArrayBridge(effect, ["first", "second"], packed);
-      const description = new Tr2ResourceSetDescriptionAL({ registers: new Tr2RegisterMapAL({ stage: 1, signature: { registers: [{ registerType: 36, registerIndex: 3 }] } }) });
-      bridge.CopyToResourceSet(description, 1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
-      const dummy = {};
-      const binding = { texture: { viewDimension: "2d" }, registerIndex: 3, visibility: 2 };
-      const entries = resolveWebgpuBindings(
-        { GetBindings: () => [{ ...binding, group: 0, binding: 0 }] },
-        () => description._srv[0], { GetDummyTexture: () => dummy });
-      assert.equal(entries.get("0:0"), dummy);
-      assert.equal(description._srv[0].texture, null, "a pending provider must never enter an AL value copy");
+      const bindings = [];
+      context.SetSrv__TextureAL = (stage, register, texture, colorSpace) => { bindings.push({ stage, register, texture, colorSpace }); return 0; };
+      bridge.SetSrv(1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
+      assert.deepEqual(bindings[0], { stage: 1, register: 3, texture: null, colorSpace: Tr2ColorSpace.COLOR_SPACE_SRGB });
+
       const resource = bridge.GetResource();
       const before = changed;
       resource.CreateFromHostBitmap(bc1Bitmap());
       prepareResourceFixture(resource);
       await Promise.resolve();
-      assert.equal(changed, before + 1, "completion invalidates the effect's cached resource sets");
-      assert.equal(bridge.CopyToResourceSet(description, 1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context), true);
-      assert.equal(description._srv[0].texture.IsValid(), true);
-      assert.equal(description._srv[0].texture.TrinityALImpl_GetObject(), resource.GetTexture().TrinityALImpl_GetObject());
-      assert.equal(description._srv[0].colorSpace, Tr2ColorSpace.COLOR_SPACE_SRGB);
-      assert.equal(bridge.CopyToResourceSet(description, 1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context), false, "the completed texture remains shared");
-      description.ClearResources();
+      assert.equal(changed, before + 1, "completion notifies the owning effect");
+      bridge.SetSrv(1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
+      assert.equal(resource.GetTexture().IsValid(), true);
+      assert.deepEqual(bindings[1], { stage: 1, register: 3, texture: resource.GetTexture(), colorSpace: Tr2ColorSpace.COLOR_SPACE_SRGB });
+      bridge.SetSrv(1, 3, ResourceFlags.RESOURCE_FLAG_SRGB, context);
+      assert.deepEqual(bindings[2], bindings[1], "the completed texture stays shared");
       resource.Shutdown();
     }
   }

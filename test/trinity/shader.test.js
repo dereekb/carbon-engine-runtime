@@ -14,7 +14,8 @@ composeStubResMan();
 
 import test from "node:test";
 import { readFile, readdir } from "node:fs/promises";
-import { Tr2VariableStore, Tr2Effect, Tr2EffectConstant, Tr2EffectDefine, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectLibraryParameters, Tr2EffectParameterAnnotation, Tr2EffectParam, Tr2EffectPassParameters, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2FloatParameter, Tr2GeometryBufferParameter, Tr2Material, Tr2MaterialStageInput, Tr2Matrix4Parameter, Tr2Pass, Tr2RuntimeTextureParameter, Tr2SamplerOverride, Tr2SamplerSetup, Tr2Shader, Tr2ShaderBuffer, Tr2TextureAnimationParameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, TriFloatArrayParameter, TriTextureParameter, TriTransformParameter, TriVariableParameter, TriVector4 } from "../../npm/dist/trinity/index.js";
+import { deepEqual } from "node:assert/strict";
+import { Tr2VariableStore, Tr2Effect, Tr2EffectConstant, Tr2EffectDefine, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectLibraryParameters, Tr2EffectParameterAnnotation, Tr2EffectPassParameters, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2EffectTechniqueInputs, Tr2FloatParameter, Tr2GeometryBufferParameter, Tr2Material, Tr2MaterialStageInput, Tr2Matrix4Parameter, Tr2Pass, Tr2RuntimeTextureParameter, Tr2SamplerOverride, Tr2SamplerSetup, Tr2Shader, Tr2ShaderBuffer, Tr2TextureAnimationParameter, Tr2Vector2Parameter, Tr2Vector3Parameter, Tr2Vector4Parameter, TriFloatArrayParameter, TriTextureParameter, TriTransformParameter, TriVariableParameter, TriVector4 } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec2 } from "../../npm/dist/global/math/vec2.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -27,9 +28,10 @@ import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/class
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import * as ResourceShader from "../../npm/dist/resource/shader/index.js";
-import { Tr2ConstantBufferAL, Tr2RegisterMapAL, Tr2RenderContextALStub, Tr2ResourceSetALStub, Tr2ResourceSetDescriptionAL, Tr2SamplerStateAL, Tr2SamplerStateALStub } from "../../npm/dist/trinityal/index.js";
+import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
+import { CjsCarbonEffectFormat } from "../../npm/dist/resource/formats/carbonEffect/index.js";
+import { Tr2ConstantBufferAL, Tr2RegisterMapAL, Tr2RenderContextALStub, Tr2ResourceSetDescriptionAL, Tr2SamplerStateALStub, ALResult } from "../../npm/dist/trinityal/index.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
-import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { TriTextureRes } from "../../npm/dist/resource/index.js";
@@ -150,7 +152,7 @@ test("promoted shader parameters expose source-backed Carbon metadata", () =>
   assertEquals((fieldRow(Tr2RuntimeTextureParameter, "texture").structClass ?? fieldRow(Tr2RuntimeTextureParameter, "texture").edgeType?.[0] ?? null), "ITr2TextureProvider");
   assertEquals(VarEntry.typeNameOf(fieldRow(TriVector4, "data")), "vec4");
   assertEquals(VarEntry.typeNameOf(fieldRow(TriFloatArrayParameter, "value")), "list");
-  const sourceBackedMethods = [[Tr2FloatParameter, "GetParameterName", "implemented"], [Tr2FloatParameter, "GetValue", "implemented"], [Tr2FloatParameter, "SetValue", "implemented"], [Tr2FloatParameter, "IsRerouted", "implemented"], [Tr2FloatParameter, "SetDestination", "adapted"], [Tr2FloatParameter, "GetDestination", "adapted"], [Tr2FloatParameter, "RegisterBinding", "adapted"], [Tr2FloatParameter, "UnregisterBinding", "adapted"], [Tr2FloatParameter, "RebuildEffectHandles", "adapted"], [Tr2FloatParameter, "Initialize", "implemented"], [Tr2FloatParameter, "CopyValueToEffect", "adapted"], [Tr2Vector2Parameter, "GetValue", "adapted"], [Tr2Vector3Parameter, "GetValue", "adapted"], [Tr2Vector4Parameter, "RebuildEffectHandles", "adapted"], [Tr2Matrix4Parameter, "SetDestination", "adapted"], [Tr2RuntimeTextureParameter, "__init__", "adapted"], [Tr2RuntimeTextureParameter, "Create", "implemented"], [Tr2RuntimeTextureParameter, "GetParameterName", "implemented"], [Tr2RuntimeTextureParameter, "OnModified", "implemented"], [Tr2RuntimeTextureParameter, "RebuildEffectHandles", "adapted"], [Tr2RuntimeTextureParameter, "SetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "GetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "SetUavMipLevel", "implemented"], [TriTextureParameter, "GetResourcePath", "implemented"], [TriTextureParameter, "SetResource", "adapted"], [TriTextureParameter, "SupportsDirtyNotification", "implemented"], [TriTextureParameter, "UsedWithScreenSize", "adapted"], [TriTextureParameter, "OnTextureChanged", "adapted"], [TriFloatArrayParameter, "GetParameterName", "implemented"], [TriFloatArrayParameter, "Initialize", "implemented"], [TriFloatArrayParameter, "OnModified", "implemented"], [TriFloatArrayParameter, "RebuildEffectHandles", "adapted"], [TriFloatArrayParameter, "CopyValueToEffect", "adapted"]];
+  const sourceBackedMethods = [[Tr2FloatParameter, "GetParameterName", "implemented"], [Tr2FloatParameter, "GetValue", "implemented"], [Tr2FloatParameter, "SetValue", "implemented"], [Tr2FloatParameter, "IsRerouted", "implemented"], [Tr2FloatParameter, "SetDestination", "adapted"], [Tr2FloatParameter, "GetDestination", "adapted"], [Tr2FloatParameter, "RegisterBinding", "adapted"], [Tr2FloatParameter, "UnregisterBinding", "adapted"], [Tr2FloatParameter, "RebuildEffectHandles", "adapted"], [Tr2FloatParameter, "Initialize", "implemented"], [Tr2FloatParameter, "CopyValueToEffect", "adapted"], [Tr2Vector2Parameter, "GetValue", "adapted"], [Tr2Vector3Parameter, "GetValue", "adapted"], [Tr2Vector4Parameter, "RebuildEffectHandles", "adapted"], [Tr2Matrix4Parameter, "SetDestination", "adapted"], [Tr2RuntimeTextureParameter, "__init__", "adapted"], [Tr2RuntimeTextureParameter, "Create", "implemented"], [Tr2RuntimeTextureParameter, "GetParameterName", "implemented"], [Tr2RuntimeTextureParameter, "OnModified", "implemented"], [Tr2RuntimeTextureParameter, "RebuildEffectHandles", "notImplemented"], [Tr2RuntimeTextureParameter, "SetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "GetTextureProvider", "implemented"], [Tr2RuntimeTextureParameter, "SetUavMipLevel", "implemented"], [TriTextureParameter, "GetResourcePath", "implemented"], [TriTextureParameter, "SetResource", "adapted"], [TriTextureParameter, "SupportsDirtyNotification", "implemented"], [TriTextureParameter, "UsedWithScreenSize", "adapted"], [TriTextureParameter, "OnTextureChanged", "adapted"], [TriFloatArrayParameter, "GetParameterName", "implemented"], [TriFloatArrayParameter, "Initialize", "implemented"], [TriFloatArrayParameter, "OnModified", "implemented"], [TriFloatArrayParameter, "RebuildEffectHandles", "adapted"], [TriFloatArrayParameter, "CopyValueToEffect", "adapted"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
     assertCarbonMethod(ctor, methodName, status);
@@ -370,43 +372,19 @@ test("promoted shader graph containers track dirty resources", () =>
   const pass = new Tr2EffectPassParameters();
   const library = new Tr2EffectLibraryParameters();
   material.parametersForPasses = [{ passes: [pass], libraries: [library] }];
-  // THIS TEST USED TO ASSERT THE OPPOSITE, and the assertion was the bug.
-  // It installed a description whose ClearResources threw, under the message
-  // "runtime-trinity must not clear backend resource sets", and asserted the
-  // realized set SURVIVED InvalidateResourceSets. Carbon drops both. Clearing
-  // a description is not touching a backend object - Trinity owns the
-  // description, the abstraction layer owns the set built from it - and the
-  // old assertion was the engine-means-`trinityal/webgpu` misreading written down
-  // as a guarantee.
-  let cleared = 0;
-  let released = 0;
-  pass.resourceSet._resourceSet = { owners: 1, implementation: { IsValid: () => true, Destroy() { released += 1; } } };
-  pass.resourceSetDesc = {
-    ClearResources()
-    {
-      cleared += 1;
-    }
-  };
   pass.stageInput[0].shaderParametersWithNotification.push({});
   library.globalInput.shaderParametersWithNotification.push({});
   material.MarkConstantBuffersDirty();
   assert(pass.stageInput[0].constantBufferDirty);
   assert(library.globalInput.constantBufferDirty);
-  material.InvalidateResourceSets();
-  assertEquals(pass.resourceSet.IsValid(), false, "the realized set is dropped, as Carbon drops it");
-  assertEquals(cleared, 1, "and the description it was built from is cleared");
-  assertEquals(released, 1, "the realized resource set is explicitly released");
+  assert(!pass.stageInput[1].constantBufferDirty);
+  assert(!library.localInput.constantBufferDirty);
 
-  // ResourceChanged is the WEAKER of the pair on purpose: the bound resources
-  // changed, the set layout did not, so it invalidates without clearing.
   pass.usedTexturesDirty = false;
   library.usedTexturesDirty = false;
   material.ResourceChanged();
-  assertEquals(cleared, 1, "ResourceChanged does not clear the description");
-  assert(pass.resourceSetDirty);
   assert(pass.usedTexturesDirty);
   assert(library.usedTexturesDirty);
-  assertEquals(material.GetPassDescription(0, 0), pass);
 
   const stage = new Tr2MaterialStageInput();
   const backendConstantBuffer = {};
@@ -418,7 +396,36 @@ test("promoted shader graph containers track dirty resources", () =>
   assertEquals(stage.constantMirror[2], 3);
   assertEquals(stage.constantBuffer, backendConstantBuffer);
 });
-test("promoted shader resource parameters stay graph-only", () =>
+test("material teardown releases pass and library static entries and leaves the borrowed AL live", () =>
+{
+  const material = new Tr2Material();
+  const technique = new Tr2EffectTechniqueInputs();
+  const pass = new Tr2EffectPassParameters();
+  const library = new Tr2EffectLibraryParameters();
+  technique.passes.push(pass);
+  technique.libraries.push(library);
+  material.parametersForPasses.push(technique);
+
+  const al = new Tr2RenderContextALStub();
+  al.CreateDevice();
+  pass.staticBindingsContext = al;
+  assert(pass.staticBindings.SetSrvHeapView(1, 3));
+  assert(library.globalStaticBindings.SetUavHeapView(5, 5));
+
+  try
+  {
+    CjsGraph.finalDelete(material);
+    assert(pass.staticBindings.IsEmpty());
+    assert(library.globalStaticBindings.IsEmpty());
+    assertEquals(pass.staticBindingsContext, null);
+    assert(al.IsValid(), "the factory belongs to the caller");
+  }
+  finally
+  {
+    al.Destroy();
+  }
+});
+test("resource parameters bind direct SRVs and UAVs through their native branches", () =>
 {
   const shader = new Tr2Shader();
   shader.effect.techniques = [Object.assign(new Tr2EffectTechnique(), {
@@ -450,37 +457,21 @@ test("promoted shader resource parameters stay graph-only", () =>
   geometry.RebuildEffectHandles(shader);
   assert(geometry.usedByCurrentEffect);
   assert(geometry.IsValid());
-  // THESE TWO USED TO ASSERT THAT BINDING NEVER HAPPENED, with descriptions
-  // whose setters threw ("runtime-trinity shader graph must not bind
-  // resources"). Carbon's Tr2GeometryBufferParameter binds; see the retired
-  // assertion note further down this file.
   const srvCalls = [];
-  assertEquals(geometry.CopyToResourceSet({
-    SetSrv__BufferAL(stage, registerIndex, buffer)
-    {
-      srvCalls.push([ stage, registerIndex, buffer ]);
-      return true;
-    }
-  }, 1, 2), true);
-  assertEquals(srvCalls.length, 1);
-  assertEquals(srvCalls[0][2], "buffer:3", "the buffer comes from the parameter's own meshIndex");
-
   const uavCalls = [];
-  assertEquals(geometry.ApplyUav({
-    SetUav__BufferAL(stage, registerIndex, buffer)
-    {
-      uavCalls.push([ stage, registerIndex, buffer ]);
-      return true;
-    }
-  }, 1, 2), true);
-  assertEquals(uavCalls[0][2], "buffer:3");
+  const bufferContext = {
+    SetSrv__BufferAL: (...args) => { srvCalls.push(args); return ALResult.S_OK; },
+    SetUav__BufferAL: (...args) => { uavCalls.push(args); return ALResult.S_OK; }
+  };
+  assertEquals(geometry.SetSrv(1, 2, 0, bufferContext), undefined);
+  assertEquals(geometry.SetUav(5, 4, bufferContext), undefined);
 
-  // A missing buffer binds NOTHING as an srv and an EMPTY uav, which is
-  // Carbon's asymmetry: an untouched srv register keeps whatever the last draw
-  // left there, while a stale uav would be written into.
   const unbound = new Tr2GeometryBufferParameter();
-  assertEquals(unbound.CopyToResourceSet({ SetSrv__BufferAL: () => true }, 1, 2), false);
-  assertEquals(unbound.ApplyUav({ SetUav__BufferAL: (s, r, buffer) => buffer === null }, 1, 2), true);
+  unbound.SetSrv(1, 3, 0, bufferContext);
+  unbound.SetUav(5, 6, bufferContext);
+  deepEqual(srvCalls, [[1, 2, "buffer:3"]]);
+  deepEqual(uavCalls, [[5, 4, "buffer:3"], [5, 6, null]]);
+
   const textureAnimation = new Tr2TextureAnimationParameter();
   textureAnimation.animation = {
     GetTexture(channel)
@@ -490,36 +481,23 @@ test("promoted shader resource parameters stay graph-only", () =>
   };
   textureAnimation.channel = "Main";
   assertEquals(textureAnimation.GetTexture(), "texture:Main");
-  // The sRGB flag is Carbon's ResourceFlags bit 0, and a mapped resource
-  // stores it in registerCount - which for a resource is a flag word rather
-  // than a count.
   const bound = [];
-  assertEquals(textureAnimation.CopyToResourceSet({
-    SetSrv__TextureAL(stage, registerIndex, texture, colorSpace)
-    {
-      bound.push({ stage, registerIndex, texture, colorSpace });
-      return true;
-    }
-  }, 1, 2, ResourceFlags.RESOURCE_FLAG_SRGB), true);
-  assertEquals(bound[0].texture, "texture:Main");
-  assertEquals(bound[0].colorSpace, Tr2ColorSpace.COLOR_SPACE_SRGB, "the flag selects sRGB");
+  const textureContext = {
+    SetSrv__TextureAL: (...args) => { bound.push(args); return ALResult.S_OK; },
+    SetUav__TextureAL: () => { throw new Error("animated texture must leave UAVs alone"); }
+  };
+  textureAnimation.SetSrv(1, 2, ResourceFlags.RESOURCE_FLAG_SRGB, textureContext);
+  textureAnimation.SetSrv(1, 2, 0, textureContext);
+  textureAnimation.SetUav(5, 3, textureContext);
+  deepEqual(bound, [
+    [1, 2, "texture:Main", Tr2ColorSpace.COLOR_SPACE_SRGB],
+    [1, 2, "texture:Main", Tr2ColorSpace.COLOR_SPACE_LINEAR]
+  ]);
 
-  bound.length = 0;
-  textureAnimation.CopyToResourceSet({ SetSrv__TextureAL: (s, r, t, c) => (bound.push(c), true) }, 1, 2);
-  assertEquals(bound[0], Tr2ColorSpace.COLOR_SPACE_LINEAR, "and linear without it");
-
-  // An animated texture is sampled, never written, so Carbon's ApplyUav is
-  // false unconditionally - not a stub.
-  assertEquals(textureAnimation.ApplyUav({ SetUav__TextureAL: () => true }, 1, 2), false);
-  const invalidations = [];
-  textureAnimation.OnAddedToMaterial({
-    InvalidateResourceSets()
-    {
-      invalidations.push("invalidate");
-    }
-  });
+  const notifications = [];
+  textureAnimation.OnAddedToMaterial({ ResourceChanged: () => notifications.push("animation") });
   textureAnimation.OnModified("animation");
-  assertEquals(invalidations.join(","), "invalidate");
+  deepEqual(notifications, ["animation"]);
 });
 test("promoted variable, transform, and shader buffer classes expose graph behavior", () =>
 {
@@ -529,10 +507,6 @@ test("promoted variable, transform, and shader buffer classes expose graph behav
     GetTexture()
     {
       return null;
-    },
-    CopyToResourceSet()
-    {
-      return true;
     }
   });
   const variable = new TriVariableParameter();
@@ -547,10 +521,6 @@ test("promoted variable, transform, and shader buffer classes expose graph behav
     GetTexture()
     {
       return null;
-    },
-    CopyToResourceSet()
-    {
-      return true;
     }
   });
   variable.Initialize(explicitStore);
@@ -658,7 +628,7 @@ test("shader Tr2RuntimeTextureParameter stays graph-only", () =>
   assertEquals(parameter.uavMipLevel, 3);
   const invalidations = [];
   const material = Object.assign(new Tr2Material(), {
-    InvalidateResourceSets()
+    ResourceChanged()
     {
       invalidations.push("invalidate");
     }
@@ -825,20 +795,7 @@ test("promoted shader graph files do not import backend APIs", async () =>
     // so the rule over code is exactly as strict as it was.
     assert(!/(WebGPU|WebGL|GPUDevice|GPUTexture|GPUBuffer|navigator\.gpu)/.test(withoutComments(source)), `${file} should remain runtime graph code, not engine backend code`);
 
-    // A SECOND ASSERTION USED TO SIT HERE AND IT WAS WRONG. It forbade any
-    // call to SetSrv, SetUav, SetConstants, ApplyShaderProgram or
-    // SetResourceSet anywhere under src/trinity/shader, on the reading that
-    // binding is "engine" work. "Engine" meant the ABSTRACTION LAYER,
-    // and Carbon's Trinity does exactly these calls:
-    // Tr2Material::ApplyMaterialDataForPass fills a resource-set description
-    // and calls SetResourceSet; Tr2Shader::ApplyAllStateForPass calls
-    // ApplyShaderProgram. Filling a DESCRIPTION with integers and handles is
-    // not touching a device.
-    //
-    // It was also load-bearing in the wrong direction: it would have failed
-    // the ApplyMaterialDataForPass port outright, which is the next step of
-    // the graphics path review. Retired deliberately;
-    // do not restore it as a regression fix.
+    // The graph binds through TrinityAL; that is distinct from a backend API call.
   }
 });
 /** Source with block and line comments removed, so a rule scans code only. */
@@ -1030,209 +987,204 @@ test("ClearResources drops resources and keeps samplers, as Carbon's does", () =
   assertEquals(desc._samplers[0].type, 1, "and still a sampler record");
 });
 
-test("ApplyMaterialDataForPass binds only the stages the technique declares", () =>
+test("applying reflected material data binds static state before stage constants, SRVs and UAVs", () =>
 {
-  // Carbon walks the shader type mask and clears each bit as it goes
-  // (Shader/Tr2Material.cpp:209-253), so a technique with no geometry stage
-  // never binds one's constants. The mask here declares vertex (0) and pixel
-  // (1) only.
   const VERTEX = 0;
   const PIXEL = 1;
-  const setConstants = [];
-  const boundSets = [];
-
-  const renderContext = {
-    // The material context's validity is independent of the stub set flag.
-    IsValid()
-    {
-      return true;
-    },
-    // Carbon: `renderContext.m_esm.GetShaderProgram( handle )` hands the
-    // REALIZED program to the set (Tr2Material.cpp:232-234); the context makes
-    // the set of its backend's kind.
-    GetEffectStateManager()
-    {
-      return { GetShaderProgram: () => ({ id: "program" }) };
-    },
-    // The pass's by-value handle asks for the backend implementation
-    // (Tr2ResourceSetAL.Create__Program passes implementationOnly).
-    CreateResourceSet(description, program, implementationOnly)
-    {
-      assert(implementationOnly, "the pass handle creates in place");
-      const implementation = new Tr2ResourceSetALStub();
-      const result = implementation.Create(description, program, renderContext);
-
-      return { result, implementation };
-    },
-    SetConstants(buffer, stage)
-    {
-      setConstants.push(stage);
-      return true;
-    },
-    SetResourceSet(resourceSet)
-    {
-      boundSets.push(resourceSet);
-      return true;
-    }
-  };
-
-  const material = new Tr2Material();
-  const pass = new Tr2EffectPassParameters();
-  pass.resourceSetDesc = new Tr2ResourceSetDescriptionAL({ registers: new Tr2RegisterMapAL({ stage: PIXEL, signature: { registers: [{registerType:36, registerIndex:3}] } }) });
-
-  material.shader = shaderReflection();
-  material.shader.effect.techniques[0].shaderTypeMask = (1 << VERTEX) | (1 << PIXEL);
-  // The program handle has to be REGISTERED, not merely numbered. Carbon
-  // returns early when GetShaderProgram misses, and so does ours - an
-  // unregistered handle binds nothing rather than binding an empty set.
-  material.shader.effect.techniques[0].passes[0].shaderProgram =
-    Tr2EffectStateManager.registerShaderProgram([ Tr2EffectStateManager.registerShader(0, new Uint8Array([ 1 ])) ]);
-  material.parametersForPasses = [ { passes: [ pass ], libraries: [] } ];
-
-  // Every stage gets a constant buffer; only the two the mask names may bind.
-  // The buffers answer Carbon's Lock/Unlock, because UpdateConstants copies
-  // the mirror into the buffer that way (Tr2Material.cpp:341-346).
-  const locked = [];
-
-  for (const stage of [ VERTEX, PIXEL, 2, 3 ])
+  const shader = shaderReflection();
+  const technique = shader.effect.techniques[0];
+  const reflected = technique.passes[0];
+  technique.shaderTypeMask = (1 << VERTEX) | (1 << PIXEL);
+  reflected.stageOrder = [PIXEL, VERTEX];
+  reflected.shaderProgram = 7;
+  const vertex = new Tr2EffectStageInput();
+  const pixel = new Tr2EffectStageInput();
+  reflected.stageInputs = [vertex, pixel];
+  for (const [index, stage] of reflected.stageInputs.entries())
   {
-    pass.stageInput[stage].constantBuffer = {
-      id: `cb${stage}`,
-      IsValid: () => true,
-      GetSize: () => 16,
-      Lock: () => (locked.push(stage), { result: 0, data: new Uint8Array(16) }),
-      Unlock: () => 0
-    };
-    pass.AllocateConstantMirror(stage, 16);
+    stage.exists = true;
+    stage.stageType = index;
+    stage.constants.push(Object.assign(new Tr2EffectConstant(), { name: "Tint", dimension: 4, size: 16 }));
+  }
+  vertex.resources.set(2, Object.assign(new Tr2EffectResource(), { name: "InputBuffer" }));
+  pixel.resources.set(3, Object.assign(new Tr2EffectResource(), { name: "Diffuse", isSRGB: true }));
+  pixel.uavs.set(4, Object.assign(new Tr2EffectResource(), { name: "OutputBuffer" }));
+  pixel.samplers.set(5, authoredSampler("Sampler", false));
+
+  const input = new Tr2GeometryBufferParameter();
+  input.name = "InputBuffer";
+  const firstBuffer = {};
+  const secondBuffer = {};
+  input.SetGpuBuffer({ GetGpuBuffer: () => firstBuffer });
+  const output = new Tr2GeometryBufferParameter();
+  output.name = "OutputBuffer";
+  const texture = new TriTextureParameter();
+  texture.name = "Diffuse";
+  texture.SetResource(new TriTextureRes());
+  const effect = new Tr2Effect();
+  effect.shader = shader;
+  effect.resources.push(input, output, texture);
+  effect.RebuildCachedDataInternal();
+
+  const calls = [];
+  const context = new Tr2RenderContext();
+  context.GetRenderContextAL().CreateDevice();
+  context.GetEffectStateManager = () => ({
+    ApplyShaderProgram: handle => calls.push(["pipeline", handle]),
+    ApplyRenderStates: () => {}
+  });
+  context.SetSampler = (stage, register) => { calls.push(["sampler", stage, register]); return ALResult.S_OK; };
+  context.SetConstants = (_handle, stage) => { calls.push(["constant", stage]); return ALResult.S_OK; };
+  context.SetSrv__BufferAL = (...args) => { calls.push(["buffer SRV", ...args]); return ALResult.S_OK; };
+  context.SetSrv__TextureAL = (...args) => { calls.push(["texture SRV", ...args]); return ALResult.S_OK; };
+  context.SetUav__BufferAL = (...args) => { calls.push(["buffer UAV", ...args]); return ALResult.S_OK; };
+
+  function drawWith(buffer)
+  {
+    calls.length = 0;
+    shader.ApplyAllStateForPass(0, 0, context);
+    assertEquals(effect.ApplyMaterialDataForPass(0, 0, context), undefined);
+    deepEqual(calls, [
+      ["pipeline", 7], ["sampler", PIXEL, 5], ["constant", VERTEX], ["buffer SRV", VERTEX, 2, buffer],
+      ["constant", PIXEL], ["texture SRV", PIXEL, 3, null, Tr2ColorSpace.COLOR_SPACE_SRGB], ["buffer UAV", PIXEL, 4, null]
+    ]);
+    assertEquals(calls[3][3], buffer);
   }
 
-  const texture = new TriTextureParameter();
-  const diffuse = new TriTextureRes();
-  texture.resource = diffuse;
-  pass.stageInput[PIXEL].textures.push(
-    Object.assign(new Tr2EffectParam(), { sourceValue: texture, registerIndex: 3, registerCount: ResourceFlags.RESOURCE_FLAG_SRGB })
-  );
-
-  assertEquals(material.ApplyMaterialDataForPass(0, 0, renderContext), true);
-  assertEquals(setConstants.join(","), "0,1", "only the declared stages bound constants");
-  assertEquals(locked.join(","), "0,1", "and only those had their mirror copied into the buffer");
-
-  const srv = pass.resourceSetDesc._srv[0];
-  // Unprepared: an empty AL value selects the backend fallback.
-  assertEquals(srv?.texture, null, "the parameter selected the fallback without passing a resource as an AL value");
-  assertEquals(srv?.colorSpace, Tr2ColorSpace.COLOR_SPACE_SRGB, "registerCount carried the sRGB flag");
-
-  assert(boundSets[0], "a resource set was realized and bound");
-  assertEquals(pass.resourceSetDirty, false, "and the pass is no longer dirty");
-  assert(pass.resourceSetHash !== 0, "the pass hash is the description's content hash");
-  assert(material.resourceSetHash !== 0, "and the material folds every pass hash in");
-
-  // A second apply with nothing changed must not rebuild the set.
-  const realized = pass.resourceSet._resourceSet;
-  assertEquals(material.ApplyMaterialDataForPass(0, 0, renderContext), true);
-  assertEquals(pass.resourceSet._resourceSet, realized, "an unchanged pass reuses its realized set");
-
-  // Invalidation drops it, so the next apply rebuilds.
-  material.InvalidateResourceSets();
-  assertEquals(pass.resourceSet.IsValid(), false);
-  material.ApplyMaterialDataForPass(0, 0, renderContext);
-  assert(pass.resourceSet.IsValid() && pass.resourceSet._resourceSet !== realized, "invalidation forces a rebuild");
+  drawWith(firstBuffer);
+  input.SetGpuBuffer({ GetGpuBuffer: () => secondBuffer });
+  drawWith(secondBuffer);
 });
 
 test("a material with no shader applies nothing", () =>
 {
   const material = new Tr2Material();
-
   assertEquals(material.ApplyMaterialDataForPass(0, 0, {
-    SetConstants()
-    {
-      throw new Error("must not reach the context without a shader");
-    }
-  }), false);
+    SetSampler: () => { throw new Error("must not reach the context without a shader"); },
+    SetConstants: () => { throw new Error("must not reach the context without a shader"); }
+  }), undefined);
 });
 
-test("a material seeds its pass description with sampler states on first apply, overrides by name on top", () =>
+function authoredSampler(name, isDynamic)
 {
-  // Carbon creates each authored sampler's state at effect load and seeds the
-  // pass description (Tr2EffectDescription.cpp:436, :639-650); overrides are
-  // created per rebuild and written over the authored one by name
-  // (Tr2Effect.cpp:688-691, :623-662), first match, DYNAMIC samplers only
-  // (Tr2EffectDescription.cpp:425-433 nulls a non-dynamic name). Both go
-  // through the main-thread context's sampler factory, which dedupes on the
-  // description. Ours has no such context, so the seeding happens on first
-  // apply through the context that applies - the one whose backend will bind.
+  return Object.assign(new Tr2SamplerSetup(), {
+    name, hasName: true, isDynamic,
+    sampler: { minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1, maxAnisotropy: 1 }
+  });
+}
+
+test("first apply realizes static samplers and annotated heaps, skips register 100, and applies dynamic overrides by name", () =>
+{
   const PIXEL = 1;
   const shader = shaderReflection();
+  const technique = shader.effect.techniques[0];
+  technique.shaderTypeMask = 1 << PIXEL;
   const stage = new Tr2EffectStageInput();
-
-  stage.signature = { registers: [{registerType:1, registerIndex:2}, {registerType:1, registerIndex:5}] };
   stage.stageType = PIXEL;
   stage.exists = true;
   stage.samplers = new Map([
-    [ 2, Object.assign(new Tr2SamplerSetup(), { name: "DiffuseSampler", hasName: true, isDynamic: false, sampler: { minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1, maxAnisotropy: 1 } }) ],
-    [ 5, Object.assign(new Tr2SamplerSetup(), { name: "PatternSampler", hasName: true, isDynamic: true, sampler: { minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1, maxAnisotropy: 1 } }) ]
+    [2, authoredSampler("DiffuseSampler", false)],
+    [100, authoredSampler("BindlessHandle", true)],
+    [5, authoredSampler("PatternSampler", true)],
+    [6, authoredSampler("HeapSampler", true)],
+    [8, authoredSampler("PatternSampler", true)]
   ]);
-  shader.effect.techniques[0].passes[0].stageInputs[PIXEL] = stage;
-  shader.effect.techniques[0].passes[0].stageInputs[0].exists = true;
+  const heapNames = ["ColorHeap", "RejectedByFirst", "RejectedByType"];
+  for (const [index, name] of heapNames.entries())
+  {
+    stage.resources.set(7 + index, Object.assign(new Tr2EffectResource(), { name }));
+  }
+  stage.resources.set(12, Object.assign(new Tr2EffectResource(), { name: "SecondColorHeap" }));
+  stage.uavs.set(10, Object.assign(new Tr2EffectResource(), { name: "OutputHeap" }));
+  stage.uavs.set(11, Object.assign(new Tr2EffectResource(), { name: "SecondOutputHeap" }));
+
+  const bool = boolValue => Object.assign(new Tr2EffectParameterAnnotation(), {
+    name: "IsHeapView", type: Tr2EffectParameterAnnotation.Type.BOOL, boolValue, rawValue: Number(boolValue)
+  });
+  const unrelated = Object.assign(new Tr2EffectParameterAnnotation(), { name: "Unrelated" });
+  const int = Object.assign(new Tr2EffectParameterAnnotation(), { name: "IsHeapView", type: Tr2EffectParameterAnnotation.Type.INT, intValue: 1, rawValue: 1 });
+  shader.effect.annotations = new Map([
+    ["ColorHeap", [unrelated, bool(true)]], ["SecondColorHeap", [bool(true)]],
+    ["OutputHeap", [bool(true)]], ["SecondOutputHeap", [bool(true)]], ["HeapSampler", [bool(true)]],
+    ["RejectedByFirst", [bool(false), bool(true)]], ["RejectedByType", [int]]
+  ]);
+  technique.passes[0].stageInputs[PIXEL] = stage;
+
+  const description = shader.effect.toCarbonBinary();
+  const wireStage = description.techniques[0].passes[0].stages[0];
+  wireStage.samplers.reverse();
+  wireStage.textures.reverse();
+  wireStage.uavs.reverse();
+  const bytes = CjsCarbonEffectFormat.write({ bodies: [{ index: 0, description }] });
+  const decoded = Tr2Shader.fromCarbonBinary(new CjsCarbonEffectReader(bytes), 0);
+  const decodedStage = decoded.GetEffect().techniques[0].passes[0].stageInputs[PIXEL];
+  deepEqual(Array.from(decodedStage.samplers.keys()), [100, 8, 6, 5, 2]);
+  deepEqual(Array.from(decodedStage.resources.keys()), [12, 9, 8, 7]);
+  deepEqual(Array.from(decodedStage.uavs.keys()), [11, 10]);
 
   const context = new Tr2RenderContext();
-  const effect = new Tr2Effect();
-
-  effect.shader = shader;
-  effect.RebuildCachedDataInternal();
-
-  const description = effect.parametersForPasses[0].passes[0].resourceSetDesc;
-
-  assertEquals(description._samplers[0].type, 0, "a rebuild seeds nothing; it has no context");
-  effect.ApplyMaterialDataForPass(0, 0, context);
-
-  // A C++ copy of the value: the rebuild below destructs this description and resets its own member.
-  const diffuse = new Tr2SamplerStateAL({ copy: description._samplers[0].sampler });
-  const pattern = description._samplers[1].sampler;
-
-  assert(diffuse.TrinityALImpl_GetObject() instanceof Tr2SamplerStateALStub, "the applying context's kind of sampler state");
-  assertEquals(diffuse.TrinityALImpl_GetObject().GetDescription().addressU, 1);
-  assert(pattern.Equals(diffuse), "equal descriptions are ONE state - Carbon's factory");
-
-  // A pattern layer switched to clamp-to-border by name, as EveSOF does. The
-  // rebuild makes fresh pass parameters, seeded again on the next apply.
-  effect.AddSamplerOverride("PatternSampler", 4, 4);
-  effect.ApplyMaterialDataForPass(0, 0, context);
-
-  const after = effect.parametersForPasses[0].passes[0].resourceSetDesc;
-  const overridden = after._samplers[1].sampler;
-
-  assertEquals(overridden.TrinityALImpl_GetObject().GetDescription().addressU, 4);
-  assertEquals(overridden.TrinityALImpl_GetObject().GetDescription().addressV, 4);
-  assert(after._samplers[0].sampler.Equals(diffuse), "the other register keeps the authored state, from the same factory");
-  assertEquals(effect.parametersForPasses[0].passes[0].compatibleWithGdr, false, "an override that changed the description leaves the GDR path");
-
-  // A non-dynamic sampler's name is out of an override's reach, as in Carbon.
-  effect.AddSamplerOverride("DiffuseSampler", 4, 4);
-  effect.ApplyMaterialDataForPass(0, 0, context);
-  assert(effect.parametersForPasses[0].passes[0].resourceSetDesc._samplers[0].sampler.Equals(diffuse));
-});
-
-
-test("material maps retain authored stage order before assigning dense indexes", () =>
-{
-  const shader = shaderReflection();
-  const pass = shader.effect.techniques[0].passes[0];
-  pass.stageOrder = [1, 0];
-  for (const stage of [0, 1])
+  const calls = [];
+  const created = [];
+  const al = context.GetRenderContextAL();
+  al.CreateDevice();
+  const createSampler = al.CreateSamplerState.bind(al);
+  al.CreateSamplerState = (...args) => { created.push(args[0]); return createSampler(...args); };
+  context.SetSampler = (s, r, sampler) =>
   {
-    const input = new Tr2EffectStageInput();
-    input.exists = true;
-    input.stageType = stage;
-    input.signature = { registers: [{registerType:36, registerIndex:3}] };
-    pass.stageInputs[stage] = input;
-  }
+    calls.push(["sampler", s, r, sampler.TrinityALImpl_GetObject()]);
+    return r === 100 ? ALResult.E_INVALIDARG : ALResult.S_OK;
+  };
+  context.SetSrvHeapView = (s, r) => { calls.push(["srv heap", s, r]); return ALResult.S_OK; };
+  context.SetUavHeapView = (s, r) => { calls.push(["uav heap", s, r]); return ALResult.S_OK; };
+  context.SetSamplerHeapView = (s, r) => { calls.push(["sampler heap", s, r]); return ALResult.S_OK; };
+
   const effect = new Tr2Effect();
-  effect.shader = shader;
+  effect.shader = decoded;
   effect.RebuildCachedDataInternal();
-  const map = effect.parametersForPasses[0].passes[0].resourceSetDesc._registerMap;
-  assertEquals(map.srvs[1][3], 0);
-  assertEquals(map.srvs[0][3], 1);
+  assertEquals(created.length, 0, "rebuild leaves device realization to the applying context");
+
+  effect.ApplyMaterialDataForPass(0, 0, context);
+  const expected = [
+    ["sampler", PIXEL, 2], ["sampler", PIXEL, 5], ["sampler heap", PIXEL, 6], ["sampler", PIXEL, 8],
+    ["srv heap", PIXEL, 7], ["srv heap", PIXEL, 12], ["uav heap", PIXEL, 10], ["uav heap", PIXEL, 11]
+  ];
+  deepEqual(calls.map(call => call.slice(0, 3)), expected);
+  const diffuse = calls[0][3];
+  assert(diffuse instanceof Tr2SamplerStateALStub);
+  assertEquals(diffuse.GetDescription().addressU, 1);
+  assertEquals(calls[1][3], diffuse, "the applying context interns equal sampler descriptions");
+  const firstCreateCount = created.length;
+
+  calls.length = 0;
+  effect.ApplyMaterialDataForPass(0, 0, context);
+  deepEqual(calls.map(call => call.slice(0, 3)), expected);
+  assertEquals(created.length, firstCreateCount, "subsequent applications reuse the static sampler states");
+
+  effect.AddSamplerOverride("PatternSampler", 4, 4);
+  effect.AddSamplerOverride("DiffuseSampler", 4, 4);
+  calls.length = 0;
+  effect.ApplyMaterialDataForPass(0, 0, context);
+  deepEqual(calls.map(call => call.slice(0, 3)), expected);
+  assertEquals(calls[0][3], diffuse, "a non-dynamic sampler retains its authored state");
+  const overridden = calls[1][3].GetDescription();
+  assertEquals(overridden.addressU, 4);
+  assertEquals(overridden.addressV, 4);
+  assertEquals(calls[3][3], diffuse, "the second same-name register stays authored");
+  assertEquals(effect.CompatibleWithGdr__TechniqueName("Main"), false);
+
+  const replacement = new Tr2RenderContextALStub();
+  replacement.CreateDevice();
+  context.SetRenderContextAL(replacement);
+  calls.length = 0;
+  effect.ApplyMaterialDataForPass(0, 0, context);
+  deepEqual(calls.map(call => call.slice(0, 3)), expected);
+  const replacementDiffuse = calls[0][3];
+  assert(replacementDiffuse instanceof Tr2SamplerStateALStub);
+  assert(replacementDiffuse !== diffuse, "replacing the AL on the same facade uses the new backend factory");
+  assertEquals(calls[1][3].GetDescription().addressU, 4);
+  calls.length = 0;
+  effect.ApplyMaterialDataForPass(0, 0, context);
+  assertEquals(calls[0][3], replacementDiffuse, "the replacement AL reuses its own state on the next apply");
 });
 
 test("effect explicit parameter descriptors use native creation and initialize once", context =>

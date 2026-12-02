@@ -5,7 +5,7 @@
 import { vec4 } from "#math/vec4";
 import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
-import { ShaderType, Topology } from "#consts/render-context";
+import { ShaderType, Topology, Tr2ColorSpace } from "#consts/render-context";
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS_GUI } from "../core/Tr2Renderer.js";
 
@@ -21,6 +21,8 @@ export class Tr2Sprite2dDisplayListEntry
   texelSize1 = vec4.create();
   texture0 = null;
   texture1 = null;
+  textureRegisters = [ 0, 1 ];
+  colorSpace = Tr2ColorSpace.COLOR_SPACE_LINEAR;
   effect = null;
   transformArray = Array.from({ length: 32 }, () => mat4.create()); // alloc: per-instance transform palette, retained for subsequent draws
   /** Carbon's public Entry::m_uiTransformsCb (Tr2Sprite2dDisplayList.h:38): the scene's transform constant buffer. @type {object|null} */
@@ -28,13 +30,15 @@ export class Tr2Sprite2dDisplayListEntry
   _transposedTransforms = new Float32Array(32 * 16); // alloc: per-instance packed matrix palette, not a vector
 
   /**
-   * Native transpose/upload/draw; typed arrays replace the native stack matrix array.
-   *
-   * @adapted
+   * Binds replay textures after the effect, then uploads transforms and draws.
+   * Carbon: Entry::SubmitGeometry (trinity/Sprite2d/Tr2Sprite2dDisplayList.cpp:61-85; 1bcd480b).
+   * @adapted Typed arrays replace the native stack matrix array; the unported effect-override path supplies no entries.
    */
   SubmitGeometry(context)
   {
     for (let i = 0; i < 32; i++) mat4.transpose(this._transposedTransforms.subarray(i * 16, (i + 1) * 16), this.transformArray[i]);
+    context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this.textureRegisters[0], this.texture0 ? this.texture0.GetTexture() : null, this.colorSpace);
+    context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this.textureRegisters[1], this.texture1 ? this.texture1.GetTexture() : null, this.colorSpace);
     Tr2RenderUtils.fillAndSetConstants(this.uiTransformsCb, this._transposedTransforms, this._transposedTransforms.byteLength, 1 << ShaderType.VERTEX_SHADER, PER_OBJECT_VS_GUI, context);
     context.SetTopology(Topology.TOP_TRIANGLES);
     context.DrawIndexedPrimitive(this.numVertices, this.startIndex, this.primitiveCount);

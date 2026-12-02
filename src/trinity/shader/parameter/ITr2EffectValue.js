@@ -5,7 +5,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 //
 // WHY IT HAS ITS OWN MODULE. Carbon declares `ResourceFlags` on
 // `ITr2EffectValue`, the interface every parameter implements, and passes it to
-// `CopyToResourceSet`. Here it was a module-private constant inside
+// `SetSrv`. Here it was a module-private constant inside
 // `Tr2Effect.js`, which was fine while `Tr2Effect` was the only writer — it
 // stamps the flag into a mapped resource's `registerCount` — and stopped being
 // fine on 2026-09-05 when four parameter classes became readers of it.
@@ -51,31 +51,31 @@ export class ITr2EffectValue extends IRoot
 
   /**
    * Native default supplies no shader resource.
-   *
+   * Carbon: SetSrv (trinity/ITr2EffectValue.h:36-42, 1bcd480b).
    * @implemented
-   * @param {object} _resourceDesc Resource-set description.
    * @param {number} _stage Shader stage.
    * @param {number} _registerIndex Destination register.
    * @param {number} _flags ResourceFlags word.
-   * @returns {boolean} False.
+   * @param {Tr2RenderContext} _renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(_resourceDesc, _stage, _registerIndex, _flags)
+  SetSrv(_stage, _registerIndex, _flags, _renderContext)
   {
-    return false;
   }
 
   /**
    * Native default supplies no unordered-access resource.
-   *
+   * Carbon: SetUav (trinity/ITr2EffectValue.h:44-49, 1bcd480b).
    * @implemented
-   * @param {object} _resourceDesc Resource-set description.
    * @param {number} _stage Shader stage.
    * @param {number} _registerIndex Destination register.
-   * @returns {boolean} False.
+   * @param {Tr2RenderContext} _renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav(_resourceDesc, _stage, _registerIndex)
+  SetUav(_stage, _registerIndex, _renderContext)
   {
-    return false;
   }
 
   /**

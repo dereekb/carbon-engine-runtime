@@ -2017,7 +2017,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
   }
 
   /**
-   * Carbon ReplayCapture (Tr2Sprite2dScene.cpp:2073-2132): replays captured geometry with its
+   * Carbon ReplayCapture (trinity/Sprite2d/Tr2Sprite2dScene.cpp:2120-2177; 1bcd480b): replays captured geometry with its
    * saved effects, textures and transform arrays, running captured render jobs in sequence.
    *
    * Carbon quirk, Tr2Sprite2dScene.cpp:2117-2118, CE-134: replay binds
@@ -2041,8 +2041,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
     esm.ApplyIndexBuffer(list.indexBuffer);
     esm.ApplyStreamSource(0, list.vertexBuffer, 0, 88);
 
-    for (const entry of list.entries)
+    for (let entryIndex = 0; entryIndex < list.entries.length; entryIndex++)
     {
+      const entry = list.entries[entryIndex];
       if (++this._itemsRendered >= this.maxItemsToRender) continue;
 
       if (entry.job)
@@ -2059,13 +2060,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
       this._texelSizeVar[0].SetValue(this._texelSizeValues[0]);
       this._texelSizeVar[1].SetValue(this._texelSizeValues[1]);
 
-      const pass = entry.effect.GetPassDescription(0, 0);
-      const colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-      for (let i = 0; i < 2; i++)
-      {
-        const texture = i ? entry.texture1 : entry.texture0;
-        pass.resourceSetDirty = pass.resourceSetDesc.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this._textureRegisters[i], texture ? texture.GetTexture() : null, colorSpace) || pass.resourceSetDirty;
-      }
+      entry.textureRegisters[0] = this._textureRegisters[0];
+      entry.textureRegisters[1] = this._textureRegisters[1];
+      entry.colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
 
       entry.effect.Render(entry, context);
     }
@@ -2375,8 +2372,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * CCP_ASSERT( !m_captureDisplayList ) (cpp:1023) is compiled out of the shipping build, so
    * inside a capture this flushes into the capture and still draws directly, as Carbon does.
    *
-   * @adapted two silent fixes of Carbon behaviour are kept pending a ruling (the
-   *   reason for the marker): see CE-123 and CE-124 at their sites.
+   * @adapted The CE-123 index/count difference remains pending a ruling; textures bind in SubmitGeometry as upstream now does.
    * @param {Tr2BufferAL} vertices Vertex buffer in the 88-byte Tr2Sprite2dD3DVertex layout.
    * @param {number} vertexCount Number of vertices.
    * @param {Tr2BufferAL} indices Index buffer.
@@ -2390,21 +2386,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
     this._SelectEffect();
     this._IssueDrawCall();
-
-    // Carbon quirk, Tr2Sprite2dScene.cpp:1021-1045, CE-124: Carbon binds no
-    // textures here, so the draw samples whatever slot-0 SRV was bound last. This port binds
-    // the current textures; a silent fix kept until CE-124 is ruled on.
-    if (this._effect)
-    {
-      const pass = this._effect.GetPassDescription(0, 0);
-      const colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-      for (let i = 0; i < 2; i++)
-      {
-        const texture = this._texture[i];
-        const al = texture ? texture.GetTexture() ?? texture.GetRenderTarget() : null;
-        pass.resourceSetDirty = pass.resourceSetDesc.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this._textureRegisters[i], al, colorSpace) || pass.resourceSetDirty;
-      }
-    }
 
     esm.ApplyIndexBuffer(indices);
     esm.ApplyStreamSource(0, vertices, 0, 88);
@@ -2488,15 +2469,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
         }
         else
         {
-          const pass = this._effect.GetPassDescription(0, 0);
-          const colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-          for (let i = 0; i < 2; i++)
-          {
-            const texture = this._texture[i];
-            const al = texture ? texture.GetTexture() ?? texture.GetRenderTarget() : null;
-            pass.resourceSetDirty = pass.resourceSetDesc.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this._textureRegisters[i], al, colorSpace) || pass.resourceSetDirty;
-          }
-
           this._drawCallStartIndex = index.offset / 4;
           const esm = context.GetEffectStateManager();
           esm.ApplyStreamSource(0, this._vertexBuffer.GetBuffer(), vertex.offset, 88);
@@ -2517,8 +2489,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
   }
 
   /**
-   * Carbon SubmitGeometry (Tr2Sprite2dScene.cpp:1166-1197): binds the transposed GUI transform
-   * array and draws the current indexed batch.
+   * Binds the scene textures after effect application, uploads GUI transforms, and draws.
+   * Carbon: SubmitGeometry (trinity/Sprite2d/Tr2Sprite2dScene.cpp:1181-1234; 1bcd480b).
    *
    * @adapted a typed-array palette replaces the native stack matrix array.
    * @param {Tr2RenderContext} context The rendering context.
@@ -2529,6 +2501,13 @@ export class Tr2Sprite2dScene extends ITr2Scene
   SubmitGeometry(context)
   {
     for (let i = 0; i < 32; i++) mat4.transpose(this._transposedTransforms.subarray(i * 16, (i + 1) * 16), this._transformArray[i]);
+    for (let i = 0; i < 2; i++)
+    {
+      const texture = this._texture[i];
+      const al = texture ? texture.GetTexture() ?? texture.GetRenderTarget() : null;
+      const colorSpace = this._useLinearColorSpace ? Tr2ColorSpace.COLOR_SPACE_SRGB : Tr2ColorSpace.COLOR_SPACE_LINEAR;
+      context.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, this._textureRegisters[i], al, colorSpace);
+    }
     Tr2RenderUtils.fillAndSetConstants(this._uiTransformsCb, this._transposedTransforms, this._transposedTransforms.byteLength, 1 << ShaderType.VERTEX_SHADER, PER_OBJECT_VS_GUI, context);
     context.SetTopology(Topology.TOP_TRIANGLES);
     context.DrawIndexedPrimitive(this._indexCount, this._drawCallStartIndex, this._indexCount / 3);

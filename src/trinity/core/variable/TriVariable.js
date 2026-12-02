@@ -210,74 +210,52 @@ export class TriVariable extends ITr2EffectValue
   }
 
   /**
-   * Binds this variable's resource into a resource-set description.
-   *
-   * Carbon `TriVariable::CopyToResourceSet` (`TriVariable.cpp:25-67`), which
-   * switches on the content type and answers false for everything that is not
-   * a resource — a float or a matrix is a CONSTANT and reaches a shader
-   * through `CopyValueToEffect`, not through a resource set.
-   *
-   * A PROVIDER THAT HAS NOT RESOLVED STILL BINDS, as an empty slot rather than
-   * a skipped one. That is Carbon's, and it matters: leaving the register
-   * untouched would let a draw read whatever the previous one bound there.
-   *
-   * @adapted Retains the existing JavaScript provider representation and optional texture realization context, with direct resource-set calls.
-   *   Carbon declaration: TriVariable::CopyToResourceSet (trinity/trinity/TriVariable.h:248).
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @param {number} [flags] A `ResourceFlags` word; bit 0 is sRGB.
-   * @param {object} [renderContext] The binding context, an ADDED argument as
-   *   on TriTextureParameter: a texture resource here creates its texture at
-   *   first bind (Carbon creates it in DoPrepare), so a provider that has
-   *   resolved but not yet realized is realized through the context.
-   * @returns {boolean} Whether the slot took the binding.
+   * Binds this variable's texture or GPU buffer as a shader resource.
+   * Carbon: SetSrv (trinity/TriVariable.cpp:25-69, 1bcd480b).
+   * @adapted Prepared texture resources realize on first bind. Null represents the empty native handle when a resource provider is unavailable.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {number} flags ResourceFlags word.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, flags = 0, renderContext = null)
+  SetSrv(stage, registerIndex, flags, renderContext)
   {
     if (this.contentType === TriVariableContentType.TRIVARIABLE_TEXTURE_RES)
     {
       const colorSpace = (flags & ResourceFlags.RESOURCE_FLAG_SRGB)
         ? Tr2ColorSpace.COLOR_SPACE_SRGB
         : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-
-      return resourceDesc.SetSrv__TextureAL(stage, registerIndex, this._Texture(renderContext), colorSpace);
+      renderContext.SetSrv__TextureAL(stage, registerIndex, this._Texture(renderContext), colorSpace);
     }
-
-    if (this.contentType === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
+    else if (this.contentType === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
     {
-      return resourceDesc.SetSrv__BufferAL(stage, registerIndex, this._GpuBuffer());
+      renderContext.SetSrv__BufferAL(stage, registerIndex, this._GpuBuffer());
     }
-
-    return false;
   }
 
   /**
-   * Binds this variable's resource as an unordered-access view.
-   *
-   * Carbon `TriVariable::ApplyUav` (`TriVariable.cpp:69+`). Same switch, no
-   * colour space — a UAV is written rather than sampled.
-   *
-   * @adapted Retains the existing JavaScript provider representation when selecting a texture or GPU buffer.
-   *   Carbon declaration: TriVariable::ApplyUav (trinity/trinity/TriVariable.h:253).
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @returns {boolean} Whether the slot took the binding.
+   * Binds this variable's resource as a UAV, or an empty buffer for a non-resource type.
+   * Carbon: SetUav (trinity/TriVariable.cpp:71-114, 1bcd480b).
+   * @adapted Null represents the empty native handle of the selected resource type.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav(resourceDesc, stage, registerIndex)
+  SetUav(stage, registerIndex, renderContext)
   {
     if (this.contentType === TriVariableContentType.TRIVARIABLE_TEXTURE_RES)
     {
-      return resourceDesc.SetUav__TextureAL(stage, registerIndex, this._Texture());
+      renderContext.SetUav__TextureAL(stage, registerIndex, this._Texture());
     }
-
-    if (this.contentType === TriVariableContentType.TRIVARIABLE_GPUBUFFER)
+    else
     {
-      return resourceDesc.SetUav__BufferAL(stage, registerIndex, this._GpuBuffer());
+      const buffer = this.contentType === TriVariableContentType.TRIVARIABLE_GPUBUFFER ? this._GpuBuffer() : null;
+      renderContext.SetUav__BufferAL(stage, registerIndex, buffer);
     }
-
-    return false;
   }
 
   /**
@@ -307,7 +285,7 @@ export class TriVariable extends ITr2EffectValue
   /**
    * The GPUBUFFER variable's first buffer (Carbon m_gpuBuffer), which is the
    * index Carbon passes; null with no provider.
-   * Custom: names the read CopyToResourceSet and ApplyUav share.
+   * Custom: names the read SetSrv and SetUav share.
    * @returns {object|null} The provider's buffer.
    */
   _GpuBuffer()

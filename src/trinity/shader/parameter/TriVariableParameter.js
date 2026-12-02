@@ -163,44 +163,41 @@ export class TriVariableParameter extends ITriEffectParameter
   }
 
   /**
-   * Delegates to the bound variable, so the store owns the binding
-   * (TriVariableParameter.cpp:58-69). A present variable's result is returned directly.
-   *
-   * Carbon's `TriVariableParameter` forwards to `TriVariable::CopyToResourceSet`
-   * (`TriVariable.cpp:25-67`) for the same reason `CopyValueToEffect` above
-   * forwards: the parameter names a variable, and the variable holds the
-   * value. An unbound parameter binds nothing, which is the one case Carbon's
-   * switch answers false for too.
-   *
-   * @adapted
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @param {number} [flags] A `ResourceFlags` word; bit 0 is sRGB.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: TriVariableParameter::CopyToResourceSet (trinity/trinity/Shader/Parameter/TriVariableParameter.h:39).
+   * Delegates the shader-resource binding to the stored variable when present.
+   * Carbon: SetSrv (trinity/Shader/Parameter/TriVariableParameter.cpp:59-70, 1bcd480b).
+   * @implemented
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {number} flags ResourceFlags word.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, flags = 0, renderContext = null)
+  SetSrv(stage, registerIndex, flags, renderContext)
   {
-    return this.variable ? this.variable.CopyToResourceSet(resourceDesc, stage, registerIndex, flags, renderContext) : false;
+    if (this.variable) this.variable.SetSrv(stage, registerIndex, flags, renderContext);
   }
 
   /**
-   * Delegates the unordered-access binding to the bound variable, or writes an
-   * empty texture binding when absent (TriVariableParameter.cpp:72-83).
-   *
-   * @adapted null represents the native empty Tr2TextureAL in JS AL records.
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: TriVariableParameter::ApplyUav (trinity/trinity/Shader/Parameter/TriVariableParameter.h:44).
+   * Delegates the UAV binding to the stored variable, or clears the texture slot when absent.
+   * Carbon: SetUav (trinity/Shader/Parameter/TriVariableParameter.cpp:73-84, 1bcd480b).
+   * @adapted Null represents the native empty Tr2TextureAL handle.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav(resourceDesc, stage, registerIndex)
+  SetUav(stage, registerIndex, renderContext)
   {
-    return this.variable
-      ? this.variable.ApplyUav(resourceDesc, stage, registerIndex)
-      : resourceDesc.SetUav__TextureAL(stage, registerIndex, null);
+    if (this.variable)
+    {
+      this.variable.SetUav(stage, registerIndex, renderContext);
+    }
+    else
+    {
+      renderContext.SetUav__TextureAL(stage, registerIndex, null);
+    }
   }
 
   /**

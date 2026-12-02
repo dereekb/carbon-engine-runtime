@@ -3,12 +3,12 @@ import { meta } from "#schema";
 // Source: trinity/trinity/Shader/Tr2Material.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
-import { Tr2ResourceSetAL, Tr2ResourceSetDescriptionAL } from "../../../trinityal/Tr2ResourceSetAL/index.js";
+import { Tr2StaticResourceBindings } from "../Tr2StaticResourceBindings.js";
 import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
 import { PassParametersOwner } from "./PassParametersOwner.js";
 
 /**
- * Collects one effect pass's per-stage inputs, rerouted parameters, used resources, and resource-set state.
+ * Collects one effect pass's per-stage inputs, rerouted parameters, used resources, and static bindings.
  *
  * @carbon
  */
@@ -35,28 +35,11 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   @type.object.weak.array("ITriReroutable")
   reroutedParameters = [];
 
-  // TWO DIFFERENT OBJECTS USED TO SHARE THIS NAME, and the field held the
-  // wrong one until 2026-09-05. `Tr2Effect` assigned the READER's
-  // `HlslResourceSetDescription` straight in - a class with `SetSampler` and
-  // the D3D12 heap-view setters, but no `SetSrv`, `SetUav` or
-  // `ClearResources`. Carbon's `m_resourceSetDesc` is a member of the pass
-  // parameters, constructed here and filled at bind time by
-  // `UpdateResourceSetDesc`; it is not something a format reader hands over.
-  //
-  // The reader's object is not junk - its heap views are a fidelity artifact
-  // of the binding-manifest round trip and its own test asserts them - so the
-  // two are separated rather than one deleted.
+  /** m_staticBindings (Tr2StaticResourceBindings), held by value (Shader/Tr2Material.h:141). */
+  staticBindings = new Tr2StaticResourceBindings();
 
-  /** m_resourceSetDesc (Tr2ResourceSetDescriptionAL) */
-  resourceSetDesc = new Tr2ResourceSetDescriptionAL();
-
-  /**
-   * m_resourceSet (Tr2ResourceSetAL), held by value (Shader/Tr2Material.h:142),
-   * so it is created with the pass. A default handle is invalid until
-   * Create__Program fills it (trinityal/src/Tr2ResourceSetAL.cpp:552-555);
-   * IsValid() says whether a set has been created yet.
-   */
-  resourceSet = new Tr2ResourceSetAL();
+  /** Borrowed AL context that supplied the currently retained sampler handles. */
+  staticBindingsContext = null;
 
   /**
    * m_usedResources (std::vector<ITr2EffectValuePtr>)
@@ -72,14 +55,6 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    * @carbon
    */
   usedTextures = null;
-
-  /** m_resourceSetHash (uint32_t) */
-  @type.uint32
-  resourceSetHash = 0;
-
-  /** m_resourceSetDirty (bool) */
-  @type.boolean
-  resourceSetDirty = true;
 
   /**
    * m_compatibleWithGdr (bool)
@@ -98,8 +73,8 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   usedTexturesDirty = true;
 
   /**
-   * Disconnects rerouted values before releasing owned stage and resource-set storage.
-   * Carbon: ~Tr2EffectPassParameters (trinity/trinity/Shader/Tr2Material.cpp:125-132); resource-set value members remain from eee9b12d~1 Shader/Tr2Material.h:137-144, pending the static-binding port.
+   * Disconnects rerouted values before releasing static bindings and stage storage.
+   * Carbon: ~Tr2EffectPassParameters (trinity/trinity/Shader/Tr2Material.cpp:125-132); static bindings are a value member (1bcd480b trinity/trinity/Shader/Tr2Material.h:137-145).
    * @adapted Explicit member teardown replaces C++ value destruction; reference-count Unlock is unsupported.
    * @adapted Bindless used-texture storage is unported and never acquired by this class.
    * @returns {void}
@@ -107,8 +82,8 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   _Destructor()
   {
     for (const parameter of this.reroutedParameters) parameter.SetDestination(null, 0);
-    this.resourceSet.Destroy();
-    CjsGraph.finalDelete(this.resourceSetDesc);
+    CjsGraph.finalDelete(this.staticBindings);
+    this.staticBindingsContext = null;
     for (let i = this.stageInput.length - 1; i >= 0; i--) CjsGraph.finalDelete(this.stageInput[i]);
   }
 

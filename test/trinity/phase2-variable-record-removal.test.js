@@ -11,6 +11,7 @@ import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
+import { Tr2ColorSpace } from "../../npm/dist/global/consts/renderContext/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 const { fieldRow, memberRows } = classRows(ClassInfo);
 
@@ -37,8 +38,8 @@ test("canonical effect-value interface preserves native inert defaults and resou
   assert.equal(getRegisteredConstructor("ITr2EffectValue"), ITr2EffectValue);
   assert.equal(value.CopyValueToEffect(0, bytes, 8, {}), undefined);
   assert.deepEqual(bytes, [1, 2]);
-  assert.equal(value.CopyToResourceSet(resources, 0, 1, 0), false);
-  assert.equal(value.ApplyUav(resources, 0, 1), false);
+  assert.equal(value.SetSrv(0, 1, 0, resources), undefined);
+  assert.equal(value.SetUav(0, 1, resources), undefined);
   assert.equal(value.AddUsedTexture(resources), undefined);
   assert.deepEqual(resources, {});
   assert.deepEqual(ResourceFlags, { RESOURCE_FLAG_NONE: 0, RESOURCE_FLAG_SRGB: 1 });
@@ -139,12 +140,44 @@ test("variable resource adapter preserves binding while its discovery gap remain
   const variable = new TriVariable(), texture = {}, provider = new Provider();
   variable.contentType = TriVariable.ContentType.TRIVARIABLE_TEXTURE_RES;
   variable.SetValue(provider);
-  const calls = [], resourceDesc = { SetSrv__TextureAL: (...args) => { calls.push(args); return true; } };
-  assert.equal(variable.CopyToResourceSet(resourceDesc, 1, 2, 0), true);
-  assert.equal(calls[0][2], texture);
+  const calls = [];
+  const context = {
+    SetSrv__TextureAL: (...args) => calls.push(["srv", ...args]),
+    SetUav__TextureAL: (...args) => calls.push(["uav", ...args])
+  };
+  variable.SetSrv(1, 2, ResourceFlags.RESOURCE_FLAG_SRGB, context);
+  variable.SetUav(5, 3, context);
+  assert.deepEqual(calls, [
+    ["srv", 1, 2, texture, Tr2ColorSpace.COLOR_SPACE_SRGB],
+    ["uav", 5, 3, texture]
+  ]);
+  variable.Clear();
+  calls.length = 0;
+  variable.SetSrv(1, 2, 0, context);
+  variable.SetUav(5, 3, context);
+  assert.deepEqual(calls, [
+    ["srv", 1, 2, null, Tr2ColorSpace.COLOR_SPACE_LINEAR],
+    ["uav", 5, 3, null]
+  ]);
+  variable.SetValue(provider);
   assert.deepEqual(GetResources(variable, []), [], "held mixed-slot discovery gap; no false conditional descriptor");
   const copy = new Copier().CopyTo(variable);
   assert.equal(copy.value, null);
   variable.Clear();
   assert.equal(variable.value, null);
+});
+
+test("a scalar variable leaves SRVs alone but clears the native buffer UAV", () =>
+{
+  const store = new Tr2VariableStore();
+  const variable = store.RegisterVariableInternal("Scalar", TriVariableContentType.TRIVARIABLE_FLOAT, 2.5);
+  const calls = [];
+  const context = {
+    SetSrv__TextureAL: () => assert.fail("scalar touched a texture SRV"),
+    SetSrv__BufferAL: () => assert.fail("scalar touched a buffer SRV"),
+    SetUav__BufferAL: (...args) => calls.push(args)
+  };
+  variable.SetSrv(1, 2, 0, context);
+  variable.SetUav(5, 3, context);
+  assert.deepEqual(calls, [[5, 3, null]]);
 });

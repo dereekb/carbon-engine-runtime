@@ -4,7 +4,6 @@ import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL } from "#trinityal";
 import { Tr2Material } from "./Tr2Material.js";
 import { vec4 } from "#math/vec4";
 import { Tr2ConstantEffectParameter } from "./parameter/Tr2ConstantEffectParameter.js";
@@ -627,21 +626,9 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Builds the per-technique, per-pass parameter mapping from the resolved
-   * shader (Carbon `Tr2Effect::RebuildCachedDataInternal`, Tr2Effect.cpp:693-795).
-   *
-   * The outer list is per TECHNIQUE, each holding `passes` and `libraries`.
-   * That is the shape `Tr2Material`'s readers already expect, so this
-   * assembles the existing material models rather than inventing a structure.
-   *
-   * Device work is NOT PORTED. Carbon creates a constant buffer, a resource set
-   * and sampler-state objects in this same loop; here only the CPU mirror is
-   * allocated, through `Tr2MaterialStageInput`'s own `AllocateConstants` /
-   * `GetSharedConstantBuffer`. The rest is unported.
-   *
-   * @adapted Device-free JS reflection supplies stage signatures in authored order; pass
-   *   descriptions allocate their map here and sampler states are seeded by the applying
-   *   context.
+   * Maps the resolved shader's stage constants and resources to material passes.
+   * Carbon: RebuildCachedDataInternal (trinity/Shader/Tr2Effect.cpp:693-795, 1bcd480b).
+   * @adapted Pass-owned sampler handles are populated on first apply because reflection is device-free.
    * @returns {void}
    */
   _BuildParametersForPasses()
@@ -657,26 +644,6 @@ export class Tr2Effect extends Tr2Material
       for (const pass of technique?.passes ?? [])
       {
         const passParameters = new Tr2EffectPassParameters();
-
-        // Carbon builds the map from stage signatures before material writes
-        // (Tr2EffectDescription.cpp:617-646; Tr2Effect.cpp:708). Our device-free
-        // reflection keeps sampler metadata; states are seeded by the applying
-        // context, as documented on Tr2Material.SeedSamplers.
-        const stages = [];
-        const signatures = [];
-        const ordered = pass.stageOrder?.length ? pass.stageOrder : pass.stageInputs.map((_, stage) => stage);
-        for (const stage of ordered)
-        {
-          if (!pass.stageInputs[stage]?.exists) continue;
-          stages.push(stage);
-          signatures.push(pass.stageInputs[stage].signature);
-        }
-        passParameters.resourceSetDesc = new Tr2ResourceSetDescriptionAL({
-          registers: new Tr2RegisterMapAL({ stages, signatures })
-        });
-        passParameters.resourceSetHash = 0;
-        passParameters.resourceSetDirty = true;
-        passParameters.compatibleWithGdr = true;
 
         const stageInputs = pass?.stageInputs ?? [];
 

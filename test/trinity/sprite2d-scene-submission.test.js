@@ -63,7 +63,7 @@ test("scene batches offset indices and submit through the effect with ring alloc
   mainContext(t, { GetEffectStateManager: () => esm });
   scene._vertexBuffer = { PutData: (_data, bytes) => { calls.push(["vertexBytes", bytes]); return { result: 0, offset: 176 }; }, GetBuffer: () => "vb", DoneUsingData() { calls.push(["vertexDone"]); } };
   scene._indexBuffer = { PutData: (_data, bytes) => { calls.push(["indexBytes", bytes]); return { result: 0, offset: 24 }; }, GetBuffer: () => "ib", DoneUsingData() { calls.push(["indexDone"]); } };
-  scene._effect = { GetPassDescription: () => ({ resourceSetDesc: { SetSrv__TextureAL: () => false } }), Render(callback) { calls.push(["render", callback._indexCount, callback._drawCallStartIndex]); } };
+  scene._effect = { Render(callback) { calls.push(["render", callback._indexCount, callback._drawCallStartIndex]); } };
   scene._SelectEffect = () => true;
   scene.RenderTriangleVerts([vertex, vertex], 2, [0, 1, 0], 3);
   scene.RenderTriangleVerts([vertex], 1, [0, 0, 0], 3);
@@ -113,7 +113,6 @@ function captureContext(t)
   mainContext(t, context);
   scene._indexBuffer = { GetBuffer: () => "direct" };
   scene._effect = {
-    GetPassDescription: () => ({ resourceSetDesc: { SetSrv__TextureAL: () => false } }),
     Render(entry) { draws.push([entry.numVertices, entry.startIndex, entry.primitiveCount]); }
   };
   scene._SelectEffect = () => true;

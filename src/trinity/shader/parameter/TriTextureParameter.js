@@ -244,54 +244,25 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   }
 
   /**
-   * Binds this parameter's texture into a resource-set description.
-   *
-   * Carbon `TriTextureParameter::CopyToResourceSet`
-   * (`Shader/Parameter/TriTextureParameter.cpp`), which is this and nothing
-   * else. THE CLASS HAD NO SUCH METHOD AT ALL until 2026-09-05 — the three
-   * lesser texture parameters at least carried a `return false` stub, while
-   * the main texture-bearing one carried nothing, so nothing bound.
-   *
-   * `flags` is Carbon's `ResourceFlags`, which a mapped resource stores in
-   * `registerCount` — for a resource that field is a flag word, not a count.
-   *
-   * @implemented
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @param {number} [flags] A `ResourceFlags` word; bit 0 is sRGB.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: TriTextureParameter::CopyToResourceSet (trinity/trinity/Shader/Parameter/TriTextureParameter.h:42).
+   * Binds the selected texture resource with the requested color space.
+   * Carbon: SetSrv (trinity/Shader/Parameter/TriTextureParameter.cpp:177-186, 1bcd480b).
+   * @adapted The applying context realizes prepared textures on first bind. An empty handle selects the browser AL placeholder while unavailable.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {number} flags ResourceFlags word.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, flags = 0, renderContext = null)
+  SetSrv(stage, registerIndex, flags, renderContext)
   {
     const colorSpace = (flags & ResourceFlags.RESOURCE_FLAG_SRGB)
       ? Tr2ColorSpace.COLOR_SPACE_SRGB
       : Tr2ColorSpace.COLOR_SPACE_LINEAR;
-
-    // Carbon binds `m_cachedTexture`: the resource's `Tr2TextureAL`, or the
-    // renderer's fallback while the resource is not loaded
-    // (`TriTextureParameter.cpp:372-381`). The low-res stand-in wins while one
-    // is active; `GetResource` already answers that question here.
-    //
-    // THE CONTEXT IS AN ADDED ARGUMENT. Carbon's resource makes its texture in
-    // `DoPrepare` through a process-wide context; ours is made here, at first
-    // bind, through the binding context (see `Tr2ImageIOHelpers`). Until the
-    // resource is prepared an empty AL binding selects the backend fallback.
-    // The resource's texture-change event, fired when it becomes prepared,
-    // re-dirties the material so the realized texture replaces the fallback
-    // on the next apply; a resource provider is never an AL texture value.
     const resource = this.GetResource();
+    const texture = resource ? RealizeTexture(resource, renderContext) : null;
 
-    // NO RESOURCE AT ALL - an empty path, as Tonemapping::ApplyLuts gives its
-    // unused LUT slots. Carbon binds Tr2Renderer::GetFallbackTexture here
-    // (cpp:371-379), a static we cannot reach (see
-    // Tr2TextureAnimationParameter.CopyToResourceSet); an empty srv, which the
-    // backend fills with its dummy texture, is the same degraded bind.
-    if (!resource) return resourceDesc.SetSrv__TextureAL(stage, registerIndex, null, colorSpace);
-
-    const texture = RealizeTexture(resource, renderContext);
-    return resourceDesc.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
+    renderContext.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
   }
 
   /** Providers whose texture-change event this parameter listens to (Carbon's m_resource and m_lowResResource). */
@@ -333,26 +304,22 @@ export class TriTextureParameter extends ITriEffectTextureParameter
 
   /**
    * Binds this parameter's texture as an unordered-access view at its mip.
-   *
-   * Carbon `TriTextureParameter::ApplyUav` (same file). No colour space: a UAV
-   * is written, not sampled, so there is no transfer function to apply.
-   *
-   * @implemented
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: TriTextureParameter::ApplyUav (trinity/trinity/Shader/Parameter/TriTextureParameter.h:47).
+   * Carbon: SetUav (trinity/Shader/Parameter/TriTextureParameter.cpp:189-195, 1bcd480b).
+   * @adapted The provider's texture is read directly and null represents an empty AL texture handle.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav(resourceDesc, stage, registerIndex)
+  SetUav(stage, registerIndex, renderContext)
   {
-    // Carbon binds m_cachedTexture, the provider's texture (cpp:189-195).
     const resource = this.GetResource();
-    return resourceDesc.SetUav__TextureAL(stage, registerIndex, resource ? resource.GetTexture() : null, this.uavMipLevel);
+    renderContext.SetUav__TextureAL(stage, registerIndex, resource ? resource.GetTexture() : null, this.uavMipLevel);
   }
 
   /**
-   * Always true - a texture swap must dirty the owning materials' resource sets.
+   * A texture swap marks the owning materials' used textures dirty.
    *
    * @implemented
    * @carbon
@@ -622,8 +589,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   }
 
   /**
-   * Tells every owning material that its resource sets and constant buffers are
-   * stale.
+   * Marks used textures and constant buffers dirty on each owning material.
    *
    * @adapted
    * @carbon

@@ -259,16 +259,15 @@ test("a loaded texture resource handed to a runtime texture parameter is made on
 
   const parameter = new Tr2RuntimeTextureParameter();
   parameter.Create("LookupTable", resource);
-  let bound;
-  const description = { SetSrv__TextureAL: (_stage, _register, texture) => { bound = texture; return true; } };
+  const context = StubContext();
+  const bindings = [];
+  context.SetSrv__TextureAL = (stage, register, texture) => { bindings.push({ stage, register, texture }); return 0; };
 
-  // No context: nothing to make it through, so the placeholder.
-  parameter.CopyToResourceSet(description, 5, 2, 0);
-  assert.equal(bound, null);
-
-  parameter.CopyToResourceSet(description, 5, 2, 0, StubContext());
-  assert.notEqual(bound, null);
-  assert.equal(resource.GetTexture(), bound, "made once, kept on the resource");
+  parameter.SetSrv(5, 2, 0, context);
+  const texture = resource.GetTexture();
+  assert.notEqual(texture, null, "binding realized the prepared lookup table through the applying context");
+  parameter.SetSrv(5, 2, 0, context);
+  assert.deepEqual(bindings, [{ stage: 5, register: 2, texture }, { stage: 5, register: 2, texture }]);
 });
 
 test("VTA textures load the first volume frame through the ordinary texture resource route", async () =>

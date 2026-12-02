@@ -103,8 +103,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Invalidates the resource sets of every material this parameter is attached
-   * to.
+   * Notifies attached materials when the texture provider changes.
    *
    * @implemented
    * @carbon
@@ -112,51 +111,39 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
 
   OnModified(propertyName)
   {
-    if (IsMatch(propertyName, "texture")) this._invalidateResourceSets();
+    if (IsMatch(propertyName, "texture")) this._NotifyResourceChanged();
     return true;
   }
 
   /**
-   * Deliberately does nothing: Carbon caches the effect resource type here for
-   * later resource-set binding, which the Trinity layer leaves to engine adapters.
+   * Carbon caches the reflected resource type to choose a renderer fallback.
    *
-   * @adapted
+   * @notImplemented The browser AL currently supplies its own placeholders.
    * @carbon
    */
 
   RebuildEffectHandles(_effectRes)
   {
-
-    // Carbon caches the effect resource type here for later resource-set
-    // binding. Not ported yet.
   }
 
   /**
-   * Carbon `CopyToResourceSet` (`Tr2RuntimeTextureParameter.cpp:30-46`): the
-   * provider's texture as a shader resource. With none, a null binding, which
-   * a backend fills with its placeholder as Carbon's fallback texture.
-   *
-   * @adapted a provider that is a loaded texture resource has its texture
-   *   made here, on first bind, through the trailing `renderContext`
-   *   (`RealizeTexture`), as `TriTextureParameter` and `TriVariable` do; Carbon
-   *   made it at load. Without this, a `TriTextureRes` handed to
-   *   `Tr2Effect.SetParameter` (CORTAO's lookup table) bound the placeholder
-   *   forever.
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @param {number} [flags] A `ResourceFlags` word; bit 0 is sRGB.
-   * @param {object} [renderContext] The context a resource's texture is made through.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: Tr2RuntimeTextureParameter::CopyToResourceSet (trinity/trinity/Shader/Parameter/Tr2RuntimeTextureParameter.h:19).
+   * Binds the provider's sampled texture with the requested color space.
+   * Carbon: SetSrv (trinity/Shader/Parameter/Tr2RuntimeTextureParameter.cpp:30-46, 1bcd480b).
+   * @adapted Prepared texture resources are realized on first bind. An empty handle selects the browser AL placeholder.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {number} flags ResourceFlags word.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, flags = 0, renderContext = null)
+  SetSrv(stage, registerIndex, flags, renderContext)
   {
     const colorSpace = (flags & ResourceFlags.RESOURCE_FLAG_SRGB)
       ? Tr2ColorSpace.COLOR_SPACE_SRGB
       : Tr2ColorSpace.COLOR_SPACE_LINEAR;
 
-    return resourceDesc.SetSrv__TextureAL(stage, registerIndex, this._Texture(renderContext), colorSpace);
+    renderContext.SetSrv__TextureAL(stage, registerIndex, this._Texture(renderContext), colorSpace);
   }
 
   /**
@@ -183,23 +170,26 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Carbon `ApplyUav` (`Tr2RuntimeTextureParameter.cpp:49-60`): the
-   * provider's texture as an unordered-access view at this parameter's mip.
-   *
-   * @implemented
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: Tr2RuntimeTextureParameter::ApplyUav (trinity/trinity/Shader/Parameter/Tr2RuntimeTextureParameter.h:24).
+   * Binds the provider's texture as a UAV at the configured mip, or clears it when absent.
+   * Carbon: SetUav (trinity/Shader/Parameter/Tr2RuntimeTextureParameter.cpp:49-62, 1bcd480b).
+   * @adapted Null represents the native empty Tr2TextureAL handle.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav(resourceDesc, stage, registerIndex)
+  SetUav(stage, registerIndex, renderContext)
   {
     const texture = this.texture ? this.texture.GetTexture() : null;
-
-    return texture
-      ? resourceDesc.SetUav__TextureAL(stage, registerIndex, texture, this.uavMipLevel)
-      : resourceDesc.SetUav__TextureAL(stage, registerIndex, null);
+    if (texture)
+    {
+      renderContext.SetUav__TextureAL(stage, registerIndex, texture, this.uavMipLevel);
+    }
+    else
+    {
+      renderContext.SetUav__TextureAL(stage, registerIndex, null);
+    }
   }
 
   /**
@@ -248,7 +238,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Registers a material to be invalidated when this parameter changes;
+   * Registers a material to be notified when this parameter changes;
    * duplicates are ignored.
    *
    * @implemented
@@ -263,10 +253,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
     }
   }
 
-  /**
-   * Drops a material from the tracked list, so later texture swaps no longer
-   * invalidate its resource sets.
-   */
   /**
    * Renew the bound provider when it is a cached resource - the SSAO lookup
    * table, say - so the material using it does not lose it to an idle purge
@@ -294,7 +280,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Stops tracking a material so later texture changes no longer invalidate its resource sets.
+   * Removes the material from future texture-change notifications.
    *
    * @implemented
    * @carbon
@@ -309,12 +295,12 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
     }
   }
 
-  /** Invalidates every attached material directly (Tr2RuntimeTextureParameter.cpp:17-27). */
-  _invalidateResourceSets()
+  /** Notifies attached materials of a resource change (Tr2RuntimeTextureParameter.cpp:17-27). */
+  _NotifyResourceChanged()
   {
     for (const material of this._materials)
     {
-      material.InvalidateResourceSets();
+      material.ResourceChanged();
     }
   }
 }

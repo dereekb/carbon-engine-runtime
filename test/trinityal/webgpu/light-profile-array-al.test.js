@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
-import { CjsWebgpuRenderContextAL, CjsWebgpuResourceSetAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
-import { Tr2ResourceSetDescriptionAL } from "../../../npm/dist/trinityal/index.js";
+import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
+import { ALResult } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
 import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
@@ -17,7 +17,7 @@ import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
 // Carbon creates it as one 2D texture of `arraySize` slices with every mip
 // (Tr2TextureArray.cpp:146-199), the manager publishes it as LightProfileArray
 // (Tr2LightManager.cpp:171), and a texture variable binds its texture as a
-// shader resource (TriVariable::CopyToResourceSet). With no profile loaded the
+// shader resource (TriVariable::SetSrv). With no profile loaded the
 // array has no texture, which Carbon binds as an invalid SRV; WebGPU takes the
 // zeroed dummy of the layout's dimension.
 
@@ -32,13 +32,18 @@ const PROFILE_BINDING = { group: 0, binding: 0, resourceKind: "sampled-resource"
 
 function composed()
 {
-  const calls = { textures: [], writes: [], views: [] };
+  const calls = { textures: [], writes: [], views: [], bindGroups: [] };
   const device = {
     features: new Set(),
     lost: new Promise(() => {}),
     limits: { maxTextureDimension2D: 8192, maxTextureDimension3D: 2048, maxBufferSize: 268435456, maxSampledTexturesPerShaderStage: 16, maxSamplersPerShaderStage: 16, maxStorageTexturesPerShaderStage: 4, maxStorageBuffersPerShaderStage: 8, maxUniformBuffersPerShaderStage: 12 },
     createShaderModule: descriptor => ({ kind: "module", descriptor }),
     createBindGroupLayout: descriptor => ({ kind: "bind-group-layout", descriptor }),
+    createBindGroup(descriptor)
+    {
+      calls.bindGroups.push(descriptor);
+      return { kind: "bind-group", descriptor };
+    },
     createPipelineLayout: descriptor => ({ kind: "pipeline-layout", descriptor }),
     createBuffer: descriptor => ({ kind: "buffer", descriptor, destroy() {} }),
     createSampler: descriptor => ({ kind: "sampler", descriptor }),
@@ -88,19 +93,20 @@ function profileBitmap(peak)
   return Tr2LightProfileRes.bitmapFromBake(CjsIESFormat.read(bytes, { emit: "lightProfile" }));
 }
 
-/** The resolved profile entry of a set built from the array, bound through a LightProfileArray variable. */
-function bindThroughVariable(al, array)
+/** Resolves the profile SRV through the selected program's per-draw WebGPU bind group. */
+function bindThroughVariable(al, context, calls, array)
 {
   const store = new Tr2VariableStore();
   store.RegisterVariableInternal("LightProfileArray", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, array);
 
   const program = programWith(al, [ PROFILE_BINDING ]);
-  const description = new Tr2ResourceSetDescriptionAL({ program });
-  store.FindVariable("LightProfileArray").CopyToResourceSet(description, ShaderType.PIXEL_SHADER, 15);
-
-  const set = new CjsWebgpuResourceSetAL();
-  set.Create(description, program, al);
-  return set.GetEntries().get("0:0");
+  assert.equal(context.SetShaderProgram(program), ALResult.S_OK);
+  store.FindVariable("LightProfileArray").SetSrv(ShaderType.PIXEL_SHADER, 15, 0, context);
+  assert.equal(al._EmitBindGroups(), true);
+  assert.equal(calls.bindGroups.length, 1);
+  const [ entry ] = calls.bindGroups[0].entries;
+  assert.equal(entry.binding, PROFILE_BINDING.binding);
+  return entry.resource;
 }
 
 test("the profile array is one r16float texture of sixteen slices and eleven mips, bound as a 2d-array view", () =>
@@ -125,7 +131,7 @@ test("the profile array is one r16float texture of sixteen slices and eleven mip
     assert.equal(calls.writes.length, 16 * 11);
     assert.deepEqual([ ...new Set(calls.writes.map(write => write.destination.origin.z)) ], Array.from({ length: 16 }, (_, layer) => layer));
 
-    const entry = bindThroughVariable(al, array);
+    const entry = bindThroughVariable(al, context, calls, array);
     assert.equal(entry.dimension, "2d-array");
     assert.doesNotMatch(String(entry.label), /dummy/u, "the array's own texture, not a stand-in");
   }
@@ -137,7 +143,7 @@ test("the profile array is one r16float texture of sixteen slices and eleven mip
 
 test("with no profile loaded the slot takes the zeroed 2d-array dummy", () =>
 {
-  const { al } = composed();
+  const { al, calls } = composed();
   const context = Tr2RenderContext_GetMainThreadRenderContext();
   context.SetRenderContextAL(al);
   try
@@ -146,7 +152,7 @@ test("with no profile loaded the slot takes the zeroed 2d-array dummy", () =>
     array._OnPrepareResources();
     assert.equal(array.GetTexture(), null, "Carbon's invalid m_texture");
 
-    const entry = bindThroughVariable(al, array);
+    const entry = bindThroughVariable(al, context, calls, array);
     assert.equal(entry.dimension, "2d-array");
     assert.match(String(entry.label), /dummy 2d-array/u);
   }

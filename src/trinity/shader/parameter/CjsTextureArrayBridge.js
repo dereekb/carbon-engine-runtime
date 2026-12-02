@@ -93,19 +93,14 @@ export class CjsTextureArrayBridge
   }
 
   /**
-   * Binds the merged texture as `TriTextureParameter.CopyToResourceSet` binds
-   * its own: the realized texture, else null so the backend selects Carbon's
-   * fallback (its per-dimension dummy). A resource provider is never an AL
-   * texture value. The effect's resource sets rebuild when it completes.
-   *
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The merged register.
-   * @param {number} [flags] A `ResourceFlags` word; bit 0 is sRGB.
-   * @param {object|null} [renderContext] The context the texture is made through.
-   * @returns {boolean} Whether the slot took the binding.
+   * Binds the merged texture as a direct SRV, using the AL placeholder until prepared.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Merged register.
+   * @param {number} flags ResourceFlags word.
+   * @param {Tr2RenderContext} renderContext Binding and texture realization context.
+   * @returns {void}
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, flags = 0, renderContext = null)
+  SetSrv(stage, registerIndex, flags, renderContext)
   {
     const colorSpace = (flags & ResourceFlags.RESOURCE_FLAG_SRGB)
       ? Tr2ColorSpace.COLOR_SPACE_SRGB
@@ -113,7 +108,7 @@ export class CjsTextureArrayBridge
     const resource = this.GetResource();
     const texture = resource ? RealizeTexture(resource, renderContext) : null;
 
-    return resourceDesc.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
+    renderContext.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
   }
 }
 

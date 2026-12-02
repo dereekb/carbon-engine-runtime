@@ -26,7 +26,7 @@ function shaderWith(stages)
 {
   const stageInputs = [];
   for (const [ stageType, value ] of Object.entries(stages)) stageInputs[Number(stageType)] = value;
-  const pass = { stageInputs, resourceSetDesc: null, renderStateValues: [], stageOrder: [] };
+  const pass = { stageInputs, renderStateValues: [], stageOrder: [] };
   return { GetEffect: () => ({ techniques: [ { passes: [ pass ] } ] }), ProcessEffect() {} };
 }
 
@@ -46,7 +46,7 @@ test("parametersForPasses is built per technique, then per pass", () =>
   assert.equal(effect.parametersForPasses.length, 1);
   assert.equal(effect.parametersForPasses[0].passes.length, 1);
   // The shape Tr2Material's readers already expect.
-  assert.equal(typeof effect.parametersForPasses[0].passes[0].resourceSetDirty, "boolean");
+  assert.equal(effect.parametersForPasses[0].passes[0].staticBindings.IsEmpty(), true);
   assert.equal(effect.parametersForPasses[0].passes[0].stageInput.length, 6);
 });
 

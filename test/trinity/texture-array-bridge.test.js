@@ -2,7 +2,7 @@ import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Tr2Effect, TriTextureParameter } from "../../npm/dist/trinity/shader/index.js";
+import { Tr2Effect, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2Pass, Tr2Shader, TriTextureParameter } from "../../npm/dist/trinity/shader/index.js";
 import { ShaderStageType } from "../../npm/dist/resource/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
@@ -13,22 +13,21 @@ import { composeStubResMan } from "../support/stubResMan.js";
 
 const { PIXEL_SHADER } = ShaderStageType;
 
-/** A shader-shaped object with one pixel stage holding `resources`. */
+/** A reflected pass with a merged resource in the pixel stage. */
 function shaderWith(resources)
 {
-  const stage = {
-    exists: true,
-    constants: [],
-    resources,
-    uavs: new Map(),
-    samplers: new Map(),
-    constantValues: new Uint8Array(0),
-    GetConstantBufferSize: () => 0
-  };
-  const stageInputs = [];
-  stageInputs[PIXEL_SHADER] = stage;
-  const pass = { stageInputs, resourceSetDesc: null, renderStateValues: [], stageOrder: [] };
-  return { GetEffect: () => ({ techniques: [ { passes: [ pass ] } ] }), ProcessEffect() {} };
+  const stage = new Tr2EffectStageInput();
+  stage.exists = true;
+  stage.stageType = PIXEL_SHADER;
+  stage.resources = resources;
+  const pass = new Tr2Pass();
+  pass.stageInputs = [new Tr2EffectStageInput(), stage];
+  const technique = new Tr2EffectTechnique();
+  technique.shaderTypeMask = 1 << PIXEL_SHADER;
+  technique.passes = [pass];
+  const shader = new Tr2Shader();
+  shader.effect.techniques = [technique];
+  return shader;
 }
 
 /** An effect with the three detail maps, merged at t5. */
@@ -40,25 +39,23 @@ function detailEffect(paths, packed = false)
     const parameter = new TriTextureParameter();
     parameter.name = `Detail${index + 1}Map`;
     if (path) parameter.SetResourcePath(path);
-    // The shader here is a reflection-shaped stand-in, which the members'
-    // own handle rebuild refuses; their handles are not what is tested.
-    parameter.RebuildEffectHandles = () => {};
     effect.resources.push(parameter);
   });
   effect.shader = shaderWith(new Map([
-    [ 5, { name: "Detail1Map", arrayLayers: [ "Detail1Map", "Detail2Map", "Detail3Map" ], packed } ]
+    [ 5, Object.assign(new Tr2EffectResource(), { name: "Detail1Map", arrayLayers: [ "Detail1Map", "Detail2Map", "Detail3Map" ], packed }) ]
   ]));
   effect.RebuildCachedData();
   return effect;
 }
 
-/** What the merged register's value binds, through a recording description. */
+/** Captures the direct SRV sent by the converted material pass. */
 function bind(effect)
 {
-  const [ merged ] = effect.parametersForPasses[0].passes[0].stageInput[PIXEL_SHADER].textures;
   const bound = [];
-  const desc = { SetSrv__TextureAL: (stage, register, resource) => { bound.push({ stage, register, resource }); return true; } };
-  merged.sourceValue.CopyToResourceSet(desc, PIXEL_SHADER, merged.registerIndex, merged.registerCount, null);
+  const context = { SetSrv__TextureAL: (stage, register, resource) => { bound.push({ stage, register, resource }); return 0; } };
+  effect.ApplyMaterialDataForPass(0, 0, context);
+  assert.equal(bound.length, 1);
+  assert.equal(bound[0].stage, PIXEL_SHADER);
   return bound[0];
 }
 

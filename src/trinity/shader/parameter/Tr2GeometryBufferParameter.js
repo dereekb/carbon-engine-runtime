@@ -146,50 +146,36 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Binds this parameter's geometry buffer as a shader resource.
-   *
-   * Carbon `Tr2GeometryBufferParameter::CopyToResourceSet`. No colour space —
-   * a buffer has no transfer function — so `flags` is accepted for the shared
-   * signature and unread, exactly as Carbon's is.
-   *
-   * A MISSING BUFFER BINDS NOTHING HERE and binds an EMPTY UAV below. That
-   * asymmetry is Carbon's: an unbound srv register keeps whatever the previous
-   * draw left, which a shader may legitimately still be reading, while an
-   * unbound uav must be cleared or the next dispatch writes into a stale one.
-   *
+   * Binds the selected mesh buffer as a shader resource when available.
+   * Carbon: SetSrv (trinity/Shader/Parameter/Tr2GeometryBufferParameter.cpp:104-120, 1bcd480b).
    * @implemented
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @param {number} [_flags] A `ResourceFlags` word; unread for a buffer.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: Tr2GeometryBufferParameter::CopyToResourceSet (trinity/trinity/Shader/Parameter/Tr2GeometryBufferParameter.h:34).
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {number} _flags ResourceFlags word, unused for a buffer.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, _flags = 0)
+  SetSrv(stage, registerIndex, _flags, renderContext)
   {
-    const buffer = this.gpuBuffer?.GetGpuBuffer(this.meshIndex);
-
-    if (!buffer) return false;
-
-    return resourceDesc.SetSrv__BufferAL(stage, registerIndex, buffer);
+    const buffer = this.gpuBuffer ? this.gpuBuffer.GetGpuBuffer(this.meshIndex) : null;
+    if (buffer) renderContext.SetSrv__BufferAL(stage, registerIndex, buffer);
   }
 
   /**
-   * Binds this parameter's geometry buffer as an unordered-access view, or an
-   * empty one when nothing is attached — see the note above on why.
-   *
-   * Carbon `Tr2GeometryBufferParameter::ApplyUav`.
-   *
-   * @implemented
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: Tr2GeometryBufferParameter::ApplyUav (trinity/trinity/Shader/Parameter/Tr2GeometryBufferParameter.h:39).
+   * Binds the selected mesh buffer as a UAV, or clears the binding when absent.
+   * Carbon: SetUav (trinity/Shader/Parameter/Tr2GeometryBufferParameter.cpp:123-140, 1bcd480b).
+   * @adapted Null represents the native empty Tr2BufferAL handle.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav(resourceDesc, stage, registerIndex)
+  SetUav(stage, registerIndex, renderContext)
   {
-    return resourceDesc.SetUav__BufferAL(stage, registerIndex, this.gpuBuffer?.GetGpuBuffer(this.meshIndex) ?? null);
+    const buffer = this.gpuBuffer ? this.gpuBuffer.GetGpuBuffer(this.meshIndex) : null;
+    renderContext.SetUav__BufferAL(stage, registerIndex, buffer);
   }
 
   /**

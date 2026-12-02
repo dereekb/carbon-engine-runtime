@@ -1,18 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2RuntimeTextureParameter, Tr2Material, TriTransformParameter, Tr2RenderContext, TriVariableParameter, TriVariable } from "../../npm/dist/trinity/index.js";
-import { Tr2ResourceSetDescriptionAL } from "../../npm/dist/trinityal/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 
-test("runtime texture changes require attached materials to invalidate resource sets", () =>
+test("runtime texture changes require ResourceChanged on attached materials", () =>
 {
   const parameter = new Tr2RuntimeTextureParameter();
   const material = new Tr2Material();
   parameter.OnAddedToMaterial(material);
-  material.InvalidateResourceSets = undefined;
-  assert.throws(() => parameter.OnModified("texture"), /InvalidateResourceSets/);
+  material.ResourceChanged = undefined;
+  assert.throws(() => parameter.OnModified("texture"), /ResourceChanged/);
   let calls = 0;
-  material.InvalidateResourceSets = () => calls++;
+  material.ResourceChanged = () => calls++;
   parameter.OnModified("texture");
   assert.equal(calls, 1);
 });
@@ -37,25 +36,36 @@ test("fixed transform parameters need no render context", () =>
   assert.deepEqual(Array.from(dest), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 });
 
-for (const method of ["CopyToResourceSet", "ApplyUav"])
-{
-  test(`variable parameters return the present variable's ${method} result directly`, () =>
-  {
-    const parameter = new TriVariableParameter();
-    parameter.variable = new TriVariable();
-    parameter.variable[method] = () => undefined;
-    assert.equal(parameter[method](new Tr2ResourceSetDescriptionAL(), 0, 2), undefined);
-  });
-}
-
-test("unbound variables preserve the native empty resource and UAV branches", () =>
+test("variable parameters require and forward the native direct binding methods", () =>
 {
   const parameter = new TriVariableParameter();
-  const desc = new Tr2ResourceSetDescriptionAL();
+  parameter.variable = new TriVariable();
+  const context = new Tr2RenderContext();
   const calls = [];
-  desc.SetUav__TextureAL = (...args) => { calls.push(args); return true; };
-  assert.equal(parameter.CopyToResourceSet(desc, 0, 2), false);
-  assert.equal(parameter.ApplyUav(desc, 1, 3), true);
-  assert.deepEqual(calls, [[1, 3, null]]);
+  const srvArgs = [0, 2, 1, context];
+  const uavArgs = [5, 3, context];
+
+  parameter.variable.SetSrv = undefined;
+  assert.throws(() => parameter.SetSrv(...srvArgs), /SetSrv/);
+  parameter.variable.SetUav = undefined;
+  assert.throws(() => parameter.SetUav(...uavArgs), /SetUav/);
+
+  parameter.variable.SetSrv = (...args) => { calls.push(args); return 1; };
+  parameter.variable.SetUav = (...args) => { calls.push(args); return 1; };
+  assert.equal(parameter.SetSrv(...srvArgs), undefined);
+  assert.equal(parameter.SetUav(...uavArgs), undefined);
+  assert.deepEqual(calls, [srvArgs, uavArgs]);
 });
 
+test("an unbound variable parameter skips its SRV and clears its texture UAV", () =>
+{
+  const parameter = new TriVariableParameter();
+  const calls = [];
+  const context = {
+    SetSrv__TextureAL: () => assert.fail("unbound variable touched an SRV"),
+    SetUav__TextureAL: (...args) => calls.push(args)
+  };
+  parameter.SetSrv(0, 2, 0, context);
+  parameter.SetUav(5, 3, context);
+  assert.deepEqual(calls, [[5, 3, null]]);
+});

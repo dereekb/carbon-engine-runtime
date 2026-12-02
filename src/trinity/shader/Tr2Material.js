@@ -6,10 +6,10 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 import { type } from "#schema";
 import { Tr2Shader } from "./Tr2Shader.js";
 import { ShaderType, CompareFunc } from "#consts/render-context";
-import { FNV1_INITIAL, hashFnv1Floats } from "../../global/utils/hash.js";
 import { Failed } from "../../trinityal/ALResult.js";
+import { RenderContextALOf } from "../../trinityal/renderContextAL.js";
 import { Tr2ConstantUsageAL, Tr2SamplerStateAL } from "../../trinityal/index.js";
-import { Tr2EffectStateManager } from "./Tr2EffectStateManager.js";
+import { Tr2EffectParameterAnnotation } from "#resource/shader";
 import { EFFECT_CONSTANTS } from "../core/Tr2Renderer.js";
 import { SAMPLER_LOD_UNBOUNDED } from "../../trinityal/Tr2HalHelperStructures/Tr2SamplerDescription.js";
 
@@ -42,7 +42,27 @@ function SamplerDescriptionFromOverride(override)
   };
 }
 
-/** Owns a resolved shader's per-technique pass and library bindings, resource invalidation, texture LOD forwarding, and draw-sort state. */
+/**
+ * Checks the first authored IsHeapView annotation for this name.
+ * Carbon: IsHeapView (trinity/Shader/Tr2EffectDescription.cpp:732-747, 1bcd480b).
+ * @implemented
+ */
+function IsHeapView(shader, name)
+{
+  if (!name) return false;
+  const annotations = shader.GetParameterAnnotations(name);
+  if (!annotations) return false;
+  const annotation = annotations.find(entry => entry.name === "IsHeapView");
+  return !!annotation && annotation.type === Tr2EffectParameterAnnotation.Type.BOOL && annotation.boolValue;
+}
+
+/** Orders one reflected map as Carbon's integer-keyed stage maps. */
+function RegisterEntries(registers)
+{
+  return Array.from(registers).sort((left, right) => left[0] - right[0]);
+}
+
+/** Owns a resolved shader's material inputs, direct resource binding, and texture LOD forwarding. */
 @be.define({
   name: "Tr2Material",
   // Tr2Material.h:198-199: the C++ base list, in Carbon's order.
@@ -86,10 +106,6 @@ export class Tr2Material extends IRoot
   @type.object.ref.array("ITriEffectTextureParameter")
   lodTextureParameters = [];
 
-  /** m_resourceSetHash (mutable uint32_t) */
-  @type.uint32
-  resourceSetHash = 0;
-
   /**
    * m_compatibleWithGdr (bool)
    *
@@ -111,16 +127,6 @@ export class Tr2Material extends IRoot
   }
 
   /**
-   * The resource-set hash, which doubles as the material's draw-sort key; 0
-   * whenever the resource sets have been invalidated.
-   */
-
-  GetSortValue()
-  {
-    return this.resourceSetHash;
-  }
-
-  /**
    * The Tr2Shader supplying reflection and render state for this material, or
    * null before one is resolved.
    *
@@ -133,169 +139,65 @@ export class Tr2Material extends IRoot
   }
 
   /**
-   * The per-pass parameter block for a technique/pass pair
-   * (Tr2Material.cpp:376-379). Carbon indexes directly; an index out of range
-   * is a caller bug, not an absence.
-   *
-   * @param {number} [techniqueIndex=0] Technique index.
-   * @param {number} [passIndex=0] Pass index within the technique.
-   * @returns {Tr2EffectPassParameters} The pass parameters.
-   */
-
-  GetPassDescription(techniqueIndex = 0, passIndex = 0)
-  {
-    return this.parametersForPasses[techniqueIndex].passes[passIndex];
-  }
-
-  /**
-   * Binds one pass's parameters: its constants to the stages that read them,
-   * and its resources through a resource set built from the description.
-   *
-   * Carbon `Tr2Material::ApplyMaterialDataForPass`
-   * (`Shader/Tr2Material.cpp:209-253`). THIS IS THE METHOD THE INTENT QUEUE
-   * WAS BUILT AROUND NOT HAVING - the browser backend's resolver reimplemented
-   * its effect on the engine side because "the engine does device work" was
-   * read as the engine PACKAGE rather than the abstraction layer. It belongs
-   * here, and everything it touches is a description or a handle.
-   *
-   * ONLY THE STAGES THE TECHNIQUE DECLARES are walked, which is what the mask
-   * is for: a technique with no geometry shader must not bind one's constants.
-   *
+   * Applies static bindings, then each declared stage's constants and resources.
+   * Carbon: ApplyMaterialDataForPass (trinity/Shader/Tr2Material.cpp:206-227, 1bcd480b).
+   * @adapted Device-free reflection leaves sampler realization to the applying AL context, which the browser may replace on the same facade.
    * @param {number} techniqueIndex Technique index.
    * @param {number} passIndex Pass index within the technique.
-   * @param {object} renderContext The context to bind against.
-   * @returns {boolean} Whether the pass was applied.
+   * @param {Tr2RenderContext} renderContext Context with the pass pipeline already bound.
+   * @returns {void}
    * @carbon
    */
-
   ApplyMaterialDataForPass(techniqueIndex, passIndex, renderContext)
   {
-    if (!this.shader) return false;
-
-    const pass = this.GetPassDescription(techniqueIndex, passIndex);
-
-    // SEEDED ON FIRST APPLY, THROUGH THE CONTEXT THAT APPLIES. Carbon seeds the
-    // pass description with sampler states at effect load through the
-    // main-thread context (Tr2EffectDescription.cpp:436, :639-650) and applies
-    // overrides per rebuild (Tr2Effect.cpp:623-662). Ours has no process-wide
-    // device context - `Tr2RenderContext_GetMainThreadRenderContext()`
-    // exists, but nothing installs a backend on it - so seeding there made
-    // every sampler state the stub's, which a WebGPU resource set cannot bind
-    // and replaced with its dummy. A pass with no valid set yet is seeded here,
-    // by the context that will build its resource set, of that backend's kind.
-    if (!pass.resourceSet.IsValid()) this.SeedSamplers(techniqueIndex, passIndex, pass, renderContext);
+    if (!this.shader) return;
 
     let mask = this.shader.GetShaderTypeMask(techniqueIndex);
-    let descChanged = pass.resourceSetDirty;
+    const pass = this.parametersForPasses[techniqueIndex].passes[passIndex];
+    const al = RenderContextALOf(renderContext);
+    if (pass.staticBindingsContext !== al)
+    {
+      pass.staticBindings.Clear();
+      this._SeedStaticBindings(techniqueIndex, passIndex, pass, renderContext);
+      pass.staticBindingsContext = al;
+    }
+    pass.staticBindings.Apply(renderContext);
 
-    for (let stage = 0; stage < ShaderType.SHADER_TYPE_COUNT && mask; stage += 1)
+    for (let stage = 0; stage < ShaderType.SHADER_TYPE_COUNT && mask; stage++)
     {
       if (!(mask & (1 << stage))) continue;
-
-      // OR-ASSIGNED, NEVER SHORT-CIRCUITED. Carbon writes `descChanged |=`, and
-      // `||` here would skip the remaining stages' bindings as soon as one
-      // reported a change - a pixel stage silently unbound because the vertex
-      // stage happened to move first.
-      descChanged = this.ApplyShaderInputs(pass, stage, renderContext) || descChanged;
+      const input = pass.stageInput[stage];
+      this.ApplyConstants(stage, input, pass.reroutedParameters.length > 0, renderContext);
+      this.SetResources(stage, input, renderContext);
       mask &= ~(1 << stage);
     }
-
-    if (descChanged || !pass.resourceSet.IsValid())
-    {
-      const handle = this.shader.GetEffect()?.techniques?.[techniqueIndex]?.passes?.[passIndex]?.shaderProgram;
-
-      // Carbon: `renderContext.m_esm.GetShaderProgram( handle )`, then
-      // `pp.m_resourceSet.Create( desc, *sp, renderContext )`
-      // (Tr2Material.cpp:232-234). The program is the REALIZED AL program -
-      // the resource set lays its entries out against the program's bindings -
-      // and the set is the backend's kind, made by the context. Until
-      // 2026-09-10 this constructed the stub directly with the interned ROW,
-      // so no backend ever saw a resource set it could bind.
-      if (Tr2EffectStateManager.getShaderProgramRecord(handle) === null) return false;
-
-      const program = renderContext.GetEffectStateManager().GetShaderProgram(handle);
-
-      // Carbon tests the program itself and binds nothing without one
-      // (Tr2Material.cpp:232-236); a stage that refused to compile is such a case.
-      if (!program) return false;
-
-      // Carbon creates the set in place on the pass's by-value handle
-      // (Tr2Material.cpp:238); a failed Create leaves the handle invalid
-      // (trinityal/src/Tr2ResourceSetAL.cpp:557-566), so the next apply retries.
-      if (Failed(pass.resourceSet.Create__Program(pass.resourceSetDesc, program, renderContext))) return false;
-
-      pass.resourceSetHash = pass.resourceSetDesc.ComputeHash();
-      pass.resourceSetDirty = false;
-
-      this._RebuildResourceSetHash();
-    }
-
-    return !Failed(renderContext.SetResourceSet(pass.resourceSet));
   }
 
   /**
-   * Applies one shader stage of one pass: its constants, then its resources
-   * into the pass's description.
-   *
-   * Carbon `Tr2Material::ApplyShaderInputs`.
-   *
-   * @param {object} pass A `Tr2EffectPassParameters`.
-   * @param {number} shaderType A `ShaderType`.
-   * @param {object} renderContext The context to bind against.
-   * @returns {boolean} Whether the description changed.
+   * Binds one stage's mapped SRVs and UAVs by register.
+   * Carbon: SetResources (trinity/Shader/Tr2Material.cpp:304-314, 1bcd480b).
+   * @implemented
+   * @param {number} shaderType A ShaderType.
+   * @param {Tr2MaterialStageInput} input Mapped stage inputs.
+   * @param {Tr2RenderContext} renderContext The binding context.
+   * @returns {void}
+   * @carbon
    */
-
-  ApplyShaderInputs(pass, shaderType, renderContext)
+  SetResources(shaderType, input, renderContext)
   {
-    const input = pass.stageInput[shaderType];
-
-    if (!input) return false;
-
-    this.ApplyConstants(shaderType, input, pass.reroutedParameters.length > 0, renderContext);
-
-    return this.UpdateResourceSetDesc(shaderType, input, pass.resourceSetDesc, renderContext);
-  }
-
-  /**
-   * Writes one stage's textures and UAVs into a resource-set description.
-   *
-   * Carbon `Tr2Material::UpdateResourceSetDesc`. Each parameter binds itself -
-   * the material knows the register, the parameter knows the resource.
-   *
-   * `registerCount` IS A FLAG WORD HERE, not a count. Carbon passes it as
-   * `ResourceFlags`, and for a resource that field carries the sRGB bit; only
-   * for a constant is it a byte size.
-   *
-   * @param {number} shaderType A `ShaderType`.
-   * @param {object} input A `Tr2MaterialStageInput`.
-   * @param {object} desc A `Tr2ResourceSetDescriptionAL`.
-   * @returns {boolean} Whether any binding changed the description.
-   */
-
-  UpdateResourceSetDesc(shaderType, input, desc, renderContext = null)
-  {
-    let descChanged = false;
-
-    for (const texture of input.textures)
+    const textures = input.textures;
+    for (let i = 0; i < textures.length; i++)
     {
-      // The context is an added trailing argument: a texture parameter makes
-      // the resource's texture at first bind through it (Carbon makes it at
-      // load through a process-wide context; see Tr2ImageIOHelpers).
-      descChanged = texture.sourceValue?.CopyToResourceSet(
-        desc,
-        shaderType,
-        texture.registerIndex,
-        texture.registerCount,
-        renderContext
-      ) || descChanged;
+      const texture = textures[i];
+      texture.sourceValue.SetSrv(shaderType, texture.registerIndex, texture.registerCount, renderContext);
     }
 
-    for (const uav of input.uavs)
+    const uavs = input.uavs;
+    for (let i = 0; i < uavs.length; i++)
     {
-      descChanged = uav.sourceValue?.ApplyUav(desc, shaderType, uav.registerIndex) || descChanged;
+      const uav = uavs[i];
+      uav.sourceValue.SetUav(shaderType, uav.registerIndex, renderContext);
     }
-
-    return descChanged;
   }
 
   /**
@@ -415,191 +317,114 @@ export class Tr2Material extends IRoot
   }
 
   /**
-   * Folds every pass's resource-set hash into the material's own.
-   *
-   * Carbon does this inline at the end of `ApplyMaterialDataForPass`; it is a
-   * method here because it is a whole-material walk hiding inside a per-pass
-   * call, and naming it is the only way that reads as deliberate.
+   * Realizes authored samplers, records reflected heap views, then applies named overrides.
+   * Carbon: Tr2EffectDescription::Read (trinity/Shader/Tr2EffectDescription.cpp:436-438,633-642,778-804, 1bcd480b)
+   * and Tr2Effect::RebuildSamplerOverrides (trinity/Shader/Tr2Effect.cpp:614-655, 1bcd480b).
+   * @adapted Reflection remains device-free. Each applying AL context supplies its backend sampler handles on first use.
+   * @adapted Sampler overrides run lazily at first ApplyMaterialDataForPass instead of before collection (Carbon Tr2Effect.cpp:614-655,794); the first collection can misclassify GDR compatibility.
    */
-  /**
-   * Puts the pass's sampler states into its resource-set description, authored
-   * first and overrides on top.
-   *
-   * Carbon does this in two places that both run at effect load: the
-   * description reader creates each authored sampler's state and seeds the
-   * pass description (`Tr2EffectDescription.cpp:436`, `:639-650`), and
-   * `RebuildCachedDataInternal` creates a state per override and
-   * `UpdateSamplers` writes it over the authored one by NAME
-   * (`Tr2Effect.cpp:623-662`, `:688-691`), first match only
-   * (`FindSamplerByName`, `:627`). A name is matched only on a DYNAMIC sampler:
-   * Carbon nulls the name of a non-dynamic one at read (`Tr2EffectDescription.cpp:425-433`),
-   * so an override can never reach it.
-   *
-   * Until 2026-09-10 neither happened: the description held no samplers at all,
-   * so a resource set could never bind one. A description the factory refuses -
-   * a mode Carbon's enum lacks - leaves the register unset rather than binding a
-   * wrong sampler.
-   *
-   * @param {number} techniqueIndex The technique.
-   * @param {number} passIndex The pass.
-   * @param {object} pass The pass parameters owning the description.
-   * @param {object} renderContext The context whose sampler factory answers.
-   * @returns {void}
-   */
-  SeedSamplers(techniqueIndex, passIndex, pass, renderContext)
+  _SeedStaticBindings(techniqueIndex, passIndex, pass, renderContext)
   {
-    const reflected = this.shader.GetEffect()?.techniques?.[techniqueIndex]?.passes?.[passIndex];
-    const description = pass.resourceSetDesc;
+    const stages = this.shader.GetEffect().techniques[techniqueIndex].passes[passIndex].stageInputs;
+    const bindings = pass.staticBindings;
     const overrides = this.samplerOverrides ?? [];
+    const samplersByStage = new Array(stages.length);
 
-    for (let stageType = 0; stageType < (reflected?.stageInputs?.length ?? 0); stageType += 1)
+    for (let stageType = 0; stageType < stages.length; stageType++)
     {
-      const stage = reflected.stageInputs[stageType];
+      const stage = stages[stageType];
+      if (!stage.exists) continue;
 
-      if (!stage?.exists) continue;
-
-      for (const [ registerIndex, setup ] of stage.samplers ?? [])
+      const samplers = RegisterEntries(stage.samplers);
+      samplersByStage[stageType] = samplers;
+      for (const [ registerIndex, setup ] of samplers)
       {
-        // samplerSetup.sampler.Create( sampler, primary ) (Tr2EffectDescription.cpp:436).
         const state = new Tr2SamplerStateAL();
-
-        if (!Failed(state.Create(setup?.sampler, renderContext))) description.SetSampler(stageType, registerIndex, state);
+        if (!Failed(state.Create(setup.sampler, renderContext))) bindings.SetSampler(stageType, registerIndex, state);
       }
+    }
+
+    for (let stageType = 0; stageType < stages.length; stageType++)
+    {
+      const stage = stages[stageType];
+      if (!stage.exists) continue;
+
+      for (const [ registerIndex, resource ] of RegisterEntries(stage.resources))
+      {
+        if (IsHeapView(this.shader, resource.name)) bindings.SetSrvHeapView(stageType, registerIndex);
+      }
+      for (const [ registerIndex, uav ] of RegisterEntries(stage.uavs))
+      {
+        if (IsHeapView(this.shader, uav.name)) bindings.SetUavHeapView(stageType, registerIndex);
+      }
+      for (const [ registerIndex, setup ] of samplersByStage[stageType])
+      {
+        if (setup.isDynamic && IsHeapView(this.shader, setup.name)) bindings.SetSamplerHeapView(stageType, registerIndex);
+      }
+    }
+
+    for (let stageType = 0; stageType < stages.length; stageType++)
+    {
+      const stage = stages[stageType];
+      if (!stage.exists) continue;
 
       for (const override of overrides)
       {
-        for (const [ registerIndex, setup ] of stage.samplers ?? [])
+        for (const [ registerIndex, setup ] of samplersByStage[stageType])
         {
-          if (!setup?.isDynamic || setup.name !== override.name) continue;
+          if (!setup.isDynamic || setup.name !== override.name) continue;
 
-          // over.sampler.Create( CreateSamplerDescription( over ), ... ) (Tr2Effect.cpp:688-691).
           const state = new Tr2SamplerStateAL();
-
-          // Carbon: an override that CHANGED the description makes the pass
-          // incompatible with the GDR path (Tr2Effect.cpp:653-657).
           if (!Failed(state.Create(SamplerDescriptionFromOverride(override), renderContext))
-            && description.SetSampler(stageType, registerIndex, state)) pass.compatibleWithGdr = false;
-
+            && bindings.SetSampler(stageType, registerIndex, state))
+          {
+            pass.compatibleWithGdr = false;
+            this.compatibleWithGdr = false;
+          }
           break;
         }
       }
     }
   }
 
-  /** Rehashes every pass's resource-set hash into one, so a changed binding is seen. */
-  _RebuildResourceSetHash()
-  {
-    let hash = FNV1_INITIAL;
-
-    for (const technique of this.parametersForPasses)
-    {
-      for (const pass of technique?.passes ?? []) hash = hashFnv1Floats([ pass.resourceSetHash ], hash);
-    }
-
-    this.resourceSetHash = hash >>> 0;
-  }
-
   /**
-   * Marks every pass's resource set and used-texture list stale and clears the
-   * material sort hash, so they are rebuilt before the next draw.
-   */
-
-  InvalidateResourceSets()
-  {
-    for (const technique of this.parametersForPasses)
-    {
-      for (const pass of technique?.passes ?? [])
-      {
-        // THESE TWO LINES WERE MISSING AND THE OMISSION WAS LIVE. Carbon drops
-        // the realized set and clears the description
-        // (`Shader/Tr2Material.cpp`, InvalidateResourceSets); without them
-        // this marked the set dirty while leaving the stale bindings in place,
-        // so a material whose textures changed could rebind the old ones. It is
-        // also what separates this method from `ResourceChanged` below, which
-        // deliberately only invalidates - the two were identical, which should
-        // have been the tell.
-        //
-        // Clearing a DESCRIPTION is not touching a backend object. A test used
-        // to assert the opposite - "runtime-trinity must not clear backend
-        // resource sets" - which was the engine-means-`trinityal/webgpu`
-        // misreading written down as a guarantee. Trinity owns the
-        // description; the abstraction layer owns the set built from it.
-        // Carbon assigns a default handle (Tr2Material.cpp:388); Destroy
-        // resets ours to the invalid default and releases its share.
-        pass.resourceSet.Destroy();
-        pass.resourceSetDesc?.ClearResources();
-        pass.resourceSetHash = 0;
-        pass.resourceSetDirty = true;
-        pass.usedTexturesDirty = true;
-      }
-      for (const library of technique?.libraries ?? [])
-      {
-        library.usedTexturesDirty = true;
-      }
-    }
-    this.resourceSetHash = 0;
-  }
-
-  /**
-   * Same invalidation as InvalidateResourceSets, raised when a bound resource
-   * itself changed rather than the set layout.
-   *
+   * Marks the used textures of every pass and library stale.
+   * Carbon: ResourceChanged (trinity/Shader/Tr2Material.cpp:321-334, 1bcd480b).
+   * @implemented
    * @carbon
    */
-
   ResourceChanged()
   {
     for (const technique of this.parametersForPasses)
     {
-      for (const pass of technique?.passes ?? [])
-      {
-        pass.resourceSetHash = 0;
-        pass.resourceSetDirty = true;
-        pass.usedTexturesDirty = true;
-      }
-      for (const library of technique?.libraries ?? [])
-      {
-        library.usedTexturesDirty = true;
-      }
+      for (const pass of technique.passes) pass.usedTexturesDirty = true;
+      for (const library of technique.libraries) library.usedTexturesDirty = true;
     }
-    this.resourceSetHash = 0;
   }
 
   /**
-   * Flags the constant buffer of every stage that has notification-registered
-   * parameters - pass stages plus each library's global and local input - and
-   * clears the sort hash.
-   *
+   * Marks constant buffers dirty in stages with notification-registered parameters.
+   * Carbon: MarkConstantBuffersDirty (trinity/Shader/Tr2Material.cpp:336-362, 1bcd480b).
+   * @implemented
    * @carbon
    */
-
   MarkConstantBuffersDirty()
   {
     for (const technique of this.parametersForPasses)
     {
-      for (const pass of technique?.passes ?? [])
+      for (const pass of technique.passes)
       {
-        for (const stage of pass?.stageInput ?? [])
+        for (const stage of pass.stageInput)
         {
-          if (stage?.shaderParametersWithNotification?.length)
-          {
-            stage.constantBufferDirty = true;
-          }
+          if (stage.shaderParametersWithNotification.length) stage.constantBufferDirty = true;
         }
       }
-      for (const library of technique?.libraries ?? [])
+      for (const library of technique.libraries)
       {
-        if (library?.globalInput?.shaderParametersWithNotification?.length)
-        {
-          library.globalInput.constantBufferDirty = true;
-        }
-        if (library?.localInput?.shaderParametersWithNotification?.length)
-        {
-          library.localInput.constantBufferDirty = true;
-        }
+        if (library.globalInput.shaderParametersWithNotification.length) library.globalInput.constantBufferDirty = true;
+        if (library.localInput.shaderParametersWithNotification.length) library.localInput.constantBufferDirty = true;
       }
     }
-    this.resourceSetHash = 0;
   }
 
   /**

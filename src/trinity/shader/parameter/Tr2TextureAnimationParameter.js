@@ -71,7 +71,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Invalidates each registered material's resource sets on an animation edit.
+   * Notifies each registered material when the animation changes.
    *
    * @implemented
    * @carbon
@@ -82,7 +82,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
     if (!IsMatch(propertyName, "animation")) return true;
     for (const material of this._materials)
     {
-      material.InvalidateResourceSets();
+      material.ResourceChanged();
     }
     return true;
   }
@@ -107,40 +107,37 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   }
 
   /**
-   * Binds the animation's current channel texture.
-   *
-   * Carbon `Tr2TextureAnimationParameter::CopyToResourceSet`.
-   *
-   * @adapted Uses the runtime texture interface. When no animation is attached,
-   *   the native renderer fallback texture is still missing, so this binds null.
-   *   This changes missing-texture rendering and remains an implementation gap.
-   * @param {object} resourceDesc A `Tr2ResourceSetDescriptionAL`.
-   * @param {number} stage A `ShaderType`.
-   * @param {number} registerIndex The register.
-   * @param {number} [flags] A `ResourceFlags` word; bit 0 is sRGB.
-   * @returns {boolean} Whether the slot took the binding.
-   * Carbon declaration: Tr2TextureAnimationParameter::CopyToResourceSet (trinity/trinity/Shader/Parameter/Tr2TextureAnimationParameter.h:20).
+   * Binds the animation's current channel texture with the requested color space.
+   * Carbon: SetSrv (trinity/Shader/Parameter/Tr2TextureAnimationParameter.cpp:28-44, 1bcd480b).
+   * @adapted An empty handle selects the browser AL placeholder when the channel texture is unavailable.
+   * @param {number} stage Shader stage.
+   * @param {number} registerIndex Destination register.
+   * @param {number} flags ResourceFlags word.
+   * @param {Tr2RenderContext} renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  CopyToResourceSet(resourceDesc, stage, registerIndex, flags = 0)
+  SetSrv(stage, registerIndex, flags, renderContext)
   {
     const colorSpace = (flags & ResourceFlags.RESOURCE_FLAG_SRGB)
       ? Tr2ColorSpace.COLOR_SPACE_SRGB
       : Tr2ColorSpace.COLOR_SPACE_LINEAR;
 
-    return resourceDesc.SetSrv__TextureAL(stage, registerIndex, this.GetTexture(), colorSpace);
+    renderContext.SetSrv__TextureAL(stage, registerIndex, this.GetTexture(), colorSpace);
   }
 
   /**
-   * Always false, and Carbon's is too: an animated texture is sampled, never
-   * written, so it has no unordered-access binding.
-   *
+   * An animated texture has no unordered-access binding.
+   * Carbon: SetUav (trinity/Shader/Parameter/Tr2TextureAnimationParameter.cpp:46-51, 1bcd480b).
    * @implemented
-   * @returns {boolean} False, always.
-   * Carbon declaration: Tr2TextureAnimationParameter::ApplyUav (trinity/trinity/Shader/Parameter/Tr2TextureAnimationParameter.h:25).
+   * @param {number} _stage Shader stage.
+   * @param {number} _registerIndex Destination register.
+   * @param {Tr2RenderContext} _renderContext Binding context.
+   * @returns {void}
+   * @carbon
    */
-  ApplyUav()
+  SetUav(_stage, _registerIndex, _renderContext)
   {
-    return false;
   }
 
   /**

@@ -23,6 +23,17 @@ export class Tr2StaticResourceBindings
   _entries = [];
 
   /**
+   * Releases the vector's retained sampler values.
+   * Carbon: ~Tr2StaticResourceBindings, implicit (trinity/Shader/Tr2StaticResourceBindings.h:43; 1bcd480b), m_entries.
+   * @adapted Explicitly clears the retained entries in place of C++ vector destruction.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Clear();
+  }
+
+  /**
    * Copies ordered entries and their sampler values.
    * Carbon: implicit copy constructor (trinity/Shader/Tr2StaticResourceBindings.h:43; 1bcd480b).
    * @adapted A static factory replaces C++ vector value copy construction.

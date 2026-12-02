@@ -3,12 +3,12 @@ import { meta } from "#schema";
 // Source: trinity/trinity/Shader/Tr2Material.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
-import { Tr2ResourceSetAL, Tr2ResourceSetDescriptionAL } from "../../../trinityal/Tr2ResourceSetAL/index.js";
+import { Tr2StaticResourceBindings } from "../Tr2StaticResourceBindings.js";
 import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
 import { PassParametersOwner } from "./PassParametersOwner.js";
 
 /**
- * Collects one effect library's local and global stage inputs, rerouted parameters, and resource-set state.
+ * Collects one effect library's local and global stage inputs, rerouted parameters, and static bindings.
  *
  * @carbon
  */
@@ -35,16 +35,8 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
   @type.object.embed("Tr2MaterialStageInput")
   globalInput = new Tr2MaterialStageInput();
 
-  /** m_globalResourceSetDesc (Tr2ResourceSetDescriptionAL) */
-  globalResourceSetDesc = new Tr2ResourceSetDescriptionAL();
-
-  /**
-   * m_globalResourceSet (Tr2ResourceSetAL), held by value (Shader/Tr2Material.h:162),
-   * so it is created with the library. A default handle is invalid until
-   * created (trinityal/src/Tr2ResourceSetAL.cpp:552-555); Carbon tests
-   * IsValid() before creating it (Shader/Tr2Material.cpp:581).
-   */
-  globalResourceSet = new Tr2ResourceSetAL();
+  /** m_globalStaticBindings (Tr2StaticResourceBindings), held by value (Shader/Tr2Material.h:158). */
+  globalStaticBindings = new Tr2StaticResourceBindings();
 
   /**
    * m_reroutedParameters (std::vector<ITriReroutable*>)
@@ -69,10 +61,6 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
    */
   usedTextures = null;
 
-  /** m_globalResourceSetDirty (bool) */
-  @type.boolean
-  globalResourceSetDirty = true;
-
   /**
    * m_usedTexturesDirty (bool): true from the constructor (Shader/Tr2Material.cpp:98-100).
    *
@@ -82,16 +70,15 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
   usedTexturesDirty = true;
 
   /**
-   * Releases the library's native stage and resource-set value members.
-   * Carbon: ~Tr2EffectLibraryParameters, implicit: m_localInput, m_globalInput, m_globalResourceSetDesc, m_globalResourceSet (eee9b12d~1 trinity/trinity/Shader/Tr2Material.h:158-162).
-   * @adapted Explicit owned-member calls replace C++ value destruction; the library has no written destructor body. The cited resource-set members were replaced by static bindings in eee9b12d; that port is pending.
+   * Releases the library's static bindings and stage storage.
+   * Carbon: ~Tr2EffectLibraryParameters, implicit: m_localInput, m_globalInput, m_globalStaticBindings (1bcd480b trinity/trinity/Shader/Tr2Material.h:155-158).
+   * @adapted Explicit owned-member calls replace C++ value destruction; the library has no written destructor body.
    * @adapted Bindless used-texture storage is unported and never acquired by this class.
    * @returns {void}
    */
   _Destructor()
   {
-    this.globalResourceSet.Destroy();
-    CjsGraph.finalDelete(this.globalResourceSetDesc);
+    CjsGraph.finalDelete(this.globalStaticBindings);
     CjsGraph.finalDelete(this.globalInput);
     CjsGraph.finalDelete(this.localInput);
   }

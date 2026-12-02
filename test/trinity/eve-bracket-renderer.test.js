@@ -90,8 +90,8 @@ test("buffer submission follows Carbon order: flush, bind buffers, draw, restore
   // Carbon Tr2Sprite2dScene::RenderTriangleVerts( Tr2BufferAL&, ... ) (Tr2Sprite2dScene.cpp:1021-1045):
   // SelectEffect, IssueDrawCall, ApplyIndexBuffer(indices), ApplyStreamSource(0, vertices, 0, 88),
   // m_indexCount = indexCount, effect Render, m_vertexCount = 0, ApplyIndexBuffer(ring).
-  // Two kept silent fixes are asserted as such: textures are bound before the draw (CE-124),
-  // and the draw starts at index 0 with the index count cleared afterwards (CE-123).
+  // Textures now bind in SubmitGeometry after effect application (CE-124); this buffer-order fixture does not submit geometry.
+  // The retained CE-123 difference starts at index 0 and clears the index count afterwards.
   const scene = new Tr2Sprite2dScene(), calls = [];
   const context = Tr2RenderContext_GetMainThreadRenderContext();
   const saved = context.GetEffectStateManager;
@@ -106,13 +106,12 @@ test("buffer submission follows Carbon order: flush, bind buffers, draw, restore
   scene._drawCallStartIndex = 96;
   scene._texture[0] = { GetTexture: () => "atlas" };
   scene._effect = {
-    GetPassDescription: () => ({ resourceSetDesc: { SetSrv__TextureAL: (...args) => { calls.push(["srv", args[2]]); return true; } } }),
     Render: renderer => { calls.push(["render", renderer._indexCount, renderer._drawCallStartIndex]); }
   };
 
   scene.RenderTriangleVerts__Tr2BufferAL("vb", 4, "ib", 6);
 
-  assert.deepEqual(calls, ["flush", ["srv", "atlas"], ["srv", null], ["index", "ib"], ["stream", 0, "vb", 0, 88], ["render", 6, 0], ["index", "ring"]]);
+  assert.deepEqual(calls, ["flush", ["index", "ib"], ["stream", 0, "vb", 0, 88], ["render", 6, 0], ["index", "ring"]]);
   assert.equal(scene._vertexCount, 0);
   assert.equal(scene._indexCount, 0);
 });
