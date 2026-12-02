@@ -516,6 +516,90 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::IsDirty (Interior/Tr2IntSkinnedObject.h:87).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented The native dirty state and its existing notification, placement and scene-entry updates are not ported.
+   * @returns {boolean}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  IsDirty()
+  {
+    throw new Error("Tr2IntSkinnedObject.IsDirty is not implemented: The native dirty state and its existing notification, placement and scene-entry updates are not ported.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2IntSkinnedObject::SetDirtyFlag (Interior/Tr2IntSkinnedObject.h:88).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented The native dirty state and its existing notification, placement and scene-entry updates are not ported.
+   * @param {boolean} isDirty The donor argument.
+   * @returns {void}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  SetDirtyFlag(isDirty)
+  {
+    throw new Error("Tr2IntSkinnedObject.SetDirtyFlag is not implemented: The native dirty state and its existing notification, placement and scene-entry updates are not ported.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetRedLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:43).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
+   * @returns {mat4}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetRedLightProbeMatrix()
+  {
+    throw new Error("Tr2IntSkinnedObject.GetRedLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetGreenLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:44).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
+   * @returns {mat4}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetGreenLightProbeMatrix()
+  {
+    throw new Error("Tr2IntSkinnedObject.GetGreenLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2IntSkinnedObject::GetBlueLightProbeMatrix (Interior/Tr2IntSkinnedObject.h:45).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
+   * @returns {mat4}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetBlueLightProbeMatrix()
+  {
+    throw new Error("Tr2IntSkinnedObject.GetBlueLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): inherited ITr2InteriorDynamic::IsStatic (Include/ITr2Interior.h:67-69).
+   * The native interface default returns false. Current Carbon dropped it; nothing calls it now.
+   *
+   * @implemented
+   * @returns {boolean} False.
+   * @carbon
+   */
+  IsStatic()
+  {
+    return false;
+  }
+
+  /**
    * Carbon IsBoundingBoxReady (h:93, cpp:150-154): query the world box.
    *
    * @implemented
