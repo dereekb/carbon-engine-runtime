@@ -233,6 +233,37 @@ test("an offset wraps into the looped time range", () =>
   assertAlmostEqual(destination.value, 3);
 });
 
+for (const sameSet of [ false, true ])
+{
+  test(`a binding callback applying ${sameSet ? "the same" : "another"} curve set preserves the outer binding time and range`, () =>
+  {
+    const { curve, curveSet } = setUp();
+    const nested = sameSet ? curveSet : new TriCurveSet();
+    const callback = new TriValueBinding();
+    callback.sourceObject = curve;
+    callback.destinationObject = new Tr2FloatParameter();
+    let entered = false;
+    callback.copyValueCallable = () =>
+    {
+      if (!entered)
+      {
+        entered = true;
+        nested.SetTimeRange(6, 10, true);
+        nested.ApplyTime(9);
+      }
+    };
+    callback.Initialize();
+    curveSet.AddBinding(callback);
+    const destination = bind(curveSet, curve, "currentValue", 2);
+
+    curveSet.SetTimeRange(0, 4, true);
+    curveSet.ApplyTime(1);
+
+    assert.equal(entered, true);
+    assertAlmostEqual(destination.value, 3); // The outer (1 - 2) wraps into [0, 4), not the nested [6, 10).
+  });
+}
+
 test("an offset without a range is not wrapped", () =>
 {
   const { curve, curveSet } = setUp();

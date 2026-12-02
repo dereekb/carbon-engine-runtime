@@ -13,10 +13,6 @@ import { ITr2ValueBinding } from "./ITr2ValueBinding.js";
 import { Tr2CurveSetRange } from "./Tr2CurveSetRange.js";
 import { TriCurveSetTime } from "./TriCurveSetTime.js";
 
-// Apply's stack local `TriCurveSetTime time` (TriCurveSet.cpp:162), allocated once and filled on every Apply.
-const curveSetTime = new TriCurveSetTime();
-
-
 /**
  * Playable group of curves and value bindings sharing one scaled playhead,
  * applying every curve and copying every binding each update while it is
@@ -244,6 +240,8 @@ export class TriCurveSet extends IInitialize
       curve.UpdateValue(this.scaledTime);
     }
 
+    // Carbon's stack local belongs to this call; a binding callback may apply a curve set again.
+    const curveSetTime = new TriCurveSetTime();
     curveSetTime.time = this.scaledTime;
     curveSetTime.looped = this._hasTimeRange && this._loopedTimeRange;
     curveSetTime.rangeMin = this._timeRangeMin;
