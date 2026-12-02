@@ -1316,6 +1316,30 @@ test("a matrix row, or part of one, passed to an out or inout parameter or incre
         /write to a matrix row as an out or inout argument or an increment .* not supported yet/u);
 });
 
+test("a constant-buffer aggregate index with side effects is refused in WGSL", () =>
+{
+    const declarations = `struct Light { float intensity; float radius; };
+        int Next(inout int index) { int old = index; index += 1; return old; }`;
+    const cbuffer = "cbuffer C : register(b0) { Light lights[2]; };";
+    const aggregate = (index, buffers) => `${declarations} ${buffers}
+        float4 ps():SV_Target { int index = 0; Light l = lights[${index}];
+            return float4(l.intensity, l.radius, float(index), 1); }`;
+    assert.throws(() => pixel(compile(aggregate("Next(index)", cbuffer))),
+        /side effects in a constant-buffer aggregate index/u);
+
+    const member = aggregate("selector", "cbuffer C : register(b0) { int selector; Light lights[2]; };");
+    const global = aggregate("selector", "int selector; cbuffer C : register(b1) { Light lights[2]; };");
+    for (const source of [ member, global ])
+    {
+        assert.match(pixel(compile(source)), /Light\([^\n]*bitcast<i32>\(cb0\[0\]\.x\)[^\n]*bitcast<i32>\(cb0\[0\]\.x\)/u);
+    }
+
+    const scalar = pixel(compile(`${declarations} ${cbuffer}
+        float4 ps():SV_Target { int index = 0; float intensity = lights[Next(index)].intensity;
+            return float4(intensity, 0, float(index), 1); }`));
+    assert.equal([...scalar.matchAll(/Next\(&index\)/gu)].length, 1);
+});
+
 test("constant arrays at a dynamic index: two dimensions, a struct member at a nonzero lane, nested struct arrays", async () =>
 {
     const source = pixel(compile(`struct L { float3 a; float b; };

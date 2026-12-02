@@ -36,7 +36,7 @@ import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
     ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowCall, isMatrixRowRead,
-    isMatrixRowWriteCall, isReferenceParam, literal, nodeName, normaliseComponent, registerOf, scalarMatrixMember, scalarOf, shapeOf, sideEffectIndices,
+    isMatrixRowWriteCall, isReferenceParam, literal, mayHaveSideEffects, nodeName, normaliseComponent, registerOf, scalarMatrixMember, scalarOf, shapeOf, sideEffectIndices,
     structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
@@ -1490,6 +1490,7 @@ export class CjsFxOutputGLSL
      * CollectGlobals' `Globals.x`, as its packed registers, or null when
      * `node` is not one.
      *
+     * @adapted packed aggregate reconstruction refuses effectful indices until single-evaluation lowering exists
      * @param {import("../ASTNode/ASTNode.js").ASTNode} node A postfix expression.
      * @returns {string|null} The expression.
      */
@@ -1565,6 +1566,10 @@ export class CjsFxOutputGLSL
             if (consumed < path.length)
             {
                 throw new Error(`CjsFxOutputGLSL: unsupported access after constant-buffer member in ${root.name.ToString()}`);
+            }
+            if (path.some(step => step.GetToken().type === T.OP_LEFT_BRACKET && mayHaveSideEffects(step.GetChild(1))))
+            {
+                throw new Error("CjsFxOutputGLSL: side effects in a constant-buffer aggregate index are not supported");
             }
             return this._readValue(cbuffer.name, offset, type, dynamicIndex);
         }
