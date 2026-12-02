@@ -57,7 +57,7 @@ export class IRootReaderBase
    * Carbon: IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
    *
    * @adapted JavaScript catches by type with a test of the error's class, where C++ catches `IRootReaderException`;
-   *   `notify.OnModified` takes the member's name, as our INotify does, where Carbon passes the `Be::Var*`.
+   *   `notify.OnModified` takes the member's stored key, as our INotify does, where Carbon passes the `Be::Var*`.
    * @param {string} attributeName The attribute's name.
    * @param {object} instance The object.
    * @param {object|null} notify The object's INotify, or null.
@@ -115,7 +115,7 @@ export class IRootReaderBase
 
     if (notify !== null && (entry.editFlags & EDITFLAGS.NOTIFY))
     {
-      notify.OnModified(entry.name);
+      notify.OnModified(entry.key);
     }
   }
 
