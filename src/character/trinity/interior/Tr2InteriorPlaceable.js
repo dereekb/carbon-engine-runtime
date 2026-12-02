@@ -39,6 +39,8 @@ import { TriBatchType, Tr2PickType } from "#consts/graphics";
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "isUnique", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    // Incarna, trinity 24d033fa~1: Interior/Tr2InteriorPlaceable_Blue.cpp:31.
+    [ be.ATTR, "isStatic", be.READWRITE | be.PERSIST ],
     [ be.METHOD, "GetBoundingBoxInLocalSpace", be.WRAP ],
     [ be.METHOD, "GetBoundingBoxInWorldSpace", be.WRAP ],
     [ be.METHOD, "BoundingBoxOverride", be.WRAP ],
@@ -121,6 +123,13 @@ export class Tr2InteriorPlaceable extends IRoot
   @type.boolean
   isUnique = false;
 
+  /**
+   * m_isStatic (bool) [READWRITE, PERSIST]. Carbon (Incarna, trinity 24d033fa~1):
+   * Interior/Tr2InteriorPlaceable.h:184-186, cpp:29. Current Carbon dropped it; only IsStatic reads it now.
+   */
+  @type.boolean
+  isStatic = false;
+
   /** Monotonic request identity prevents superseded asynchronous publication. */
   _loadRequest = 0;
 
@@ -166,6 +175,137 @@ export class Tr2InteriorPlaceable extends IRoot
     this.variableStore.RegisterVariableInternal("CellReflectionMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
     this.variableStore.RegisterVariableInternal("CellReflection2ndMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
     this.variableStore.RegisterVariableInternal("CellReflectionInterpolation", TriVariableContentType.TRIVARIABLE_FLOAT, 0);
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2InteriorPlaceable::IsDirty (Interior/Tr2InteriorPlaceable.h:82).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented The native dirty state and its existing notification, placement and scene-entry updates are not ported.
+   * @returns {boolean}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  IsDirty()
+  {
+    throw new Error("Tr2InteriorPlaceable.IsDirty is not implemented: The native dirty state and its existing notification, placement and scene-entry updates are not ported.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2InteriorPlaceable::SetDirtyFlag (Interior/Tr2InteriorPlaceable.h:83).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented The native dirty state and its existing notification, placement and scene-entry updates are not ported.
+   * @param {boolean} isDirty The donor argument.
+   * @returns {void}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  SetDirtyFlag(isDirty)
+  {
+    throw new Error("Tr2InteriorPlaceable.SetDirtyFlag is not implemented: The native dirty state and its existing notification, placement and scene-entry updates are not ported.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2InteriorPlaceable::GetRedLightProbeMatrix (Interior/Tr2InteriorPlaceable.h:82).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
+   * @returns {mat4}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetRedLightProbeMatrix()
+  {
+    throw new Error("Tr2InteriorPlaceable.GetRedLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2InteriorPlaceable::GetGreenLightProbeMatrix (Interior/Tr2InteriorPlaceable.h:83).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
+   * @returns {mat4}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetGreenLightProbeMatrix()
+  {
+    throw new Error("Tr2InteriorPlaceable.GetGreenLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2InteriorPlaceable::GetBlueLightProbeMatrix (Interior/Tr2InteriorPlaceable.h:84).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.
+   * @returns {mat4}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetBlueLightProbeMatrix()
+  {
+    throw new Error("Tr2InteriorPlaceable.GetBlueLightProbeMatrix is not implemented: Historical SH storage initialization and its population path are unresolved; the donor getter returns that mutable storage.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2InteriorPlaceable::TestCellIntersectionAndAdd (Interior/Tr2InteriorPlaceable.h:81).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented The existing world-bounds query and native reflection-map helpers are not implemented.
+   * @param {Tr2InteriorCell} cell The donor argument.
+   * @returns {boolean}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  TestCellIntersectionAndAdd(cell)
+  {
+    throw new Error("Tr2InteriorPlaceable.TestCellIntersectionAndAdd is not implemented: The existing world-bounds query and native reflection-map helpers are not implemented.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 40395591~1): Tr2InteriorPlaceable::GetShProbePosition (Interior/Tr2InteriorPlaceable.h:79).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @notImplemented The existing world-bounds query is not implemented.
+   * @param {vec3} position The donor argument.
+   * @returns {boolean}
+   * @throws {Error} Until the named native path is ported.
+   * @carbon
+   */
+  GetShProbePosition(position)
+  {
+    throw new Error("Tr2InteriorPlaceable.GetShProbePosition is not implemented: The existing world-bounds query is not implemented.");
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2InteriorPlaceable::IsShadowCaster (Interior/Tr2InteriorPlaceable.cpp:310-317).
+   * Queries the resource when present. Current Carbon dropped it; nothing calls it now.
+   *
+   * @implemented
+   * @returns {boolean} Whether the resource casts shadows, or false without a resource.
+   * @carbon
+   */
+  IsShadowCaster()
+  {
+    if (this.placeableRes)
+    {
+      return this.placeableRes.IsShadowCaster();
+    }
+    return false;
+  }
+
+  /**
+   * Carbon (Incarna, trinity 24d033fa~1): Tr2InteriorPlaceable::IsStatic (Interior/Tr2InteriorPlaceable.cpp:775-778).
+   * Current Carbon dropped it; nothing calls it now.
+   *
+   * @implemented
+   * @returns {boolean} Whether the placeable was authored as static.
+   * @carbon
+   */
+  IsStatic()
+  {
+    return this.isStatic;
   }
 
   /**
