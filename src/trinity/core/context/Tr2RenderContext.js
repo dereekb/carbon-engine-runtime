@@ -19,7 +19,7 @@ import { exposure as be } from "#be";
 import { meta, SettingCategory } from "#schema";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
-import { TextureAddressMode, TextureFilter, Topology } from "#consts/render-context";
+import { TextureAddressMode, TextureFilter, Topology, Tr2ColorSpace } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
 import { TriPoolAllocator } from "../rawData/TriPoolAllocator.js";
 import { CjsDirectTrinityStepExecutor } from "./CjsDirectTrinityStepExecutor.js";
@@ -600,6 +600,105 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   SetTopology(topology)
   {
     return this._requireAL("SetTopology").SetTopology(topology);
+  }
+
+  /**
+   * Binds a buffer SRV by shader stage and register.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:95; 1bcd480b).
+   * @adapted Explicit BufferAL overload replaces C++ static overload resolution.
+   * @returns {number} An ALResult.
+   */
+  SetSrv__BufferAL(stage, registerIndex, buffer)
+  {
+    return this._al.SetSrv__BufferAL(stage, registerIndex, buffer);
+  }
+
+  /**
+   * Binds a texture SRV with its native colour-space selection.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:96-99; 1bcd480b).
+   * @adapted Explicit TextureAL overload replaces C++ static overload resolution.
+   * @returns {number} An ALResult.
+   */
+  SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = Tr2ColorSpace.COLOR_SPACE_LINEAR)
+  {
+    return this._al.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
+  }
+
+  /**
+   * Binds a buffer UAV by shader stage and register.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:100; 1bcd480b).
+   * @adapted Explicit BufferAL overload replaces C++ static overload resolution.
+   * @returns {number} An ALResult.
+   */
+  SetUav__BufferAL(stage, registerIndex, buffer)
+  {
+    return this._al.SetUav__BufferAL(stage, registerIndex, buffer);
+  }
+
+  /**
+   * Binds a texture UAV at the selected mip.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:101-104; 1bcd480b).
+   * @adapted Explicit TextureAL overload replaces C++ static overload resolution.
+   * @returns {number} An ALResult.
+   */
+  SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
+  {
+    return this._al.SetUav__TextureAL(stage, registerIndex, texture, mip);
+  }
+
+  /**
+   * Binds an SRV descriptor heap view.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:105; 1bcd480b).
+   * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @returns {number} An ALResult.
+   */
+  SetSrvHeapView(stage, registerIndex)
+  {
+    return this._al.SetSrvHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Binds a UAV descriptor heap view.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:106; 1bcd480b).
+   * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @returns {number} An ALResult.
+   */
+  SetUavHeapView(stage, registerIndex)
+  {
+    return this._al.SetUavHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Binds a sampler descriptor heap view.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:107; 1bcd480b).
+   * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @returns {number} An ALResult.
+   */
+  SetSamplerHeapView(stage, registerIndex)
+  {
+    return this._al.SetSamplerHeapView(stage, registerIndex);
+  }
+
+  /**
+   * Binds a sampler by shader stage and register.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:108; 1bcd480b).
+   * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @returns {number} An ALResult.
+   */
+  SetSampler(stage, registerIndex, sampler)
+  {
+    return this._al.SetSampler(stage, registerIndex, sampler);
+  }
+
+  /**
+   * Clears bindings for the selected program.
+   * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:110; 1bcd480b).
+   * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @returns {number} An ALResult.
+   */
+  ResetResourceBindings()
+  {
+    return this._al.ResetResourceBindings();
   }
 
   /**
