@@ -16,6 +16,7 @@ import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
+import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { YamlReader as LibraryYamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
 // GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
@@ -680,12 +681,12 @@ test("CopyTo fills a destination of the source's class, and refuses another", ()
   assert.throws(() => BeClasses.Next_CopyTo(source, new EveSpaceScene()), /cannot go into/);
 });
 
-test("a copy follows the Copier: every changed member told, none for one that initializes, which is initialized; the source's custom assignment", () =>
+test("a graph copy tells changed NOTIFY members and retains initialization and custom assignment", () =>
 {
   const notify = new NotifyNode();
   notify.a = 1;
   notify.b = 2;
-  assert.deepEqual(BeClasses.Next_CloneTo(notify).modified, [ "a", "b" ], "b too, though it has no NOTIFY");
+  assert.deepEqual(BeClasses.Next_CloneTo(notify).modified, [ "a" ], "graph copies select NOTIFY members like updates");
 
   const initializing = new InitializeNode();
   initializing.a = 1;
@@ -840,23 +841,32 @@ meta.define(HookNode, { name: "GraphUpdaterHookNode", interfaces: [ INotify ], m
     [ be.ATTR, "quiet", be.READWRITE | be.PERSIST ]
   ] });
 
-test("CommitValues tells each named NOTIFY member, or every NOTIFY member, and no member without NOTIFY", () =>
+test("obsolete CommitValues doors are absent", () =>
 {
-  const node = new HookNode();
-  assert.equal(BeClasses.Next_CommitValues(node, [ "b", "quiet" ]), true);
-  assert.deepEqual(node.seen.map(([ name ]) => name), [ "b" ]);
-  node.seen.length = 0;
-  BeClasses.Next_CommitValues(node);
-  assert.deepEqual(node.seen.map(([ name ]) => name), [ "a", "b" ]);
-  node.seen.length = 0;
-  BeClasses.Next_CommitValues(node, [ "quiet" ], { all: true });
-  assert.deepEqual(node.seen.map(([ name ]) => name), [ "quiet" ], "all tells a member without NOTIFY, as the Copier does");
-  assert.equal(BeClasses.Next_CommitValues(new RefusingNode(), [ "a" ]), false);
+  assert.equal("CommitValues" in ICjsGraphRoot.prototype, false);
+  assert.equal("Next_CommitValues" in BeClasses, false);
+  assert.equal("CommitValues" in GraphUpdater.prototype, false);
 });
 
-test("Update stores every member before it commits, so a hook sees the final state", () =>
+test("Update stores every member before notifying, so a hook sees the final state", () =>
 {
   const node = new HookNode();
   BeClasses.Next_Update(node, { a: 1, b: 2, quiet: 3 });
   assert.deepEqual(node.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
+});
+
+test("graph copy notifies after all values are set and stops on a false answer", () =>
+{
+  const source = new HookNode();
+  source.a = 1;
+  source.b = 2;
+  source.quiet = 3;
+  const copy = BeClasses.Next_CloneTo(source);
+  assert.equal(copy.quiet, 3);
+  assert.deepEqual(copy.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
+  const refused = new HookNode();
+  refused.OnModified = name => { refused.seen.push(name); return false; };
+  assert.equal(BeClasses.Next_CopyTo(source, refused), null);
+  assert.deepEqual(refused.seen, [ "a" ]);
+  assert.equal(refused.b, 2, "values were stored before the first notification");
 });

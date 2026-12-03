@@ -84,20 +84,6 @@ export class ICjsGraphRoot
     return CjsGraph.set(this, values, options);
   }
 
-  /**
-   * Tells this object about its own members after a direct write: OnModified per NOTIFY member, in
-   * member-table order, for those named or, with no names, all of them. It never reaches children.
-   *
-   * For tools and loading; engine code calls Carbon's methods.
-   *
-   * @param {string|string[]|null} [names=null] One member, several, or null for all.
-   * @param {{skipValidation?: boolean}} [options] Opt-outs.
-   * @returns {void}
-   */
-  CommitValues(names = null, options)
-  {
-    CjsGraph.commitValues(this, names, options);
-  }
 
   /**
    * Visits this object and what its declared members reach, once each.

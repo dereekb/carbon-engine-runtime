@@ -881,9 +881,7 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   assert.deepEqual(object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), { name: "a", weight: 1 });
   assert.deepEqual(object.SetValues({ weight: 2, name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), { weight: 2, name: "b" });
   assert.equal(object.SetValues({ name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-  assert.equal(object.CommitValues(), undefined);
-  assert.equal(object.CommitValues("name"), undefined);
-  for (const gone of [ "GetValue", "SetValue", "UpdateValues", "Copy", "Clone", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
+  for (const gone of [ "CommitValues", "GetValue", "SetValue", "UpdateValues", "Copy", "Clone", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
 
   // The state is no member: values leave it out, and a clone or a copy starts with none.
   const state = CjsGraph.getState(object);

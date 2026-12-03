@@ -346,19 +346,6 @@ export class BlueClasses extends IBlueClasses
     return new GraphUpdater().FromValues(values, options);
   }
 
-  /**
-   * Tells an object its members changed through a fresh GraphUpdater
-   * (`GraphUpdater.CommitValues`).
-   *
-   * @param {object} object The object.
-   * @param {?string[]} [names=null] The changed members' JavaScript keys, or null for every NOTIFY member.
-   * @param {{mask?: number, all?: boolean}} [options={}] See `GraphUpdater.CommitValues`.
-   * @returns {boolean} False when an OnModified answered false.
-   */
-  Next_CommitValues(object, names = null, options = {})
-  {
-    return new GraphUpdater().CommitValues(object, names, options);
-  }
 
   /**
    * Copies an object into another, or a new one, through a fresh GraphUpdater

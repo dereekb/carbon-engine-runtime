@@ -252,7 +252,7 @@ export class GraphUpdater
 
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
-        const persist = this._QueryInterface(instance, ICustomPersist);
+        const persist = this._QueryThisInterface(instance, ICustomPersist);
         if (persist !== null) values[entry.key] = this._WriteBinaryBlock(persist, entry.name);
         continue;
       }
@@ -375,14 +375,14 @@ export class GraphUpdater
   _WriteEmbedded(entry, value, defaults)
   {
     if (entry.wrapped !== null) return entry.variable[this._convertTo](entry, value);
-    if (this._QueryInterface(value, IList) !== null)
+    if (this._QueryThisInterface(value, IList) !== null)
     {
       const values = this._WriteList(value);
       if (this._level !== 0) this._sources.set(values, value);
       return values;
     }
     if (entry.collection === "map") return this._WriteDict(value);
-    if (this._QueryInterface(value, IBlueStructureList) !== null)
+    if (this._QueryThisInterface(value, IBlueStructureList) !== null)
     {
       const values = this._WriteStructureList(value);
       if (this._level !== 0) this._sources.set(values, value);
@@ -467,7 +467,7 @@ export class GraphUpdater
    * Ours: takes values into an object: a JSON file's, another object's `GetValues()` or a plain object, one shape keyed
    * by JavaScript key. Only the members the values name are touched; each is compared with what the object holds and
    * stored only when it differs; an object member is matched or made (`_UpdateObject`). Each live object's changed
-   * members are all stored first, then the object is told once through `CommitValues`, so its hooks see the final
+   * members are all stored first, then each changed NOTIFY member is told, so its hooks see the final
    * state; it is never initialized. An object Update makes is not told, and is initialized once its members are set,
    * as Carbon's readers initialize what they create (DictReader.cpp:157-168), unless `skipInitialize`.
    *
@@ -491,7 +491,7 @@ export class GraphUpdater
     try
     {
       this._IndexValues(values);
-      this._SetMembers(object, values, false);
+      this._CopyToInternal(object, values, false);
       return this._changes.size === 0 ? false : this._changes;
     }
     catch (error)
@@ -579,7 +579,7 @@ export class GraphUpdater
       for (const [ object, written ] of this._classEventMap) this._sources.set(written, object);
       this._copying = true;
       if (dest === null) return this._UpdateObject(null, values);
-      this._SetMembers(dest, values, false);
+      this._CopyToInternal(dest, values, false);
       return dest;
     }
     catch (error)
@@ -622,15 +622,14 @@ export class GraphUpdater
   /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live object, its changed members all
-   * stored, is then told once through `CommitValues`; a false answer fails the walk, as it fails Carbon's attribute set (BluePyWrap.cpp:944-950). An object the walk made hears nothing,
-   * since nothing listens to it yet, and is initialized when `_initialize` says.
+   * stored, is then told per changed NOTIFY member; a false answer fails the walk, as it fails Carbon's attribute
+   * set (BluePyWrap.cpp:944-950). An object the walk made hears nothing and initializes when `_initialize` says.
    *
-   * While copying (`CopyTo`, `CloneTo`) the Copier's own rules apply instead (Copier.cpp:141-146, :187, :195-198,
-   * :207-210): notification off for a destination that initializes, every changed member told (through
-   * `CommitValues`, `all`), then the source's ICopierCustomAssignment::AssignTo and Initialize; a false answer from
-   * any of them fails the whole copy, as `CopyToInternal` returns it up through every nested copy. Outside a copy
-   * there is no source object to assign from: the containers that map it (BlueList, BlueStructureList) are members,
-   * updated through their own doors. With `skipWrite` nothing is written and nothing told.
+   * Copies keep notification off for an IInitialize destination, then call the source's
+   * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
+   * @adapted graph copies select changed NOTIFY members after storing all values, as updates do; Carbon's Copier
+   *   notifies every changed member inline. Native copying remains in Copier.js. With `skipWrite` nothing is stored
+   *   or notified. Outside copying there is no source object for custom assignment.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
@@ -638,17 +637,18 @@ export class GraphUpdater
    * @returns {boolean} Whether a member changed.
    * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
    */
-  _SetMembers(dest, values, created)
+  _CopyToInternal(dest, values, created)
   {
     const classId = ClassInfo.exposeToBlue(dest.constructor).classId;
     if (Object.hasOwn(values, "_type") && values._type !== classId)
       throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
-    const init = this._copying || (created && this._initialize) ? this._QueryInterface(dest, IInitialize) : null;
+    const init = this._copying || (created && this._initialize) ? this._QueryThisInterface(dest, IInitialize) : null;
 
     const changed = [];
-    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask));
+    const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
+    const rows = GraphUpdater._ValueRows(entries);
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
@@ -659,52 +659,31 @@ export class GraphUpdater
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
 
+    // @adapted graph copies and updates tell changed NOTIFY members after all values are set;
+    // Carbon's Copier tells every changed member inline (Copier.cpp:141-146, :187).
+    if (changed.length !== 0 && (this._copying ? init === null : !created && !this._skipWrite))
+    {
+      const notify = this._QueryThisInterface(dest, INotify);
+      if (notify !== null)
+      {
+        for (const key of new Set(changed))
+        {
+          if (entries.some(entry => entry.key === key && entry.notify)
+            && notify.OnModified(key) === false) throw GraphUpdater._FAILED;
+        }
+      }
+    }
+
     if (this._copying)
     {
-      // @adapted one notify route: the Copier tells each changed member inline (Copier.cpp:141-146, :187); ours tells
-      //   them all, NOTIFY or not, through CommitValues once the object's members are set.
-      if (init === null
-        && !this.CommitValues(dest, changed, { mask: this.mask, all: true })) throw GraphUpdater._FAILED;
-      const assignment = this._QueryInterface(this._sources.get(values), ICopierCustomAssignment);
-      if (assignment !== null && assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this) === false)
+      const assignment = this._QueryThisInterface(this._sources.get(values), ICopierCustomAssignment);
+      if (assignment !== null && assignment.AssignTo(this._QueryThisInterface(dest, ICopierCustomAssignment), this) === false)
         throw GraphUpdater._FAILED;
     }
-    else if (!created && !this._skipWrite && changed.length !== 0
-      && !this.CommitValues(dest, changed, { mask: this.mask })) throw GraphUpdater._FAILED;
     if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
     return changed.length !== 0;
   }
 
-  /**
-   * Ours: tells an object its members changed: OnModified once for each named member, by JavaScript key, whose row has
-   * NOTIFY, or for every NOTIFY member when no names are given; with `all`, for every named member, NOTIFY or not, as
-   * the Copier tells (Copier.cpp:187). Never Initialize. The one door through which anything that changed members
-   * directly, GraphUpdater included, tells the object.
-   *
-   * Carbon's attribute set tells one member as it sets it, and fails on a false answer (BluePyWrap.cpp:937-952).
-   *
-   * @param {object} object The object.
-   * @param {?string[]} [names=null] The changed members' JavaScript keys, or null for every NOTIFY member.
-   * @param {{mask?: number, all?: boolean}} [options={}] The rows read (`ClassInfo.RowMask` bits), and whether every
-   *   named member is told, NOTIFY or not.
-   * @returns {boolean} False when an OnModified answered false, which stops the telling there.
-   */
-  CommitValues(object, names = null, options = {})
-  {
-    const notify = this._QueryInterface(object, INotify);
-    if (notify === null) return true;
-
-    const rows = ClassInfo.exposeToBlue(object.constructor).GetEntries(options.mask ?? BLUE | BLUE_IMPOSTER);
-    const all = options.all === true;
-    const keys = new Set(names ?? rows.filter(row => row.notify).map(row => row.key));
-    for (const key of keys)
-    {
-      if (!all && !rows.some(row => row.key === key && row.notify)) continue;
-      // Carbon passes the member's address; ours passes its JavaScript key.
-      if (notify.OnModified(key) === false) return false;
-    }
-    return true;
-  }
 
   /**
    * Ours: one member from its values, by its type as `_WriteMember` writes it: a value converted and stored when it
@@ -738,7 +717,7 @@ export class GraphUpdater
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
         return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value));
       case VARTYPE.RAWSTRUCT:
-        return this._SetMembers(current, value, false);
+        return this._CopyToInternal(current, value, false);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
         if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value);
         return this._UpdateByValues(entry, holder, slot, current, value);
@@ -748,17 +727,17 @@ export class GraphUpdater
         if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
         // Carbon's embedded Copy<IROOT> recurses through the copier, including the container's AssignTo.
         // Values retain the source container only during copying; live updates still use its mutation doors.
-        if (this._copying && (this._QueryInterface(current, IList) !== null
-          || this._QueryInterface(current, IBlueStructureList) !== null))
+        if (this._copying && (this._QueryThisInterface(current, IList) !== null
+          || this._QueryThisInterface(current, IBlueStructureList) !== null))
         {
           if (this.CopyTo(this._sources.get(value), current) === null) throw GraphUpdater._FAILED;
           return true;
         }
-        if (this._QueryInterface(current, IList) !== null) return this._UpdateList(current, value);
+        if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(current, value);
         if (entry.collection === "map") return this._UpdateDict(current, value);
-        if (this._QueryInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
+        if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
         if (entry.collection !== null) return this._UpdateList(current, value);
-        return this._SetMembers(current, value, false);
+        return this._CopyToInternal(current, value, false);
       default:
       {
         const scratch = {};
@@ -877,7 +856,7 @@ export class GraphUpdater
     if (this._copying && this._pointers.has(source)) return this._pointers.get(source);
     if (!this._copying && current !== null && this._Matches(current, value))
     {
-      this._SetMembers(current, value, false);
+      this._CopyToInternal(current, value, false);
       return current;
     }
     if (this._skipWrite) return GraphUpdater._NEW;
@@ -885,7 +864,7 @@ export class GraphUpdater
     const created = createInstance(value._type);
     if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
     if (this._copying) this._pointers.set(source, created);
-    this._SetMembers(created, value, true);
+    this._CopyToInternal(created, value, true);
     return created;
   }
 
@@ -966,7 +945,7 @@ export class GraphUpdater
     if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
     if (this._skipWrite) return true;
 
-    if (this._QueryInterface(list, IList) !== null)
+    if (this._QueryThisInterface(list, IList) !== null)
     {
       if (list.Remove(-1) === false) throw GraphUpdater._FAILED;
       for (const item of next) if (list.Append(item) === false) throw GraphUpdater._FAILED;
@@ -1065,7 +1044,7 @@ export class GraphUpdater
    */
   _UpdateBinaryBlock(object, entry, value)
   {
-    const persist = this._QueryInterface(object, ICustomPersist);
+    const persist = this._QueryThisInterface(object, ICustomPersist);
     if (persist === null) return false;
     if (GraphUpdater._SameValues(this._WriteBinaryBlock(persist, entry.name), value)) return false;
     if (this._skipWrite) return true;
@@ -1128,13 +1107,14 @@ export class GraphUpdater
   static _FAILED = {};
 
   /**
-   * Ours: Carbon's `BlueCastPtr` to an interface, through BlueClasses.QueryThisInterface, silent.
+   * Delegates to BlueClasses.QueryThisInterface with the object's class and silent refusal.
+   * Carbon: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:376-400).
    *
    * @param {object} value The object.
    * @param {Function} Interface The interface.
    * @returns {?object} The object, or null.
    */
-  _QueryInterface(value, Interface)
+  _QueryThisInterface(value, Interface)
   {
     return BeClasses.QueryThisInterface(value, Interface, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
   }
