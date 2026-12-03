@@ -482,11 +482,11 @@ test("a list without identity matches its items by place", () =>
   assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ a, b ]);
 });
 
-test("null releases an object; a dry run writes nothing", () =>
+test("null releases an object; skipWrite writes nothing", () =>
 {
   const root = new GuidNode(), child = new GuidNode();
   root.child = child;
-  assert.deepEqual([ ...BeClasses.Next_Update(root, { child: null, value: 3 }, { dryRun: true }) ], [ [ root, [ "value", "child" ] ] ]);
+  assert.deepEqual([ ...BeClasses.Next_Update(root, { child: null, value: 3 }, { skipWrite: true }) ], [ [ root, [ "value", "child" ] ] ]);
   assert.equal(root.child, child);
   assert.equal(root.value, 0);
 
@@ -501,8 +501,8 @@ test("a live object hears OnModified once per changed NOTIFY member and is never
   assert.deepEqual(notify.modified, [ "a" ]);
   assert.deepEqual([ ...BeClasses.Next_Update(notify, { a: 2, b: 2 }) ], [ [ notify, [ "a", "b" ] ] ]);
   assert.deepEqual(notify.modified, [ "a", "a" ], "b changed but has no NOTIFY");
-  BeClasses.Next_Update(notify, { a: 5 }, { dryRun: true });
-  assert.deepEqual(notify.modified, [ "a", "a" ], "a dry run tells nothing");
+  BeClasses.Next_Update(notify, { a: 5 }, { skipWrite: true });
+  assert.deepEqual(notify.modified, [ "a", "a" ], "skipWrite tells nothing");
 
   const initializing = new InitializeNode();
   BeClasses.Next_Update(initializing, { a: 1, b: 1 });

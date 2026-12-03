@@ -86,7 +86,7 @@ export class GraphUpdater
    *
    * @type {boolean}
    */
-  _dryRun = false;
+  _skipWrite = false;
 
   /**
    * Ours: whether `Update` and `FromValues` initialize each object they make, once its members are set, as Carbon's
@@ -487,7 +487,7 @@ export class GraphUpdater
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, dryRun?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] The rows
+   * @param {{mask?: number, skipWrite?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] The rows
    *   walked (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; whether
    *   values are stored without CommitValues; and whether the objects made are left for the caller to initialize.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
@@ -497,7 +497,7 @@ export class GraphUpdater
   Update(object, values, options = {})
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
-    this._dryRun = options.dryRun === true;
+    this._skipWrite = options.skipWrite === true;
     this._skipCommit = options.skipCommit === true;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
@@ -538,7 +538,7 @@ export class GraphUpdater
   FromValues(values, options = {})
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
-    this._dryRun = false;
+    this._skipWrite = false;
     this._skipCommit = options.skipCommit === true;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
@@ -584,7 +584,7 @@ export class GraphUpdater
       this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
       this._skipDefaults = false;
       this._skipGUIDs = true;
-      this._dryRun = false;
+      this._skipWrite = false;
       this._skipCommit = options.skipCommit === true;
       this._initialize = false;
     }
@@ -648,7 +648,7 @@ export class GraphUpdater
    * `CommitValues`, `all`), then the source's ICopierCustomAssignment::AssignTo and Initialize; a false answer from
    * any of them fails the whole copy, as `CopyToInternal` returns it up through every nested copy. Outside a copy
    * there is no source object to assign from: the containers that map it (BlueList, BlueStructureList) are members,
-   * updated through their own doors. A dry run writes nothing and tells nothing.
+   * updated through their own doors. With `skipWrite` nothing is written and nothing told.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
@@ -687,7 +687,7 @@ export class GraphUpdater
       if (assignment !== null && assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this) === false)
         throw GraphUpdater._FAILED;
     }
-    else if (!created && !this._dryRun && !this._skipCommit && changed.length !== 0
+    else if (!created && !this._skipWrite && !this._skipCommit && changed.length !== 0
       && !this.CommitValues(dest, changed, { mask: this.mask })) throw GraphUpdater._FAILED;
     if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
     return changed.length !== 0;
@@ -782,7 +782,7 @@ export class GraphUpdater
         const scratch = {};
         if (!entry.variable[this._convertFrom](entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
         if (entry.variable.AreEqual(entry, current, scratch[slot])) return false;
-        if (!this._dryRun) entry.variable[this._convertFrom](entry, holder, slot, value);
+        if (!this._skipWrite) entry.variable[this._convertFrom](entry, holder, slot, value);
         return true;
       }
     }
@@ -820,7 +820,7 @@ export class GraphUpdater
   _UpdateByValues(entry, holder, slot, current, value)
   {
     if (GraphUpdater._SameValues(this._WriteMember(entry, current, null), value)) return false;
-    if (!this._dryRun && !entry.variable[this._convertFrom](entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
+    if (!this._skipWrite && !entry.variable[this._convertFrom](entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
     return true;
   }
 
@@ -840,7 +840,7 @@ export class GraphUpdater
   _Store(entry, holder, slot, current, next)
   {
     if (next === (current ?? null)) return false;
-    if (!this._dryRun && !entry.variable[this._convertFrom](entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
+    if (!this._skipWrite && !entry.variable[this._convertFrom](entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
     return true;
   }
 
@@ -874,7 +874,8 @@ export class GraphUpdater
   /**
    * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
    * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
-   * `_type`, made through the registry and updated. A dry run makes none, and answers a stand-in that matches nothing.
+   * `_type`, made through the registry and updated. With `skipWrite` none is made, and a stand-in that matches
+   * nothing is answered.
    *
    * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94), and copies an
    * object a pointer holds into a new one (Copy<IROOTPTR>, BlueVariable.cpp:417-438).
@@ -897,7 +898,7 @@ export class GraphUpdater
       this._SetMembers(current, value, false);
       return current;
     }
-    if (this._dryRun) return GraphUpdater._NEW;
+    if (this._skipWrite) return GraphUpdater._NEW;
 
     const created = createInstance(value._type);
     if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
@@ -982,7 +983,7 @@ export class GraphUpdater
   {
     const items = Array.from(list), next = this._UpdateItems(items, values);
     if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
-    if (this._dryRun) return true;
+    if (this._skipWrite) return true;
 
     if (this._QueryInterface(list, IList) !== null)
     {
@@ -1017,7 +1018,7 @@ export class GraphUpdater
     {
       const next = values === null ? null : this._UpdateItems([], values);
       if (next === current) return false;
-      if (!this._dryRun) holder[slot] = next;
+      if (!this._skipWrite) holder[slot] = next;
       return true;
     }
     return this._UpdateList(current, values);
@@ -1035,7 +1036,7 @@ export class GraphUpdater
   {
     const keys = Object.keys(values), next = keys.map(key => this._UpdateObject(dict.get(key) ?? null, values[key]));
     if (keys.length === dict.size && keys.every((key, i) => dict.has(key) && dict.get(key) === next[i])) return false;
-    if (this._dryRun) return true;
+    if (this._skipWrite) return true;
 
     dict.clear();
     for (let i = 0; i < keys.length; i++) dict.set(keys[i], next[i]);
@@ -1053,7 +1054,7 @@ export class GraphUpdater
   _UpdateStructureList(list, values)
   {
     if (GraphUpdater._SameValues(this._WriteStructureList(list), values)) return false;
-    if (this._dryRun) return true;
+    if (this._skipWrite) return true;
 
     list.PyClear();
     for (const record of values) list.PyAppend(record);
@@ -1076,7 +1077,7 @@ export class GraphUpdater
     const persist = this._QueryInterface(object, ICustomPersist);
     if (persist === null) return false;
     if (GraphUpdater._SameValues(this._WriteBinaryBlock(persist, entry.name), value)) return false;
-    if (this._dryRun) return true;
+    if (this._skipWrite) return true;
 
     const buffer = persist.AllocateReadBuffer(entry.name, value.byteLength);
     buffer.set(value);
@@ -1120,7 +1121,7 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: what a dry run answers for an object it would make: matches nothing held, so the member counts as changed.
+   * Ours: what `skipWrite` answers for an object it would make: matches nothing held, so the member counts as changed.
    *
    * @type {object}
    */

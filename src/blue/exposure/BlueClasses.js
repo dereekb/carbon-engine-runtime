@@ -325,7 +325,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial.
-   * @param {{mask?: number, dryRun?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] See
+   * @param {{mask?: number, skipWrite?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] See
    *   `GraphUpdater.Update`.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false.
    */

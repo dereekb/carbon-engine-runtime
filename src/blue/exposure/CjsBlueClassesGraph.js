@@ -11,7 +11,7 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * @property {number} [mask] The rows walked, as `ClassInfo.RowMask` bits. Blue rows by default.
  * @property {boolean} [skipDefaults=false] Reading values out: members equal to their class default are left out.
  * @property {boolean} [skipGUIDs=false] Reading values out: `_guid` is left out.
- * @property {boolean} [dryRun=false] Writing values in: nothing is changed; only the change record is returned.
+ * @property {boolean} [skipWrite=false] Writing values in: nothing is changed; only the change record is returned.
  * @property {boolean} [skipCommit=false] Writing values in: values are stored without the object being told.
  * @property {boolean} [skipInitialize=false] Creating: the objects made are not initialized.
  */
@@ -69,7 +69,7 @@ export class CjsBlueClassesGraph
    *
    * @param {object} target The object written.
    * @param {object} values The values to write; the root's `_type` may be left out.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `dryRun`, `skipCommit` and `skipInitialize`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipWrite`, `skipCommit` and `skipInitialize`.
    * @returns {Map<object, string[]>|false} Each object changed, to the keys of its changed members; false when
    *   nothing changed.
    * @throws {TypeError} For a target that is not built, or values a member refuses.
