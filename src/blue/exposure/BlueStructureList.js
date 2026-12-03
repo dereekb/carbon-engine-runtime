@@ -747,6 +747,43 @@ export class BlueStructureList extends Array
   }
 
   /**
+   * Ours: a stored record's JSON form, each declared field through its existing JSON variable.
+   * Carbon's script converter above remains the Python form (BlueStructureList.cpp:352-394).
+   *
+   * @param {BlueStructureList} structureList The list whose item layout describes the record.
+   * @param {BlueStructureListItem} item The stored record.
+   * @returns {object} A new JSON record, keyed by the layout's member names.
+   */
+  static blueStructureList_StructureJSONObject(structureList, item)
+  {
+    const result = {};
+    for (const field of structureList.GetItemLayout().fields)
+    {
+      result[field.name] = field.variable.ConvertToJSON(field, item[field.key]);
+    }
+    return result;
+  }
+
+  /**
+   * Ours: a JSON record into the item's declared storage through each field's existing JSON variable.
+   * Carbon's script converter remains unchanged (BlueStructureList.cpp:396-499).
+   *
+   * @param {BlueStructureList} structureList The list whose item layout describes the record.
+   * @param {object} value The JSON record.
+   * @param {BlueStructureListItem} item The record written into.
+   * @returns {void}
+   * @throws {TypeError} When a field refuses its JSON value.
+   */
+  static blueStructureList_JSONObjectToStructure(structureList, value, item)
+  {
+    for (const field of structureList.GetItemLayout().fields)
+    {
+      if (!field.variable.ConvertFromJSON(field, item, field.key, value[field.name]))
+        throw new TypeError(`BlueStructureList: ${field.name} refuses its JSON value`);
+    }
+  }
+
+  /**
    * The script view of the member table (BlueStructureList.cpp:501-526): `[name, dataType, offset, chooser]` per
    * member, the chooser read through `convertStructureDefinitionToBeVar` as Carbon's PyGetChooserInfo reads it.
    *

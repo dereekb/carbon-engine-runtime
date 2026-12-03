@@ -433,18 +433,18 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: a structure list's records, each as its script record (BlueStructureList.blueStructureList_StructurePyObject,
-   * BlueStructureList.cpp:352-394), the form Carbon's Python side gives a record.
-   *
-   * Carbon's YamlWriter writes the definition and positional items (YamlWriter.cpp:442-639); a dict has no writer.
+   * Ours: a structure list's records through its owner's selected JSON or script converter.
+   * Carbon's script form is BlueStructureList.cpp:352-394; its YamlWriter uses positional items instead.
    *
    * @param {BlueStructureList} list The structure list.
+   * @param {boolean} [json] Whether to write JSON; defaults to the current output target.
    * @returns {object[]} The records.
    */
-  _WriteStructureList(list)
+  _WriteStructureList(list, json = this._convertTo === "ConvertToJSON")
   {
     const records = [];
-    for (let i = 0; i < list.GetSize(); i++) records.push(BlueStructureList.blueStructureList_StructurePyObject(list, list.GetAt(i)));
+    const convert = json ? BlueStructureList.blueStructureList_StructureJSONObject : BlueStructureList.blueStructureList_StructurePyObject;
+    for (let i = 0; i < list.GetSize(); i++) records.push(convert(list, list.GetAt(i)));
     return records;
   }
 
@@ -1031,20 +1031,30 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: a structure list's records from their script records, replaced through its script doors (`PyClear`,
-   * `PyAppend`, BlueStructureList.h:271-288) only when they differ.
+   * Ours: replaces differing structure records through the owner's conversion and append doors.
+   * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
    *
    * @param {BlueStructureList} list The structure list.
-   * @param {object[]} values Its records' script records.
+   * @param {object[]} values Its script or JSON records.
    * @returns {boolean} Whether its records changed.
    */
   _UpdateStructureList(list, values)
   {
-    if (GraphUpdater._SameValues(this._WriteStructureList(list), values)) return false;
+    const json = this._convertFrom === "ConvertFromJSON";
+    if (GraphUpdater._SameValues(this._WriteStructureList(list, json), values)) return false;
     if (this._skipWrite) return true;
 
     list.PyClear();
-    for (const record of values) list.PyAppend(record);
+    for (const record of values)
+    {
+      if (json)
+      {
+        const item = new (list.GetItemLayout().Item)();
+        BlueStructureList.blueStructureList_JSONObjectToStructure(list, record, item);
+        list.Append(item);
+      }
+      else list.PyAppend(record);
+    }
     return true;
   }
 
