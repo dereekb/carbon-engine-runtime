@@ -17,6 +17,9 @@ import { Interpolation } from "../../generated/include/enums.js";
  * `Tr2Curve<Tr2MatrixKey, PTr2MatrixKeyVector, Matrix>` (Tr2BoneMatrixCurve.h:38-39).
  */
 @be.define({
+  notOwned: [
+    "skinnedObject"
+  ],
   name: "Tr2BoneMatrixCurve",
   // Tr2BoneMatrixCurve.h:38-39: the C++ base list.
   inherit: [ Tr2Curve ],
@@ -112,7 +115,7 @@ export class Tr2BoneMatrixCurve extends Tr2Curve
    * Source of the tracked bone matrix and world transform (native Tr2SkinnedObjectPtr).
    * @type {Tr2SkinnedObject|null}
    */
-  @type.object.ref.weak("Tr2SkinnedObject")
+  @type.object.ref("Tr2SkinnedObject")
   skinnedObject = null;
 
   /**

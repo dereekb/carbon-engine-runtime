@@ -18,6 +18,9 @@ import { blue, ITriVectorFunction } from "#blue";
  * offset - selected by an authored behaviour.
  */
 @be.define({
+  notOwned: [
+    "parentRotationCurve"
+  ],
   name: "EveLocalPositionCurve",
   // EveLocalPositionCurve.h:17: the C++ base list, in Carbon's order.
   inherit: [ ITriVectorFunction ],
@@ -68,7 +71,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
 
  @type.vec3
   boundingSize = vec3.create();
-  @type.object.ref.weak("ITriQuaternionFunction")
+  @type.object.ref("ITriQuaternionFunction")
   parentRotationCurve = null;
   @type.object.ref("IEveSpaceObject2")
   parent = null;

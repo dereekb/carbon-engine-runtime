@@ -18,11 +18,8 @@ const RETIRED_TYPE_KINDS = new Map([ [ "model", "rootRef" ], [ "objectRef", "roo
  * value is populated:
  * - `object.ref(className)` is Carbon's IROOTPTR, a registered class held by
  *   reference; `object.weak(className)` is IROOTWEAKREF;
- * - `object.ref.weak(className)` is also IROOTPTR, and stores, reads, writes,
- *   copies and serialises exactly as `object.ref`. It only records that this
- *   member keeps its target alive without owning it (`owned: false`, the graph's
- *   `refWeak` edge), so Destruct stops there. `object.weak` is a different thing, Carbon's real
- *   weak reference;
+ * - A class's `notOwned` bag marks ref members owned elsewhere without changing their Carbon type.
+ *   `object.weak` remains Carbon's IROOTWEAKREF.
  * - each takes one class or a list of accepted classes. The first in a list is
  *   `className`, the class Carbon declares, and `accepts` holds them all;
  * - `object.embed(className)` is Carbon's IROOT, an object embedded in its owner:
@@ -122,10 +119,10 @@ export const type = {
     set: itemType => fieldDecorator("type", { kind: "set", itemType }),
     string: valueTypeDecorator("string"),
     wstring: valueTypeDecorator("wstring"),
-    /** Target ownership spellings retain the existing reader/storage class information. */
+    /** Object storage spellings retain Carbon's native type; ownership is a separate row fact. */
     object: {
         embed: objectTypeNamespace("root"),
-        ref: Object.assign(objectTypeNamespace("rootRef"), { weak: objectTypeNamespace("rootRef", { owned: false }) }),
+        ref: objectTypeNamespace("rootRef"),
         weak: objectTypeNamespace("rootWeak")
     },
     /**
@@ -187,6 +184,7 @@ function RejectRetiredTypeKinds(type)
     const replacement = RETIRED_TYPE_KINDS.get(kind);
     if (replacement) throw new TypeError(`type kind "${kind}" is retired; Carbon's name is "${replacement}".`);
     if (!type || typeof type !== "object") return;
+    if (Object.hasOwn(type, "owned")) throw new TypeError("Type ownership is retired; list the member in its class define bag under notOwned.");
     RejectRetiredTypeKinds(type.itemType);
     RejectRetiredTypeKinds(type.valueType);
 }
@@ -243,10 +241,10 @@ function joinFlags(metadata, key, facts)
     return { ...facts, flags: facts.flags | previous };
 }
 
-/** Both ownership vocabularies describe the same storage kind; no lifecycle policy is inferred. */
-function objectTypeDecorator(kind, className, extra = undefined)
+/** Declares object storage; ownership is separate class metadata. */
+function objectTypeDecorator(kind, className)
 {
-    return fieldDecorator("type", { kind, ...objectTypeTarget(className), ...extra });
+    return fieldDecorator("type", { kind, ...objectTypeTarget(className) });
 }
 
 /**
@@ -257,16 +255,15 @@ function objectTypeDecorator(kind, className, extra = undefined)
  * object type. The call comes last because a decorator may end in only one call.
  *
  * @param {string} kind The storage kind: `root`, `rootRef` or `rootWeak`.
- * @param {object} [extra] More of the type, such as `owned: false`.
  * @returns {Function} The type, with `array(className, length)`.
  */
-function objectTypeNamespace(kind, extra = undefined)
+function objectTypeNamespace(kind)
 {
-    const declare = className => objectTypeDecorator(kind, className, extra);
+    const declare = className => objectTypeDecorator(kind, className);
     declare.array = (className, length) =>
     {
         if (length !== undefined && typeof length !== "number") throw new TypeError(`An object type's array takes a class and a count: write .array(className) or .array(className, length), not a count of ${typeof length}.`);
-        const itemType = { kind, ...objectTypeTarget(className), ...extra };
+        const itemType = { kind, ...objectTypeTarget(className) };
         return fieldDecorator("type", length === undefined ? { kind: "array", itemType } : { kind: "array", itemType, length: requireCount(length) });
     };
     return declare;
@@ -511,12 +508,12 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
 const CONTAINER_IIDS = Object.freeze({ list: "IList", set: null, map: "IBlueDict" });
 
 /** The graph type of a std::vector's item row, by the edge that holds its objects. */
-const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", refWeak: "rootRef", weak: "rootWeak" });
+const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", weak: "rootWeak" });
 
-/** How each object type holds its object on the graph. `type.object.ref.weak` is a rootRef on the edge `refWeak`. */
+/** Object storage edges; a row's notOwned flag is independent of these Carbon type facts. */
 const KIND_EDGES = Object.freeze({ rootRef: "ref", rootWeak: "weak", root: "embed", rawStruct: "embed", list: "ref", array: "ref", set: "ref", structList: "embed" });
 
-/** The object types an array's item may be: `type.object.embed`, `ref` (and `ref.weak`) and `weak`. */
+/** The object types an array's item may be: `type.object.embed`, `ref` and `weak`. */
 const OBJECT_ITEMS = new Set([ "root", "rootRef", "rootWeak" ]);
 
 /**
@@ -600,7 +597,7 @@ function valuesItem(type)
  *
  * @param {object} type The declared type.
  * @param {string|symbol|undefined} key The member's key.
- * @returns {string|undefined} The edge: embed, ref, refWeak or weak.
+ * @returns {string|undefined} The edge: embed, ref or weak.
  */
 function edgeKindOf(type, key)
 {
@@ -608,10 +605,10 @@ function edgeKindOf(type, key)
   const kind = type.kind;
   const declared = kind === "array" ? type.itemType : null;
   const item = typeof declared === "string" && OBJECT_ITEMS.has(declared) ? { kind: declared } : declared;
-  if (typeof item === "object" && item !== null && OBJECT_ITEMS.has(item.kind)) return item.owned === false ? "refWeak" : KIND_EDGES[item.kind];
+  if (typeof item === "object" && item !== null && OBJECT_ITEMS.has(item.kind)) return KIND_EDGES[item.kind];
   const held = heldClass(type);
   if (kind === "array" && (!held || held === "unknown" || isTypeName(held))) return undefined;
-  return type.owned === false ? "refWeak" : KIND_EDGES[kind];
+  return KIND_EDGES[kind];
 }
 
 /**

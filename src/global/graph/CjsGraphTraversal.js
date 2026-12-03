@@ -32,7 +32,7 @@ export class CjsGraphTraversal
   static _noOptions = {};
 
   /** The bit each edge kind sets in a walk's edge mask. */
-  static _edgeBits = { embed: 1, ref: 2, refWeak: 4, weak: 8 };
+  static _edgeBits = { embed: 1, ref: 2, weak: 8 };
 
   /** The highest pass number before the marks restart: the largest small integer, which V8 stores unboxed. */
   static _maxPass = 0x3fffffff;
@@ -47,7 +47,7 @@ export class CjsGraphTraversal
    * (-1 for a direct member), as Carbon's EnumerateChildren callbacks do (Find.h:66-137).
    * options.revisit(object, classInfo, parent, member, index) is told of every later sighting of an object already
    * visited in this walk; the walk does not enter it again.
-   * options.edges selects embed/ref/refWeak/weak edges (default embed and ref);
+   * options.edges selects embed/ref edges (default both); weak and notOwned rows are always skipped;
    * options.acceptMember(member, classInfo) filters BEFORE a name resolves to one row (each name's rows come from its nearest record).
    *
    * Synchronous and read-only. Each call depth keeps the member lists of its last walk, so a repeat walk with the same
@@ -459,7 +459,7 @@ export class CjsGraphTraversal
     const members = [];
     for (const member of selected.values())
     {
-      if (member.edgeKind !== null && edges.includes(member.edgeKind)) members.push(member);
+      if (member.notOwned !== true && member.edgeKind !== "weak" && member.edgeKind !== null && edges.includes(member.edgeKind)) members.push(member);
     }
     return members;
   }

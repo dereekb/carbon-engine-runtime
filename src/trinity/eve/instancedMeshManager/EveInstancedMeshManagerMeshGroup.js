@@ -15,12 +15,15 @@ import { type, meta } from "#schema";
  * is the one stored field and `dynamicInstances` is an accessor over it;
  * writing either name writes both, as in Carbon.
  */
-@meta.define({"name":"EveInstancedMeshManager::MeshGroup","carbon":"EveInstancedMeshManager::MeshGroup"})
+@meta.define({
+  notOwned: [
+    "handle"
+  ],"name":"EveInstancedMeshManager::MeshGroup","carbon":"EveInstancedMeshManager::MeshGroup"})
 export class EveInstancedMeshManagerMeshGroup
 {
 
   /** handle (MeshGroupHandle*). Carbon initializes it to nullptr. */
-  @type.object.ref.weak("EveInstancedMeshManager::DataHandle")
+  @type.object.ref("EveInstancedMeshManager::DataHandle")
   handle = null;
 
   /**

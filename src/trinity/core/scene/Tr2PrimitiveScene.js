@@ -28,6 +28,9 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
 
 /** Native primitive scene and tool handles. Text rendering is a separate port. */
 @be.define({
+  notOwned: [
+    "manipulator"
+  ],
   name: "Tr2PrimitiveScene",
   // Tr2PrimitiveScene.h:29-32: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, ITr2PickableScene, Tr2DeviceResource ],
@@ -49,7 +52,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
   @type.list("Tr2PrimitiveText")
   textLabels = new BlueList(Tr2PrimitiveText, { className: "Tr2PrimitiveText" });
 
-  @type.object.ref.weak("Tr2ManipulationTool")
+  @type.object.ref("Tr2ManipulationTool")
   manipulator = null;
 
   /** @carbon */

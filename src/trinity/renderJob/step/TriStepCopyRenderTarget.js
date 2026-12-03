@@ -16,6 +16,10 @@ import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
  * into a texture resource, including the source and destination sub-rectangles.
  */
 @be.define({
+  notOwned: [
+    "sourceViewport",
+    "destinationViewport"
+  ],
   name: "TriStepCopyRenderTarget",
   // TriStepCopyRenderTarget.h:20-21: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -41,10 +45,10 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   @type.object.ref("Tr2RenderTarget")
   Source = null;
 
-  @type.object.ref.weak("TriViewport")
+  @type.object.ref("TriViewport")
   sourceViewport = null;
 
-  @type.object.ref.weak("TriViewport")
+  @type.object.ref("TriViewport")
   destinationViewport = null;
 
   /** Reads the destination render target under Carbon's lower-case accessor name. */

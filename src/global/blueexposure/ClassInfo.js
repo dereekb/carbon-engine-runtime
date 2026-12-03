@@ -1,4 +1,4 @@
-import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
+import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
 import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "./graphTraits.js";
 import { createInstance, getClassRegistrationRevision, getRegisteredConstructor, registerClass } from "./registry.js";
@@ -959,7 +959,7 @@ export class ClassInfo
    * @adapted the macros are the bag's lines; each member's C++ type is its decorators' facts (the class's pending
    *   input), and the base list, typed members and layout C++ keeps in its types are ours.
    * @param {Function} Constructor The class.
-   * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null)}} bag
+   * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null), notOwned?: string[]}} bag
    *   The class's bag: its MAP_INTERFACE classes, its EXPOSURE_CHAINTO class (none for EXPOSURE_END), its C++ bases
    *   beside its JavaScript parent, its lines, and its own facts.
    * @param {import("./ClassInfo.js").PendingInput|null} input The class's own pending input, taken from its metadata.
@@ -1038,6 +1038,7 @@ export class ClassInfo
       }
     }
 
+    ClassInfo._setNotOwned(ci, bag.notOwned);
     ClassInfo._setStructureDefinition(ci, input);
 
     // The members' editor facts, by the exposed name of each row on the member: a member's ui goes to each of its rows
@@ -1054,6 +1055,34 @@ export class ClassInfo
     ClassInfo.unbuilt.add(ci);
     ClassInfo._revision++;
     return ci;
+  }
+
+  /**
+   * Ours: marks the own-level ref members whose targets belong elsewhere. Types remain Carbon's IROOTPTR;
+   * the ownership fact belongs to each row, not its type. Related rows inherit it through VarEntry's row copy.
+   *
+   * @param {ClassInfo} info The class whose rows have been made.
+   * @param {string[]|undefined} names JavaScript member keys from its define bag.
+   * @returns {void}
+   * @throws {TypeError} For a malformed list, or a key that is not an own ref/ref-array member.
+   */
+  static _setNotOwned(info, names)
+  {
+    if (names === undefined) return;
+    if (!Array.isArray(names)) throw new TypeError(`${info.classId}: notOwned must be an array of member keys.`);
+    const seen = new Set(), rows = [ ...info.memberTable, ...info._typedFields ];
+    for (const name of names)
+    {
+      if (typeof name !== "string" || name.length === 0 || seen.has(name))
+        throw new TypeError(`${info.classId}: notOwned requires distinct non-empty member keys.`);
+      seen.add(name);
+      const members = rows.filter(row => row.key === name);
+      if (members.length === 0 || members.some(row => row.edgeKind !== "ref"
+        || !(row.collection === null && row.type === VARTYPE.IROOTPTR
+          || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR)))
+        throw new TypeError(`${info.classId}.${name}: notOwned requires an own ref or ref.array member.`);
+      for (const row of members) row.notOwned = true;
+    }
   }
 
   /**

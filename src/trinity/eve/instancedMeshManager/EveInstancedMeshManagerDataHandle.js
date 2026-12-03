@@ -24,7 +24,10 @@ import { meta, type } from "#schema";
  * reference that never moves, so the manager's reference stays valid and
  * there is nothing to replace.
  */
-@meta.define({"name":"EveInstancedMeshManager::DataHandle","carbon":"EveInstancedMeshManager::DataHandle"})
+@meta.define({
+  notOwned: [
+    "owner"
+  ],"name":"EveInstancedMeshManager::DataHandle","carbon":"EveInstancedMeshManager::DataHandle"})
 export class EveInstancedMeshManagerDataHandle
 {
 
@@ -32,7 +35,7 @@ export class EveInstancedMeshManagerDataHandle
   static invalidIndex = 0xFFFFFFFF;
 
   /** owner (EveInstancedMeshManager*, h:89). Carbon initializes it to nullptr. */
-  @type.object.ref.weak("EveInstancedMeshManager")
+  @type.object.ref("EveInstancedMeshManager")
   owner = null;
 
   /** index (uint32_t, h:90). Carbon initializes it to InvalidIndex. */

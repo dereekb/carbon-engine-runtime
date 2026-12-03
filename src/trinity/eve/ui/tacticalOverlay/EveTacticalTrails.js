@@ -64,6 +64,9 @@ const LINE_VERTEX_BYTES = TRAIL_VERTEX_DEFINITION.nextOffset[0];
  * points relative to the ego ball and drawn as a strip of quads with connectors, transparent under RM_ALPHA.
  */
 @be.define({
+  notOwned: [
+    "egoBall"
+  ],
   name: "EveTacticalTrails",
   // EveTacticalTrails.h:11-14: the C++ base list, in Carbon's order.
   inherit: [ IEveSpaceObject2, ITr2Renderable, Tr2DeviceResource ],
@@ -117,7 +120,7 @@ export class EveTacticalTrails extends IEveSpaceObject2
   segments = 0;
 
   /** m_egoBall (ITriVectorFunctionPtr) [READWRITE] */
-  @type.object.ref.weak("ITriVectorFunction")
+  @type.object.ref("ITriVectorFunction")
   egoBall = null;
 
   /** m_trailEffect (Tr2EffectPtr) [READWRITE, PERSIST] */

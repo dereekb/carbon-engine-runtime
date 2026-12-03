@@ -11,6 +11,9 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * produced.
  */
 @be.define({
+  notOwned: [
+    "swapChain"
+  ],
   name: "TriStepPresentSwapChain",
   // TriStepPresentSwapChain.h:12: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -23,7 +26,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepPresentSwapChain extends TriRenderStep
 {
-  @type.object.ref.weak("Tr2SwapChain")
+  @type.object.ref("Tr2SwapChain")
   swapChain = null;
 
   /**

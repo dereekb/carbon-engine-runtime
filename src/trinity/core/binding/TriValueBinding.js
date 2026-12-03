@@ -27,6 +27,12 @@ const emptySampler = new TriCurveSampler();
  * plan built when the endpoints resolve.
  */
 @be.define({
+  notOwned: [
+    "_sourceObject",
+    "sourceObject",
+    "_destinationObject",
+    "destinationObject"
+  ],
   name: "TriValueBinding",
   // TriValueBinding.h:14-16: the C++ base list, in Carbon's order.
   inherit: [ INotify, ITr2ValueBinding ],
@@ -94,7 +100,7 @@ export class TriValueBinding extends INotify
 
   /** Carbon: m_sourceObject (trinity/trinity/TriValueBinding.h:61).
    */
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   _sourceObject = null;
 
   // Native MAP_ATTRIBUTE storage and MAP_PROPERTY access remain separate.
@@ -105,7 +111,7 @@ export class TriValueBinding extends INotify
    * @implemented
    * @returns {object|null} Binding result.
    */
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   get sourceObject()
   {
     return this.GetCurrentSourceObject();
@@ -135,7 +141,7 @@ export class TriValueBinding extends INotify
 
   /** Carbon: m_destinationObject (trinity/trinity/TriValueBinding.h:63).
    */
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   _destinationObject = null;
 
   // Native MAP_ATTRIBUTE storage and MAP_PROPERTY access remain separate.
@@ -147,7 +153,7 @@ export class TriValueBinding extends INotify
    * @implemented
    * @returns {object|null} Binding result.
    */
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   get destinationObject()
   {
     return this.GetCurrentDestinationObject();

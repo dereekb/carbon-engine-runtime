@@ -64,6 +64,9 @@ import { BlueStructureList } from "../../../../blue/exposure/BlueStructureList.j
  * largest single banner radius its LOD is measured on, and the banner lights.
  */
 @be.define({
+  notOwned: [
+    "primaryTextureParameter"
+  ],
   name: "EveBannerSet",
   // EveBannerSet.h:45-51: the C++ base list, in Carbon's order.
   inherit: [ IEveSpaceObjectAttachment, IInitialize, IBlueStructureListNotify, Tr2DeviceResource, ITr2LightOwner, EveEntity ],
@@ -120,7 +123,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   // SOF-authored primary banner texture parameter; persisted so the values
   // interchange reproduces Carbon's hidden banner binding.
   /** @carbon */
-  @type.object.ref.weak("TriTextureParameter")
+  @type.object.ref("TriTextureParameter")
   primaryTextureParameter = null;
 
   _rebuildRevision = 0;

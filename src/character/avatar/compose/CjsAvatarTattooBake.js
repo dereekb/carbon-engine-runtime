@@ -34,6 +34,9 @@ const UNBOUND_JOINT = 0xffffffff;
  * is not the pattern.
  */
 @meta.define({
+  notOwned: [
+    "model"
+  ],
     name: "CjsAvatarTattooBake",
     chainTo: TriStepRenderObject,
     members: [
@@ -49,7 +52,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
      * `renderable` stays empty. Ours: Carbon's `Tr2SkinnedModel` is not an `ITr2Renderable` (Tr2SkinnedModel.h:21-25),
      * the type of the step's `renderable` (TriStepRenderObject.h:31).
      */
-    @type.object.ref.weak("Tr2SkinnedModel")
+    @type.object.ref("Tr2SkinnedModel")
     model = null;
 
     /** The names of the meshes drawn; the model's others are left out of the bake. Ours. */

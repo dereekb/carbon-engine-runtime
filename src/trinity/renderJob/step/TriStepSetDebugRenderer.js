@@ -6,6 +6,9 @@ import { TriRenderStep } from "./TriRenderStep.js";
 
 /** A render step that installs the debug renderer subsequent debug drawing routes through. */
 @be.define({
+  notOwned: [
+    "renderer"
+  ],
   name: "TriStepSetDebugRenderer",
   // TriStepSetDebugRenderer.h:19-20: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -21,7 +24,7 @@ export class TriStepSetDebugRenderer extends TriRenderStep
 {
 
   /** m_debugRenderer (ITr2DebugRendererPtr) [READWRITE] */
-  @type.object.ref.weak("ITr2DebugRenderer")
+  @type.object.ref("ITr2DebugRenderer")
   renderer = null;
 
   /**

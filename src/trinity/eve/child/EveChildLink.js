@@ -19,6 +19,9 @@ import { ITriFunction } from "../../../blue/interfaces/ITriFunction.js";
  * along the arc, keeps its own final world placement, and inherits the hull per-object values.
  */
 @be.define({
+  notOwned: [
+    "target"
+  ],
   name: "EveChildLink",
   // EveChildLink.h:15-16: the C++ base list, in Carbon's order.
   inherit: [ EveChildMesh ],
@@ -62,7 +65,7 @@ export class EveChildLink extends EveChildMesh
   currentDirection = vec3.fromValues(0, 0, 1);
 
   /** m_target (ITriVectorFunctionPtr) [READWRITE] */
-  @type.object.ref.weak("ITriVectorFunction")
+  @type.object.ref("ITriVectorFunction")
   target = null;
 
   /** m_linkStrength (float) [READ] */

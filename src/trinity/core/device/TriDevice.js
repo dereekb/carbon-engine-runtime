@@ -72,6 +72,9 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
  * geometry do not register with this device yet, so they do not survive a loss.
  */
 @be.define({
+  notOwned: [
+    "scene"
+  ],
   name: "TriDevice",
   // TriDevice.h:33-36: the C++ base list, in Carbon's order.
   inherit: [ ITriDevice, IBlueEvents, ISimTimeRebaseNotify ],
@@ -264,7 +267,7 @@ export class TriDevice extends ITriDevice
 
   /** m_scene (ITr2ScenePtr) [READWRITE, NOTIFY] */
 
-  @type.object.ref.weak("ITr2Scene")
+  @type.object.ref("ITr2Scene")
   scene = null;
 
   /** mBackBufferCount (int) [READWRITE, NOTIFY] */

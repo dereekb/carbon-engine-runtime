@@ -13,6 +13,9 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that draws a provided texture into the current target. */
 @be.define({
+  notOwned: [
+    "texture"
+  ],
   name: "TriStepRenderTexture",
   // TriStepRenderTexture.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -50,7 +53,7 @@ export class TriStepRenderTexture extends TriRenderStep
   tlTexCoord = vec2.create();
 
   /** m_texture (ITr2TextureProviderPtr) [READWRITE]; also the "renderTarget" and "depthStencil" rows (TriStepRenderTexture_Blue.cpp:68-70). */
-  @type.object.ref.weak("ITr2TextureProvider")
+  @type.object.ref("ITr2TextureProvider")
   texture = null;
 
   /**

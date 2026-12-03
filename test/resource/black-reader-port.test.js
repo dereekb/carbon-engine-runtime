@@ -395,14 +395,14 @@ const eitherMembers = [];
 for (const [ name, decorator ] of [
     [ "held", type.object.ref([ "BlackPortLeaf", "BlackPortInner" ]) ],
     [ "weakHeld", type.object.weak([ "BlackPortLeaf", "BlackPortInner" ]) ],
-    [ "spare", type.object.ref.weak([ "BlackPortLeaf", "BlackPortInner", "BlackPortLeaf" ]) ],
+    [ "spare", type.object.ref([ "BlackPortLeaf", "BlackPortInner", "BlackPortLeaf" ]) ],
     [ "inner", type.object.embed([ "BlackPortInner", "BlackPortLeaf" ]) ]
 ])
 {
     meta.decorateField(Either, name, decorator);
     eitherMembers.push([ be.ATTR, name, be.READWRITE | be.PERSIST ]);
 }
-be.define({ name: "BlackPortEither", members: eitherMembers })(Either);
+be.define({ name: "BlackPortEither", notOwned: [ "spare" ], members: eitherMembers })(Either);
 
 test("every object kind takes a list of accepted classes: the first is className, and accepts holds them all", () =>
 {
@@ -413,7 +413,8 @@ test("every object kind takes a list of accepted classes: the first is className
         assert.equal(rows.get(name).edgeType[0], "BlackPortLeaf");
         assert.deepEqual(rows.get(name).edgeType, [ "BlackPortLeaf", "BlackPortInner" ]);
     }
-    assert.equal(rows.get("spare").edgeKind, "refWeak");
+    assert.equal(rows.get("spare").edgeKind, "ref");
+    assert.equal(rows.get("spare").notOwned, true);
     assert.equal(rows.get("inner").edgeType[0], "BlackPortInner");
     assert.throws(() => type.object.ref([]), /at least one class/);
     assert.throws(() => type.object.ref([ 1 ]), /a class or its name/);

@@ -58,7 +58,7 @@ meta.decorateField(TravNode, "child", type.object.ref("CjsTravNode"));
 meta.decorateField(TravNode, "embedded", type.object.embed("CjsTravNode"));
 meta.decorateField(TravNode, "items", type.list("CjsTravNode"));
 meta.decorateField(TravNode, "weak", type.object.weak("CjsTravNode"));
-meta.decorateField(TravNode, "refWeak", type.object.ref.weak("CjsTravNode"));
+meta.decorateField(TravNode, "refWeak", type.object.ref("CjsTravNode"));
 meta.decorateField(TravNode, "records", type.structList("CjsTravRecord"));
 meta.decorateField(TravNode, "plainRecords", type.structList("CjsTravPlainRecord"));
 meta.decorateField(TravNode, "resource", type.object.ref("CjsTravResource"));
@@ -66,6 +66,7 @@ meta.decorateField(TravNode, "resource", type.object.ref("CjsTravResource"));
 meta.decorateField(TravNode, "ours", type.object.ref("CjsTravNode"));
 meta.define(TravNode, {
   name: "CjsTravNode",
+  notOwned: [ "refWeak" ],
   members: [
     [ be.ATTR, "child", 3 ],
     [ be.ATTR, "embedded", 3 ],
@@ -166,7 +167,7 @@ test("a walk that is not resumable runs whole whatever its budget", () =>
   }
 });
 
-test("no walk follows weak or ref.weak members; a resource held by ref is found and renewed", () =>
+test("no walk follows weak or notOwned members; a resource held by ref is found and renewed", () =>
 {
   const traversal = new CjsBlueTraversal();
   const root = new TravNode("root");
@@ -533,9 +534,9 @@ test("merge refuses plans that read different rows, so no plan's visit sees what
   const blue = new CjsBlueTraversalPlan({ mask: ClassInfo.RowMask.BLUE, match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, blue ]), /different rows/);
   assert.equal(CjsBlueTraversalPlan.merge([ all, all ]).mask, ALL);
-  const wide = new CjsBlueTraversalPlan({ mask: ALL, edges: [ "embed", "ref", "refWeak" ], match: () => true, visit: () => {} });
-  assert.throws(() => CjsBlueTraversalPlan.merge([ all, wide ]), /different rows/);
-  assert.deepEqual(CjsBlueTraversalPlan.merge([ wide, wide ]).edges, [ "embed", "ref", "refWeak" ]);
+  const narrow = new CjsBlueTraversalPlan({ mask: ALL, edges: [ "embed" ], match: () => true, visit: () => {} });
+  assert.throws(() => CjsBlueTraversalPlan.merge([ all, narrow ]), /different rows/);
+  assert.deepEqual(CjsBlueTraversalPlan.merge([ narrow, narrow ]).edges, [ "embed" ]);
   const closed = new CjsBlueTraversalPlan({ mask: ALL, enter: () => false, match: () => true, visit: () => {} });
   assert.throws(() => CjsBlueTraversalPlan.merge([ all, closed ]), /different rows/);
   const open = new CjsBlueTraversalPlan({ mask: ALL, stopStates: [], match: () => true, visit: () => {} });

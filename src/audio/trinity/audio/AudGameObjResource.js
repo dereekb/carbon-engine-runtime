@@ -73,6 +73,9 @@ function NowMs()
  * @abstract
  */
 @be.define({
+  notOwned: [
+    "parentBall"
+  ],
   name: "AudGameObjResource",
   abstract: true,
   // AudGameObjResource.h:22-25: the C++ base list, in Carbon's order.
@@ -1124,7 +1127,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @implemented
    */
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   get parentBall()
   {
     return this.GetParentBall();

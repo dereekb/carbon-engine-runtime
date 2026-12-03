@@ -353,7 +353,10 @@ function failState(message)
 }
 
 /** Tracks the portable render, stream, buffer, viewport, and override state used while applying an effect, owns the process-wide shader, shader-program and render-state registration tables its handle fields index, and filters redundant binds out of the Apply* surface that carries those handles to the abstraction layer. */
-@meta.define({ name: "Tr2EffectStateManager", carbon: "Tr2EffectStateManager", capabilities: [ "destruct" ] })
+@meta.define({
+  notOwned: [
+    "renderContext"
+  ], name: "Tr2EffectStateManager", carbon: "Tr2EffectStateManager", capabilities: [ "destruct" ] })
 export class Tr2EffectStateManager
 {
 
@@ -378,7 +381,7 @@ export class Tr2EffectStateManager
   static _pendingLinkTimer = null;
 
   /** m_renderContext (Tr2RenderContext&) */
-  @type.object.ref.weak("Tr2RenderContext")
+  @type.object.ref("Tr2RenderContext")
   renderContext = null;
 
   /** m_perObjectConstantBuffers (Tr2ConstantBufferAL) */

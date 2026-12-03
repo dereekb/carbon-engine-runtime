@@ -7,6 +7,9 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that dispatches a compute shader over its configured group dimensions. */
 @be.define({
+  notOwned: [
+    "effect"
+  ],
   name: "TriStepRunComputeShader",
   // TriStepRunComputeShader.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -38,7 +41,7 @@ export class TriStepRunComputeShader extends TriRenderStep
   groupDimZ = 1;
 
   /** m_effect (Tr2MaterialPtr) [READWRITE] */
-  @type.object.ref.weak("Tr2Material")
+  @type.object.ref("Tr2Material")
   effect = null;
 
   /** m_indirectionBuffer (ITr2GpuBufferPtr) [READWRITE] */

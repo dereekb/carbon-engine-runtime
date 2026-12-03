@@ -64,6 +64,9 @@ import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
  * modifiers, and gating them on a display-quality filter.
  */
 @be.define({
+  notOwned: [
+    "animationOwner"
+  ],
   name: "EveChildContainer",
   // EveChildContainer.h:33-49: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, EveChildTransform, ITr2Renderable, ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, IEveInheritPropertiesOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, EveEntity ],
@@ -226,7 +229,7 @@ export class EveChildContainer extends EveSpaceObjectChild
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {ITr2GrannyAnimationOwner|null}
    */
-  @type.object.ref.weak("ITr2GrannyAnimationOwner")
+  @type.object.ref("ITr2GrannyAnimationOwner")
   animationOwner = null;
 
   /**

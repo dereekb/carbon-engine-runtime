@@ -34,6 +34,9 @@ const BUILD_CLASSES = Object.freeze([
 
 /** Resolves a SOF DNA string against an EveSOFDataMgr. */
 @be.define({
+  notOwned: [
+    "dataMgr"
+  ],
   name: "EveSOFDNA",
   // EveSOFDNA.h:20-21: the C++ base list, in Carbon's order.
   inherit: [ IRoot ],
@@ -62,7 +65,7 @@ export class EveSOFDNA extends IRoot
   dna = "";
 
   /** @carbon */
-  @type.object.ref.weak("EveSOFDataMgr")
+  @type.object.ref("EveSOFDataMgr")
   dataMgr = null;
 
   /** @carbon */

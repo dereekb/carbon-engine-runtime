@@ -159,7 +159,7 @@ export class TriGeometryResLodData
 
 }
 
-meta.decorateField(TriGeometryResLodData, "mesh", type.object.ref.weak("TriGeometryResMeshData"));
+meta.decorateField(TriGeometryResLodData, "mesh", type.object.ref("TriGeometryResMeshData"));
 meta.decorateField(TriGeometryResLodData, "grannyMeshIndex", type.int32);
 meta.decorateField(TriGeometryResLodData, "name", type.string);
 meta.decorateField(TriGeometryResLodData, "originalLodIndex", type.int32);
@@ -179,4 +179,8 @@ meta.decorateField(TriGeometryResLodData, "morphVertexDeclaration", type.uint32)
 meta.decorateField(TriGeometryResLodData, "bytesPerMorphTargetVertex", type.uint32);
 meta.decorateField(TriGeometryResLodData, "reversedIndicesValid", type.boolean);
 meta.decorateField(TriGeometryResLodData, "reversedIndexAllocation", type.object.embed("Tr2SuballocatedBufferAllocation"));
-meta.define("TriGeometryResLodData")(TriGeometryResLodData);
+meta.define({ name: "TriGeometryResLodData",
+  notOwned: [
+    "mesh"
+  ]
+})(TriGeometryResLodData);

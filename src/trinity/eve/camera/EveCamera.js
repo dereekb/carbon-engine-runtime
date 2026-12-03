@@ -115,6 +115,12 @@ const CAMERA_YAW_PITCH_ROLL = new Float64Array(3);
 
 /** Carbon's orbit camera and its CPU-side view/projection state. */
 @be.define({
+  notOwned: [
+    "errorHandler",
+    "audio2Listener",
+    "interest",
+    "parent"
+  ],
   name: "EveCamera",
   // EveCamera.h:20: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
@@ -228,7 +234,7 @@ export class EveCamera extends INotify
   stableView = false;
 
   /** m_errorListener (IBlueEventListenerPtr) [READWRITE] */
-  @type.object.ref.weak("IBlueEventListener")
+  @type.object.ref("IBlueEventListener")
   errorHandler = null;
 
   /** m_noiseScale (float) [READWRITE, PERSIST] */
@@ -237,7 +243,7 @@ export class EveCamera extends INotify
   noiseScale = 1;
 
   /** m_audio2Listener (IBluePlacementObserverPtr) [READWRITE] */
-  @type.object.ref.weak("IBluePlacementObserver")
+  @type.object.ref("IBluePlacementObserver")
   audio2Listener = null;
 
   /** m_noise (bool) [READWRITE, PERSIST] */
@@ -303,7 +309,7 @@ export class EveCamera extends INotify
 
   /** m_interestTranslationCurve (ITriVectorFunctionPtr) [READWRITE, NOTIFY] */
 
-  @type.object.ref.weak("ITriVectorFunction")
+  @type.object.ref("ITriVectorFunction")
   interest = null;
 
   /** m_rotationOfInterest (Quaternion) [READWRITE, PERSIST, NOTIFY] */
@@ -396,7 +402,7 @@ export class EveCamera extends INotify
   maxYaw = 0;
 
   /** m_parentTranslationCurve (ITriVectorFunctionPtr) [READWRITE] */
-  @type.object.ref.weak("ITriVectorFunction")
+  @type.object.ref("ITriVectorFunction")
   parent = null;
 
   /** m_idleScale (float) [READWRITE, PERSIST] */

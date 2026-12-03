@@ -23,6 +23,9 @@ import { EveSprite2dBracket } from "./EveSprite2dBracket.js";
  * (EveSprite2dBracketRenderer.h:15), a Tr2SpriteObject and a Tr2DeviceResource.
  */
 @be.define({
+  notOwned: [
+    "iconAtlas"
+  ],
   name: "EveSprite2dBracketRenderer",
   // EveSprite2dBracketRenderer.h:15-16: the C++ base list, in Carbon's order.
   inherit: [ Tr2SpriteObject, Tr2DeviceResource ],
@@ -88,7 +91,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
   }
 
   /** m_iconAtlas (Tr2AtlasTexturePtr) [READWRITE] */
-  @type.object.ref.weak("Tr2AtlasTexture")
+  @type.object.ref("Tr2AtlasTexture")
   iconAtlas = null;
 
   /** m_brackets (PEveSprite2dBracketVector) [READ] */

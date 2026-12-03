@@ -32,6 +32,9 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
 
 /** Represents a lens-flare graph with CPU-side visibility and controller state. */
 @be.define({
+  notOwned: [
+    "translationCurve"
+  ],
   name: "EveLensflare",
   // EveLensflare.h:39-43: the C++ base list, in Carbon's order.
   inherit: [ ITr2Renderable, ITr2CurveSetOwner, ITr2ControllerOwner, IInitialize, IListNotify ],
@@ -205,7 +208,7 @@ export class EveLensflare extends ITr2Renderable
   }
 
   /** m_translationCurve (ITriVectorFunctionPtr) [READWRITE] */
-  @type.object.ref.weak("ITriVectorFunction")
+  @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
   /** m_mesh (Tr2MeshPtr) [READWRITE, PERSIST] */

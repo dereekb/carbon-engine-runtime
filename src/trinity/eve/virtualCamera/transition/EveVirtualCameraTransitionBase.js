@@ -13,6 +13,10 @@ import { EveVirtualCamera } from "../EveVirtualCamera.js";
  * @abstract
  */
 @be.define({
+  notOwned: [
+    "sourceCamera",
+    "targetCamera"
+  ],
   name: "EveVirtualCameraTransitionBase",
   abstract: true,
   // EveVirtualCameraTransition.h:8-9: the C++ base list, in Carbon's order.
@@ -23,11 +27,11 @@ import { EveVirtualCamera } from "../EveVirtualCamera.js";
 export class EveVirtualCameraTransitionBase extends IRoot
 {
   /** @carbon */
-  @type.object.ref.weak("EveVirtualCamera")
+  @type.object.ref("EveVirtualCamera")
   sourceCamera = null;
 
   /** @carbon */
-  @type.object.ref.weak("EveVirtualCamera")
+  @type.object.ref("EveVirtualCamera")
   targetCamera = null;
 
   /** @carbon */

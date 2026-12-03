@@ -22,6 +22,9 @@ import { BlueList } from "#blue";
  * it, own the targeting state and supply the missile bounds.
  */
 @be.define({
+  notOwned: [
+    "target"
+  ],
   name: "EveMissile",
   // EveMissile.h:24: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObject2 ],
@@ -42,7 +45,7 @@ export class EveMissile extends EveSpaceObject2
 {
   @type.list("EveMissileWarhead") warheads = new BlueList(EveMissileWarhead, { className: "EveMissileWarhead" });
   @type.boolean updateWarheads = true;
-  @type.object.ref.weak("ITriTargetable") target = null;
+  @type.object.ref("ITriTargetable") target = null;
   @type.float32 targetRadius = 0;
   @type.scriptCallback explosionCallback = null;
 

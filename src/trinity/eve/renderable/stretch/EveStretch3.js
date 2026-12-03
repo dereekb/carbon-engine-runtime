@@ -41,6 +41,10 @@ import { TriCurveSet } from "../../../curves/TriCurveSet.js";
  * its own controllers, dynamic bindings and curve sets.
  */
 @be.define({
+  notOwned: [
+    "sourceSpaceObject",
+    "destSpaceObject"
+  ],
   name: "EveStretch3",
   // EveStretch3.h:33-44: the C++ base list, in Carbon's order.
   inherit: [ IEveFiringEffectElement, ITr2DebugRenderable, ITr2DynamicBindingOwner, IEveSpaceObject2, ITr2ControllerOwner, INotify, IListNotify, IInitialize, ITr2CurveSetOwner, ITr2SoundEmitterOwner, EveEntity ],
@@ -302,7 +306,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    */
-  @type.object.ref.weak("IEveSpaceObject2")
+  @type.object.ref("IEveSpaceObject2")
   get sourceSpaceObject()
   {
     return this.GetSourceSpaceObject();
@@ -323,7 +327,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    */
-  @type.object.ref.weak("IEveSpaceObject2")
+  @type.object.ref("IEveSpaceObject2")
   get destSpaceObject()
   {
     return this.GetDestSpaceObject();

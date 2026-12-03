@@ -16,6 +16,9 @@ import { IsMatch, blue } from "#blue";
  * together with the object type the effect expects there.
  */
 @be.define({
+  notOwned: [
+    "object"
+  ],
   name: "EveMultiEffectParameter",
   // EveMultiEffectParameter.h:11-12: the C++ base list, in Carbon's order.
   inherit: [ INotify ],
@@ -38,7 +41,7 @@ export class EveMultiEffectParameter extends INotify
   @type.string
   name = "";
 
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   object = null;
 
   /** @carbon */

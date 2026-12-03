@@ -21,6 +21,9 @@ const SWIZZLE_OFFSETS = { x: 0, r: 0, y: 1, g: 1, z: 2, b: 2, w: 3, a: 3 };
  * @carbon
  */
 @meta.define({
+  notOwned: [
+    "object"
+  ],
   name: "Tr2BindingPoint"
 })
 export class Tr2BindingPoint
@@ -42,7 +45,7 @@ export class Tr2BindingPoint
    *
    * @carbon
    */
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   object = null;
 
   /**

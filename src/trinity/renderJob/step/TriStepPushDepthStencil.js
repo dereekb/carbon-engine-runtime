@@ -11,6 +11,9 @@ import { TriRenderJob } from "../TriRenderJob.js";
  * the render context's depth-stencil stack.
  */
 @be.define({
+  notOwned: [
+    "depthStencil"
+  ],
   name: "TriStepPushDepthStencil",
   // TriStepPushDepthStencil.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -27,7 +30,7 @@ export class TriStepPushDepthStencil extends TriRenderStep
   @type.boolean
   pushCurrent = false;
 
-  @type.object.ref.weak("Tr2DepthStencil")
+  @type.object.ref("Tr2DepthStencil")
   depthStencil = null;
 
   /**

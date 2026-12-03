@@ -8,6 +8,10 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that draws a full-screen effect with an optional shader buffer. */
 @be.define({
+  notOwned: [
+    "shaderBuffer",
+    "effect"
+  ],
   name: "TriStepRenderEffect",
   // TriStepRenderEffect.h:13-14: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -25,7 +29,7 @@ export class TriStepRenderEffect extends TriRenderStep
 {
 
   /** m_shaderBuffer (Tr2ShaderBufferPtr) [READWRITE] */
-  @type.object.ref.weak("Tr2ShaderBuffer")
+  @type.object.ref("Tr2ShaderBuffer")
   shaderBuffer = null;
 
   /** m_brTexCoord (Vector2) [READWRITE] */
@@ -33,7 +37,7 @@ export class TriStepRenderEffect extends TriRenderStep
   brTexCoord = vec2.fromValues(1, 1);
 
   /** m_effect (Tr2EffectPtr) [READWRITE] */
-  @type.object.ref.weak("Tr2Effect")
+  @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_tlTexCoord (Vector2) [READWRITE] */

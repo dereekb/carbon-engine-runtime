@@ -17,6 +17,10 @@ import "#consts/graphics/trinityEnums";
 
 /** Fires authored audio events as playback time crosses ordered event keys on a timeline curve. */
 @be.define({
+  notOwned: [
+    "sourceTriObserver",
+    "audioEmitter"
+  ],
   name: "AudEventCurve",
   // AudEventCurve.h:20-23: the C++ base list, in Carbon's order.
   inherit: [ ITriFunction, IInitialize, ITriCurveLength ],
@@ -78,7 +82,7 @@ export class AudEventCurve extends ITriFunction
 
   /** m_sourceTriObserver (ITriObserverLocalPtr) [READWRITE, PERSIST] */
 
-  @type.object.ref.weak("ITriObserverLocal")
+  @type.object.ref("ITriObserverLocal")
   sourceTriObserver = null;
 
   /** m_keys (PAudEventKeyVector) [PERSISTONLY] */
@@ -86,7 +90,7 @@ export class AudEventCurve extends ITriFunction
   keys = new BlueList(AudEventKey, { className: "AudEventKey" });
 
   /** m_audioEmitter (AudEmitterPtr) [READ] */
-  @type.object.ref.weak("AudEmitter")
+  @type.object.ref("AudEmitter")
   audioEmitter = null;
 
   // Playback cursor (C++ m_currentKeyIt) - runtime state, rebuildable.

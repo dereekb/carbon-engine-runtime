@@ -13,6 +13,9 @@ import { ITriEffectResourceParameter } from "./ITriEffectResourceParameter.js";
 
 /** Carries a named shader-buffer path for host resolution or a caller-owned GPU buffer reference. */
 @be.define({
+  notOwned: [
+    "gpuBuffer"
+  ],
   name: "Tr2GeometryBufferParameter",
   // Tr2GeometryBufferParameter.h:17-20: the C++ base list, in Carbon's order.
   inherit: [ ITriEffectResourceParameter, IInitialize, INotify ],
@@ -38,7 +41,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
   /** m_gpuBuffer (ITr2GpuBufferPtr) [READWRITE, PERSIST, NOTIFY] */
 
 
-  @type.object.ref.weak("ITr2GpuBuffer")
+  @type.object.ref("ITr2GpuBuffer")
   gpuBuffer = null;
 
   /** m_isUsedByEffect (bool) [READ] */

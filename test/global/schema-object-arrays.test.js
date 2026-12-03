@@ -38,10 +38,10 @@ class ObjectArrayOwner
 }
 meta.decorateField(ObjectArrayOwner, "embedded", type.object.embed.array("ObjectArrayItem"));
 meta.decorateField(ObjectArrayOwner, "counted", type.object.ref.array("ObjectArrayItem"));
-meta.decorateField(ObjectArrayOwner, "uncounted", type.object.ref.weak.array("ObjectArrayItem"));
+meta.decorateField(ObjectArrayOwner, "uncounted", type.object.ref.array("ObjectArrayItem"));
 meta.decorateField(ObjectArrayOwner, "raw", type.object.weak.array("ObjectArrayItem"));
 meta.decorateField(ObjectArrayOwner, "fixed", type.object.embed.array("ObjectArrayItem", 3));
-meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", members: [
+meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", notOwned: [ "uncounted" ], members: [
     [ meta.ATTR, "embedded", be.PERSIST ],
     [ meta.ATTR, "counted", be.PERSIST ],
     [ meta.ATTR, "uncounted", be.PERSIST ],
@@ -97,7 +97,7 @@ test("the graph holds each item as its object type does", () =>
   assert.deepEqual(edges, [
     [ "embedded", "embed", "array", [ "ObjectArrayItem" ] ],
     [ "counted", "ref", "array", [ "ObjectArrayItem" ] ],
-    [ "uncounted", "refWeak", "array", [ "ObjectArrayItem" ] ],
+    [ "uncounted", "ref", "array", [ "ObjectArrayItem" ] ],
     [ "raw", "weak", "array", [ "ObjectArrayItem" ] ],
     [ "fixed", "embed", "array", [ "ObjectArrayItem" ] ]
   ]);

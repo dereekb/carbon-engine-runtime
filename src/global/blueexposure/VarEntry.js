@@ -270,13 +270,20 @@ export class VarEntry
   options = null;
 
   /**
-   * How the member holds another object: "embed", "ref", "refWeak", "weak", or null for a value.
+   * How the member holds another object: "embed", "ref", "weak", or null for a value.
    *
    * Carbon reads it from the member's C++ type: a value member, a smart pointer or a weak one.
    *
    * @type {string|null}
    */
   edgeKind = null;
+
+  /**
+   * Ours: true when this member's target is owned elsewhere, from the declaring class's notOwned bag.
+   * Undefined means owned. This does not change the member's Carbon type or value conversion.
+   * @type {true|undefined}
+   */
+  notOwned = undefined;
 
   /**
    * The class names an object member may hold, the declared one first; empty means any, and a value member
@@ -807,6 +814,7 @@ export class VarEntry
       else if (Object.hasOwn(ELEMENT_TYPES, from.type)) facts = memberFacts({ kind: ELEMENT_TYPES[from.type] }, entry.key);
     }
     for (const field of VarEntry._memberFacts) if (field in facts) entry[field] = facts[field];
+    if (from.notOwned === true) entry.notOwned = true;
     if (facts !== from && "enumType" in from) entry.enumType = from.enumType;
     // An element of an array of pointers is a pointer member: its IID is its class (GetBlueIID, BlueTypeTraits.h:391-411),
     // which the array's item row, a row of no member, does not carry; a class not named yet is named at the build

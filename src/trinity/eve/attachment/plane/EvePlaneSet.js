@@ -93,6 +93,12 @@ const DEBUG_PLANE_ZFAIL_COLOR = vec4.fromValues(0.0, 0.7, 0.9, 0.1);
  * the four shared texture parameters and the plane lights.
  */
 @be.define({
+  notOwned: [
+    "imageMapParameter",
+    "layerMap1Parameter",
+    "layerMap2Parameter",
+    "maskMapParameter"
+  ],
   name: "EvePlaneSet",
   // EvePlaneSet.h:53-58: the C++ base list, in Carbon's order.
   inherit: [ IEveSpaceObjectAttachment, IInitialize, INotify, ITr2LightOwner, EveEntity ],
@@ -169,19 +175,19 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   // SOF-authored shared texture parameters; persisted so the values
   // interchange reproduces Carbon's hidden plane-set bindings.
   /** @carbon */
-  @type.object.ref.weak("TriTextureParameter")
+  @type.object.ref("TriTextureParameter")
   imageMapParameter = null;
 
   /** @carbon */
-  @type.object.ref.weak("TriTextureParameter")
+  @type.object.ref("TriTextureParameter")
   layerMap1Parameter = null;
 
   /** @carbon */
-  @type.object.ref.weak("TriTextureParameter")
+  @type.object.ref("TriTextureParameter")
   layerMap2Parameter = null;
 
   /** @carbon */
-  @type.object.ref.weak("TriTextureParameter")
+  @type.object.ref("TriTextureParameter")
   maskMapParameter = null;
   _rebuildRevision = 0;
 

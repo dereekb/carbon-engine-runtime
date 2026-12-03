@@ -11,6 +11,9 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * stack.
  */
 @be.define({
+  notOwned: [
+    "depthStencil"
+  ],
   name: "TriStepSetDepthStencil",
   // TriStepSetDepthStencil.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -23,7 +26,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepSetDepthStencil extends TriRenderStep
 {
-  @type.object.ref.weak("Tr2DepthStencil")
+  @type.object.ref("Tr2DepthStencil")
   depthStencil = null;
 
   /**

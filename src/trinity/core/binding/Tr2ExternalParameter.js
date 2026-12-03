@@ -16,6 +16,9 @@ import { TriValueBinding } from "./TriValueBinding.js";
  * another object, exposing it for type-checked reads and writes.
  */
 @be.define({
+  notOwned: [
+    "destinationObject"
+  ],
   name: "Tr2ExternalParameter",
   // Tr2ExternalParameter.h:20-22: the C++ base list, in Carbon's order.
   inherit: [ IInitialize, INotify ],
@@ -57,7 +60,7 @@ export class Tr2ExternalParameter extends IInitialize
   /** m_destinationObject (IRootPtr) [READWRITE, PERSIST, NOTIFY] */
 
 
-  @type.object.ref.weak("IRoot")
+  @type.object.ref("IRoot")
   destinationObject = null;
 
   /** m_destinationAttribute (std::string) [READWRITE, PERSIST, NOTIFY] */

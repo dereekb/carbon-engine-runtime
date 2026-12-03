@@ -2,16 +2,15 @@ import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ResourceHandlerMode } from "../global/consts/resourceHandlerMode.js";
 
 /**
- * The one plan GetResources walks: classes whose instances are resources, entered through every typed member that
- * keeps its target alive. The selection follows embed, ref and refWeak. The latter includes Carbon's IROOTPTR, a strong
- * reference that Destruct does not end, and it is how a texture parameter holds its texture. A weak member (Carbon's
- * IROOTWEAKREF) is never followed, and a structure list is never entered: its items are records, not objects.
+ * The resource selection follows owned embed/ref members. Members marked notOwned and Carbon's weak references
+ * are skipped by the traversal; their holders manage them elsewhere. Structure lists remain excluded: their items
+ * are records, not objects.
  *
  * @type {object}
  */
 const resourceSelection = CjsGraph.compileSelection({
   matchClass: info => info.ctor.resourceHandlerMode === ResourceHandlerMode.RESOURCE,
-  edges: [ "embed", "ref", "refWeak" ],
+  edges: [ "embed", "ref" ],
   acceptMember: member => member.iid !== "IBlueStructureList"
 });
 

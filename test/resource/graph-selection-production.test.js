@@ -24,7 +24,7 @@ const resources = await clientResources();
 const skip = resources.skip ?? false;
 
 /** The edges GetResources follows, and its member rule: a structure list holds records, not objects. */
-const EDGES = [ "embed", "ref", "refWeak" ];
+const EDGES = [ "embed", "ref" ];
 const acceptMember = member => member.iid !== "IBlueStructureList";
 
 /** Six SOF ships, one per race and size the earlier gate used. */

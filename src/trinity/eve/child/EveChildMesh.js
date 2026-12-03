@@ -84,6 +84,9 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
  * (audio is a separate system).
  */
 @be.define({
+  notOwned: [
+    "armorDamageShader"
+  ],
   name: "EveChildMesh",
   // EveChildMesh.h:58-74: the C++ base list, in Carbon's order, less ITr2MeshMorph (h:73, ITr2MeshMorph.h:8-12), which is
   // not ported.
@@ -260,7 +263,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   ownedLocatorSets = [];
 
   /** @carbon */
-  @type.object.ref.weak("Tr2Effect")
+  @type.object.ref("Tr2Effect")
   armorDamageShader = null;
 
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; EveChildMesh.h:58-74).

@@ -10,6 +10,9 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * remainder of the frame.
  */
 @be.define({
+  notOwned: [
+    "object"
+  ],
   name: "TriStepSetVisualizationMode",
   // TriStepSetVisualizationMode.h:19-20: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -23,7 +26,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 
 export class TriStepSetVisualizationMode extends TriRenderStep
 {
-  @type.object.ref.weak("ITr2VisualizationModeRenderer")
+  @type.object.ref("ITr2VisualizationModeRenderer")
   object = null;
 
   @type.int32

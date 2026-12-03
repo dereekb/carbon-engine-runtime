@@ -245,6 +245,10 @@ function EmptyShadowResources()
 
 /** Owns and updates an Eve space scene's entities, component registry, lighting, fog, post-process state, culling, and per-frame shader data. */
 @be.define({
+  notOwned: [
+    "debugRenderer",
+    "quadRenderer"
+  ],
   name: "EveSpaceScene",
   // EveSpaceScene.h:101-106: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify ],
@@ -580,7 +584,7 @@ export class EveSpaceScene extends ITr2Scene
   staticParticles = new BlueList(EveSceneStaticParticles, { className: "EveSceneStaticParticles" });
 
   /** m_debugRenderer (Tr2DebugRendererPtr) [READWRITE] */
-  @type.object.ref.weak("Tr2DebugRenderer")
+  @type.object.ref("Tr2DebugRenderer")
   debugRenderer = null;
 
   /**
@@ -753,12 +757,12 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * Carbon MAP_PROPERTY_READONLY "quadRenderer" over GetQuadRenderer
    * (EveSpaceScene_Blue.cpp:448-451): the shared quad renderer that batches
-   * space object attachments. ref.weak: the scene uses the singleton and does not own it, and no walk enters
+   * space object attachments. notOwned: the scene uses the singleton and does not own it, and no walk enters
    * infrastructure, which manages itself.
    *
    * @implemented
    */
-  @type.object.ref.weak("Tr2QuadRenderer")
+  @type.object.ref("Tr2QuadRenderer")
   get quadRenderer()
   {
     return this.GetQuadRenderer();

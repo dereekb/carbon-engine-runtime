@@ -73,6 +73,9 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 
 /** Collects camera, quality, pass-toggle, overlay, background, and post-process state for driving an EVE space-scene frame. */
 @be.define({
+  notOwned: [
+    "projection"
+  ],
   name: "EveSpaceSceneRenderDriver",
   // EveSpaceSceneRenderDriver.h:27-29: the C++ base list, in Carbon's order.
   inherit: [ ITr2RenderNode, Tr2DeviceResource ],
@@ -293,7 +296,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   enableUpscaling = CARBON_DEFAULT_SETTINGS.enableUpscaling;
 
   /** m_projection (TriProjectionPtr) [READWRITE] */
-  @type.object.ref.weak("TriProjection")
+  @type.object.ref("TriProjection")
   projection = null;
 
   /** m_camera (EveCameraPtr) [READWRITE] */

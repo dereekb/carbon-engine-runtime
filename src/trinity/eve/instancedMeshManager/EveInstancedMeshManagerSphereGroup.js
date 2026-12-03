@@ -14,7 +14,10 @@ import { EveInstancedMeshManagerInstanceFlags } from "./EveInstancedMeshManagerI
  *
  * A sphere is the `{ center, radius }` record TriFrustum's sphere tests read.
  */
-@meta.define({"name":"EveInstancedMeshManager::SphereGroup","carbon":"EveInstancedMeshManager::SphereGroup"})
+@meta.define({
+  notOwned: [
+    "handle"
+  ],"name":"EveInstancedMeshManager::SphereGroup","carbon":"EveInstancedMeshManager::SphereGroup"})
 export class EveInstancedMeshManagerSphereGroup
 {
 
@@ -38,7 +41,7 @@ export class EveInstancedMeshManagerSphereGroup
   boundingSpheres = null;
 
   /** handle (BoundingSphereHandle*). Carbon initializes it to nullptr. */
-  @type.object.ref.weak("EveInstancedMeshManager::DataHandle")
+  @type.object.ref("EveInstancedMeshManager::DataHandle")
   handle = null;
 
   /** screenSizes (std::vector<float>). */

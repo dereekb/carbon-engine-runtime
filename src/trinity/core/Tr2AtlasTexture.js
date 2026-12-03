@@ -28,6 +28,9 @@ import { vec4 } from "#math/vec4";
  * `ReleaseResources` on atlas textures.
  */
 @be.define({
+  notOwned: [
+    "atlas"
+  ],
   name: "Tr2AtlasTexture",
   // Tr2AtlasTexture.h:29-32: the C++ base list, in Carbon's order.
   inherit: [ BlueAsyncRes, ICacheable, Tr2DeviceResource ],
@@ -88,7 +91,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
   y = 0;
 
   /** m_textureAtlas (Tr2TextureAtlasPtr) [READ] */
-  @type.object.ref.weak("Tr2TextureAtlas")
+  @type.object.ref("Tr2TextureAtlas")
   atlas = null;
 
   /**

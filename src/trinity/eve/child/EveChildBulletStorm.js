@@ -35,6 +35,9 @@ const INSTANCE_STRIDE = 40;
 
 /** Locator-driven bullet-storm child: instances, target blobs, and the clip-sphere state machine. */
 @be.define({
+  notOwned: [
+    "sourceObject"
+  ],
   name: "EveChildBulletStorm",
   // EveChildBulletStorm.h:36-41: the C++ base list, in Carbon's order.
   inherit: [ EveSpaceObjectChild, ITr2Renderable, Tr2DeviceResource, INotify, IInitialize ],
@@ -179,7 +182,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
 
   /** m_sourceObject (EveSpaceObject2Ptr) [READWRITE, NOTIFY] */
 
-  @type.object.ref.weak("EveSpaceObject2")
+  @type.object.ref("EveSpaceObject2")
   sourceObject = null;
 
   /** m_multiplier (uint32_t) [READWRITE, PERSIST, NOTIFY] */

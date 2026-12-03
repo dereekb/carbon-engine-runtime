@@ -12,6 +12,10 @@ import { Failed } from "#trinityal";
  * destination's mip chain afterwards.
  */
 @be.define({
+  notOwned: [
+    "source",
+    "destination"
+  ],
   name: "TriStepResolve",
   // TriStepResolve.h:12-13: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -29,10 +33,10 @@ export class TriStepResolve extends TriRenderStep
   @type.boolean
   generateMipmap = false;
 
-  @type.object.ref.weak("Tr2RenderTarget")
+  @type.object.ref("Tr2RenderTarget")
   source = null;
 
-  @type.object.ref.weak("Tr2RenderTarget")
+  @type.object.ref("Tr2RenderTarget")
   destination = null;
 
   /**

@@ -24,7 +24,13 @@ import { CcpTime } from "../../blue/CcpTime.js";
  *
  * @carbon
  */
-@meta.define("EveUpdateContext")
+@meta.define({ name: "EveUpdateContext",
+  notOwned: [
+    "dataTextureManager",
+    "gpuParticleSystem",
+    "ballpark"
+  ]
+})
 export class EveUpdateContext
 {
 
@@ -105,7 +111,7 @@ export class EveUpdateContext
    *
    * @carbon
    */
-  @type.object.ref.weak("Tr2DataTextureManager")
+  @type.object.ref("Tr2DataTextureManager")
   dataTextureManager = null;
 
   /**
@@ -113,7 +119,7 @@ export class EveUpdateContext
    *
    * @carbon
    */
-  @type.object.ref.weak("Tr2GpuParticleSystem")
+  @type.object.ref("Tr2GpuParticleSystem")
   gpuParticleSystem = null;
 
   /**
@@ -121,7 +127,7 @@ export class EveUpdateContext
    *
    * @carbon
    */
-  @type.object.ref.weak("IEveBallpark")
+  @type.object.ref("IEveBallpark")
   ballpark = null;
 
   /**

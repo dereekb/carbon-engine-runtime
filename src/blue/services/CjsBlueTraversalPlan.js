@@ -43,9 +43,9 @@ export class CjsBlueTraversalPlan
   mask = ClassInfo.RowMask.BLUE;
 
   /**
-   * The edges the walk follows, by a row's `edgeKind`: `embed`, `ref`, `refWeak`, `weak`. By default what an object
-   * owns or keeps: no `weak`, and no `refWeak`, which holds what another object owns (reached by that object's walk),
-   * a manager or infrastructure (which manages itself). A resource an object uses is a plain `ref`.
+   * The edges the walk follows, by a row's `edgeKind`: `embed`, `ref`, `weak`. Weak and notOwned rows are
+   * always skipped: their targets belong to another object, a manager or infrastructure. A resource an object uses
+   * is a plain `ref`.
    *
    * @type {string[]}
    */
@@ -161,7 +161,7 @@ export class CjsBlueTraversalPlan
   }
 
   /** A bit for each edge a row can hold its objects on, by `VarEntry.edgeKind`. */
-  static Edge = { embed: 1, ref: 2, refWeak: 4, weak: 8 };
+  static Edge = { embed: 1, ref: 2, weak: 8 };
 
   /**
    * The default `enter`: every class but a resource.
@@ -286,7 +286,8 @@ export class CjsBlueTraversalPlan
    */
   _FollowedRows(info)
   {
-    return info.GetAllObjectMembers(this.mask).filter(row => (this._edgeBits & CjsBlueTraversalPlan.Edge[row.edgeKind]) !== 0);
+    return info.GetAllObjectMembers(this.mask).filter(row => row.notOwned !== true && row.edgeKind !== "weak"
+      && (this._edgeBits & CjsBlueTraversalPlan.Edge[row.edgeKind]) !== 0);
   }
 
   /**

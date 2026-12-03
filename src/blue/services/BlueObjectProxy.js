@@ -342,12 +342,15 @@ export class BlueObjectProxy extends IBlueObjectProxy
 
 meta.decorateField(BlueObjectProxy, "object", type.object.ref("IRoot"));
 meta.decorateField(BlueObjectProxy, "_object", type.object.ref("IRoot"));
-meta.decorateField(BlueObjectProxy, "builder", type.object.ref.weak("IBlueObjectBuilder"));
+meta.decorateField(BlueObjectProxy, "builder", type.object.ref("IBlueObjectBuilder"));
 meta.decorateField(BlueObjectProxy, "objectMarker", type.uint32);
 meta.decorateField(BlueObjectProxy, "temporary", type.boolean);
 meta.decorateField(BlueObjectProxy, "isResident", type.boolean);
 // BlueObjectProxy_Blue.cpp:14-72, in Carbon's order. MAP_INTERFACE( BlueObjectProxy ) is the class's own entry.
 be.define({
+  notOwned: [
+    "builder"
+  ],
   name: "BlueObjectProxy",
   // BlueObjectProxy.h:11: the C++ base list, in Carbon's order.
   inherit: [ IBlueObjectProxy ],

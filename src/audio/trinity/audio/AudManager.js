@@ -33,6 +33,11 @@ function BankKey(name)
 
 /** Coordinates audio lifecycle, banks, global controls, culling, and caller-supplied obstruction/occlusion. */
 @be.define({
+  notOwned: [
+    "log",
+    "settings",
+    "obstructionQuery"
+  ],
   name: "AudManager",
   // AudManager.h:64-66: the C++ base list, in Carbon's order.
   inherit: [ IRoot, IBlueEvents ],
@@ -105,7 +110,7 @@ export class AudManager extends IRoot
 {
 
   /** m_log (IAudActionLogPtr) [READWRITE] */
-  @type.object.ref.weak("IAudActionLog")
+  @type.object.ref("IAudActionLog")
   log = null;
 
   /** m_audioCullingEnabled (mutable bool) [READ] */
@@ -123,7 +128,7 @@ export class AudManager extends IRoot
    *   values interchange.
    * @carbon
    */
-  @type.object.ref.weak("AudSettings")
+  @type.object.ref("AudSettings")
   settings = null;
 
   // AudioState (Uninitialized/Disabled/Enabled) as lowercase strings;
@@ -758,7 +763,7 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @type.object.ref.weak("IEveObstructionQuery2")
+  @type.object.ref("IEveObstructionQuery2")
   get obstructionQuery()
   {
     return this.GetObstructionQuery();
