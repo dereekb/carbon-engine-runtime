@@ -8,8 +8,7 @@ import { VARTYPE } from "../../src/global/consts/blue.js";
 
 // Each variable has three named pairs. The native form (ConvertFromCarbon/ConvertToCarbon) is what Black and Red
 // decode; values (ConvertFromValues/ConvertToValues) are Carbon's Python form as JavaScript data, not JSON-safe; JSON
-// (ConvertFromJSON/ConvertToJSON) is values with a float's non-finite number as text, and is values for every other
-// type.
+// (ConvertFromJSON/ConvertToJSON) is values with a float's non-finite number as text, and containers apply the JSON pair to each item.
 
 /** The row a typed field of a type makes. */
 const row = type => VarEntry.create__TypedMember(Object, "value", { role: "member", ...memberFacts({ kind: type }, "value") });
@@ -96,7 +95,7 @@ test("a bool is written natively as its byte and kept a boolean in values; a C s
   assert.equal(text.variable.ConvertToCarbon(text, "a\0b"), "a\0b", "each writer reads the char* up to its NUL");
 });
 
-test("a wrapped variable copies the eight operations, and only the float types have a JSON pair of their own", () =>
+test("a wrapped variable copies the eight operations, and floats and value containers have a JSON pair of their own", () =>
 {
   const wrapped = BlueVariable.getWrappedVariable(VARTYPE.FLOATARRAY);
   const source = BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY);
@@ -105,13 +104,14 @@ test("a wrapped variable copies the eight operations, and only the float types h
   for (const name of copied) assert.ok(wrapped[name] === source[name], name);
   assert.ok(wrapped.AreEqual === BlueVariable.areEqual__IROOT, "a wrapped member compares as Carbon's embedded object");
 
-  const floats = new Set([ VARTYPE.FLOAT, VARTYPE.DOUBLE, VARTYPE.FLOATARRAY, VARTYPE.DOUBLEARRAY ]);
+  const jsonTypes = new Set([ VARTYPE.FLOAT, VARTYPE.DOUBLE, VARTYPE.FLOATARRAY, VARTYPE.DOUBLEARRAY,
+    VARTYPE.STD_VECTOR, VARTYPE.VALUES, VARTYPE.VALUESMAP ]);
   const types = Array.from(new Set(Object.values(VARTYPE)))
     .filter(type => BlueVariable.getBlueVariableFromVarType(type) !== null);
   assert.ok(types.includes(VARTYPE.FLOAT) && types.includes(VARTYPE.VALUESMAP));
   for (const type of types)
   {
-    const variable = BlueVariable.getBlueVariableFromVarType(type), shared = !floats.has(type);
+    const variable = BlueVariable.getBlueVariableFromVarType(type), shared = !jsonTypes.has(type);
     assert.equal(variable.ConvertFromJSON === variable.ConvertFromValues, shared, `ConvertFromJSON of VARTYPE ${type}`);
     assert.equal(variable.ConvertToJSON === variable.ConvertToValues, shared, `ConvertToJSON of VARTYPE ${type}`);
   }

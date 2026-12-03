@@ -1326,6 +1326,97 @@ export class BlueVariable
     return true;
   }
 
+  /**
+   * Ours: a JSON array read through each item's JSON converter, retaining nulls and existing member storage.
+   * Carbon has no JSON form; its Python converters are unchanged.
+   *
+   * @param {object} entry The container row with its item row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The JSON container.
+   * @param {object} [options] Options passed to each item's conversion.
+   * @returns {boolean} False when the container shape or an item is refused.
+   */
+  static convertFromJSON__values(entry, holder, key, value, options = BlueVariable._noOptions)
+  {
+    if (!Array.isArray(value)) return false;
+    const item = entry.item, list = holder[key] ?? []; // alloc: a member holding no array gets one.
+    // An element given back in another place of its own list is copied first, so no write overwrites it.
+    for (let i = 0; i < value.length; i++)
+    {
+      const element = value[i];
+      if (ArrayBuffer.isView(element) && element !== list[i] && list.includes(element))
+      {
+        value = value.slice(); // alloc: only for an element moved within its own list.
+        value[i] = element.slice(); // alloc: as above.
+      }
+    }
+    for (let i = 0; i < value.length; i++)
+    {
+      if (i >= list.length || value[i] === null) list[i] = null;
+      if (value[i] !== null && !item.variable.ConvertFromJSON(item, list, i, value[i], options)) return false;
+    }
+    list.length = value.length;
+    holder[key] = list;
+    return true;
+  }
+
+  /**
+   * Ours: a JSON map read through each item's JSON converter, retaining nulls and existing member storage.
+   * Carbon has no JSON form; its Python converters are unchanged.
+   *
+   * @param {object} entry The container row with its item row.
+   * @param {object} holder The holder.
+   * @param {string|number} key The slot.
+   * @param {*} value The JSON container.
+   * @param {object} [options] Options passed to each item's conversion.
+   * @returns {boolean} False when the container shape or an item is refused.
+   */
+  static convertFromJSON__VALUESMAP(entry, holder, key, value, options = BlueVariable._noOptions)
+  {
+    if (value === null || typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value)) return false;
+    const item = entry.item, map = holder[key] ?? new Map(); // alloc: a member holding no Map gets one.
+    const entries = value instanceof Map ? Array.from(value) : Object.entries(value), slot = { value: null }, written = []; // alloc: the new order.
+    for (const [ name, element ] of entries)
+    {
+      slot.value = element === null ? null : map.get(name) ?? null;
+      if (element !== null && !item.variable.ConvertFromJSON(item, slot, "value", element, options)) return false;
+      written.push(name, slot.value);
+    }
+    map.clear();
+    for (let i = 0; i < written.length; i += 2) map.set(written[i], written[i + 1]);
+    holder[key] = map;
+    return true;
+  }
+
+  /**
+   * Ours: an array's JSON form, each non-null item through its own JSON converter.
+   *
+   * @param {object} entry The container row with its item row.
+   * @param {Array} value The stored array.
+   * @returns {Array} A new JSON array.
+   */
+  static convertToJSON__values(entry, value)
+  {
+    const item = entry.item, result = new Array(value.length);
+    for (let i = 0; i < value.length; i++) result[i] = value[i] === null ? null : item.variable.ConvertToJSON(item, value[i]);
+    return result;
+  }
+
+  /**
+   * Ours: a map's JSON form, each non-null item through its own JSON converter.
+   *
+   * @param {object} entry The container row with its item row.
+   * @param {Map<string, *>} value The stored map.
+   * @returns {object} A new JSON record.
+   */
+  static convertToJSON__VALUESMAP(entry, value)
+  {
+    const item = entry.item;
+    return Object.fromEntries(Array.from(value, ([ name, element ]) =>
+      [ name, element === null ? null : item.variable.ConvertToJSON(item, element) ]));
+  }
+
   /** The options of a conversion given none. */
   static _noOptions = {};
 
@@ -1363,7 +1454,7 @@ export class BlueVariable
    *
    * @adapted the native-form and JSON pairs are ours, and each is the values pair unless the type gives its own: the
    *   native pair only where a values value differs from a Carbon-typed one (integer text forms, null strings, a
-   *   bool's byte), the JSON pair only for the float types (non-finite text)
+   *   bool's byte), the JSON pair for float types (non-finite text) and containers of their items
    * @param {Function} areEqual AreEqual.
    * @param {Function} convertFromValues ConvertFromPython.
    * @param {Function} convertToValues ConvertToPython.
@@ -1393,7 +1484,7 @@ export class BlueVariable
    * Carbon: InitializeBlueVariables (blueexposure/BlueVariable.cpp:1104-1137), with ours after Carbon's.
    *
    * @adapted Our VARTYPEs (from 100) follow Carbon's. STD_VECTOR, VALUES and VALUESMAP compare and convert through their
-   *   item's variable; until the updater replaces their handlers they keep only the defaults here.
+   *   item's variable. JSON has its own container pairs; Values output and comparison remain graph operations.
    * @returns {Map<number, BlueVariable>} The table.
    */
   static initializeBlueVariables()
@@ -1454,11 +1545,14 @@ export class BlueVariable
     // Ours: typed arrays Carbon has no VARTYPE for, compared and converted as INTARRAY.
     for (const type of [ VARTYPE.INT8ARRAY, VARTYPE.UINT8ARRAY, VARTYPE.UINT8CLAMPEDARRAY, VARTYPE.INT16ARRAY, VARTYPE.UINT16ARRAY, VARTYPE.UINT32ARRAY ])
       table.set(type, intArray(B.areEqual__INTARRAY));
-    // Ours: containers read from values and copied through each item row. Comparison and output remain
-    // graph operations until step 8. The opaque struct keeps the default unsupported operations.
-    table.set(VARTYPE.STD_VECTOR, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values));
-    table.set(VARTYPE.VALUES, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values));
-    table.set(VARTYPE.VALUESMAP, B._define(B.areEqual, B.convertFromValues__VALUESMAP, B.convertToValues, B.copy__VALUESMAP));
+    // Ours: container JSON pairs dispatch through item rows. Native/Values input and copying are unchanged;
+    // comparison and Values output remain graph operations. The opaque struct keeps unsupported operations.
+    table.set(VARTYPE.STD_VECTOR, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values,
+      B.convertFromValues__values, B.convertToValues, B.convertFromJSON__values, B.convertToJSON__values));
+    table.set(VARTYPE.VALUES, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values,
+      B.convertFromValues__values, B.convertToValues, B.convertFromJSON__values, B.convertToJSON__values));
+    table.set(VARTYPE.VALUESMAP, B._define(B.areEqual, B.convertFromValues__VALUESMAP, B.convertToValues, B.copy__VALUESMAP,
+      B.convertFromValues__VALUESMAP, B.convertToValues, B.convertFromJSON__VALUESMAP, B.convertToJSON__VALUESMAP));
     table.set(VARTYPE.RAWSTRUCT, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     return table;
   }
