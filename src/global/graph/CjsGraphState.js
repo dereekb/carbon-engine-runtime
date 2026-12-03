@@ -1,10 +1,11 @@
 /** @typedef {import("../blueexposure/BlueWeakHelper.js").BlueWeakHelper} BlueWeakHelper */
 
 /**
- * A graph object's runtime state, held in its `__cjs` field and created only when something needs
- * it (CjsGraph.getState). An object with none has never been asked and is alive.
+ * Keeps graph lifecycle, weak-reference and script-wrapper state together for each JavaScript object.
+ * `CjsGraph.getState` creates the `__cjs` record on demand. Before then, the object is active.
  *
- * Carbon keeps no such record: a C++ object ends with its last reference. It is never a member, so no value operation reads, copies, clones or saves it.
+ * Carbon keeps weak and wrapper state in native objects and uses the C++ reference count for lifetime.
+ * The JavaScript record is runtime bookkeeping outside the member table, so value operations do not carry it.
  */
 export class CjsGraphState
 {
@@ -44,15 +45,14 @@ export class CjsGraphState
   wrapper = null;
 
   /**
-   * A root's last walk cost in milliseconds, 0 until it is first walked: the scheduler compares it with what is
-   * left of the frame before it lets a whole walk run (docs projects/blue-traversal-scheduler.md § `blue.scheduler`).
-   * Never saved.
+   * A root's last walk cost in milliseconds, 0 until it is first walked. `CjsBlueScheduler.GetWalkTime` uses it
+   * to decide whether a whole walk fits in the remaining allowance. Never saved.
    * @type {number}
    */
   walkCost = 0;
 
   /**
-   * The values of `state` (docs projects/blue-lifetime-plan.md § The object state): INDESTRUCTIBLE lives the whole
+   * The values of `state`. INDESTRUCTIBLE lives the whole
    * session; ACTIVE is alive; PENDING waits on the desMan for a claims walk; DESTRUCTED has ended, or is ending.
    * @enum {number}
    */

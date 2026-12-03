@@ -1,7 +1,7 @@
 // The registered name of a class, read from the constructor alone.
 //
 // Minification renames classes, so `constructor.name` is wrong in a shipped
-// bundle (source-style.md, *Function.name is not identity*). The persistent name
+// bundle. The persistent name
 // lives on the constructor: `meta.define` stamps `CJS_CLASS_NAME`, and a
 // class the schema does not register declares `static className`. Reading it
 // needs nothing else, so this module imports nothing: every layer that names a

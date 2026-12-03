@@ -49,7 +49,7 @@ export function asBag(bag)
 /**
  * Makes a class's record, the first thing its define does: Carbon's ExposeToBlue builds the class's one
  * ClassInfo (BlueExposureMacrosPython.h:20-24), and the define, the registration and the graph's definition then
- * write into it. A record made before the define (graph plan step 5d, R14) throws here.
+ * write into it. An existing record is rejected so the definition opens only one record for the class.
  *
  * @param {Function} Constructor The class being defined.
  * @param {{name: string}} bag Its normalized bag.
@@ -137,7 +137,7 @@ const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "cap
 function normalizeClassDefinition(definition)
 {
     const result = { ...definition };
-    // A definition names its class with `name`, as an exposure bag does (graph plan step 22).
+    // The `name` field is the class identity in both a definition and an exposure bag.
     if (Object.hasOwn(result, "className")) throw new TypeError("A define takes name, not className.");
     if (typeof result.name !== "string" || !result.name.trim())
     {
@@ -238,8 +238,8 @@ meta.define("CcpLogChannel_t")(CcpLogChannel_t);
 
 
 /**
- * `be.define(bag)` and `meta.define(bag)`: a class's whole exposure block in one place, in Carbon's order
- * (decorator-upgrade.md § 000a). `be.define(bag)` is `meta.define({ blue: true, ...bag })`. The bag declares its own level only;
+ * `be.define(bag)` and `meta.define(bag)`: a class's whole exposure block in Carbon's order.
+ * `be.define(bag)` is `meta.define({ blue: true, ...bag })`. The bag declares its own level only;
  * parents are reached through `inherit` and `chainTo`. Its lines go to the class's define as they are
  * (`ClassInfo.define`), which makes one row of each.
  *
@@ -256,7 +256,7 @@ export function exposureBagDecorator(bag, blue, identityOnly = false)
     if (!Array.isArray(members)) throw new TypeError(`${className}: exposure members are an array of rows.`);
     for (const list of [ inherit, interfaces ])
         if (list !== undefined && !Array.isArray(list)) throw new TypeError(`${className}: inherit and interfaces are arrays of classes.`);
-    // Ours come after Carbon's (graph plan § 2.1): a Carbon row after one of ours would move Carbon's member table.
+    // Our rows follow Carbon's to preserve Carbon's member-table order and positions.
     const firstOurs = members.findIndex(row => Array.isArray(row) && typeof row[0] === "string" && row[0].startsWith(OURS_ROW_PREFIX));
     if (firstOurs !== -1)
     {

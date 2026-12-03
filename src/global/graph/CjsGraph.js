@@ -13,9 +13,9 @@ import { GRAPH_METADATA_KEY, GraphMemberFlags, GraphOperation, VARTYPE } from ".
 import { getGraphHandler } from "./types/index.js";
 
 /**
- * Object traversal and value operations over shared ClassInfo records.
- *
- * Independent registration, declared-edge traversal and value operations.
+ * Provides graph operations for JavaScript objects described by shared ClassInfo records.
+ * Walks follow declared member edges, and the value doors read and write JavaScript bags using those same records.
+ * The bags provide an in-memory counterpart to Blue's serialized reader and writer data.
  */
 export class CjsGraph
 {
@@ -1792,7 +1792,7 @@ export class CjsGraph
    *
    * @param {boolean} [live=false] A set on an existing object: Remove(-1), then Append per item
    *   (BlueListUtil.h:621-660, :594-618). ReadList's LOADFINISHED links no child and set never calls
-   *   Initialize; registered in non-carbon-extensions.md, "Live list edits through Values".
+   *   Initialize. The owner sees the list clear and the subsequent appends through the list's own notifications.
    */
   static _replaceList(owner, list, items, options, live = false)
   {

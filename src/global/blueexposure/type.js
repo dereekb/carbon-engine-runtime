@@ -6,7 +6,7 @@ import { getOwnClassName } from "./className.js";
 import { GRAPH_TRAITS, GraphMemberFlags } from "./graphTraits.js";
 import { VarEntry } from "./VarEntry.js";
 
-// The type vocabulary (graph plan step 5d): how a member is stored. Each decorator works out its member's VarEntry
+// The type vocabulary describes how a member is stored. Each decorator works out its member's VarEntry
 // values when it is applied (`memberFacts`) and passes them to ClassInfo as the member's pending input
 // (`ClassInfo.setMetaData`), which the class's define sets on the member's rows. It writes no record of its own.
 
@@ -34,9 +34,8 @@ const RETIRED_TYPE_KINDS = new Map([ [ "model", "rootRef" ], [ "objectRef", "roo
  * - `structList(className)` is a list of binary records, each an instance
  *   of a class with a `meta.struct` layout.
  *
- * The shared type vocabulary (ruling 2026-10-15): how a member is stored.
- * It claims nothing about Carbon; `type.enum` and `type.flags` are type
- * definitions only.
+ * This vocabulary describes storage. `type.enum` and `type.flags` supply type
+ * definitions without declaring Blue exposure.
  */
 export const type = {
     /**
@@ -311,8 +310,8 @@ function collectionDecorator(kind, itemType, options)
  * A value-type decorator that also offers `.array(length)`: a list of that value, `length` of them when given
  * (`@type.vec3.array(3)` is three vec3), any number when not. The list is declared as `type.array(kind)` was, with
  * its count, so the graph reads it as a values list and its row's `length` holds the count. `.nullable` is the
- * same value that may also hold null; its row carries GraphMemberFlags.NULLABLE. Graph plan 2.2 lets only object
- * members hold null otherwise; `set` and `from` do not refuse it yet.
+ * same value that may also hold null; its row carries GraphMemberFlags.NULLABLE. Other non-object members
+ * are declared non-nullable, but the legacy `set` and `from` operations do not yet enforce that distinction.
  *
  * @param {string} kind The value type.
  * @returns {Function} The decorator, with `array(length)` and `nullable`.

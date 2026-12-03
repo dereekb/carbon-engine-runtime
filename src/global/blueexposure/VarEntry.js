@@ -45,8 +45,7 @@ function findDescriptor(prototype, key)
  * Adapted: Carbon's `mOffset` and `mSize` locate the member's bytes in the
  * object; a JavaScript member is located by its property key, so `key` stands
  * in for both. Carbon's table holds only Blue rows; ours also holds the rows
- * our own classes declare with `meta.map*`, and `origin` says which a row is
- * (`be` is `meta` plus Blue, decorator-upgrade.md § 6.8).
+ * our own classes declare with `meta` row kinds, and `origin` distinguishes them.
  *
  * Ours, on the same row: what Carbon reads from the C++ member type and a
  * JavaScript property cannot say - the element index, the sign, the float
@@ -58,7 +57,7 @@ function findDescriptor(prototype, key)
  *
  * Carbon: Be::VarEntry (blueexposure/include/BlueTypes.h:321-375)
  *
- * @adapted `key` stands in for `mOffset` and `mSize`, and the table also carries our own `meta.map*` rows, told apart by `origin`.
+ * @adapted `key` stands in for `mOffset` and `mSize`, and the table also carries our own `meta` rows, told apart by `origin`.
  */
 export class VarEntry
 {
@@ -86,7 +85,7 @@ export class VarEntry
 
   /**
    * Whose row this is, a `ClassInfo.Origin` value: BLUE when Carbon's exposure macro wrote it,
-   * BLUE_IMPOSTER when ours (`meta.map*`) did. CJS on an unexposed typed member. Null until its declaration assigns an origin.
+   * BLUE_IMPOSTER when one of our `meta` row kinds did. CJS on an unexposed typed member. Null until its declaration assigns an origin.
    *
    * Carbon's table holds only Carbon's rows.
    *
@@ -98,7 +97,7 @@ export class VarEntry
    * `mIID`: the interface or class a reference member holds, the interface a container member is (`IList`,
    * `IBlueDict`, `IBlueStructureList`), or the Blue math wrapper a wrapped member is persisted as, by registered
    * name; or the IID of a value member's type, Carbon's `Rotation`, `Color` and `Matrix` (BlueTypeTraits.h:432-457)
-   * and our `Path` and `Expression` (graph plan § 2.2); or null.
+   * and our `Path` and `Expression`; or null.
    *
    * @implemented
    */
@@ -491,8 +490,8 @@ export class VarEntry
   }
 
   /**
-   * Ours: the readable type name of a row, derived from its VARTYPE, iid, sign and length. A row stores no type name
-   * (graph plan § 2.2): an object member is named by its VARTYPE, a container by the interface Carbon's member has
+   * Ours: the readable type name of a row, derived from its VARTYPE, iid, sign and length. A row stores no type name:
+   * an object member is named by its VARTYPE, a container by the interface Carbon's member has
    * (`IList`, `IBlueDict`, `IBlueStructureList`), a member persisted through a Blue math wrapper (an IROOT with
    * any other iid and a count) by the float type of that count, and a value member by the first type name whose
    * VARTYPE, sign and count agree, the one whose iid is the row's first. A row whose iid no name holds (a
@@ -739,7 +738,7 @@ export class VarEntry
    * Ours: the row of a key on a record a class's bag relates it to, the nearest first: its EXPOSURE_CHAINTO parent,
    * then its MAP_INTERFACE records, then its C++ bases (the bag's `inherit`, Carbon's base list, first base included);
    * each record's own rows (a member table's row of the whole member, else a CJS row), then that record's relations.
-   * Never along `extends` (agent-rules.md rule 8).
+   * `extends` does not contribute exposure relations.
    *
    * Carbon's subclass MAP_* line names a base's member, whose C++ type comes with the base.
    *

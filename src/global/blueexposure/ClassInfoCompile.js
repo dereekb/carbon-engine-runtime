@@ -32,8 +32,8 @@ export class ClassInfoCompile
   /**
    * Every row along the exposure chain, each record's `ownMembers`, derived class first, each name's rows from the
    * nearest record that has it: a record's rows of a name leave out every farther record's, and a record's own rows of one name
-   * (an attribute beside a property) stay together, each user taking its row by flags (graph-methods-review.md § 1b,
-   * 2026-12-01). The row itself, never a copy, so every table lists the same objects.
+   * (an attribute beside a property) stay together so callers can select by flags. Each table holds the original
+   * row objects.
    *
    * Carbon's FindEntry walks mParentClassInfo on every lookup and takes the first PERSIST row of the name
    * (IRootReader.cpp:304-320), so it can reach a base's PERSIST row under a nearer row without PERSIST; ours stops at

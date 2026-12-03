@@ -7,7 +7,7 @@ import { ClassInfo } from "./ClassInfo.js";
 import { requireRegisteredClassName } from "./className.js";
 import { fieldDecorator } from "./type.js";
 
-// The meta vocabulary (graph plan step 5d C12a): our general decorators and the exposure bag's row constants. A field
+// The meta vocabulary: our general decorators and the exposure bag's row constants. A field
 // decorator passes its fact to ClassInfo as the member's pending input (`ClassInfo.setMetaData`), as `type` does. A
 // method decorator installs what it installs (an abstract or unused body) and records nothing: the method table is the
 // bag's METHOD rows. A class marker passes its fact to ClassInfo, as a field decorator does. The schema adds `define`
@@ -32,7 +32,7 @@ export const STRUCT_TYPES = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-// The exposure bag's vocabulary (decorator-upgrade.md § 000a).
+// The exposure bag's row kinds and method modes.
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
@@ -46,7 +46,7 @@ export function exposureConstants()
 }
 
 /**
- * Row kinds of an exposure bag's `members` (decorator-upgrade.md § 000a), one per Carbon macro family, and the
+ * Row kinds of an exposure bag's `members`, one per Carbon macro family, and the
  * method modes a `METHOD` row takes. Strings, so a row reads in a debugger and never collides with a flag mask.
  *
  * - `[ATTR, name, flags, field?]` - `MAP_ATTRIBUTE`; `field` is the JS member when it differs from the name.
@@ -63,7 +63,7 @@ export function exposureConstants()
  * - `[ICACHEABLE_METHODS]` - `MAP_ICACHEABLE_METHODS()`.
  *
  * A row's kind says whose it is: `be.ATTR` and the other `be` kinds are Carbon's rows, `meta.ATTR` and the other `meta` kinds
- * ours, in either bag (decorator-upgrade.md § 000a: our rows follow Carbon's in the same bag). The method modes are shared.
+ * ours, in either bag. Our rows follow Carbon's in the same bag. The method modes are shared.
  *
  * @param {string} [prefix=""] The kind prefix: empty for Carbon's rows, `OURS_ROW_PREFIX` for ours.
  * @returns {object} The constants.
@@ -450,7 +450,7 @@ function createStructNamespace()
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name or an
+ * General-purpose decorators. `be` is `meta` plus Blue. `meta.define` takes a class name or an
  * exposure bag, or, for a class without decorators, the constructor and its bag.
  *
  * The schema adds `define` and `interface` when it loads.
@@ -468,11 +468,9 @@ export const meta = {
      * @returns {Function} The field decorator.
      */
     ui: bag => fieldDecorator("ui", bag),
-    // The status-only markers (implemented, adapted, notImplemented, notSupported, renamed, cjs) are JSDoc tags
-    // (decorator-upgrade.md § 00, 2026-10-30); what stays here installs behaviour or is parked (noop).
-    // meta.noop is parked: it installs nothing and records nothing.
+    // Implementation status is recorded in JSDoc. meta.noop installs nothing and records nothing.
     noop: () => undefined,
-    // The generated throwing body (ruling 2026-10-17).
+    // Installs a throwing body for an abstract method.
     abstract: abstractDecorator(),
     notUsed: unusedMethodDecorator(),
     /**

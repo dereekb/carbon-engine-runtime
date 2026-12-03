@@ -109,7 +109,7 @@ export class ClassInfo
 
   /**
    * Ours: the record's place among every record made, assigned when it is made, and set on its class as a static under
-   * `ClassInfo.indexKey`. The traversal keeps its per-class parts in an array by it (blue-traversal-scheduler.md).
+   * `ClassInfo.indexKey`. Traversal uses it to index per-class data in an array.
    *
    * Carbon's ClassInfo is a static on its class and needs no index.
    *
@@ -412,8 +412,8 @@ export class ClassInfo
    * Ours: the rows of the mask's kinds, along the exposure chain, that are or hold class instances, structs included:
    * one object, or a list, array, set, map or structure list of them (`VarEntry.collection` says which), a property
    * whose type is one, or a raw struct of a registered class. Not an embedded member of no class, nor a raw struct of
-   * a native type with no class: a member without a type is not walked (graph-methods-review.md § 3, round 2,
-   * point 1). Weak rows are included; a walk decides what it follows. Built each call; a caller caches what it keeps.
+   * a native type with no class. The walk needs a class record to enumerate an embedded member's edges.
+   * Weak rows are included; a walk decides what it follows. Built each call; a caller caches what it keeps.
    * GetEntries selects the mask before a nearer class's row hides a base row. It leaves out a property that does
    * not persist, which values do not carry (`ClassInfoCompile._compileOwnMembers`); those rows follow the selected
    * entries, with the same nearest-selected-class precedence. A class's own same-name rows stay together.
@@ -447,9 +447,8 @@ export class ClassInfo
   }
 
   /**
-   * Ours: the class's rows of the mask's kinds. The rows decision makes it the one door through which a caller takes a
-   * class's rows (graph-methods-review.md § 1b, decision on rows): the class's own rows, then each exposure parent's
-   * along `parentClassInfo`, a name once, from the nearest class that has a row of that kind for it. A class's own rows
+   * Ours: enumerates rows of the selected origins, starting at the class and following `parentClassInfo`. Each name
+   * takes its rows from the nearest class with a row of a selected origin. A class's own rows
    * of one name (an attribute beside a property) stay together, as its compiled rows hold them
    * (`ClassInfoCompile.ownMembers`), and a property row that does not persist is left out. The list is made once per
    * mask and dropped when a definition changes (`_revision`); it is shared, so a caller does not write to it.
@@ -488,9 +487,8 @@ export class ClassInfo
 
   /**
    * Ours: the persisted row of a name among `GetEntries(mask)`, its first with PERSIST: Carbon's own rows by Carbon's
-   * edit flags alone, ours by their edit flags and graph flags together. The rows decision makes `GetEntries` the one
-   * door, so a name is looked up among its rows (graph-methods-review.md § 1b). Kept by name per mask, and dropped with
-   * `GetEntries`' lists.
+   * edit flags alone, ours by their edit flags and graph flags together. Using `GetEntries` preserves the same
+   * origin filtering and name precedence as iteration. The name cache is kept per mask and dropped with the row list.
    *
    * Carbon's IRootReaderBase::FindEntry walks `mMemberTable` along `mParentClassInfo` on each lookup
    * (blue/src/IRootReader.cpp:304-320), so it can find a base's PERSIST row under a nearer row of its name that does not
@@ -824,7 +822,7 @@ export class ClassInfo
    * Ours: refuses a pending input that no define reads: one on the record's own class (a class with no define), or on
    * a JavaScript base between it and the next record (a JS-only helper base, which declares nothing: the class whose
    * bag maps a member declares it, with `meta.decorateField(Subclass, key, ...)` when the field lives on the helper). A
-   * definition comes only from the class itself and its bag's relations, never from `extends` (agent-rules.md rule 8).
+   * definition comes only from the class itself and its bag's relations; `extends` controls JavaScript method inheritance.
    *
    * Carbon's C++ type carries every member; a JavaScript decorator's fact lands on the class it decorates.
    *
@@ -878,7 +876,7 @@ export class ClassInfo
 
   /**
    * Ours: the row mask, one bit per `Origin`, by the origin's name: what an iteration of a class's rows takes to name
-   * the kinds of row it reads, `BLUE` by default (graph-methods-review.md § 1b).
+   * the kinds of row it reads, `BLUE` by default.
    *
    * Carbon has one kind of row.
    *
@@ -1263,7 +1261,7 @@ export class ClassInfo
    * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
    * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
    * table, then each parent's, a row with PERSIST, first name wins. Ours also reads a member Carbon exposes READ that
-   * our values path persists (non-carbon-extensions.md). `entries` holds what Carbon's FindEntry finds: its own rows
+   * our values path persists through graph flags. `entries` holds what Carbon's FindEntry finds: its own rows
    * (origin BLUE) with its own PERSIST bit, first name wins among those alone; `entriesWithOurs` adds ours and that
    * values extension, for a reader told to read them.
    *
