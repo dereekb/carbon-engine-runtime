@@ -75,15 +75,9 @@ export const RawDataType = Object.freeze({
   INT: "int",
 
   /**
-   * mat4 packed column-stride into 12 floats (Carbon Float4x3; skill gotcha 7).
-   *
-   * No CATALOGUED struct has a Float4x3 field - Carbon's per-object structs
-   * carry bone ring OFFSETS, not the palette itself - so this encoder is
-   * currently exercised only by `test/raw-data.test.js`. It is kept rather than
-   * removed because the packing rule it encodes is the one that shipped wrong
-   * once already (row-stride instead of column-stride, invisible for identity
-   * bones), and `Tr2GrannyAnimation` maintains exactly such a palette. If a
-   * struct ever declares a Float4x3, this is the encoder it needs.
+   * Packs a mat4 into Carbon's 12-float Float4x3 layout with column stride.
+   * The catalogued per-object structs store bone ring offsets, so they do
+   * not use this encoder for the animation palette.
    */
   MATRIX_3X4: "matrix3x4"
 });

@@ -305,7 +305,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * Whether the file was loaded as a `.cmf`.
    *
    * Carbon: TriGrannyRes::IsUsingCMF (trinity/trinity/Resources/TriGrannyRes.cpp:1800-1807;
-   * TriGrannyRes.h:112). `WITH_GRANNY` is on (decorator-upgrade.md § 00), so it answers `m_useCMF`.
+   * TriGrannyRes.h:112). This port returns the loaded representation's CMF flag,
+   * corresponding to Carbon's Granny-enabled branch.
    *
    * @implemented
    * @returns {boolean} Whether `Load` was given a `.cmf`.

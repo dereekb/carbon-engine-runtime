@@ -428,8 +428,7 @@ export class Tr2VariableStore extends IRoot
    *
    * @adapted Carbon's free function keeps a function-local static
    *   (Tr2VariableStore.cpp:459-463); the root is `trinity.variableStore`,
-   *   created on first read the same way. This forwards to it until its callers
-   *   read `trinity.variableStore` themselves (docs projects/cjs-runtime-root.md).
+   *   created on first read. This method forwards to that same root store.
    * @returns {Tr2VariableStore} The root store, a `Tr2GlobalVariableStore`.
    */
   static globalStore()
@@ -445,12 +444,9 @@ export class Tr2VariableStore extends IRoot
  * (Tr2VariableStore.cpp:21-24), so constructing the root does not ask for the
  * root.
  *
- * TWO CLASSES IN ONE FILE, ON PURPOSE (scripts/class-file-naming-baseline.json,
- * Ruru 2026-11-01). Carbon keeps both in Tr2VariableStore.h/.cpp, and the load
- * order forces it here: the base imports `trinity` (its constructor parents to
- * `trinity.variableStore`) and CjsTrinity creates this subclass, so a module of its
- * own would evaluate `extends Tr2VariableStore` before the base exists whenever
- * Tr2VariableStore.js is loaded first.
+ * The base imports `trinity` for its constructor's default parent, and CjsTrinity
+ * creates this subclass. Keeping both classes in this module ensures the base is
+ * defined before the subclass, including when Tr2VariableStore.js loads first.
  *
  * Carbon: Tr2GlobalVariableStore (trinity/trinity/Tr2VariableStore.cpp:450)
  *

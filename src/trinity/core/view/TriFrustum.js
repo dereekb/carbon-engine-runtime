@@ -229,8 +229,7 @@ export class TriFrustum
   }
 
   /**
-   * Carbon's IsSphereVisible( center, radius, cullBackPlane ) (cpp:121-148),
-   * named by the parameters that replace sphere (docs 22d1237). Returns true if
+   * Carbon's IsSphereVisible( center, radius, cullBackPlane ) (cpp:121-148). Returns true if
    * any part of the sphere is inside the frustum. Carbon deliberately skips the
    * back plane unless cullBackPlane ("For some reason the old code ignored the
    * back plane").
@@ -326,8 +325,7 @@ export class TriFrustum
   }
 
   /**
-   * Carbon's IsBoxVisible( boundsMin, boundsMax ) (cpp:187-232), named by the
-   * parameters that replace aabb (docs 22d1237, 2b749d3). Frustum-AABB test via
+   * Carbon's IsBoxVisible( boundsMin, boundsMax ) (cpp:187-232). Frustum-AABB test via
    * the positive vertex; may return false positives, never false negatives.
    *
    * @implemented

@@ -16,9 +16,7 @@ import { meta } from "#schema";
 // then, so a struct that cannot be laid out fails loud at registration, naming
 // it.
 //
-// TRINITY COMPUTES THE OFFSETS. This once required an engine-injected packer,
-// on the premise that the physical layout is BACKEND-SPECIFIC. That premise is
-// false for these buffers, verified 2026-07-28: every backend declares them as
+// Trinity computes the offsets because the shader backends address these buffers as
 // a flat array of vec4 - WGSL `array<vec4<f32>, N>`, GLSL `vec4 cbN[N]`, or a
 // std140 block wrapping `vec4 data[N]` - and std140's stride for an array of
 // vec4 is 16 bytes, identical to tight C++ packing. The std140 rules that DO
@@ -50,8 +48,6 @@ import { meta } from "#schema";
 // No clear-on-Allocate, so an unwritten field can show the previous tenant's
 // bytes - Carbon's "unwritten slots = allocator garbage" (declared defaults
 // are re-applied on Allocate; everything else is write-what-you-rely-on).
-//
-// Design: PER-OBJECT-DATA-DESIGN-2026-07-24.md
 import { RawData, RawDataType } from "./RawData.js";
 import { CjsPerObjectLayouts } from "./CjsPerObjectLayouts.js";
 

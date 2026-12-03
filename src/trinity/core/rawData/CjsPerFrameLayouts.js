@@ -16,8 +16,7 @@ import { meta } from "#schema";
 // Every matrix here is TRANSPOSED except the two Carbon comments call out:
 // `ViewInverseTransposeMat` is stored UNtransposed, because the shader wants
 // column_major and the value wanted is already the transpose - so
-// transpose(transpose(m)) == m (EveSpaceScene.cpp:3023-3024, 3079-3080). See
-// the carbon-math-conventions skill.
+// transpose(transpose(m)) == m (EveSpaceScene.cpp:3023-3024, 3079-3080).
 //
 // There are two families, and they are NOT interchangeable:
 //

@@ -22,8 +22,7 @@ import { meta } from "#schema";
 //   shared  - ONE buffer bound to both stages, where Carbon uploads the same
 //             bytes twice rather than declaring a pair
 //
-// Every matrix stored here is TRANSPOSED, matching Carbon's `= Transpose(m)`
-// staging fill. See the carbon-math-conventions skill.
+// Matrices are stored in shader form, matching Carbon's transposed staging values.
 //
 // Defaults are frozen and are COPIED into a record's buffer on allocation,
 // never assigned by reference. Carbon's arena does not clear on Alloc, so a

@@ -338,7 +338,7 @@ export class TriVariable extends ITr2EffectValue
 
   // Carbon's GetVariableType overloads (TriVariable.h:28-71), free functions
   // the C++ compiler picks by the argument's static type. JavaScript cannot
-  // see that type, so each overload is its own static (rule 11) and the caller,
+  // see that type, so each overload is its own static and the caller,
   // which knows what it holds, names the one it means.
 
   /** GetVariableType( const ITr2TextureProvider* ) (TriVariable.h:28-31). @returns {number} TRIVARIABLE_TEXTURE_RES. */

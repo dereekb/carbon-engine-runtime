@@ -7,10 +7,8 @@ import { mat4 } from "#math/mat4";
 // and `FillAndSetConstants`: the vertex block to the vertex stage at
 // `GetPerFrameVSStartRegister()`, the pixel block to the pixel stage at
 // `GetPerFramePSStartRegister()` (`Tr2ConstantBufferFormats.cpp:54-66`). The
-// layouts themselves are `CjsPerFrameLayouts`; this is the BIND, which nothing
-// did on the Trinity path before 2026-09-10 - the scene filled its records and
-// the resolver read them, so a frame drawn through the abstraction layer's own
-// verbs had b1 and b2 unbound.
+// layouts themselves are `CjsPerFrameLayouts`. Binding the records here makes
+// the per-frame constants available to draws submitted through the abstraction layer.
 //
 // THE PER-FRAME BLOCKS NEED BUFFERS OF THEIR OWN, and taking them from
 // `GetConstantBuffer` was a defect that cost a hull. Carbon holds two file
