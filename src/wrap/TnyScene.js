@@ -177,19 +177,21 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * Acquires a space object, wraps it in the most specific wrapper, starts
-     * its controllers and adds it to this scene.
+     * its controllers and adds it to this scene unless requested as a preload.
      *
      * @param {object} options `TnySpaceObject.fetch` options: `dna` or `resPath`, `awaitResources`, `name`.
-     * @returns {Promise<TnySpaceObject>} The wrapper, now in this scene.
+     * @param {Function|null} [onProgress=null] Resource progress callback; implies waiting.
+     * @param {boolean} [doNotAdd=false] Return the wrapper without changing scene membership.
+     * @returns {Promise<TnySpaceObject>} The acquired wrapper.
      * @throws {TypeError} When the object is no space object.
      */
-    async Fetch(options = {})
+    async Fetch(options = {}, onProgress = null, doNotAdd = false)
     {
-        const object = await TnySpaceObject.acquire(options);
+        const object = await TnySpaceObject.acquire(options, onProgress);
         const Wrapper = TnyScene.wrappers.find(Candidate => BeClasses.DynamicCast(object, Candidate.wrappedClass));
         if (!Wrapper) throw new TypeError("TnyScene.Fetch requires a live EveSpaceObject2.");
         const wrapper = Wrapper.fromWrapped(object, options);
-        this.AddObject(wrapper);
+        if (!doNotAdd) this.AddObject(wrapper);
         return wrapper;
     }
 

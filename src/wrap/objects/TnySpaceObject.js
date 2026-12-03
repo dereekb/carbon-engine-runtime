@@ -526,18 +526,19 @@ export class TnySpaceObject extends ICjsGraphRoot
 
     /**
      * Acquires a fresh object through the library and wraps it in this class.
-     * The library owns DNA hydration and the resource wait.
+     * The library owns DNA hydration; its resource manager reports loading progress.
      *
      * @param {object} options What to fetch.
      * @param {string} [options.dna] DNA; give this or `resPath`.
      * @param {string} [options.resPath] Object resource path; give this or `dna`.
-     * @param {boolean} [options.awaitResources=false] Resolve once the object's resources have loaded.
+     * @param {boolean|Function} [options.awaitResources=false] Wait for resources, optionally reporting progress.
      * @param {string} [options.name] The user's name for it.
+     * @param {Function|null} [onProgress=null] Resource progress callback; overrides a callback in awaitResources.
      * @returns {Promise<TnySpaceObject>} An instance of the class it was called on.
      */
-    static async fetch(options = {})
+    static async fetch(options = {}, onProgress = null)
     {
-        return this.fromWrapped(await TnySpaceObject.acquire(options), options);
+        return this.fromWrapped(await TnySpaceObject.acquire(options, onProgress), options);
     }
 
     /**
@@ -569,9 +570,10 @@ export class TnySpaceObject extends ICjsGraphRoot
      * Validates fetch options and acquires the object through the library.
      *
      * @param {object} options See `fetch`.
+     * @param {Function|null} [onProgress=null] Resource progress callback; implies waiting.
      * @returns {Promise<object|null>} The live object.
      */
-    static async acquire({ dna = null, resPath = null, awaitResources = false, name = null, ...unknown } = {})
+    static async acquire({ dna = null, resPath = null, awaitResources = false, name = null, ...unknown } = {}, onProgress = null)
     {
         const className = ClassInfo.exposeToBlue(this).classId;
         const library = CjsLibrary.instance;
@@ -582,7 +584,10 @@ export class TnySpaceObject extends ICjsGraphRoot
         if (typeof source !== "string" || !source || (dna !== null && resPath !== null))
             throw new TypeError(`${className} requires DNA or an object path.`);
         if (name !== null && typeof name !== "string") throw new TypeError(`${className} name must be a string.`);
-        return library.Fetch(source, { awaitResources });
+        const progress = onProgress ?? (typeof awaitResources === "function" ? awaitResources : null);
+        const object = await library.Fetch(source, { awaitResources: progress ? false : awaitResources });
+        if (progress) await blue.resMan.Watch(object, progress);
+        return object;
     }
 
     /**
