@@ -615,7 +615,7 @@ export class EveInstancedMeshManager
   }
 
   /**
-   * Carbon's dynamic AddMeshGroup (h:113-128, cpp:231-293): registers a
+   * Carbon's dynamic AddMeshGroup (h:115-130, cpp:268-330): registers a
    * provider's dynamic instance array under its MeshKey - never
    * winding-reversed, and flagged dynamic so its instances use the dynamic
    * buffer layout. The first registration of a key fills the MeshData's
@@ -658,7 +658,6 @@ export class EveInstancedMeshManager
     key.areaReversed = false;
     key.isDynamic = true;
     const instances = FindOrInsert(this._meshInstances, key);
-    instances.material = material;
     if (instances.radius === 0)
     {
       const meshData = geometry.GetMeshData(meshIndex);
@@ -690,6 +689,7 @@ export class EveInstancedMeshManager
     meshGroup.handle = handle;
     meshGroup.owner = pickingOwner;
     meshGroup.ownerIndex = pickingOwnerIndex >>> 0;
+    meshGroup.material = material;
     handle.owner = this;
     handle.index = (instances.meshGroups.length - 1) >>> 0;
 
@@ -699,7 +699,7 @@ export class EveInstancedMeshManager
   }
 
   /**
-   * Carbon's static AddMeshGroup (h:129-145, cpp:295-357): registers a
+   * Carbon's static AddMeshGroup (h:131-147, cpp:332-394): registers a
    * provider's static instance array under its MeshKey, `areaReversed`
    * included. The first registration of a key fills the MeshData's bounding
    * radius and per-LOD screen-size thresholds from the geometry.
@@ -737,7 +737,6 @@ export class EveInstancedMeshManager
     key.areaCount = areaCount >>> 0;
     key.areaReversed = areaReversed;
     const instances = FindOrInsert(this._meshInstances, key);
-    instances.material = material;
     if (instances.radius === 0)
     {
       const meshData = geometry.GetMeshData(meshIndex);
@@ -769,6 +768,7 @@ export class EveInstancedMeshManager
     meshGroup.handle = handle;
     meshGroup.owner = pickingOwner;
     meshGroup.ownerIndex = pickingOwnerIndex >>> 0;
+    meshGroup.material = material;
     handle.owner = this;
     handle.index = (instances.meshGroups.length - 1) >>> 0;
 
@@ -957,8 +957,8 @@ export class EveInstancedMeshManager
   }
 
   /**
-   * Carbon ReportUsedScreenSizes (h:102, cpp:988-1000): tells each drawn
-   * mesh's material the largest screen size it was drawn at this pass, so its
+   * Carbon ReportUsedScreenSizes (h:104, cpp:1028-1040): tells each drawn
+   * mesh's first group material the largest screen size it was drawn at this pass, so its
    * textures can stream the mips that size needs.
    *
    * @adapted Carbon reads `m_uvDensities` off LOD 0; a decoded LOD without
@@ -975,7 +975,7 @@ export class EveInstancedMeshManager
         const meshData = mesh.geometry.GetMeshLod__LodIndex(mesh.meshIndex, 0);
         if (meshData)
         {
-          meshInfo.material.UsedWithScreenSize(meshInfo.maxScreenSize, meshInfo.radius, meshData.uvDensities ?? []);
+          meshInfo.meshGroups[0].material.UsedWithScreenSize(meshInfo.maxScreenSize, meshInfo.radius, meshData.uvDensities ?? []);
         }
       }
     }
@@ -1265,7 +1265,7 @@ export class EveInstancedMeshManager
   }
 
   /**
-   * Carbon's private GetBatches (h:278, cpp:839-925): bins the culled
+   * Carbon's private GetBatches (h:280, cpp:879-965): bins the culled
    * instances, gives each mesh with visible instances one instance-buffer
    * span, uploads every LOD slot's instances into it in slot order, then
    * commits one instanced draw per non-empty slot: the LOD's geometry as
@@ -1342,7 +1342,7 @@ export class EveInstancedMeshManager
         }
 
         const batch = new Tr2RenderBatch();
-        batch.SetMaterial(meshInfo.material);
+        batch.SetMaterial(meshInfo.meshGroups[0].material);
         batch.SetGeometry__Allocation(mesh.combinedVertexDeclaration, draw.lodData.vertexAllocation, draw.indexRange.indices);
         batch.SetStreamSource(1, allocation.buffer, stride);
         batch.SetDrawIndexedInstanced(
@@ -1364,7 +1364,7 @@ export class EveInstancedMeshManager
   }
 
   /**
-   * Carbon's private GetPickingBatches (h:279, cpp:762-837): bins each group
+   * Carbon's private GetPickingBatches (h:281, cpp:800-877): bins each group
    * of a requested batch type on its own and commits one picking batch per
    * non-empty LOD slot, each with its own instance-buffer span and a
    * PickingPerObjectData carrying the group owner's picking word.
@@ -1421,7 +1421,7 @@ export class EveInstancedMeshManager
           const stride = mesh.isDynamic ? EveInstancedMeshManagerDynamicPerInstanceBufferElement.byteSize : EveInstancedMeshManagerStaticPerInstanceBufferElement.byteSize;
 
           const batch = new Tr2RenderBatch();
-          batch.SetMaterial(meshInfo.material);
+          batch.SetMaterial(group.material);
           batch.SetGeometry__Allocation(mesh.combinedVertexDeclaration, draw.lodData.vertexAllocation, draw.indexRange.indices);
           batch.SetStreamSource(1, allocation.buffer, stride);
           batch.SetDrawIndexedInstanced(

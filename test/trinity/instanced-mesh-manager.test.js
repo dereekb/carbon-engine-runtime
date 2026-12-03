@@ -559,3 +559,61 @@ test("GetPickingBatches commits one pointer-picking batch per group LOD slot (cp
   readback.Destruct();
 });
 
+
+
+// Carbon EveInstancedMeshManager.cpp:268-394, 856, 943, 1028-1040:
+// equal material hashes share MeshData, while each registration retains its effect.
+for (const dynamic of [ false, true ])
+{
+  test(`material ownership: ${dynamic ? "dynamic" : "static"} groups keep distinct effects under one mesh key`, () =>
+  {
+    const manager = new EveInstancedMeshManager();
+    const pod = manager.AddPerObjectData(RawData.create("EveSpacePerObjectData"));
+    const flags = new EveInstancedMeshManagerInstanceFlags();
+    flags.AddBatchType(TriBatchType.TRIBATCHTYPE_OPAQUE);
+    const sphere = manager.AddBoundingSphereGroup({ center: [ 0, 0, -50 ], radius: 1 }, flags,
+      [ { center: [ 0, 0, -50 ], radius: 1 } ], 1);
+    const geometry = FakeDrawGeometry();
+    const materials = [ FakeMaterial("first"), FakeMaterial("second") ];
+    const handles = materials.map((material, index) =>
+    {
+      const instance = dynamic ? new EveInstancedMeshManagerDynamicPerInstanceData() : new EveChildInstancedMeshInstance();
+      instance.sphereIndex = 0;
+      if (dynamic)
+      {
+        return manager.AddMeshGroup__DynamicPerInstanceData(geometry, 77, TriBatchType.TRIBATCHTYPE_OPAQUE,
+          0, 0, 1, material, 19, pod, sphere, [ instance ], 1, { index }, index);
+      }
+      return manager.AddMeshGroup__StaticPerInstanceData(geometry, 77, TriBatchType.TRIBATCHTYPE_OPAQUE,
+        0, 0, 1, false, material, 19, pod, sphere, [ instance ], 1, { index }, index);
+    });
+    assert.equal(manager._meshInstances.size, 1, "equal keys share geometry and bins");
+    const meshInfo = manager._meshInstances.values().next().value[1];
+
+    const frustum = CameraFrustum();
+    const batches = new TriRenderBatchAccumulator();
+    assert.equal(manager.GetBatches(frustum, 1, [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, batches ] ]), 1);
+    assert.equal(batches.GetBatches()[0].material, materials[0], "ordinary batches use first group's material");
+    assert.equal(batches.GetBatches()[0].instanceCount, 2);
+    manager.ReportUsedScreenSizes();
+    assert.equal(materials[0].used.length, 1);
+    assert.equal(materials[1].used.length, 0);
+
+    const readback = new EvePendingPickingReadback(1, 2);
+    const picking = new TriRenderBatchAccumulator();
+    manager.GetPickingBatches(readback, frustum, frustum, 1, [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, picking ] ]);
+    assert.deepEqual(picking.GetBatches().map(batch => batch.material), materials, "picking uses each group's material");
+    readback.Destruct();
+
+    assert.equal(Object.hasOwn(meshInfo, "material"), false, "material belongs to MeshGroup, not MeshData");
+    assert.deepEqual(meshInfo.meshGroups.map(group => group.material), materials);
+
+    manager.RemoveMeshGroup(handles[0]);
+    const after = new TriRenderBatchAccumulator();
+    assert.equal(manager.GetBatches(frustum, 1, [ [ TriBatchType.TRIBATCHTYPE_OPAQUE, after ] ]), 1);
+    assert.equal(after.GetBatches()[0].material, materials[1], "removal promotes the remaining group's material");
+    manager.ReportUsedScreenSizes();
+    assert.equal(materials[0].used.length, 1);
+    assert.equal(materials[1].used.length, 1);
+  });
+}

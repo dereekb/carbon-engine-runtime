@@ -1,16 +1,16 @@
-// Source: trinity/trinity/Eve/EveInstancedMeshManager.h:191-204
+// Source: trinity/trinity/Eve/EveInstancedMeshManager.h:193-207
 import { type, meta } from "#schema";
 
 
 /**
- * Carbon EveInstancedMeshManager::MeshGroup (private, h:191-204): one
+ * Carbon EveInstancedMeshManager::MeshGroup (private, h:193-207): one
  * provider registration inside a MeshData - the provider's instance array
  * and count, the sphere group and per-object data slot those instances use,
  * the provider's handle (so a swap-with-back removal can patch the moved
- * group's index), and the picking owner.
+ * group's index), the retained material, and the picking owner.
  *
  * Carbon overlays `staticInstances` and `dynamicInstances` in an anonymous
- * union (h:194-198): one pointer, read as whichever element type the owning
+ * union (h:196-200): one pointer, read as whichever element type the owning
  * MeshKey's `isDynamic` says. JavaScript has no unions, so `staticInstances`
  * is the one stored field and `dynamicInstances` is an accessor over it;
  * writing either name writes both, as in Carbon.
@@ -33,6 +33,10 @@ export class EveInstancedMeshManagerMeshGroup
   @type.array("EveInstancedMeshManager::StaticPerInstanceData")
   staticInstances = null;
 
+  /** Carbon: material (trinity/trinity/Eve/EveInstancedMeshManager.h:201), retained by Tr2EffectPtr. */
+  @type.object.ref("Tr2Effect")
+  material = null;
+
   /** count (uint32_t). */
   @type.uint32
   count = 0;
@@ -50,7 +54,7 @@ export class EveInstancedMeshManagerMeshGroup
   ownerIndex = 0;
 
   /** owner (IRootPtr): the picking owner. */
-  /** Carbon: owner (trinity/trinity/Eve/EveInstancedMeshManager.h:203).
+  /** Carbon: owner (trinity/trinity/Eve/EveInstancedMeshManager.h:206).
    */
   @type.object.ref("IRoot")
   owner = null;
