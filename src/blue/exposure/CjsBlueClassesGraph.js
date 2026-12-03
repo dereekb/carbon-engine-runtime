@@ -2,45 +2,52 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { GraphUpdater } from "./GraphUpdater.js";
 
 /**
- * The options of the values doors. `target` picks the form (`CjsBlueClassesGraph.Target`, values by default); the
- * rest are GraphUpdater's.
+ * The options of the values doors. `target` picks the form; the rest are passed to GraphUpdater, and each applies
+ * only where its description says.
  *
  * @typedef {object} CjsBlueClassesGraphOptions
- * @property {string} [target] `CjsBlueClassesGraph.Target`: "values", or "json" for JSON-safe values; "red" and
- *   "black" are not built and throw.
- * @property {number} [mask] The rows walked (`ClassInfo.RowMask` bits).
- * @property {boolean} [skipDefaults] Values out: members at their default left out.
- * @property {boolean} [skipGUIDs] Values out: `_guid` left out.
- * @property {boolean} [dryRun] Values in: nothing written, the change record only.
- * @property {boolean} [skipCommit] Values in: stored without telling the object.
- * @property {boolean} [skipInitialize] Objects made are not initialized.
+ * @property {string} [target="values"] A `CjsBlueClassesGraph.Target`: `"values"` or `"json"`. `"red"` and
+ *   `"black"` are named but not built, and throw.
+ * @property {number} [mask] The rows walked, as `ClassInfo.RowMask` bits. Blue rows by default.
+ * @property {boolean} [skipDefaults=false] Reading values out: members equal to their class default are left out.
+ * @property {boolean} [skipGUIDs=false] Reading values out: `_guid` is left out.
+ * @property {boolean} [dryRun=false] Writing values in: nothing is changed; only the change record is returned.
+ * @property {boolean} [skipCommit=false] Writing values in: values are stored without the object being told.
+ * @property {boolean} [skipInitialize=false] Creating: the objects made are not initialized.
  */
 
 /**
- * Ours: the values doors of the graph root, `blue.classes.graph`. Each takes its call to a fresh GraphUpdater and
- * does nothing else. `BlueClasses` keeps Carbon's own methods and meanings (its `Copy` makes a new object); these
- * hold our names (graph-methods-review.md § 7).
+ * Ours: the values doors of the graph root, reached as `blue.classes.graph`.
  *
- * `Target.JSON` is values GraphUpdater writes and reads with each row's JSON conversion (non-finite floats as
- * text), ready for `JSON.stringify`; the caller stringifies and parses.
+ * Values are plain objects keyed by each member's JavaScript key. Every object carries its class as `_type`; an
+ * object-list item that is a graph root carries its session id as `_guid`. An object met twice is written once
+ * with an `_id`, then as `{ _ref }`. An object list's values give the whole list, in order: an item with a `_guid`
+ * updates the held item of that id, an item without one updates the held item at its place, and any other item is
+ * made new.
+ *
+ * Each door hands its call to a new GraphUpdater, which holds nothing between calls. `BlueClasses` keeps Carbon's
+ * own methods and meanings; these doors hold our names.
+ *
+ * @example
+ * const graph = blue.classes.graph;
+ * const transform = graph.ClassFrom(EveTransform, { name: "a", scaling: [ 1, 2, 1 ] });
+ * const values = graph.GetValues(transform, { skipDefaults: true });
+ * graph.SetValues(transform, { name: "b" });
+ *
+ * @example
+ * // JSON text, with non-finite floats carried as strings
+ * const text = JSON.stringify(graph.GetValues(transform, { target: "json" }));
+ * const copy = graph.ClassFrom(EveTransform, JSON.parse(text), { target: "json" });
  */
 export class CjsBlueClassesGraph
 {
 
-  /** The forms a door reads or writes. */
-  static Target = {
-    VALUES: "values",
-    JSON: "json",
-    RED: "red",
-    BLACK: "black"
-  };
-
   /**
-   * An object's values.
+   * Reads an object's values.
    *
-   * @param {object} source The object.
-   * @param {CjsBlueClassesGraphOptions} [options={}] The form, and GraphUpdater's options.
-   * @returns {object} The values.
+   * @param {object} source The object read.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipDefaults` and `skipGUIDs`.
+   * @returns {object} The object's values, with `_type` on every object.
    * @throws {TypeError} For a target that is not built.
    */
   GetValues(source, options = {})
@@ -57,13 +64,15 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * Values taken into an object, whole or partial.
+   * Writes values into an object, whole or partial. Only the members named change; the object is told of its
+   * changed members unless `skipCommit` is set.
    *
-   * @param {object} target The object.
-   * @param {object} values Its values.
-   * @param {CjsBlueClassesGraphOptions} [options={}] The form, and GraphUpdater's options.
-   * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false.
-   * @throws {TypeError} For a target that is not built.
+   * @param {object} target The object written.
+   * @param {object} values The values to write; the root's `_type` may be left out.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `dryRun`, `skipCommit` and `skipInitialize`.
+   * @returns {Map<object, string[]>|false} Each object changed, to the keys of its changed members; false when
+   *   nothing changed.
+   * @throws {TypeError} For a target that is not built, or values a member refuses.
    */
   SetValues(target, values, options = {})
   {
@@ -79,14 +88,15 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * A new object of a class, from values. The root's `_type` may be left out; given, it is that class
-   * (graph-methods-review.md § 5 rule 3).
+   * Creates an object of a class from values: `Class.from(values)` with the class given. The root's `_type` may be
+   * left out; when given, it must name the class.
    *
    * @param {Function} clazz The class made.
    * @param {object} values Its values.
-   * @param {CjsBlueClassesGraphOptions} [options={}] The form, and GraphUpdater's options.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipCommit` and `skipInitialize`.
    * @returns {object} The new object.
-   * @throws {TypeError} When the values name another class, or for a target that is not built.
+   * @throws {TypeError} When the values name another class, for a target that is not built, or for values a member
+   *   refuses.
    */
   ClassFrom(clazz, values, options = {})
   {
@@ -105,11 +115,12 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * A new object copied from a live one, keeping its topology.
+   * Creates a copy of a live object, keeping its topology: an object held twice in the source is held twice in the
+   * copy.
    *
    * @param {object} source The object copied.
-   * @param {CjsBlueClassesGraphOptions} [options={}] GraphUpdater's `mask` and `skipCommit`.
-   * @returns {?object} The new object, of the source's class, or null when the copy failed.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `mask` and `skipCommit`.
+   * @returns {?object} The new object, of the source's class; null when the copy failed.
    */
   Clone(source, options = {})
   {
@@ -117,17 +128,33 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * A live object copied into another of its class.
+   * Copies a live object into another of its class.
    *
    * @param {object} dest The object copied into.
    * @param {object} source The object copied, of the destination's class.
-   * @param {CjsBlueClassesGraphOptions} [options={}] GraphUpdater's `mask` and `skipCommit`.
-   * @returns {?object} The destination, or null when the copy failed.
-   * @throws {TypeError} When the classes differ, as `GraphUpdater.CopyTo` refuses it.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `mask` and `skipCommit`.
+   * @returns {?object} The destination; null when the copy failed.
+   * @throws {TypeError} When the two objects are of different classes.
    */
   Copy(dest, source, options = {})
   {
     return new GraphUpdater().CopyTo(source, dest, options);
   }
+
+  /**
+   * The forms a door reads and writes, passed as `options.target`. Strings, so a caller needs no import.
+   *
+   * @enum {string}
+   */
+  static Target = {
+    /** Values as JavaScript holds them. The default. */
+    VALUES: "values",
+    /** Values safe for `JSON.stringify`: non-finite floats are carried as strings. The caller stringifies and parses. */
+    JSON: "json",
+    /** Red (YAML) text. Not built: throws. */
+    RED: "red",
+    /** Black bytes. Not built: throws. */
+    BLACK: "black"
+  };
 
 }
