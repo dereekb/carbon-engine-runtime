@@ -1,8 +1,3 @@
-// Ours: one walk of a `CjsBlueTraversalPlan` (blue-traversal-scheduler.md). Iterative, depth first, each
-// object once. A resumable plan's walk keeps its stack and its set of objects reached between calls and stops when
-// its budget runs out; any other runs whole. What it holds is let go when it ends, whether it finishes or throws.
-// The plan's stop states end the walk at an object (`CjsBlueTraversalPlan.stopStates`; the states are the desMan's,
-// blue-lifetime-plan.md § The object state).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueOS } from "./BlueOS.js";
 
@@ -21,7 +16,12 @@ function Stops(object, stopBits)
 }
 
 /**
- * A walk: `Start` it at a root under a plan, then `Run` it until it answers true. Carbon's AllReferences::Update keeps
+ * Executes a plan from a root, visiting each object once in depth-first order. `Start` sets the root and `Run` returns
+ * true when the walk completes. A resumable walk keeps its stack and visited set between time slices. A whole walk
+ * runs in one call. Both release those references on completion or error. A plan's stop states exclude the object
+ * and its descendants through that path.
+ *
+ * Carbon's AllReferences::Update keeps
  * its stack across calls, checks its deadline before each object it takes off the stack, and enumerates each object's
  * children (EnumerateChildren, blueexposure/include/Find.h:66-148), pushing those it has not reached in this pass.
  *

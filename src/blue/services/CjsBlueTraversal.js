@@ -1,11 +1,3 @@
-// Ours: `blue.traversal`, the JavaScript-only walks over the object graph (blue-traversal-scheduler.md,
-// blue-lifetime-plan.md § blue.traversal; graph-methods-review.md §§ 2-3). Blue's own EnumerateChildren and Find stay
-// Carbon's and do not come here. Nothing calls it yet.
-//
-// How each walk looks at objects is its plan's settings (CjsBlueTraversalPlan). The prebuilt plans walk alike: what an
-// object owns or keeps, visiting a resource and never entering it; the claims plan also does not visit one. The prebuilt
-// plans read every kind of row (BLUE | BLUE_IMPOSTER | CJS): a member our side adds can hold a resource or an object
-// a pending object needs.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
@@ -84,10 +76,12 @@ function Every()
 }
 
 /**
- * `blue.traversal`: the prebuilt walks and the generic one, over compiled plans. A walk the caller does not keep runs
- * whole on a walk of its own nesting depth; a resumable walk is the caller's own `CjsBlueTraversalWalk`. Carbon's
- * AllReferences::Update walks everything reachable from a root within a time budget, and EnumerateChildren
- * (blueexposure/include/Find.h:66-148) says which rows hold children.
+ * Runs compiled walks for keep-alive, resource collection, claims and custom visits. The prebuilt plans read both
+ * Blue and JavaScript rows so members added in JavaScript can contribute resources or reachability. A whole walk
+ * uses a reusable walker for its nesting depth. A resumable walk uses a caller-owned `CjsBlueTraversalWalk`.
+ *
+ * Carbon's AllReferences::Update also walks objects reachable from a root within a time budget. The native Blue
+ * Find functions continue to use their own EnumerateChildren implementation (blueexposure/include/Find.h:66-148).
  *
  * Modelled on: AllReferences::Update (blue/src/AllReferences.cpp:25-136)
  */
@@ -133,7 +127,7 @@ export class CjsBlueTraversal
   /**
    * The claims plan: calls `claim(object, parent, row, index)` on every object reached that carries graph state and
    * is no resource (resources are resMan's, outside the desMan's remit), reading every kind of row. It walks as the
-   * keep-alive plan does, so the two merge into one walk. Runs whole (graph-methods-review.md § 3). The destruction
+   * keep-alive plan does, so the two can merge into one whole walk. The destruction
    * manager supplies the claim.
    *
    * @param {(object: object, parent: (object|null), row: (object|null), index: number) => void} claim The visit.

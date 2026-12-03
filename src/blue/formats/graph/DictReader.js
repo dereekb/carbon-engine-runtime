@@ -5,18 +5,14 @@
 // Carbon's DictReader on Carbon's reader base (IRootReaderBase, blue/format): it reads a values bag as Carbon's reads
 // a Python dict. The base finds each member and calls the handler for its VARTYPE; the reader converts nothing itself:
 // each value goes to the row's variable in values form (`_Assign`, `ConvertFromValues`) with `{ extractArgument: true }`,
-// the option that gives Carbon's dict path where it differs from setattr (BlueExtractArgument). `CjsGraph.from` is to
-// become CreateObject (graph plan step 6b).
+// the option that gives Carbon's dict path where it differs from setattr (BlueExtractArgument).
 //
-// OURS, each registered in non-carbon-extensions.md and marked where it is done:
-// - the bag spells Carbon's `type` as `_type`, and an object's identity as `_id` and `{ _ref }` (§ "The values doors");
-// - a `_ref` may come before its `_id`, and a read may hold a cycle; Initialize, OnModified and a list's LOADFINISHED
-//   run once every reference is bound, in the order Carbon calls them (§ "Forward references, cycles and deferred
-//   Initialize");
-// - `_type` may be left out where the class is known: the caller's, the member's declared one, or the object read
-//   into (§ "The class fromValues and an optional root _type");
-// - the values forms Carbon's dict has no form for: a dict member as an object of name to value, a structure list as
-//   an array of record bags, a live object where a bag would describe one, and our VARTYPEs.
+// Values use `_type` for the class, `_id` for a definition and `{ _ref }` for a reference. Forward references and
+// cycles are resolved before queued Initialize, OnModified and LOADFINISHED calls run. `_type` can be omitted when
+// the caller, declared member or destination object supplies the class.
+//
+// Additional values forms cover dict members as objects of name to value, structure lists as arrays of record
+// bags, live objects where a bag would describe one, and JavaScript-only VARTYPEs.
 import { exposure as be } from "../../../global/blueexposure/be.js";
 import { meta } from "../../../global/blueexposure/meta.js";
 import { type, isPlainObject } from "../../../global/blueexposure/type.js";
@@ -87,7 +83,7 @@ export class DictReader extends IRoot
 
   /**
    * `m_anchorClassMap`: the objects read, by their `_id`. Carbon keys it by the Python source object; ours by the
-   * bag's `_id`, the identity values carry (graph plan § 2.7). A caller may pass its own (`idMap`).
+   * bag's `_id`, the identity values carry. A caller may pass its own map as `idMap`.
    *
    * @type {Map<*, object>}
    * @carbon
@@ -149,7 +145,7 @@ export class DictReader extends IRoot
   static _extractArgument = { extractArgument: true };
 
   /**
-   * A reader set from an options bag, the readable form of Carbon's switches (graph plan § 2.7): `skipInitialize`
+   * Configures the reader from an options bag. `skipInitialize`
    * clears `doInitialize`, and `skipPersistedAttributesOnly` clears `persistedAttributesOnly`. Ours: `allowedOrigins`, and
    * `idMap`, a Map of id to object this read binds `_ref`s to and adds its `_id`s to.
    *
@@ -257,8 +253,7 @@ export class DictReader extends IRoot
    * bag: the read then runs as CreateObject's does, and ends when it returns.
    *
    * @adapted the bag's `_type` may be left out, as the object names its class; its `_id` names the object;
-   *   Initialize is queued (`_Finish`). Carbon reaches ReadIRoot only from a member; ours also from a caller (graph plan
-   *   step 6b: the character object builder, the SOF updater)
+   *   Initialize is queued (`_Finish`). A caller can supply a bag to populate an existing object directly.
    * @param {object} instance The object.
    * @param {*} [source] The bag, from a caller outside the reader.
    * @carbon
@@ -419,8 +414,8 @@ export class DictReader extends IRoot
    * The message Carbon's dict `ReadValue` throws for a value of the wrong Python type, by the member's VARTYPE
    * (DictReader.cpp:228-318, 370-393). A VARTYPE with none fails with `Invalid value for <name>`.
    *
-   * Ours: a string has none in Carbon, whose ReadString returns nullptr (DictReader.cpp:346-368); ours fails the read
-   * (graph plan § 2.7). IROOT is a wrapped member, whose values form is its storage's float array (ReadFloatArray).
+   * Carbon's ReadString returns nullptr for an invalid string (DictReader.cpp:346-368). The values reader reports a
+   * wrong type as a read error. The IROOT entry describes a wrapped member's flat float storage (ReadFloatArray).
    *
    * @type {Map<number, string>}
    */
@@ -545,9 +540,8 @@ export class DictReader extends IRoot
   /**
    * The current source, for a string member.
    *
-   * @adapted the row's variable converts it (`_Assign`): a value that is not a string fails the read, as values fail
-   *   on a mistyped attribute (graph plan § 2.7), where Carbon returns nullptr (DictReader.cpp:346-355); a string is
-   *   cut at a NUL as `strdup` does and passes the row's own check
+   * @adapted The row's variable rejects a non-string in `_Assign`, where Carbon returns nullptr
+   *   (DictReader.cpp:346-355). A string is cut at its first NUL before the row checks it.
    * @param {object} entry The member's row.
    * @returns {*} The values-form source.
    * @carbon
@@ -563,7 +557,7 @@ export class DictReader extends IRoot
    * (DictReader.cpp:357-368), unlike ReadString's UTF8 path. The STDWSTRING handler leaves its prior value
    * on that null result (IRootReader.cpp:260-268); this path currently keeps the input string instead.
    *
-   * @adapted a value that is not a string fails the read in the row's variable, as in ReadString (graph plan § 2.7),
+   * @adapted A non-string fails the read in the row's variable, as in `ReadString`,
    *   where Carbon returns nullptr (DictReader.cpp:357-368) and its STDWSTRING handler then skips the member
    *   (IRootReader.cpp:260-268)
    * @param {object} entry The member's row.
@@ -908,8 +902,7 @@ export class DictReader extends IRoot
   /**
    * `ReadFloat16( uint16_t& )` (DictReader.cpp:336-344).
    *
-   * @notImplemented a structure-list field is read by the handler of its type, and its value converted by its
-   *   variable: one conversion per type (graph plan § 2.4, 2026-11-20)
+   * @notImplemented Structure-list fields use their type's handler and variable conversion instead of this primitive.
    * @throws {IRootReaderException} Always.
    * @carbon
    */
@@ -1032,8 +1025,8 @@ export class DictReader extends IRoot
    * Carbon: DictReader::FindEntry (blue/src/DictReader.cpp:687-717), one loop over the class's member tables up its
    * chain for both modes.
    *
-   * @adapted among the rows `allowedOrigins` allows (ours; non-carbon-extensions.md); `offs` is not needed, as a
-   *   row reads its member by key
+   * @adapted `allowedOrigins` filters which member rows are visible. JavaScript rows use a member key in place of
+   *   a native offset.
    * @param {string} name The key.
    * @param {object} type The object's class.
    * @returns {object|null} The member's row, or null.
@@ -1067,8 +1060,7 @@ export class DictReader extends IRoot
    * Ours: binds the references that waited, fills the lists that waited on them, then makes the calls Carbon makes
    * during its read, in its order.
    *
-   * Carbon binds each reference as it reads it, and calls Initialize, OnModified and LOADFINISHED as it goes
-   * (non-carbon-extensions.md, "Forward references, cycles and deferred Initialize").
+   * Deferring the calls lets an object see its referenced objects even when their definitions occur later in the bag.
    */
   _Finish()
   {
@@ -1584,7 +1576,7 @@ HANDLERS[VARTYPE.IROOT] = DictReader.prototype.HandlePropertyIRoot;
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
 meta.decorateField(DictReader, "_doInitialize", type.boolean);
 meta.decorateField(DictReader, "_persistedAttributesOnly", type.boolean);
-// IRoot, Carbon's first base, is the extends (graph plan § 2.2); IRootReaderBase's methods delegate explicitly,
+// IRoot is Carbon's first base and the JavaScript parent. IRootReaderBase's methods delegate explicitly,
 // and its fields are declared here.
 be.define({
   name: "DictReader",

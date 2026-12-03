@@ -104,7 +104,7 @@ export class IRootWriter extends IRoot
           this._WriteChar("Error");
           // Bug (IRootWriter.cpp:213-220; Carbon known defect CE-260): this return skips a passed-in default's Unlock.
           // Ours unlocks only a passed-in default, so a class with no factory is written without comparison where Carbon
-          // crashes; a wrapped member still throws on the missing default (departure approved by cppctamber, 2026-12-01).
+          // crashes. A wrapped member still requires a default for the comparison.
           return;
         }
       }

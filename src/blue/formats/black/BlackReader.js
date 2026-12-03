@@ -502,9 +502,8 @@ export class BlackReader extends IRootReaderBase
             throw new IRootReaderException(`Failed to create an instance of ${typeName}`);
         }
 
-        // Carbon reads members through instance->ClassType() (IRootReader.cpp:59). IRoot.ClassType returns
-        // ClassInfo.exposeToBlue(this.constructor), and 213 Blue classes do not extend IRoot yet, so the reader
-        // asks for it directly: the port's current state (needs-owner.md), not a JavaScript limitation.
+        // Carbon reads the instance's class record through ClassType (IRootReader.cpp:59). Resolve the same record
+        // from the constructor here because some registered Blue classes do not implement IRoot yet.
         const definition = ClassInfo.exposeToBlue(instance.constructor);
 
         const proxy = BlackReader._QueryInterface(instance, IBlueObjectProxy);

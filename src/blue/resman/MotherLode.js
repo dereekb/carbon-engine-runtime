@@ -484,10 +484,8 @@ export class MotherLode extends IMotherLode
    *
    * Ours: the global manager renews resources through this
    * on every `BlueAsyncRes.IsGood()`, which every draw path calls each frame.
-   * Normalizing an already canonical key was about three quarters of
-   * `KeepAlive`'s cost (216 of 587 ns a call, measured 2026-10-04); a direct
-   * map get is about 6 ns. A key that misses falls back to `KeepAlive`, so a
-   * non-canonical key behaves exactly as before.
+   * A direct lookup avoids normalizing an already canonical key on every
+   * renewal. A miss falls back to `KeepAlive`, which normalizes the key.
    *
    * @param {string} key Canonical resolved key.
    * @param {CjsMotherLodeActivityOptions} [options] Activity values.
@@ -855,19 +853,10 @@ export class MotherLode extends IMotherLode
    * :371-380). Carbon also refuses a size that would overflow its running
    * total; a JavaScript number cannot overflow at any size a budget allows.
    *
-   * KNOWN GAP (2026-11-02, not built): a size of 0 means "do not cache", so an
-   * expired resource that reports 0 is purged outright instead of cached. Ours
-   * report 0 more often than Carbon's: `TriGeometryRes` builds a LOD's buffers on
-   * first draw, so geometry that is never drawn itself (animation clips,
-   * paper-doll sources) reports 0 forever, where Carbon's would report its built
-   * size. Measured: all 25 character and clip .gr2 files report 0 and are purged
-   * at expiry (.agents report kiwi-tpose-2026-11-02.md). Agreed direction, both
-   * needed: (1) a class reports a real size when it knows one (geometry: its
-   * vertex and index data at load, from any source); (2) when a resource still
-   * reports 0 and its path is a res file, use that file's size from `blue.paths`
-   * as the estimate. Neither covers resources with no res-file entry
-   * (`dynamic:`, generated, URL or callback sources); whether those keep the
-   * zero-size purge or get a default size is undecided.
+   * An expired resource with a known size of zero is purged instead of cached.
+   * `TriGeometryRes` counts LOD buffers when they are built, so geometry used
+   * without being drawn directly can remain at zero. The cache uses the size
+   * reported by the resource and does not estimate it from a backing file.
    *
    * @param {number} size `ICacheable.GetMemoryUsage`.
    * @returns {number} The size to count, or 0.

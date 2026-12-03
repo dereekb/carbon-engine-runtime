@@ -1,7 +1,3 @@
-// Ours: `blue.scheduler`, frame time (docs projects/blue-lifetime-plan.md § `blue.scheduler`; the rulings are in
-// graph-methods-review.md § 3). Carbon has no frame-budget allocator: each manager spends its own slice, and BlueOS's
-// pump ticks them each frame. Nothing calls it yet: no manager or walk is added, and Blue's pump neither begins its
-// frames nor reports their use.
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 
 /**
@@ -34,11 +30,12 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
  */
 
 /**
- * `CjsBlueScheduler` - shares out the frame. Each manager keeps its own slice, as Carbon's do, and the scheduler
- * writes it to the manager's own budget member each frame; Blue's pump reports what each one used, and what goes
- * past a slice is this frame's overrun. The walks run in the scheduler's own time, their slices together: its
- * allowance is `max(0, walks' slices - overrun so far this frame)`, taken once, and each walk spends from what is
- * left of it, up to what is left of its own slice. A whole walk runs when the root's last walk
+ * Allocates frame time for managers and object walks. Carbon's BlueOS pump ticks managers that spend their own
+ * time slices. The scheduler writes each registered manager's slice to its existing budget member at frame start
+ * and counts reported time over that slice against the walks. The host supplies frame starts and usage reports.
+ * Integration with Blue's pump is pending. The walks share a time allowance whose
+ * initial value is `max(0, walks' slices - overrun so far this frame)`. Each walk can spend up to its remaining
+ * slice from the shared balance. A whole walk runs when the root's last walk
  * cost, kept in the root's `__cjs`, fits; a resumable one while anything is left. A walk that has had `deadline`
  * frames without completing a pass is forced until it completes one.
  *

@@ -29,8 +29,8 @@ import { exposure as be } from "#be";
  * automatically constructible specialization. Callers must supply the element type and
  * copy destination.
  *
- * @adapted Carbon's list is an object that holds its items in an array inside it; ours extends Array for now, so owners do not grow a
- *   level deeper. Whether lists become objects is undecided (cppctamber, 2026-11-27; graph-plan).
+ * @adapted Carbon's list holds its items in a separate array. The JavaScript list extends Array so that indexed
+ *   access uses the list itself.
  */
 export class BlueList extends Array
 {
@@ -213,7 +213,7 @@ export class BlueList extends Array
    * Follows Carbon's order (BlueListUtil.h:681-711): a null value, then
    * RangeCheck on a nonzero keyFrom, then the interface query, each returning -1.
    * RangeCheck admits -1, and Carbon then iterates from begin() - 1 unchecked;
-   * that start throws a RangeError here (ruling 11).
+   * the JavaScript list throws a RangeError for that start.
    *
    * @carbon
    * @adapted mapped identities replace QI.

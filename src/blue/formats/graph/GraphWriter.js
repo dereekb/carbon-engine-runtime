@@ -372,7 +372,7 @@ export class GraphWriter extends IRootWriter
   /**
    * Writes a wrapped member as the value its storage holds, a flat sequence, as GraphReader reads it; any other
    * embedded member as the native writer does.
-   * @adapted Values hold a wrapped member's storage form, never the wrapper's record (graph-plan, values rulings).
+   * @adapted The writer emits a wrapped member's flat storage sequence so the reader can refill its existing storage.
    * @param {object} value The embedded storage.
    * @param {?object} defaults Its comparison instance.
    * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The row.

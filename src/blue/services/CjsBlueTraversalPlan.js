@@ -1,9 +1,3 @@
-// Ours: a compiled walk plan for `blue.traversal` (blue-traversal-scheduler.md; graph-methods-review.md
-// §§ 2-3). Every rule on how a walk looks at objects is one of the plan's settings: which kinds of row it reads,
-// which edges it follows, which classes it visits and enters, which states stop it, and whether it may stop and
-// resume. Which rows are or hold class instances is ClassInfo's answer (`GetAllObjectMembers`). Each class's part is
-// compiled once, on first sight, into an array by `ClassInfo.index`, and the array is dropped when a definition
-// changes (`ClassInfo._revision`).
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
@@ -30,8 +24,12 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  */
 
 /**
- * A walk plan: one, or several merged so one walk serves them all. Carbon's EnumerateChildren picks the rows that hold
- * children: IROOT and IROOTPTR attributes with a size, and the list and dict interfaces.
+ * Compiles which member rows a walk follows, which classes it visits or enters, and which states stop it. A plan can
+ * also merge several plans so they share one walk. It compiles each class on first encounter, indexing the result by
+ * `ClassInfo.index`, and drops the cache when `ClassInfo._revision` changes.
+ *
+ * Carbon's EnumerateChildren picks the rows that hold children: IROOT and IROOTPTR attributes with a size, and the
+ * list and dict interfaces.
  *
  * Modelled on: EnumerateChildren (blueexposure/include/Find.h:66-137)
  */
@@ -47,8 +45,7 @@ export class CjsBlueTraversalPlan
   /**
    * The edges the walk follows, by a row's `edgeKind`: `embed`, `ref`, `refWeak`, `weak`. By default what an object
    * owns or keeps: no `weak`, and no `refWeak`, which holds what another object owns (reached by that object's walk),
-   * a manager or infrastructure (which manages itself). A resource an object uses is a plain `ref`
-   * (graph-methods-review.md § 3, round 3, point 9).
+   * a manager or infrastructure (which manages itself). A resource an object uses is a plain `ref`.
    *
    * @type {string[]}
    */
@@ -65,7 +62,7 @@ export class CjsBlueTraversalPlan
   /**
    * The `__cjs` states that stop the walk at an object, which it then neither visits nor enters: by default one that
    * lives the whole session (INDESTRUCTIBLE, which covers its subtree) and one that has ended (DESTRUCTED), as one can
-   * between a resumable walk's slices (graph-methods-review.md § 3, round 3, point 11).
+   * between a resumable walk's slices.
    *
    * @type {number[]}
    */
@@ -87,7 +84,7 @@ export class CjsBlueTraversalPlan
 
   /**
    * Whether the walk may stop when its budget runs out and resume on its next call; a walk that may not runs whole.
-   * A merged plan is resumable only if all its plans are (graph-methods-review.md § 3).
+   * A merged plan is resumable only if all its plans are.
    *
    * @type {boolean}
    */
@@ -250,9 +247,8 @@ export class CjsBlueTraversalPlan
   /**
    * A plan's own part: the class's rows the walk follows (`_FollowedRows`), each key and element once, and its match;
    * no members for a class the plan does not enter. A struct, in a structure list or a raw struct row, is entered only
-   * when its class is visited or has followed rows of its own (graph-methods-review.md § 2: a walk walks anything that
-   * can hold objects, and a struct with no child objects is not walked). The answer reads the struct class's rows, not
-   * its part, so it does not depend on which class compiled first.
+   * when its class is visited or has followed rows of its own. The check reads the struct class's rows directly,
+   * so its result is independent of the order in which class parts are compiled.
    *
    * @param {ClassInfo} info The class.
    * @returns {CjsBlueTraversalPart} The part.

@@ -54,9 +54,8 @@ export class CjsBlue
   /**
    * Ours: the one character library, a `CjsCharacterLibraryManager`, shared by
    * every character as the SOF's data is by every ship. Absent until the
-   * composition root (`CjsLibrary.Initialize`) supplies it, as `sof` is; this
-   * layer never imports it (non-carbon-extensions.md § *The shared character
-   * library*).
+   * composition root (`CjsLibrary.Initialize`) supplies it, as it does `sof`.
+   * Installation keeps Blue independent of character-layer imports.
    */
   characterLibrary = null;
 

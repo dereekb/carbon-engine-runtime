@@ -710,8 +710,7 @@ export class BlueResMan extends IBlueResMan
    * manager's queues. The callback is called with the context, as Carbon's
    * `void (*)( void* pContext )` (IBlueCallbackMan.h:12); an async callback
    * returns its promise to the callback manager, which holds the slot until it
-   * settles. Carbon writes the id through its output pointer; it is the return
-   * value here (ruled 2026-10-17).
+   * settles. JavaScript returns the id directly in place of Carbon's output pointer.
    *
    * @adapted Carbon's background threads wake on their semaphore; here a
    *   background entry schedules a pump (`ScheduleBackgroundQueue`). A main

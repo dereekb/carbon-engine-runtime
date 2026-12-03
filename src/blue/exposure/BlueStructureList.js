@@ -57,9 +57,8 @@ const INTEGER_RANGES = {
  *
  * Carbon: BlueStructureList (blueexposure/include/BlueStructureList.h:48-442)
  *
- * @adapted Carbon's list is an object that holds its records in a vector inside it; ours extends Array for now, as
- *   `BlueList` does, so owners do not grow a level deeper. Whether lists become objects is undecided (cppctamber,
- *   2026-11-27; graph-plan).
+ * @adapted Carbon's list holds its records in a vector. The JavaScript list extends Array so that indexed access
+ *   uses the list itself.
  */
 export class BlueStructureList extends Array
 {

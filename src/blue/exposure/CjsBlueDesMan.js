@@ -1,6 +1,3 @@
-// Ours: `blue.desMan`, the destruction manager (docs projects/blue-lifetime-plan.md § `blue.desMan`; the design is
-// graph-methods-review.md § 3). Nothing calls it yet: no graph door or scene hands it objects, no claims walk reports
-// to it, and Blue's pump does not run its pass.
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
@@ -23,14 +20,14 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  */
 
 /**
- * `CjsBlueDesMan` - the one way an object ends. Carbon ends an object when its last reference goes; JavaScript
- * counts none, so a removed object waits here, marked PENDING in its `__cjs`, until a claims walk that began after
- * the mark has gone whole over every scene. The walk, or a holder in a scene that uses it, clears the mark (`Claim`), which takes the
- * object off the list. The pass ends what such a walk did not reach, within its time limit, as Carbon's pending
- * deletes run within theirs; Blue's pump would run it at the end of each frame, where Carbon's does
- * (blue/src/BlueOS.cpp:763). A root ends at once. Ending is the graph's Destruct: OnDestruct, which may refuse,
- * then each level's `_Destructor`. Each class lets go of its own notify and resource links in its OnDestruct; the
- * manager does not. It never takes a resource: resources are resMan's, outside its remit (cppctamber, 2026-12-01).
+ * Queues removed objects for teardown. Carbon queues pending deletes after reference release and drains them from
+ * BlueOS's frame pump (blue/src/BlueOS.cpp:763). JavaScript does not expose reference counts, so this manager marks a
+ * removed object PENDING and waits for a claims walk that started after the mark to complete. `Claim` clears the mark
+ * and removes the object from the queue. A pending-delete pass ends unclaimed objects subject to its time and
+ * backlog limits. A root ends immediately through the same graph teardown. Each class releases its own notify and resource links in
+ * `OnDestruct`. The resource manager owns resource teardown.
+ *
+ * Scene claims walks and Blue's frame pump do not drive this manager yet.
  *
  * Modelled on: BlueClasses::ProcessPendingDeletes (blueexposure/BlueClasses.cpp:518-561)
  */
@@ -202,12 +199,10 @@ export class CjsBlueDesMan
 
   /**
    * Ends one object through the graph's Destruct: it is ACTIVE again, off the list, while OnDestruct runs, then
-   * DESTRUCTED while each level's `_Destructor` runs. A stand-in until cppctamber rules on refusal (lifetime plan,
-   * Open): one whose OnDestruct refuses or throws stays ACTIVE, as the graph's Destruct leaves it alive.
+   * DESTRUCTED while each level's `_Destructor` runs. The object stays ACTIVE if `OnDestruct` refuses or throws.
    *
-   * @notImplemented No member is ended (each level's own members after its body, graph-methods-review.md § 7.c), there
-   *   is no Destroy() step, and nothing of ours lets go of the object yet (root link, guid maps, weak lists). Notify
-   *   and resource links are each class's to let go of in its OnDestruct, not the manager's.
+   * @notImplemented The pass does not run per-level member teardown, call `Destroy` or clear root, GUID map or weak
+   *   list references. Each class releases its own notify and resource links in `OnDestruct`.
    * @param {object} object The object.
    * @param {?CjsBlueDesManHints} options What it was handed over with.
    * @returns {void}
