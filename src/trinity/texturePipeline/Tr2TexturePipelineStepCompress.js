@@ -56,7 +56,7 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
    * nothing, so a pipeline asking for compression silently gets uncompressed
    * output (Carbon imageio issue 20).
    *
-   * Approved correction: encode through the shared DDS worker, then publish
+   * Encodes through the shared DDS worker, then publishes
    * the complete bitmap. Browser workers require an asynchronous result.
    * Carbon's unused channel-weight fields remain persisted; squish uses its
    * uniform metric and default range-fit quality.

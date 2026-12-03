@@ -492,7 +492,7 @@ export class Tr2EffectStateManager
    * Carbon `RegisterShader` (Tr2EffectStateManager.cpp:466-513) creates the
    * device object here, on the main-thread render context. We register at
    * prepare instead of at read, so this stores identity only and the engine
-   * realizes against the handle; see the effect read path decision.
+   * uses the handle when it realizes the shader.
    *
    * Dedupe is Carbon's exactly: stage type, then byte-for-byte body equality,
    * then the static sampler signature. A body registered under a different

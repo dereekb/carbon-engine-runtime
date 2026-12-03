@@ -57,8 +57,7 @@ export class Tr2Vector2Parameter extends ITriEffectParameter
    * instead of it when the bound constant is sRGB.
    *
    * `null` until first needed: most parameters are never sRGB, so the mirror is
-   * created by the first refresh that needs it. This is the one ruled exception
-   * to typed-array defaults. Carbon embeds the member,
+   * created by the first refresh that needs it. Carbon embeds the member,
    * initialised to (1, 1) (Tr2Vector2Parameter.cpp).
    *
    * @type {Float32Array|null}
