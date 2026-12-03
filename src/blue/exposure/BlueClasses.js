@@ -391,11 +391,7 @@ export class BlueClasses extends IBlueClasses
    */
   GetRtti(ci)
   {
-    if (!ci.rtti)
-    {
-      ci.rtti = new BlueRttiType(ci);
-    }
-    return ci.rtti;
+    return ci.rtti ? ci.rtti : (ci.rtti = new BlueRttiType(ci));
   }
 
   /**
