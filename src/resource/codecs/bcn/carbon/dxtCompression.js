@@ -1,7 +1,6 @@
 // Source: trinity/trinity/Tr2DxtCompressor.cpp:644-920.
 // Source: trinity/trinity/Tr2HostBitmap.cpp:512-557.
-// Approved extension: the BC codec owns the one encoder for all consumers,
-// including complete mip/face/volume traversal and immutable source storage.
+// The shared BC encoder visits every mip, face and volume slice without modifying source storage.
 import { BitmapDimensions } from "#imageio";
 import { PixelFormat as P } from "#consts/render-context";
 import { Tr2DxtCompressionFormat as F } from "#consts/trinity";
@@ -45,7 +44,7 @@ export function compressionPixelFormat(format, srgb = false)
         case F.TR2DXT_COMPRESS_SQUISH_DXT1:
             return srgb ? P.PIXEL_FORMAT_BC1_UNORM_SRGB : P.PIXEL_FORMAT_BC1_UNORM;
         case F.TR2DXT_COMPRESS_SQUISH_DXT3:
-            // Approved bug fix: Tr2HostBitmap.cpp:519-529 described DXT3 as BC1.
+            // Format correction: DXT3 stores explicit alpha in BC2 blocks. Tr2HostBitmap.cpp:519-529 labels it BC1.
             return srgb ? P.PIXEL_FORMAT_BC2_UNORM_SRGB : P.PIXEL_FORMAT_BC2_UNORM;
         case F.TR2DXT_COMPRESS_RT_DXT5:
         case F.TR2DXT_COMPRESS_SQUISH_DXT5:
@@ -59,7 +58,7 @@ export function compressionPixelFormat(format, srgb = false)
             return P.PIXEL_FORMAT_BC4_UNORM;
         case F.TR2DXT_COMPRESS_RT_3DC:
         case F.TR2DXT_COMPRESS_SQUISH_KBC5:
-            // Approved bug fix: Tr2HostBitmap.cpp:519-529 described 3DC as BC3.
+            // Format correction: 3DC stores two channels in BC5 blocks. Tr2HostBitmap.cpp:519-529 labels it BC3.
             if (srgb) throw new RangeError("BC5 has no sRGB storage format");
             return P.PIXEL_FORMAT_BC5_UNORM;
         default:
@@ -98,9 +97,8 @@ export function getRawDataSize(dimensions)
 
 /**
  * Encode one pitched surface into caller-owned private output.
- * Approved bug fixes: cpp:207-214 clips extraction to the source; cpp:678-830
- * honors outputPitch. All modes pass squish the valid-texel mask; source
- * reads are bounded at partial blocks. Logical extents stay
+ * Corrections to Tr2DxtCompressor.cpp:207-214 and :678-830: partial blocks clamp source reads,
+ * and output rows use the caller's pitch. All modes pass squish the valid-texel mask. Logical extents stay
  * unchanged. Only a 4x4 block is expanded, never the complete source image.
  * @param {Uint8Array} input Native source storage.
  * @param {number} width Logical surface width.

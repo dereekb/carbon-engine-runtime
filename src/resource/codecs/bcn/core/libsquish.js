@@ -542,8 +542,8 @@ function compressAlpha(rgba, mask, channel, output, offset)
 /**
  * Encode a single RGBA block using Carbon's squish format and quality enums.
  * Source: libsquish 1.15 CompressMasked; Carbon Tr2DxtCompressor.cpp:832-920.
- * Approved bug fix: Carbon declares KBC4/KBC5 but omits their dispatch cases;
- * they use libsquish's existing red/green alpha encoders here.
+ * Carbon declares KBC4/KBC5 (Tr2DxtCompressor.h:17-18) but omits their dispatch cases
+ * (Tr2DxtCompressor.cpp:863-919). Here they use libsquish's existing red/green alpha encoders.
  * @param {Uint8Array} rgba Sixteen RGBA texels (masked entries ignored).
  * @param {number} mask Valid texel bitmask.
  * @param {number} format Carbon SQUISH_DXT1..SQUISH_KBC5 (5..9).

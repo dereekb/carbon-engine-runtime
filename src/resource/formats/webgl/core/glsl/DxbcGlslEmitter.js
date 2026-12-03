@@ -88,8 +88,8 @@ const COORD_MASK_BY_DIMENSION = {
 /**
  * DXBC -> GLSL ES 3.00 emitter for vertex and pixel stages.
  *
- * Implements the lowering rules in `docs/dxbc-lowering/*.md`, which pin every
- * template to HLSLcc's `toGLSLInstruction.cpp`/`toGLSLDeclaration.cpp`.
+ * Translates DXBC declarations and instructions into GLSL using patterns from HLSLcc's
+ * `toGLSLInstruction.cpp` and `toGLSLDeclaration.cpp`.
  * Registers are stored as float vec4s with bitcasts at use sites, comparison
  * results are 0xFFFFFFFF/0 masks (never bools), and register-stable symbols
  * (`cb#.data[]`, `t#`, `in_SEMANTIC#`, `vs_SEMANTIC#`) form the ABI surface.
@@ -3090,8 +3090,7 @@ export class DxbcGlslEmitter
 }
 
 /**
- * Per-opcode lowering table. Every rule cites its family spec in
- * `docs/dxbc-lowering/`; templates are HLSLcc-derived, see each doc.
+ * Dispatches a decoded DXBC instruction to the GLSL lowering for its opcode.
  */
 DxbcGlslEmitter.LOWERINGS = {
     // --- float-alu ---

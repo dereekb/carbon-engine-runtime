@@ -35,11 +35,7 @@ export const CJS_STATIC_FAMILIES = Object.freeze({
  *
  * **This class identifies and does not decode.** It reports the family, the
  * payload offset and what is still missing; the caller takes that answer to the
- * format that owns the family. It carried a `read()` that dispatched to
- * `CjsPickleFormat` and `CjsSqliteFormat` until 2026-08-15, which made an
- * identification format the routing table for two others and put the decision
- * about what to decode in the wrong place. Nothing outside its own tests ever
- * called it.
+ * decoder for that family.
  */
 export class CjsStaticFormat extends CjsFormat
 {

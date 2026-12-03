@@ -3,8 +3,8 @@
 //         InitializeBlueVariables :1104-1137, GetBlueVariableFromVarType :1139-1149)
 // Source: blueexposure/BlueExtractArgument.cpp:18-176 (the extractions ConvertFromPython calls)
 //
-// One BlueVariable per VARTYPE: the only per-type code of the readers, writers, copier and updater (graph plan step
-// 5e). Carbon's function templates are the camelCase statics below, `<name>__<VARTYPE>`; the default template is the
+// Readers, writers, copier and updater share one BlueVariable per VARTYPE. Carbon's function templates are the
+// camelCase statics below, `<name>__<VARTYPE>`; the default template is the
 // bare name. Our VARTYPEs (from 100) follow Carbon's, marked ours. A row holds its variable (`VarEntry.variable`),
 // resolved once when the row compiles.
 //
@@ -296,7 +296,7 @@ export class BlueVariable
    *
    * @adapted The row's width and sign (`bits`, `signed`) stand for the C++ member type: Carbon's BYTE is `char` and
    *   SHORT `short`; our int8/uint8 and int16/uint16 share those VARTYPEs. Carbon's dict path is a separate extraction;
-   *   ours is this one conversion with its option (graph plan step 6b).
+   *   ours selects the extraction through the options to this conversion.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.

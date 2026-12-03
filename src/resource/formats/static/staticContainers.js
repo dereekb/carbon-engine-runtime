@@ -18,10 +18,7 @@ import { CJS_STATIC_FAMILIES, CjsStaticFormat } from "./CjsStaticFormat.js";
  * do is drag the rest of the library in behind it, and nothing here reaches
  * outside `formats/`.
  *
- * It is a sibling of `CjsStaticFormat` rather than part of it, which keeps the
- * 2026-08-15 decision intact: that class dispatched to two other formats and was
- * cut back to identifying only, so that identification is not also the routing
- * table. Routing lives here and the identification stays clean.
+ * Dispatch lives here so `CjsStaticFormat` can identify a family without importing its decoders.
  *
  * Nothing here is specific to one publisher or one export. Measured 2026-08-16
  * across three publishers at builds 3466501, 3466054 and 3466057: 45 `.static`

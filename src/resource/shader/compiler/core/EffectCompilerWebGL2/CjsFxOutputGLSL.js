@@ -76,7 +76,7 @@ const VERTEX_SEMANTICS = ["POSITION", "COLOR", "NORMAL", "TANGENT", "BINORMAL", 
 /** Elements of a vertex-stage structured buffer: Carbon's most joints, the AL's `BONE_BLOCK_CAPACITY`. */
 const VERTEX_STRUCTURED_CAPACITY = 69;
 
-/** The texture units WebGL2 guarantees a stage, which the AL refuses a program over (docs: specifications/texture-limits.md). */
+/** Guaranteed WebGL2 texture-unit count per stage. Programs above it are refused. */
 const TEXTURE_UNITS_PER_STAGE = 16;
 
 /** Texels to a data texture's row: the AL's `DATA_TEXTURE_WIDTH` and the emitter's `dataTextureWidth`. */
@@ -2452,8 +2452,7 @@ function integerLiteral(node)
 }
 
 /**
- * The exponent of a `pow` fxc expands into multiplies, as the shipped bytes
- * show: 2 and 4 (avatar-shaders plan, the shipped bytes decide). Other
+ * The literal exponents expanded into multiplies to match fxc's lowering are 2 and 4. Other
  * exponents, and any that is not a literal, stay a native `pow`.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The exponent argument.

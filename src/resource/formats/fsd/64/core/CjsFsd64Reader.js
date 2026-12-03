@@ -11,7 +11,7 @@ export class CjsFsd64Reader
     _readers = new Map();
 
     /**
-     * Registers one approved file-specific reader by logical path.
+     * Registers a file-specific reader supplied by the caller, keyed by logical path.
      *
      * @param {string} path Logical resource path; matched case-insensitively with forward slashes.
      * @param {Function|{Read: Function, ReadJSON?: Function}} reader Reader object, or a Read function.

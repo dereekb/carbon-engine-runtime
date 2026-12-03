@@ -1,6 +1,5 @@
 // Source: imageio/Tr2DdsHandler.cpp:524-774,961-1003.
-// Approved adaptations (2026-10-03): repair DDS flags, cube counts, 1D and
-// sRGB descriptions. Logical extents are never padded to block boundaries.
+// Corrects Carbon's DDS topology and sRGB descriptions. Logical extents stay unpadded.
 import { BitmapDimensions } from "#imageio";
 import { PixelFormat as P, TextureType as T } from "#consts/render-context";
 import { CjsByteWriter } from "../../../format/CjsByteWriter.js";
@@ -67,8 +66,8 @@ export function writeDds(packet)
         throw new RangeError("DDS mip count exceeds the logical texture extent");
     if (!(packet.data instanceof Uint8Array) || packet.data.length !== getRawDataSize(bd))
         throw new RangeError("DDS bitmap storage does not match its dimensions");
-    // Approved bug fixes, cpp:579-600,740-745: DX10 is required to preserve
-    // sRGB, cube arrays and 1D. For cubes DX10 arraySize counts cubes, not faces.
+    // Correction to Tr2DdsHandler.cpp:579-600,740-745: use DX10 for sRGB, cube arrays and 1D descriptions.
+    // Its arraySize counts cubes rather than faces for a cube texture.
     const dx10 = SRGB_FORMATS.has(bd.GetFormat()) || type === T.TEX_TYPE_1D || (cube ? faces > 6 : faces > 1);
     const metadataWriter = new CjsByteWriter();
     if (packet.metadata) saveCcpMetadata(metadataWriter, packet.metadata.metadata);
@@ -79,7 +78,7 @@ export function writeDds(packet)
     writer.u32(fourCC("DDS ")); writer.u32(124);
     let flags = 0x1007 | 0x80000;
     if (mips > 1) flags |= 0x20000;
-    // Approved bug fix, cpp:711: preserve LINEARSIZE/MIPMAPCOUNT and set DEPTH.
+    // Correction to Tr2DdsHandler.cpp:711: add DEPTH without replacing LINEARSIZE and MIPMAPCOUNT.
     if (volume) flags |= 0x800000;
     writer.u32(flags); writer.u32(height); writer.u32(width);
     writer.u32(bd.GetMipSize(0)); writer.u32(volume ? depth : 0); writer.u32(mips);
@@ -89,10 +88,10 @@ export function writeDds(packet)
     for (let i = 0; i < 5; i++) writer.u32(0);
     let caps = 0x1000;
     if (mips > 1) caps |= 0x400000 | 0x8;
-    // Approved bug fix, cpp:721-725: a single-mip cube is also complex.
+    // Correction to Tr2DdsHandler.cpp:721-725: single-mip cubes also need the complex flag.
     if (cube || volume || faces > 1) caps |= 0x8;
     writer.u32(caps);
-    // Approved bug fix, cpp:711: Carbon omitted DDSCAPS2_VOLUME entirely.
+    // Mark volume topology explicitly. Carbon only writes the volume depth (Tr2DdsHandler.cpp:709-713).
     writer.u32(cube ? 0xfe00 : volume ? 0x200000 : 0);
     writer.u32(0); writer.u32(0); writer.u32(0);
     if (dx10)

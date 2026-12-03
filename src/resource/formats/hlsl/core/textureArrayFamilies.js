@@ -64,14 +64,8 @@
  * them is not an invention, it is undoing the split, and the form it undoes to
  * is the original: one RGBA texture, one fetch, four scalars.
  *
- * A row for them was written as an array, removed on a standing "never on EVE"
- * ruling, restored when that ruling was shown to collapse into the ordering,
- * and is now a packing row because the array shape was wrong.
- *
- * The ruling collapsed because a per-target list can only change the outcome
- * where the ordering already reached this row - that is, where the stage did
- * NOT fit without it. Withholding it there produces a program over the unit
- * limit rather than a saving. At 16 units no EVE stage reaches it today: the
+ * The ordered pass only reaches this row if earlier reductions leave the stage
+ * over budget. At 16 units no measured EVE stage reaches it: the
  * `quadheatdetailv5` forms, 17 after the detail merge on `.sm_depth` at build
  * 3724492, fit by the `LightProfileArray` drop that the walk tries first
  * (webgl/core/effectPackage.js). The row is there for the stage that still

@@ -7,12 +7,10 @@ import { decodeRle7 } from "./rle7.js";
  * VTA - Carbon's Volume Texture Animation container.
  *
  * A multi-grid, multi-frame, zlib-compressed animated dense 3D texture,
- * produced by rasterizing NanoVDB grids to R8 volumes. Authority is
- * Carbon's imageio VtaHandler (reader/writer are symmetric); the layout,
- * decode rules and consumption paths are recorded with file:line citations
- * in the org docs page "VTA format spec" (research, 2026-09-06). Carbon's
- * static texture path collapses a VTA to grid 0 / frame 0 as a true 3D
- * texture; Tr2TextureAnimation streams frames per grid.
+ * produced by rasterizing NanoVDB grids to R8 volumes. Carbon reads the grid table and frame offsets
+ * in VtaHandler.cpp:186-205 and decompresses each frame at :464-474. `ReadImage` returns grid 0,
+ * frame 0 as a 3D bitmap (:503-525). `Tr2TextureAnimation` creates a decoder per grid
+ * (Tr2TextureAnimation.cpp:346-354).
  */
 
 export const OUTPUT_VOLUME = "volume";

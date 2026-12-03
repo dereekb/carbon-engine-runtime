@@ -31,7 +31,7 @@ const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, length
  * kind. These are the `@type.*` names. A new name exists only if it changes a default, a widget
  * or a meaning.
  *
- * `iid` is what a row of the type holds in `VarEntry.iid` (graph plan § 2.2, "A type writes its row"). Carbon's
+ * `iid` supplies the type's default for `VarEntry.iid`. Carbon's
  * MAP_ATTRIBUTE writes `GetBlueIID` of the member type (BlueExposureMacros.h:153): `Rotation` for a Quaternion,
  * `Color` for a Color and `Matrix` for a Matrix (BlueTypeTraits.h:432-457, BlueClasses.cpp:32-35), and none for a
  * Vector4. `Path` and `Expression` are ours: Carbon's path and expression are plain std::string members. A row's VARTYPE, iid, sign and count are what
@@ -113,7 +113,8 @@ export const GRAPH_RESERVED_KEYS = new Set([ "_type", "_id", "_ref", "_meta", "_
 /**
  * A compiled member's own bits, above Be::EDMASK, in the integer that holds its Be::EDITFLAGS.
  * BINARY is a block its class reads and writes itself, RUNTIMEONLY claims a name and is never read, and NULLABLE
- * is a value member that may hold null (graph plan 2.2: only object members will otherwise; not enforced yet).
+ * marks a value member as nullable. Other non-object members are declared non-nullable, but legacy graph
+ * value operations do not yet enforce that distinction.
  *
  * Carbon's binary block is a VARTYPE on a PERSISTONLY row, it has no runtime-only member, and a C++ value member cannot be null.
  */

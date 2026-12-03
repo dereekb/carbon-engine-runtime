@@ -58,11 +58,9 @@ const CAPABILITY_NAMES = Object.freeze(Object.fromEntries(
 // entries are NOT prior art: `git log -S` puts them in commits that added our
 // own Carbon container work to ccpwgl. Do not cite them as corroboration.)
 //
-// So the backend supplies the DEFAULT and configuration wins, which is also
-// where the engine-backends plan puts it: runtime core owns configuration, and
-// an engine is told what to load rather than deciding it. A caller pointing a
-// WebGL backend at a different compiled-effect tree is a configuration choice,
-// not a different backend.
+// The backend supplies the default effect directory. Runtime configuration may
+// override it, and the engine receives the resolved directory. A WebGL override
+// can select another compiled-effect tree while keeping the selected backend.
 //
 // AND IT IS A DEFAULT FOR UNQUALIFIED PATHS ONLY. Carbon substitutes only into
 // "/effect/" (Tr2Effect.cpp:320-333), so a path that already names a tree
@@ -83,7 +81,10 @@ const CAPABILITY_NAMES = Object.freeze(Object.fromEntries(
 // Anything deciding whether an already-qualified resource is loadable must ask
 // the backend about the shading language rather than read this name.
 
-/** Browser feature report replacing Carbon's compile-time platform macros. */
+/**
+ * Reports browser graphics capabilities in place of Carbon's compile-time platform selection.
+ * Records detected backend support and resolves WebGPU device requirements against the adapter report.
+ */
 @be.define({
   name: "Tr2PlatformInfo",
   // Tr2PlatformInfo.h:5-6: the C++ base list, in Carbon's order.
@@ -467,7 +468,7 @@ export class Tr2PlatformInfo extends IRoot
      * This is the library's decision, and an engine receives the result through
      * its injectable `deviceDescriptor` option rather than deciding for itself.
      * WebGPU requires explicit feature/limit negotiation, which Carbon has no
-     * equivalent for. The approved WebGPU settings are optional preferences;
+     * equivalent for. WebGPU settings are optional preferences;
      * demand remains the caller's required content capabilities. Unmet content
      * requirements are returned separately so selection can refuse that content.
      * Requested settings are a snapshot; active values must come from GPUDevice.

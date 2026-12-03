@@ -1,5 +1,5 @@
 // Source: imageio/CcpMetadata.cpp:8-122 (LoadCcpMetadata/SaveCcpMetadata).
-// Approved DDS correction: validate body offsets before reading donor strings.
+// Correction: validate trailer offsets so malformed metadata cannot read beyond its own body.
 const SIGNATURE = new TextEncoder().encode("CCP-META");
 
 /**
