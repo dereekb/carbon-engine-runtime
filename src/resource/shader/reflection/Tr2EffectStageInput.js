@@ -107,10 +107,6 @@ export class Tr2EffectStageInput
   // object's own constants and gives every backend the same answer. A backend
   // then applies its own alignment on top - WebGPU's uniform binding alignment,
   // std140 for a WebGL2 block - and that padding is the backend's, not this.
-  // Decision 4 of the engine backends plan names the alternative as a defect
-  // worth declining to inherit: Carbon replicates its draw-argument arithmetic
-  // across ten call sites, and this would replicate the same way once a second
-  // engine exists.
 
   /**
    * The byte size a constant buffer must have to hold every declared constant.

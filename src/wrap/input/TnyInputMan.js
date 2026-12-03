@@ -3,7 +3,8 @@ import { meta } from "#schema";
 import { Tr2MainWindow } from "#input/Tr2MainWindow";
 
 /**
- * Approved browser extension: queued shared camera/tool routing over Tr2MainWindow.
+ * Lets camera controls and tools share a single browser input route over `Tr2MainWindow` callbacks.
+ * Queues normalized events for serial delivery by priority, with exclusive routing for captured pointers.
  */
 export class TnyInputMan
 {

@@ -2908,8 +2908,7 @@ function isLiteralZero(node)
 }
 
 /**
- * The exponent of a `pow` fxc expands into multiplies, as the shipped bytes
- * show: 2 and 4 (avatar-shaders plan, the shipped bytes decide). Other
+ * The literal exponents expanded into multiplies to match fxc's lowering are 2 and 4. Other
  * exponents, and any that is not a literal, stay a native `pow`.
  *
  * @param {import("../ASTNode/ASTNode.js").ASTNode} node The exponent argument.
