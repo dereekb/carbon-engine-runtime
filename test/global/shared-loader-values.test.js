@@ -131,22 +131,6 @@ test("dynamic emitters and throttle owners expose only their native lifecycle id
 });
 
 
-test("resource target hydration builds a model-free emitter from the real Crisis record", () =>
-{
-  const values = structuredClone(host.particleEmitters[0]);
-  values.particleSystem = structuredClone(host.mesh.instanceGeometryResource);
-  const manager = new BlueResMan();
-  const a = manager._HydrateTarget(null, Tr2DynamicEmitter, values, {});
-  const b = manager._HydrateTarget(null, Tr2DynamicEmitter, values, {});
-  assert.equal(a.isValid, true);
-  assert.equal(b.isValid, true);
-  assert.notEqual(a, b);
-  assert.notEqual(a.particleSystem, b.particleSystem);
-  class Unregistered {}
-  assert.throws(() => manager._HydrateTarget(null, Unregistered, values, {}), /Target hydration failed/,
-    "Negative control: an unregistered class cannot be constructed by schema name");
-});
-
 test("the real Crisis effect custom setter initializes once after population, and honors initialize:false", t =>
 {
   WithStubResMan(t);

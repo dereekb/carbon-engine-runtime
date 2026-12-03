@@ -214,76 +214,11 @@ test("BlueResMan never falls through after an ordered format is selected", async
   assert.equal(fallbackReads, 0);
 });
 
-test("BlueResMan Register accepts composed extension route objects", async () =>
-{
-  class TestValueFormat
-  {
-    static { CjsFormat.register(this, "TestValueFormat"); }
-    static read() { return { type: "known", value: 4 }; }
-  }
-  class TestKnownTarget
-  {
-    constructor(values) { Object.assign(this, values); }
-    static from(values) { return new TestKnownTarget(values); }
-  }
-  class TestYamlTarget
-  {
-    static from() { throw new Error("fromYAML must win"); }
-    static fromYAML(values, context)
-    {
-      return { ...values, hydratedBy: context.format };
-    }
-  }
-
-  const resMan = new BlueResMan({
-    source: { Read() { return new Uint8Array([ 4 ]); } },
-    extensions: {
-      shape: {
-        Handler: CjsLoadingObject,
-        Format: TestValueFormat,
-        Identify(values)
-        {
-          return values.type === "known" ? TestKnownTarget : false;
-        }
-      }
-    }
-  });
-  blue.resMan = resMan;
-
-  const known = await resMan.Fetch("res:/data/value.shape");
-  assert.equal(known instanceof TestKnownTarget, true);
-  assert.equal(known.value, 4);
-
-  resMan.RegisterExtension("yamlshape", CjsLoadingObject, {
-    Format: TestValueFormat,
-    Target: TestYamlTarget
-  });
-  assert.deepEqual(
-    await resMan.Fetch("res:/data/value.yamlshape"),
-    { type: "known", value: 4, hydratedBy: "TestValueFormat" }
-  );
-
-  resMan.RegisterExtension("unknownshape", CjsLoadingObject, {
-    Format: TestValueFormat,
-    Identify() { return false; }
-  });
-  await assert.rejects(
-    resMan.Fetch("res:/data/value.unknownshape"),
-    error => error.code === "CJS_RESOURCE_EXTENSION_TARGET_FAILED"
-      && error.path === "res:/data/value.unknownshape"
-  );
-});
-
-test("BlueResMan exposes normalized resource paths to sources, formats and targets", async () =>
+test("BlueResMan exposes normalized resource paths to sources and formats", async () =>
 {
   let formatContext = null;
-  let identifyContext = null;
   let sourceUrl = null;
 
-  class TestContextTarget
-  {
-    static from(values) { return Object.assign(new TestContextTarget(), values); }
-  }
   class TestContextFormat
   {
     static { CjsFormat.register(this, "TestContextFormat"); }
@@ -306,21 +241,15 @@ test("BlueResMan exposes normalized resource paths to sources, formats and targe
     extensions: {
       yaml: {
         Handler: CjsLoadingObject,
-        Format: TestContextFormat,
-        Identify(values, context)
-        {
-          assert.deepEqual(values, { type: "context" });
-          identifyContext = context;
-          return TestContextTarget;
-        }
+        Format: TestContextFormat
       }
     }
   });
   blue.resMan = resMan;
 
-  const loaded = await resMan.LoadObject("RES:\\Character\\Folder\\Metadata.YAML");
-  assert.equal(loaded instanceof TestContextTarget, true);
-  assert.equal(loaded.type, "context");
+  // The format reads before LoadObject refuses its plain values.
+  const plain = /yields plain data/u;
+  await assert.rejects(resMan.LoadObject("RES:\\Character\\Folder\\Metadata.YAML"), plain);
 
   const expected = {
     path: "res:/character/folder/metadata.yaml",
@@ -332,17 +261,11 @@ test("BlueResMan exposes normalized resource paths to sources, formats and targe
 
   assert.equal(sourceUrl, expected.path);
   assert.deepEqual(formatContext, expected);
-  assert.equal(identifyContext.path, expected.path);
-  assert.equal(identifyContext.resFilePath, expected.resFilePath);
-  assert.equal(identifyContext.ext, expected.ext);
-  assert.equal(identifyContext.fileName, expected.fileName);
-  assert.equal(identifyContext.url, expected.url);
 
-  await resMan.LoadObject("res:/character/folder/metadata", LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, { ext: ".YAML" });
+  await assert.rejects(resMan.LoadObject("res:/character/folder/metadata", LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, { ext: ".YAML" }), plain);
   assert.equal(formatContext.resFilePath, "res:/character/folder/metadata");
   assert.equal(formatContext.fileName, "metadata");
   assert.equal(formatContext.ext, "yaml");
-  assert.equal(identifyContext.ext, "yaml");
 });
 
 test("resource exports no obsolete payload vocabulary or validators", () => {

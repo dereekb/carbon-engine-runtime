@@ -19,7 +19,7 @@ import { Fixture } from "../../support/blackFixture.js";
 import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 
 // Carbon's LoadObject caches a builder and creates a new object per call
-// (BlueResMan.cpp:653-795). These pin that for routes that hydrate a Target.
+// (BlueResMan.cpp:653-795).
 
 /** The loading object LoadObject keeps for a path, in its own cache (m_loadObjectCache). */
 function objectLoad(resMan, path)
@@ -40,100 +40,6 @@ class TestGraphFormat
   }
 }
 
-// Deliberately aliasing: Object.assign keeps every nested reference, so any
-// independence the tests observe comes from the manager, not from the target.
-class TestGraph
-{
-  constructor(values) { Object.assign(this, values); }
-  static from(values) { return new TestGraph(values); }
-}
-
-function graphManager()
-{
-  const counter = { reads: 0 };
-  const resMan = new BlueResMan({
-    source: { Read() { counter.reads += 1; return new Uint8Array([ counter.reads ]); } }
-  });
-  blue.resMan = resMan;
-  resMan.RegisterExtension("graph", CjsLoadingObject, {
-    Format: TestGraphFormat,
-    Target: TestGraph
-  });
-  return { resMan, counter };
-}
-
-test("each caller receives its own object built from one decode", async () =>
-{
-  const { resMan, counter } = graphManager();
-  const path = "res:/data/one.graph";
-
-  const first = await resMan.Fetch(path);
-  const second = await resMan.Fetch(path);
-  const third = await resMan.LoadObject(path);
-
-  assert.equal(BeClasses.DynamicCast(first, TestGraph), first);
-  assert.notEqual(first, second);
-  assert.notEqual(second, third);
-  assert.deepEqual({ ...first }, { ...second });
-  // Nothing re-read: the retained values are the builder.
-  assert.equal(counter.reads, 1);
-
-  // Independent all the way down, although TestGraph.from aliases its input.
-  assert.notEqual(first.list, second.list);
-  assert.notEqual(first.typed, second.typed);
-  assert.notEqual(first.carrier, second.carrier);
-  first.list.push(3);
-  first.typed[0] = 99;
-  first.carrier.value = 2;
-  assert.deepEqual(second.list, [ 1, 2 ]);
-  assert.equal(second.typed[0], 1);
-  assert.equal(second.carrier.value, 1);
-
-  // A later build is not affected by an earlier caller's mutation either.
-  const fourth = await resMan.Fetch(path);
-  assert.deepEqual(fourth.list, [ 1, 2 ]);
-  assert.equal(fourth.typed[0], 1);
-});
-
-test("concurrent callers joining one load each receive their own object", async () =>
-{
-  const { resMan, counter } = graphManager();
-  const path = "res:/data/concurrent.graph";
-  const [ a, b, c ] = await Promise.all([
-    resMan.LoadObject(path),
-    resMan.LoadObject(path),
-    resMan.LoadObject(path)
-  ]);
-  assert.notEqual(a, b);
-  assert.notEqual(b, c);
-  assert.notEqual(a, c);
-  assert.equal(counter.reads, 1);
-});
-
-test("different paths never share an object (negative control)", async () =>
-{
-  const { resMan } = graphManager();
-  const a = await resMan.Fetch("res:/data/a.graph");
-  const b = await resMan.Fetch("res:/data/b.graph");
-  assert.notEqual(a, b);
-});
-
-test("the retained payload is the decoded values, and a released payload rebuilds from source", async () =>
-{
-  const { resMan, counter } = graphManager();
-  const path = "res:/data/lease.graph";
-  await resMan.Fetch(path);
-  const handle = objectLoad(resMan, path);
-  assert.equal(resMan.Lookup(path), null, "a resource lookup never finds a loading object");
-  assert.equal(BeClasses.DynamicCast(resMan.GetResourcePayload(handle), TestGraph), null);
-  assert.deepEqual(resMan.GetResourcePayload(handle).list, [ 1, 2 ]);
-
-  resMan.ReleaseResourcePayload(handle);
-  const rebuilt = await resMan.Fetch(path);
-  assert.equal(BeClasses.DynamicCast(rebuilt, TestGraph), rebuilt);
-  assert.equal(counter.reads, 2);
-});
-
 test("RESOURCE-mode routes keep their shared outcome", async () =>
 {
   class TestSemanticResource extends BlueAsyncRes
@@ -146,7 +52,8 @@ test("RESOURCE-mode routes keep their shared outcome", async () =>
     }
     _DoPrepare() { return this.value !== null; }
   }
-  const { resMan } = graphManager();
+  const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
+  blue.resMan = resMan;
   resMan.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
 
   const semantic = await resMan.Fetch("res:/data/semantic.graph", { ex: "semantic" });
@@ -156,26 +63,6 @@ test("RESOURCE-mode routes keep their shared outcome", async () =>
   await assert.rejects(
     resMan.LoadObject("res:/data/semantic.graph", LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, { ex: "semantic" }),
     /is a resource, not an object/u
-  );
-});
-
-test("values that cannot be copied fail the load by name", async () =>
-{
-  class TestFunctionFormat
-  {
-    static { CjsFormat.register(this, "TestFunctionFormat"); }
-    static read() { return { callback() {} }; }
-  }
-  const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
-  blue.resMan = resMan;
-  resMan.RegisterExtension("fn", CjsLoadingObject, {
-    Format: TestFunctionFormat,
-    Target: TestGraph
-  });
-  await assert.rejects(
-    resMan.Fetch("res:/data/value.fn"),
-    error => error.code === "CJS_RESOURCE_EXTENSION_TARGET_FAILED"
-      && error.cause?.name === "DataCloneError"
   );
 });
 
@@ -323,24 +210,17 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   const refused = /yields plain data, not an object; read it with ReadResource/u;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
   blue.resMan = resMan;
-  // A format-only object route (no Target or Identify) is refused at registration.
-  assert.throws(
-    () => resMan.RegisterExtension("fmt", CjsLoadingObject, { Format: TestGraphFormat }),
-    /an object handler needs a Target or Identify/u
-  );
   resMan.RegisterFormat(class TestFmtFormat { static extensions = [ ".fmt" ]; static read() { return { list: [ 1, 2 ] }; } });
-  // Identify answering true (plain values) - refused once the load says so.
-  resMan.RegisterExtension("idtrue", CjsLoadingObject, { Format: TestGraphFormat, Identify() { return true; } });
+  // An object route over a format, which reads plain values.
+  resMan.RegisterExtension("plain", CjsLoadingObject, { Format: TestGraphFormat });
   // A bare loader returning data.
   resMan.RegisterObjectLoader("json", () => ({ plain: true }));
 
   await assert.rejects(resMan.LoadObject("res:/data/a.fmt"), refused);
   await assert.rejects(resMan.LoadObject("res:/data/a.json"), refused);
-  await assert.rejects(resMan.LoadObject("res:/data/a.idtrue"), refused);
+  await assert.rejects(resMan.LoadObject("res:/data/a.plain"), refused);
 
-  // Negative controls: a Target route and a RESOURCE-mode type are answered.
-  const { resMan: routed } = graphManager();
-  assert.equal(BeClasses.DynamicCast(await routed.LoadObject("res:/data/a.graph"), TestGraph) !== null, true);
+  // Negative control: a RESOURCE-mode type is answered.
   class TestSemanticResource extends BlueAsyncRes
   {
     value = null;
@@ -351,8 +231,8 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
     }
     _DoPrepare() { return this.value !== null; }
   }
-  routed.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
-  const semantic = await routed.FetchResource("res:/data/s.graph", { ex: "semantic" });
+  resMan.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
+  const semantic = await resMan.FetchResource("res:/data/s.graph", { ex: "semantic" });
   assert.equal(BeClasses.DynamicCast(semantic, TestSemanticResource), semantic);
 });
 
@@ -471,21 +351,6 @@ test("explicit extension selects a cached builder for extensionless object names
 let previousManager;
 beforeEach(() => { previousManager = blue.resMan; });
 afterEach(() => { try { blue.resMan.Clear(); } finally { blue.resMan = previousManager; } });
-
-test("a Target constructs exactly one graph per caller, with no discarded preparation graph", async () =>
-{
-  let builds = 0;
-  class CountedGraph { static from(values) { builds++; return {values}; } }
-  const {resMan} = graphManager();
-  resMan.RegisterExtension("count", CjsLoadingObject, {Format: TestGraphFormat, Target: CountedGraph});
-  // The load alone, without a caller's build: LoadObject's own lookup.
-  const resource = resMan._GetLoadingObject("res:/count.count");
-  await resMan.Ready(resource);
-  assert.equal(builds, 0);
-  await resMan.LoadObject("res:/count.count");
-  await resMan.LoadObject("res:/count.count");
-  assert.equal(builds, 2);
-});
 
 test("LoadObject logs a file no file system has and answers null, as Carbon's does", async () =>
 {

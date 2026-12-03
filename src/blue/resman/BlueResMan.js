@@ -460,9 +460,8 @@ export class BlueResMan extends IBlueResMan
   /** `UpdateWatched`'s reused copy of `_watches`. */
   _watchScan = [];
   // Carbon caches a LoadObject BUILDER and creates a new object per call
-  // (BlueResMan.cpp:654-796). For an OBJECT-mode route that hydrates, the
-  // payload is the decoded plain values - the builder - and this records what
-  // builds from them.
+  // (BlueResMan.cpp:654-796). This records, per loading object, the builder
+  // each caller builds from.
   _objectBuilders = new WeakMap();
 
   /**
@@ -1269,9 +1268,9 @@ export class BlueResMan extends IBlueResMan
    * @implemented
    * @param {string} extension Input extension with or without a leading dot.
    * @param {Function} Handler IBlueResource-compatible handler constructor.
-   * @param {Function|Function[]|object} [formatOrFormatsOrOptions={}] Reader and optional target configuration.
+   * @param {Function|Function[]|object} [formatOrFormatsOrOptions={}] Reader configuration.
    * @returns {BlueResMan} This resource manager.
-   * @throws {TypeError} If the extension, handler, formats, or target policy is invalid.
+   * @throws {TypeError} If the extension, handler or formats are invalid.
    */
   RegisterExtension(extension, Handler, formatOrFormatsOrOptions = {})
   {
@@ -1307,28 +1306,6 @@ export class BlueResMan extends IBlueResMan
       throw new TypeError("BlueResMan.RegisterExtension accepts either Format or Formats, not both.");
     }
 
-    const Target = options.Target || options.target || null;
-    const Identify = options.Identify || options.identify || null;
-    if (Target && Identify)
-    {
-      throw new TypeError("BlueResMan.RegisterExtension accepts either Target or Identify, not both.");
-    }
-    if ((Target || Identify) && resourceHandlerMode !== ResourceHandlerMode.OBJECT)
-    {
-      throw new TypeError("BlueResMan extension Target and Identify are valid only for object handlers.");
-    }
-    // An object route builds a Target or an Identify class; without one its
-    // values are plain data, which is neither a resource nor an object.
-    if (!Target && !Identify && resourceHandlerMode === ResourceHandlerMode.OBJECT)
-    {
-      throw new TypeError(`BlueResMan extension .${ext}: an object handler needs a Target or Identify; register a Res class for a resource.`);
-    }
-    if (Target) BlueResMan._assertExtensionTarget(Target, "Target");
-    if (Identify && typeof Identify !== "function")
-    {
-      throw new TypeError("BlueResMan extension Identify must be a function.");
-    }
-
     const explicitFormats = hasFormat
       ? [ options.Format || options.format ]
       : hasFormats
@@ -1359,9 +1336,7 @@ export class BlueResMan extends IBlueResMan
       resourceHandlerMode,
       loader,
       formats: [ ...formats ],
-      instance,
-      Target,
-      Identify
+      instance
     };
     this._extensionRoutes.set(ext, route);
     return this;
@@ -1653,8 +1628,8 @@ export class BlueResMan extends IBlueResMan
   /**
    * LoadObject's lookup in `loadObjectCache` (BlueResMan.cpp:723-774): the
    * cached loading object for path plus `ex`, or a new one for an object
-   * route - a registered object builder, or an OBJECT-mode route with a Target
-   * or Identify - initialized and inserted.
+   * route - a registered object builder, or an OBJECT-mode route - initialized
+   * and inserted.
    *
    * Adapted: Carbon caches the parsed builder itself; ours caches the loading
    * object that reads it asynchronously and keeps the builder as its payload.
@@ -1728,9 +1703,8 @@ export class BlueResMan extends IBlueResMan
 
   /**
    * What a settled load hands one LoadObject caller: a new object built from
-   * what the load kept, a builder or a route's Target. Plain values - an
-   * Identify that answered `true` - are refused: LoadObject returns objects only
-   * (BlueResMan.cpp:725-786).
+   * the builder the load kept. Plain values are refused: LoadObject returns
+   * objects only (BlueResMan.cpp:725-786).
    *
    * @param {BlueAsyncRes} resource The loading object.
    * @param {string} path The requested path, for the message.
@@ -1745,10 +1719,8 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * AN OBJECT KNOWS ITS CLASS: LoadObject builds
-   * from a registered object builder or a route that hydrates a Target or an
-   * Identify class. Plain decoded values are neither a resource nor an object;
-   * they are read directly (2026-11-01).
+   * LoadObject builds from a registered object builder. Plain decoded values
+   * are neither a resource nor an object; they are read directly.
    *
    * @implemented
    * @param {string} path The requested path.
@@ -1969,112 +1941,26 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Apply a fixed target or dynamic identification policy after format reading
-   * and before payload publication. Worker decoding has settled by this point,
-   * so constructors and Identify functions remain on the caller thread.
+   * Records an object builder's read result as the resource's builder, so each
+   * LoadObject caller builds its own object from it (BlueResMan.cpp:723-786).
+   * Any other read result is kept as it is.
    *
    * @implemented
-   * @param {BlueAsyncRes} resource Route handler receiving the decoded value.
-   * @param {*} values Decoded format result.
-   * @param {object} options Request options.
-   * @param {{descriptor: object|null, route: object|null}} resolved Captured reader route.
-   * @returns {*} Original or hydrated object value.
+   * @param {BlueAsyncRes} resource The loading object.
+   * @param {*} values The read result.
+   * @param {{loader: Function|null}} resolved The captured reader route.
+   * @returns {*} The read result.
    */
-  _HydrateExtensionObject(resource, values, options, resolved)
+  _RecordObjectBuilder(resource, values, resolved)
   {
     this._objectBuilders.delete(resource);
+    // An IBlueObjectBuilder: the builder is what is published and kept as
+    // the payload. Objects are built in LoadObject, one per caller, the
+    // loading caller included - the load may have been started by the
+    // resource's own object loader, whose result nobody receives.
     if (resolved.loader && this._objectBuilderLoaders.has(resolved.loader))
-    {
-      // An IBlueObjectBuilder: the builder is what is published and kept as
-      // the payload. Objects are built in LoadObject, one per caller, the
-      // loading caller included - the load may have been started by the
-      // resource's own object loader, whose result nobody receives.
       this._objectBuilders.set(resource, { Create: BlueResMan._createObjectFromBuilder, values });
-      return values;
-    }
-    const route = resolved.route;
-    if (!route || (!route.Target && !route.Identify)) return values;
-
-    const Format = resolved.descriptor?.Format || null;
-    const context = {
-      ...BlueResMan._createResourcePathContext(resource.GetPath(), READ_CONTEXTS.get(options), options.ext),
-      Format,
-      format: Format === null ? "" : CjsFormat.getId(Format),
-      options,
-      resMan: this
-    };
-
-    let Target = route.Target;
-    if (route.Identify)
-    {
-      try
-      {
-        Target = route.Identify(values, context);
-      }
-      catch (error)
-      {
-        throw BlueResMan._createExtensionTargetError(resource, "Identify threw an error.", error);
-      }
-      if (Target === true) return values;
-      if (Target === false || Target === null || Target === undefined)
-      {
-        throw BlueResMan._createExtensionTargetError(resource, "Identify did not resolve a target constructor.");
-      }
-      try
-      {
-        BlueResMan._assertExtensionTarget(Target, "Identify result");
-      }
-      catch (error)
-      {
-        throw BlueResMan._createExtensionTargetError(resource, "Identify returned an invalid target constructor.", error);
-      }
-    }
-
-    // Carbon retains the builder and constructs only when a caller asks for an
-    // object (BlueResMan.cpp:723-786). Do not allocate a discarded first graph.
-    this._objectBuilders.set(resource, { Target, context, values });
     return values;
-  }
-
-  /**
-   * Build one object from decoded values. Every build receives its own
-   * structured copy, so no two callers share a nested array, typed array or
-   * reader carrier however `from` treats its input - Carbon's objects are
-   * likewise independent, each read out of the cached reader's bytes.
-   *
-   * @param {BlueAsyncRes} resource Resource whose values are built.
-   * @param {Function} Target Resolved target constructor.
-   * @param {*} values Decoded plain values.
-   * @param {object} context Hydration context captured at publication.
-   * @returns {*} A new hydrated object.
-   */
-  _HydrateTarget(resource, Target, values, context)
-  {
-    let copy;
-    try
-    {
-      copy = structuredClone(values);
-    }
-    catch (error)
-    {
-      throw BlueResMan._createExtensionTargetError(resource, "Decoded values could not be copied for a per-caller build.", error);
-    }
-    try
-    {
-      const hydrated = typeof Target.fromYAML === "function"
-        ? Target.fromYAML(copy, context)
-        : typeof Target.from === "function" ? Target.from(copy)
-        : CjsGraph.from(Target, copy);
-      if (hydrated && typeof hydrated.then === "function")
-      {
-        throw new TypeError("Extension target hydration must be synchronous.");
-      }
-      return hydrated;
-    }
-    catch (error)
-    {
-      throw BlueResMan._createExtensionTargetError(resource, "Target hydration failed.", error);
-    }
   }
 
   /**
@@ -2117,8 +2003,8 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * Builds a new object from the resource payload through its registered factory
-   * or target hydrator.
+   * Builds a new object from the resource payload through its registered object
+   * builder.
    *
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
@@ -2128,9 +2014,7 @@ export class BlueResMan extends IBlueResMan
    */
   _BuildObject(resource, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
   {
-    const builder = this._objectBuilders.get(resource);
-    if (builder.Create) return builder.Create(this.GetResourcePayload(resource), init);
-    return this._HydrateTarget(resource, builder.Target, this.GetResourcePayload(resource), builder.context);
+    return this._objectBuilders.get(resource).Create(this.GetResourcePayload(resource), init);
   }
 
   /**
@@ -3555,7 +3439,7 @@ export class BlueResMan extends IBlueResMan
     const resolved = this._ResolveResourceObjectRead(resource, bytes, options);
     const decoded = await this._ReadResolvedResourceObjectPayload(resource, bytes, options, resolved);
     this._AssertResourceLoad(resource, attempt);
-    const object = this._HydrateExtensionObject(resource, decoded, options, resolved);
+    const object = this._RecordObjectBuilder(resource, decoded, resolved);
     this._AssertResourceLoad(resource, attempt);
     const builder = this._objectBuilders.get(resource);
     this._GetResourceRecord(resource).payload = builder ? builder.values : object;
@@ -4646,43 +4530,6 @@ export class BlueResMan extends IBlueResMan
         );
       }
     }
-  }
-
-  /**
-   * Requires a constructor with from, fromYAML or registered class information.
-   *
-   * @param {Function} Target Candidate target class.
-   * @param {string} label Extension route label used in validation errors.
-   * @returns {void}
-   */
-  static _assertExtensionTarget(Target, label)
-  {
-    if (typeof Target !== "function"
-      || (typeof Target.from !== "function" && typeof Target.fromYAML !== "function"
-        && CjsGraph._findTypeInfo(Target) === null))
-    {
-      throw new TypeError(
-        `BlueResMan extension ${label} must provide static from(values) or fromYAML(values, context), or be a registered schema class.`
-      );
-    }
-  }
-
-  /**
-   * Creates an extension-target failure with its resource path and optional cause.
-   *
-   * @param {*} resource Candidate resource used for a best-effort diagnostic path.
-   * @param {string} message Failure description.
-   * @param {*} [cause=null] Failure cause, attached when truthy.
-   * @returns {Error} Error with code CJS_RESOURCE_EXTENSION_TARGET_FAILED and the diagnostic path.
-   */
-  static _createExtensionTargetError(resource, message, cause = null)
-  {
-    const path = BlueResMan._getResourceDiagnosticPath(resource);
-    const error = new Error(`BlueResMan extension target failed for ${path}: ${message}`, cause ? { cause } : undefined);
-    error.code = "CJS_RESOURCE_EXTENSION_TARGET_FAILED";
-    error.path = path;
-    if (cause) error.cause = cause;
-    return error;
   }
 
   /**
