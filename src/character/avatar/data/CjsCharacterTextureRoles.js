@@ -52,7 +52,7 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  * passes the set in force (`CjsAvatarDataMgr.SetData` builds it). The map size tiers and the `characterTextureQuality` setting live
  * here.
  *
- * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. The name is a working name.
+ * This is a runtime data lookup for paper-doll texture composers.
  */
 export class CjsCharacterTextureRoles
 {
@@ -60,10 +60,7 @@ export class CjsCharacterTextureRoles
     /**
      * Our character texture quality: the size tier of the paper-doll maps a character composes from (`4k`, `2k` for the
      * unsuffixed files, `512`, `256`). A map missing at that tier is taken from the nearest smaller one, then the nearest
-     * larger (`tierOrder`). A character copies it when it is built, so a change shows from the next build (CREATE: the
-     * library holds LOAD settings back until it reboots). EVE has its own character quality controls in client code;
-     * Carbon registers no such setting. The setting registry records this non-Carbon name with carbon: false
-     * (non-carbon-extensions.md § *Character texture quality*).
+     * larger (`tierOrder`). The setting applies when a character is built, so a change affects the next build.
      */
     @meta.setting({
       name: "characterTextureQuality",
@@ -113,8 +110,7 @@ export class CjsCharacterTextureRoles
 
     /**
      * A `.png` map path's stem and tier suffix: `.../colorize_body_l_4k.png` gives `.../colorize_body_l` and `_4k`; an
-     * unsuffixed file gives an empty suffix. Ours, with the tiers of `characterTextureQuality` (non-carbon-extensions.md
-     * § *Character texture quality*).
+     * unsuffixed file gives an empty suffix, which denotes the 2k tier.
      * @param {string} path The map's `.png` path.
      * @returns {[string, string]} The stem and the tier suffix.
      */
@@ -127,8 +123,7 @@ export class CjsCharacterTextureRoles
     /**
      * The tier suffixes to try for a quality: its own, then each smaller, then each larger. A map missing at the set size
      * is taken from the nearest size below, and from above only when nothing below exists (`shirtqf01` ships its zone
-     * map unsuffixed only). Ours: the fallback order, with `characterTextureQuality` (non-carbon-extensions.md
-     * § *Character texture quality*).
+     * map unsuffixed only).
      * @param {string} [quality] A `characterTextureQuality` value; the setting's by default.
      * @returns {string[]} The tier suffixes in the order to try.
      * @throws {Error} For a quality that is not one of the setting's values.
@@ -143,7 +138,6 @@ export class CjsCharacterTextureRoles
 
     /**
      * A map at the character texture quality: the first listed file of `tierOrder` for a map path written at any tier.
-     * Ours (non-carbon-extensions.md § *Character texture quality*).
      * @param {string} path The map's `.png` path, at any tier.
      * @param {string[]} files The listed files holding it.
      * @returns {string|null} The file to load, or null when no tier exists.
@@ -155,8 +149,7 @@ export class CjsCharacterTextureRoles
     }
 
     /**
-     * The files ending in `ending` plus a tier, at the first tier of `tierOrder` that has any. Ours
-     * (non-carbon-extensions.md § *Character texture quality*).
+     * The files ending in `ending` plus a tier, at the first tier of `tierOrder` that has any.
      * @param {string[]} files The listed files.
      * @param {string} ending The name's end without tier or extension (`comp_head_d`).
      * @param {string} [quality] Requested texture quality; the setting when omitted.
@@ -229,7 +222,7 @@ export class CjsCharacterTextureRoles
     /**
      * The `.png` map names (tier dropped) directly in a garment option's folders that its picked maps do not use, for
      * the build report, in two lists: `overridden`, names a rule draws that a better map hid (a later folder, a worse
-     * tier or a later name for the same map); and `unruled`, names no rule draws, which wait for a ruling.
+     * tier or a later name for the same map); and `unruled`, names no rule draws.
      * @param {CjsCharacterTextureRoleSet} roles The texture tables in force.
      * @param {string[]} folders The option's folders.
      * @param {string[]} files The listed files below them.

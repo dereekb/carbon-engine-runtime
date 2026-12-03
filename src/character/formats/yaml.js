@@ -87,9 +87,8 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
  * Tuples are colours (an RGB tuple gains alpha 1) or a vec4. The model classes hold the fields; how a file lays them
  * out is the format's. A list of records is the library's shape for a keyed collection: values hold no maps.
  *
- * Ours (non-carbon-extensions.md § *Character source YAML values*): the game's files write colours as tuple
- * lists, and the records hold one named colour per value, as Carbon exposes
- * `EveSOFDataFactionColorSet` colour by colour.
+ * The files write colours as tuple lists. Normalization assigns each colour to a named field, following the
+ * per-colour exposure of `EveSOFDataFactionColorSet` (`EveSOFData_Blue.cpp:151-161`).
  *
  * @param {Function} Constructor Registered target declaration.
  * @param {object} values Authored plain values.

@@ -91,8 +91,7 @@ export class CjsCharacterColorVariation extends CjsCharacterRecord
 
     /**
      * The specular colour of a palette that tints nothing: mid grey, opaque. 229 of build 3662168's 2,555
-     * palettes state no specular colours, and their records hold this (2026-11-01, colour reshape): before it, a
-     * palette without them could not be read with its specular colours.
+     * palettes state no specular colours, so their records use this value.
      */
     static neutralSpecular = [ .5, .5, .5, 1 ];
 
@@ -106,8 +105,7 @@ export class CjsCharacterColorVariation extends CjsCharacterRecord
      * wherever the pattern uses its B channel (31 of 31 shipped palettes), and the area colours match the names
      * (`stealth` dark, `white` white, `blueorange` blue and orange) where `colors` do not (`stealth` area 2 is red).
      *
-     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): moved from Graphene's
-     * `palettes.js` (`PatternOf`).
+     * The method returns the colours named by these fields together with the pattern's transform and rotation.
      *
      * @param {CjsCharacterColorVariation} value The palette.
      * @returns {{ map: string, colors: Float32Array[], areas: Float32Array[], transform: Float32Array, rotation: number }}

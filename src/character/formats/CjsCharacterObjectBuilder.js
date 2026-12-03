@@ -8,9 +8,9 @@ import { CjsYamlReader } from "../../resource/formats/yaml/core/CjsYamlReader.js
 import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./yaml.js";
 
 /**
- * Caches one character YAML parse and creates fresh typed records per LoadObject. The file is read through the
- * character format (`CjsCharacterYamlFormat`) as plain values: tuples as arrays, ints as numbers.
- * Identification is separate from construction, as in the static format route.
+ * Implements BlueResMan's object-builder route for configured character YAML sources. It caches one parse via
+ * `CjsCharacterYamlFormat` and creates fresh typed records per LoadObject. The parse produces plain values,
+ * with tuples as arrays and ints as numbers. Identification is separate from construction.
  * It does not build characters or acquire any referenced resource. It holds no table of its own: its caller hands it
  * the configuration that declares the files it reads, `{ kinds, sourceLists }` (the catalogue's
  * `CjsCharacterLibraryConfiguration`; the avatar factory's `CjsAvatarFactory.recipeConfiguration`).
@@ -128,8 +128,7 @@ export class CjsCharacterObjectBuilder
      * The `ex` the character `.yaml` kinds load under: a character `.yaml` routes as `.yaml` + `character`,
      * so plain `.yaml` stays the generic reader's.
      *
-     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): Carbon's `ex`
-     * is a resource factory suffix; the character `.yaml` files have no extension of their own to register.
+     * Character and generic files share `.yaml`, so the `ex` suffix distinguishes their resource routes.
      */
     static ex = "character";
 
@@ -186,9 +185,8 @@ export class CjsCharacterObjectBuilder
      * configuration (`getExtensions`), which LoadObject prefers. Each build asks `kindOf` which configured kind the
      * path is.
      *
-     * Ours (non-carbon-extensions.md § *The avatar catalogue's character sources*): the character formats register
-     * themselves, as Carbon modules register their own extensions (`BLUE_REGISTER_RESOURCE_EXTENSION`,
-     * `IBlueResMan.h:151`); the avatar catalogue (`CjsAvatarDataMgr`) calls this with its configuration.
+     * The avatar catalogue (`CjsAvatarDataMgr`) supplies its source configuration. Registration stays with the
+     * format owner, following Carbon's module-local extension registration (`IBlueResMan.h:151`).
      *
      * @param {object} resMan The resource manager.
      * @param {function(string): (string|null)} kindOf A canonical source path's configured kind, or null.
@@ -274,7 +272,7 @@ function ReadEnvelope(raw, path, declaration)
  * A post written in the scalar layout, as `CjsCharacterPost` values. Every scalar post shipped (114 of build 3646012's
  * 317 scene posts, scenes_post.yaml) is the empty post: `lut: ''`, `lut_influence: 0`; it reads as no LUT, influence
  * zero, and its own `lut_path`; its `_pdpType` (`POST_SCALAR`) keeps the layout, so it writes back as it was read.
- * Derived (2026-11-10): the empty values are the only scalar ones, so no other reading is stated.
+ * The empty values are the only scalar ones observed.
  * @param {object} raw The file's values.
  * @param {string} path The file's path.
  * @returns {object} The post's values.
@@ -292,7 +290,7 @@ function ReadScalarPost(raw, path)
  * 3687575's 339 cameras) leaves the five hook names empty; they read as an empty `hook_names`, and others are unread,
  * since the tuple does not say which hook each one is. The fields the tuple lacks (`aspect_ratio`,
  * `transform_hook_scale`, `viewport_size`) stay at their defaults; its `_pdpType` (`CAMERA_SEQUENCE`) keeps the
- * layout. Derived (2026-11-12): the slot meanings come from the values: 0.3, 0.1 and 200 equal the keyed files' field
+ * layout. The slot meanings come from the values: 0.3, 0.1 and 200 equal the keyed files' field
  * of view and clips, and the second tuple sits at head height.
  * @param {Array<*>} raw The file's six items.
  * @param {string} path The file's path.

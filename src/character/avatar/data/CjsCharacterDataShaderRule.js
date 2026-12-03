@@ -8,8 +8,7 @@ import "./CjsCharacterDataParameter.js";
  * atlas region its `TransformUV0` lies in. A rule tests nothing else.
  *
  * Ours (no Carbon counterpart): Carbon's generic shader data applies the same defaults to every area of the shader
- * (EveSOF.cpp:875-883); the paper doll's areas need some set only for some parts (non-carbon-extensions.md
- * § *Character area shader rules*).
+ * (EveSOF.cpp:875-883). A paper doll rule lets a generic shader override parameters only for matching areas.
  */
 @meta.define({
   name: "CjsCharacterDataShaderRule",
