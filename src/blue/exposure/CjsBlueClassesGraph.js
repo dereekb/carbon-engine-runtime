@@ -88,7 +88,7 @@ export class CjsBlueClassesGraph
    * @returns {object} The new object.
    * @throws {TypeError} When the values name another class, or for a target that is not built.
    */
-  FromClass(clazz, values, options = {})
+  ClassFrom(clazz, values, options = {})
   {
     const classId = ClassInfo.exposeToBlue(clazz).classId;
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
@@ -96,11 +96,11 @@ export class CjsBlueClassesGraph
       case CjsBlueClassesGraph.Target.VALUES:
       case CjsBlueClassesGraph.Target.JSON:
         if (!Object.hasOwn(values, "_type")) return new GraphUpdater().FromValues({ _type: classId, ...values }, options);
-        if (values._type !== classId) throw new TypeError(`FromClass: values of ${values._type} cannot make a ${classId}`);
+        if (values._type !== classId) throw new TypeError(`ClassFrom: values of ${values._type} cannot make a ${classId}`);
         return new GraphUpdater().FromValues(values, options);
 
       default:
-        throw new TypeError(`FromClass: no ${options.target} target`);
+        throw new TypeError(`ClassFrom: no ${options.target} target`);
     }
   }
 
