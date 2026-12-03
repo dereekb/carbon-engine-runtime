@@ -147,7 +147,6 @@ const toHalf = num.toHalfFloatCarbon;
 @meta.define({
   name: "Tr2LightManager",
   carbon: "Tr2LightManager",
-  capabilities: [ "destruct" ],
   inherit: [ Tr2DeviceResource ]
 })
 export class Tr2LightManager extends Tr2DeviceResource

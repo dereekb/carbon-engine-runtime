@@ -119,15 +119,15 @@ export class IRoot extends ICjsGraphRoot
    * reference count reaches zero (BlueClass.h:146-161).
    *
    * @carbon
-   * @notSupported JavaScript garbage collection frees objects; nothing reaches
-   *   a zero count to delete.
+   * @notSupported The destruction manager's FinalDelete owns ordered JavaScript ending; this native self-delete
+   *   entry has no reference count reaching zero.
    * @returns {never}
    * @throws {Error} Always.
    */
   _FinalDelete()
   {
-    throw new Error("IRoot.FinalDelete: JavaScript garbage collection frees objects, so there is no delayed delete.");
+    throw new Error("IRoot.FinalDelete: native self-delete is unsupported; desMan.FinalDelete owns ending and garbage collection owns memory.");
   }
 }
 
-be.define({ name: "IRoot", capabilities: [ "destruct" ] })(IRoot);
+be.define({ name: "IRoot" })(IRoot);

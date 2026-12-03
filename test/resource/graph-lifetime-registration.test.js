@@ -13,7 +13,7 @@ test("Blue declares own destructors with the class's definition, without copying
   class Owner extends Primary { _Destructor(...args) { calls.push([ "owner", args.length ]); } }
   meta.define("LifetimeBridgePrimary")(Primary);
   meta.define("LifetimeBridgeSecondary")(Secondary);
-  meta.define({ name: "LifetimeBridgeOwner", capabilities: [ "destruct" ], inherit: [ Secondary ] })(Owner);
+  meta.define({ name: "LifetimeBridgeOwner", inherit: [ Secondary ] })(Owner);
   // The define declared the class to the graph, lifetime and members together.
   assert.equal(ClassInfo.getData(Owner).exposed, true);
   const object = new Owner();
@@ -25,7 +25,7 @@ test("Blue declares own destructors with the class's definition, without copying
   assert.deepEqual(calls.map(row => row[0]), [ "owner", "secondary", "primary" ]);
 
   class Composed {}
-  meta.define({ name: "LifetimeBridgeComposed", capabilities: [ "destruct" ], inherit: [ Secondary ] })(Composed);
+  meta.define({ name: "LifetimeBridgeComposed", inherit: [ Secondary ] })(Composed);
   assert.equal(Object.hasOwn(Composed.prototype, "_Destructor"), false);
   calls.length = 0;
   CjsGraph.destruct(new Composed(), argument);

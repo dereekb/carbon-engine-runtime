@@ -187,7 +187,7 @@ export class Tr2DeviceResource
 }
 
 // Imperative metadata keeps native resource source imports valid ESM.
-meta.define({ name: "Tr2DeviceResource", carbon: "Tr2DeviceResource", capabilities: [ "destruct" ] })(Tr2DeviceResource);
+meta.define({ name: "Tr2DeviceResource", carbon: "Tr2DeviceResource" })(Tr2DeviceResource);
 meta.decorateMethod(Tr2DeviceResource, "ReleaseResources", meta.abstract);
 meta.decorateMethod(Tr2DeviceResource, "_OnPrepareResources", meta.abstract);
 

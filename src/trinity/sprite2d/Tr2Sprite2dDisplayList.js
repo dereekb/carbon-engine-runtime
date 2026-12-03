@@ -15,7 +15,6 @@ import { Tr2Sprite2dDisplayListEntry } from "./Tr2Sprite2dDisplayListEntry.js";
 @meta.define({
   name: "Tr2Sprite2dDisplayList",
   carbon: "Tr2Sprite2dDisplayList",
-  capabilities: [ "destruct" ],
   inherit: [ Tr2DeviceResource ]
 })
 export class Tr2Sprite2dDisplayList extends Tr2DeviceResource

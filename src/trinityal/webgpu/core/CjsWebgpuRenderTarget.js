@@ -519,4 +519,4 @@ export class CjsWebgpuRenderTarget
 }
 
 
-meta.define({ name: "CjsWebgpuRenderTarget", capabilities: [ "destruct" ] })(CjsWebgpuRenderTarget);
+meta.define({ name: "CjsWebgpuRenderTarget" })(CjsWebgpuRenderTarget);

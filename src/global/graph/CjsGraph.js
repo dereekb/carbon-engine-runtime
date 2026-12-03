@@ -42,7 +42,7 @@ export class CjsGraph
   static _metadata = null;
 
   /** The teardown of an object whose class has no lifetime record: nothing to run. */
-  static _noTeardown = { destruct: false, onDestruct: false, destructors: [] };
+  static _noTeardown = { onDestruct: false, destructors: [] };
 
   /**
    * `BeClasses.DynamicCast`, and the same test when Blue is not loaded (`BeClasses` null), until Graphene moves.
@@ -138,30 +138,27 @@ export class CjsGraph
   }
 
   /**
-   * Declares ancestry, an own destructor and own capabilities without claiming a value/member definition.
+   * Declares ancestry and an own destructor without claiming a value/member definition.
    *
    * A host can register lifetime before opting into graph value operations, in the same record.
    *
    * @param {Function} ctor The constructor.
-   * @param {{name?: string|null, bases?: Function[], destructor?: Function|null, capabilities?: string[]}} definition
-   *   The class's stable name for messages, its own ancestry, _Destructor and declared capabilities.
+   * @param {{name?: string|null, bases?: Function[], destructor?: Function|null}} definition
+   *   The class's stable name for messages, its own ancestry and _Destructor.
    * @returns {ClassInfo} The shared record; the record is built again on its next lookup.
    */
-  static defineLifetime(ctor, { name = null, bases = [], destructor = null, capabilities = [], onDestruct })
+  static defineLifetime(ctor, { name = null, bases = [], destructor = null, onDestruct })
   {
     if (typeof ctor !== "function") throw new TypeError("Graph lifetime requires a constructor.");
     if (onDestruct !== undefined) throw new TypeError("Graph onDestruct is not a definition key: write OnDestruct on the class.");
     if (destructor !== null && typeof destructor !== "function") throw new TypeError("Graph destructor must be a function or null.");
     if (!Array.isArray(bases) || bases.some(base => typeof base !== "function"))
       throw new TypeError("Graph lifetime bases must be constructors.");
-    ClassInfoCompile.checkCapabilities(capabilities, name ?? "Graph lifetime");
     const info = this._record(ctor, name);
     const previous = info.lifetime;
     const same = previous && previous.destructor === destructor && previous.name === name
-      && previous.bases.length === bases.length && previous.bases.every((base, i) => base === bases[i])
-      && previous.capabilities.length === capabilities.length
-      && previous.capabilities.every((capability, i) => capability === capabilities[i]);
-    if (!same) ClassInfo.setData(ctor, { lifetime: { name, bases: bases.slice(), destructor, capabilities: capabilities.slice() } });
+      && previous.bases.length === bases.length && previous.bases.every((base, i) => base === bases[i]);
+    if (!same) ClassInfo.setData(ctor, { lifetime: { name, bases: bases.slice(), destructor } });
     return info;
   }
 
@@ -246,7 +243,6 @@ export class CjsGraph
 
   /**
    * Ends a registered object, once, and says whether it ran. In order:
-   * 0. Its class, or a class in its base list, must declare the destruct capability; otherwise this throws.
    * 1. An object that is being destructed or has been, or is INDESTRUCTIBLE, answers false; nothing runs.
    * 2. Its OnDestruct(options) runs while the object still reads as alive. If it answers false the
    *    object refuses: no state changes and no destructor runs. One that throws leaves it alive.
@@ -261,7 +257,6 @@ export class CjsGraph
   static destruct(target, options)
   {
     const teardown = this._getTeardown(target);
-    if (!teardown.destruct) throw new TypeError(`${this._lifetimeName(target.constructor)} does not declare the destruct capability.`);
     const current = target.__cjs;
     if (current != null && (current.state === CjsGraphState.State.DESTRUCTED || current.state === CjsGraphState.State.INDESTRUCTIBLE)) return false;
     if (teardown.onDestruct && target.OnDestruct(options) === false) return false;
@@ -278,7 +273,7 @@ export class CjsGraph
    * Modelled on: RootRefLock::FinalDelete (blueexposure/include/BlueClass.h:157-161), which runs
    * the destructor.
    *
-   * JavaScript runs no destructor, so the graph calls each level's body in C++'s order. It reads no state, sets none, checks no capability and enters no member, so it runs for any object, more than once if asked; each _Destructor owns its repeat safety. An object whose class has no record has no destructor to run. Nothing is freed.
+   * JavaScript runs no destructor, so the graph calls each level's body in C++'s order. It reads no state, sets none and enters no member, so it runs for any object, more than once if asked; each _Destructor owns its repeat safety. An object whose class has no record has no destructor to run. Nothing is freed.
    *
    * @param {object} object The object.
    * @returns {void}
@@ -305,12 +300,12 @@ export class CjsGraph
 
   /**
    * An object's teardown, which its class's definition built: whether its class is
-   * destruct-capable, whether it has an OnDestruct, and its destructors in destruction order.
+   * has an OnDestruct, and its destructors in destruction order.
    *
    * An object whose class has no lifetime record gets the empty teardown.
    *
    * @param {object} object The object.
-   * @returns {{destruct: boolean, onDestruct: boolean, destructors: Function[]}} The teardown.
+   * @returns {{onDestruct: boolean, destructors: Function[]}} The teardown.
    */
   static _getTeardown(object)
   {

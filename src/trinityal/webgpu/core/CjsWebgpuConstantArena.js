@@ -206,4 +206,4 @@ export class CjsWebgpuConstantArena
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
 // Donor: metal/MetalUtils.h:77 and MetalUtils.mm (ConstantBufferAllocator). Reset and GetTotalUploadedSize are the Metal bodies (the page and offset live in two fields here, one packed word there). Allocate is adapted: one thread, no atomics, and the bytes go to the page with queue.writeBuffer where Metal memcpys into mapped memory; it returns { page, offset, size }. GetPage creates the page on first use and _CreatePage makes a uniform GPUBuffer, where Metal's GetPage only reads and CreatePage makes a shared MTLBuffer.
-meta.define({ name: "CjsWebgpuConstantArena", capabilities: [ "destruct" ] })(CjsWebgpuConstantArena);
+meta.define({ name: "CjsWebgpuConstantArena" })(CjsWebgpuConstantArena);

@@ -87,12 +87,12 @@ export class ClassInfoCompile
   interfaces = new Set();
 
   /**
-   * What ends an instance: whether any level declares `destruct`, whether the class has an `OnDestruct`, and every
+   * What ends an instance: whether the class has an `OnDestruct`, and every
    * level's `_Destructor`, most derived first; null for a class with no lifetime.
    *
    * Carbon's C++ destructor chain runs on its own.
    *
-   * @type {{destruct: boolean, onDestruct: boolean, destructors: Function[]}|null}
+   * @type {{onDestruct: boolean, destructors: Function[], levels: object[]}|null}
    */
   teardown = null;
 
@@ -280,13 +280,13 @@ export class ClassInfoCompile
    * Carbon: the C++ destructor chain, most derived body first.
    *
    * @param {ClassInfo} info A record with a lifetime.
-   * @returns {{destruct: boolean, onDestruct: boolean, destructors: Function[]}} The teardown.
+   * @returns {{onDestruct: boolean, destructors: Function[], levels: object[]}} The teardown,
+   *   including each level's body and reverse-declaration storage members before its bases.
    * @throws {TypeError} For a cycle, or a base named but not defined.
    */
   static compileTeardown(info)
   {
-    const seen = new Set(), active = new Set(), destructors = [];
-    let destruct = false;
+    const seen = new Set(), active = new Set(), destructors = [], levels = [];
     const visit = owner =>
     {
       if (active.has(owner)) throw new TypeError("Cyclic graph ancestry.");
@@ -300,28 +300,26 @@ export class ClassInfoCompile
       }
       active.delete(owner);
       seen.add(owner);
-      if (owner.lifetime.capabilities.includes(ClassInfoCompile.Capability.DESTRUCT)) destruct = true;
       if (owner.lifetime.destructor) destructors.push(owner.lifetime.destructor);
+      levels.push({ owner, destructor: owner.lifetime.destructor, members: owner.storageMembers.slice().reverse() });
     };
     visit(info);
-    return { destruct, onDestruct: "OnDestruct" in info.ctor.prototype, destructors: destructors.reverse() };
+    return { onDestruct: "OnDestruct" in info.ctor.prototype,
+      destructors: destructors.reverse(), levels: levels.reverse() };
   }
 
   /**
-   * Records a class's lifetime facts at its define: its base list, its own `_Destructor` and its declared
-   * capabilities, each base's first. A class with nothing to end gets none here (a graph definition gives it one that
-   * ends nothing): one that declares no capability, has no `_Destructor` of its own, and has no base with a lifetime. A
+   * Records a class's lifetime facts at its define: its base list and its own `_Destructor`, each base's first. A
    * class known only by its JavaScript parent (no definition, no declared base list) keeps the lifetime it was given.
    *
    * Carbon: the C++ destructor chain, which needs no record.
    *
    * @param {Function} Constructor The class being defined.
-   * @param {(Constructor: Function) => string[]} capabilitiesOf Each class's declared capabilities.
    * @param {Set<Function>} [visited] The classes this registration has reached.
    * @returns {void}
-   * @throws {TypeError} For an unknown or repeated capability.
+   * @throws {TypeError} If an already compiled record's lifetime changes.
    */
-  static registerLifetime(Constructor, capabilitiesOf, visited = new Set())
+  static registerLifetime(Constructor, visited = new Set())
   {
     if (visited.has(Constructor)) return;
     visited.add(Constructor);
@@ -331,7 +329,7 @@ export class ClassInfoCompile
     // The JavaScript parent first; a bag's base list names Carbon's first base too, usually that same parent, once.
     const bases = parent === Function.prototype || parent === Object || parent === null
       ? baseList : [ parent, ...baseList.filter(base => base !== parent) ];
-    for (const base of bases) ClassInfoCompile.registerLifetime(base, capabilitiesOf, visited);
+    for (const base of bases) ClassInfoCompile.registerLifetime(base, visited);
 
     // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
     if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
@@ -340,49 +338,15 @@ export class ClassInfoCompile
     const hasLifetime = ctor => ClassInfo.getData(ctor)?.lifetime != null;
     if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList.length && hasLifetime(Constructor)) return;
     const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
-    const capabilities = ClassInfoCompile.checkCapabilities(capabilitiesOf(Constructor), name);
-    if (!destructor && !capabilities.length && !hasLifetime(Constructor) && !bases.some(hasLifetime)) return;
-
-    const lifetime = { name, bases: bases.slice(), destructor: destructor ? destructor.value : null, capabilities: capabilities.slice() };
+    const lifetime = { name, bases: bases.slice(), destructor: destructor ? destructor.value : null };
     const previous = record?.lifetime ?? null;
     const same = previous !== null && previous.destructor === lifetime.destructor && previous.name === name
-      && previous.bases.length === bases.length && previous.bases.every((base, i) => base === bases[i])
-      && previous.capabilities.length === capabilities.length && previous.capabilities.every((capability, i) => capability === capabilities[i]);
+      && previous.bases.length === bases.length && previous.bases.every((base, i) => base === bases[i]);
     if (same) return;
     // A lifetime is a stage-1 fact, filled before the record is built: a built record's dependants would not see it.
     if (record !== null && !ClassInfo.unbuilt.has(record)) throw new TypeError(`${name}: its lifetime changed after its record was built.`);
     (record ?? new ClassInfo(Constructor, { name })).lifetime = lifetime;
   }
-
-  /**
-   * Checks a declared capability list: an array of `ClassInfoCompile.Capability` names, each once.
-   *
-   * The one place the names are checked, for a define's and the graph's own definitions.
-   *
-   * @param {*} capabilities The declared list.
-   * @param {string} name The declaring class, for the message.
-   * @returns {string[]} The same list.
-   * @throws {TypeError} For a list that is not an array, an unknown name or a repeated one.
-   */
-  static checkCapabilities(capabilities, name)
-  {
-    if (!Array.isArray(capabilities)) throw new TypeError(`${name}: capabilities is a list of capability names.`);
-    const known = Object.values(ClassInfoCompile.Capability);
-    for (let i = 0; i < capabilities.length; i++)
-    {
-      if (!known.includes(capabilities[i])) throw new TypeError(`${name}: unknown capability ${String(capabilities[i])}; the names are ${known.join(", ")}.`);
-      if (capabilities.indexOf(capabilities[i]) !== i) throw new TypeError(`${name}: capability ${capabilities[i]} is listed twice.`);
-    }
-    return capabilities;
-  }
-
-  /**
-   * Ours: what instances of a class can do, which the class declares (`define({ capabilities })`) and a door checks.
-   * `DESTRUCT`: an instance may be ended with `Destruct`; it reaches every class below along the base list.
-   *
-   * @enum {string}
-   */
-  static Capability = Object.freeze({ DESTRUCT: "destruct" });
 
   /** Stable class identity. */
   static className = "ClassInfoCompile";

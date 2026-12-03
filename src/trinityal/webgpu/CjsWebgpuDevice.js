@@ -477,4 +477,4 @@ export class CjsWebgpuDevice
 }
 
 
-meta.define({ name: "CjsWebgpuDevice", capabilities: [ "destruct" ] })(CjsWebgpuDevice);
+meta.define({ name: "CjsWebgpuDevice" })(CjsWebgpuDevice);

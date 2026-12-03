@@ -78,4 +78,4 @@ export class Tr2ReadbackAL
   }
 }
 
-meta.define({ name: "Tr2ReadbackAL", carbon: "Tr2ReadbackAL", capabilities: [ "destruct" ] })(Tr2ReadbackAL);
+meta.define({ name: "Tr2ReadbackAL", carbon: "Tr2ReadbackAL" })(Tr2ReadbackAL);

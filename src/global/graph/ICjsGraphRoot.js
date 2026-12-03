@@ -180,5 +180,5 @@ export class ICjsGraphRoot
 
 }
 
-// The root declares its capabilities once; every class below has them along its base list.
-CjsGraph.defineLifetime(ICjsGraphRoot, { name: "ICjsGraphRoot", capabilities: [ "destruct" ] });
+// The root's lifetime record precedes the classes that inherit its state and doors.
+CjsGraph.defineLifetime(ICjsGraphRoot, { name: "ICjsGraphRoot" });

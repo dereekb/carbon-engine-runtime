@@ -362,5 +362,4 @@ export class TnyInputMan
 
 meta.define(TnyInputMan, {
   name: "TnyInputMan",
-  capabilities: [ "destruct" ]
 });

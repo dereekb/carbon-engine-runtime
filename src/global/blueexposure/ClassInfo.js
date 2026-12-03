@@ -296,6 +296,14 @@ export class ClassInfo
   _typedFields = [];
 
   /**
+   * Own typed fields in declaration order, independent of exposure aliases, properties and element rows.
+   * C++ knows this order from the class declaration when it destroys members; JavaScript must retain it before
+   * the define consumes its pending input. These rows describe storage, not a serialization selection.
+   * @type {import("./VarEntry.js").VarEntry[]}
+   */
+  storageMembers = [];
+
+  /**
    * Ours: what the record compiles to for JavaScript (`ClassInfoCompile`): the rows along the exposure chain, the
    * cast closures and the teardown; null until the record is built.
    *
@@ -306,10 +314,10 @@ export class ClassInfo
   compiled = null;
 
   /**
-   * Ours: what ends an instance: the class's base list, its own `_Destructor` and its declared capabilities.
+   * Ours: what ends an instance: the class's base list and its own `_Destructor`.
    * Null for a class with nothing to end.
    *
-   * @type {{name: (string|null), bases: Array, destructor: (Function|null), capabilities: string[]}|null}
+   * @type {{name: (string|null), bases: Array, destructor: (Function|null)}|null}
    */
   lifetime = null;
 
@@ -786,6 +794,7 @@ export class ClassInfo
 
     for (const row of info.memberTable) ClassInfo._nameRowClasses(row);
     for (const row of info._typedFields) ClassInfo._nameRowClasses(row);
+    for (const row of info.storageMembers) ClassInfo._nameRowClasses(row);
 
     // Built only once the compile and its checks succeed: one that throws leaves the record unbuilt, for the next lookup
     // to report.
@@ -1038,6 +1047,15 @@ export class ClassInfo
       }
     }
 
+    ci.storageMembers = [];
+    for (const key in members)
+    {
+      if (members[key].role !== "member") continue;
+      const row = VarEntry.create__TypedMember(Constructor, key, members[key]);
+      row.owner = ci;
+      ci.storageMembers.push(row);
+    }
+
     ClassInfo._setNotOwned(ci, bag.notOwned);
     ClassInfo._setStructureDefinition(ci, input);
 
@@ -1070,7 +1088,7 @@ export class ClassInfo
   {
     if (names === undefined) return;
     if (!Array.isArray(names)) throw new TypeError(`${info.classId}: notOwned must be an array of member keys.`);
-    const seen = new Set(), rows = [ ...info.memberTable, ...info._typedFields ];
+    const seen = new Set(), rows = [ ...info.memberTable, ...info._typedFields, ...info.storageMembers ];
     for (const name of names)
     {
       if (typeof name !== "string" || name.length === 0 || seen.has(name))

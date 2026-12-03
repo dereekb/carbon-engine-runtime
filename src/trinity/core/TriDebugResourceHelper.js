@@ -24,7 +24,6 @@ const DEBUG_LINE_EFFECT_PATH = "res:/Graphics/Effect/Managed/Utility/DebugLine.f
 @meta.define({
   name: "TriDebugResourceHelper",
   carbon: "TriDebugResourceHelper",
-  capabilities: [ "destruct" ],
   inherit: [ Tr2DeviceResource ]
 })
 export class TriDebugResourceHelper extends Tr2DeviceResource

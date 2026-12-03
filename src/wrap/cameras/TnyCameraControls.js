@@ -787,5 +787,4 @@ export class TnyCameraControls
 
 meta.define(TnyCameraControls, {
   name: "TnyCameraControls",
-  capabilities: [ "destruct" ]
 });

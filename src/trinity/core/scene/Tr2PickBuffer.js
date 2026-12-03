@@ -199,6 +199,5 @@ meta.decorateField(Tr2PickBuffer, "_clearColor", type.uint32);
 meta.define({
   name: "Tr2PickBuffer",
   carbon: "Tr2PickBuffer",
-  capabilities: [ "destruct" ],
   inherit: [ Tr2DeviceResource ]
 })(Tr2PickBuffer);

@@ -356,7 +356,7 @@ function failState(message)
 @meta.define({
   notOwned: [
     "renderContext"
-  ], name: "Tr2EffectStateManager", carbon: "Tr2EffectStateManager", capabilities: [ "destruct" ] })
+  ], name: "Tr2EffectStateManager", carbon: "Tr2EffectStateManager" })
 export class Tr2EffectStateManager
 {
 

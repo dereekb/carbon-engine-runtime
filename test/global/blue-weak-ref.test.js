@@ -6,7 +6,7 @@ import { BlueWeakRef } from "../../src/blue/exposure/BlueWeakRef.js";
 import { meta } from "../../src/global/blueexposure/index.js";
 
 class Target extends ICjsGraphRoot {}
-meta.define({ name: "BlueWeakRefTestTarget", capabilities: [ "destruct" ] })(Target);
+meta.define({ name: "BlueWeakRefTestTarget" })(Target);
 
 /** The target's registered references, as its helper holds them. */
 const refsOf = target => target.__cjs === null || target.__cjs.weak === null ? [] : target.__cjs.weak._refs;
@@ -144,7 +144,7 @@ test("A destructed or destructing object is not referred to and gains no entry",
   const seen = [];
   class Ending extends ICjsGraphRoot {}
   Ending.prototype._Destructor = function () { const late = BlueWeakRef.create__IRoot(this); seen.push(late.Get()); };
-  meta.define({ name: "BlueWeakRefTestEnding", capabilities: [ "destruct" ] })(Ending);
+  meta.define({ name: "BlueWeakRefTestEnding" })(Ending);
   new Ending().Destruct();
   assert.deepEqual(seen, [ null ], "assigning during the object's own destruction refers to nothing");
 });

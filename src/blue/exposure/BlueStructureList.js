@@ -126,18 +126,6 @@ export class BlueStructureList extends Array
   }
 
   /**
-   * `~BlueStructureList` (BlueStructureList.h:74-75) has an empty body, and destroying `m_items` tells no one.
-   *
-   * Carbon: ~BlueStructureList (blueexposure/include/BlueStructureList.h:74-75)
-   *
-   * @implemented
-   * @returns {void}
-   */
-  _Destructor()
-  {
-  }
-
-  /**
    * Takes the member table and counts its members (BlueStructureList.h:77-88).
    *
    * @carbon

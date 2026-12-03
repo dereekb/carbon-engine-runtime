@@ -1,0 +1,215 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { meta, type } from "../../src/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
+import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import { IRoot, BlueList } from "../../src/blue/index.js";
+import { be } from "../../src/global/blueexposure/index.js";
+import { blue } from "../../src/blue/blue.js";
+import { CjsBlueResManNotify } from "../../src/blue/resman/CjsBlueResManNotify.js";
+import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
+import { BlueWeakHelper } from "../../src/global/blueexposure/BlueWeakHelper.js";
+import { BlueWrapper } from "../../src/blue/exposure/BlueWrapper.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
+
+const calls = [];
+class DeleteLeaf extends ICjsGraphRoot
+{
+  label = "";
+  _Destructor() { calls.push(this.label); }
+}
+meta.define({ name: "DesManDeleteLeaf" })(DeleteLeaf);
+function leaf(label) { const value = new DeleteLeaf(); value.label = label; return value; }
+
+class DeleteBase extends ICjsGraphRoot
+{
+  baseMember = leaf("base member");
+  _Destructor() { calls.push("base body"); assert.ok(this.baseMember); }
+}
+meta.decorateField(DeleteBase, "baseMember", type.object.embed(DeleteLeaf));
+meta.define({ name: "DesManDeleteBase" })(DeleteBase);
+class DeleteOwner extends DeleteBase
+{
+  first = leaf("first member");
+  second = leaf("second member");
+  _Destructor() { calls.push("owner body"); assert.ok(this.first && this.second); }
+}
+meta.decorateField(DeleteOwner, "first", type.object.embed(DeleteLeaf));
+meta.decorateField(DeleteOwner, "second", type.object.embed(DeleteLeaf));
+meta.define({ name: "DesManDeleteOwner", members: [
+  [meta.ATTR, "second", meta.READWRITE], [meta.ATTR, "first", meta.READWRITE]
+] })(DeleteOwner);
+
+test("FinalDelete interleaves each body and reverse own embedded members before its base", () =>
+{
+  calls.length = 0;
+  const manager = new CjsBlueDesMan(), owner = new DeleteOwner();
+  manager.FinalDelete(owner);
+  assert.deepEqual(calls, ["owner body", "second member", "first member", "base body", "base member"]);
+  assert.equal(owner.IsDestructed(), true);
+  manager.FinalDelete(owner);
+  assert.equal(calls.length, 5);
+});
+
+class ReferenceOwner extends ICjsGraphRoot
+{
+  owned = null;
+  borrowed = null;
+}
+meta.decorateField(ReferenceOwner, "owned", type.object.ref(DeleteLeaf));
+meta.decorateField(ReferenceOwner, "borrowed", type.object.ref(DeleteLeaf));
+meta.define({ name: "DesManReferenceOwner", notOwned: ["borrowed"] })(ReferenceOwner);
+test("member release queues an ordinary owned reference and never ends a borrowed target", () =>
+{
+  const manager = new CjsBlueDesMan(), owner = new ReferenceOwner();
+  const held = owner.owned = leaf("held"), borrowed = owner.borrowed = leaf("borrowed");
+  manager.FinalDelete(owner);
+  assert.equal(owner.owned, null);
+  assert.equal(held.IsPendingDestruct(), true);
+  assert.equal(held.IsDestructed(), false);
+  assert.equal(borrowed.IsPendingDestruct(), false);
+  assert.equal(borrowed.IsDestructed(), false);
+  manager.Claim(held);
+  manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
+  assert.equal(held.IsDestructed(), false);
+});
+
+class OwnedValue { _Destructor() { calls.push("owned value"); } }
+meta.define({ name: "DesManOwnedValue" })(OwnedValue);
+test("FinalDelete also ends a registered non-root value once without adding root state", () =>
+{
+  calls.length = 0;
+  const manager = new CjsBlueDesMan(), value = new OwnedValue();
+  manager.FinalDelete(value); manager.FinalDelete(value);
+  assert.deepEqual(calls, ["owned value"]);
+  assert.equal(Object.hasOwn(value, "__cjs"), false);
+});
+
+class ListedChild extends IRoot {}
+be.define({ name: "DesManListedChild" })(ListedChild);
+class ListOwner extends ICjsGraphRoot { children = new BlueList(IRoot); }
+meta.decorateField(ListOwner, "children", type.list(IRoot));
+meta.define({ name: "DesManListOwner" })(ListOwner);
+test("ending a BlueList preserves its release targets before the native clear", () =>
+{
+  const manager = new CjsBlueDesMan(), owner = new ListOwner(), child = new ListedChild();
+  const list = owner.children;
+  list.Append(child);
+  manager.FinalDelete(owner);
+  assert.equal(list.GetSize(), 0);
+  assert.equal(list.IsDestructed(), true);
+  assert.equal(child.IsPendingDestruct(), true);
+  assert.equal(child.IsDestructed(), false);
+  assert.equal(owner.children, null);
+});
+
+class DerivedList extends BlueList
+{
+  added = null;
+  constructor() { super(IRoot); }
+  _Destructor() { this.Append(this.added); }
+}
+be.define({ name: "DesManDerivedList", inherit: [BlueList] })(DerivedList);
+test("BlueList releases the storage left by its derived destructor", () =>
+{
+  const manager = new CjsBlueDesMan(), list = new DerivedList();
+  list.added = new ListedChild();
+  manager.FinalDelete(list);
+  assert.equal(list.GetSize(), 0);
+  assert.equal(list.added.IsPendingDestruct(), true);
+});
+
+class StructureItem
+{
+  value = 0;
+  _Destructor() { calls.push(`structure ${this.value}`); }
+}
+meta.decorateField(StructureItem, "value", meta.struct.FLOAT32_1(0));
+meta.struct.define({ size: 4 })(StructureItem);
+meta.define({ name: "DesManStructureItem" })(StructureItem);
+class StructureOwner extends IRoot { rows = new BlueStructureList(StructureItem); }
+meta.decorateField(StructureOwner, "rows", type.structList("DesManStructureItem"));
+be.define({ name: "DesManStructureOwner" })(StructureOwner);
+test("ending a structure list destroys its by-value records without removal notifications", () =>
+{
+  calls.length = 0;
+  const owner = new StructureOwner(), list = owner.rows, manager = new CjsBlueDesMan();
+  const first = new StructureItem(), second = new StructureItem();
+  first.value = 1; second.value = 2;
+  list.Append(first); list.Append(second);
+  list.SetNotify({ OnStructureListModified() { assert.fail("native vector destruction is silent"); } });
+  assert.equal(manager.FinalDelete(owner), true);
+  assert.equal(list.GetSize(), 0);
+  assert.deepEqual(calls.slice().sort(), ["structure 1", "structure 2"]);
+  assert.equal(list.IsDestructed(), true);
+  assert.equal(owner.rows, null);
+  assert.equal(manager.FinalDelete(list), false);
+  assert.equal(calls.length, 2);
+});
+
+test("array storage release uses template identity, not an unregistered class's matching name", () =>
+{
+  for (const name of ["BlueList", "BlueStructureList"])
+  {
+    class SameName extends ICjsGraphRoot {}
+    meta.define({ name, skipRegistration: true })(SameName);
+    const value = new SameName();
+    assert.equal(new CjsBlueDesMan().FinalDelete(value), true);
+    assert.equal(value.IsDestructed(), true);
+  }
+});
+
+class VectorOwner extends ICjsGraphRoot { refs = []; embeds = []; }
+meta.decorateField(VectorOwner, "refs", type.object.ref.array(DeleteLeaf));
+meta.decorateField(VectorOwner, "embeds", type.object.embed.array(DeleteLeaf));
+meta.define({ name: "DesManVectorOwner" })(VectorOwner);
+test("native vector members release pointers but end embedded elements", () =>
+{
+  const manager = new CjsBlueDesMan(), owner = new VectorOwner();
+  const ref = leaf("vector ref"), embed = leaf("vector embed");
+  owner.refs.push(ref); owner.embeds.push(embed);
+  manager.FinalDelete(owner);
+  assert.equal(ref.IsPendingDestruct(), true);
+  assert.equal(ref.IsDestructed(), false);
+  assert.equal(embed.IsDestructed(), true);
+  assert.equal(owner.refs.length, 0);
+  assert.equal(owner.embeds.length, 0);
+});
+
+test("ending removes only this owner's resource links and leaves the resource alive", t =>
+{
+  const previous = blue.resMan;
+  t.after(() => { blue.resMan = previous; });
+  const service = { activityTime: 1 };
+  service.notify = new CjsBlueResManNotify(service);
+  blue.resMan = service;
+  const owner = leaf("resource owner"), other = leaf("other owner");
+  class Resource extends DeleteLeaf
+  {
+    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
+    IsPrepared() { return false; }
+  }
+  meta.define({ name: "DesManResource" })(Resource);
+  const resource = new Resource();
+  service.notify.Add(owner, resource); service.notify.Add(other, resource);
+  const manager = new CjsBlueDesMan();
+  manager.FinalDelete(owner);
+  assert.equal(service.notify.GetByOwner(owner).length, 0);
+  assert.equal(service.notify.GetByOwner(other).length, 1);
+  assert.equal(manager.FinalDelete(resource), false);
+  assert.equal(resource.IsDestructed(), false);
+});
+
+test("the final release notifies weak holders and invalidates the existing Blue wrapper", () =>
+{
+  const owner = new ListedChild(), manager = new CjsBlueDesMan();
+  const wrapper = BlueWrapper.create(owner);
+  let observed = null;
+  owner.__cjs.weak = new BlueWeakHelper();
+  owner.__cjs.weak.WeakRefRegister({ WeakRefNotify(value) { observed = value; } });
+  manager.FinalDelete(owner);
+  assert.equal(observed, owner);
+  assert.equal(wrapper.obj, null);
+  assert.equal(owner.__cjs.weak, null);
+  assert.equal(owner.__cjs.wrapper, null);
+});

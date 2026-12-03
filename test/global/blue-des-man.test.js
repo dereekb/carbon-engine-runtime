@@ -21,7 +21,7 @@ Thing.prototype._Destructor = function ()
   const end = performance.now() + this.wait;
   while (performance.now() < end);
 };
-meta.define({ name: "DesManTestThing", capabilities: [ "destruct" ] })(Thing);
+meta.define({ name: "DesManTestThing" })(Thing);
 
 /** A named thing whose destructor takes `wait` milliseconds. */
 function make(name, wait = 0)

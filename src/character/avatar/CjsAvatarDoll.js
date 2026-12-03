@@ -124,7 +124,6 @@ import { CjsAvatar } from "./CjsAvatar.js";
  */
 @meta.define({
     name: "CjsAvatarDoll",
-    capabilities: [ "destruct" ]
 })
 export class CjsAvatarDoll
 {

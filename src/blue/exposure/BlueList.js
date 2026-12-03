@@ -74,6 +74,18 @@ export class BlueList extends Array
   }
 
   /**
+   * Stops observing before the native vector clear. The destruction manager retains the released targets.
+   * Carbon: ~BlueList_Impl (blueexposure/include/BlueListUtil.h:198-204).
+   * @adapted No Python debugItems reference exists; JavaScript Unlock cannot count the removed references.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this._notify = null;
+    this.Remove(-1);
+  }
+
+  /**
    * @carbon
    * @implemented
    * @returns {number} The number of stored items.
@@ -845,7 +857,7 @@ export class BlueList extends Array
 Object.defineProperty(BlueList, Symbol.species, { value: Array });
 // Carbon exposes BlueList_Impl and registers it nowhere: its ExposeToBlue fills a ClassInfo with IRoot, the list, IList
 // and ICopierCustomAssignment (BlueListUtil.h:236-242), and no BLUE_REGISTER_* names it. Its methods and debugItems row
-// are not ported. Its lifetime is its define's: the array and its C++ bases, whose destruct capability reaches it.
+// are not ported. Its lifetime follows its define's native base list.
 be.define({
   name: "BlueList",
   skipRegistration: true,

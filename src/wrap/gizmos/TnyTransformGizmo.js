@@ -545,5 +545,4 @@ export class TnyTransformGizmo
 
 meta.define(TnyTransformGizmo, {
   name: "TnyTransformGizmo",
-  capabilities: [ "destruct" ]
 });

@@ -172,6 +172,5 @@ export class CjsOverlay2D extends IBlueEvents
 
 meta.define(CjsOverlay2D, {
   name: "CjsOverlay2D",
-  capabilities: [ "destruct" ],
   interfaces: [ IBlueEvents ]
 });

@@ -29,7 +29,6 @@ import { ITr2PoseModifier } from "../../../trinity/core/animation/ITr2PoseModifi
 @meta.define({
     name: "CjsAvatarPoseModifier",
     inherit: [ ITr2PoseModifier ],
-    capabilities: [ "destruct" ]
 })
 export class CjsAvatarPoseModifier
 {

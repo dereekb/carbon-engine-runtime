@@ -23,8 +23,7 @@ const SKIP = new Map([
   [ "CjsWebgpuVideoColorSampler", "needs a GPUDevice" ],
   [ "CjsWebgpuConstantArena", "needs a GPUDevice" ],
   [ "CjsWebgpuRenderTarget", "needs a CjsWebgpuDevice" ],
-  [ "TnyCameraControls", "needs a camera" ],
-  [ "BlueStructureList", "a template: needs its item class" ]
+  [ "TnyCameraControls", "needs a camera" ]
 ]);
 
 const owners = getClassRegistrations().filter(({ type }) =>
@@ -36,17 +35,17 @@ test("discovery finds teardown hooks, and every skip names one", () =>
   for (const name of SKIP.keys()) assert.ok(owners.some(owner => owner.name === name), `${name} has no own hook`);
 });
 
-test("every class with an OnDestruct is destruct-capable, and none below a resource overrides its refusal", () =>
+test("every OnDestruct is resolved from the class record, and no resource subclass overrides its refusal", () =>
 {
   const lacking = [], overriding = [];
   for (const { name, type } of getClassRegistrations())
   {
     if (!("OnDestruct" in type.prototype)) continue;
     const record = CjsGraph._classes.get(type);
-    if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).destruct) lacking.push(name);
+    if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).onDestruct) lacking.push(name);
     if (type.prototype instanceof BlueAsyncRes && Object.hasOwn(type.prototype, "OnDestruct")) overriding.push(name);
   }
-  assert.deepEqual(lacking, [], "an OnDestruct only Destruct calls needs the destruct capability in its base list");
+  assert.deepEqual(lacking, [], "ordinary OnDestruct dispatch needs no capability declaration");
   assert.deepEqual(overriding, [], "BlueAsyncRes.OnDestruct refuses, and a class below it must not undo that");
 });
 
@@ -71,8 +70,7 @@ for (const { name, type: Owner } of owners)
       }
       else
       {
-        // A value class has no Destruct and declares no destruct capability: its owner ends it through the runner.
-        assert.throws(() => CjsGraph.destruct(owner), /does not declare the destruct capability/);
+        // A value class has no public Destruct; its owner still reaches the legacy runner until that caller migrates.
         assert.doesNotThrow(() => CjsGraph.finalDelete(owner), "the owner's runner call");
       }
       assert.doesNotThrow(() => CjsGraph.finalDelete(owner), "the destructors are safe to run again");

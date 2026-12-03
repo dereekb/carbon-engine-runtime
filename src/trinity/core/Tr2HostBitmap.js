@@ -64,7 +64,6 @@ function parseIntTuple(tuple, count)
   name: "Tr2HostBitmap",
   // Tr2HostBitmap.h:21-22: the C++ base list, in Carbon's order.
   inherit: [ IRoot, HostBitmap, Tr2AsyncSave ],
-  capabilities: [ "destruct" ],
   // Tr2HostBitmap_Blue.cpp:438-660, in Carbon's order; MAP_INTERFACE( IRoot ) and ( Tr2HostBitmap ) are the implicit entries.
   members: [
     [ be.METHOD, "IsValid", be.WRAP ],

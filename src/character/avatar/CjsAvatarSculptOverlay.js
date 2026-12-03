@@ -39,7 +39,6 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
  */
 @meta.define({
     name: "CjsAvatarSculptOverlay",
-    capabilities: [ "destruct" ]
 })
 export class CjsAvatarSculptOverlay
 {

@@ -116,16 +116,14 @@ function defineClass(Constructor, definition, relations, members, context)
         });
     }
 
-    // A class's capabilities are its bag's; a base's are on its record's lifetime, made by its own define.
-    const capabilitiesOf = type => type === Constructor ? definition.capabilities ?? [] : ClassInfo.getData(type)?.lifetime?.capabilities ?? [];
-    ClassInfoCompile.registerLifetime(Constructor, capabilitiesOf);
+    ClassInfoCompile.registerLifetime(Constructor);
 }
 
 /**
  * The keys of a define besides its lines and relations (inherit, interfaces, chainTo, members): `blue` and
  * `interface` are set by be.define and the interface defines.
  */
-const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "capabilities", "carbon", "iid", "blue", "interface", "notOwned" ];
+const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "carbon", "iid", "blue", "interface", "notOwned" ];
 
 /**
  * Checks a define's keys and normalizes them: its name trimmed, its Carbon identities named, its unused list checked.

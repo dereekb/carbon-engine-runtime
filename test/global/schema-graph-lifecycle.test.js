@@ -303,7 +303,7 @@ test("class registration hands the graph a class's own _Destructor; OnDestruct i
     class Base { OnDestruct() { calls.push("Base.OnDestruct"); return true; } _Destructor() { calls.push("~Base"); } }
     class Owner extends Base { _Destructor() { calls.push("~Owner"); } }
     meta.define(Base, { name: "LifetimeDestructorBase" });
-    meta.define(Owner, { name: "LifetimeDestructorOwner", capabilities: [ "destruct" ] });
+    meta.define(Owner, { name: "LifetimeDestructorOwner" });
     const owner = new Owner();
     CjsGraph.finalDelete(owner);
     assert.deepEqual(calls, ["~Owner", "~Base"]);
@@ -318,7 +318,7 @@ test("an explicit secondary-base method does not copy teardown, so its _Destruct
     class Second { OnDestruct() { calls.push("Second.OnDestruct"); return true; } _Destructor() { calls.push("~Second"); } Shared() {} }
     class Owner { Shared() { return Second.prototype.Shared.call(this); } }
     meta.define("LifetimeInheritSecond")(Second);
-    meta.define({ name: "LifetimeInheritOwner", capabilities: [ "destruct" ], inherit: [ Second ] })(Owner);
+    meta.define({ name: "LifetimeInheritOwner", inherit: [ Second ] })(Owner);
     assert.equal(Object.hasOwn(Owner.prototype, "Shared"), true);
     assert.equal(Object.hasOwn(Owner.prototype, "_Destructor"), false);
     assert.equal(Object.hasOwn(Owner.prototype, "OnDestruct"), false);
@@ -356,7 +356,7 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
 
     // A class that is no IRoot gets no Destruct from registration; the graph's own door ends it, if it declares destruct.
     class Plain { _Destructor() { calls.push("~Plain"); } }
-    meta.define(Plain, { name: "LifetimeIRootPlain", capabilities: [ "destruct" ] });
+    meta.define(Plain, { name: "LifetimeIRootPlain" });
     assert.equal("Destruct" in Plain.prototype, false);
     assert.equal("IsDestructed" in Plain.prototype, false);
     const plain = new Plain();
@@ -365,40 +365,20 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
     assert.deepEqual(calls, ["~Blue", "~Blue", "~Plain"]);
 });
 
-test("capabilities are declared in a definition: IRoot declares once, and the graph checks them", () =>
+test("registered lifetimes keep bodies and ancestry without capability policy", () =>
 {
-    assert.deepEqual(ClassInfo.exposeToBlue(IRoot).lifetime.capabilities, [ "destruct" ]);
-
-    // Below IRoot a class declares nothing and is destruct-capable along its base list.
+    assert.equal(Object.hasOwn(ClassInfo.exposeToBlue(IRoot).lifetime, "capabilities"), false);
     class Blue extends IRoot {}
-    meta.define(Blue, { name: "CapabilityIRootBlue" });
-    assert.deepEqual(ClassInfo.exposeToBlue(Blue).lifetime.capabilities, [], "a class's own declaration, not its bases'");
+    meta.define(Blue, { name: "NoCapabilityIRoot" });
     assert.equal(new Blue().Destruct(), true);
-
-    // Outside IRoot nothing is assumed.
     class Value { _Destructor() {} }
-    meta.define(Value, { name: "CapabilityPlainValue" });
-    assert.throws(() => CjsGraph.destruct(new Value()), /CapabilityPlainValue does not declare the destruct capability/);
+    meta.define(Value, { name: "NoCapabilityPlain" });
     assert.doesNotThrow(() => CjsGraph.finalDelete(new Value()));
-
-    // A class with nothing to end has no lifetime, and ending one runs nothing.
     class Inert {}
-    meta.define(Inert, { name: "CapabilityInert" });
-    assert.equal(CjsGraph.hasLifetime(Inert), false);
-    assert.doesNotThrow(() => CjsGraph.finalDelete(new Inert()));
-    assert.equal(CjsGraph.hasLifetime(Value), true);
-    assert.throws(() => CjsGraph.destruct(new Inert()), /does not declare the destruct capability/);
-
-    // A capability that does not exist is refused when the class is defined.
-    class Bad {}
-    assert.throws(() => meta.define(Bad, { name: "CapabilityBadName", capabilities: [ "fly" ] }), /unknown capability fly/);
-    class Gone {}
-    assert.throws(() => meta.define(Gone, { name: "CapabilityGone", capabilities: [ "values" ] }), /unknown capability values/, "values and events were removed");
-
-    // An exposure bag carries the key as any definition does.
-    class Bagged { _Destructor() {} }
-    be.define({ name: "CapabilityBagged", capabilities: [ "destruct" ] })(Bagged);
-    assert.equal(CjsGraph.destruct(new Bagged()), true);
+    meta.define(Inert, { name: "NoCapabilityInert" });
+    assert.deepEqual(ClassInfo.exposeToBlue(Inert).compiled.teardown.destructors, []);
+    class Obsolete {}
+    assert.throws(() => meta.define(Obsolete, { name: "RetiredCapability", capabilities: ["destruct"] }), /capabilities/);
 });
 
 test("initialize: false builds without Initialize alike through the graph and DictReader, as LDOBJ_DONT_INITIALIZE does", async () =>

@@ -51,4 +51,4 @@ export class ScopedThreadStatus
   }
 }
 
-meta.define(ScopedThreadStatus, { name: "ScopedThreadStatus", carbon: "ScopedThreadStatus", capabilities: [ "destruct" ] });
+meta.define(ScopedThreadStatus, { name: "ScopedThreadStatus", carbon: "ScopedThreadStatus" });

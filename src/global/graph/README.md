@@ -114,27 +114,27 @@ through set or commitValues must not loop.
 
 ICjsGraphRoot is the optional base class: thin forwards and `__cjs`, which is null until
 `CjsGraph.getState(object)` creates its CjsGraphState (`state`, `prepared`, `guid`). The state
-is never a member, so no value operation reads or copies it. `IsDestructed()` is true once
-`state` is above ALIVE, and false for an object with no state. Its Destruct
+is never a member, so no value operation reads or copies it. `IsDestructed()` reads DESTRUCTED;
+`IsPendingDestruct()` reads PENDING. Neither allocates state. Its Destruct
 forwards to `CjsGraph.destruct(object, options)`, which runs once and returns whether it ran.
 An object already being destructed, or destructed, answers false. Otherwise its `OnDestruct(options)`
 runs, one method found by ordinary dispatch, while the object still reads as alive; an answer of
-false refuses, and nothing else happens. Then the state is DESTRUCTING, `finalDelete` runs, and
-the state is DESTRUCTED. It does not traverse members or clear references. An `OnDestruct` ends
+false refuses, and nothing else happens. Then the state becomes DESTRUCTED and the legacy body-only
+runner runs. It does not traverse members or clear references. An `OnDestruct` ends
 with `return super.OnDestruct(options)`, or `return true` in a class with no parent that has one.
 
 `CjsGraph.finalDelete(object)` runs an object's C++ destruction: each level's own
 `destructor` (the class's `_Destructor`, the body of its Carbon destructor), derived first,
 including bases, once per owning level. A `_Destructor` never calls super or another
-level's. It reads and sets no state, checks no capability and enters no member; an object
+level's. It reads and sets no state and enters no member; an object
 whose class has no lifetime record has nothing to run.
 
-A class declares what its instances can do in its bag: `capabilities`, a list of
-`ClassInfoCompile.Capability` names; the one name is `destruct`. `CjsGraph.destruct` throws, naming
-the class, unless the class or one in its base list declares `destruct`; the exposure chain
-passes none. The root declares `destruct`.
+`CjsBlueDesMan.FinalDelete` owns the newer ending path: each level's body, then its typed storage
+members in reverse declaration order, then its bases. Embedded values end with the owner; ordinary
+references enter the claims queue. Resource owners unregister their links; resMan owns resource ending.
+The legacy root doors have not yet migrated to the manager's removal door.
 
-`defineLifetime(ctor, { name, bases, destructor, capabilities })` registers constructor-based ancestry
+`defineLifetime(ctor, { name, bases, destructor })` registers constructor-based ancestry
 on a class with no define, on its record. A define records its class's lifetime itself
 (`ClassInfoCompile.registerLifetime`); `isDefined` is true once a define has run.
 
