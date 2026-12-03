@@ -98,12 +98,12 @@ export class GraphUpdater
   _initialize = false;
 
   /**
-   * Ours: whether the walk stores values without telling the objects (`skipCommit`): no CommitValues
+   * Ours: whether the walk stores values without telling the objects (`skipNotify`): no CommitValues
    * (graph-methods-review.md § 5, decision 3).
    *
    * @type {boolean}
    */
-  _skipCommit = false;
+  _skipNotify = false;
 
   /**
    * Ours: whether the walk is copying an object (`CopyTo`, `CloneTo`), so the Copier's rules apply: every object
@@ -487,7 +487,7 @@ export class GraphUpdater
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, skipWrite?: boolean, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] The rows
+   * @param {{mask?: number, skipWrite?: boolean, skipNotify?: boolean, skipInitialize?: boolean}} [options={}] The rows
    *   walked (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; whether
    *   values are stored without CommitValues; and whether the objects made are left for the caller to initialize.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
@@ -498,7 +498,7 @@ export class GraphUpdater
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._skipWrite = options.skipWrite === true;
-    this._skipCommit = options.skipCommit === true;
+    this._skipNotify = options.skipNotify === true;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
@@ -529,7 +529,7 @@ export class GraphUpdater
    * (Copier.cpp:84-94).
    *
    * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, skipCommit?: boolean, skipInitialize?: boolean}} [options={}] The rows walked
+   * @param {{mask?: number, skipNotify?: boolean, skipInitialize?: boolean}} [options={}] The rows walked
    *   (`ClassInfo.RowMask` bits); whether values are stored without CommitValues (nothing is told a new object
    *   anyway); and whether the objects made are left for the caller to initialize.
    * @returns {object} The new object.
@@ -539,7 +539,7 @@ export class GraphUpdater
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._skipWrite = false;
-    this._skipCommit = options.skipCommit === true;
+    this._skipNotify = options.skipNotify === true;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
@@ -572,7 +572,7 @@ export class GraphUpdater
    *   A failure answers null, where Carbon answers false and leaves `dest` unset.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
-   * @param {{mask?: number, skipCommit?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits), and whether
+   * @param {{mask?: number, skipNotify?: boolean}} [options={}] The rows walked (`ClassInfo.RowMask` bits), and whether
    *   values are stored without CommitValues.
    * @returns {?object} The destination, or null when the copy failed.
    * @throws {TypeError} When the destination is of another class, as CopyTo refuses it (Copier.cpp:97-112).
@@ -585,7 +585,7 @@ export class GraphUpdater
       this._skipDefaults = false;
       this._skipGUIDs = true;
       this._skipWrite = false;
-      this._skipCommit = options.skipCommit === true;
+      this._skipNotify = options.skipNotify === true;
       this._initialize = false;
     }
     this._level++;
@@ -628,7 +628,7 @@ export class GraphUpdater
    *
    * @adapted takes no destination: a clone is always a new object.
    * @param {object} source The object copied.
-   * @param {{mask?: number, skipCommit?: boolean}} [options={}] As `CopyTo`.
+   * @param {{mask?: number, skipNotify?: boolean}} [options={}] As `CopyTo`.
    * @returns {?object} The new object, or null when the copy failed.
    */
   CloneTo(source, options = {})
@@ -681,13 +681,13 @@ export class GraphUpdater
     {
       // @adapted one notify route: the Copier tells each changed member inline (Copier.cpp:141-146, :187); ours tells
       //   them all, NOTIFY or not, through CommitValues once the object's members are set.
-      if (init === null && !this._skipCommit
+      if (init === null && !this._skipNotify
         && !this.CommitValues(dest, changed, { mask: this.mask, all: true })) throw GraphUpdater._FAILED;
       const assignment = this._QueryInterface(this._sources.get(values), ICopierCustomAssignment);
       if (assignment !== null && assignment.AssignTo(this._QueryInterface(dest, ICopierCustomAssignment), this) === false)
         throw GraphUpdater._FAILED;
     }
-    else if (!created && !this._skipWrite && !this._skipCommit && changed.length !== 0
+    else if (!created && !this._skipWrite && !this._skipNotify && changed.length !== 0
       && !this.CommitValues(dest, changed, { mask: this.mask })) throw GraphUpdater._FAILED;
     if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
     return changed.length !== 0;
