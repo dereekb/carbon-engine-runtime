@@ -1,7 +1,6 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
-import { IRoot } from "../exposure/IRoot.js";
 import { CjsBlueTraversalPlan } from "./CjsBlueTraversalPlan.js";
 import { CjsBlueTraversalWalk } from "./CjsBlueTraversalWalk.js";
 
@@ -42,16 +41,16 @@ function IsResource(info)
 }
 
 /**
- * Whether a class's instances carry graph state (`__cjs`, declared by IRoot and ICjsGraphRoot), so a pending mark can
+ * Whether a class's instances carry graph state (`__cjs`, declared by ICjsGraphRoot), so a pending mark can
  * be on them: what the claims plan visits. A structure record or a helper class has none.
  *
  * @param {ClassInfo} info The class.
- * @returns {boolean} Whether the class is, or has as a base, IRoot or ICjsGraphRoot.
+ * @returns {boolean} Whether the class is, or has as a transitive base, ICjsGraphRoot.
  */
 function HasGraphState(info)
 {
   const { bases } = ClassInfo.ready(info).compiled;
-  return info.ctor === IRoot || info.ctor === ICjsGraphRoot || bases.includes(IRoot) || bases.includes(ICjsGraphRoot);
+  return info.ctor === ICjsGraphRoot || bases.includes(ICjsGraphRoot);
 }
 
 /**

@@ -62,6 +62,9 @@ const INTEGER_RANGES = {
  */
 export class BlueStructureList extends Array
 {
+  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("../../global/graph/CjsGraphState.js").CjsGraphState} */
+  __cjs = null;
+
   /** Carbon's template name; never Function.name. */
   static className = "BlueStructureList";
 
@@ -549,6 +552,16 @@ export class BlueStructureList extends Array
   IsDestructed()
   {
     return IBlueStructureList.prototype.IsDestructed.call(this);
+  }
+
+  /**
+   * Whether this list is waiting for the destruction manager's claims check.
+   * @returns {boolean} Whether it is pending.
+   * @delegates IBlueStructureList#IsPendingDestruct
+   */
+  IsPendingDestruct()
+  {
+    return IBlueStructureList.prototype.IsPendingDestruct.call(this);
   }
 
   /**

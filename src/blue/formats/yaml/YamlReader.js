@@ -36,6 +36,9 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 export class YamlReader extends IRootReaderBase
 {
+  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("../../../global/graph/CjsGraphState.js").CjsGraphState} */
+  __cjs = null;
+
   /** @carbon */
   _event = null;
 
@@ -1374,6 +1377,16 @@ export class YamlReader extends IRootReaderBase
   IsDestructed()
   {
     return IBlueObjectBuilder.prototype.IsDestructed.call(this);
+  }
+
+  /**
+   * Whether this reader is waiting for the destruction manager's claims check.
+   * @returns {boolean} Whether it is pending.
+   * @delegates IBlueObjectBuilder#IsPendingDestruct
+   */
+  IsPendingDestruct()
+  {
+    return IBlueObjectBuilder.prototype.IsPendingDestruct.call(this);
   }
 
   /**

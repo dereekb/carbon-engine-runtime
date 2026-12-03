@@ -33,7 +33,7 @@ test("IRoot inherits the graph ingress while retaining its native exposure", () 
   assert.equal(Object.getPrototypeOf(IRoot), ICjsGraphRoot);
   const value = new RootTestChild();
   assert.equal(value.__cjs, null);
-  for (const name of [ "Destruct", "OnDestruct", "IsDestructed", "GetGuid", "GetValues", "SetValues", "Traverse" ])
+  for (const name of [ "Destruct", "OnDestruct", "IsDestructed", "IsPendingDestruct", "GetGuid", "GetValues", "SetValues", "Traverse" ])
   {
     assert.equal(Object.hasOwn(IRoot.prototype, name), false, name);
     assert.equal(value[name], ICjsGraphRoot.prototype[name], name);

@@ -2,7 +2,7 @@
 
 /**
  * Keeps graph lifecycle, weak-reference and script-wrapper state together for each JavaScript object.
- * `CjsGraph.getState` creates the `__cjs` record on demand. Before then, the object is active.
+ * A guid or lifetime operation creates the `__cjs` record on demand. Before then, the object is active.
  *
  * Carbon keeps weak and wrapper state in native objects and uses the C++ reference count for lifetime.
  * The JavaScript record is runtime bookkeeping outside the member table, so value operations do not carry it.

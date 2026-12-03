@@ -17,7 +17,7 @@ export class ICjsGraphRoot
 {
 
   /**
-   * Runtime state, null until something needs it; only CjsGraph.getState creates it.
+   * Runtime state, null until a guid or a lifetime operation needs it.
    * @type {?CjsGraphState}
    */
   __cjs = null;
@@ -25,13 +25,22 @@ export class ICjsGraphRoot
   /**
    * Whether this object is being destructed or has been.
    *
-   * Thin forward to the graph.
-   *
    * @returns {boolean} False for an object with no state.
    */
   IsDestructed()
   {
-    return CjsGraph.isDestructed(this);
+    return this.__cjs?.state === CjsGraphState.State.DESTRUCTED;
+  }
+
+  /**
+   * Whether this object is waiting for the destruction manager's claims check.
+   * A pending object is still alive; querying it creates no state.
+   *
+   * @returns {boolean} False for an object with no state.
+   */
+  IsPendingDestruct()
+  {
+    return this.__cjs?.state === CjsGraphState.State.PENDING;
   }
 
   /**

@@ -34,6 +34,9 @@ import { exposure as be } from "#be";
  */
 export class BlueList extends Array
 {
+  /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("../../global/graph/CjsGraphState.js").CjsGraphState} */
+  __cjs = null;
+
   /** Carbon's template name; never Function.name. */
   static className = "BlueList";
 
@@ -658,6 +661,16 @@ export class BlueList extends Array
   IsDestructed()
   {
     return IList.prototype.IsDestructed.call(this);
+  }
+
+  /**
+   * Whether this list is waiting for the destruction manager's claims check.
+   * @returns {boolean} Whether it is pending.
+   * @delegates IList#IsPendingDestruct
+   */
+  IsPendingDestruct()
+  {
+    return IList.prototype.IsPendingDestruct.call(this);
   }
 
   /**

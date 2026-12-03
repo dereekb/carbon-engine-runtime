@@ -22,7 +22,8 @@ for (const [Type, Base] of [
     for (const [name, args] of [
       ["GetValues", [options]],
       ["SetValues", [values, options]],
-      ["Traverse", [visit, options]]
+      ["Traverse", [visit, options]],
+      ["IsPendingDestruct", []]
     ])
     {
       assert.equal(Object.hasOwn(Type.prototype, name), true, name);
