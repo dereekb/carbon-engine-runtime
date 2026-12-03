@@ -7,14 +7,13 @@ import { meta } from "#schema";
 const Code = ImageIOResult.Code;
 
 /**
- * Carbon's ImageIO entry points, over a handler table the caller fills.
+ * Provides Carbon's image I/O entry points, dispatching by file extension to a registered format.
  *
  * Adapted: Carbon registers every handler it compiled (RegisterImageIOHandlers,
  * Tr2ImageHandler.cpp:26-42). Ours registers only what the orchestrator hands
  * it through `registerImageHandler`, so a page imports only the codecs it uses.
- * ImageIO imports no format, and neither Blue nor ResMan: a tool or converter
- * that only decodes registers formats here alone. See /docs
- * architecture/format-ownership.md § "Start-up: probe, decide, register, then load".
+ * The handler table is independent of Blue and ResMan, so a standalone decoder can register
+ * its formats directly.
  */
 export class ImageIO
 {

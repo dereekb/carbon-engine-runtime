@@ -4,11 +4,8 @@ import { Tr2BufferDescriptionAL } from "../Tr2BufferAL/Tr2BufferDescriptionAL.js
 //   trinity/trinityal/dx11/Tr2BufferALDx11.cpp
 //   trinity/trinityal/metal/Tr2BufferALMetal.mm
 //
-// A device-backed `Tr2BufferAL` for WebGPU. The first one: until now the only
-// buffer implementation was `Tr2BufferALStub`, a `Uint8Array` that reaches no
-// device, so a Trinity class that fills a buffer every frame - `Tr2Blitter`'s
-// screen quad, `Tr2RingBuffer`'s upload arena - could be written and would
-// silently draw nothing.
+// A device-backed `Tr2BufferAL` for WebGPU. Trinity producers such as `Tr2Blitter`
+// and `Tr2RingBuffer` fill a CPU shadow, which this backend uploads to device storage.
 //
 // WHICH BACKEND THIS IMITATES, AND WHY IT MATTERS.
 //
@@ -63,12 +60,8 @@ import { Tr2BufferDescriptionAL } from "../Tr2BufferAL/Tr2BufferDescriptionAL.js
 // Retaining is what makes a partial update correct here, since our shadow is
 // the authoritative copy between maps.
 //
-// CORRECTED 2026-09-08: this note previously cited dx11:419-429 and
-// metal:293-302 as showing bytes outside a memcpy range surviving. Those lines
-// are the WRITE_OFTEN arm, not the plain-WRITE arm this class imitates, and
-// under WRITE_DISCARD DX11 does not preserve them either. The plain-WRITE arms
-// are dx11:431-433 and metal:302-306. The decision was right; the citation
-// pointed at a branch that did not demonstrate it.
+// Carbon's plain-WRITE updates copy the requested range directly
+// (`Tr2BufferALDx11.cpp:430-434`, `Tr2BufferALMetal.mm:303-308`).
 //
 // MapForReading IS ONE FRAME LATE. Metal copies into a staging buffer and
 // waits for the GPU (Tr2BufferALMetal.mm:131-160); WebGPU cannot wait, so each
@@ -119,11 +112,9 @@ function cpuReadUsage(cpuUsage, usage)
 
 
 /**
- * A `Tr2BufferAL` backed by a real `GPUBuffer`.
- *
- * It deliberately does NOT extend `Tr2BaseDeviceResourceAL`: that base lives in
- * Trinity and registers into a Trinity-side resource list, and the engine does
- * not import Trinity classes for identity. It implements the same surface.
+ * Implements the WebGPU backend of `Tr2BufferAL` with a `GPUBuffer` and a retained CPU shadow.
+ * Mapped writes upload from the shadow at unmap. Readback returns the last completed staging copy.
+ * The implementation lives in TrinityAL; `Tr2BaseDeviceResourceAL` registers resources on the Trinity side.
  *
  * Carbon: Tr2BufferAL (trinity/trinityal/include/Tr2BufferAL.h:42)
  */
@@ -367,7 +358,8 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * range changed. Widened outward to four-byte bounds for `writeBuffer`, as
    * `UpdateBuffer` does; the extra bytes are the retained shadow's own.
    *
-   * Carbon's AL has no ranged unmap: its backends write mapped memory in place, so the range never needs naming. WebGPU's only write is `queue.writeBuffer` of named bytes, and a map cannot say which bytes were written. The nearest precedent is D3D12's own `ID3D12Resource::Unmap(subresource, pWrittenRange)`. Registered in non-carbon-extensions.md.
+   * Carbon's AL unmap takes only the context (`Tr2BufferAL.h:84`). WebGPU writes from the CPU shadow with
+   * `queue.writeBuffer`, so the caller supplies the modified byte range to avoid a full shadow upload.
    *
    * @param {number} offset Byte offset of the written range.
    * @param {number} size Bytes written.
