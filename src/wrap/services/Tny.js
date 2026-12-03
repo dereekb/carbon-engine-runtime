@@ -37,6 +37,12 @@ export class Tny
     _database = null;
 
     /**
+     * Borrowed application API service, specific to this client.
+     * @type {object|null}
+     */
+    _apiService = null;
+
+    /**
      * Shared shutdown promise, created by the first Close call.
      * @type {Promise<void>|null}
      */
@@ -168,6 +174,27 @@ export class Tny
     get services()
     {
         return this._services;
+    }
+
+    /**
+     * Supplies this client's identifier resolver without creating providers.
+     * The caller owns the service and may clear it with null.
+     * @param {object|null} service Application API service.
+     * @returns {Tny} This client.
+     */
+    SetApiService(service)
+    {
+        this._apiService = service;
+        return this;
+    }
+
+    /**
+     * Returns this client's API service, or null when none was supplied.
+     * @returns {object|null} Borrowed application API service.
+     */
+    GetApiService()
+    {
+        return this._apiService;
     }
 
     /**
