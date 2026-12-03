@@ -5,6 +5,10 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * The options of the values doors. `target` picks the form; the rest are passed to GraphUpdater, and each applies
  * only where its description says.
  *
+ * `skipNotify` and `skipEvents` are reserved and not built. `skipNotify` would skip Carbon's notify (`OnModified`,
+ * `OnListModified`); `skipEvents` would skip the graph's own events for outside consumers. They never stand for
+ * each other.
+ *
  * @typedef {object} CjsBlueClassesGraphOptions
  * @property {string} [target="values"] A `CjsBlueClassesGraph.Target`: `"values"` or `"json"`. `"red"` and
  *   `"black"` are named but not built, and throw.
@@ -12,7 +16,6 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * @property {boolean} [skipDefaults=false] Reading values out: members equal to their class default are left out.
  * @property {boolean} [skipGUIDs=false] Reading values out: `_guid` is left out.
  * @property {boolean} [skipWrite=false] Writing values in: nothing is changed; only the change record is returned.
- * @property {boolean} [skipNotify=false] Writing values in: values are stored without the object being told.
  * @property {boolean} [skipInitialize=false] Creating: the objects made are not initialized.
  */
 
@@ -65,11 +68,11 @@ export class CjsBlueClassesGraph
 
   /**
    * Writes values into an object, whole or partial. Only the members named change; the object is told of its
-   * changed members unless `skipNotify` is set.
+   * changed members.
    *
    * @param {object} target The object written.
    * @param {object} values The values to write; the root's `_type` may be left out.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipWrite`, `skipNotify` and `skipInitialize`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipWrite` and `skipInitialize`.
    * @returns {Map<object, string[]>|false} Each object changed, to the keys of its changed members; false when
    *   nothing changed.
    * @throws {TypeError} For a target that is not built, or values a member refuses.
@@ -93,7 +96,7 @@ export class CjsBlueClassesGraph
    *
    * @param {Function} clazz The class made.
    * @param {object} values Its values.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipNotify` and `skipInitialize`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask` and `skipInitialize`.
    * @returns {object} The new object.
    * @throws {TypeError} When the values name another class, for a target that is not built, or for values a member
    *   refuses.
@@ -119,7 +122,7 @@ export class CjsBlueClassesGraph
    * copy.
    *
    * @param {object} source The object copied.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `mask` and `skipNotify`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `mask`.
    * @returns {?object} The new object, of the source's class; null when the copy failed.
    */
   Clone(source, options = {})
@@ -132,7 +135,7 @@ export class CjsBlueClassesGraph
    *
    * @param {object} dest The object copied into.
    * @param {object} source The object copied, of the destination's class.
-   * @param {CjsBlueClassesGraphOptions} [options={}] `mask` and `skipNotify`.
+   * @param {CjsBlueClassesGraphOptions} [options={}] `mask`.
    * @returns {?object} The destination; null when the copy failed.
    * @throws {TypeError} When the two objects are of different classes.
    */

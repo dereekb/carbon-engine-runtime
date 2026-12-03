@@ -325,7 +325,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial.
-   * @param {{mask?: number, skipWrite?: boolean, skipNotify?: boolean, skipInitialize?: boolean}} [options={}] See
+   * @param {{mask?: number, skipWrite?: boolean, skipInitialize?: boolean}} [options={}] See
    *   `GraphUpdater.Update`.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false.
    */
@@ -339,7 +339,7 @@ export class BlueClasses extends IBlueClasses
    * (`GraphUpdater.FromValues`). It takes its final name then (graph-methods-review.md § 5).
    *
    * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, skipNotify?: boolean, skipInitialize?: boolean}} [options={}] See `GraphUpdater.FromValues`.
+   * @param {{mask?: number, skipInitialize?: boolean}} [options={}] See `GraphUpdater.FromValues`.
    * @returns {object} The new object.
    */
   Next_FromValues(values, options = {})
@@ -367,7 +367,7 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object} source The object copied.
    * @param {?object} dest An object of its class, or null for a new one.
-   * @param {{mask?: number, skipNotify?: boolean}} [options={}] See `GraphUpdater.CopyTo`.
+   * @param {{mask?: number}} [options={}] See `GraphUpdater.CopyTo`.
    * @returns {?object} The destination, or null when the copy failed.
    */
   Next_CopyTo(source, dest, options = {})
@@ -380,7 +380,7 @@ export class BlueClasses extends IBlueClasses
    * (`GraphUpdater.CloneTo`). It takes its final name then (graph-methods-review.md § 5).
    *
    * @param {object} source The object copied.
-   * @param {{mask?: number, skipNotify?: boolean}} [options={}] See `GraphUpdater.CloneTo`.
+   * @param {{mask?: number}} [options={}] See `GraphUpdater.CloneTo`.
    * @returns {?object} The new object, or null when the copy failed.
    */
   Next_CloneTo(source, options = {})

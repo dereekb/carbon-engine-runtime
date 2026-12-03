@@ -854,14 +854,9 @@ test("CommitValues tells each named NOTIFY member, or every NOTIFY member, and n
   assert.equal(BeClasses.Next_CommitValues(new RefusingNode(), [ "a" ]), false);
 });
 
-test("Update stores every member before it commits, so a hook sees the final state; skipNotify tells nothing", () =>
+test("Update stores every member before it commits, so a hook sees the final state", () =>
 {
   const node = new HookNode();
   BeClasses.Next_Update(node, { a: 1, b: 2, quiet: 3 });
   assert.deepEqual(node.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
-
-  const quiet = new HookNode();
-  assert.deepEqual([ ...BeClasses.Next_Update(quiet, { a: 1, b: 2 }, { skipNotify: true }) ], [ [ quiet, [ "a", "b" ] ] ]);
-  assert.deepEqual(quiet.seen, []);
-  assert.deepEqual(BeClasses.Next_CloneTo(node, { skipNotify: true }).seen, []);
 });
