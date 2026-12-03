@@ -114,10 +114,10 @@ export class GraphUpdater
    */
   _copying = false;
 
-  /** Ours: the rows' conversion values are written with, `ConvertToJSON` for `Target.VALUES_JSON`. @type {string} */
+  /** Ours: the rows' conversion values are written with, `ConvertToJSON` for `Target.JSON`. @type {string} */
   _convertTo = "ConvertToValues";
 
-  /** Ours: the rows' conversion values are read with, `ConvertFromJSON` for `Target.VALUES_JSON`. @type {string} */
+  /** Ours: the rows' conversion values are read with, `ConvertFromJSON` for `Target.JSON`. @type {string} */
   _convertFrom = "ConvertFromValues";
 
   /** Carbon's Copier::mLevel: only the outer copy releases operation state. @type {number} */
@@ -173,7 +173,7 @@ export class GraphUpdater
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._skipDefaults = options.skipDefaults === true;
     this._skipGUIDs = options.skipGUIDs === true;
-    this._convertTo = options.target === CjsBlueClassesGraph.Target.VALUES_JSON ? "ConvertToJSON" : "ConvertToValues";
+    this._convertTo = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertToJSON" : "ConvertToValues";
     try
     {
       return this._WriteIRoot__Reference(object, null);
@@ -500,7 +500,7 @@ export class GraphUpdater
     this._dryRun = options.dryRun === true;
     this._skipCommit = options.skipCommit === true;
     this._initialize = options.skipInitialize !== true;
-    this._convertFrom = options.target === CjsBlueClassesGraph.Target.VALUES_JSON ? "ConvertFromJSON" : "ConvertFromValues";
+    this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
       this._IndexValues(values);
@@ -541,7 +541,7 @@ export class GraphUpdater
     this._dryRun = false;
     this._skipCommit = options.skipCommit === true;
     this._initialize = options.skipInitialize !== true;
-    this._convertFrom = options.target === CjsBlueClassesGraph.Target.VALUES_JSON ? "ConvertFromJSON" : "ConvertFromValues";
+    this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
       this._IndexValues(values);

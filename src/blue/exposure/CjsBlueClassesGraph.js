@@ -6,7 +6,8 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * rest are GraphUpdater's.
  *
  * @typedef {object} CjsBlueClassesGraphOptions
- * @property {string} [target] `CjsBlueClassesGraph.Target`: values, or JSON-safe values.
+ * @property {string} [target] `CjsBlueClassesGraph.Target`: "values", or "json" for JSON-safe values; "red" and
+ *   "black" are not built and throw.
  * @property {number} [mask] The rows walked (`ClassInfo.RowMask` bits).
  * @property {boolean} [skipDefaults] Values out: members at their default left out.
  * @property {boolean} [skipGUIDs] Values out: `_guid` left out.
@@ -20,7 +21,7 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * does nothing else. `BlueClasses` keeps Carbon's own methods and meanings (its `Copy` makes a new object); these
  * hold our names (graph-methods-review.md § 7).
  *
- * `Target.VALUES_JSON` is values GraphUpdater writes and reads with each row's JSON conversion (non-finite floats as
+ * `Target.JSON` is values GraphUpdater writes and reads with each row's JSON conversion (non-finite floats as
  * text), ready for `JSON.stringify`; the caller stringifies and parses.
  */
 export class CjsBlueClassesGraph
@@ -29,7 +30,9 @@ export class CjsBlueClassesGraph
   /** The forms a door reads or writes. */
   static Target = {
     VALUES: "values",
-    VALUES_JSON: "values_json"
+    JSON: "json",
+    RED: "red",
+    BLACK: "black"
   };
 
   /**
@@ -45,7 +48,7 @@ export class CjsBlueClassesGraph
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
     {
       case CjsBlueClassesGraph.Target.VALUES:
-      case CjsBlueClassesGraph.Target.VALUES_JSON:
+      case CjsBlueClassesGraph.Target.JSON:
         return new GraphUpdater().GetValues(source, options);
 
       default:
@@ -67,7 +70,7 @@ export class CjsBlueClassesGraph
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
     {
       case CjsBlueClassesGraph.Target.VALUES:
-      case CjsBlueClassesGraph.Target.VALUES_JSON:
+      case CjsBlueClassesGraph.Target.JSON:
         return new GraphUpdater().Update(target, values, options);
 
       default:
@@ -91,7 +94,7 @@ export class CjsBlueClassesGraph
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
     {
       case CjsBlueClassesGraph.Target.VALUES:
-      case CjsBlueClassesGraph.Target.VALUES_JSON:
+      case CjsBlueClassesGraph.Target.JSON:
         if (!Object.hasOwn(values, "_type")) return new GraphUpdater().FromValues({ _type: classId, ...values }, options);
         if (values._type !== classId) throw new TypeError(`From: values of ${values._type} cannot make a ${classId}`);
         return new GraphUpdater().FromValues(values, options);
