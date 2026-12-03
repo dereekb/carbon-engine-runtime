@@ -23,9 +23,6 @@ const FORMAT_NAME = "CjsTgaFormat";
  */
 export class CjsTgaFormat extends CjsImageFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsTgaFormat";
-
     /**
      * Fast sniff: TGA has no magic bytes, so it needs its extension on the filename,
      * plus, when bytes are given, a plausible header. With no bytes it is Carbon's

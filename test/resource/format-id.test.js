@@ -8,5 +8,5 @@ test("every format's id is its declared class name", () =>
 {
   const classes = Object.entries(formats).filter(([ name, value ]) => typeof value === "function" && /^Cjs\w+Format$/.test(name));
   assert.ok(classes.length > 30);
-  for (const [ name, Format ] of classes) assert.equal(CjsFormat.getId(Format), name, name);
+  for (const [ name, Format ] of classes) assert.equal(CjsFormat.getID(Format), name, name);
 });

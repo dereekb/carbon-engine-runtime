@@ -1,6 +1,5 @@
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
-import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 import { prepareResourceFixture, pendingResourceFixture, purgeResourceFixture, failResourceFixture } from "../../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -8,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { blue, IInitialize, INotify } from "../../../npm/dist/blue/index.js";
 import { Tr2InteriorPlaceable, Tr2Model, WodPlaceableRes } from "../../../npm/dist/character/index.js";
 import { Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
-import { BlueResMan, CjsLoadingObject, TriGeometryRes } from "../../../npm/dist/resource/index.js";
+import { BlueResMan, TriGeometryRes } from "../../../npm/dist/resource/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { SharedGeometryBuffer } from "../../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -169,9 +168,8 @@ test("real object manager caches a builder while repeated placeable loads constr
   const { owner } = setup(t), value = owner();
   let reads = 0;
   blue.resMan = new BlueResMan({ source: { Read() { ++reads; return new Uint8Array([1]); } } });
-  class Format { static read() { return { visualModel: { _type: "Tr2Model", name: "authored", meshes: [] }, nearFadeDistance: 81 }; } }
-  CjsFormat.register(Format, "InteriorPlaceableFixtureFormat");
-  blue.resMan.RegisterExtension("placeable", CjsLoadingObject, { Format, Target: WodPlaceableRes });
+  const values = { visualModel: { _type: "Tr2Model", name: "authored", meshes: [] }, nearFadeDistance: 81 };
+  blue.resMan.RegisterObjectBuilder("placeable", () => ({ CreateObject() { return blue.classes.graph.ClassFrom(WodPlaceableRes, values); } }));
   value.placeableResPath = "res:/fixture.placeable";
   const first = await value.LoadPlaceableRes();
   first.visualModel.name = "edited";

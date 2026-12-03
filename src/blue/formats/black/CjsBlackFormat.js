@@ -27,8 +27,6 @@ const OUTPUTS = new Set([ OUTPUT_JSON, OUTPUT_PAYLOAD, OUTPUT_RUNTIME ]);
  */
 export class CjsBlackFormat extends CjsFormat
 {
-    static className = "CjsBlackFormat";
-
     /** The default output: "json", "payload" or "runtime". */
     _emit = OUTPUT_JSON;
 

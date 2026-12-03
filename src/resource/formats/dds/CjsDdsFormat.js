@@ -100,9 +100,6 @@ export class CjsDdsFormat extends CjsImageFormat
         return writeDds(packet);
     }
 
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsDdsFormat";
-
     /**
      * Fast sniff: a DDS has magic bytes, so the bytes decide, even against a contrary
      * extension. With no bytes it is Carbon's extension check on the filename. Never throws.

@@ -43,9 +43,6 @@ export const CJS_STATIC_FAMILIES = Object.freeze({
  */
 export class CjsStaticFormat extends CjsFormat
 {
-  /** Registered name; `constructor.name` does not survive minification. */
-  static className = "CjsStaticFormat";
-
   /**
    * Report which family a container holds, on the declaration seam.
    *
@@ -61,7 +58,7 @@ export class CjsStaticFormat extends CjsFormat
   {
     const detected = this.describe(input);
     return {
-      format: CjsFormat.getId(this),
+      format: CjsFormat.getID(this),
       source: options?.source || "buffer",
       recognized: detected.family !== CJS_STATIC_FAMILIES.UNKNOWN,
       supported: false,

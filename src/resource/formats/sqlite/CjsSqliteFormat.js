@@ -34,9 +34,6 @@ const MASTER_ROOT_PAGE = 1;
  * rounded.
  */
 export class CjsSqliteFormat extends CjsFormat {
-  /** Registered name; `constructor.name` does not survive minification. */
-  static className = "CjsSqliteFormat";
-
   /**
    * Reports whether bytes are a SQLite container, by signature.
    *
@@ -69,7 +66,7 @@ export class CjsSqliteFormat extends CjsFormat {
   static probeSupport(input, options = null) {
     const recognized = this.is(null, input);
     return {
-      format: CjsFormat.getId(this),
+      format: CjsFormat.getID(this),
       source: options?.source || "buffer",
       recognized,
       supported: recognized,
@@ -83,7 +80,7 @@ export class CjsSqliteFormat extends CjsFormat {
         { kind: OUTPUT_PAYLOAD, supported: recognized },
         { kind: OUTPUT_RAW, supported: recognized }
       ],
-      metadata: recognized ? this.inspect(input) : { family: CjsFormat.getId(this), decodable: false }
+      metadata: recognized ? this.inspect(input) : { family: CjsFormat.getID(this), decodable: false }
     };
   }
 
@@ -95,7 +92,7 @@ export class CjsSqliteFormat extends CjsFormat {
    */
   static inspect(input) {
     const header = ReadHeader(Normalize(input));
-    return { family: CjsFormat.getId(this), decodable: true, header };
+    return { family: CjsFormat.getID(this), decodable: true, header };
   }
 
   /**

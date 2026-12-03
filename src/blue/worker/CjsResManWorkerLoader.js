@@ -1,5 +1,5 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { requireRegisteredClassName } from "../../global/blueexposure/className.js";
+import { CjsFormat } from "../../resource/format/CjsFormat.js";
 import { Message, Operation, assertResourceSource } from "./protocol.js";
 import { CjsResManMainThreadLoader } from "./CjsResManMainThreadLoader.js";
 import { meta } from "#schema";
@@ -552,7 +552,7 @@ export class CjsResManWorkerLoader
     if (!value || typeof value !== "object" || !value.module) return null;
     return {
       module: String(value.module),
-      exportName: String(value.exportName || (Format ? requireRegisteredClassName(Format) : "default")),
+      exportName: String(value.exportName || (Format ? CjsFormat.getID(Format) : "default")),
       outputTypes: Array.isArray(value.outputTypes)
         ? value.outputTypes.map(String)
         : null,

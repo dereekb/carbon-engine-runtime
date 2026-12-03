@@ -41,9 +41,6 @@ import {
  */
 export class CjsCmfFormat extends CjsFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsCmfFormat";
-
     _emit = DEFAULT_VALUES.emit;
 
     _validateCrc = DEFAULT_VALUES.validateCrc;

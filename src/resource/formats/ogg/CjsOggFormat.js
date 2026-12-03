@@ -24,9 +24,6 @@ const FORMAT_NAME = "CjsOggFormat";
  */
 export class CjsOggFormat extends CjsFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsOggFormat";
-
     _values = DEFAULT_VALUES;
 
     /**

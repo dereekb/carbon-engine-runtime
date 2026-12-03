@@ -32,9 +32,6 @@ const ROOT_TYPES = new Set([ "dict", "list", "object" ]);
  * correctly and everything after it wrongly.
  */
 export class CjsSchemaBoundFormat extends CjsFormat {
-  /** Registered name; `constructor.name` does not survive minification. */
-  static className = "CjsSchemaBoundFormat";
-
   /**
    * Reports whether a schema can drive this reader.
    *
@@ -69,7 +66,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
   static probeSupport(input, options = null) {
     const usable = this.is(null, input, options);
     return {
-      format: CjsFormat.getId(this),
+      format: CjsFormat.getID(this),
       source: options?.source || "buffer",
       recognized: usable,
       supported: usable,
@@ -82,7 +79,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
         { kind: OUTPUT_PAYLOAD, supported: usable }
       ],
       metadata: usable ? this.inspect(input, options) : {
-        family: CjsFormat.getId(this),
+        family: CjsFormat.getID(this),
         requiresSchema: true,
         decodable: false
       }
@@ -100,7 +97,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
   static inspect(input, options = null) {
     const schema = this.schema(options?.schema ?? input);
     return {
-      family: CjsFormat.getId(this),
+      family: CjsFormat.getID(this),
       rootType: schema.type,
       requiresSchema: true,
       decodable: ROOT_TYPES.has(schema.type),

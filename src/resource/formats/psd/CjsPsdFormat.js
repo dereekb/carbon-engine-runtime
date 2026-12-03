@@ -193,8 +193,6 @@ export class CjsPsdFormat extends CjsImageFormat
         return toJsonWithByteSummary(value);
     }
 
-    static className = "CjsPsdFormat";
-
     static
     {
       CjsFormat.register(this, "CjsPsdFormat");

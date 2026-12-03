@@ -98,9 +98,6 @@ const READ_MODE_ASYNC = "async";
  */
 export class CjsFormat
 {
-  /** Stable name independent of minification; no registry is required. */
-  static className = "CjsFormat";
-
   options = {};
 
   /** Our per-registration worker policy, separate from decoder options. */
@@ -356,7 +353,7 @@ export class CjsFormat
     try
     {
       return {
-        format: CjsFormat.getId(this),
+        format: CjsFormat.getID(this),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: true,
         metadata: this.inspect(input, options || {}),
@@ -366,7 +363,7 @@ export class CjsFormat
     catch (error)
     {
       return {
-        format: CjsFormat.getId(this),
+        format: CjsFormat.getID(this),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         metadata: null,
@@ -400,7 +397,7 @@ export class CjsFormat
     catch (error)
     {
       report = {
-        format: CjsFormat.getId(this),
+        format: CjsFormat.getID(this),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         reason: error?.message || "Support probe failed.",
@@ -635,7 +632,7 @@ export class CjsFormat
     {
       throw new TypeError("CjsFormat.validateContract requires a CjsFormat subclass.");
     }
-    CjsFormat.getId(Constructor);
+    CjsFormat.getID(Constructor);
     if (!Array.isArray(Constructor.extensions))
     {
       throw new TypeError(`${FormatName(Constructor)} must declare extensions.`);
@@ -718,7 +715,7 @@ export class CjsFormat
   });
 
   /**
-   * Format class to registered id. Read only through getId().
+   * Format class to registered id. Read only through getID().
    *
    * @type {Map<Function, string>}
    */
@@ -766,7 +763,7 @@ export class CjsFormat
    * @returns {string} The registered id.
    * @throws {TypeError} When the class is not a registered format.
    */
-  static getId(Format)
+  static getID(Format)
   {
     const id = CjsFormat._ids.get(Format);
 
@@ -847,7 +844,7 @@ function normalizeSupportReport(Format, rawReport, options)
     || outputs.find(entry => entry.supported)?.output
     || "";
 
-  const format = CjsFormat.getId(Format);
+  const format = CjsFormat.getID(Format);
 
   return {
     format,

@@ -1,6 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
-import { requireRegisteredClassName } from "../../global/blueexposure/className.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
 // Source: blue/src/BlueResMan.cpp
@@ -3961,7 +3960,7 @@ export class BlueResMan extends IBlueResMan
     let candidates = [ ...descriptors ];
     if (options.format)
     {
-      candidates = candidates.filter(({ Format }) => Format === options.format || CjsFormat.getId(Format) === options.format);
+      candidates = candidates.filter(({ Format }) => Format === options.format);
     }
     if (options.emit !== undefined)
     {
@@ -4023,7 +4022,7 @@ export class BlueResMan extends IBlueResMan
     const error = new Error(`No registered format supports the content for .${ext}`);
     error.code = "CJS_RESOURCE_FORMAT_UNSUPPORTED";
     error.ext = ext;
-    error.formats = candidates.map(({ Format }) => requireRegisteredClassName(Format));
+    error.formats = candidates.map(({ Format }) => CjsFormat.getID(Format));
     throw error;
   }
 
@@ -4083,7 +4082,7 @@ export class BlueResMan extends IBlueResMan
     error.code = "CJS_RESOURCE_FORMAT_OUTPUT_MISSING";
     error.ext = ext;
     error.emit = emit;
-    error.formats = descriptors.map(({ Format }) => requireRegisteredClassName(Format));
+    error.formats = descriptors.map(({ Format }) => CjsFormat.getID(Format));
     return error;
   }
 
@@ -4148,7 +4147,7 @@ export class BlueResMan extends IBlueResMan
       const error = new Error(`Ambiguous formats registered for .${ext}`);
       error.code = "CJS_RESOURCE_FORMAT_AMBIGUOUS";
       error.ext = ext;
-      error.formats = candidates.map(({ Format }) => requireRegisteredClassName(Format));
+      error.formats = candidates.map(({ Format }) => CjsFormat.getID(Format));
       throw error;
     }
     return candidates[0];

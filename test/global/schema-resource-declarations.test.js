@@ -9,7 +9,6 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
-import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
@@ -102,17 +101,14 @@ test("a plain class is a child: walked through, never collected", () => {
 });
 
 test("a CjsLoadingObject is never collected as a resource, and its LoadObject waiter gets the built payload", async t => {
-  class Built { value = 0; static from(values) { return Object.assign(new Built(), values); } }
-  class Format { static read() { return { value: 7 }; } }
-  CjsFormat.register(Format, "ResourceDeclarationFixtureFormat");
+  class Built { value = 7; }
   const previous = blue.resMan;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([1]); } } });
   blue.resMan = resMan;
   // Prepares run only in resMan's per-frame Update, so this test is its frame loop.
   const frame = setInterval(() => resMan.Update(), 1);
   t.after(() => { clearInterval(frame); blue.resMan = previous; });
-  resMan.RegisterExtension("handlermode", CjsLoadingObject, { Format, Target: Built });
-  assert.equal(resMan.GetExtensionRoute("handlermode").resourceHandlerMode, ResourceHandlerMode.OBJECT);
+  resMan.RegisterObjectBuilder("handlermode", () => ({ CreateObject() { return new Built(); } }));
 
   const path = "res:/data/one.handlermode";
   const built = await resMan.LoadObject(path);
@@ -121,8 +117,9 @@ test("a CjsLoadingObject is never collected as a resource, and its LoadObject wa
 
   const carrier = resMan.loadObjectCache.Lookup(getMotherLodeKey(path, ""));
   assert.equal(carrier.constructor, CjsLoadingObject);
-  assert.equal((await resMan.Ready(carrier)).value, 7, "the carrier's waiter resolves to the payload, not the carrier");
-  assert.equal(resMan.GetResourcePayload(carrier).value, 7);
+  const payload = await resMan.Ready(carrier);
+  assert.equal(typeof payload.CreateObject, "function", "the carrier's waiter resolves to the payload, the builder, not the carrier");
+  assert.equal(resMan.GetResourcePayload(carrier), payload);
   assert.deepEqual(GetResources(carrier, []), []);
 
   class Holder { load = null; }

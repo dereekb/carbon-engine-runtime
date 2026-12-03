@@ -26,9 +26,6 @@ const OUTPUT_PAYLOAD = "payload";
  */
 export class CjsFsd32Format extends CjsFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsFsd32Format";
-
     /**
      * Test whether the caller explicitly selected the legacy FSD layout.
      *

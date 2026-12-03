@@ -24,9 +24,6 @@ const FORMAT_NAME = "CjsJpegFormat";
  */
 export class CjsJpegFormat extends CjsImageFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsJpegFormat";
-
     /**
      * Fast sniff: a JPEG has magic bytes, so the bytes decide, even against a contrary
      * extension. With no bytes it is Carbon's extension check on the filename. Never throws.

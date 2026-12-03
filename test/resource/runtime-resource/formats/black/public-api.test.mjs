@@ -50,7 +50,7 @@ test("the format exposes the standard profile API", () =>
     {
         assert.equal(typeof CjsBlackFormat[name], "function", name);
     }
-    assert.equal(CjsFormat.getId(CjsBlackFormat), "CjsBlackFormat");
+    assert.equal(CjsFormat.getID(CjsBlackFormat), "CjsBlackFormat");
     assert.equal(CjsBlackFormat.version, 1);
     assert.equal(new CjsBlackFormat().GetConfiguration().emit, "json");
     assert.equal(new CjsBlackFormat({ emit: "runtime" }).GetConfiguration().emit, "runtime");

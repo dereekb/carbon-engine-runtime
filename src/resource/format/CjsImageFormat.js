@@ -77,9 +77,6 @@ export class CjsImageFormat extends CjsFormat
     };
   }
 
-  /** Registered name; `constructor.name` does not survive minification. */
-  static className = "CjsImageFormat";
-
   /**
    * The bytes of a sniff candidate, or null when the input is not binary. Never
    * throws: `is` must answer false on garbage rather than fail.
@@ -259,7 +256,7 @@ export class CjsImageFormat extends CjsFormat
       throw error;
     }
     return {
-      sourceFormat: CjsFormat.getId(this),
+      sourceFormat: CjsFormat.getID(this),
       description: {
         type: bitmap.GetType(), format: bitmap.GetFormat(),
         width: bitmap.GetWidth(), height: bitmap.GetHeight(), depth: bitmap.GetDepth(),

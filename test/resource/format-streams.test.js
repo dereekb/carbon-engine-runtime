@@ -45,21 +45,18 @@ test("format stream declarations reuse Carbon flags and derive both checks", () 
 });
 
 class AudioFormat extends CjsFormat {
-  static className = "AudioFormat";
   static { CjsFormat.register(this, "AudioFormat"); }
   static extensions = [".streams"];
   static outputs = CjsFormat.defineOutputs({ packet: { default: true, outputStreams: STREAM_AUDIO }, inspect: {} });
   static is() { return true; }
-  static read(_bytes, options) { return { format: CjsFormat.getId(this), outputStreams: options.outputStreams }; }
+  static read(_bytes, options) { return { format: CjsFormat.getID(this), outputStreams: options.outputStreams }; }
 }
 class VideoFormat extends AudioFormat {
-  static className = "VideoFormat";
   static { CjsFormat.register(this, "VideoFormat"); }
   static read(bytes, options) { return super.read(bytes, options); }
   static outputs = CjsFormat.defineOutputs({ packet: { default: true, outputStreams: STREAM_VIDEO } });
 }
 class BothFormat extends AudioFormat {
-  static className = "BothFormat";
   static { CjsFormat.register(this, "BothFormat"); }
   static read(bytes, options) { return super.read(bytes, options); }
   static outputs = CjsFormat.defineOutputs({ packet: { default: true, outputStreams: STREAM_AUDIO_VIDEO } });

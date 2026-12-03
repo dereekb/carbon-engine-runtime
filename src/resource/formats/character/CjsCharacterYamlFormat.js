@@ -27,9 +27,6 @@ const wrappedHandlers = new WeakSet();
  */
 export class CjsCharacterYamlFormat extends CjsYamlFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsCharacterYamlFormat";
-
     static
     {
       CjsFormat.register(this, "CjsCharacterYamlFormat");

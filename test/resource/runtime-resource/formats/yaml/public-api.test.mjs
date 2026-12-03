@@ -19,7 +19,7 @@ test("format facade exposes the standard reusable API", () =>
         "GetConfiguration", "Inspect", "Read", "ReadDocument", "ReadPayload", "ReadRaw",
         "SetConfiguration", "ToJSON", "Write", "constructor"
     ].sort());
-    assert.equal(CjsFormat.getId(CjsYamlFormat), "CjsYamlFormat");
+    assert.equal(CjsFormat.getID(CjsYamlFormat), "CjsYamlFormat");
     assert.deepEqual(CjsYamlFormat.extensions, [ ".yaml", ".yml" ]);
 });
 

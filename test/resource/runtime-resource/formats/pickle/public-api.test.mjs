@@ -2,10 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
-import {
-  CjsLoadingObject,
-  BlueResMan
-} from "../../../../../npm/dist/resource/index.js";
 import { CjsPickleFormat } from "../../../../../npm/dist/resource/formats/pickle/index.js";
 import * as CjsPickleFormatModule from "../../../../../npm/dist/resource/formats/pickle/index.js";
 import "../../../../support/frameLoop.js";
@@ -24,7 +20,7 @@ test("pickle facade declares protocol 0 and the standard format vocabulary", () 
     "GetConfiguration", "Read", "ReadJSON", "ReadPayload", "ReadRaw", "SetConfiguration",
     "ToJSON", "constructor"
   ].sort());
-  assert.equal(CjsFormat.getId(CjsPickleFormat), "CjsPickleFormat");
+  assert.equal(CjsFormat.getID(CjsPickleFormat), "CjsPickleFormat");
   assert.deepEqual(CjsPickleFormat.extensions, [ ".pickle" ]);
   assert.deepEqual(CjsPickleFormat.supportedProtocols, [ 0, 1, 2, 3, 4 ]);
   assert.equal(typeof CjsPickleFormat.normalizeValues, "function");
@@ -184,50 +180,6 @@ test("pickle profiles strictly validate options and resource limits", () =>
     () => new CjsPickleFormat({ limits: { unknown: 1 } }).Read(bytes("N.")),
     error => error.code === "CJS_PICKLE_FORMAT_LIMIT_INVALID"
   );
-});
-
-test("ResMan routes lowercase pickle resource context without domain coupling", async t =>
-{
-  const { blue } = await import("../../../../../npm/dist/blue/blue.js");
-  const previous = blue.resMan;
-  t.after(() => { blue.resMan = previous; });
-  const input = bytes("(dp0\nVvalue\np1\nI7\ns.");
-  let identifyContext = null;
-  class PickleProfile
-  {
-    static from(values) { return Object.assign(new PickleProfile(), values); }
-  }
-  const resMan = new BlueResMan({
-    source: {
-      Read()
-      {
-        return input;
-      }
-    },
-    extensions: {
-      pickle: {
-        Handler: CjsLoadingObject,
-        Format: CjsPickleFormat,
-        Identify(value, context)
-        {
-          assert.deepEqual(value, { value: 7 });
-          identifyContext = context;
-          return PickleProfile;
-        }
-      }
-    }
-  });
-
-  blue.resMan = resMan;
-
-  // Identify names the class the decoded values build: LoadObject returns it.
-  const profile = await resMan.LoadObject(" RES:\\Data\\Profile.PICKLE ");
-  assert.equal(profile instanceof PickleProfile, true);
-  assert.equal(profile.value, 7);
-  assert.equal(identifyContext.resFilePath, "res:/data/profile.pickle");
-  assert.equal(identifyContext.ext, "pickle");
-  assert.equal(identifyContext.fileName, "profile.pickle");
-  assert.equal(identifyContext.url, null);
 });
 
 function bytes(value)

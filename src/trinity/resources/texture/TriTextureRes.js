@@ -138,7 +138,7 @@ export class TriTextureRes extends BlueAsyncRes
     try
     {
       return await BeCallbackMan.Add__Name(DECODE_BITMAP_CALLBACK,
-        { format: CjsFormat.getId(Format), input: asUint8Array(bytes), source: context.path }, BlueCallbackMan.BCBF_NONE, id);
+        { format: CjsFormat.getID(Format), input: asUint8Array(bytes), source: context.path }, BlueCallbackMan.BCBF_NONE, id);
     }
     finally
     {
@@ -212,7 +212,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   static _isDecodedImage(Format)
   {
-    return Format !== null && IMAGE_DECODE_FORMATS.get(CjsFormat.getId(Format)) === Format;
+    return Format !== null && IMAGE_DECODE_FORMATS.get(CjsFormat.getID(Format)) === Format;
   }
 
   /**

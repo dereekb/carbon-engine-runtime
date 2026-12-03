@@ -19,9 +19,6 @@ import { freetypeSizeMetrics, freetypeKerning, freetypeBitmapBox } from "./core/
  */
 export class CjsOpenTypeFormat extends CjsFormat
 {
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "CjsOpenTypeFormat";
-
     /**
      * Reads bytes using this instance's defaults and per-call overrides.
      *

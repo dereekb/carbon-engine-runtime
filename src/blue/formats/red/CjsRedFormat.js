@@ -13,8 +13,6 @@ import { CjsFormat } from "../../../resource/format/CjsFormat.js";
  */
 export class CjsRedFormat extends CjsFormat
 {
-    static className = "CjsRedFormat";
-
     /**
      * Read with the profile defaults and per-call native reader settings.
      * Adapted: resource profiles supply bytes or text to the Carbon reader.

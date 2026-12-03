@@ -25,7 +25,7 @@ export const CONVERT_BITMAP_CALLBACK = "image.convertBitmap";
 
 /** The image formats the job decodes, by format id. */
 export const IMAGE_DECODE_FORMATS = new Map([ CjsPngFormat, CjsJpegFormat, CjsTgaFormat, CjsVtaFormat, CjsGifFormat ]
-  .map(Format => [ CjsFormat.getId(Format), Format ]));
+  .map(Format => [ CjsFormat.getID(Format), Format ]));
 
 /**
  * The module for BeCallbackMan's composition to register
