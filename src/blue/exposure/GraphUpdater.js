@@ -20,6 +20,7 @@ import { IList } from "./IList.js";
 import { IRoot } from "./IRoot.js";
 import { INotify } from "./INotify.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
+import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 
 const { BLUE, BLUE_IMPOSTER } = ClassInfo.RowMask;
 
@@ -113,6 +114,12 @@ export class GraphUpdater
    */
   _copying = false;
 
+  /** Ours: the rows' conversion values are written with, `ConvertToJSON` for `Target.VALUES_JSON`. @type {string} */
+  _convertTo = "ConvertToValues";
+
+  /** Ours: the rows' conversion values are read with, `ConvertFromJSON` for `Target.VALUES_JSON`. @type {string} */
+  _convertFrom = "ConvertFromValues";
+
   /** Carbon's Copier::mLevel: only the outer copy releases operation state. @type {number} */
   _level = 0;
 
@@ -166,6 +173,7 @@ export class GraphUpdater
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._skipDefaults = options.skipDefaults === true;
     this._skipGUIDs = options.skipGUIDs === true;
+    this._convertTo = options.target === CjsBlueClassesGraph.Target.VALUES_JSON ? "ConvertToJSON" : "ConvertToValues";
     try
     {
       return this._WriteIRoot__Reference(object, null);
@@ -335,11 +343,11 @@ export class GraphUpdater
       case VARTYPE.DOUBLEARRAY: case VARTYPE.INTARRAY:
       case VARTYPE.INT8ARRAY: case VARTYPE.UINT8ARRAY: case VARTYPE.UINT8CLAMPEDARRAY:
       case VARTYPE.INT16ARRAY: case VARTYPE.UINT16ARRAY: case VARTYPE.UINT32ARRAY:
-        return entry.variable.ConvertToValues(entry, value);
+        return entry.variable[this._convertTo](entry, value);
       case VARTYPE.IROOT:
         return this._WriteEmbedded(entry, value, defaults);
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
-        return this._WriteIRoot__Pointer(entry.variable.ConvertToValues(entry, value));
+        return this._WriteIRoot__Pointer(entry.variable[this._convertTo](entry, value));
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
       {
         if (value === null) return null;
@@ -377,7 +385,7 @@ export class GraphUpdater
    */
   _WriteEmbedded(entry, value, defaults)
   {
-    if (entry.wrapped !== null) return entry.variable.ConvertToValues(entry, value);
+    if (entry.wrapped !== null) return entry.variable[this._convertTo](entry, value);
     if (this._QueryInterface(value, IList) !== null)
     {
       const values = this._WriteList(value);
@@ -492,6 +500,7 @@ export class GraphUpdater
     this._dryRun = options.dryRun === true;
     this._skipCommit = options.skipCommit === true;
     this._initialize = options.skipInitialize !== true;
+    this._convertFrom = options.target === CjsBlueClassesGraph.Target.VALUES_JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
       this._IndexValues(values);
@@ -532,6 +541,7 @@ export class GraphUpdater
     this._dryRun = false;
     this._skipCommit = options.skipCommit === true;
     this._initialize = options.skipInitialize !== true;
+    this._convertFrom = options.target === CjsBlueClassesGraph.Target.VALUES_JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
       this._IndexValues(values);
@@ -770,9 +780,9 @@ export class GraphUpdater
       default:
       {
         const scratch = {};
-        if (!entry.variable.ConvertFromValues(entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
+        if (!entry.variable[this._convertFrom](entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
         if (entry.variable.AreEqual(entry, current, scratch[slot])) return false;
-        if (!this._dryRun) entry.variable.ConvertFromValues(entry, holder, slot, value);
+        if (!this._dryRun) entry.variable[this._convertFrom](entry, holder, slot, value);
         return true;
       }
     }
@@ -810,7 +820,7 @@ export class GraphUpdater
   _UpdateByValues(entry, holder, slot, current, value)
   {
     if (GraphUpdater._SameValues(this._WriteMember(entry, current, null), value)) return false;
-    if (!this._dryRun && !entry.variable.ConvertFromValues(entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
+    if (!this._dryRun && !entry.variable[this._convertFrom](entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
     return true;
   }
 
@@ -830,7 +840,7 @@ export class GraphUpdater
   _Store(entry, holder, slot, current, next)
   {
     if (next === (current ?? null)) return false;
-    if (!this._dryRun && !entry.variable.ConvertFromValues(entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
+    if (!this._dryRun && !entry.variable[this._convertFrom](entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
     return true;
   }
 
