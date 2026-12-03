@@ -12,8 +12,6 @@
 // imports reach Tr2RenderContext_GetMainThreadRenderContext (through the state
 // manager, Tr2RingBuffer and Tr2PerObjectData's Tr2Renderer), so entering this
 // module first evaluates `Tr2RenderContext extends Tr2RenderContextBase` early.
-// Trinity loads before any sub-path (device resource registration decision,
-// "Approved step 2"), so that order holds.
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { meta } from "#schema";
@@ -144,14 +142,9 @@ export class Tr2RenderContextBase extends IRoot
   /**
    * Draws one finalized batch accumulator.
    *
-   * Carbon's RenderBatches (Tr2RenderContext.h:37-52) walks the accumulator and
-   * issues draws immediately, through `RenderBatchesInOrder`, and so does this.
-   * THE BACKEND IS NEVER HANDED A BATCH: Carbon declares this family on
-   * `Tr2RenderContext.h` and a grep of `trinity/trinityal/` finds none of it.
-   * Until 2026-09-10 this forwarded to an AL method of the same name, which is
-   * the inversion the whole lane was opened to undo - the backend then needed
-   * a resolver and a dispatcher to turn batches into bindings, and the
-   * material's own apply was never reached.
+   * `RenderBatchesInOrder` walks the accumulator and issues draws immediately.
+   * The Trinity context applies the material and submits individual draw commands
+   * through the abstraction layer (Tr2RenderContext.cpp:353-458, 788-803).
    *
    * The accumulator is passed by reference, not copied. It is finalized by the
    * time it arrives - sorting and grouping are Trinity's - and copying it would

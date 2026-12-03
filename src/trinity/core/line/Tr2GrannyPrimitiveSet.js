@@ -163,7 +163,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    *
    * Carbon prepares here (Tr2GrannyPrimitiveSet::Initialize); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted Acquires the authored resource after reader population (cpp:38-44). Carbon prepares here (Tr2GrannyPrimitiveSet::Initialize); here nothing prepares during a build: the fi
    * @carbon
@@ -267,8 +267,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * preparing is what uploads them and recomputes boundingSphere (mean centre,
    * maximum point distance), which picking and culling read. IsGood then
    * stamps the set as in use, since its resource reloaded under a set that is
-   * being drawn; one rebuilt and never drawn is still released by the sweep
-   * (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * being drawn. The device sweep releases a rebuilt set left unused.
    *
    * @adapted Rebuilds only a successfully prepared current resource (cpp:194-202). Prepares now, as Carbon does, rather than on first use: CreatePrimitive replaced the points and inde
    * @carbon
@@ -406,7 +405,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
    * set already drawn would otherwise keep its old colour. No CPU state changes
    * here (the bounds it recomputes are unchanged). IsGood then lists and stamps the set
    * as in use, since a recolour is for display; one recoloured and never drawn
-   * is still released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * is still released by the sweep.
    *
    * @adapted Updates cached vertex colors, without reassigning the authored color field (cpp:519-526). Prepares now, as Carbon does, rather than on first use: preparing is the only pa
    * @carbon

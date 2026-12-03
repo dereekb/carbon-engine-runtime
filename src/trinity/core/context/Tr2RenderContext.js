@@ -2,7 +2,7 @@
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 //   trinity/trinityal/*/Tr2RenderContext*.h (command surface)
-// Hand-maintained amalgam of two Carbon surfaces (audited 2026-07-18):
+// Combines two Carbon context surfaces.
 // 1. The command surface (PushRenderTarget/Clear/SetViewport/Present/
 //    SetRenderState/...) mirrors the backend AL context classes and CALLS the
 //    installed backend, as Carbon does.
@@ -90,9 +90,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
 
   _viewport = null;
 
-  // THE VIEW AND PROJECTION STATE IS NOT HERE. It is Tr2Renderer's
-  // (Tr2Renderer.cpp:51-118), set per pass and read back through its statics;
-  // it lived here until Ruling 9 (2026-10-18).
+  // Tr2Renderer owns the view and projection state and sets it per pass
+  // (Tr2Renderer.cpp:51-118).
 
   // Carbon keeps ONE pool allocator as a Tr2Renderer static, created in
   // Initialize (Tr2Renderer.cpp:345), read through GetPoolAllocator
@@ -103,10 +102,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   // chunks once it exists.
   _poolAllocator = null;
 
-  // THE FRAME CLOCK IS NOT HERE. It was, as a stand-in while the tick was
-  // unported; the tick landed on TriDevice (2026-09-18) and the readers moved
-  // to Tr2Renderer's statics with it, which is where Carbon declares them
-  // (Tr2Renderer.h:125-133).
+  // TriDevice advances the frame clock. Tr2Renderer exposes the frame times
+  // through its statics (Tr2Renderer.h:125-133).
 
   _debugRenderer = null;
 
@@ -788,10 +785,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds the shader program following draws use.
    *
    * Carbon's effect state manager calls this from `ApplyShaderProgram`
-   * (`Tr2EffectStateManager.cpp:770-776`), and a NULL program is the unbind its
-   * else branch performs with a default-constructed one. This context had no
-   * such method at all until 2026-09-09, which is why the manager recorded a
-   * handle and bound nothing.
+   * (`Tr2EffectStateManager.cpp:770-776`). A default-constructed program unbinds
+   * the active program.
    *
    * @param {object} shaderProgram A `Tr2ShaderProgramAL`; a default one unbinds.
    * @returns {number} An `ALResult`: whether the backend accepted it.
@@ -1143,10 +1138,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Standalone surfaces use Tr2SwapChain::Present via TriStepPresentSwapChain.
    * Browser backends publish completed canvas work in EndScene instead.
    *
-   * Carbon's `Tr2RenderContext` INHERITS `Tr2RenderContextAL`, so its `Present`
-   * is the AL's. We compose, so this forwards. It was called `PresentSwapChain`
-   * and took a swap chain it ignored until 2026-09-09; that name belongs to the
-   * render STEP and Carbon has no such method on either context.
+   * Forwards presentation to the composed abstraction-layer context. Carbon
+   * inherits the same operation from `Tr2RenderContextAL`.
    *
    * @returns {number} An `ALResult` value.
    */
@@ -1305,12 +1298,8 @@ export { Tr2RenderContext as Tr2PrimaryRenderContext };
 // caller with no context of its own gets, and the one every `Tr2Renderer`
 // static acts on.
 //
-// IT REPLACES AN INVENTED NAME. This was `Tr2RenderContext_GetMainThreadRenderContext()`, an
-// eagerly-constructed static field - the right mechanism under a name Carbon
-// does not use, which is exactly the failure agent-rules rule 3 describes. The
-// creation is lazy here because Carbon's is, and because a context built while
-// this module is still evaluating is a context built before anything could
-// have composed a backend onto it.
+// Lazy construction follows Carbon and lets module initialization finish
+// before a render context is created.
 let s_mainThreadRenderContext = null;
 
 /**

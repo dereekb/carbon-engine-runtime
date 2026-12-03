@@ -8,7 +8,7 @@ import { exposure as be } from "#be";
 // a line list or a triangle list, remembering where each owner's primitives
 // start; EndRender uploads both lists through a ring vertex buffer and draws
 // them with DebugPrimitive.fx, the way Carbon's EndRender does (cpp:827-876).
-// Carbon's overloads are one method each (skill rule 11); the variant names
+// Each Carbon overload has a distinct method. The variant names
 // match ITr2DebugRenderer2.
 import { ITr2DebugRenderer2, ITr2DebugRenderable, Tr2DebugColor } from "#interfaces";
 import { type } from "#schema";
@@ -137,8 +137,8 @@ function LineNormal(p0, p1)
 }
 
 /**
- * XMVector3TransformNormal: the upper 3x3 only, no translation (see the
- * carbon-math-conventions skill). Row-vector v * M on the shared layout.
+ * XMVector3TransformNormal uses the upper 3x3 without translation. The shared matrix
+ * layout gives the row-vector transform `v * M`.
  * @param {vec3} out
  * @param {vec3} v
  * @param {mat4} m
@@ -1461,9 +1461,8 @@ export class Tr2DebugRenderer extends ITr2DebugRenderer2
   }
 
   /**
-   * Carbon GetColorForOption (cpp:908-917), with its output parameter as the
-   * return value (skill rule 11), which is also what the exposed
-   * PyGetColorForOption returns (cpp:925-941).
+   * Returns the color that native GetColorForOption writes to its output parameter
+   * (cpp:908-917), matching PyGetColorForOption (cpp:925-941).
    *
    * @implemented
    * @param {string} option

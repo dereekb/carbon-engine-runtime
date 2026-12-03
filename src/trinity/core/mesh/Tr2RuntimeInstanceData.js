@@ -516,7 +516,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * uploads the packed bytes into it. IsGood then lists and stamps the provider as in
    * use, since published rows are about to be drawn; one published and never
    * drawn is still released by the sweep, and its CPU rows survive for the next
-   * prepare (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * prepare.
    *
    * @adapted
    */

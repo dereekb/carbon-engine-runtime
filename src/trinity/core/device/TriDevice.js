@@ -768,8 +768,7 @@ export class TriDevice extends ITriDevice
   {
     // Trinity's registry, walked as a copy: a release may unregister. A scene-content
     // resource drops back to NONE and keeps its entry, so the prepare walk below, or its
-    // next use, prepares it again (docs internal/decisions/device-resource-registration.md,
-    // Revised lifecycle § 3).
+    // next use, prepares it again.
     const registered = TriDevice.GetResourcesRegistered();
     for (let i = 0; i < registered.length; i++)
     {

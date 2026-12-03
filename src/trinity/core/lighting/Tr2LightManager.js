@@ -136,9 +136,7 @@ function calculateShadowMapAtlasSettings(shadowQuality)
 
 // Carbon packs these halves through Float_16(...) (Tr2LightManager.cpp:297,
 // :328-329), which rounds to nearest. num.toHalfFloatCarbon is the runtime's Carbon-specific
-// half codec and rounds identically for every in-range value; an earlier
-// file-local encoder here TRUNCATED, a 1-ulp divergence from Carbon,
-// removed 2026-09-08.
+// half codec and rounds to nearest for the representable input range.
 const toHalf = num.toHalfFloatCarbon;
 
 /**

@@ -1,9 +1,9 @@
 // A module beside the device, so Trinity's registry (CjsTrinity.js) and the
 // Tr2DeviceResource base name a resource's state without importing each other:
 // CjsTrinity.js imports nothing that reaches the device-resource classes.
-// Ours: Carbon's Tr2DeviceResource has no state; a resource lives from its
-// constructor to its destructor (docs internal/decisions/device-resource-registration.md,
-// *Revised lifecycle* § 3).
+// Carbon registers a resource in its constructor and unregisters it in its
+// destructor (Tr2DeviceResource.cpp:10-18). These states let a JavaScript
+// resource keep its registry entry while releasing its device objects.
 
 /**
  * A scene-content device resource's state: `NONE` (no device objects) or `PREPARED`
@@ -25,8 +25,6 @@ export const TICKS_PER_SECOND = 10000000;
  * Seconds of Blue frame time a scene-content resource waits after a failed
  * prepare before its next use tries again, so a broken resource does not re-run
  * its prepare for every draw.
- *
- * Ours, with the rest of the lifecycle (Ruru, 2026-11-02).
  *
  * @type {number}
  */

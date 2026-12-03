@@ -254,12 +254,12 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *
    * Carbon prepares here (its constructor); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted Carbon registers with the device here, as the Tr2DeviceResource
    *   base constructor does (Tr2DeviceResource.cpp:10-13). Here it registers on
    *   use (IsGood at its use site), so one built and never drawn is never listed
-   *   and one left unused is released (docs internal/decisions/device-resource-registration.md).
+   *   and the device sweep releases a set left unused.
    */
   constructor()
   {
@@ -326,7 +326,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *   currentSubmittedLineCount and rebuilds boundingSphere, which the next draw
    *   counts and culls by. IsGood then lists and stamps the set as in use, since a width
    *   edit is made to lines being shown; one edited and never drawn is still
-   *   released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   released by the sweep.
    * @carbon
    */
 
@@ -650,7 +650,7 @@ export class Tr2CurveLineSet extends ITr2Renderable
    *   records currentSubmittedLineCount and rebuilds boundingSphere from the line
    *   points, which the next draw counts and culls by. IsGood then lists and stamps the
    *   set as in use, since submitted lines are about to be drawn; one submitted
-   *   and never drawn is still released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   and never drawn is still released by the sweep.
    */
   SubmitChanges()
   {

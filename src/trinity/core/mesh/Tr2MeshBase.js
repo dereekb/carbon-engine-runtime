@@ -467,11 +467,8 @@ export class Tr2MeshBase extends IListNotify
   /**
    * The geometry this mesh draws from.
    *
-   * PURE VIRTUAL IN CARBON (`Tr2MeshBase.h:69`), and missing from this base
-   * until 2026-09-05 - only `Tr2Mesh` declared it. Every caller therefore
-   * wrote `mesh?.GetGeometryResource()`, hedging against a base that had the
-   * method in Carbon and not here. A mesh with no geometry to name is not a
-   * mesh, so this throws rather than returning null: returning null would let
+   * Carbon declares this method pure virtual (`Tr2MeshBase.h:69`). The base throws
+   * when the subclass omits the implementation. Returning null would let
    * a subclass that forgot it draw nothing, silently.
    *
    * @abstract

@@ -175,7 +175,7 @@ export class Tr2SolidSet extends IInitialize
    * rebuilds boundingSphere from their corners, and the next draw's culling
    * and vertex count read those. IsGood then lists and stamps the set as in use, since
    * submitted triangles are about to be drawn; one submitted and never drawn is
-   * still released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * still released by the sweep.
    *
    * @adapted
    */
@@ -213,7 +213,7 @@ export class Tr2SolidSet extends IInitialize
    *
    * Carbon prepares here (Tr2SolidSet::Initialize); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted
    * @carbon
