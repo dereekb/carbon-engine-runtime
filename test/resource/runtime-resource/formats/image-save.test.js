@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CjsFormat } from "../../../../src/resource/format/CjsFormat.js";
 
 import { CjsPngFormat } from "../../../../src/resource/formats/png/index.js";
 import { CjsJpegFormat } from "../../../../src/resource/formats/jpeg/index.js";
@@ -34,11 +35,11 @@ test("each format keeps Carbon's dimension check and accepts any convertible for
 
     for (const Format of [ CjsPngFormat, CjsJpegFormat, CjsTgaFormat ])
     {
-        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_2D, rgba)).code, OK, Format.className);
+        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_2D, rgba)).code, OK, CjsFormat.getID(Format));
         // Block-compressed: Carbon refuses, ours converts.
-        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_2D, block)).code, OK, `${Format.className} BC1`);
-        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_2D, rgba, 2)).code, REFUSED, `${Format.className} array`);
-        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_CUBE, rgba)).code, REFUSED, `${Format.className} cube`);
+        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_2D, block)).code, OK, `${CjsFormat.getID(Format)} BC1`);
+        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_2D, rgba, 2)).code, REFUSED, `${CjsFormat.getID(Format)} array`);
+        assert.equal(Format.isSaveSupported(dims(TextureType.TEX_TYPE_CUBE, rgba)).code, REFUSED, `${CjsFormat.getID(Format)} cube`);
     }
 
     // Tr2PngHandler.cpp:511-517 takes 1D or 2D; the JPEG and TGA handlers take 2D only.
@@ -52,11 +53,11 @@ test("PNG and TGA save the pixels exactly, converting from B8G8R8A8", async () =
     for (const Format of [ CjsPngFormat, CjsTgaFormat ])
     {
         const { result, bytes } = Format.save(bgraBitmap());
-        assert.equal(result.code, OK, Format.className);
+        assert.equal(result.code, OK, CjsFormat.getID(Format));
         const decoded = await Format.readAsync(bytes, { emit: "rgba" });
         assert.equal(decoded.width, 2);
         assert.equal(decoded.height, 2);
-        assert.deepEqual([ ...decoded.data.subarray(0, 16) ], RGBA, Format.className);
+        assert.deepEqual([ ...decoded.data.subarray(0, 16) ], RGBA, CjsFormat.getID(Format));
     }
 });
 
@@ -94,7 +95,7 @@ test("an invalid bitmap is refused as Carbon refuses it", () =>
     for (const Format of [ CjsPngFormat, CjsJpegFormat, CjsTgaFormat ])
     {
         const { result, bytes } = Format.save(new HostBitmap());
-        assert.equal(result.code, ImageIOResult.Code.INVALID_BITMAP, Format.className);
+        assert.equal(result.code, ImageIOResult.Code.INVALID_BITMAP, CjsFormat.getID(Format));
         assert.equal(bytes, null);
     }
 });
