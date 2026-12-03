@@ -143,7 +143,7 @@ export class EveKDdroneManagementTree extends IRoot
    * Builds the k-d tree over the agents and sizes the per-behavior search
    * result block (Carbon EveKDdroneManagementTree::CreateTree, cpp:18-42).
    *
-   * The root AgentRef is copied into m_tree by value (cpp:28-29, ruling 16),
+   * The root AgentRef is copied into m_tree by value (cpp:28-29),
    * so the tree's root is a separate record from its agentRefs entry.
    *
    * @implemented

@@ -205,7 +205,7 @@ export class EveChildCloud extends ITr2Renderable
    *   Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13).
    *   Here it does both on its first use (IsGood at its use site), so one built
    *   and never drawn is never listed and holds no device objects, and one left
-   *   unused is released (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   unused is released.
    */
   constructor()
   {
@@ -218,7 +218,7 @@ export class EveChildCloud extends ITr2Renderable
    *
    * @adapted explicit destruction replaces C++ buffer assignment, and only a
    *   prepared cloud prepares again; one not yet used is prepared by its first
-   *   use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   use.
    * @carbon
    */
 
@@ -234,7 +234,7 @@ export class EveChildCloud extends ITr2Renderable
    * and index buffers and prepares them again. The vertex declaration is kept.
    *
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
-   *   by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   by its first use.
    * @carbon
    */
 

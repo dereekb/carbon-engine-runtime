@@ -375,7 +375,7 @@ export class EveBoosterSet2 extends IInitialize
    * @adapted Carbon registers with the device here, as the Tr2DeviceResource
    *   base constructor does (Tr2DeviceResource.cpp:10-13). Here the set registers
    *   on use (IsGood at its use site), so one built and never drawn is never
-   *   listed and one left unused is released (docs internal/decisions/device-resource-registration.md).
+   *   listed and one left unused is released.
    */
   constructor()
   {
@@ -442,8 +442,7 @@ export class EveBoosterSet2 extends IInitialize
    *   derives what Add derives from them: the flares, the bounding sphere and
    *   the max size. Every renderable instance is bound back to this set. Nothing
    *   prepares here: the first use (IsGood) does, so a build that fails or is
-   *   never drawn holds no device objects (docs internal/decisions/device-resource-registration.md,
-   *   Revised lifecycle § 2).
+   *   never drawn holds no device objects.
    * @carbon
    */
 

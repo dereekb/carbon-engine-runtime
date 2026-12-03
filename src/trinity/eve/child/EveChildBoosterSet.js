@@ -362,7 +362,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @adapted a set whose boosters arrived as records rather than through Add
    *   derives what Add derives from them: the flares, the bounding sphere and
    *   the max size. Only a prepared set prepares again; one not yet used is
-   *   prepared by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   prepared by its first use.
    * @carbon
    */
 

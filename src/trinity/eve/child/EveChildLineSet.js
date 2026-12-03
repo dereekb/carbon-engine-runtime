@@ -245,7 +245,7 @@ export class EveChildLineSet extends EveSpaceObjectChild
    * @adapted Carbon registers with the device here, as the Tr2DeviceResource
    *   base constructor does (Tr2DeviceResource.cpp:10-13). Here it registers on
    *   use (IsGood at its use site), so one built and never drawn is never listed
-   *   and one left unused is released (docs internal/decisions/device-resource-registration.md).
+   *   and one left unused is released.
    */
   constructor()
   {

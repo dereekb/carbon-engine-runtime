@@ -712,8 +712,7 @@ export class EveTurretSet extends IInitialize
    *
    * Carbon's constructor registers with the device and prepares (cpp:122). Here
    * the set registers and prepares on its first use (IsGood at its use site), so a
-   * build that fails or is never drawn holds no device objects
-   * (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * build that fails or is never drawn holds no device objects.
    *
    * @implemented
    * @carbon

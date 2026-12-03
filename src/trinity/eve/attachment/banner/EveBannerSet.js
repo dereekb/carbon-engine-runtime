@@ -190,7 +190,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   as the Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13).
    *   Here the set does both on use (IsGood at its use site), so one built and never
    *   drawn is never listed and holds no device objects, and one left unused is
-   *   released (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   released.
    */
   constructor()
   {
@@ -225,8 +225,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @adapted Tr2SuballocatedBuffer has no Free, so the old allocations are
    *   dropped rather than returned. The bounds are built always, since visibility
    *   needs them before the first use; the geometry only once the set is
-   *   prepared, and otherwise by _OnPrepareResources, so a build allocates nothing
-   *   (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   prepared, and otherwise by _OnPrepareResources, so a build allocates nothing.
    */
   Rebuild()
   {
@@ -863,8 +862,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @adapted Carbon prepares here (the constructor, cpp:98); here nothing prepares during a
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
-   *   holds no device objects (docs internal/decisions/device-resource-registration.md,
-   *   Revised lifecycle § 2).
+   *   holds no device objects.
    * @carbon
    */
 

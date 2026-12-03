@@ -94,7 +94,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    *   Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13).
    *   Here it does both on its first use (IsGood at its use site), so one built
    *   and never drawn is never listed and holds no device objects, and one left
-   *   unused is released (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   unused is released.
    */
   constructor()
   {
@@ -233,7 +233,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm::Initialize (cpp:60-64): a loaded storm prepares its resources.
    *
    * @adapted only a prepared storm prepares again; one not yet used is prepared
-   *   by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   by its first use.
    * @carbon
    */
 
@@ -302,7 +302,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    *
    * @adapted the CPU instances are built always; the per-instance buffer only for a
    *   prepared storm, and otherwise by _OnPrepareResources, so a build allocates
-   *   nothing (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   nothing.
    */
   Rebuild()
   {

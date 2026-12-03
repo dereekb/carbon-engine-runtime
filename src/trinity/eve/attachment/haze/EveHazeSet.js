@@ -205,7 +205,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @adapted Carbon registers with the device here, as the Tr2DeviceResource
    *   base constructor does (Tr2DeviceResource.cpp:10-13). Here the set registers
    *   on use (IsGood at its use site), so one built and never drawn is never
-   *   listed and one left unused is released (docs internal/decisions/device-resource-registration.md).
+   *   listed and one left unused is released.
    */
   constructor()
   {
@@ -246,8 +246,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @adapted Carbon prepares here (cpp:79); here nothing prepares during a
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
-   *   holds no device objects (docs internal/decisions/device-resource-registration.md,
-   *   Revised lifecycle § 2).
+   *   holds no device objects.
    * @carbon
    */
 
@@ -262,8 +261,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * then the bounds.
    *
    * @adapted only a prepared set prepares again; one not yet used is prepared by
-   *   its first use (docs internal/decisions/device-resource-registration.md,
-   *   Revised lifecycle § 2).
+   *   its first use.
    */
   Rebuild()
   {

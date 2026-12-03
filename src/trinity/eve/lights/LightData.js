@@ -190,7 +190,7 @@ export class LightData
    * castsShadows (PerLightShadowSetting) = DISABLED. Carbon now declares an
    * EnumFilter<ShadowQuality> here, default-constructed to no bits (Tr2Light.h:50).
    *
-   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting (eve-carbon-version-conflicts.md); Carbon Tr2Light.h:50
+   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting; Carbon Tr2Light.h:50
    * @carbon
    */
   @type.int32
@@ -281,13 +281,12 @@ export class LightData
    *
    * @adapted - Carbon returns the record by value. Every caller converts lights in a
    *   per-frame loop and hands the record straight to the light manager, which
-   *   copies it, so the record is written into `out` (ruling 16's
-   *   established out-form) rather than allocated per light.
+   *   copies it, so writing into the caller's `out` avoids a per-light allocation.
    *   - Carbon narrows innerRadius, the direction and the angles to Float_16 and
    *   packs the flags with the profile index through PackFlags (cpp:54-55).
    *   Here they stay float and the profile stays on the record; the light
    *   manager packs both when it builds the light buffer (Tr2LightManager._Pack).
-   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting (eve-carbon-version-conflicts.md); Carbon Tr2Light.cpp:65-68
+   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting; Carbon Tr2Light.cpp:65-68
    *   So the shadow flag keeps that setting's rule: ALWAYS_ENABLED, or
    *   ENABLED_ONLY_ON_HIGH_QUALITY at High or Raytraced, where Carbon tests
    *   castsShadows.HasBit( shadowQuality ).

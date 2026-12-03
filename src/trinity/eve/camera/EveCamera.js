@@ -653,7 +653,7 @@ export class EveCamera extends INotify
    * and starts the field-of-view animation towards it. The zoom curve is
    * BlueCastPtr'd to Tr2CurveScalar. A key at or past the last key wraps to 0;
    * Carbon then indexes the keys unchecked, so a negative key throws here
-   * instead of reading undefined (ruling 11), after storing it as Carbon does.
+   * instead of reading undefined, after storing it as Carbon does.
    *
    * @implemented
    * @param {number} [key] The key to jump to; -1 steps to the next one.

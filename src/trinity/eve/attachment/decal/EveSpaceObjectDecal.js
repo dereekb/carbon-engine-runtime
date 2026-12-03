@@ -86,8 +86,7 @@ export class EveSpaceObjectDecal extends IInitialize
    * @adapted Carbon registers with the device and prepares its resources here,
    *   as its Tr2DeviceResource base does (Tr2DeviceResource.cpp:10-13); here the
    *   decal does both on its first use, when GetRenderables asks IsGood, so a
-   *   decal built and never drawn is never listed and holds no device objects
-   *   (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   decal built and never drawn is never listed and holds no device objects.
    *   Destruct still unregisters.
    */
   constructor()
@@ -290,8 +289,7 @@ export class EveSpaceObjectDecal extends IInitialize
    *
    * @adapted Carbon prepares here (cpp:80); here nothing prepares during a
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
-   *   holds no device objects (docs internal/decisions/device-resource-registration.md,
-   *   Revised lifecycle § 2).
+   *   holds no device objects.
    * @carbon
    */
 

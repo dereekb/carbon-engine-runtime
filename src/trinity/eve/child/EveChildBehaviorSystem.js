@@ -193,7 +193,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *   Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13).
    *   Here it does both on its first use (IsGood at its use site), so one built
    *   and never drawn is never listed and holds no device objects, and one left
-   *   unused is released (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   unused is released.
    */
   constructor()
   {
@@ -461,9 +461,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
     // stores Inverse(W) untransposed, the transpose of what the shader reads
     // everywhere else. It is invisible for a rotation-free placement and wrong
     // under a rotated one. Carbon writes it as a plain copy, so this does too
-    // and the stored bytes match Carbon's exactly. Reported upstream;
-    // do not "fix" it without a Carbon-side decision, because art and DNA were
-    // authored against the shipped behaviour.
+    // and the stored bytes match Carbon's exactly.
     const inverse = EveChildBehaviorSystem._inverseScratch;
     if (!mat4.invert(inverse, this.worldTransform))
     {
@@ -656,7 +654,7 @@ export class EveChildBehaviorSystem extends EveSpaceObjectChild
    *
    * @adapted the count is always kept; the streams are reallocated only for a
    *   prepared system, and otherwise by _OnPrepareResources, so a build allocates
-   *   nothing (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   nothing.
    * @carbon
    */
 
