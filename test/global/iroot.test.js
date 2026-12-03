@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -25,6 +26,26 @@ class RootTestChild extends RootTestObject {}
 meta.define(RootTestChild, { name: "IRootTestChild", interfaces: [ RootTestChild ], chainTo: RootTestObject });
 
 const classes = new BlueClasses();
+
+test("IRoot inherits the graph ingress while retaining its native exposure", () =>
+{
+  assert.equal(Object.getPrototypeOf(IRoot.prototype), ICjsGraphRoot.prototype);
+  assert.equal(Object.getPrototypeOf(IRoot), ICjsGraphRoot);
+  const value = new RootTestChild();
+  assert.equal(value.__cjs, null);
+  for (const name of [ "Destruct", "OnDestruct", "IsDestructed", "GetGuid", "GetValues", "SetValues", "Traverse" ])
+  {
+    assert.equal(Object.hasOwn(IRoot.prototype, name), false, name);
+    assert.equal(value[name], ICjsGraphRoot.prototype[name], name);
+  }
+  const identity = value.GetGuid();
+  assert.ok(identity > 0);
+  assert.equal(value.GetGuid(), identity);
+  assert.equal(value.ClassType().classId, "IRootTestChild");
+  assert.equal(value.QueryInterface(IRoot), value);
+  assert.equal(RootTestChild.from({ value: 11 }).constructor, RootTestChild);
+  assert.equal("CommitValues" in value, false);
+});
 
 test("IRoot exposes root identity and shared concrete class metadata", () =>
 {

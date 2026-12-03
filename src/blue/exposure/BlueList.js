@@ -672,6 +672,41 @@ export class BlueList extends Array
   }
 
   /**
+   * Returns this object's values through its root interface.
+   * @delegates IList#GetValues
+   * @param {object} [options] The values options.
+   * @returns {object} The values.
+   */
+  GetValues(options)
+  {
+    return IList.prototype.GetValues.call(this, options);
+  }
+
+  /**
+   * Writes values through this object's root interface.
+   * @delegates IList#SetValues
+   * @param {?object} values Plain values.
+   * @param {object} [options] The values options.
+   * @returns {object|false} The changes, or false.
+   */
+  SetValues(values, options)
+  {
+    return IList.prototype.SetValues.call(this, values, options);
+  }
+
+  /**
+   * Visits this object and its declared children through its root interface.
+   * @delegates IList#Traverse
+   * @param {Function} visit The visit callback.
+   * @param {object} [options] The traversal options.
+   * @returns {number} The number of objects visited.
+   */
+  Traverse(visit, options)
+  {
+    return IList.prototype.Traverse.call(this, visit, options);
+  }
+
+  /**
    * `ClassType()`: the class's Blue type information, from the class-info
    * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the
    * `Be::ClassInfo` its exposure macros built.

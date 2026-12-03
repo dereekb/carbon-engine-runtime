@@ -3,7 +3,6 @@
 import { exposure as be } from "#be";
 import { BeClasses } from "./classes/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
@@ -13,73 +12,12 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
  * remains unsupported.
  *
  * Our graph ingress belongs to {@link ICjsGraphRoot}: values, guid, the planned OnModified door and destruct doors.
- * The graph state and doors temporarily declared here remain that root's responsibility until IRoot inherits it.
+ * The graph state and doors are inherited from that root; Carbon's methods remain declared here.
  *
  * Carbon: IRoot (blueexposure/include/BlueTypes.h:483-510)
  */
-export class IRoot
+export class IRoot extends ICjsGraphRoot
 {
-  /**
-   * Runtime graph state, null until something needs it; only CjsGraph.getState creates it.
-   *
-   * Carbon keeps no such record: an object ends with its last reference. This field and the three methods below are the graph root's; IRoot holds its own copies until it extends ICjsGraphRoot, when the value path moves.
-   *
-   * @type {?object}
-   */
-  __cjs = null;
-
-  /**
-   * Ends this object, once: its OnDestruct, then its C++ destruction.
-   *
-   * Thin forward to the graph, which holds the steps and the state.
-   *
-   * @param {*} [options] Handed to OnDestruct unchanged.
-   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
-   */
-  Destruct(options)
-  {
-    return CjsGraph.destruct(this, options);
-  }
-
-  /**
-   * What graph Destruct must do for this class, before any C++ destruction. A class overrides it for state
-   * JavaScript added and ends with `return super.OnDestruct(options)`; one that must not be destructed returns
-   * false and does nothing else.
-   *
-   * Only Destruct calls it. It never hands its own object to the desMan or ends it: ending runs it again, without
-   * bound.
-   *
-   * @param {object} [options] What Destruct was given.
-   * @returns {boolean} True: IRoot has nothing to do and refuses nothing.
-   */
-  OnDestruct(options)
-  {
-    return true;
-  }
-
-  /**
-   * Whether this object is being destructed or has been.
-   *
-   * Thin forward to the graph.
-   *
-   * @returns {boolean} False for an object with no state.
-   */
-  IsDestructed()
-  {
-    return CjsGraph.isDestructed(this);
-  }
-
-  /**
-   * This object's guid, as a graph root's: IRoot is a graph root that does not extend ICjsGraphRoot yet.
-   *
-   * @delegates ICjsGraphRoot#GetGuid
-   * @returns {number} The guid, 1 or more.
-   */
-  GetGuid()
-  {
-    return ICjsGraphRoot.prototype.GetGuid.call(this);
-  }
-
   /**
    * `ClassType()`: the class's Blue type information, from the class-info
    * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the

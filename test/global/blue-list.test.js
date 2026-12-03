@@ -91,7 +91,7 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   assert.equal(BeClasses.DynamicCast(list, IList), list);
   assert.equal(BeClasses.DynamicCast(list, ICopierCustomAssignment), list);
   assert.deepEqual(Array.from(exposedInterfaces(BlueList)), [ExposureRoot, BlueList, IList, ICopierCustomAssignment]);
-  assert.equal("SetValues" in list, false);
+  assert.equal(typeof list.SetValues, "function", "the root's values door is explicitly delegated");
   assert.equal("Initialize" in list, false);
 });
 
