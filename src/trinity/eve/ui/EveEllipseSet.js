@@ -234,12 +234,12 @@ export class EveEllipseSet extends EveSpaceObjectChild
    *
    * Carbon's Tr2DeviceResource base registers with the device in its own
    * constructor (Tr2DeviceResource.cpp:10-13); here the set registers on use
-   * (IsGood in GetBatches; docs internal/decisions/device-resource-registration.md).
+   * (IsGood in GetBatches).
    * The set observes its ellipse list (cpp:73).
    *
    * Carbon prepares here (its constructor); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted registers and prepares on first use, not here.
    */

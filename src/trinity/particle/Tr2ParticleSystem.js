@@ -118,8 +118,7 @@ export class Tr2ParticleSystem extends IInitialize
    *   here, as the Tr2DeviceResource base constructor does (Tr2DeviceResource.cpp:10-13).
    *   Both happen on use instead (KeepAlive, from IsGood at its use site), because
    *   JS has no destructor to take either out again: one built and never drawn is
-   *   never listed and one left unused is released
-   *   (docs internal/decisions/device-resource-registration.md).
+   *   never listed and one left unused is released.
    */
   constructor()
   {
@@ -476,7 +475,7 @@ export class Tr2ParticleSystem extends IInitialize
     }
 
     // Only a prepared system makes its device buffer here; preparing makes it otherwise
-    // (_OnPrepareResources), so a build allocates nothing (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+    // (_OnPrepareResources), so a build allocates nothing.
     if (this._strides[0] > 0 && this._state === Tr2DeviceResourceState.PREPARED && Tr2Renderer.IsResourceCreationAllowed())
     {
       this.CreateVertexBuffer();
@@ -745,7 +744,7 @@ export class Tr2ParticleSystem extends IInitialize
     this.isValid = true;
     this._BuildBuffers();
     // Carbon prepares here (cpp:111); only a prepared system does, so a build allocates
-    // nothing (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+    // nothing.
     if (this._state === Tr2DeviceResourceState.PREPARED) this.PrepareResources();
     this.RebindConstraints();
     return true;
@@ -1146,7 +1145,7 @@ export class Tr2ParticleSystem extends IInitialize
    *
    * @adapted Carbon also prepares the AL resources here (cpp:1250); here only a
    *   prepared system prepares again, and one not yet used is prepared by its
-   *   first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   *   first use.
    *   It does not register for sim-time rebases: no TiDi sync reaches the browser
    *   (BlueOS.RegisterForSimTimeRebase).
    * @carbon

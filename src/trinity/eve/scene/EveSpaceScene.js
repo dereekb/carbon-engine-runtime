@@ -923,7 +923,7 @@ export class EveSpaceScene extends ITr2Scene
    * regardless of m_update (cpp:444-462); only the cold path skips stamping
    * when !m_update (cpp:466 precedes 475) - benign divergence.
    * @param {Object} [options]
-   * @param {TriFrustum} options.frustum - a ready TriFrustum, copied into the update context (ruling 16)
+   * @param {TriFrustum} options.frustum - a ready TriFrustum, copied into the update context.
    * @param {Number} [options.visibilityThreshold]
    * @param {Number} [options.lowDetailThreshold]
    * @param {Number} [options.mediumDetailThreshold]

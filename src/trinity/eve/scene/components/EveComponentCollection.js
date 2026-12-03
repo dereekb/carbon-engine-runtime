@@ -77,8 +77,7 @@ export class EveComponentCollection extends IEveComponentCollection
    * the last element moves nothing, whatever the index.
    *
    * Carbon indexes m_collection unchecked; an index it would write outside the
-   * collection, or a pop from an empty one, throws a RangeError here
-   * (ruling 11).
+   * collection, or a pop from an empty one, throws a RangeError here.
    *
    * @implemented
    * @param {number} index Index of the entity to remove.

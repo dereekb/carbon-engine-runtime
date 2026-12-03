@@ -225,12 +225,12 @@ export class EveSpherePin extends IInitialize
    *
    * Carbon prepares here (its constructor); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted Carbon registers with the device here, as the Tr2DeviceResource
    *   base constructor does (Tr2DeviceResource.cpp:10-13). Here it registers on
    *   use (IsGood at its use site), so one built and never drawn is never listed
-   *   and one left unused is released (docs internal/decisions/device-resource-registration.md).
+   *   and one left unused is released.
    */
   constructor()
   {

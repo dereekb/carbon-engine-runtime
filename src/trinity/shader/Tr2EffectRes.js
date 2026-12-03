@@ -36,7 +36,7 @@ export class Tr2EffectRes extends BlueAsyncRes
   /** Carbon: BLUE_REGISTER_RESOURCE_EXTENSION (trinity/trinity/Resources/Tr2EffectRes.cpp:25-34). */
   static extensions = ["SM_1_1", "SM_2_0_LO", "SM_2_0_HI", "SM_3_0_LO", "SM_3_0_HI", "SM_3_0_DEPTH", "SM_LO", "SM_HI", "SM_DEPTH"];
 
-  /** Our Incarna route: .fxt carries v3/v4 effect containers (approved 2026-10-25). */
+  /** The Incarna .fxt route reads v3 and v4 effect containers. */
   static additionalExtensions = ["fxt"];
 
   /** All declared shader extensions use the same retained Carbon effect reader. */

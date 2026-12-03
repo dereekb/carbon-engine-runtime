@@ -427,7 +427,7 @@ export class Tr2GpuParticleSystem extends IInitialize
    *
    * Infrastructure, one per scene: on Carbon's registry from here to `Destruct`, as the
    * Tr2DeviceResource base constructor registers (Tr2DeviceResource.cpp:10-13), and never
-   * swept (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 1).
+   * swept.
    */
   constructor()
   {

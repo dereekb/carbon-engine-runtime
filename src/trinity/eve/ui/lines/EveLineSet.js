@@ -175,7 +175,7 @@ export class EveLineSet extends IInitialize
    *
    * Carbon prepares here (EveLineSet::Initialize); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted Carbon Initialize (cpp:35-42): seeds the line capacity at 100 and prepares the resources. Carbon also reserves the line vector; a JavaScript array needs no reserve. Carbo
    * @carbon
@@ -449,8 +449,7 @@ export class EveLineSet extends IInitialize
    * and without it the submit returns false before recording
    * currentSubmittedLineCount and rebuilding boundingSphere, which the next draw
    * counts and culls by. IsGood then lists and stamps the set as in use, since submitted lines are about
-   * to be drawn; one submitted and never drawn is still released by the sweep
-   * (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * to be drawn; one submitted and never drawn is still released by the sweep.
    *
    * @adapted Carbon grows to the line vector's capacity, which its allocator chooses; a JavaScript array has none, so
    *   the buffer grows to the line count.

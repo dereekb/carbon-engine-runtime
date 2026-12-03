@@ -290,7 +290,7 @@ export class Tr2SpotLight extends Tr2Light
    * PERSIST, NOTIFY], no ENUM, with the bit chooser registered as ShadowQualityFilter
    * (trinity/trinity/Lights/Tr2SpotLight_Blue.cpp:37; Tr2Light_Blue.cpp:8-14).
    *
-   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting (eve-carbon-version-conflicts.md); Carbon Tr2SpotLight_Blue.cpp:37
+   * @adapted EVE/Carbon version conflict: shipped files store the four-byte PerLightShadowSetting; Carbon Tr2SpotLight_Blue.cpp:37
    */
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")

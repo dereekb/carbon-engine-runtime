@@ -1,11 +1,5 @@
 import { meta } from "#schema";
 // Source: trinity/trinity/Eve/IEveShadowCaster.h
-// Methods implemented from IEveShadowCaster.h:28-105 (TriShadowOrthoFrustum,
-// the cascaded-shadow-map IEveShadowFrustum adapter). Transient per-shadow-pass
-// CPU cull adapter - NOT a registry component and never a scene member
-// (ECS-VISIBILITY-SPEC-2026-07-23 "Shadow frustums"). The camera argument is a
-// TriFrustum; the shadow member is a TriFrustumOrtho owned by value and
-// copied in, as Carbon's member is (ruling 16).
 import { vec3 } from "#math/vec3";
 import { TriFrustumOrtho } from "../../../core/view/TriFrustumOrtho.js";
 import { PlaneDotCoord, PlaneDotNormal } from "../../../core/view/TriFrustum.js";
@@ -13,7 +7,8 @@ import { TriFrustumTestResult } from "../../../generated/trinityCore/enums.js";
 import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 
 /**
- * Carbon's native orthographic-shadow frustum adapter.
+ * Adapts an orthographic frustum for CPU culling in a cascaded shadow pass. The camera argument is a
+ * TriFrustum. The adapter owns a TriFrustumOrtho and copies in the shadow frustum (IEveShadowCaster.h:28-105).
  *
  * @carbon
  */

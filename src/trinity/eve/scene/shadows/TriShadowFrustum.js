@@ -1,15 +1,11 @@
 import { meta } from "#schema";
 // Source: trinity/trinity/Eve/IEveShadowCaster.h
-// Methods implemented from IEveShadowCaster.h:107-135 (TriShadowFrustum, the
-// perspective IEveShadowFrustum adapter). Transient per-shadow-pass CPU cull
-// adapter - NOT a registry component and never a scene member
-// (ECS-VISIBILITY-SPEC-2026-07-23 "Shadow frustums"). The shadow member is a
-// TriFrustum owned by value and copied in, as Carbon's member is (ruling 16).
 import { TriFrustum } from "../../../core/view/TriFrustum.js";
 import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 
 /**
- * Carbon's native perspective-shadow frustum adapter.
+ * Adapts a perspective frustum for CPU culling in one shadow pass. The constructor copies the supplied
+ * frustum into the adapter's own TriFrustum (IEveShadowCaster.h:107-135).
  *
  * @carbon
  */
