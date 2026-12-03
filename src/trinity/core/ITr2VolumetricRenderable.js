@@ -27,7 +27,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * Carbon's pure virtual `float GetSortValue( const TriFrustum& frustum )`
    * (h:45).
    *
-   * Named GetSortValue__Frustum (rule 11): every implementer also takes
+   * Named GetSortValue__Frustum because every implementer also takes
    * ITr2Renderable, whose GetSortValue has a different parameter, and the
    * two meet on one JavaScript class.
    *

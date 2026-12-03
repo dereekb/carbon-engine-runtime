@@ -180,9 +180,8 @@ export class Tr2DynamicBinding extends INotify
    * Carbon's destructor (Tr2DynamicBinding.cpp:185-190): drops the owner and unlinks.
    *
    *
-   * @adapted JavaScript has no deterministic destructor, so the holder that
-   *   abandons a binding calls this; which owners do is pending the open teardown
-   *   ruling (with TriDevice's registry and plan Q4).
+   * @adapted JavaScript has no deterministic destructor. This cleanup runs when the
+   *   binding is explicitly torn down.
    * @returns {void}
    * Carbon: ~Tr2DynamicBinding (trinity/trinity/Tr2DynamicBinding.cpp:185-190).
    * @adapted Existing JS cleanup runs through graph dispatch; ownership and callers are unchanged.

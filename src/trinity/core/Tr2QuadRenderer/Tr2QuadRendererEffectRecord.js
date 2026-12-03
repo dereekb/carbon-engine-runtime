@@ -1,9 +1,7 @@
 // Source: trinity/trinity/Tr2QuadRenderer.h
 //   trinity/trinity/Tr2QuadRenderer.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-// CPU half implemented 2026-07-23 (batch-plan P5 scene-global quad collector).
-// The generator had flattened the internal EffectRecord/PerThreadData members
-// onto the class; corrected to Carbon's nested shape.
+// This record holds one effect's quad data and its per-frame accumulation.
 
 
 /** One registered quad effect (Carbon Tr2QuadRenderer::EffectRecord). */

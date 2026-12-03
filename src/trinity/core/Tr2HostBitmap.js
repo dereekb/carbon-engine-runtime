@@ -408,8 +408,8 @@ export class Tr2HostBitmap extends IRoot
    * Compress into the supplied texture through the shared DDS worker encoder.
    * Source: Tr2HostBitmap.cpp:512-557. Browser workers require an async result;
    * no source or output is changed before the complete encoding succeeds.
-   * Approved extensions preserve all source mips and replace Carbon's LGPL
-   * realtime encoders with MIT libsquish. DDS owns corrected BC2/BC5 mappings.
+   * The DDS encoder preserves source mips, uses MIT libsquish in place of
+   * Carbon's LGPL realtime encoders and owns the corrected BC2/BC5 mappings.
    *
    * @adapted
    * @param {number} compressionFormat Carbon compression mode.

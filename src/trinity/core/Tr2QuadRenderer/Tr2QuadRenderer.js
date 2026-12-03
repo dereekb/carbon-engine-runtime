@@ -2,9 +2,8 @@
 import { exposure as be } from "#be";
 //   trinity/trinity/Tr2QuadRenderer.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-// The CPU half was implemented 2026-07-23 and the GPU half on 2026-09-27: the
-// ring instance buffer (UpdateInstanceBuffer), the shared quad vertex and index
-// buffers (RecreateQuadBuffers) and the vertex declarations (OnPrepareResources).
+// UpdateInstanceBuffer uploads the merged instance data to a ring buffer. The renderer
+// creates shared quad buffers and vertex declarations during resource preparation.
 import { Tr2QuadRendererEffectRecord } from "./Tr2QuadRendererEffectRecord.js";
 import { type } from "#schema";
 import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";

@@ -8,9 +8,8 @@
  *
  * Carbon's handle is a shared_ptr whose Data destructor calls
  * `RemoveElement` (Tr2TextureArray.cpp:233-236). JavaScript has no
- * destructors, so release is EXPLICIT: the owner calls `Release()` when the
- * slice is done (the lifecycle ruling - Destroy/Release verbs, never
- * finalizers). Carbon quirk kept and documented: an invalid handle reports
+ * deterministic destruction, so the owner calls `Release()` when it is done
+ * with the slice. Carbon quirk: an invalid handle reports
  * element index 0, the same value as a valid slot 0 (cpp:216-219), which is
  * why every consumer applies the +1 bias itself.
  */

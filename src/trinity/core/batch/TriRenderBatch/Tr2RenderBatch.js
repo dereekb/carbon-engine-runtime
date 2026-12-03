@@ -40,7 +40,7 @@ export function OrderOf(ref)
   return id;
 }
 
-// THE TWO GEOMETRY FORMS ARE CARBON'S OVERLOADS (rule 11). SetGeometry takes
+// Carbon's SetGeometry overloads have distinct JavaScript names. SetGeometry takes
 // buffers and strides (TriRenderBatch.h:68); SetGeometry__Allocation and
 // SetGeometry__AllocationSecondStream take Tr2SuballocatedBufferAllocation
 // values (h:69-70, Tr2SuballocatedBuffer.h:23-66) and call their accessors
@@ -152,13 +152,9 @@ export class Tr2RenderBatch
   /**
    * Carbon `m_topology = TOP_TRIANGLES` (TriRenderBatch.h:101).
    *
-   * THE VOCABULARY IS THE ABSTRACTION LAYER'S, NOT D3D'S. This field held a
-   * `D3dPrimitiveTopology` until 2026-09-05, and everything drew correctly
-   * because the WebGPU engine translated on the way out. Carbon does not
-   * translate: `SubmitGeometry` hands `batch.m_topology` straight to
-   * `SetTopology` (`Tr2RenderContext.cpp:86`), so the two numberings have to
-   * BE the same one, and the AL owns it. The old numbering collided rather
-   * than merely disagreed - D3D's 4 is TRIANGLELIST, the AL's 4 is TOP_LINES.
+   * Uses the abstraction layer's topology values because `SubmitGeometry`
+   * passes the field directly to `SetTopology` (`Tr2RenderContext.cpp:86`).
+   * The numeric values differ from D3D's: 4 is `TOP_LINES` in the AL.
    *
    * @carbon
    */
@@ -288,9 +284,7 @@ export class Tr2RenderBatch
   /**
    * Carbon's SetGeometry( vertexDecl, Allocation& vb, Allocation& ib )
    * (TriRenderBatch.h:69): binds suballocated buffer allocations, taking each
-   * allocation's buffer and stride (Carbon's mesh path). Named after the
-   * allocation parameters that replace vb/stride/ib (docs 22d1237); formerly
-   * SetGeometryFromAllocations.
+   * allocation's buffer and stride (Carbon's mesh path).
    *
    * @implemented
    * @carbon
@@ -470,8 +464,7 @@ export class Tr2RenderBatch
 
   /**
    * Carbon's SetPickingData( meshIndex, areaIndex ) (TriRenderBatch.cpp:174):
-   * the mesh index shifted above the low byte of the area index. Named by the
-   * parameters that replace pickingData (docs 22d1237).
+   * the mesh index shifted above the low byte of the area index.
    *
    * @implemented
    * @param {number} meshIndex

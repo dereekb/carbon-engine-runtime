@@ -149,12 +149,8 @@ export class Tr2Blitter extends Tr2DeviceResource
    * shaders sample `BlitSource` by name, so it has to exist before the first
    * draw rather than be created by one.
    *
-   * THE EFFECTS ARE CREATED HERE, AS CARBON'S ARE. They load asynchronously,
-   * and a draw with an unloaded effect draws nothing - the same as every other
-   * effect Trinity creates from a path (Tr2PostProcessRenderer, Tr2Denoiser).
-   * Until 2026-09-26 they were left for a host to inject, nothing ever did,
-   * and every DrawTexture returned false: the post process drew nothing into
-   * the back buffer.
+   * Creates the effects from their resource paths. Loading is asynchronous, so
+   * a draw with an unloaded effect returns false without submitting a draw.
    */
   constructor()
   {

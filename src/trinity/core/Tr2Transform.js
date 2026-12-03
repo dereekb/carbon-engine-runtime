@@ -3,7 +3,6 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2Transform.h
 // Source: trinity/trinity/Tr2Transform.cpp
 // Source: trinity/trinity/Tr2Transform_Blue.cpp
-// Promoted to hand-maintained source 2026-08-22; complete portable behavior lives here.
 import { TriBatchType } from "#consts/graphics";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
@@ -125,7 +124,7 @@ export class Tr2Transform extends ITr2Renderable
   }
 
   /**
-   * Carbon's Update( Be::Time ) under its bare name (rule 11). EveTransform
+   * Carbon's Update( Be::Time ). EveTransform
    * overrides this to route between its two overloads.
    *
    * @implemented
