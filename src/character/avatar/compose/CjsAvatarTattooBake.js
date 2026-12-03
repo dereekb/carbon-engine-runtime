@@ -99,8 +99,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
     /**
      * What graph `Destruct` does for the bake: ends the override effect `SetBake` built, which only this step holds, so
      * its texture parameters and resMan links go with it. `TriStepRenderObject` ends none: Carbon's destructor deletes
-     * only the accumulators (TriStepRenderObject.cpp:35-41) and holds the override by reference. The bake is ours, so
-     * its teardown is `OnDestruct` (source-style.md § Teardown hooks).
+     * only the accumulators (TriStepRenderObject.cpp:35-41) and holds the override by reference. This bake ends its owned override in `OnDestruct`.
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */

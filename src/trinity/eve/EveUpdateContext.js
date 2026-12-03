@@ -135,7 +135,7 @@ export class EveUpdateContext
   /** m_frustum (TriFrustum) - Carbon holds one by value (EveUpdateContext.h:216), so a
    *
    * @carbon
-   * context always has its own frustum; SetFrustum copies into it (ruling 16). */
+   * context always has its own frustum; SetFrustum copies into it. */
   @type.object.embed("TriFrustum")
   frustum = new TriFrustum();
 
@@ -261,7 +261,7 @@ export class EveUpdateContext
    */
   GetOrigin()
   {
-    // Carbon returns Vector3d by value (h:107-114): a copy, ruling 16.
+    // Carbon returns Vector3d by value (h:107-114).
     return this.origin[0] !== Infinity ? new Float64Array(this.origin) : new Float64Array(3);
   }
 
@@ -275,7 +275,7 @@ export class EveUpdateContext
    */
   GetOriginShift()
   {
-    // Carbon returns Vector3 by value (h:103-106): a copy, ruling 16.
+    // Carbon returns Vector3 by value (h:103-106).
     return vec3.clone(this.originShift);
   }
 
@@ -501,7 +501,7 @@ export class EveUpdateContext
 
   /**
    * Carbon EveUpdateContext::SetFrustum (h:182-185): takes the frustum by
-   * value and assigns it into the context's own (ruling 16).
+   * value and assigns it into the context's own.
    *
    * @implemented
    * @param {TriFrustum} frustum

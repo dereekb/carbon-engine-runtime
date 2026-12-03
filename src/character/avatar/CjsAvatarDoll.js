@@ -114,7 +114,7 @@ import { CjsAvatar } from "./CjsAvatar.js";
  * Its debug draw (`SetDebugMode`) binds its drawn areas' own effects to flat textures and puts back what each bound
  * when it ends; it builds nothing. The flat textures are the doll's own entries while the mode lasts, linked to it as a
  * slot's are, and what each parameter held is kept as a slot entry is: renewed by `IsGood`, let go of by
- * `RemoveCachedData` and filled again by `RebuildCachedData` (resource-lifecycle.md § resMan owns resource-owner links).
+ * `RemoveCachedData` and filled again by `RebuildCachedData`.
  *
  * On WebGL2 its composed outputs' sRGB copies are its publisher's (`_publisher`, `CjsAvatarDollPublisher`), which it
  * calls where its own work reaches them. Each copy is the doll's own linked resource, as a flat debug texture is.
@@ -1433,8 +1433,6 @@ export class CjsAvatarDoll
      * draw keeps to put back gets `KeepAlive()`. The doll calls it on itself each frame while an update is pending
      * (`Update`), as nothing draws those slots.
      *
-     * Transient until the graph's keep-alive walk exists (graph plan § 5 item 13); that walk will call this where a
-     * class has one.
      * @returns {void}
      */
     KeepAlive()
@@ -1492,7 +1490,7 @@ export class CjsAvatarDoll
      * (`_ExpandMaterial`). Then the composition's layers are scanned: each output a layer of which reads the resource's
      * path is marked to compose, and so is the output of each tattoo bake that draws a mesh of this geometry.
      *
-     * The tattoo outputs follow the head geometry's rebuild (layer 7 decision 12): a morphed mesh draws the doll's baked
+     * The tattoo outputs follow the head geometry's rebuild: a morphed mesh draws the doll's baked
      * geometry, not its source, so the bake is the rebuild that changes what a tattoo bake draws.
      *
      * Each texture parameter of the effects the doll holds that `RemoveCachedData` let go of this resource's path is
@@ -1617,8 +1615,7 @@ export class CjsAvatarDoll
      * What graph `Destruct` does for the doll: ends its debug draw (`_EndDebugMode`), drops its composition and its
      * composed outputs' targets, drops its notify link to every resource its slots hold, as a Carbon owner removes
      * itself as a notify target when it ends, ends what its slots built and its model, so their own links go too, then
-     * empties the slots. The doll is ours, so its teardown is `OnDestruct`, not a ported `_Destructor` (source-style.md
-     * § Teardown hooks).
+     * empties the slots. The doll performs this teardown in `OnDestruct`.
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */
@@ -1663,9 +1660,8 @@ export class CjsAvatarDoll
      * theirs, and in what the debug draw keeps for each parameter it binds, so nothing in the doll still holds it. Use
      * requests it again (`IsGood`), and `RebuildCachedData` binds it again and composes what reads it. An sRGB copy of a
      * composed output is released instead, and each parameter that bound it takes the output's own target again
-     * (`CjsAvatarDollPublisher.RemovePublished`); the next update makes a new copy of the output. The owner's half of the
-     * link contract:
-     * resource-lifecycle.md § resMan owns resource-owner links.
+     * (`CjsAvatarDollPublisher.RemovePublished`); the next update makes a new copy of the output.
+     * For a cached source, the doll removes its resource-manager notify link after releasing its references.
      *
      * Carbon never expires a resource, so it has no such callback.
      * @param {BlueAsyncRes} resource The resource.

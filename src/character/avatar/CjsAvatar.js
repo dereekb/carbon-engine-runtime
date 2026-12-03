@@ -745,8 +745,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * from the updater (`CjsAvatarPoseModifier.OnDestruct`); then its animation updater, once the avatar is
      * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
      * instances. The avatar holds the only reference to the updater and the graph instances the factory hands it, and Carbon's
-     * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar is ours, so its teardown is `OnDestruct`, not a ported
-     * `_Destructor` (source-style.md § Teardown hooks).
+     * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar releases these owned instances in `OnDestruct`.
      * @param {object} [options] The graph's destruct options, handed on.
      * @returns {boolean} The base's answer.
      */

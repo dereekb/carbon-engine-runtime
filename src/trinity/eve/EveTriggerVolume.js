@@ -119,7 +119,7 @@ export class EveTriggerVolume extends IWorldPosition
 
   // Carbon CcpMath::Sphere carries a radius<0 sentinel (Sphere_inline.h:9-13,
   // 33-36); the production port carries an explicit flag instead of
-  // overloading the radius (2026-09-04 decision in the new-classes spec).
+  // overloading the radius.
   _boundingSphereCenter = vec3.create();
 
   _boundingSphereRadius = 0;

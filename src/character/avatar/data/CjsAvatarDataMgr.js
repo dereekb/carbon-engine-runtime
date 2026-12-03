@@ -2066,7 +2066,7 @@ export class CjsAvatarDataMgr
      * suffix join to the entry's value), and the sex's eyelash target size. Read from the index once per sex
      * (`_GetEyelashes`); a copy.
      *
-     * Ours: its colours come from the zone map's texels (the compositor's, layer 7 decision 8); its map picks are data.
+     * The compositor takes the colours from the zone map's texels. The map names come from the generic data.
      * @param {string} sex The sex's name.
      * @returns {{ option: string, folder: string, partName: string, maps: Object<string, string>, width: number,
      *   height: number }} The `.type`'s path, the item folder's `res:` path (ending in "/") and its part name (the same

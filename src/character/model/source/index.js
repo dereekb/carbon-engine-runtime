@@ -1,4 +1,4 @@
-/** Approved character source kinds; registration stays in each declaration. */
+/** Character source kinds. Each declaration registers its own kind. */
 export { CjsCharacterAnimationData } from "./CjsCharacterAnimationData.js";
 export { CjsCharacterAnimationDataEntry } from "./CjsCharacterAnimationDataEntry.js";
 export { CjsCharacterAnimationInfo } from "./CjsCharacterAnimationInfo.js";

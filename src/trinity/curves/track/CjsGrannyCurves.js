@@ -254,7 +254,7 @@ export class CjsGrannyCurves
    * duration.
    *
    * Adapted: any other frame outside the controls (a negative time) throws a
-   * RangeError instead of reading undefined (ruling 11).
+   * RangeError instead of reading undefined.
    *
    * @param {number[]|Float32Array} out Caller-owned output, at least the curve dimension long.
    * @param {{controls: ArrayLike<number>, dimension: number}} curve Decoded keyframed curve.

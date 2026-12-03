@@ -193,7 +193,6 @@ export class CjsAvatarSculptOverlay
      * gets `KeepAlive()`, as `CjsAvatarDoll.KeepAlive` renews what a held doll reaches. The avatar calls it each frame
      * on the overlay it holds, so a press after a long wait finds the effects good.
      *
-     * Transient until the graph's keep-alive walk exists (graph plan § 5 item 13).
      * @returns {void}
      */
     KeepAlive()
@@ -229,8 +228,7 @@ export class CjsAvatarSculptOverlay
     }
 
     /**
-     * What graph `Destruct` does for the overlay: `Hide`, then ends each effect. The overlay is ours, so its teardown is
-     * `OnDestruct`, not a ported `_Destructor` (source-style.md § Teardown hooks).
+     * Hides the overlay and ends the effects it owns when the graph tears it down.
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */

@@ -1,12 +1,13 @@
-// Source: trinity/trinity/Tr2DxtCompressor.h:76-98; cpp:832-1066.
-// cppctamber-approved facade: Carbon declares these as free functions; the
-// shared implementation lives in the BC codec so other runtimes can use it.
+// Source: trinity/trinity/Tr2DxtCompressor.h:73-89; cpp:832-1066.
 import { meta } from "#schema";
 import { Tr2DxtCompressionFormat, Tr2DxtCompressionSquishQuality, COMPRESS_SQUISH_QUALITY_DEFAULT } from "#consts/trinity";
 import { GetBlockByteSize } from "#consts/render-context";
 import { compressSurface, compressSurfaceAsync, compressionPixelFormat } from "#resource/codecs/bcn";
 
-/** Thin namespace facade preserving Carbon's exported function and enum names. */
+/**
+ * Exposes Carbon's free compression functions and enums as a JavaScript namespace.
+ * The methods delegate compression to the shared BC codec.
+ */
 export class Tr2DxtCompressor
 {
     /** Original header enum, shared with the DDS implementation. */
@@ -22,7 +23,6 @@ export class Tr2DxtCompressor
      * call uses worker termination. Private output prevents partial publication.
      * Carbon's realtime encoder is id Software LGPL code; all native RT modes
      * therefore call the MIT libsquish port, with the required channel transforms.
-     * Original exported function spelling is retained on the approved facade.
      *
      * @adapted
      */
@@ -44,8 +44,8 @@ export class Tr2DxtCompressor
 
     /**
      * Browser worker adaptation of cpp:1009-1066, returning Promise<boolean>.
-     * Approved bug fix: pre-execution cancellation returns false, never an
-     * uninitialized success value. All failure paths keep output unchanged.
+     * Pre-execution cancellation returns false. Carbon can return an uninitialized result if cancellation
+     * removes the job before it runs (cpp:1033-1066). Failure leaves the output unchanged.
      * Carbon's id Software LGPL realtime encoder is replaced by MIT libsquish.
      * Worker construction options are the existing resource-loader injection.
      *
@@ -91,7 +91,7 @@ function copySurface(source, destination, width, height, format, pitch)
 
 meta.define("Tr2DxtCompressor")(Tr2DxtCompressor);
 
-/** Original Carbon free-function door, forwarded to the approved facade. */
+/** Carbon free-function entry point, forwarded to Tr2DxtCompressor. */
 export const Tr2DxtCompressSurface = Tr2DxtCompressor.Tr2DxtCompressSurface;
 /** Original Carbon asynchronous free-function door. */
 export const Tr2DxtCompressSurfaceAsync = Tr2DxtCompressor.Tr2DxtCompressSurfaceAsync;

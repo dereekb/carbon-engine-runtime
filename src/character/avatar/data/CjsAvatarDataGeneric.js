@@ -874,7 +874,7 @@ export class CjsAvatarDataGeneric
      * `CjsAvatarDataMgr.GetSculptData`. It is the vein atlas `facesetup/<sex>_<region>_fx.png`, mapped once across the
      * region's texture coordinates (`sculptOverlayParameters` gives `SculptingTexture` tiling 1, shift 0). The effect's
      * `HexGridMap` (`sculptPatternParameter`) takes it despite that parameter's name: the shipped hex tile
-     * `facesetup/sculptgrid.png` is not the highlight's pattern (decided 2026-11-22).
+     * `facesetup/sculptgrid.png` is a separate texture.
      */
     @type.string
     sculptPattern = "";

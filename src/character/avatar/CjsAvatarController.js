@@ -203,7 +203,7 @@ export class CjsAvatarController
 
     /**
      * The door for a sex's default character: a definition of the sex's default DNA (`CjsAvatarFactory.ReadDefault`),
-     * then as `Load`. It is also the sex switch (layer 10 decision 7): another sex is another rig and updater, so a new
+     * then as `Load`. It is also the sex switch. A different sex requires a new rig, updater and
      * avatar, which the host swaps into the scene for the old one; the old avatar, its doll and updater are the host's
      * to end.
      *

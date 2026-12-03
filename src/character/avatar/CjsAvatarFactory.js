@@ -2376,7 +2376,7 @@ export class CjsAvatarFactory
 
     /**
      * The body a build draws, made real: the foundation body's model with no meshes, on the foundation's skeleton; every
-     * body carrier's meshes, shown or not (`_CreateModel`, set up for its category; layer 10 decision 5), each named by
+     * body carrier's meshes, shown or not (`_CreateModel`, set up for its category), each named by
      * its model's path; the generic head's, shown or not (the rules' `head`), and the eye-wet borrow (`GetEyeWetData`)
      * with the reference area's effect; the foundation's brow carrier's (`GetBrowCarrierData`), shown or not (the rules'
      * `brow`), with the worn carrier part read for its maps.

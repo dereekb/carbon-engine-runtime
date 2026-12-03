@@ -802,7 +802,7 @@ export class Tr2TimelineController extends ITr2ActionController
    * @implemented
    * @param {number} index Action index.
    * @returns {boolean} Whether the entry's track is enabled.
-   * @throws {RangeError} When no entry exists at index (ruling 11).
+   * @throws {RangeError} When no entry exists at index.
    * @carbon
    */
 
@@ -982,7 +982,7 @@ export class Tr2TimelineController extends ITr2ActionController
   /**
    * Reads m_entries[index], which Carbon indexes unchecked
    * (BlueStructureList.h:235-238 over std::vector::operator[]). An index with
-   * no entry throws instead of reading undefined (ruling 11).
+   * no entry throws instead of reading undefined.
    *
    * @param {number} index Entry index.
    * @returns {Tr2TimelineEntry} The entry parallel to the action at index.
