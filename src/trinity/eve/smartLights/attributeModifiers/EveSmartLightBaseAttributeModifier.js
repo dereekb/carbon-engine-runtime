@@ -294,7 +294,7 @@ export class EveSmartLightBaseAttributeModifier extends IInitialize
     if (this.activationOverLifetime)
     {
       // The placement is read unchecked and the sums are float, as Carbon's are
-      // (cpp:133-140; rulings 12 and 2026-10-16).
+      // (EveSmartLightBaseAttributeModifier.cpp:133-140).
       const idOffset = Math.fround(Math.fround(placement.initialPlacementID) * this.perInstanceOffset);
       switch (this.lifeTimeFormula)
       {

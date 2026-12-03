@@ -8,8 +8,7 @@ import { meta, type } from "#schema";
 /**
  * Carbon EveBoosterSet2::SingleBoosterData (h:274-283): one booster as
  * EveBoosterSet2::Add derives it (cpp:770-782). Carbon keeps these records
- * private and unmapped. They persist here so values carry the boosters
- * (docs: non-carbon-extensions.md).
+ * private and unmapped. The exposed fields let values store the derived booster records.
  */
 @meta.define({
   "name":"EveBoosterSet2::SingleBoosterData",

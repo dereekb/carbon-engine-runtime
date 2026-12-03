@@ -73,9 +73,8 @@ export class EveTrailsSet extends IInitialize
 
   /**
    * m_trailData (h:121): one record per booster with a trail. Carbon does not
-   * map it; ours exposes it (non-carbon-extensions.md, persisted booster and
-   * trail records) so values carry which boosters have trails: SOF writes it,
-   * and building a trail set from values reads it back.
+   * map it. SOF writes the exposed records so the trail set built from values
+   * can recover which boosters have trails.
    *
    * @carbon
    */
@@ -353,7 +352,7 @@ export class EveTrailsSet extends IInitialize
    * Carbon's constructor registers with the device and prepares (cpp:13-20). Here
    * the set has no constructor: it registers and prepares on its first use (IsGood
    * at its use site), so a build that fails or is never drawn holds no device
-   * objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * objects.
    *
    * @implemented
    * @carbon

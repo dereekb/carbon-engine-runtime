@@ -138,7 +138,7 @@ export class Tr2GrannyAnimationLayer
    * The additive base clip's animation name, or "" for Carbon's base, the playing clip's first frame
    * (Tr2GrannyAnimationLayer.cpp:700-704). Ours: the creator's face, breath and mouth clips are static, so against
    * their own first frame they add nothing; their graph authors a separate base clip. Set through
-   * Tr2GrannyAnimation.SetLayerBaseAnimation; registered in non-carbon-extensions.md. Cleanup keeps it, as an
+   * Tr2GrannyAnimation.SetLayerBaseAnimation. Cleanup keeps it as an
    * authored layer setting.
    */
   baseAnimationName = "";
@@ -594,8 +594,8 @@ export class Tr2GrannyAnimationLayer
    * @adapted the owner is passed in place of the sequencer and no animation time is passed (see SampleAnimation);
    *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:752-798, GrannyMaskedAdditiveBlend and
    *   GrannyModulationCompositeLocalPose) is closed Granny SDK, so gr2 clips take this CMF body too.
-   * @adapted an explicit additive base (baseAnimationName, ours, registered) replaces the frame-0 base once its clip is found (cpp:702-703).
-   * @adapted an additive layer at weight 0 samples and blends nothing (cpp:702-718), cppctamber's call for the idle visemes; Carbon's sample there still leaks into later layers (quirk above) and its blend re-derives a scaled bone through a matrix (low bits, shear lost, NaN on a zero-scale base).
+   * @adapted a named additive base replaces the frame-0 base once its clip is found (cpp:702-703).
+   * @adapted a zero-weight additive layer skips sampling and blending so inactive visemes leave the poses untouched (cpp:702-718). Carbon's sample can carry into later layers (quirk above), and its matrix round trip can change low bits, lose shear, or produce NaN at zero scale.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} compositePose The scratch pose a layer samples into (the owner's m_tmpPose).
    * @param {Array<object>} resultPose The pose blended into (the owner's m_pose).

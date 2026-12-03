@@ -1911,7 +1911,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * (its merged effect available at the renderer's quality) with
    * `transparentDepth` on.
    *
-   * The separated depth-of-field layers (non-carbon-extensions.md).
+   * The gate leaves transparent and additive batches in the ordinary scene pass
+   * when separate coverage depth is disabled.
    *
    * @param {object|null} offscreen The frame's off-screen targets.
    * @returns {boolean} Whether to draw layers.
@@ -1933,7 +1934,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * is its nearest visible surface (ccpwgl 89973207, Tw2DofLayerRenderer and
    * Tw2DofDepthRenderer.DrawBatch).
    *
-   * The separated depth-of-field layers (non-carbon-extensions.md).
+   * The separate depth lets defocus use the visible layer surface instead of the opaque background.
    *
    * @param {object|null} map The batch map `_Collect` produced.
    * @param {object} offscreen The frame's off-screen targets.

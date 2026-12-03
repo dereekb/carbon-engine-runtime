@@ -58,8 +58,8 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.float32
   positionScale = 0;
 
-  // A plain ref, not ref.weak: the texture is resMan's, which only resMan ends, and walks must reach it so that resMan
-  // knows it is in use (graph-methods-review.md § 3, round 3, point 9).
+  // A plain ref keeps the texture visible to resource walks while the parameter uses it.
+  // The resource manager owns its lifetime.
   @type.object.ref("ITr2TextureProvider")
   resource = null;
 

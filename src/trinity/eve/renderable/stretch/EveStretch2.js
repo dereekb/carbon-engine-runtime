@@ -209,7 +209,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * Carbon prepares here (cpp:96-100); here nothing prepares during a build: the
    * first use (IsGood) does, so a build that fails or is never drawn holds no
-   * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * device objects.
    *
    * @adapted Carbon Initialize (cpp:96-100): prepares the device half. Carbon prepares here (cpp:96-100); here nothing prepares during a build: the first use (IsGood) does, so a build
    * @carbon
@@ -229,7 +229,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * the shared quad-list index buffer for the new quadCount, which the next
    * draw indexes into, and holds no CPU state of its own. IsGood then lists and stamps
    * the stretch as in use, since a quad-count edit is made to one being shown;
-   * one edited and never drawn is still released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * one edited and never drawn is still released by the sweep.
    *
    * @adapted Carbon OnModified (cpp:102-111): a new quad count re-prepares. Carbon's CCP_ASSERT on more than MAX_QUAD_COUNT quads (cpp:106) is compiled out of shipping builds, so noth
    * @carbon

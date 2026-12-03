@@ -5,9 +5,8 @@ import { meta, type } from "#schema";
 
 /**
  * Carbon EveTrailsSet::SingleTrailData (h:88-94): one trail as
- * EveTrailsSet::Add stores it (cpp:198-206). Carbon keeps these records
- * private and unmapped. They persist here so values carry which boosters
- * have trails (docs: non-carbon-extensions.md).
+ * EveTrailsSet::Add stores it (cpp:217-224). Carbon keeps these records private
+ * and unmapped. The exposed transform and size let values carry the trails.
  */
 @meta.define({
   "name":"EveTrailsSet::SingleTrailData",

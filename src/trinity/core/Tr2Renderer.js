@@ -1,36 +1,5 @@
 // Source: trinity/trinity/Tr2Renderer.h
 // Source: trinity/trinity/Tr2Renderer.cpp
-//
-// The renderer-wide facade: the constant-buffer register map, the frame clock,
-// and the projection and view state every pass reads.
-//
-// HALF STATIC, HALF NOT, AND THE SPLIT IS DATED. Carbon's `Tr2Renderer` is
-// entirely static - 106 of 106 members - and a process-wide singleton.
-//
-// On 2026-09-05 ours was made an instance instead. The
-// reason that carried the decision was that this runtime supported more than
-// one library instance, each with its own resource manager, and a static
-// renderer would silently make the second one share the first one's frame
-// clock and projection.
-//
-// THAT PREMISE IS GONE. The composition-root decision of 2026-09-17 closed the
-// door on multiple instances: there is one CarbonEngineJS per page, examined
-// properly and shut deliberately. So on 2026-09-18 the six frame members
-// Carbon's `TriDevice::Render` calls went back to being static, which is what
-// let the frame body be ported at all - a static reaching the ambient render
-// context is the whole mechanism.
-//
-// The view and projection state went static on 2026-10-18 (Ruling 9), with
-// Carbon's setters, getters and save stacks; it had lived on each
-// Tr2RenderContext. The register map below is still instance members; the
-// blitter is process-wide again. That is not a second decision, it is
-// unfinished work, tracked as a known wrong shape.
-//
-// WHY THE REGISTER MAP IS HERE AND NOT IN AN ENGINE. Carbon keeps these six
-// numbers as `Tr2Renderer` statics (`Tr2Renderer.cpp:38-43`), because they are
-// the contract between Trinity and EVERY backend rather than one backend's
-// detail. They lived in the WebGPU engine until now, where a second backend
-// could not have reached them without copying them.
 
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { meta } from "#schema";
@@ -92,10 +61,10 @@ const PLANE_SCRATCH = new Float32Array(4);
 
 
 /**
- * Owns renderer-wide shader register defaults and runtime rendering state.
- * Composed by the library without authored fields or serialized instance state.
- * Class and method decorators expose identity and native contracts to tooling
- * independently of graph hydration.
+ * Provides the shared frame clock, current view and projection, and shader register defaults across backends.
+ * Frame and camera state and the blitter are static. The library's renderer instance holds the register map
+ * for the six backend-independent shader register slots (`Tr2Renderer.cpp:38-43`).
+ * The renderer has no authored fields or serialized instance state.
  *
  * @carbon
  */
@@ -914,9 +883,6 @@ export class Tr2Renderer
   // it back from here. A second view is a second pass that sets these again,
   // usually between a Push and a Pop; there is no per-view copy, in Carbon or
   // here.
-  //
-  // These lived on each Tr2RenderContext until Ruling 9 (2026-10-18), and
-  // reached the camera-dependent code through an added context argument.
   // ------------------------------------------------------------------------
 
   /**

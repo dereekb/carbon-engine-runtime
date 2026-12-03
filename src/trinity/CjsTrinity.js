@@ -1,13 +1,7 @@
 // Source: trinity/trinity/trinity.cpp:200-296 (InitializeTrinity)
 // Source: trinity/trinity/TriDevice.h:135-136, :262-266, :347 (RegisterResource, GetResourcesRegistered, gTriDev)
 // Source: trinity/trinity/TriDevice.cpp:1041, :1084-1106
-//
-// Trinity's holder: one instance, `trinity`, that classes import, as `blue` is
-// `new CjsBlue()`. Carbon's trinity is a Python module (PyModuleDef "trinity",
-// trinity.cpp:131-138) whose state lives in module globals - `gTriDev`, the
-// global variable store, the font manager - and in TriDevice's statics; here
-// that state is instances on this object (docs
-// internal/decisions/device-resource-registration.md, projects/cjs-runtime-root.md).
+
 import { blue, IBlueEvents } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
 import { noise } from "../global/math/noise.js";
@@ -25,11 +19,9 @@ import { TriVariableContentType } from "./generated/trinityCore/enums.js";
 // and test/trinity/trinity-load-order.test.js keep it so.
 
 /**
- * Trinity: the device, the global variable store, the font manager and the
- * shared services, as one object classes import.
- *
- * Ours (docs architecture/non-carbon-extensions.md, *Trinity's holder*):
- * Carbon has no class here; its trinity is a Python module.
+ * Gives runtime classes one import for the state Carbon exposes through its Trinity Python module
+ * (`trinity.cpp:131-138`) and native globals. The `trinity` instance owns the global variable store,
+ * accepts the host's device and font manager at initialization, and forwards Blue ticks to the current device.
  */
 export class CjsTrinity extends IBlueEvents
 {

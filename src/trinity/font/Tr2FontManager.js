@@ -620,7 +620,7 @@ export class Tr2FontManager extends IRoot
    * text gamma, where FreeType's coverage is linear. Sprite2D's
    * FONT_GAMMACORRECT (on by default) corrects linear coverage, so such text
    * reads as bold unless the scene sets `gammaCorrectText = false`. Filled
-   * CFF outlines are linear. Registered in non-carbon-extensions.md.
+   * CFF outlines are linear.
    *
    * @adapted the coverage is the browser's anti-aliased fill, not FreeType's
    *   rasterizer. TrueType glyphs and CSS faces are drawn by Canvas2D from their

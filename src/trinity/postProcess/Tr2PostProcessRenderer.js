@@ -229,7 +229,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * its own coverage), or null. Set by SetDepthOfFieldLayers, consumed by
    * RenderDepthOfFieldLayers.
    *
-   * The separated depth-of-field layers (non-carbon-extensions.md).
+   * Separate depth lets the blur use each layer's own coverage instead of opaque depth.
    */
   _depthOfFieldLayers = null;
 
@@ -563,7 +563,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Hands over the depth-of-field layers the driver drew this frame, for
    * RenderDepthOfFieldLayers; a previous frame's unconsumed layers are freed.
    *
-   * The separated depth-of-field layers (non-carbon-extensions.md).
+   * The renderer owns the layer handles from this point and releases them after use.
    *
    * @param {Array<{colour: GpuResourceHandle, depth: GpuResourceHandle, mask: GpuResourceHandle|null}>|null} layers The layers.
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool they came from.
@@ -604,7 +604,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * rotation counter is held, so every layer and the opaque pass share the
    * frame's rotation.
    *
-   * The separated depth-of-field layers (after ccpwgl 89973207, Tw2DofLayerRenderer.RenderLayers); non-carbon-extensions.md.
+   * Layer compositing follows `Tw2DofLayerRenderer.RenderLayers` (ccpwgl 89973207).
    *
    * @param {object} dest The opaque scene colour, already through DoF.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.

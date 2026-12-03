@@ -1902,8 +1902,8 @@ export class Tr2GrannyAnimation extends IInitialize
    * SetLayerControlParam finds it. The clip is kept by name and found when the layer first samples its base, as a
    * queued play finds its clip, so it may be set while its resource loads; "" sets Carbon's base again.
    *
-   * Ours: the creator's additive clips are static and their graph authors a separate base, which Carbon has no door
-   * for; registered in non-carbon-extensions.md.
+   * Static additive clips need a separate reference clip. Using their own first frame as the base would yield no
+   * additive motion.
    * @param {?string} layerName The layer's name; "" or null for the base layer.
    * @param {string} animName The base clip's animation name; "" for the playing clip's first frame.
    * @param {number} [baseControlParam=0] Where the base clip is sampled, as a fraction of its loop.
