@@ -107,10 +107,19 @@ export class TnySlot extends ICjsGraphRoot
      */
     _generation = 0;
 
+    /** Resource path of the current acquisition, including one still loading. @type {string} */
+    _requested = "";
+
+    /** Faction selected by Mount, separate from a pending editor write. @type {string} */
+    _faction = "";
+
+    /** Acquisition or repaint completion shared by repeated mounts. @type {Promise<boolean>|null} */
+    _promise = null;
+
     /**
      * `resPath` or `faction` changed: mount, remount or unmount, and tell the
-     * UI once that has finished. A failed mount is logged, `resPath` goes back
-     * to what is mounted, and that is announced.
+     * UI once that has finished. A failed replacement leaves the slot empty
+     * and announces the cleared resource path.
      *
      * @param {string} name The member.
      * @returns {boolean} True.
@@ -122,10 +131,10 @@ export class TnySlot extends ICjsGraphRoot
             if (this._onModified) this._onModified(name);
             return true;
         }
-        const work = this.resPath ? this._Mount(this.resPath, this.faction || null) : Promise.resolve(this._Unmount());
-        work.then(() =>
+        const work = this.resPath ? this.Mount(this.resPath, this.faction) : Promise.resolve(this.Unmount());
+        work.then(mounted =>
         {
-            if (this._onModified) this._onModified(name);
+            if (this._onModified) this._onModified(mounted === false ? "resPath" : name);
         }, error =>
         {
             console.error(`TnySlot ${this.locatorName}${this.number} mount failed`, error);
@@ -136,24 +145,80 @@ export class TnySlot extends ICjsGraphRoot
     }
 
     /**
+     * Mounts a weapon, sharing acquisition for the same path. A different path
+     * first unmounts the old weapon; a failed replacement leaves the slot empty.
+     * Same-path faction changes repaint without loading another turret set;
+     * a failed repaint keeps the set and does not undo partial material changes.
+     * Follows ccpwgl TnySlot.Mount, awaiting this backend's firing and SOF work
+     * before completion. A superseded operation answers false.
+     *
+     * @param {string} resPath Resource path, or an empty string to unmount.
+     * @param {string} [faction=this.faction] Faction override; empty uses the owner's DNA.
+     * @returns {Promise<boolean>} Whether the requested weapon became active.
+     */
+    async Mount(resPath, faction = this.faction)
+    {
+        const factionChanged = this._faction !== faction;
+        this.faction = this._faction = faction;
+        if (!resPath)
+        {
+            this.Unmount();
+            return false;
+        }
+        if (this._requested === resPath && !factionChanged && this._promise) return this._promise;
+
+        const replacing = this._requested !== resPath;
+        let work;
+        if (replacing)
+        {
+            this.Unmount();
+            this.resPath = this._requested = resPath;
+            work = this._Mount(resPath);
+        }
+        else
+        {
+            const generation = this._generation;
+            work = Promise.resolve(this._promise).then(async () =>
+            {
+                if (generation !== this._generation || this._mounted !== resPath) return false;
+                await this._Paint(this._set, faction);
+                return generation === this._generation;
+            });
+        }
+
+        const generation = this._generation;
+        const promise = work.catch(error =>
+        {
+            if (generation === this._generation)
+            {
+                if (replacing) this.Unmount();
+                else if (this._promise === promise) this._promise = null;
+                console.error(`TnySlot ${this.locatorName}${this.number} mount failed`, error);
+            }
+            return false;
+        });
+        this._promise = promise;
+        return promise;
+    }
+
+    /**
      * Mounts a turret set: loads it and its firing effect through the library,
      * gives the ship its own copies, paints it with a faction or the ship's
      * DNA through the SOF, and binds it to this slot's locators.
      *
      * @returns {Promise<boolean>} False when a later change superseded this one.
      * @param {string} resPath Resource path to acquire.
-     * @param {string|null} faction SOF faction override, or null to use ship DNA.
      */
-    async _Mount(resPath, faction)
+    async _Mount(resPath)
     {
         const library = CjsLibrary.instance;
         if (!library) throw new Error("TnySlot requires an initialized CjsLibrary.");
-        const generation = ++this._generation;
+        const generation = this._generation;
         const set = await this._Load(library, resPath, EveTurretSet);
+        if (generation !== this._generation) return false;
         if (set.firingEffectResPath) set.SetFiringEffect(await this._Load(library, set.firingEffectResPath));
-        const dna = this.owner.identity?.dna ?? null;
-        if (faction) await blue.sof.SetupTurretMaterialFromFaction(set, faction);
-        else if (dna) await blue.sof.SetupTurretMaterialFromDNA(set, dna);
+        if (generation !== this._generation) return false;
+        await this._Paint(set, this.faction);
         if (generation !== this._generation) return false;
 
         this._Place(set);
@@ -163,17 +228,33 @@ export class TnySlot extends ICjsGraphRoot
     }
 
     /**
-     * Takes the weapon off, leaving the slot reserved.
+     * Takes the weapon off and invalidates pending acquisition/repainting,
+     * leaving a hidden native set so later slots keep their positions.
      */
-    _Unmount()
+    Unmount()
     {
         ++this._generation;
+        this.resPath = this._requested = "";
+        this._promise = null;
         if (!this._mounted) return;
         this._set.EnterStateIdle();
         const empty = new EveTurretSet();
         empty.display = false;
         this._Place(empty);
         this._mounted = "";
+    }
+
+    /**
+     * Paints a turret through the existing SOF doors.
+     * @param {EveTurretSet} set Turret set to paint.
+     * @param {string} faction Faction override; empty uses the owner's DNA.
+     * @returns {Promise<void>} Material preparation completion.
+     */
+    async _Paint(set, faction)
+    {
+        const dna = this.owner.identity?.dna ?? null;
+        if (faction) await blue.sof.SetupTurretMaterialFromFaction(set, faction);
+        else if (dna) await blue.sof.SetupTurretMaterialFromDNA(set, dna);
     }
 
     /**
