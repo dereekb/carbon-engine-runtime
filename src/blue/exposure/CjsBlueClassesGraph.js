@@ -88,7 +88,7 @@ export class CjsBlueClassesGraph
    * @returns {object} The new object.
    * @throws {TypeError} When the values name another class, or for a target that is not built.
    */
-  From(clazz, values, options = {})
+  FromClass(clazz, values, options = {})
   {
     const classId = ClassInfo.exposeToBlue(clazz).classId;
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
@@ -96,31 +96,23 @@ export class CjsBlueClassesGraph
       case CjsBlueClassesGraph.Target.VALUES:
       case CjsBlueClassesGraph.Target.JSON:
         if (!Object.hasOwn(values, "_type")) return new GraphUpdater().FromValues({ _type: classId, ...values }, options);
-        if (values._type !== classId) throw new TypeError(`From: values of ${values._type} cannot make a ${classId}`);
+        if (values._type !== classId) throw new TypeError(`FromClass: values of ${values._type} cannot make a ${classId}`);
         return new GraphUpdater().FromValues(values, options);
 
       default:
-        throw new TypeError(`From: no ${options.target} target`);
+        throw new TypeError(`FromClass: no ${options.target} target`);
     }
   }
 
   /**
-   * A new object copied from a live one of a class, keeping its topology.
+   * A new object copied from a live one, keeping its topology.
    *
-   * @param {Function} clazz The class copied.
-   * @param {object} source An object of exactly that class.
+   * @param {object} source The object copied.
    * @param {CjsBlueClassesGraphOptions} [options={}] GraphUpdater's `mask` and `skipCommit`.
-   * @returns {?object} The new object, or null when the copy failed.
-   * @throws {TypeError} When the source is of another class.
+   * @returns {?object} The new object, of the source's class, or null when the copy failed.
    */
-  Clone(clazz, source, options = {})
+  Clone(source, options = {})
   {
-    if (source.constructor !== clazz)
-    {
-      const name = ClassInfo.exposeToBlue(clazz).classId;
-      throw new TypeError(`Clone: a ${ClassInfo.exposeToBlue(source.constructor).classId} is not a ${name}`);
-    }
-
     return new GraphUpdater().CopyTo(source, null, options);
   }
 
