@@ -1,4 +1,4 @@
-// Ours: the one walk that changes objects (graph-methods-review.md § 5, the GraphUpdater decision and port map).
+// Ours: the one walk that changes objects.
 // Source: blue/src/IRootWriter.cpp:14-268 (WriteMembers, WriteList, WriteDict)
 // Source: blue/src/YamlWriter.cpp:322-382 (WriteIRoot by reference and by pointer: the class event map and aliases)
 // Source: blueexposure/BlueMemberIterator.cpp:121-176 (SkipEquals, IsEqual, IsInteresting)
@@ -44,8 +44,7 @@ const ERROR = Symbol("GraphUpdater.ERROR");
 export class GraphUpdater
 {
   /**
-   * The kinds of row walked, `ClassInfo.RowMask` bits: Carbon's and our mapped rows by default
-   * (graph-methods-review.md § 4, decision 3).
+   * The kinds of row walked, `ClassInfo.RowMask` bits: Carbon's and our mapped rows by default.
    *
    * @type {number}
    */
@@ -53,15 +52,14 @@ export class GraphUpdater
 
   /**
    * IRootWriter's `m_skipDefaults`: whether a member equal to the class's default is left out. Off by default: values
-   * are full (graph-methods-review.md § 4, decision 6), where Carbon's writer skips by default (IRootWriter.cpp:9-12).
+   * are full, where Carbon's writer skips by default (IRootWriter.cpp:9-12).
    *
    * @type {boolean}
    */
   _skipDefaults = false;
 
   /**
-   * Ours: whether values leave out the `_guid` of each object-list item that is a graph root (graph-methods-review.md
-   * § 4, decision 6).
+   * Ours: whether values leave out the `_guid` of each object-list item that is a graph root.
    *
    * @type {boolean}
    */
@@ -91,7 +89,7 @@ export class GraphUpdater
   /**
    * Ours: whether `Update` and `FromValues` initialize each object they make, once its members are set, as Carbon's
    * readers initialize what they create (DictReader.cpp:157-168); off with `skipInitialize`, for a caller that calls
-   * Initialize itself (graph-methods-review.md § 5, decision 5).
+   * Initialize itself.
    *
    * @type {boolean}
    */
@@ -219,12 +217,12 @@ export class GraphUpdater
    * equal to the default skipped when skipping defaults, a binary block through the object's ICustomPersist, every
    * other member by its type. A member that cannot be written is "Error" and ends the object's members.
    *
-   * @adapted the rows are `GetEntries(mask)` (graph-methods-review.md § 1b), walked as BlueMemberIterator walks a table
+   * @adapted the rows are `GetEntries(mask)`, walked as BlueMemberIterator walks a table
    *   (`_IsInteresting`, SkipEquals through `AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
-   *   into the values under the member's JavaScript key, the one shape values have everywhere (graph-methods-review.md
-   *   § 4, docs ca1ec37), an array whose elements Carbon names one by one as the whole array. The default is the
+   *   into the values under the member's JavaScript key. An array whose elements Carbon names one by one is written
+   *   as the whole array. The default is the
    *   class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes one per object
-   *   (:25-30); a class with no factory is written without comparison (CE-260; cppctamber, 2026-12-01). Carbon's first
+   *   (:25-30); a class with no factory is written without comparison (CE-260). Carbon's first
    *   step, making the object behind an IBlueObjectProxy resident (:16-21), is left out: the proxy is blue's, which
    *   this layer does not import (layers.json, blue/exposure).
    * @param {object} instance The object.
@@ -277,8 +275,7 @@ export class GraphUpdater
    * and Red files need) is left out when a row of the whole member persists, and otherwise stands for the whole array.
    * Kept per row list, which `GetEntries` remakes when a definition changes.
    *
-   * Carbon's formats write each row under its exposed name; values are the JavaScript object's shape (cppctamber,
-   * 2026-12-02, docs ca1ec37).
+   * Carbon's formats write each row under its exposed name; values use the JavaScript member keys.
    *
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's rows, `GetEntries(mask)`.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
@@ -401,7 +398,7 @@ export class GraphUpdater
    * @adapted the items are iterated, a BlueList, a plain array or a Set alike, where Carbon calls GetSize and GetAt.
    *   An item written here that is a graph root (`_IsGraphRoot`: an IRoot or an ICjsGraphRoot) carries its guid as
    *   `_guid` (ours, `ICjsGraphRoot.getGuid`) unless
-   *   skipping guids: list matching in `Update` is its one reader (graph-methods-review.md § 5).
+   *   skipping guids: list matching in `Update` is its one reader.
    * @param {Iterable<?object>} list The list.
    * @returns {Array<?object>} The items' values.
    */
@@ -472,8 +469,7 @@ export class GraphUpdater
    * stored only when it differs; an object member is matched or made (`_UpdateObject`). Each live object's changed
    * members are all stored first, then the object is told once through `CommitValues`, so its hooks see the final
    * state; it is never initialized. An object Update makes is not told, and is initialized once its members are set,
-   * as Carbon's readers initialize what they create (DictReader.cpp:157-168), unless `skipInitialize`
-   * (graph-methods-review.md § 5, decisions 3-5).
+   * as Carbon's readers initialize what they create (DictReader.cpp:157-168), unless `skipInitialize`.
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
@@ -514,7 +510,7 @@ export class GraphUpdater
   /**
    * Ours: a new object from values: made through the registry from their `_type`, then its members set as `Update`
    * sets an object it makes. It hears nothing, and it and the objects made for its members are initialized once their
-   * members are set, unless `skipInitialize` (graph-methods-review.md § 5, decisions 1 and 5).
+   * members are set, unless `skipInitialize`.
    *
    * Carbon has no values reader of its own kind; its Copier makes a destination through the registry
    * (Copier.cpp:84-94).
@@ -556,8 +552,8 @@ export class GraphUpdater
    *
    * @adapted the source is walked to values first (`GetValues`, guids left out), which the walk takes in, where
    *   Carbon copies member storage; the id map of the values stands for `mPointers`. A binary block is copied through
-   *   ICustomPersist, where Carbon's Copier copies none (CE-298, a departure at `_UpdateMember`, approved by
-   *   cppctamber 2026-12-02). The copy-override and post-copy callbacks are not built.
+   *   ICustomPersist, where Carbon's Copier copies none (CE-298, a departure at `_UpdateMember`). The copy-override
+   *   and post-copy callbacks are not built.
    *   A failure answers null, where Carbon answers false and leaves `dest` unset.
    * @param {object} source The object copied.
    * @param {?object} dest An object of the source's class, or null for a new one.
@@ -626,9 +622,8 @@ export class GraphUpdater
   /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live object, its changed members all
-   * stored, is then told once through `CommitValues` (graph-methods-review.md § 5, decisions 3-4); a false answer fails
-   * the walk, as it fails Carbon's attribute set (BluePyWrap.cpp:944-950). An object the walk made hears nothing,
-   * since nothing listens to it yet, and is initialized when `_initialize` says (decision 5).
+   * stored, is then told once through `CommitValues`; a false answer fails the walk, as it fails Carbon's attribute set (BluePyWrap.cpp:944-950). An object the walk made hears nothing,
+   * since nothing listens to it yet, and is initialized when `_initialize` says.
    *
    * While copying (`CopyTo`, `CloneTo`) the Copier's own rules apply instead (Copier.cpp:141-146, :187, :195-198,
    * :207-210): notification off for a destination that initializes, every changed member told (through
@@ -684,7 +679,7 @@ export class GraphUpdater
    * Ours: tells an object its members changed: OnModified once for each named member, by JavaScript key, whose row has
    * NOTIFY, or for every NOTIFY member when no names are given; with `all`, for every named member, NOTIFY or not, as
    * the Copier tells (Copier.cpp:187). Never Initialize. The one door through which anything that changed members
-   * directly, GraphUpdater included, tells the object (graph-methods-review.md § 5, decisions 3-4).
+   * directly, GraphUpdater included, tells the object.
    *
    * Carbon's attribute set tells one member as it sets it, and fails on a false answer (BluePyWrap.cpp:937-952).
    *
@@ -705,7 +700,7 @@ export class GraphUpdater
     for (const key of keys)
     {
       if (!all && !rows.some(row => row.key === key && row.notify)) continue;
-      // Carbon passes the member's address; ours passes its JavaScript key (cppctamber, 2026-12-02).
+      // Carbon passes the member's address; ours passes its JavaScript key.
       if (notify.OnModified(key) === false) return false;
     }
     return true;
@@ -736,7 +731,7 @@ export class GraphUpdater
     {
       case VARTYPE.BINARYBLOCK:
         // Departure (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0);
-        // ours copies it through ICustomPersist, approved by cppctamber 2026-12-02.
+        // ours copies it through ICustomPersist.
         return this._UpdateBinaryBlock(object, entry, value);
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
         return false;
@@ -832,7 +827,7 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: indexes input definitions independently of edited list order. The approved shared-list update can put an
+   * Ours: indexes input definitions independently of edited list order. A shared-list update can put an
    * alias before its definition; native Red's stream alias rules remain unchanged.
    * @param {*} values Supplied values.
    * @returns {void}
@@ -896,8 +891,7 @@ export class GraphUpdater
 
   /**
    * Ours: whether an object's values are for the object held: by guid when they carry one (only a graph root has one,
-   * `ICjsGraphRoot.getGuid`), otherwise by class, as an item without identity matches by position
-   * (graph-methods-review.md § 5).
+   * `ICjsGraphRoot.getGuid`), otherwise by class, as an item without identity matches by position.
    *
    * @param {object} current The object held.
    * @param {object} value Its values.

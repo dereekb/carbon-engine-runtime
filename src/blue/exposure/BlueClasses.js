@@ -57,7 +57,7 @@ export class BlueClasses extends IBlueClasses
 {
 
   /**
-   * Ours: the graph root's values doors (graph-methods-review.md § 7). Not exposed.
+   * Ours: the graph root's values doors. Not exposed.
    *
    * @type {CjsBlueClassesGraph}
    */
@@ -245,7 +245,7 @@ export class BlueClasses extends IBlueClasses
     if (value === null || value === undefined) return null;
     if (typeof Contract !== "function" || !Contract.prototype)
       throw new TypeError("BlueClasses.DynamicCast requires a contract class.");
-    // The JavaScript chain is the first C++ base's (graph-plan.md § 5 item 5).
+    // The JavaScript chain is the first C++ base's.
     if (value instanceof Contract) return value;
 
     return ClassInfo.findNearest(value.constructor)?.compiled.bases.includes(Contract) ? value : null;
@@ -307,8 +307,7 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Ours, for tests until CjsGraph goes: an object's values through a fresh GraphUpdater (`GraphUpdater.GetValues`).
-   * It takes its final name then (graph-methods-review.md § 4).
+   * Reads an object's values through a fresh GraphUpdater (`GraphUpdater.GetValues`).
    *
    * @param {object} object The object.
    * @param {{mask?: number, skipDefaults?: boolean, skipGUIDs?: boolean}} [options={}] See `GraphUpdater.GetValues`.
@@ -320,8 +319,8 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Ours, for tests until CjsGraph goes: values taken into an object through a fresh GraphUpdater
-   * (`GraphUpdater.Update`). It takes its final name then (graph-methods-review.md § 5).
+   * Takes values into an object through a fresh GraphUpdater
+   * (`GraphUpdater.Update`).
    *
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial.
@@ -335,8 +334,8 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Ours, for tests until CjsGraph goes: a new object from values through a fresh GraphUpdater
-   * (`GraphUpdater.FromValues`). It takes its final name then (graph-methods-review.md § 5).
+   * Creates a new object from values through a fresh GraphUpdater
+   * (`GraphUpdater.FromValues`).
    *
    * @param {object} values The object's values, with `_type`.
    * @param {{mask?: number, skipInitialize?: boolean}} [options={}] See `GraphUpdater.FromValues`.
@@ -348,8 +347,8 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Ours, for tests until CjsGraph goes: tells an object its members changed through a fresh GraphUpdater
-   * (`GraphUpdater.CommitValues`). It takes its final name then (graph-methods-review.md § 5).
+   * Tells an object its members changed through a fresh GraphUpdater
+   * (`GraphUpdater.CommitValues`).
    *
    * @param {object} object The object.
    * @param {?string[]} [names=null] The changed members' JavaScript keys, or null for every NOTIFY member.
@@ -362,8 +361,8 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Ours, for tests until CjsGraph goes: an object copied into another, or a new one, through a fresh GraphUpdater
-   * (`GraphUpdater.CopyTo`). It takes its final name then (graph-methods-review.md § 5).
+   * Copies an object into another, or a new one, through a fresh GraphUpdater
+   * (`GraphUpdater.CopyTo`).
    *
    * @param {object} source The object copied.
    * @param {?object} dest An object of its class, or null for a new one.
@@ -376,8 +375,8 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Ours, for tests until CjsGraph goes: an object copied into a new one through a fresh GraphUpdater
-   * (`GraphUpdater.CloneTo`). It takes its final name then (graph-methods-review.md § 5).
+   * Copies an object into a new one through a fresh GraphUpdater
+   * (`GraphUpdater.CloneTo`).
    *
    * @param {object} source The object copied.
    * @param {{mask?: number}} [options={}] See `GraphUpdater.CloneTo`.
@@ -454,10 +453,8 @@ export class BlueClasses extends IBlueClasses
    * `GetWrapperList` (BlueClasses_Blue.cpp:210-217): every Blue object wrapped
    * for Python.
    *
-   * @notImplemented the wrapper it lists is not built yet. Carbon's is the
-   *   Python wrapper (BlueWrapper, BluePyWrap.cpp); ours will be the Blue
-   *   wrapper of docs internal/decisions/blue-wrapper.md, likely our own
-   *   system, and this lists those wrappers once it exists.
+   * @notImplemented Enumeration of JavaScript wrappers is not implemented. Carbon enumerates its
+   *   Python wrappers (BlueClasses_Blue.cpp:210-217); this method currently throws.
    * @returns {never}
    * @throws {Error} Always.
    */

@@ -11,7 +11,7 @@ import { guid } from "../utils/guid.js";
  * guid and destruct doors; {@link IRoot} owns Carbon's Blue behaviour.
  *
  * Planned: the OnModified(key | keys | undefined, opts) door lives here, including for classes that do not extend
- * IRoot. Carbon's OnModified bodies become _OnNotifyMember (graph-methods-review decision 4); this is not built yet.
+ * IRoot. Carbon's OnModified bodies become _OnNotifyMember; this is not built yet.
  */
 export class ICjsGraphRoot
 {
@@ -115,7 +115,7 @@ export class ICjsGraphRoot
    * This object's guid, its session number, kept in its state (`CjsGraphState.guid`): on the first ask the state is
    * made if it has none and the guid is filled from `guid` (global/utils/guid.js).
    *
-   * Ours: a guid is not Blue's (graph-methods-review.md § 4, decision 6; cppctamber, 2026-12-02).
+   * This is a session identifier for the object, not a Blue class identifier.
    *
    * @returns {number} The guid, 1 or more.
    */
