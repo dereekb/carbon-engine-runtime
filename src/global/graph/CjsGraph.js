@@ -325,7 +325,7 @@ export class CjsGraph
    * (-1 for a direct member), as Carbon's EnumerateChildren callbacks do (Find.h:66-137).
    * options.revisit(object, classInfo, parent, member, index) is told of every later sighting of an object already
    * visited in this walk; the walk does not enter it again.
-   * options.edges selects embed/ref/refWeak/weak edges (default embed and ref);
+   * options.edges selects embed/ref edges (default both); weak and notOwned rows are always skipped;
    * options.acceptMember(member, classInfo) filters BEFORE a name resolves to one row (each name's rows come from its nearest record).
    *
    * Synchronous and read-only. Each call depth keeps the member lists of its last walk, so a repeat walk with the same
@@ -388,8 +388,8 @@ export class CjsGraph
    * (ClassInfo.typedOrigins) walk instead every typed member of the JavaScript class and its parents, exposed or not,
    * once per key and slot, for a caller of ours that needs them.
    *
-   * @adapted Carbon tests mType for IROOT and IROOTPTR. A JavaScript member's object edge is its edgeKind: embed, ref
-   *   or refWeak, while weak is Carbon's IROOTWEAKREF and is no child. Its container is the row's collection, since a
+   * @adapted Carbon tests mType for IROOT and IROOTPTR: embed and ref edges, regardless of notOwned.
+   *   A weak edge is Carbon's IROOTWEAKREF and is no child. Its container is the row's collection, since a
    *   plain array cannot be cast to IList. A property has no storage (Carbon's mSize 0). A raw struct and a structure
    *   list hold records, not objects, and an embedded member of no declared class is opaque storage: none is entered.
    *   The class is the row's owner where Carbon passes its ClassInfo, and the offset is 0; the item callbacks also get

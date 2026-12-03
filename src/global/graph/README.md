@@ -147,7 +147,7 @@ Blue's metadata store; otherwise call `CjsGraph.setMetadataStore(store)`.
 ## Traversal
 
 The graph owns traversal: one iterative depth-first walk over declared object edges, in member and list order, each
-object once. A member's `edge` gives its `kind` (`embed`, `ref`, `refWeak`, `weak`), an optional child `type`
+object once. A member's `edge` gives its `kind` (`embed`, `ref`, `weak`), an optional child `type`
 (constructor or registered name) and a `collection`. A member with no edge is a leaf and is not read. A missing or
 undefined edge, a bad slot and an object that is not assignable to its declared class throw; null is absent. A plain
 struct takes its declared class, and one shared plain struct must have one declared class; a class instance takes its
@@ -159,8 +159,8 @@ a plain struct also records its declared class. A finished or failed walk holds 
 `CjsGraphTraversal` owns walk state and compiled selections; `CjsGraph` forwards these public calls.
 The shared class-lookup leaf keeps traversal and value operations on the same admission rules.
 
-`CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` defaults to embed and ref, what an
-object holds strongly; weak and refWeak are added by asking (refWeak keeps its target alive without owning it).
+`CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` selects embed/ref edges, both by default.
+Weak and `notOwned` members are always skipped. Carbon-shaped `enumerateChildren` ignores our ownership flag.
 `options.acceptMember(member, classInfo)` filters members (each name's rows come from its nearest record) before a name resolves to one row, per class, and must answer
 the same for a class for as long as it is passed: a depth keeps the member lists of its last edges and acceptMember.
 `visit(object, classInfo, parent, member, index)` is told where the object was found, as Carbon's EnumerateChildren
