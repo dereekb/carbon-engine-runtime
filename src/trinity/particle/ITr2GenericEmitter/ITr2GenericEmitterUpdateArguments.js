@@ -6,7 +6,10 @@ import { meta, type } from "#schema";
 
 
 /** Per-frame values passed to an ITr2GenericEmitter update or spawn call. */
-@meta.define({"name":"ITr2GenericEmitter::UpdateArguments","carbon":"ITr2GenericEmitter::UpdateArguments"})
+@meta.define({
+  notOwned: [
+    "system"
+  ],"name":"ITr2GenericEmitter::UpdateArguments","carbon":"ITr2GenericEmitter::UpdateArguments"})
 export class ITr2GenericEmitterUpdateArguments
 {
   /** time (Be::Time): the current system time, in Blue 100ns ticks (ITr2GenericEmitter.h:41-42). */
@@ -16,7 +19,7 @@ export class ITr2GenericEmitterUpdateArguments
   /** Carbon: system (trinity/trinity/Particle/ITr2GenericEmitter.h:44).
    * Carbon holds a raw, non-owning pointer.
    */
-  @type.object.weak("Tr2GpuParticleSystem")
+  @type.object.ref("Tr2GpuParticleSystem")
   system = null;
 
   @type.mat4

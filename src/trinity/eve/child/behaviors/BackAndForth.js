@@ -33,6 +33,11 @@ const DEBUG_POSITION = vec3.create();
 
 /** A steering behaviour that shuttles each drone between seek and deliver locators, slowing on approach, snapping its facing, and triggering effects on arrival. */
 @be.define({
+  notOwned: [
+    "fxBehavior",
+    "target",
+    "parent"
+  ],
   name: "BackAndForth",
   // BackAndForth.h:32-33: the C++ base list, in Carbon's order.
   inherit: [ IBehavior ],
@@ -108,15 +113,15 @@ export class BackAndForth extends IBehavior
   backAndForthWeight = 100;
 
   /** m_fxBehavior (IBehavior*) [READWRITE, PERSIST] */
-  @type.object.weak("IBehavior")
+  @type.object.ref("IBehavior")
   fxBehavior = null;
 
   /** m_target (EveSpaceObject2*) [READWRITE, PERSIST] */
-  @type.object.weak("EveSpaceObject2")
+  @type.object.ref("EveSpaceObject2")
   target = null;
 
   /** m_parent (EveSpaceObject2*) [READWRITE, PERSIST] */
-  @type.object.weak("EveSpaceObject2")
+  @type.object.ref("EveSpaceObject2")
   parent = null;
 
   /** m_seconds (float) [READWRITE] */

@@ -19,6 +19,9 @@ import { blue, INotify } from "#blue";
  * @abstract
  */
 @be.define({
+  notOwned: [
+    "auxMouseover"
+  ],
   name: "Tr2SpriteObjectBase",
   abstract: true,
   // Tr2SpriteObject.h:23-24: the C++ base list, in Carbon's order.
@@ -306,7 +309,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   name = "";
 
   /** Native non-owning auxiliary mouseover object; READ only. @type {ITr2SpriteObject|null} */
-  @type.object.weak("ITr2SpriteObject")
+  @type.object.ref("ITr2SpriteObject")
   auxMouseover = null;
 
   /** Native READWRITE display property. @returns {boolean} */

@@ -14,7 +14,10 @@ import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
  * and `isDynamic` are not among them. KeyHasher hashes all of them (see
  * EveInstancedMeshManagerKeyHasher).
  */
-@meta.define({"name":"EveInstancedMeshManager::MeshKey","carbon":"EveInstancedMeshManager::MeshKey"})
+@meta.define({
+  notOwned: [
+    "geometry"
+  ],"name":"EveInstancedMeshManager::MeshKey","carbon":"EveInstancedMeshManager::MeshKey"})
 export class EveInstancedMeshManagerMeshKey
 {
 
@@ -22,7 +25,7 @@ export class EveInstancedMeshManagerMeshKey
   /** Carbon: geometry (trinity/trinity/Eve/EveInstancedMeshManager.h:169).
    * Carbon holds a raw, non-owning pointer.
    */
-  @type.object.weak("TriGeometryRes")
+  @type.object.ref("TriGeometryRes")
   geometry = null;
 
   /** materialHash (uint64_t). */

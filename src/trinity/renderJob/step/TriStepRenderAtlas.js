@@ -13,6 +13,10 @@ import { vec4 } from "#math/vec4";
  * "simpleOutColour", whose registration in the constructor (cpp:15) is unported.
  */
 @be.define({
+  notOwned: [
+    "focus",
+    "atlas"
+  ],
   name: "TriStepRenderAtlas",
   // TriStepRenderAtlas.h:15-16: the C++ base list, in Carbon's order.
   inherit: [ TriRenderStep ],
@@ -35,11 +39,11 @@ export class TriStepRenderAtlas extends TriRenderStep
 {
 
   /** m_focus (Tr2AtlasTexture*) [READWRITE] */
-  @type.object.weak("Tr2AtlasTexture")
+  @type.object.ref("Tr2AtlasTexture")
   focus = null;
 
   /** m_atlas (Tr2TextureAtlas*) [READWRITE] */
-  @type.object.weak("Tr2TextureAtlas")
+  @type.object.ref("Tr2TextureAtlas")
   atlas = null;
 
   /** m_focusColour (Vector4) [READWRITE] */

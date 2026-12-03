@@ -32,7 +32,7 @@ export class Tr2EffectPassParameters extends PassParametersOwner
    *
    * @carbon
    */
-  @type.object.weak.array("ITriReroutable")
+  @type.object.ref.array("ITriReroutable")
   reroutedParameters = [];
 
   /** m_staticBindings (Tr2StaticResourceBindings), held by value (Shader/Tr2Material.h:141). */

@@ -16,7 +16,13 @@ import { CjsControllerExpressionProgram } from "./CjsControllerExpressionProgram
  *
  * @carbon
  */
-@meta.define("Tr2ControllerExpression")
+@meta.define({
+  name: "Tr2ControllerExpression",
+  notOwned: [
+    "stateMachine",
+    "controller"
+  ]
+})
 export class Tr2ControllerExpression
 {
   /**
@@ -68,7 +74,7 @@ export class Tr2ControllerExpression
    *
    * @carbon
    */
-  @type.object.weak("Tr2StateMachine")
+  @type.object.ref("Tr2StateMachine")
   stateMachine = null;
 
   /**
@@ -76,7 +82,7 @@ export class Tr2ControllerExpression
    *
    * @carbon
    */
-  @type.object.weak("ITr2ActionController")
+  @type.object.ref("ITr2ActionController")
   controller = null;
 
   /**

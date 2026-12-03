@@ -13,15 +13,22 @@ import { type } from "#schema";
  *
  * @carbon
  */
-@meta.define("EveChildUpdateParams")
+@meta.define({
+  name: "EveChildUpdateParams",
+  notOwned: [
+    "spaceObjectParent",
+    "childParent",
+    "ballPosition"
+  ]
+})
 export class EveChildUpdateParams
 {
   /** @carbon */
-  @type.object.weak("IEveSpaceObject2")
+  @type.object.ref("IEveSpaceObject2")
   spaceObjectParent = null;
 
   /** @carbon */
-  @type.object.weak("EveSpaceObjectChild")
+  @type.object.ref("EveSpaceObjectChild")
   childParent = null;
 
   /** @carbon */
@@ -62,7 +69,7 @@ export class EveChildUpdateParams
    *
    * @carbon
    */
-  @type.object.weak("ITriVectorFunction")
+  @type.object.ref("ITriVectorFunction")
   ballPosition = null;
 
   /**

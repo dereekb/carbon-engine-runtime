@@ -43,7 +43,7 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
    *
    * @carbon
    */
-  @type.object.weak.array("ITriReroutable")
+  @type.object.ref.array("ITriReroutable")
   reroutedParameters = [];
 
   /**

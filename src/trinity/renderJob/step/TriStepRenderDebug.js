@@ -39,7 +39,7 @@ export class TriStepRenderDebug extends TriRenderStep
 {
 
   /** @carbon */
-  @type.object.weak("TriLineSet")
+  @type.object.ref("TriLineSet")
   lineSet = new TriLineSet();
 
   @type.list("TriDebugText2D")
