@@ -41,6 +41,7 @@ import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
 import { GraphUpdater } from "./GraphUpdater.js";
+import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -54,6 +55,13 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  */
 export class BlueClasses extends IBlueClasses
 {
+
+  /**
+   * Ours: the graph root's values doors (graph-methods-review.md § 7). Not exposed.
+   *
+   * @type {CjsBlueClassesGraph}
+   */
+  graph = new CjsBlueClassesGraph();
 
   /**
    * Register every entry of a table (BlueClasses.cpp:296-302).
