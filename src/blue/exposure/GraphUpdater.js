@@ -6,6 +6,7 @@
 // Source: blueexposure/BluePyWrap.cpp:925-952 (the attribute set: store, then OnModified for a NOTIFY member)
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { GRAPH_RESERVED_KEYS } from "../../global/blueexposure/graphTraits.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { meta } from "#schema";
@@ -630,6 +631,7 @@ export class GraphUpdater
    * @adapted graph copies select changed NOTIFY members after storing all values, as updates do; Carbon's Copier
    *   notifies every changed member inline. Native copying remains in Copier.js. With `skipWrite` nothing is stored
    *   or notified. Outside copying there is no source object for custom assignment.
+   * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
@@ -642,6 +644,7 @@ export class GraphUpdater
     const classId = ClassInfo.exposeToBlue(dest.constructor).classId;
     if (Object.hasOwn(values, "_type") && values._type !== classId)
       throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${classId}`);
+    this._CheckMemberKeys(dest, values);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
     const init = this._copying || (created && this._initialize) ? this._QueryThisInterface(dest, IInitialize) : null;
@@ -684,6 +687,26 @@ export class GraphUpdater
     return changed.length !== 0;
   }
 
+
+  /**
+   * Rejects unknown keys at an object's consumption point, without walking any supplied descendant data.
+   *
+   * @adapted Graph values use declared JavaScript keys and reserved graph controls; live copying is unchanged.
+   * @param {object} object The resolved destination whose class supplies the declarations.
+   * @param {object} values The original input record or alias.
+   * @returns {void}
+   * @throws {TypeError} When a key is neither declared nor reserved.
+   */
+  _CheckMemberKeys(object, values)
+  {
+    if (this._copying) return;
+    const info = ClassInfo.exposeToBlue(object.constructor);
+    for (const key of Object.keys(values))
+    {
+      if (!GRAPH_RESERVED_KEYS.has(key) && !info.HasMemberKey(key))
+        throw new TypeError(`GraphUpdater: unknown key ${key} for ${info.classId}`);
+    }
+  }
 
   /**
    * Ours: one member from its values, by its type as `_WriteMember` writes it: a value converted and stored when it
@@ -841,21 +864,39 @@ export class GraphUpdater
    * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94), and copies an
    * object a pointer holds into a new one (Copy<IROOTPTR>, BlueVariable.cpp:417-438).
    *
+   * @adapted original alias keys are checked against the existing resolved destination, without changing reference resolution.
    * @param {?object} current The object held.
    * @param {?object} value Its values.
+   * @param {?object} [original=value] The original list-item alias, before list matching resolves it.
    * @returns {?object} The object.
    * @throws {TypeError} When the values name no registered class.
    */
-  _UpdateObject(current, value)
+  _UpdateObject(current, value, original = value)
   {
     if (value === null) return null;
-    if (Object.hasOwn(value, "_ref") && this._ids.has(value._ref)) return this._ids.get(value._ref);
+    const input = value;
+    if (Object.hasOwn(value, "_ref") && this._ids.has(value._ref))
+    {
+      const resolved = this._ids.get(value._ref);
+      this._CheckMemberKeys(resolved, value);
+      if (original !== value) this._CheckMemberKeys(resolved, original);
+      return resolved;
+    }
     value = this._ResolveValues(value);
-    if (Object.hasOwn(value, "_id") && this._ids.has(value._id)) return this._ids.get(value._id);
+    if (Object.hasOwn(value, "_id") && this._ids.has(value._id))
+    {
+      const resolved = this._ids.get(value._id);
+      this._CheckMemberKeys(resolved, value);
+      if (input !== value) this._CheckMemberKeys(resolved, input);
+      if (original !== value && original !== input) this._CheckMemberKeys(resolved, original);
+      return resolved;
+    }
     const source = this._copying ? this._sources.get(value) : null;
     if (this._copying && this._pointers.has(source)) return this._pointers.get(source);
     if (!this._copying && current !== null && this._Matches(current, value))
     {
+      if (input !== value) this._CheckMemberKeys(current, input);
+      if (original !== value && original !== input) this._CheckMemberKeys(current, original);
       this._CopyToInternal(current, value, false);
       return current;
     }
@@ -863,6 +904,8 @@ export class GraphUpdater
 
     const created = createInstance(value._type);
     if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
+    if (input !== value) this._CheckMemberKeys(created, input);
+    if (original !== value && original !== input) this._CheckMemberKeys(created, original);
     if (this._copying) this._pointers.set(source, created);
     this._CopyToInternal(created, value, true);
     return created;
@@ -900,7 +943,7 @@ export class GraphUpdater
    * Ours: the objects an object list's values give, in order: an item with `_guid` matches the first held item of that
    * guid, each held item once, so a guid given twice is matched once; an item without identity matches the held item
    * at its place.
-   * @adapted JavaScript collection values match held roots by session GUID or position.
+   * @adapted JavaScript collection values match held roots by session GUID or position; original aliases retain local key validation.
    *
    * @param {Array<?object>} items The items held.
    * @param {Array<?object>} values The items' values.
@@ -927,7 +970,7 @@ export class GraphUpdater
         byGuid.delete(value._guid);
       }
       else if (i < items.length) held = items[i];
-      next.push(this._UpdateObject(held, value));
+      next.push(this._UpdateObject(held, value, values[i]));
     }
     return next;
   }
@@ -1008,6 +1051,7 @@ export class GraphUpdater
   /**
    * Ours: replaces differing structure records through the owner's conversion and append doors.
    * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
+   * @adapted Graph rejects unknown structure field names before equality, skipWrite and mutation; converter bodies are unchanged.
    *
    * @param {BlueStructureList} list The structure list.
    * @param {object[]} values Its script or JSON records.
@@ -1016,6 +1060,18 @@ export class GraphUpdater
   _UpdateStructureList(list, values)
   {
     const json = this._convertFrom === "ConvertFromJSON";
+    if (!this._copying)
+    {
+      const fields = json ? list.GetItemLayout().fields : list.GetStructureDefinition();
+      for (const record of values)
+      {
+        for (const key of Object.keys(record))
+        {
+          if (!fields.some(field => field.name === key))
+            throw new TypeError(`GraphUpdater: unknown structure key ${key}`);
+        }
+      }
+    }
     if (GraphUpdater._SameValues(this._WriteStructureList(list, json), values)) return false;
     if (this._skipWrite) return true;
 
