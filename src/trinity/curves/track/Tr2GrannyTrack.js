@@ -132,23 +132,34 @@ export class Tr2GrannyTrack extends ITriFunction
   {
     this.ReleaseCachedData(resource);
     if (this.grannyRes === resource) this.grannyRes = null;
-    // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    // Expiry releases the cached tracks and the resource notification link together.
+    resource.RemoveNotifyTarget(this);
   }
 
   /**
-   * Removes this owner's resource notification link.
+   * Stops JavaScript reloads and releases decoded cache references before native unlinking.
+   * @adapted JavaScript reload fencing and decoded cache release have no native destructor counterpart.
+   * @param {object} [options] Ending options passed by the destruction manager.
+   * @returns {boolean} The inherited ending result.
+   */
+  OnDestruct(options)
+  {
+    this._destroyed = true;
+    this.ReleaseCachedData(this.grannyRes);
+    return super.OnDestruct(options);
+  }
+
+  /**
+   * Unlinks the resource before clearing the held pointer.
    * Carbon: ~Tr2GrannyTrack (trinity/trinity/Curves/Tr2GrannyTrack.cpp:14-21).
-   * @adapted Manager-owned links replace Carbon's per-resource notify targets.
-   * @adapted JavaScript has no reference count to Unlock; IRoot.Unlock is unsupported.
+   * @adapted JavaScript has no reference count; explicit native Unlock clears the pointer without ending the resource. Direct decoded data has no notification link.
    * @returns {void}
-   * @adapted Preserves the prior explicit Destruct fences and cached-slot clearing; graph dispatch owns base cleanup.
    */
   _Destructor()
   {
-    this._destroyed = true;
-    // Carbon ~Tr2GrannyTrack (Curves/Tr2GrannyTrack.cpp:14-21): RemoveNotifyTarget on the granny resource.
-    if (this.grannyRes) this.RemoveCachedData(this.grannyRes);
+    const resource = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
+    if (resource) resource.RemoveNotifyTarget(this);
+    this.grannyRes = null;
   }
 
   /**
@@ -182,14 +193,15 @@ export class Tr2GrannyTrack extends ITriFunction
     this.duration = 0;
     if (this.grannyRes)
     {
-      blue.resMan.notify.Remove(this, this.grannyRes);
+      const resource = BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
+      if (resource) resource.RemoveNotifyTarget(this);
       this.grannyRes = null;
     }
 
     if (this.grannyResPath) this.grannyRes = blue.resMan.GetResource(this.grannyResPath, { ex: "raw" });
     else this.ReleaseCachedData(this.grannyRes);
 
-    if (this.grannyRes) blue.resMan.notify.Add(this, this.grannyRes);
+    if (this.grannyRes) this.grannyRes.AddNotifyTarget(this);
   }
 
   /**

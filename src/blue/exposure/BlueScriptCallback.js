@@ -85,6 +85,18 @@ export class BlueScriptCallback
     }
 
     /**
+     * Releases the stored callable when this value ends.
+     * Carbon: ~BlueScriptCallback (blueexposure/BlueScriptCallback.cpp:244-247).
+     * @implemented
+     * @carbon
+     * @returns {void}
+     */
+    _Destructor()
+    {
+        this.Destroy();
+    }
+
+    /**
      * Invokes a callback whose return value is significant.
      *
      * @adapted JavaScript returns the callback result directly, without Carbon's

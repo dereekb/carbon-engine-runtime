@@ -9,7 +9,6 @@ import { type } from "#schema";
 /**
  * One key of a TriEventCurve: a time in seconds plus either a named event string
  * or a callable and its arguments to invoke when the playhead crosses it.
- * @adapted No own teardown hook: native Curves/TriEventKey.cpp:16-22 only decrements Python callable/argument references; JS stores GC-owned values, with no acquired listener or external handle.
  */
 @be.define({
   name: "TriEventKey",
@@ -56,6 +55,18 @@ export class TriEventKey extends IRoot
    */
   @type.pyObject
   callableArgs = null;
+
+
+  /**
+   * Carbon: ~TriEventKey (trinity/trinity/Curves/TriEventKey.cpp:16-22).
+   * @adapted JavaScript garbage collection releases the Python callable/argument counterparts.
+   * @carbon
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    // no op
+  }
 }
 
 // Native own query table; no inherited exposure chain.
