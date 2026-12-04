@@ -20,6 +20,13 @@ import { assertNonNegativeNumber } from "#utils/validation";
  * Native notification methods stay on BlueAsyncRes; this is the browser tracking
  * mechanism exposed as resMan.notify, not another native type.
  *
+ * Only BlueAsyncRes uses it, as TriDevice's registration is used only by device
+ * resources. An owner never calls resMan.notify; it calls the resource, so what
+ * sits behind that API can change without touching owners:
+ * `res.AddNotifyTarget(this)`, `res.IsGood(this)` to renew, and
+ * `res.RemoveNotifyTarget(this)`, in its `_Destructor` where Carbon's destructor
+ * makes that call.
+ *
  * JavaScript has no deterministic destructor or last-reference notification. One helper belongs to each BlueResMan; the helper reads activity time and link expiry from its owning manager. It owns links, not resource loading or eviction. Explicit owner teardown still unregisters immediately.
  */
 export class CjsBlueResManNotify
