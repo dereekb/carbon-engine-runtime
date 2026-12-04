@@ -162,11 +162,12 @@ CjsGraph.setMetadataStore(BeObjectMetadata);
 // its live references without an import cycle or deferred constructor lookup.
 import { blue } from "./blue.js";
 import { BlueResMan } from "./resman/BlueResMan.js";
+import { BeCallbackMan } from "./services/BlueCallbackMan.js";
 blue.resMan = new BlueResMan();
+blue.callbackMan = BeCallbackMan;
 
 // The lower exposure manager receives its dependencies; it never imports the holder or services.
 import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
 blue.traversal = new CjsBlueTraversal();
 blue.desMan = new CjsBlueDesMan();
-blue.desMan.Initialize(blue.traversal, blue.scenes);

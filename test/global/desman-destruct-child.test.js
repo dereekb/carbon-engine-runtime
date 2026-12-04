@@ -8,10 +8,10 @@ import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode
 
 import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
 
-function makeManager()
+async function makeManager()
 {
   const manager = new CjsBlueDesMan();
-  manager.Initialize(new CjsBlueTraversal(), []);
+  await manager.Initialize({ traversal: new CjsBlueTraversal(), scenes: [] });
   return manager;
 }
 
@@ -32,9 +32,9 @@ meta.decorateField(Holder, "children", type.object.ref.array(Child));
 meta.decorateField(Holder, "list", type.list(IRoot));
 meta.define({ name: "DestructChildHolder", notOwned: ["borrowed"] })(Holder);
 
-test("DestructChild clears the actual parent slot, then waits for claims", () =>
+test("DestructChild clears the actual parent slot, then waits for claims", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = parent.child = new Child();
+  const manager = await makeManager(), parent = new Holder(), child = parent.child = new Child();
   assert.equal(manager.DestructChild({parent, member: "child", child}), true);
   assert.equal(parent.child, null);
   assert.equal(child.IsPendingDestruct(), true);
@@ -45,26 +45,26 @@ test("DestructChild clears the actual parent slot, then waits for claims", () =>
   assert.equal(child.IsDestructed(), true);
 });
 
-test("a null or already absent link does nothing, without clearing another target", () =>
+test("a null or already absent link does nothing, without clearing another target", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = new Child(), replacement = parent.child = new Child();
+  const manager = await makeManager(), parent = new Holder(), child = new Child(), replacement = parent.child = new Child();
   assert.equal(manager.DestructChild({parent, member: "child", child}), false);
   assert.equal(manager.DestructChild({parent, member: "child", child: null}), false);
   assert.equal(parent.child, replacement);
   assert.equal(child.__cjs, null);
 });
 
-test("embedded members cannot be independently destructed", () =>
+test("embedded members cannot be independently destructed", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = parent.embedded;
+  const manager = await makeManager(), parent = new Holder(), child = parent.embedded;
   assert.throws(() => manager.DestructChild({parent, member: "embedded", child}), /embedded/);
   assert.equal(parent.embedded, child);
   assert.equal(child.__cjs, null);
 });
 
-test("array removal checks the supplied index and never falls back to another occurrence", () =>
+test("array removal checks the supplied index and never falls back to another occurrence", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), first = new Child(), second = new Child();
+  const manager = await makeManager(), parent = new Holder(), first = new Child(), second = new Child();
   parent.children.push(first, second);
   assert.throws(() => manager.DestructChild({parent, member: "children", child: second, index: 0}), /index/);
   assert.deepEqual(parent.children, [first, second]);
@@ -73,9 +73,9 @@ test("array removal checks the supplied index and never falls back to another oc
   assert.equal(second.IsPendingDestruct(), true);
 });
 
-test("BlueList removal uses its observer door after checking the caller's index", () =>
+test("BlueList removal uses its observer door after checking the caller's index", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = new Child();
+  const manager = await makeManager(), parent = new Holder(), child = new Child();
   parent.list.Append(child);
   const observed = [];
   const observer = new IListNotify();
@@ -90,9 +90,9 @@ test("BlueList removal uses its observer door after checking the caller's index"
   assert.equal(child.IsPendingDestruct(), true);
 });
 
-test("a throwing BlueList notification does not cancel an erased item's release", () =>
+test("a throwing BlueList notification does not cancel an erased item's release", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = new Child();
+  const manager = await makeManager(), parent = new Holder(), child = new Child();
   parent.list.Append(child);
   const observer = new IListNotify();
   observer.OnListModified = () =>
@@ -108,9 +108,9 @@ test("a throwing BlueList notification does not cancel an erased item's release"
   assert.equal(manager._pending.length, 1);
 });
 
-test("releasing a borrowed or indestructible child clears only the link", () =>
+test("releasing a borrowed or indestructible child clears only the link", async () =>
 {
-  const manager = makeManager(), parent = new Holder();
+  const manager = await makeManager(), parent = new Holder();
   const borrowed = parent.borrowed = new Child(), held = parent.child = new Child();
   manager.SetIndestructible(held);
   manager.DestructChild({parent, member: "borrowed", child: borrowed});
@@ -143,10 +143,10 @@ meta.decorateField(ClaimsScope, "second", type.object.ref(TreeNode));
 meta.define({ name: "DestructChildClaimsScope" })(ClaimsScope);
 function node(label) { const value = new TreeNode(); value.label = label; return value; }
 
-test("a boundary child ends its owned tree immediately, including an alias cycle, but not borrowed targets", () =>
+test("a boundary child ends its owned tree immediately, including an alias cycle, but not borrowed targets", async () =>
 {
   ended.length = 0;
-  const manager = makeManager(), parent = new BoundaryOwner();
+  const manager = await makeManager(), parent = new BoundaryOwner();
   const root = node("root"), child = node("child"), borrowed = node("borrowed");
   root.child = child; child.child = root; root.borrowed = borrowed;
   parent.roots.Append(root);
@@ -159,9 +159,9 @@ test("a boundary child ends its owned tree immediately, including an alias cycle
   assert.equal(manager._pending.length, 0);
 });
 
-test("ending an owner also ends the exclusive trees released from its boundary members", () =>
+test("ending an owner also ends the exclusive trees released from its boundary members", async () =>
 {
-  const manager = makeManager(), parent = new BoundaryOwner();
+  const manager = await makeManager(), parent = new BoundaryOwner();
   const root = node("owner release root"), child = root.child = node("owner release child");
   parent.roots.Append(root);
   manager.FinalDelete(parent);
@@ -171,11 +171,11 @@ test("ending an owner also ends the exclusive trees released from its boundary m
   assert.equal(manager._pending.length, 0);
 });
 
-test("a boundary list notifies before ending, including a false or throwing observer", () =>
+test("a boundary list notifies before ending, including a false or throwing observer", async () =>
 {
   for (const mode of ["success", "false", "throw"])
   {
-    const manager = makeManager(), parent = new BoundaryOwner(), child = node(mode);
+    const manager = await makeManager(), parent = new BoundaryOwner(), child = node(mode);
     const order = [];
     child.OnDestruct = () => { order.push("end"); return true; };
     parent.roots.Append(child);
@@ -199,9 +199,9 @@ test("a boundary list notifies before ending, including a false or throwing obse
   }
 });
 
-test("a supplied boundary restricts the pending claims check to that tree", () =>
+test("a supplied boundary restricts the pending claims check to that tree", async () =>
 {
-  const manager = makeManager(), scope = new ClaimsScope(), child = node("scoped");
+  const manager = await makeManager(), scope = new ClaimsScope(), child = node("scoped");
   scope.first = child; scope.second = child;
   manager.DestructChild({parent: scope, member: "first", child, boundary: scope});
   assert.equal(child.IsPendingDestruct(), true);
@@ -214,9 +214,9 @@ test("a supplied boundary restricts the pending claims check to that tree", () =
   assert.equal(manager._claimsWalksBegun, 0, "a scoped walk is not a whole-scene claims walk");
 });
 
-test("reference releases during scoped ending retain the same boundary for shared descendants", () =>
+test("reference releases during scoped ending retain the same boundary for shared descendants", async () =>
 {
-  const manager = makeManager(), scope = new ClaimsScope();
+  const manager = await makeManager(), scope = new ClaimsScope();
   const owner = node("scoped owner"), shared = node("shared");
   owner.child = shared; scope.first = owner; scope.second = shared;
   manager.DestructChild({parent: scope, member: "first", child: owner, boundary: scope});
@@ -227,9 +227,9 @@ test("reference releases during scoped ending retain the same boundary for share
   assert.equal(manager._pending.length, 0);
 });
 
-test("immediate boundary ending removes an already pending descendant from the queue", () =>
+test("immediate boundary ending removes an already pending descendant from the queue", async () =>
 {
-  const manager = makeManager(), scope = new ClaimsScope(), parent = new BoundaryOwner();
+  const manager = await makeManager(), scope = new ClaimsScope(), parent = new BoundaryOwner();
   const root = node("pending root"), child = root.child = node("pending child");
   scope.first = child; parent.roots.Append(root);
   manager.DestructChild({parent: scope, member: "first", child});
@@ -239,9 +239,9 @@ test("immediate boundary ending removes an already pending descendant from the q
   assert.equal(manager._pending.length, 0);
 });
 
-test("scalar removal calls the holder's setter before marking and passes the removal to cleanup", () =>
+test("scalar removal calls the holder's setter before marking and passes the removal to cleanup", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = new Child();
+  const manager = await makeManager(), parent = new Holder(), child = new Child();
   let stored = child;
   const writes = [];
   Object.defineProperty(parent, "child", {
@@ -258,10 +258,10 @@ test("scalar removal calls the holder's setter before marking and passes the rem
   assert.equal(child.IsDestructed(), true);
 });
 
-test("resource targets leave their holder slot without entering the destruction manager", () =>
+test("resource targets leave their holder slot without entering the destruction manager", async () =>
 {
   class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
-  const manager = makeManager(), parent = new Holder(), child = parent.child = new Resource();
+  const manager = await makeManager(), parent = new Holder(), child = parent.child = new Resource();
   child.OnDestruct = () => { throw new Error("resource cleanup must not run"); };
   assert.equal(manager.DestructChild({parent, member: "child", child}), true);
   assert.equal(parent.child, null);
@@ -269,9 +269,9 @@ test("resource targets leave their holder slot without entering the destruction 
   assert.equal(manager._pending.length, 0);
 });
 
-test("a scoped claims walk cannot keep its own removed boundary alive", () =>
+test("a scoped claims walk cannot keep its own removed boundary alive", async () =>
 {
-  const manager = makeManager(), holder = new Holder(), scope = new ClaimsScope(), leaf = node("leaf");
+  const manager = await makeManager(), holder = new Holder(), scope = new ClaimsScope(), leaf = node("leaf");
   holder.child = scope; scope.first = leaf;
   manager.DestructChild({parent: scope, member: "first", child: leaf, boundary: scope});
   manager.DestructChild({parent: holder, member: "child", child: scope});
@@ -283,9 +283,9 @@ test("a scoped claims walk cannot keep its own removed boundary alive", () =>
   assert.equal(manager._pending.length, 0);
 });
 
-test("scoped entries run even while an earlier scene-wide entry awaits claims", () =>
+test("scoped entries run even while an earlier scene-wide entry awaits claims", async () =>
 {
-  const manager = makeManager(), holder = new Holder(), scope = new ClaimsScope();
+  const manager = await makeManager(), holder = new Holder(), scope = new ClaimsScope();
   const waiting = holder.child = new Child(), scoped = scope.first = node("scoped ready");
   manager.DestructChild({parent: holder, member: "child", child: waiting});
   manager.DestructChild({parent: scope, member: "first", child: scoped, boundary: scope});
@@ -295,9 +295,9 @@ test("scoped entries run even while an earlier scene-wide entry awaits claims", 
   assert.deepEqual(manager._pending.map(entry => entry.object), [waiting]);
 });
 
-test("ending queued objects does not search the remaining queue again", () =>
+test("ending queued objects does not search the remaining queue again", async () =>
 {
-  const manager = makeManager(), holder = new Holder();
+  const manager = await makeManager(), holder = new Holder();
   manager.maxTimeForPendingDeletes = 0;
   const children = Array.from({length: 32}, () => new Child());
   for (const child of children)
@@ -315,9 +315,9 @@ test("ending queued objects does not search the remaining queue again", () =>
   assert.ok(examined <= children.length, `queue end examined ${examined} remaining entries`);
 });
 
-test("a boundary child that refuses or throws stays active after its link is removed", () =>
+test("a boundary child that refuses or throws stays active after its link is removed", async () =>
 {
-  const manager = makeManager(), parent = new BoundaryOwner();
+  const manager = await makeManager(), parent = new BoundaryOwner();
   for (const throws of [false, true])
   {
     const child = node("refusal");
@@ -333,7 +333,7 @@ test("a boundary child that refuses or throws stays active after its link is rem
   }
 });
 
-test("the removed hint-based Destruct door is absent", () =>
+test("the removed hint-based Destruct door is absent", async () =>
 {
   assert.equal("Destruct" in CjsBlueDesMan.prototype, false);
 });
@@ -349,19 +349,19 @@ be.define({ name: "DestructChildNotifyHolder", inherit: [INotify], interfaces: [
   [be.ATTR, "exposedChild", be.READWRITE | be.NOTIFY, "child"]
 ] })(NotifyHolder);
 
-test("ordinary exposed NOTIFY fields notify their holder after clearing, with the JavaScript key", () =>
+test("ordinary exposed NOTIFY fields notify their holder after clearing, with the JavaScript key", async () =>
 {
-  const manager = makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+  const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
   manager.DestructChild({parent, member: "child", child});
   assert.deepEqual(parent.changes, [["child", null]]);
   assert.equal(child.IsPendingDestruct(), true);
 });
 
-test("a NOTIFY refusal or throw cannot cancel the already completed reference release", () =>
+test("a NOTIFY refusal or throw cannot cancel the already completed reference release", async () =>
 {
   for (const throws of [false, true])
   {
-    const manager = makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+    const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
     parent.OnModified = () => { if (throws) throw new Error("notify failed"); return false; };
     assert.throws(() => manager.DestructChild({parent, member: "child", child}), throws ? /notify failed/ : /child/);
     assert.equal(parent.child, null);
@@ -381,9 +381,9 @@ meta.decorateField(NotifyBoundary, "child", type.object.ref(Child));
 be.define({name: "DestructChildNotifyBoundary", inherit: [INotify], interfaces: [INotify],
   members: [[be.ATTR, "child", be.READWRITE | be.NOTIFY]], boundaries: ["child"]})(NotifyBoundary);
 
-test("a scalar boundary ends before notification and notification failure restores nothing", () =>
+test("a scalar boundary ends before notification and notification failure restores nothing", async () =>
 {
-  const manager = makeManager(), parent = new NotifyBoundary(), child = parent.child = new Child();
+  const manager = await makeManager(), parent = new NotifyBoundary(), child = parent.child = new Child();
   const calls = [];
   child.OnDestruct = () => { calls.push("end"); return true; };
   parent.OnModified = key =>
@@ -399,10 +399,10 @@ test("a scalar boundary ends before notification and notification failure restor
   assert.equal(child.IsDestructed(), true);
 });
 
-test("resource removal still notifies scalar and list holders without ending the resource", () =>
+test("resource removal still notifies scalar and list holders without ending the resource", async () =>
 {
   class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
-  const manager = makeManager(), parent = new NotifyHolder(), resource = parent.child = new Resource();
+  const manager = await makeManager(), parent = new NotifyHolder(), resource = parent.child = new Resource();
   resource.OnDestruct = () => { throw new Error("resource ending is not the manager's"); };
   assert.equal(manager.DestructChild({parent, member: "child", child: resource}), true);
   assert.deepEqual(parent.changes, [["child", null]]);
@@ -419,9 +419,9 @@ test("resource removal still notifies scalar and list holders without ending the
   assert.equal(manager._pending.length, 0);
 });
 
-test("direct FinalDelete removes a previously queued object once", () =>
+test("direct FinalDelete removes a previously queued object once", async () =>
 {
-  const manager = makeManager(), parent = new Holder(), child = parent.child = new Child();
+  const manager = await makeManager(), parent = new Holder(), child = parent.child = new Child();
   manager.DestructChild({parent, member: "child", child});
   assert.equal(manager.FinalDelete(child), true);
   assert.equal(child.IsDestructed(), true);
@@ -429,11 +429,11 @@ test("direct FinalDelete removes a previously queued object once", () =>
   assert.equal(manager.FinalDelete(child), false);
 });
 
-test("a queued object made indestructible is not reactivated by either drain", () =>
+test("a queued object made indestructible is not reactivated by either drain", async () =>
 {
   for (const method of ["ProcessPendingDeletes", "ProcessAllPendingDeletes"])
   {
-    const manager = makeManager(), parent = new Holder(), child = parent.child = new Child();
+    const manager = await makeManager(), parent = new Holder(), child = parent.child = new Child();
     manager.DestructChild({parent, member: "child", child});
     manager.SetIndestructible(child);
     manager.BeginClaimsWalk(); manager.EndClaimsWalk();

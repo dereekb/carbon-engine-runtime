@@ -7,6 +7,8 @@ import { BeClasses } from "./classes/registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { INotify } from "./INotify.js";
 
+/** @import { CjsBlue } from "../services/CjsBlue.js" */
+
 /**
  * One removal from an owning member. A boundary limits the subsequent claims check to that trusted tree.
  * @typedef {object} CjsDestructChildOptions
@@ -93,15 +95,14 @@ export class CjsBlueDesMan
 
   /**
    * Receives the services used by this manager; it neither constructs nor starts them.
-   * @param {import("../services/CjsBlueTraversal.js").CjsBlueTraversal} traversal The existing walk service.
-   * @param {object[]} scenes The shared scene list.
-   * @returns {void}
+   * @param {CjsBlue} blue The composed Blue services.
+   * @returns {Promise<void>}
    */
-  Initialize(traversal, scenes)
+  async Initialize(blue)
   {
-    this._traversal = traversal;
-    this._scenes = scenes;
-    this._claimsPlan = traversal.CreateClaimsPlan((object, parent) =>
+    this._traversal = blue.traversal;
+    this._scenes = blue.scenes;
+    this._claimsPlan = this._traversal.CreateClaimsPlan((object, parent) =>
     {
       if (parent !== null) this.Claim(object);
     });

@@ -24,7 +24,7 @@ import { CjsWwiseSoundEngineStub } from "../../global/audio/CjsWwiseSoundEngineS
 /**
  * Inert holder of the process-wide Blue facilities. Construction creates only
  * local state: no tick registration, pumping, workers, fetch or device work.
- * SOF and playback implementations are installed by the composition root;
+ * Domain implementations are supplied or created through the class registry;
  * this layer never imports them. Enum/class registration remains shared with
  * schema so module definitions and the holder have one authoritative registry.
  */
@@ -36,7 +36,10 @@ export class CjsBlue
   /** Resource manager installed by Blue composition before acquisition. */
   resMan = null;
 
-  /** Destruction manager supplied and initialized by Blue composition. */
+  /** Existing callback manager supplied by Blue composition. */
+  callbackMan = null;
+
+  /** Destruction manager supplied by composition and started by Initialize. */
   desMan = null;
 
   /** Walk service supplied by Blue composition. */
@@ -57,7 +60,7 @@ export class CjsBlue
   /** Carbon's `BeClasses` (BlueClasses.cpp:28): blueexposure's registry, made by `BlueClasses.initialize()`. */
   classes = BlueClasses.initialize() ? BeClasses : null;
 
-  /** Installed SOF service; absent until the composition root supplies it. */
+  /** SOF service; absent until supplied or explicitly requested at initialization. */
   sof = null;
 
   /**
@@ -70,6 +73,38 @@ export class CjsBlue
 
   /** Silent, dependency-light default; an installed playback engine replaces it. */
   audio = new CjsWwiseSoundEngineStub();
+
+  /**
+   * Starts the composed services after their registrations and settings are ready.
+   * Carbon starts callbacks before resource loading (blue/src/ResourceLoading.cpp:85-98).
+   * Each service keeps its own dependencies and registers its own ticks.
+   *
+   * @param {object} [options={}] Optional domain services.
+   * @param {object|boolean|null} [options.sof=null] Service, or true to create registered EveSOF.
+   * @param {object|null} [options.characterLibrary=null] Character library to initialize.
+   * @param {object} [options.audio] Audio engine; omitted retains the silent default.
+   * @returns {Promise<CjsBlue>} This initialized holder.
+   * @throws {Error} When requested SOF is unregistered, or a child fails to initialize.
+   */
+  async Initialize({ sof = null, characterLibrary = null, audio = this.audio } = {})
+  {
+    if (sof === true)
+    {
+      sof = this.classes.CreateInstanceFromName("EveSOF");
+      if (sof === null) throw new Error("EveSOF is not registered");
+    }
+    this.sof = sof;
+    this.characterLibrary = characterLibrary;
+    this.audio = audio;
+
+    await this.callbackMan.Initialize(this);
+    await this.resMan.Initialize(this);
+    await this.desMan.Initialize(this);
+    if (this.sof !== null) await this.sof.Initialize(this);
+    if (this.characterLibrary !== null) await this.characterLibrary.Initialize(this);
+    await this.audio.Initialize(this);
+    return this;
+  }
 
   /**
    * Acquires DNA through SOF and resource paths through the resource manager.
