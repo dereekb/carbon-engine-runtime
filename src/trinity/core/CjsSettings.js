@@ -37,13 +37,38 @@ export class CjsSettings extends TriSettings
   /** Our record per setting name, without its owner (`CjsSettingInfo`). */
   _infos = new Map();
 
+  /** Values supplied before their setting registers, keyed by name. */
+  _heldValues = new Map();
+
+  /**
+   * Writes a registered setting or holds its value until the setting registers.
+   *
+   * @adapted JavaScript modules may register settings after configuration; Carbon rejects unknown names.
+   * @param {string} name The setting's name.
+   * @param {*} value The value, checked by the setting when it is applied.
+   * @returns {void}
+   * @throws {TypeError} For an invalid name or a value refused by a registered setting.
+   */
+  SetValue(name, value)
+  {
+    if (this.FindSetting(name) === null)
+    {
+      this._heldValues.set(name, value);
+      return;
+    }
+    super.SetValue(name, value);
+    this._heldValues.delete(name);
+  }
+
   /**
    * Registers a setting from its global record: Carbon's entry (`RegisterSetting`)
-   * and our record beside it. A name registered again replaces both.
+   * and our record beside it. A name registered again replaces both. A value supplied before registration
+   * is applied through the existing setting conversion, preserving the recorded default.
    *
+   * @adapted Applies configuration held before a JavaScript module registers its setting.
    * @param {import("../../global/blueexposure/meta.js").SettingRecord} record The global record.
    * @returns {CjsSettings} This registry.
-   * @throws {TypeError} For a value that is not a boolean, number or string.
+   * @throws {TypeError} For an unsupported setting type or a held value refused by that setting.
    */
   RegisterSettingInfo(record)
   {
@@ -52,6 +77,10 @@ export class CjsSettings extends TriSettings
     const { owner, ...info } = record;
     info.values = info.values === null ? null : [ ...info.values ];
     this._infos.set(record.name, info);
+    if (this._heldValues.has(record.name))
+    {
+      this.SetValue(record.name, this._heldValues.get(record.name));
+    }
     return this;
   }
 
