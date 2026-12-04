@@ -1,16 +1,20 @@
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { blue } from "../blue.js";
 import { BlueList } from "./BlueList.js";
 import { BlueStructureList } from "./BlueStructureList.js";
+import { BeClasses } from "./classes/registry.js";
+import { BlueClasses } from "./BlueClasses.js";
+import { INotify } from "./INotify.js";
 
 /**
- * Hints a caller gives `Destruct`. Both are trusted, not checked.
- *
- * @typedef {object} CjsBlueDesManHints
- * @property {object} [scene] The scene the parent's tree belongs to; a child whose parent is this scene is a root.
- * @property {object} [root] The file root the child belongs to; a child that is this root is a root.
+ * One removal from an owning member. A boundary limits the subsequent claims check to that trusted tree.
+ * @typedef {object} CjsDestructChildOptions
+ * @property {object} parent The holder.
+ * @property {string} member The JavaScript member key.
+ * @property {?object} child The current target, or null for an already absent link.
+ * @property {number} [index] Known list position; a mismatch throws rather than searching elsewhere.
+ * @property {object} [boundary] The exclusive tree within which remaining owners can exist.
  */
 
 /**
@@ -18,8 +22,9 @@ import { BlueStructureList } from "./BlueStructureList.js";
  *
  * @typedef {object} CjsBlueDesManEntry
  * @property {object} object The object, marked PENDING.
- * @property {?CjsBlueDesManHints} options What it was handed over with, for its OnDestruct.
+ * @property {?CjsDestructChildOptions} options The removal arguments, for its OnDestruct.
  * @property {number} claimsWalk How many claims walks had begun when it was marked.
+ * @property {?object} boundary A trusted exclusive claims root, or null for the scene-wide claims pass.
  */
 
 /**
@@ -28,7 +33,7 @@ import { BlueStructureList } from "./BlueStructureList.js";
  * removed object PENDING and waits for a claims walk that started after the mark to complete. `Claim` clears the mark
  * and removes the object from the queue. A pending-delete pass ends unclaimed objects subject to its time and
  * backlog limits. FinalDelete runs each native destructor body followed by its own member release. Residual
- * JavaScript cleanup stays in OnDestruct; resource links are unregistered by owner, without ending resources.
+ * JavaScript cleanup stays in OnDestruct. Owners unregister their own resource links; this manager never calls resMan.
  *
  * Scene claims walks and Blue's frame pump do not drive this manager yet.
  *
@@ -77,6 +82,97 @@ export class CjsBlueDesMan
   /** Non-root native values have no __cjs field; remember their ending without retaining them. @type {WeakSet<object>} */
   _endedValues = new WeakSet();
 
+  /** Whole-walk machinery supplied by Blue composition. @type {?import("../services/CjsBlueTraversal.js").CjsBlueTraversal} */
+  _traversal = null;
+
+  /** Scene roots supplied by Blue composition; registration and frame driving are separate. @type {?object[]} */
+  _scenes = null;
+
+  /** This manager's claims callback, compiled once by the existing traversal service. @type {?import("../services/CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} */
+  _claimsPlan = null;
+
+  /**
+   * Receives the services used by this manager; it neither constructs nor starts them.
+   * @param {import("../services/CjsBlueTraversal.js").CjsBlueTraversal} traversal The existing walk service.
+   * @param {object[]} scenes The shared scene list.
+   * @returns {void}
+   */
+  Initialize(traversal, scenes)
+  {
+    this._traversal = traversal;
+    this._scenes = scenes;
+    this._claimsPlan = traversal.CreateClaimsPlan(object => this.Claim(object));
+  }
+
+  /**
+   * Removes a child through its holder's setter or native list door. Embedded values cannot be removed separately.
+   * An exclusive child boundary ends immediately; other owned targets wait for claims after the removal.
+   * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132) and BlueList_Impl::Remove.
+   * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
+   * @returns {boolean} Whether the link was removed; an already absent link or resource is left alone.
+   * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
+   * @throws {RangeError} When the supplied index does not hold this child.
+   */
+  DestructChild(options)
+  {
+    const { parent, member, child, index, boundary = null } = options;
+    if (child === null || child.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
+    const info = ClassInfo.exposeToBlue(parent.constructor);
+    const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+    const row = info.GetAllObjectMembers(mask).find(entry => entry.key === member && entry.index === -1);
+    if (row === undefined) throw new TypeError(`DestructChild: ${member} is not an object member.`);
+    // This is the one place to change if embeds may ever end independently: holders currently expect them to exist.
+    if (row.edgeKind === "embed") throw new TypeError("DestructChild cannot remove an embedded member.");
+    const held = parent[member];
+    if (row.collection === null)
+    {
+      if (held !== child) return false;
+      if (!row.variable.ConvertFromValues(row, parent, member, null))
+        throw new TypeError(`DestructChild: ${member} refused the cleared reference.`);
+    }
+    else
+    {
+      const nativeList = row.collection === "list";
+      if (!nativeList && row.collection !== "array") throw new TypeError(`DestructChild: ${member} is not an object list or array.`);
+      let position = index;
+      if (position !== undefined)
+      {
+        if ((nativeList ? held.GetAt(position) : held[position]) !== child)
+          throw new RangeError("DestructChild index does not hold the supplied child.");
+      }
+      else position = nativeList ? held.FindKey(child) : held.indexOf(child);
+      if (position === -1) return false;
+      if (nativeList)
+      {
+        // BlueList erases before notifying. Notification failure cannot restore the released slot.
+        try { held.Remove(position); }
+        finally
+        {
+          if (!row.notOwned && row.edgeKind !== "weak")
+          {
+            if (row.boundaries) this._End(child, options, true, null);
+            else this._QueueDelete(child, options, boundary);
+          }
+        }
+        return true;
+      }
+      held.splice(position, 1);
+    }
+    if (!row.notOwned && row.edgeKind !== "weak")
+    {
+      if (row.boundaries) this._End(child, options, true, null);
+      else this._QueueDelete(child, options, boundary);
+    }
+    // BlueVariable.cpp:353-361 releases the old pointer during conversion, before BluePyWrap.cpp:937-952
+    // tells INotify. A false/throwing notification therefore cannot cancel a successfully removed reference.
+    if (row.collection === null && row.notify)
+    {
+      const notify = BeClasses.QueryThisInterface(parent, INotify, parent.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (notify !== null && notify.OnModified(member) === false) throw new TypeError(member);
+    }
+    return true;
+  }
+
   /**
    * Runs C++ destruction in class-declaration order: each level's explicit body, its own members in reverse
    * order, then its bases. Embedded values end here; released pointers wait for the ordinary claims pass.
@@ -86,6 +182,18 @@ export class CjsBlueDesMan
    * @returns {boolean} Whether ending ran. Resources and objects already ended or held indefinitely do not end.
    */
   FinalDelete(object)
+  {
+    return this._FinalDelete(object, false, null);
+  }
+
+  /**
+   * Executes the ordered release, carrying the caller's exclusive-tree context through owned members.
+   * @param {object} object The object to end.
+   * @param {boolean} immediate Whether reference descendants belong only to this ending tree.
+   * @param {?object} boundary The root for any pending descendant's claims check.
+   * @returns {boolean} Whether ending ran.
+   */
+  _FinalDelete(object, immediate, boundary)
   {
     if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
     const info = ClassInfo.exposeToBlue(object.constructor);
@@ -117,24 +225,21 @@ export class CjsBlueDesMan
         // Capture at this level, after derived bodies, and queue the released pointers before its bases.
         const listItems = level.owner.ctor === BlueList ? Array.from(object) : null;
         if (level.destructor !== null) level.destructor.call(object);
-        for (const row of level.members) this._ReleaseMember(object, row);
+        for (const row of level.members) this._ReleaseMember(object, row, immediate, boundary);
 
         if (listItems !== null)
           for (let i = listItems.length - 1; i >= 0; i--)
-            if (listItems[i] !== null) this.Destruct(object, listItems[i]);
+            if (listItems[i] !== null) this._ReleaseValue(listItems[i], "ref", immediate, boundary);
 
         // BlueStructureList.h:439 owns a vector<T>; its empty body does not remove or notify.
         // Destroy the by-value records as implicit storage release, before the native base levels.
         if (level.owner.ctor === BlueStructureList)
         {
-          for (let i = object.GetSize() - 1; i >= 0; i--) this._End(object.GetAt(i), null);
+          for (let i = object.GetSize() - 1; i >= 0; i--) this._End(object.GetAt(i), null, immediate, boundary);
           object.length = 0;
         }
       }
     }
-
-    if (blue.resMan !== null)
-      for (const link of blue.resMan.notify.GetByOwner(object)) blue.resMan.notify.Remove(object, link.resource);
 
     if (state !== null)
     {
@@ -148,93 +253,83 @@ export class CjsBlueDesMan
    * Releases one physical storage field, never a property alias or an element exposure.
    * @param {object} owner The ending owner.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row Its own typed declaration.
+   * @param {boolean} immediate Whether owned reference descendants end immediately.
+   * @param {?object} boundary The root for a pending descendant's claims check.
    * @returns {void}
    */
-  _ReleaseMember(owner, row)
+  _ReleaseMember(owner, row, immediate, boundary)
   {
     if (row.edgeKind === null || row.edgeKind === "weak" || row.notOwned) return;
     const value = owner[row.key];
     if (value === null) return;
+    immediate = immediate || row.boundaries;
     if (row.collection !== null)
     {
       if (row.collection === "list" && ClassInfo.findNearest(value.constructor) !== null)
       {
-        this._End(value, null);
+        this._End(value, null, immediate, boundary);
         owner[row.key] = null;
         return;
       }
       if (row.collection === "list" || row.collection === "array")
       {
-        for (let i = value.length - 1; i >= 0; i--) this._ReleaseValue(owner, value[i], row.edgeKind);
+        for (let i = value.length - 1; i >= 0; i--) this._ReleaseValue(value[i], row.edgeKind, immediate, boundary);
         value.length = 0;
       }
       else if (row.collection === "set" || value instanceof Map)
       {
-        for (const item of value.values()) this._ReleaseValue(owner, item, row.edgeKind);
+        for (const item of value.values()) this._ReleaseValue(item, row.edgeKind, immediate, boundary);
         value.clear();
       }
       else
       {
         for (const key of Object.keys(value))
         {
-          this._ReleaseValue(owner, value[key], row.edgeKind);
+          this._ReleaseValue(value[key], row.edgeKind, immediate, boundary);
           delete value[key];
         }
       }
       return;
     }
 
-    this._ReleaseValue(owner, value, row.edgeKind);
+    this._ReleaseValue(value, row.edgeKind, immediate, boundary);
     owner[row.key] = null;
   }
 
   /**
    * Ends a by-value member or hands a released pointer to the pending-delete queue.
-   * @param {object} owner The releasing owner.
    * @param {?object} value Its stored value.
    * @param {string} edge The storage kind, embed or ref.
+   * @param {boolean} immediate Whether owned references end immediately.
+   * @param {?object} boundary The root for a pending target's claims check.
    * @returns {void}
    */
-  _ReleaseValue(owner, value, edge)
+  _ReleaseValue(value, edge, immediate, boundary)
   {
     if (value === null) return;
     if (edge === "embed")
     {
       // Raw native storage (a handle or typed math array) has no JavaScript class destructor.
-      if (ClassInfo.findNearest(value.constructor) !== null) this._End(value, null);
+      if (ClassInfo.findNearest(value.constructor) !== null) this._End(value, null, immediate, boundary);
     }
-    else this.Destruct(owner, value);
+    else if (immediate) this._End(value, null, true, boundary);
+    else this._QueueDelete(value, null, boundary);
   }
 
   /**
-   * Hands a removed child to the manager. The parent's own doors have already cleaned its slot. A root (the
-   * direct child of the hinted scene, or the hinted file root itself) ends now, whole; anything else becomes
-   * PENDING and waits for a whole claims walk that begins after now. Only an ACTIVE child is taken: an INDESTRUCTIBLE one never ends,
-   * and one already pending or ended is left as it is. A resource is never taken: resMan ends it.
-   *
-   * @param {object} parent The object that held the child.
-   * @param {object} child The object removed.
-   * @param {?CjsBlueDesManHints} [options=null] Trusted hints, handed on to the child's OnDestruct.
+   * Records a released reference after its holder has let go. Shared members are not ended until claimed or checked.
+   * @param {object} child The released target.
+   * @param {?object} options Arguments retained for residual cleanup.
+   * @param {?object} [boundary=null] A trusted exclusive claims root.
    * @returns {void}
    */
-  Destruct(parent, child, options = null)
+  _QueueDelete(child, options, boundary = null)
   {
     if (child.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return;
     const state = child.__cjs ??= new CjsGraphState();
     if (state.state !== CjsGraphState.State.ACTIVE) return;
-
-    if (options !== null && (parent === options.scene || child === options.root))
-    {
-      this._End(child, options);
-      return;
-    }
-
     state.state = CjsGraphState.State.PENDING;
-    this._pending.push({
-      object: child,
-      options,
-      claimsWalk: this._claimsWalksBegun
-    });
+    this._pending.push({ object: child, options, boundary, claimsWalk: this._claimsWalksBegun });
   }
 
   /**
@@ -305,10 +400,18 @@ export class CjsBlueDesMan
     const maxTime = this.maxTimeForPendingDeletes;
     const start = performance.now();
 
-    while (pending.length > 0 && pending[0].claimsWalk < this._claimsWalksEnded)
+    while (pending.length > 0)
     {
-      const entry = pending.shift();
-      if (entry.object.__cjs.state === CjsGraphState.State.PENDING) this._End(entry.object, entry.options);
+      const entry = pending[0];
+      if (entry.boundary != null) this._ClaimBoundary(entry.boundary);
+      else if (entry.claimsWalk >= this._claimsWalksEnded) break;
+      // The scoped walk may have claimed this entry, removing it from the queue.
+      if (pending[0] === entry)
+      {
+        pending.shift();
+        if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
+          this._End(entry.object, entry.options, false, entry.boundary ?? null);
+      }
 
       if (maxTime > 0 && pending.length < this.maxPendingDeletes && performance.now() - start > maxTime) break;
     }
@@ -328,31 +431,47 @@ export class CjsBlueDesMan
     while (pending.length > 0)
     {
       const entry = pending.shift();
-      if (entry.object.__cjs.state === CjsGraphState.State.PENDING) this._End(entry.object, entry.options);
+      if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
+        this._End(entry.object, entry.options, false, entry.boundary ?? null);
     }
+  }
+
+  /**
+   * Runs the existing claims plan whole inside a caller-supplied exclusive tree. It is not a scene-wide epoch.
+   * @param {object} boundary The trusted root.
+   * @returns {void}
+   */
+  _ClaimBoundary(boundary)
+  {
+    this._traversal.Walk(boundary, this._claimsPlan);
   }
 
   /**
    * Runs residual JavaScript cleanup before the ordered native/member ending. A pending object is ACTIVE again
    * while OnDestruct runs; refusal or an exception leaves it ACTIVE. An embedded native value need not have state.
    * @param {object} object The object.
-   * @param {?CjsBlueDesManHints} options What it was handed over with.
+   * @param {?CjsDestructChildOptions} options What it was handed over with.
+   * @param {boolean} [immediate=false] Whether owned reference descendants are exclusive to this ending tree.
+   * @param {?object} [boundary=null] The claims root for pending descendants.
    * @returns {boolean} Whether the object ended.
    */
-  _End(object, options)
+  _End(object, options, immediate = false, boundary = null)
   {
+    if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
     const state = object.__cjs;
     if (state != null)
     {
       if (state.state === CjsGraphState.State.DESTRUCTED || state.state === CjsGraphState.State.INDESTRUCTIBLE) return false;
+      if (state.state === CjsGraphState.State.PENDING)
+      {
+        const index = this._pending.findIndex(entry => entry.object === object);
+        if (index !== -1) this._pending.splice(index, 1);
+      }
       state.state = CjsGraphState.State.ACTIVE;
     }
     else if (this._endedValues.has(object)) return false;
     const info = ClassInfo.exposeToBlue(object.constructor);
     if (info.compiled.teardown?.onDestruct && object.OnDestruct(options) === false) return false;
-    return this.FinalDelete(object);
+    return this._FinalDelete(object, immediate, boundary);
   }
 }
-
-/** The one destruction manager, made when this module loads; `blue` will hold it. */
-export const desMan = new CjsBlueDesMan();

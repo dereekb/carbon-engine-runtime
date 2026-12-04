@@ -1,0 +1,354 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
+import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+import { IRoot, BlueList, IListNotify, INotify } from "../../src/blue/index.js";
+import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
+
+import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
+
+function makeManager()
+{
+  const manager = new CjsBlueDesMan();
+  manager.Initialize(new CjsBlueTraversal(), []);
+  return manager;
+}
+
+class Child extends IRoot {}
+be.define({ name: "DestructChildTarget" })(Child);
+class Holder extends ICjsGraphRoot
+{
+  child = null;
+  borrowed = null;
+  embedded = new Child();
+  children = [];
+  list = new BlueList(IRoot);
+}
+meta.decorateField(Holder, "child", type.object.ref(Child));
+meta.decorateField(Holder, "borrowed", type.object.ref(Child));
+meta.decorateField(Holder, "embedded", type.object.embed(Child));
+meta.decorateField(Holder, "children", type.object.ref.array(Child));
+meta.decorateField(Holder, "list", type.list(IRoot));
+meta.define({ name: "DestructChildHolder", notOwned: ["borrowed"] })(Holder);
+
+test("DestructChild clears the actual parent slot, then waits for claims", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = parent.child = new Child();
+  assert.equal(manager.DestructChild({parent, member: "child", child}), true);
+  assert.equal(parent.child, null);
+  assert.equal(child.IsPendingDestruct(), true);
+  assert.equal(child.IsDestructed(), false);
+  assert.equal(manager.DestructChild({parent, member: "child", child}), false);
+  assert.equal(manager._pending.length, 1);
+  manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
+  assert.equal(child.IsDestructed(), true);
+});
+
+test("a null or already absent link does nothing, without clearing another target", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = new Child(), replacement = parent.child = new Child();
+  assert.equal(manager.DestructChild({parent, member: "child", child}), false);
+  assert.equal(manager.DestructChild({parent, member: "child", child: null}), false);
+  assert.equal(parent.child, replacement);
+  assert.equal(child.__cjs, null);
+});
+
+test("embedded members cannot be independently destructed", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = parent.embedded;
+  assert.throws(() => manager.DestructChild({parent, member: "embedded", child}), /embedded/);
+  assert.equal(parent.embedded, child);
+  assert.equal(child.__cjs, null);
+});
+
+test("array removal checks the supplied index and never falls back to another occurrence", () =>
+{
+  const manager = makeManager(), parent = new Holder(), first = new Child(), second = new Child();
+  parent.children.push(first, second);
+  assert.throws(() => manager.DestructChild({parent, member: "children", child: second, index: 0}), /index/);
+  assert.deepEqual(parent.children, [first, second]);
+  assert.equal(manager.DestructChild({parent, member: "children", child: second, index: 1}), true);
+  assert.deepEqual(parent.children, [first]);
+  assert.equal(second.IsPendingDestruct(), true);
+});
+
+test("BlueList removal uses its observer door after checking the caller's index", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = new Child();
+  parent.list.Append(child);
+  const observed = [];
+  const observer = new IListNotify();
+  observer.OnListModified = (...args) => { observed.push(args); };
+  parent.list.SetNotify(observer);
+  assert.throws(() => manager.DestructChild({parent, member: "list", child, index: 1}), /index/);
+  assert.equal(observed.length, 0);
+  assert.equal(manager.DestructChild({parent, member: "list", child}), true);
+  assert.equal(parent.list.GetSize(), 0);
+  assert.equal(observed.length, 1);
+  assert.equal(observed[0][3], child);
+  assert.equal(child.IsPendingDestruct(), true);
+});
+
+test("a throwing BlueList notification does not cancel an erased item's release", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = new Child();
+  parent.list.Append(child);
+  const observer = new IListNotify();
+  observer.OnListModified = () =>
+  {
+    assert.equal(parent.list.GetSize(), 0);
+    assert.equal(child.IsPendingDestruct(), false, "the list notifies before release");
+    throw new Error("list notify failed");
+  };
+  parent.list.SetNotify(observer);
+  assert.throws(() => manager.DestructChild({parent, member: "list", child}), /list notify failed/);
+  assert.equal(parent.list.GetSize(), 0);
+  assert.equal(child.IsPendingDestruct(), true);
+  assert.equal(manager._pending.length, 1);
+});
+
+test("releasing a borrowed or indestructible child clears only the link", () =>
+{
+  const manager = makeManager(), parent = new Holder();
+  const borrowed = parent.borrowed = new Child(), held = parent.child = new Child();
+  manager.SetIndestructible(held);
+  manager.DestructChild({parent, member: "borrowed", child: borrowed});
+  manager.DestructChild({parent, member: "child", child: held});
+  assert.equal(parent.borrowed, null);
+  assert.equal(parent.child, null);
+  assert.equal(borrowed.__cjs, null);
+  assert.equal(held.IsPendingDestruct(), false);
+  assert.equal(held.IsDestructed(), false);
+  assert.equal(manager._pending.length, 0);
+});
+
+const ended = [];
+class TreeNode extends IRoot
+{
+  label = "";
+  child = null;
+  borrowed = null;
+  OnDestruct(options) { ended.push(this.label); return super.OnDestruct(options); }
+}
+meta.decorateField(TreeNode, "child", type.object.ref(TreeNode));
+meta.decorateField(TreeNode, "borrowed", type.object.ref(TreeNode));
+be.define({ name: "DestructChildTreeNode", notOwned: ["borrowed"] })(TreeNode);
+class BoundaryOwner extends ICjsGraphRoot { roots = new BlueList(IRoot); }
+meta.decorateField(BoundaryOwner, "roots", type.list(IRoot));
+meta.define({ name: "DestructChildBoundaryOwner", boundaries: ["roots"] })(BoundaryOwner);
+class ClaimsScope extends ICjsGraphRoot { first = null; second = null; }
+meta.decorateField(ClaimsScope, "first", type.object.ref(TreeNode));
+meta.decorateField(ClaimsScope, "second", type.object.ref(TreeNode));
+meta.define({ name: "DestructChildClaimsScope" })(ClaimsScope);
+function node(label) { const value = new TreeNode(); value.label = label; return value; }
+
+test("a boundary child ends its owned tree immediately, including an alias cycle, but not borrowed targets", () =>
+{
+  ended.length = 0;
+  const manager = makeManager(), parent = new BoundaryOwner();
+  const root = node("root"), child = node("child"), borrowed = node("borrowed");
+  root.child = child; child.child = root; root.borrowed = borrowed;
+  parent.roots.Append(root);
+  manager.DestructChild({parent, member: "roots", child: root});
+  assert.deepEqual(ended, ["root", "child"]);
+  assert.equal(root.IsDestructed(), true);
+  assert.equal(child.IsDestructed(), true);
+  assert.equal(borrowed.IsDestructed(), false);
+  assert.equal(parent.roots.length, 0);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("ending an owner also ends the exclusive trees released from its boundary members", () =>
+{
+  const manager = makeManager(), parent = new BoundaryOwner();
+  const root = node("owner release root"), child = root.child = node("owner release child");
+  parent.roots.Append(root);
+  manager.FinalDelete(parent);
+  assert.equal(parent.IsDestructed(), true);
+  assert.equal(root.IsDestructed(), true);
+  assert.equal(child.IsDestructed(), true);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("a boundary list notifies before ending, including a false or throwing observer", () =>
+{
+  for (const mode of ["success", "false", "throw"])
+  {
+    const manager = makeManager(), parent = new BoundaryOwner(), child = node(mode);
+    const order = [];
+    child.OnDestruct = () => { order.push("end"); return true; };
+    parent.roots.Append(child);
+    const observer = new IListNotify();
+    observer.OnListModified = (_event, _key, _a, removed) =>
+    {
+      order.push("notify");
+      assert.equal(removed, child);
+      assert.equal(parent.roots.GetSize(), 0);
+      assert.equal(child.IsDestructed(), false);
+      if (mode === "throw") throw new Error("boundary list notify failed");
+      return mode !== "false";
+    };
+    parent.roots.SetNotify(observer);
+    const remove = () => manager.DestructChild({parent, member: "roots", child});
+    if (mode === "throw") assert.throws(remove, /boundary list notify failed/);
+    else assert.equal(remove(), true);
+    assert.deepEqual(order, ["notify", "end"]);
+    assert.equal(child.IsDestructed(), true);
+    assert.equal(manager._pending.length, 0);
+  }
+});
+
+test("a supplied boundary restricts the pending claims check to that tree", () =>
+{
+  const manager = makeManager(), scope = new ClaimsScope(), child = node("scoped");
+  scope.first = child; scope.second = child;
+  manager.DestructChild({parent: scope, member: "first", child, boundary: scope});
+  assert.equal(child.IsPendingDestruct(), true);
+  manager.ProcessPendingDeletes();
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(child.IsDestructed(), false);
+  manager.DestructChild({parent: scope, member: "second", child, boundary: scope});
+  manager.ProcessPendingDeletes();
+  assert.equal(child.IsDestructed(), true);
+  assert.equal(manager._claimsWalksBegun, 0, "a scoped walk is not a whole-scene claims walk");
+});
+
+test("reference releases during scoped ending retain the same boundary for shared descendants", () =>
+{
+  const manager = makeManager(), scope = new ClaimsScope();
+  const owner = node("scoped owner"), shared = node("shared");
+  owner.child = shared; scope.first = owner; scope.second = shared;
+  manager.DestructChild({parent: scope, member: "first", child: owner, boundary: scope});
+  manager.ProcessPendingDeletes();
+  assert.equal(owner.IsDestructed(), true);
+  assert.equal(shared.IsPendingDestruct(), false);
+  assert.equal(shared.IsDestructed(), false);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("immediate boundary ending removes an already pending descendant from the queue", () =>
+{
+  const manager = makeManager(), scope = new ClaimsScope(), parent = new BoundaryOwner();
+  const root = node("pending root"), child = root.child = node("pending child");
+  scope.first = child; parent.roots.Append(root);
+  manager.DestructChild({parent: scope, member: "first", child});
+  assert.equal(child.IsPendingDestruct(), true);
+  manager.DestructChild({parent, member: "roots", child: root});
+  assert.equal(child.IsDestructed(), true);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("scalar removal calls the holder's setter before marking and passes the removal to cleanup", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = new Child();
+  let stored = child;
+  const writes = [];
+  Object.defineProperty(parent, "child", {
+    get: () => stored,
+    set: value => { writes.push([value, child.IsPendingDestruct()]); stored = value; }
+  });
+  const options = {parent, member: "child", child};
+  let received = null;
+  child.OnDestruct = value => { received = value; return true; };
+  manager.DestructChild(options);
+  assert.deepEqual(writes, [[null, false]]);
+  manager.ProcessAllPendingDeletes();
+  assert.equal(received, options);
+  assert.equal(child.IsDestructed(), true);
+});
+
+test("resource targets remain with their owner and never enter the destruction manager", () =>
+{
+  class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
+  const manager = makeManager(), parent = new Holder(), child = parent.child = new Resource();
+  child.OnDestruct = () => { throw new Error("resource cleanup must not run"); };
+  assert.equal(manager.DestructChild({parent, member: "child", child}), false);
+  assert.equal(parent.child, child);
+  assert.equal(child.__cjs, null);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("a boundary child that refuses or throws stays active after its link is removed", () =>
+{
+  const manager = makeManager(), parent = new BoundaryOwner();
+  for (const throws of [false, true])
+  {
+    const child = node("refusal");
+    parent.roots.Append(child);
+    child.OnDestruct = () => { if (throws) throw new Error("refused"); return false; };
+    const remove = () => manager.DestructChild({parent, member: "roots", child});
+    if (throws) assert.throws(remove, /refused/);
+    else assert.equal(remove(), true);
+    assert.equal(child.IsPendingDestruct(), false);
+    assert.equal(child.IsDestructed(), false);
+    assert.equal(parent.roots.length, 0);
+    assert.equal(manager._pending.length, 0);
+  }
+});
+
+test("the removed hint-based Destruct door is absent", () =>
+{
+  assert.equal("Destruct" in CjsBlueDesMan.prototype, false);
+});
+
+class NotifyHolder extends INotify
+{
+  child = null;
+  changes = [];
+  OnModified(key) { this.changes.push([key, this.child]); return true; }
+}
+meta.decorateField(NotifyHolder, "child", type.object.ref(Child));
+be.define({ name: "DestructChildNotifyHolder", inherit: [INotify], interfaces: [INotify], members: [
+  [be.ATTR, "exposedChild", be.READWRITE | be.NOTIFY, "child"]
+] })(NotifyHolder);
+
+test("ordinary exposed NOTIFY fields notify their holder after clearing, with the JavaScript key", () =>
+{
+  const manager = makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+  manager.DestructChild({parent, member: "child", child});
+  assert.deepEqual(parent.changes, [["child", null]]);
+  assert.equal(child.IsPendingDestruct(), true);
+});
+
+test("a NOTIFY refusal or throw cannot cancel the already completed reference release", () =>
+{
+  for (const throws of [false, true])
+  {
+    const manager = makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+    parent.OnModified = () => { if (throws) throw new Error("notify failed"); return false; };
+    assert.throws(() => manager.DestructChild({parent, member: "child", child}), throws ? /notify failed/ : /child/);
+    assert.equal(parent.child, null);
+    assert.equal(child.IsPendingDestruct(), true);
+    assert.equal(manager._pending.length, 1);
+    manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
+    assert.equal(child.IsDestructed(), true);
+  }
+});
+
+class NotifyBoundary extends INotify
+{
+  child = null;
+  OnModified() { return true; }
+}
+meta.decorateField(NotifyBoundary, "child", type.object.ref(Child));
+be.define({name: "DestructChildNotifyBoundary", inherit: [INotify], interfaces: [INotify],
+  members: [[be.ATTR, "child", be.READWRITE | be.NOTIFY]], boundaries: ["child"]})(NotifyBoundary);
+
+test("a scalar boundary ends before notification and notification failure restores nothing", () =>
+{
+  const manager = makeManager(), parent = new NotifyBoundary(), child = parent.child = new Child();
+  const calls = [];
+  child.OnDestruct = () => { calls.push("end"); return true; };
+  parent.OnModified = key =>
+  {
+    calls.push(key);
+    assert.equal(parent.child, null);
+    assert.equal(child.IsDestructed(), true);
+    throw new Error("boundary notify failed");
+  };
+  assert.throws(() => manager.DestructChild({parent, member: "child", child}), /boundary notify failed/);
+  assert.deepEqual(calls, ["end", "child"]);
+  assert.equal(parent.child, null);
+  assert.equal(child.IsDestructed(), true);
+});

@@ -472,7 +472,7 @@ test("the claims walk neither visits nor enters a resource, and the desMan never
   traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object); }));
   assert.deepEqual(claimed, [ root ]);
 
-  desMan.Destruct(root, root.resource);
+  desMan.DestructChild({parent: root, member: "resource", child: root.resource});
   assert.equal(CjsGraph.getState(root.resource).state, CjsBlueDesMan.State.ACTIVE);
   assert.equal(desMan._pending.length, 0);
 });
@@ -484,7 +484,8 @@ test("the claims walk does not visit records, which carry no graph state", () =>
   root.records.push(new TravRecord());
   root.plainRecords.push(new TravPlainRecord());
   root.child = new TravNode("child");
-  desMan.Destruct(root, root.child);
+  // A released reference was queued elsewhere; this surviving owner must still claim it.
+  desMan._QueueDelete(root.child, null);
   traversal.Walk(root, traversal.CreateClaimsPlan(object => desMan.Claim(object)));
   assert.equal(root.child.__cjs.state, CjsBlueDesMan.State.ACTIVE);
 });

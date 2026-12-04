@@ -163,3 +163,10 @@ CjsGraph.setMetadataStore(BeObjectMetadata);
 import { blue } from "./blue.js";
 import { BlueResMan } from "./resman/BlueResMan.js";
 blue.resMan = new BlueResMan();
+
+// The lower exposure manager receives its dependencies; it never imports the holder or services.
+import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
+import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
+blue.traversal = new CjsBlueTraversal();
+blue.desMan = new CjsBlueDesMan();
+blue.desMan.Initialize(blue.traversal, blue.scenes);

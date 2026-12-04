@@ -176,7 +176,7 @@ test("native vector members release pointers but end embedded elements", () =>
   assert.equal(owner.embeds.length, 0);
 });
 
-test("ending removes only this owner's resource links and leaves the resource alive", t =>
+test("ending leaves resource notification links to their owners and the registry", t =>
 {
   const previous = blue.resMan;
   t.after(() => { blue.resMan = previous; });
@@ -194,7 +194,7 @@ test("ending removes only this owner's resource links and leaves the resource al
   service.notify.Add(owner, resource); service.notify.Add(other, resource);
   const manager = new CjsBlueDesMan();
   manager.FinalDelete(owner);
-  assert.equal(service.notify.GetByOwner(owner).length, 0);
+  assert.equal(service.notify.GetByOwner(owner).length, 1, "the manager never reaches into resMan");
   assert.equal(service.notify.GetByOwner(other).length, 1);
   assert.equal(manager.FinalDelete(resource), false);
   assert.equal(resource.IsDestructed(), false);

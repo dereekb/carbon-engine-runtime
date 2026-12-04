@@ -36,6 +36,15 @@ export class CjsBlue
   /** Resource manager installed by Blue composition before acquisition. */
   resMan = null;
 
+  /** Destruction manager supplied and initialized by Blue composition. */
+  desMan = null;
+
+  /** Walk service supplied by Blue composition. */
+  traversal = null;
+
+  /** Shared scene roots; scene registration and frame driving are composed separately. */
+  scenes = [];
+
   /** Path service with no filesystem or remote cache installed initially. */
   paths = new BluePaths();
 

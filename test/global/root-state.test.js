@@ -54,14 +54,14 @@ for (const [name, create] of [
 
 test("root state queries observe the manager's pending, claim and ending transitions", () =>
 {
-  const manager = new CjsBlueDesMan(), parent = new StateRoot(), child = new StateRoot();
-  manager.Destruct(parent, child);
+  const manager = new CjsBlueDesMan(), child = new StateRoot();
+  manager._QueueDelete(child, null);
   assert.equal(child.IsPendingDestruct(), true);
   assert.equal(child.IsDestructed(), false);
   const state = child.__cjs;
   manager.Claim(child);
   assert.equal(child.IsPendingDestruct(), false);
-  manager.Destruct(parent, child);
+  manager._QueueDelete(child, null);
   manager.BeginClaimsWalk();
   manager.EndClaimsWalk();
   manager.ProcessPendingDeletes();
