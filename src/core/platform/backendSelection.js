@@ -4,7 +4,8 @@ import { Backend } from "../../global/blueexposure/meta.js";
 import { CopyConfiguration, ValidateConfiguration } from "../configurationValues.js";
 import { CjsBackendPreference } from "./backendOptions.js";
 import { ResolveBackendConfiguration } from "./backendConfiguration.js";
-import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
+import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
+import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
 export { CjsBackendPreference } from "./backendOptions.js";
 export { Backend } from "../../global/blueexposure/meta.js";
 
@@ -146,32 +147,17 @@ function DecisionError(message, report)
     return error;
 }
 
-/** Runs one stage-3 probe on disposable resources and returns no device handles. */
+/**
+ * Routes the stable default probe to the graphics owner without changing cache identity.
+ * @adapted Browser APIs supply detached evidence through their own disposable probes.
+ * @param {string} name Graphics backend name.
+ * @param {object} options Probe inputs.
+ * @param {string} options.alphaMode Canvas compositing mode.
+ * @returns {Promise<object>} Detached support evidence.
+ */
 async function ProbeBackend(name, { alphaMode })
 {
-    const report = await Tr2PlatformInfo.Detect(name === Backend.WEBGPU
-        ? { webgl: false, prove: true } : { gpu: null, prove: true,
-            contextAttributes: { alpha: alphaMode !== "opaque", antialias: false, depth: false, stencil: false } });
-    const source = name === Backend.WEBGPU ? report.adapter : report.webgl;
-    if (report.probeError) throw new Error(report.probeError);
-    if (source === null || (name === Backend.WEBGL2 && !source.available))
-    {
-        const error = new Error(`${name} unavailable`);
-        error.code = "CJS_BACKEND_UNSUPPORTED";
-        throw error;
-    }
-    return {
-        capabilities: structuredClone(report.GetCapabilities()),
-        adapter: name === Backend.WEBGPU ? {
-            deviceIdentifier: source.deviceIdentifier, description: source.description,
-            isFallbackAdapter: source.isFallbackAdapter, features: [...source.features], limits: { ...source.limits }
-        } : null,
-        contextAttributes: name === Backend.WEBGL2
-            ? { alpha: alphaMode !== "opaque", antialias: false, depth: false, stencil: false } : null,
-        limits: { ...source.limits },
-        enabledFeatures: name === Backend.WEBGPU ? [...source.enabledFeatures] : [],
-        enabledExtensions: name === Backend.WEBGL2 ? [...source.enabledExtensions] : [],
-        formatClaims: structuredClone(source.formatClaims),
-        formatProofs: structuredClone(source.formatProofs)
-    };
+    return name === Backend.WEBGPU
+        ? CjsLibraryBackendWebgpu.probe()
+        : CjsLibraryBackendWebgl.probe({ alphaMode });
 }
