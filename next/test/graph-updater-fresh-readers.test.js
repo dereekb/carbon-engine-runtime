@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { blue } from "../../npm/dist/blue/blue.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
@@ -112,7 +113,7 @@ test("GetValues matches fresh GraphWriter on persisted scalar values and default
   {
     const writer = BeClasses.CreateInstance("GraphWriter");
     writer._skipDefaults = skipDefaults;
-    assert.deepEqual(BeClasses.Next_GetValues(source, { skipDefaults }), JSON.parse(writer.WriteObjectToString(source)));
+    assert.deepEqual(blue.classes.graph.GetValues(source, { skipDefaults }), JSON.parse(writer.WriteObjectToString(source)));
   }
 });
 
@@ -128,7 +129,7 @@ test("fresh Graph and Red readers preserve the same values and shared topology a
     const reader = BeClasses.CreateInstance(`${format}Reader`);
     assertGraph(reader.CreateObjectFromString(writer.WriteObjectToString(source)), source);
   }
-  assertGraph(BeClasses.Next_FromValues(BeClasses.Next_GetValues(source)), source);
+  assertGraph(blue.classes.graph.ClassFrom(OracleNode, blue.classes.graph.GetValues(source)), source);
 });
 
 test("CopyTo and CloneTo preserve the fresh-writer graph and Copier shared identity", t =>
@@ -140,7 +141,7 @@ test("CopyTo and CloneTo preserve the fresh-writer graph and Copier shared ident
   const expected = writer.WriteObjectToString(source);
   const target = new OracleNode();
   // Copier.cpp:36-132 uses one pointer map for a copy, including repeated references.
-  const copies = [ new Copier().CloneTo(source), BeClasses.Next_CloneTo(source), BeClasses.Next_CopyTo(source, target) ];
+  const copies = [ new Copier().CloneTo(source), blue.classes.graph.Clone(source), blue.classes.graph.Copy(target, source) ];
   assert.equal(copies[2], target);
   for (const copy of copies)
   {

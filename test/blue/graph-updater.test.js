@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { blue } from "../../npm/dist/blue/blue.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/index.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import { BeClasses, createInstance, getClassRegistrations, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
@@ -20,7 +21,7 @@ import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { YamlReader as LibraryYamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
 // GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
-// BeClasses.Next_GetValues. These are npm/dist library comparisons, not the fresh next/blue oracle. See
+// blue.classes.graph.GetValues. These are npm/dist library comparisons, not the fresh next/blue oracle. See
 // next/test/graph-updater-fresh-readers.test.js for explicit fresh constructor identities and overlap checks. Values
 // carry binary bytes and graph-root `_guid`; the library writer uses base64 and omits empty blocks and guids.
 // `asGraphWriter` adapts those documented representation differences for these library comparisons only.
@@ -139,7 +140,7 @@ function sharedScene()
 
 test("values are full: every persisted member with its default, and _type", () =>
 {
-  const values = BeClasses.Next_GetValues(new EveTransform());
+  const values = blue.classes.graph.GetValues(new EveTransform());
   assert.equal(values._type, "EveTransform");
   assert.deepEqual(values.scaling, [ 1, 1, 1 ], "a member at its default is written");
   assert.equal(values.display, true);
@@ -152,14 +153,14 @@ test("skipDefaults leaves out each member equal to the class's default", () =>
   const transform = new EveTransform();
   transform.name = "a";
   transform.scaling[1] = 2;
-  assert.deepEqual(BeClasses.Next_GetValues(transform, { skipDefaults: true }), { _type: "EveTransform", name: "a", scaling: [ 1, 2, 1 ] });
-  assert.deepEqual(BeClasses.Next_GetValues(transform, { skipDefaults: true }), byKey(new LibraryGraphWriter().WriteObject(transform)));
+  assert.deepEqual(blue.classes.graph.GetValues(transform, { skipDefaults: true }), { _type: "EveTransform", name: "a", scaling: [ 1, 2, 1 ] });
+  assert.deepEqual(blue.classes.graph.GetValues(transform, { skipDefaults: true }), byKey(new LibraryGraphWriter().WriteObject(transform)));
 });
 
 test("an object met twice is written once, given _id, then as { _ref }", () =>
 {
   const { scene } = sharedScene();
-  const values = BeClasses.Next_GetValues(scene);
+  const values = blue.classes.graph.GetValues(scene);
   const [ a, b ] = values.objects;
   assert.equal(a.name, "a");
   assert.equal(a.children[0].name, "b");
@@ -167,7 +168,7 @@ test("an object met twice is written once, given _id, then as { _ref }", () =>
   assert.deepEqual(b, { _ref: 0 });
   assert.equal("_id" in a, false, "an object met once has no _id");
   assert.deepEqual(asGraphWriter(values), byKey(new LibraryGraphWriter().WriteObject(scene, { skipDefaults: false })));
-  assert.deepEqual(asGraphWriter(BeClasses.Next_GetValues(scene, { skipDefaults: true })), byKey(new LibraryGraphWriter().WriteObject(scene)));
+  assert.deepEqual(asGraphWriter(blue.classes.graph.GetValues(scene, { skipDefaults: true })), byKey(new LibraryGraphWriter().WriteObject(scene)));
 });
 
 test("an object list's graph-root items carry their guids, kept between asks; nothing else does; skipGUIDs leaves them out", () =>
@@ -175,21 +176,21 @@ test("an object list's graph-root items carry their guids, kept between asks; no
   const root = new GuidNode(), child = new GuidNode(), a = new GuidNode(), b = new GuidNode();
   root.child = child;
   root.items.push(a, b);
-  const values = BeClasses.Next_GetValues(root);
+  const values = blue.classes.graph.GetValues(root);
   assert.equal(values.items[0]._guid, ICjsGraphRoot.getGuid(a));
   assert.equal(values.items[1]._guid, b.GetGuid());
   assert.ok(values.items[0]._guid > 0 && values.items[0]._guid !== values.items[1]._guid);
   assert.equal("_guid" in values, false, "the root is no list item");
   assert.equal("_guid" in values.child, false, "nor is a pointer's object");
   assert.equal(child.__cjs, null, "and no state is made for it");
-  assert.deepEqual(BeClasses.Next_GetValues(root), values, "the same guids on a second ask");
+  assert.deepEqual(blue.classes.graph.GetValues(root), values, "the same guids on a second ask");
 
   const plain = { _type: "GraphUpdaterGuidNode", value: 0, child: null, items: [] };
-  assert.deepEqual(BeClasses.Next_GetValues(root, { skipGUIDs: true }), { ...plain, child: plain, items: [ plain, plain ] });
+  assert.deepEqual(blue.classes.graph.GetValues(root, { skipGUIDs: true }), { ...plain, child: plain, items: [ plain, plain ] });
 
   const scene = new EveSpaceScene(), transform = new EveTransform();
   scene.objects.Append(transform);
-  assert.equal(BeClasses.Next_GetValues(scene).objects[0]._guid, transform.GetGuid(), "an IRoot is a graph root");
+  assert.equal(blue.classes.graph.GetValues(scene).objects[0]._guid, transform.GetGuid(), "an IRoot is a graph root");
 });
 
 test("a scene's objects reordered are matched by guid", () =>
@@ -199,11 +200,11 @@ test("a scene's objects reordered are matched by guid", () =>
   b.name = "b";
   scene.objects.Append(a);
   scene.objects.Append(b);
-  const values = BeClasses.Next_GetValues(scene);
+  const values = blue.classes.graph.GetValues(scene);
   values.objects.reverse();
-  assert.deepEqual([ ...BeClasses.Next_Update(scene, values) ], [ [ scene, [ "objects" ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(scene, values) ], [ [ scene, [ "objects" ] ] ]);
   assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ b, a ], "the same objects, reordered");
-  assert.equal(BeClasses.Next_Update(scene, values), false);
+  assert.equal(blue.classes.graph.SetValues(scene, values), false);
 });
 
 test("the mask names the rows: Carbon's alone leave out our mapped rows", () =>
@@ -215,7 +216,7 @@ test("the mask names the rows: Carbon's alone leave out our mapped rows", () =>
     if (object === null) continue;
     const ours = ClassInfo.exposeToBlue(object.constructor).GetEntries(BLUE_IMPOSTER).filter(row => ClassInfo.exposeToBlue(object.constructor).GetEntry(row.name, BLUE | BLUE_IMPOSTER) === row);
     if (ours.length === 0) continue;
-    const all = BeClasses.Next_GetValues(object), carbon = BeClasses.Next_GetValues(object, { mask: BLUE });
+    const all = blue.classes.graph.GetValues(object), carbon = blue.classes.graph.GetValues(object, { mask: BLUE });
     for (const row of ours)
     {
       assert.equal(row.name in all, true, `${name}.${row.name} is written by default`);
@@ -237,7 +238,7 @@ test("every registered class's new instance gives the library GraphWriter's full
     count++;
     try
     {
-      const values = asGraphWriter(BeClasses.Next_GetValues(object));
+      const values = asGraphWriter(blue.classes.graph.GetValues(object));
       assert.deepEqual(values, byKey(new LibraryGraphWriter().WriteObject(object, { skipDefaults: false }), values));
     }
     catch (error)
@@ -268,11 +269,11 @@ test("shipped files give the library GraphWriter's values, full and skipping def
       continue;
     }
     read++;
-    const full = BeClasses.Next_GetValues(root);
+    const full = blue.classes.graph.GetValues(root);
     if (JSON.stringify(full, (key, value) => typeof value === "bigint" ? 0 : value).includes("\"_ref\"")) aliased++;
     for (const [ values, written ] of [
       [ full, new LibraryGraphWriter().WriteObject(root, { skipDefaults: false }) ],
-      [ BeClasses.Next_GetValues(root, { skipDefaults: true }), new LibraryGraphWriter().WriteObject(root) ]
+      [ blue.classes.graph.GetValues(root, { skipDefaults: true }), new LibraryGraphWriter().WriteObject(root) ]
     ])
     {
       try
@@ -291,7 +292,7 @@ test("shipped files give the library GraphWriter's values, full and skipping def
   assert.deepEqual(differ, []);
 });
 
-// ---- Values in: Update (the port map's "Values in" row), reached through BeClasses.Next_Update.
+// ---- Values in: Update (the port map's "Values in" row), reached through blue.classes.graph.SetValues.
 
 /** Values without `_guid`, which a new object cannot share with the one written. */
 function withoutGuids(values)
@@ -375,10 +376,10 @@ test("Update takes values out back into a new object of every registered class",
     count++;
     try
     {
-      const values = BeClasses.Next_GetValues(object), fresh = createInstance(name);
-      BeClasses.Next_Update(fresh, values, { skipInitialize: true });
+      const values = blue.classes.graph.GetValues(object), fresh = createInstance(name);
+      blue.classes.graph.SetValues(fresh, values, { skipInitialize: true });
       if (initializes) fresh.Initialize();
-      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values));
+      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(fresh)), withoutGuids(values));
     }
     catch (error)
     {
@@ -408,19 +409,19 @@ test("shipped files: values out, then Update a new object or FromValues, then va
       continue;
     }
     read++;
-    const values = BeClasses.Next_GetValues(root);
+    const values = blue.classes.graph.GetValues(root);
     try
     {
       const fresh = createInstance(values._type);
-      BeClasses.Next_Update(fresh, values, { skipInitialize: true });
-      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(fresh)), withoutGuids(values), "round trip");
-      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(BeClasses.Next_FromValues(values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
+      blue.classes.graph.SetValues(fresh, values, { skipInitialize: true });
+      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(fresh)), withoutGuids(values), "round trip");
+      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(blue.classes.graph.ClassFrom(root.constructor, values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
 
       const read = new LibraryGraphReader().CreateObject(new LibraryGraphWriter().WriteObject(root, { skipDefaults: false }));
-      const before = withoutGuids(BeClasses.Next_GetValues(read));
+      const before = withoutGuids(blue.classes.graph.GetValues(read));
       // A file carries no guids (skipGUIDs), so its lists match the read object's items by place.
-      if (BeClasses.Next_Update(read, BeClasses.Next_GetValues(root, { skipGUIDs: true })) === false) unchanged++;
-      assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(read)), before, "library GraphReader's object");
+      if (blue.classes.graph.SetValues(read, blue.classes.graph.GetValues(root, { skipGUIDs: true })) === false) unchanged++;
+      assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(read)), before, "library GraphReader's object");
     }
     catch (error)
     {
@@ -436,11 +437,11 @@ test("a partial patch touches only the members it names", () =>
 {
   const transform = new EveTransform();
   transform.name = "before";
-  const before = BeClasses.Next_GetValues(transform);
-  const changes = BeClasses.Next_Update(transform, { name: "after", display: true });
+  const before = blue.classes.graph.GetValues(transform);
+  const changes = blue.classes.graph.SetValues(transform, { name: "after", display: true });
   assert.deepEqual([ ...changes ], [ [ transform, [ "name" ] ] ], "display was already true");
-  assert.deepEqual(BeClasses.Next_GetValues(transform), { ...before, name: "after" });
-  assert.equal(BeClasses.Next_Update(transform, { name: "after" }), false, "nothing changed");
+  assert.deepEqual(blue.classes.graph.GetValues(transform), { ...before, name: "after" });
+  assert.equal(blue.classes.graph.SetValues(transform, { name: "after" }), false, "nothing changed");
 });
 
 test("object lists match items by guid, record an order change once, and make an item whose guid matches nothing", () =>
@@ -449,26 +450,26 @@ test("object lists match items by guid, record an order change once, and make an
   a.value = 1;
   b.value = 2;
   root.items.push(a, b);
-  const values = BeClasses.Next_GetValues(root);
+  const values = blue.classes.graph.GetValues(root);
   values.items.reverse();
   values.items[0].value = 20;
 
-  assert.deepEqual([ ...BeClasses.Next_Update(root, values) ], [ [ b, [ "value" ] ], [ root, [ "items" ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(root, values) ], [ [ b, [ "value" ] ], [ root, [ "items" ] ] ]);
   assert.deepEqual(root.items, [ b, a ], "the same objects, reordered");
   assert.equal(b.value, 20);
-  assert.equal(BeClasses.Next_Update(root, values), false, "the order is recorded only when it changes");
+  assert.equal(blue.classes.graph.SetValues(root, values), false, "the order is recorded only when it changes");
 
   // Staged guids: an item whose guid matches nothing is made from _type; a guid given twice matches once.
   values.items[1]._guid = -1;
-  BeClasses.Next_Update(root, values);
+  blue.classes.graph.SetValues(root, values);
   assert.equal(root.items[0], b);
   assert.notEqual(root.items[1], a);
   assert.equal(root.items[1].value, 1);
   const kept = root.items[1];
   kept.GetGuid();
   kept.__cjs.guid = b.GetGuid();
-  const twice = BeClasses.Next_GetValues(root);
-  BeClasses.Next_Update(root, twice);
+  const twice = blue.classes.graph.GetValues(root);
+  blue.classes.graph.SetValues(root, twice);
   assert.equal(root.items[0], b, "the first of a guid given twice matches");
   assert.notEqual(root.items[1], kept, "the second is made");
 });
@@ -476,10 +477,10 @@ test("object lists match items by guid, record an order change once, and make an
 test("a list without identity matches its items by place", () =>
 {
   const { scene, a, b } = sharedScene();
-  const values = BeClasses.Next_GetValues(scene, { skipGUIDs: true });
+  const values = blue.classes.graph.GetValues(scene, { skipGUIDs: true });
   values.objects[0].name = "first";
   values.objects[1] = { _type: "EveTransform", name: "second" };
-  assert.deepEqual([ ...BeClasses.Next_Update(scene, values) ], [ [ a, [ "name" ] ], [ b, [ "name" ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(scene, values) ], [ [ a, [ "name" ] ], [ b, [ "name" ] ] ]);
   assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ a, b ]);
 });
 
@@ -487,26 +488,26 @@ test("null releases an object; skipWrite writes nothing", () =>
 {
   const root = new GuidNode(), child = new GuidNode();
   root.child = child;
-  assert.deepEqual([ ...BeClasses.Next_Update(root, { child: null, value: 3 }, { skipWrite: true }) ], [ [ root, [ "value", "child" ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(root, { child: null, value: 3 }, { skipWrite: true }) ], [ [ root, [ "value", "child" ] ] ]);
   assert.equal(root.child, child);
   assert.equal(root.value, 0);
 
-  assert.deepEqual([ ...BeClasses.Next_Update(root, { child: null }) ], [ [ root, [ "child" ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(root, { child: null }) ], [ [ root, [ "child" ] ] ]);
   assert.equal(root.child, null);
 });
 
 test("a live object hears OnModified once per changed NOTIFY member and is never initialized", () =>
 {
   const notify = new NotifyNode();
-  BeClasses.Next_Update(notify, { a: 1, b: 0 });
+  blue.classes.graph.SetValues(notify, { a: 1, b: 0 });
   assert.deepEqual(notify.modified, [ "a" ]);
-  assert.deepEqual([ ...BeClasses.Next_Update(notify, { a: 2, b: 2 }) ], [ [ notify, [ "a", "b" ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(notify, { a: 2, b: 2 }) ], [ [ notify, [ "a", "b" ] ] ]);
   assert.deepEqual(notify.modified, [ "a", "a" ], "b changed but has no NOTIFY");
-  BeClasses.Next_Update(notify, { a: 5 }, { skipWrite: true });
+  blue.classes.graph.SetValues(notify, { a: 5 }, { skipWrite: true });
   assert.deepEqual(notify.modified, [ "a", "a" ], "skipWrite tells nothing");
 
   const initializing = new InitializeNode();
-  BeClasses.Next_Update(initializing, { a: 1, b: 1 });
+  blue.classes.graph.SetValues(initializing, { a: 1, b: 1 });
   assert.deepEqual(initializing.modified, [ "a" ], "an object that initializes is told as any other");
   assert.equal(initializing.initialized, 0);
 });
@@ -514,38 +515,39 @@ test("a live object hears OnModified once per changed NOTIFY member and is never
 test("an object Update makes hears nothing and is initialized once its members are set, unless skipInitialize", () =>
 {
   const holder = new InitializeHolder(), values = { child: { _type: "GraphUpdaterInitializeNode", a: 1 } };
-  BeClasses.Next_Update(holder, values);
+  blue.classes.graph.SetValues(holder, values);
   assert.equal(holder.child.a, 1);
   assert.deepEqual(holder.child.modified, []);
   assert.equal(holder.child.initialized, 1);
 
   holder.child = null;
-  BeClasses.Next_Update(holder, values, { skipInitialize: true });
+  blue.classes.graph.SetValues(holder, values, { skipInitialize: true });
   assert.equal(holder.child.initialized, 0);
 });
 
-// ---- FromValues, reached through BeClasses.Next_FromValues.
+// ---- FromValues, reached through blue.classes.graph.ClassFrom.
 
-test("FromValues makes an object of the values' class and sets its members, initialized unless skipInitialize", () =>
+test("ClassFrom makes the known class and sets its members, initialized unless skipInitialize", () =>
 {
   const transform = new EveTransform();
   transform.name = "made";
   transform.scaling[0] = 3;
-  const values = BeClasses.Next_GetValues(transform);
-  const made = BeClasses.Next_FromValues(values, { skipInitialize: true });
+  const values = blue.classes.graph.GetValues(transform);
+  const made = blue.classes.graph.ClassFrom(EveTransform, values, { skipInitialize: true });
   assert.equal(made.constructor, EveTransform);
   assert.notEqual(made, transform);
-  assert.deepEqual(withoutGuids(BeClasses.Next_GetValues(made)), withoutGuids(values));
+  assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(made)), withoutGuids(values));
 
-  const plain = BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode", a: 1 });
+  const plain = blue.classes.graph.ClassFrom(InitializeNode, { _type: "GraphUpdaterInitializeNode", a: 1 });
   assert.equal(plain.a, 1);
   assert.equal(plain.initialized, 1);
   assert.deepEqual(plain.modified, [], "a new object hears nothing");
-  assert.equal(BeClasses.Next_FromValues({ _type: "GraphUpdaterInitializeNode" }, { skipInitialize: true }).initialized, 0);
-  assert.throws(() => BeClasses.Next_FromValues({ _type: "GraphUpdaterNoSuchClass" }), /no registered class/);
+  assert.equal(blue.classes.graph.ClassFrom(InitializeNode, { _type: "GraphUpdaterInitializeNode" }, { skipInitialize: true }).initialized, 0);
+  assert.throws(() => blue.classes.graph.ClassFrom(InitializeNode, { _type: "GraphUpdaterNoSuchClass" }), /ClassFrom: values of GraphUpdaterNoSuchClass cannot make a GraphUpdaterInitializeNode/);
+  assert.throws(() => blue.classes.graph.ClassFrom(InitializeHolder, { child: { _type: "GraphUpdaterNoSuchClass" } }), /no registered class/);
 });
 
-// ---- CopyTo and CloneTo, reached through BeClasses.Next_CopyTo and Next_CloneTo. The comparison is the maintained library Copier
+// ---- CopyTo and CloneTo, reached through blue.classes.graph.Copy and Clone. The comparison is the maintained library Copier
 // (blue/exposure/Copier.js). Two differences are known and normalized by `asCopier`: a binary block, which Carbon's
 // Copier skips (CE-298) and ours copies through ICustomPersist, a departure approved by cppctamber 2026-12-02; and a
 // float member holding a number float32 cannot, which the Copier copies as stored and values store as a float.
@@ -592,11 +594,11 @@ function bothClones(source)
   {
     return null;
   }
-  const ours = BeClasses.Next_CloneTo(source);
+  const ours = blue.classes.graph.Clone(source);
   // A failed copy is null on both sides (Copier.cpp:207-210).
   return {
-    ours: ours === null ? null : asCopier(BeClasses.Next_GetValues(ours)),
-    copier: theirs === null ? null : asCopier(BeClasses.Next_GetValues(theirs))
+    ours: ours === null ? null : asCopier(blue.classes.graph.GetValues(ours)),
+    copier: theirs === null ? null : asCopier(blue.classes.graph.GetValues(theirs))
   };
 }
 
@@ -660,14 +662,14 @@ test("shipped files: CloneTo gives the Copier's copy", { timeout: 600000 }, asyn
 test("a clone copies every object it meets once, keeping the topology, with guids of its own", () =>
 {
   const { scene, a, b } = sharedScene();
-  const clone = BeClasses.Next_CloneTo(scene);
+  const clone = blue.classes.graph.Clone(scene);
   const [ ca, cb ] = clone.objects;
   assert.notEqual(clone, scene);
   assert.ok(ca !== a && cb !== b, "live objects are copied, not referenced");
   assert.equal(ca.children[0], cb, "an object met twice is copied once");
   assert.deepEqual([ ca.name, cb.name ], [ "a", "b" ]);
   assert.notEqual(ca.GetGuid(), a.GetGuid());
-  assert.notEqual(BeClasses.Next_GetValues(clone).objects[0]._guid, BeClasses.Next_GetValues(scene).objects[0]._guid);
+  assert.notEqual(blue.classes.graph.GetValues(clone).objects[0]._guid, blue.classes.graph.GetValues(scene).objects[0]._guid);
 });
 
 test("CopyTo fills a destination of the source's class, and refuses another", () =>
@@ -675,10 +677,10 @@ test("CopyTo fills a destination of the source's class, and refuses another", ()
   const source = new EveTransform(), dest = new EveTransform();
   source.name = "source";
   source.children.Append(new EveTransform());
-  assert.equal(BeClasses.Next_CopyTo(source, dest), dest);
+  assert.equal(blue.classes.graph.Copy(dest, source), dest);
   assert.equal(dest.name, "source");
   assert.ok(dest.children[0] !== source.children[0] && dest.children[0].constructor === EveTransform);
-  assert.throws(() => BeClasses.Next_CopyTo(source, new EveSpaceScene()), /cannot go into/);
+  assert.throws(() => blue.classes.graph.Copy(new EveSpaceScene(), source), /cannot go into/);
 });
 
 test("a graph copy tells changed NOTIFY members and retains initialization and custom assignment", () =>
@@ -686,24 +688,24 @@ test("a graph copy tells changed NOTIFY members and retains initialization and c
   const notify = new NotifyNode();
   notify.a = 1;
   notify.b = 2;
-  assert.deepEqual(BeClasses.Next_CloneTo(notify).modified, [ "a" ], "graph copies select NOTIFY members like updates");
+  assert.deepEqual(blue.classes.graph.Clone(notify).modified, [ "a" ], "graph copies select NOTIFY members like updates");
 
   const initializing = new InitializeNode();
   initializing.a = 1;
-  const copy = BeClasses.Next_CloneTo(initializing);
+  const copy = blue.classes.graph.Clone(initializing);
   assert.deepEqual(copy.modified, []);
   assert.equal(copy.initialized, 1);
 
   const assigned = new AssignNode();
-  assert.equal(BeClasses.Next_CloneTo(assigned).assignedFrom, assigned);
+  assert.equal(blue.classes.graph.Clone(assigned).assignedFrom, assigned);
 });
 
 test("a binary block goes in and out through ICustomPersist, and a clone keeps it, where Carbon's Copier drops it (CE-298)", () =>
 {
   const buffer = createInstance("EveSOFDataDecalIndexBuffer"), bytes = new Uint8Array([ 1, 0, 0, 0, 2, 0, 0, 0 ]);
-  assert.deepEqual([ ...BeClasses.Next_Update(buffer, { indexBuffer: bytes }) ], [ [ buffer, [ "indexBuffer" ] ] ]);
-  assert.deepEqual(BeClasses.Next_GetValues(buffer).indexBuffer, bytes);
-  assert.deepEqual(BeClasses.Next_GetValues(BeClasses.Next_CloneTo(buffer)).indexBuffer, bytes);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(buffer, { indexBuffer: bytes }) ], [ [ buffer, [ "indexBuffer" ] ] ]);
+  assert.deepEqual(blue.classes.graph.GetValues(buffer).indexBuffer, bytes);
+  assert.deepEqual(blue.classes.graph.GetValues(blue.classes.graph.Clone(buffer)).indexBuffer, bytes);
 });
 
 /** A class whose Initialize always fails. */
@@ -727,14 +729,14 @@ test("a copy fails when an Initialize answers false, up through every nested cop
 {
   const animation = createInstance("Tr2GrannyAnimation");
   assert.equal(animation.Initialize(), false, "no resource");
-  assert.equal(BeClasses.Next_CloneTo(createInstance("Tr2GrannyAnimation")), null);
+  assert.equal(blue.classes.graph.Clone(createInstance("Tr2GrannyAnimation")), null);
   assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(createInstance("Tr2GrannyAnimation")), null);
 
   const holder = new FailHolder();
   holder.child = new FailingNode();
-  assert.equal(BeClasses.Next_CloneTo(holder), null, "a nested failure fails the clone");
+  assert.equal(blue.classes.graph.Clone(holder), null, "a nested failure fails the clone");
   holder.child = null;
-  assert.notEqual(BeClasses.Next_CloneTo(holder), null);
+  assert.notEqual(blue.classes.graph.Clone(holder), null);
 });
 
 /** A class whose NOTIFY row's JavaScript key differs from its exposed name. */
@@ -752,7 +754,7 @@ meta.define(DampingNode, { name: "GraphUpdaterDampingNode", interfaces: [ INotif
 test("OnModified gets the member's JavaScript key from Update, a Copier copy and a library Red read", () =>
 {
   const patched = new DampingNode();
-  BeClasses.Next_Update(patched, { dampingRatio: 2 });
+  blue.classes.graph.SetValues(patched, { dampingRatio: 2 });
   assert.deepEqual(patched.modified, [ "dampingRatio" ]);
 
   const source = new DampingNode(), copied = new DampingNode();
@@ -783,7 +785,7 @@ meta.define(RefusingNode, { name: "GraphUpdaterRefusingNode", interfaces: [ INot
 test("an OnModified that answers false fails the update, which answers false", () =>
 {
   const refusing = new RefusingNode();
-  assert.equal(BeClasses.Next_Update(refusing, { a: 1, b: 2 }), false);
+  assert.equal(blue.classes.graph.SetValues(refusing, { a: 1, b: 2 }), false);
   assert.equal(refusing.a, 1, "the members are stored before the object is told");
   assert.equal(refusing.b, 2);
   assert.deepEqual(refusing.modified, [ "a" ], "b has no NOTIFY");
@@ -793,17 +795,17 @@ test("values are keyed by JavaScript key: a JSON file, another object's values a
 {
   const other = new DampingNode();
   other.dampingRatio = 2;
-  const values = BeClasses.Next_GetValues(other);
+  const values = blue.classes.graph.GetValues(other);
   assert.deepEqual(values, { _type: "GraphUpdaterDampingNode", dampingRatio: 2 }, "the member under its key, not its exposed name");
 
   for (const input of [ JSON.parse("{ \"dampingRatio\": 2 }"), values, { dampingRatio: 2 } ])
   {
     const object = new DampingNode();
-    assert.deepEqual([ ...BeClasses.Next_Update(object, input) ], [ [ object, [ "dampingRatio" ] ] ]);
+    assert.deepEqual([ ...blue.classes.graph.SetValues(object, input) ], [ [ object, [ "dampingRatio" ] ] ]);
     assert.equal(object.dampingRatio, 2);
     assert.deepEqual(object.modified, [ "dampingRatio" ]);
   }
-  assert.equal(BeClasses.Next_Update(new DampingNode(), { damping: 2 }), false, "an exposed name is not a values key");
+  assert.equal(blue.classes.graph.SetValues(new DampingNode(), { damping: 2 }), false, "an exposed name is not a values key");
 });
 
 test("an array whose elements Carbon names one by one is one member in values, the whole array under its key", () =>
@@ -812,15 +814,15 @@ test("an array whose elements Carbon names one by one is one member in values, t
   const info = ClassInfo.exposeToBlue(set.constructor);
   const element = info.GetEntry("Primary");
   assert.ok(element.index >= 0, "Primary names one element");
-  const values = BeClasses.Next_GetValues(set);
+  const values = blue.classes.graph.GetValues(set);
   assert.equal("Primary" in values, false);
   assert.equal(values[element.key].length, set[element.key].length);
 
   values[element.key][element.index] = [ 0.25, 0.5, 0.75, 1 ];
   const copy = createInstance("EveSOFDataFactionColorSet");
-  assert.deepEqual([ ...BeClasses.Next_Update(copy, values) ], [ [ copy, [ element.key ] ] ]);
+  assert.deepEqual([ ...blue.classes.graph.SetValues(copy, values) ], [ [ copy, [ element.key ] ] ]);
   assert.deepEqual(Array.from(copy[element.key][element.index]), [ 0.25, 0.5, 0.75, 1 ]);
-  assert.deepEqual(BeClasses.Next_GetValues(copy), values);
+  assert.deepEqual(blue.classes.graph.GetValues(copy), values);
 });
 
 /** A class whose NOTIFY members' hook reads both members, and one member without NOTIFY. */
@@ -841,6 +843,14 @@ meta.define(HookNode, { name: "GraphUpdaterHookNode", interfaces: [ INotify ], m
     [ be.ATTR, "quiet", be.READWRITE | be.PERSIST ]
   ] });
 
+test("obsolete Next wrappers are absent", () =>
+{
+  for (const name of [ "Next_GetValues", "Next_Update", "Next_FromValues", "Next_CopyTo", "Next_CloneTo" ])
+  {
+    assert.equal(name in BeClasses, false, name);
+  }
+});
+
 test("obsolete CommitValues doors are absent", () =>
 {
   assert.equal("CommitValues" in ICjsGraphRoot.prototype, false);
@@ -851,7 +861,7 @@ test("obsolete CommitValues doors are absent", () =>
 test("Update stores every member before notifying, so a hook sees the final state", () =>
 {
   const node = new HookNode();
-  BeClasses.Next_Update(node, { a: 1, b: 2, quiet: 3 });
+  blue.classes.graph.SetValues(node, { a: 1, b: 2, quiet: 3 });
   assert.deepEqual(node.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
 });
 
@@ -861,12 +871,12 @@ test("graph copy notifies after all values are set and stops on a false answer",
   source.a = 1;
   source.b = 2;
   source.quiet = 3;
-  const copy = BeClasses.Next_CloneTo(source);
+  const copy = blue.classes.graph.Clone(source);
   assert.equal(copy.quiet, 3);
   assert.deepEqual(copy.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
   const refused = new HookNode();
   refused.OnModified = name => { refused.seen.push(name); return false; };
-  assert.equal(BeClasses.Next_CopyTo(source, refused), null);
+  assert.equal(blue.classes.graph.Copy(refused, source), null);
   assert.deepEqual(refused.seen, [ "a" ]);
   assert.equal(refused.b, 2, "values were stored before the first notification");
 });

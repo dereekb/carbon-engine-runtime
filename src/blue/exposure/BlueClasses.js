@@ -40,7 +40,6 @@ import { meta } from "#schema";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
-import { GraphUpdater } from "./GraphUpdater.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
@@ -304,74 +303,6 @@ export class BlueClasses extends IBlueClasses
   CloneTo(source, dest)
   {
     return new Copier().CloneTo(source, dest);
-  }
-
-  /**
-   * Reads an object's values through a fresh GraphUpdater (`GraphUpdater.GetValues`).
-   *
-   * @param {object} object The object.
-   * @param {{mask?: number, skipDefaults?: boolean, skipGUIDs?: boolean}} [options={}] See `GraphUpdater.GetValues`.
-   * @returns {object} The values.
-   */
-  Next_GetValues(object, options = {})
-  {
-    return new GraphUpdater().GetValues(object, options);
-  }
-
-  /**
-   * Takes values into an object through a fresh GraphUpdater
-   * (`GraphUpdater.Update`).
-   *
-   * @param {object} object The object.
-   * @param {object} values Its values, whole or partial.
-   * @param {{mask?: number, skipWrite?: boolean, skipInitialize?: boolean}} [options={}] See
-   *   `GraphUpdater.Update`.
-   * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false.
-   */
-  Next_Update(object, values, options = {})
-  {
-    return new GraphUpdater().Update(object, values, options);
-  }
-
-  /**
-   * Creates a new object from values through a fresh GraphUpdater
-   * (`GraphUpdater.FromValues`).
-   *
-   * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, skipInitialize?: boolean}} [options={}] See `GraphUpdater.FromValues`.
-   * @returns {object} The new object.
-   */
-  Next_FromValues(values, options = {})
-  {
-    return new GraphUpdater().FromValues(values, options);
-  }
-
-
-  /**
-   * Copies an object into another, or a new one, through a fresh GraphUpdater
-   * (`GraphUpdater.CopyTo`).
-   *
-   * @param {object} source The object copied.
-   * @param {?object} dest An object of its class, or null for a new one.
-   * @param {{mask?: number}} [options={}] See `GraphUpdater.CopyTo`.
-   * @returns {?object} The destination, or null when the copy failed.
-   */
-  Next_CopyTo(source, dest, options = {})
-  {
-    return new GraphUpdater().CopyTo(source, dest, options);
-  }
-
-  /**
-   * Copies an object into a new one through a fresh GraphUpdater
-   * (`GraphUpdater.CloneTo`).
-   *
-   * @param {object} source The object copied.
-   * @param {{mask?: number}} [options={}] See `GraphUpdater.CloneTo`.
-   * @returns {?object} The new object, or null when the copy failed.
-   */
-  Next_CloneTo(source, options = {})
-  {
-    return new GraphUpdater().CloneTo(source, options);
   }
 
   /**
