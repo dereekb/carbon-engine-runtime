@@ -286,6 +286,13 @@ export class VarEntry
   notOwned = undefined;
 
   /**
+   * Ours: children removed from this member end as boundary roots, from the declaring class's boundaries bag.
+   * The flag does not change the member's native type or its ownership.
+   * @type {boolean}
+   */
+  boundaries = false;
+
+  /**
    * The class names an object member may hold, the declared one first; empty means any, and a value member
    * holds none. Null only on a row `create__Member` did not fill.
    *
@@ -815,6 +822,7 @@ export class VarEntry
     }
     for (const field of VarEntry._memberFacts) if (field in facts) entry[field] = facts[field];
     if (from.notOwned === true) entry.notOwned = true;
+    if (from.boundaries === true) entry.boundaries = true;
     if (facts !== from && "enumType" in from) entry.enumType = from.enumType;
     // An element of an array of pointers is a pointer member: its IID is its class (GetBlueIID, BlueTypeTraits.h:391-411),
     // which the array's item row, a row of no member, does not carry; a class not named yet is named at the build

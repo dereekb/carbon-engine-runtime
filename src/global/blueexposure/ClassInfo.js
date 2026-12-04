@@ -968,7 +968,7 @@ export class ClassInfo
    * @adapted the macros are the bag's lines; each member's C++ type is its decorators' facts (the class's pending
    *   input), and the base list, typed members and layout C++ keeps in its types are ours.
    * @param {Function} Constructor The class.
-   * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null), notOwned?: string[]}} bag
+   * @param {{interfaces: Function[], chainTo: (Function|undefined), inherit: Function[], members: Array[], interface?: boolean, blue?: boolean, unused?: (string[]|null), notOwned?: string[], boundaries?: string[]}} bag
    *   The class's bag: its MAP_INTERFACE classes, its EXPOSURE_CHAINTO class (none for EXPOSURE_END), its C++ bases
    *   beside its JavaScript parent, its lines, and its own facts.
    * @param {import("./ClassInfo.js").PendingInput|null} input The class's own pending input, taken from its metadata.
@@ -1057,6 +1057,7 @@ export class ClassInfo
     }
 
     ClassInfo._setNotOwned(ci, bag.notOwned);
+    ClassInfo._setBoundaries(ci, bag.boundaries);
     ClassInfo._setStructureDefinition(ci, input);
 
     // The members' editor facts, by the exposed name of each row on the member: a member's ui goes to each of its rows
@@ -1100,6 +1101,34 @@ export class ClassInfo
           || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR)))
         throw new TypeError(`${info.classId}.${name}: notOwned requires an own ref or ref.array member.`);
       for (const row of members) row.notOwned = true;
+    }
+  }
+
+  /**
+   * Ours: marks own-level reference members whose removed children are boundary roots.
+   * Storage and exposure rows share this fact; related rows retain it through VarEntry's row copy.
+   *
+   * @param {ClassInfo} info The class whose rows have been made.
+   * @param {string[]|undefined} names JavaScript member keys from its define bag.
+   * @returns {void}
+   * @throws {TypeError} For a malformed list, or a key that is not an own ref/ref-array member.
+   */
+  static _setBoundaries(info, names)
+  {
+    if (names === undefined) return;
+    if (!Array.isArray(names)) throw new TypeError(`${info.classId}: boundaries must be an array of member keys.`);
+    const seen = new Set(), rows = [ ...info.memberTable, ...info._typedFields, ...info.storageMembers ];
+    for (const name of names)
+    {
+      if (typeof name !== "string" || name.length === 0 || seen.has(name))
+        throw new TypeError(`${info.classId}: boundaries requires distinct non-empty member keys.`);
+      seen.add(name);
+      const members = rows.filter(row => row.key === name);
+      if (members.length === 0 || members.some(row => row.edgeKind !== "ref"
+        || !(row.collection === null && row.type === VARTYPE.IROOTPTR
+          || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR)))
+        throw new TypeError(`${info.classId}.${name}: boundaries requires an own ref or ref.array member.`);
+      for (const row of members) row.boundaries = true;
     }
   }
 
