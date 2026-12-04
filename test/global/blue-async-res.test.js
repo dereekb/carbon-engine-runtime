@@ -140,7 +140,7 @@ test("a successful load opens the file without its query, prepares and notifies"
   paths.files.set("res:/a.bin", { form: "bytes", data: new Uint8Array(12) });
   const res = new TestRes(), target = new Target();
   target.resource = res;
-  resMan.notify.Add(target, res);
+  res.AddNotifyTarget(target);
   res.Initialize("res:/a.bin?q=1", "");
 
   await resMan.Run(resMan.queued[0]);
@@ -234,17 +234,38 @@ test("Reload cancels and queues a fresh load; starting it is not a change", t =>
   assert.equal(res._loadCbId, resMan.queued[1].id);
 });
 
-test("owners register directly with resMan.notify without manager forwarding methods", t =>
+test("owners register through resources without manager forwarding methods", t =>
 {
   const { resMan } = setup(t);
   const res = new TestRes(), target = new Target();
   target.resource = res;
-  resMan.notify.Add(target, res);
+  res.AddNotifyTarget(target);
   res._NotifyRebuildCachedData();
   assert.deepEqual(target.calls, [["rebuild", res]]);
-  resMan.notify.Remove(target, res);
+  res.RemoveNotifyTarget(target);
   res._NotifyReleaseCachedData();
   assert.equal(target.calls.length, 1);
   assert.equal("AddNotifyTarget" in resMan, false);
   assert.equal("_NotifyRebuildCachedData" in resMan, false);
+});
+
+test("prepared resource registration rebuilds immediately and unregisters only its selected owner", t =>
+{
+  const { resMan } = setup(t);
+  const first = new TestRes(), second = new TestRes();
+  const owner = new Target(), peer = new Target();
+  first._isPrepared = true;
+  first.AddNotifyTarget(owner);
+  first.AddNotifyTarget(peer);
+  second.AddNotifyTarget(owner);
+  assert.deepEqual(owner.calls, [["rebuild", first]]);
+  assert.deepEqual(peer.calls, [["rebuild", first]]);
+
+  first.RemoveNotifyTarget(owner);
+  first._NotifyReleaseCachedData();
+  second._NotifyRebuildCachedData();
+  assert.deepEqual(owner.calls, [["rebuild", first], ["rebuild", second]]);
+  assert.deepEqual(peer.calls, [["rebuild", first], ["release", first]]);
+  assert.deepEqual(resMan.notify.GetByOwner(owner).map(link => link.resource), [second]);
+  assert.deepEqual(resMan.notify.GetByOwner(peer).map(link => link.resource), [first]);
 });
