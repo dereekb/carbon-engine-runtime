@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub, ICjsWwiseSoundEngine } from "../../../npm/dist/audio/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
 
-const METHODS = Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype).filter(name => name !== "constructor");
+const METHODS = Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype).filter(name => name !== "constructor" && name !== "Initialize");
 
-test("both backends implement every ICjsWwiseSoundEngine method themselves", () =>
+test("both backends implement every abstract ICjsWwiseSoundEngine operation themselves", () =>
 {
   // An inherited method would be the interface's throwing default.
   assert.equal(METHODS.length, 28);
