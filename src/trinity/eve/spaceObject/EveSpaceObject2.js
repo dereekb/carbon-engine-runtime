@@ -810,6 +810,7 @@ export class EveSpaceObject2 extends IInitialize
    * @type {import("../../resources/geometry/TriGeometryRes.js").TriGeometryRes|null}
    * @carbon
    */
+  @type.object.ref("TriGeometryRes")
   _geometryResFromMesh = null;
 
   /**

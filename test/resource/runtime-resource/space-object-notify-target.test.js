@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/index.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { EveSpaceObject2 } from "../../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
@@ -87,4 +88,15 @@ test("uninitialized good geometry supplies missing bounds but preserves authored
   assert.equal(object.boundingSphereRadius, 4);
   object.RebuildCachedData(resource);
   assert.equal(recalculated, 1);
+});
+
+test("borrowed mesh geometry retains its native typed private resource pointer", () =>
+{
+  const info = ClassInfo.exposeToBlue(EveSpaceObject2);
+  const row = info.storageMembers.find(row => row.key === "_geometryResFromMesh");
+  assert.ok(row);
+  assert.equal(row.edgeKind, "ref");
+  assert.equal(row.edgeType[0], "TriGeometryRes");
+  assert.notEqual(row.notOwned, true);
+  assert.equal(info.memberTable.some(row => row.key === "_geometryResFromMesh"), false);
 });
