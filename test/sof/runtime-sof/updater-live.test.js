@@ -1,3 +1,4 @@
+import { blue } from "../../../npm/dist/blue/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
@@ -122,7 +123,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     lazyData: { source: Source, exists: path => indexed.has(path.toLowerCase()) },
     resFileIndex: paths, editorMode: true
   });
-  await sof.InitializeAsync();
+  await sof.Initialize(blue);
 
   await t.test("af1 SOF6 faction appearance retains live objects and matches full builds", async context =>
   {

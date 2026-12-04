@@ -438,7 +438,7 @@ export class EveSOF extends IRoot
 
   /**
    * Configured normalized monolithic catalog path; a nonempty path selects catalog loading during
-   * InitializeAsync. Custom configuration state.
+   * Initialize. Custom configuration state.
    * @type {string}
    */
   _dataPath = "";
@@ -482,7 +482,7 @@ export class EveSOF extends IRoot
    * Add standalone SOF configuration or accept CjsLibrary topic forwarding.
    *
    * Only the options present are applied:
-   * - `dataPath`: monolithic catalog path; when set, `InitializeAsync` loads
+   * - `dataPath`: monolithic catalog path; when set, `Initialize` loads
    *   it through resMan instead of booting the lazy builder.
    * - `resources`: `{ exists }`, an async existence probe (or null) the async
    *   builds ask. Files load through `blue.resMan`; there is no loader option.
@@ -493,9 +493,6 @@ export class EveSOF extends IRoot
    *   lazyData supplies its own exists probe (or null to disable it). An existing
    *   `CjsSofLibraryBuilder` is installed as is (it must update this
    *   factory's data manager); `false`/`null` removes it.
-   * - `paths`: the paths service (an IBluePaths: `FileExists(path)`) that
-   *   texture `resPathInsert` existence asks, or null for the global
-   *   `blue.paths`, which is Carbon's BePaths.
    * - `resFileIndex`: TEMPORARY host adapter, overriding `paths`: an array
    *   of file names (case-insensitive), a predicate, a Set or Map (exact
    *   `has`), or null. It exists for tools-core, whose published runtime
@@ -503,8 +500,7 @@ export class EveSOF extends IRoot
    * - `allowFileCaching`, `alphaCutoutShadowsEnabled`, `volumetricTrailPath`,
    *   `buildTime`, `editorMode`: copied onto the matching fields.
    *
-   * Custom: configures the JS values builder and its asynchronous per-file
-   * catalogue; Carbon loads the monolithic catalog synchronously.
+   * @adapted Configures the JavaScript values builder and asynchronous per-file catalog; Carbon loads a monolithic catalog synchronously.
    *
    * @throws {TypeError} for a malformed option value.
    */
@@ -589,12 +585,6 @@ export class EveSOF extends IRoot
     if (Object.prototype.hasOwnProperty.call(options, "buildTime"))
     {
       this.buildTime = Number(options.buildTime ?? 0);
-    }
-    if (Object.prototype.hasOwnProperty.call(options, "paths"))
-    {
-      // An IBluePaths, as blue.paths is, or null.
-      this._paths = options.paths ?? null;
-      this._existingFilesCache.clear();
     }
     if (Object.prototype.hasOwnProperty.call(options, "resFileIndex"))
     {
@@ -719,25 +709,41 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Custom: Carbon's EveSOF has no Fetch. Acquires a DNA build through the configured async SOF resource
-   * boundary: the space object, as BuildFromDNA returns it. `BuildValuesFromDNAAsync` gives the values.
+   * Acquires a space object through BuildFromDNA; BuildValuesFromDNA gives values.
+   * @adapted JavaScript provides asynchronous DNA acquisition through this service door; Carbon has no Fetch method.
    */
   async Fetch(dna, options = {})
   {
-    return this.BuildFromDNAAsync(dna, options);
+    return this.BuildFromDNA(dna, options);
+  }
+
+  /**
+   * Receives Blue's paths service and acquires the configured startup catalog.
+   * @adapted JavaScript acquires the catalog asynchronously and receives its paths service at startup.
+   * @param {object} blue The Blue service holder.
+   * @returns {Promise<EveSOF>} This factory after catalog readiness.
+   */
+  async Initialize(blue)
+  {
+    this._paths = blue.paths;
+    this._existingFilesCache.clear();
+    await this._EnsureCatalogReady();
+    return this;
   }
 
   /**
    * Ensures configured catalog readiness. Successful monolithic initialization
-   * is reused; LoadDataAsync remains the explicit reload operation. Failed
-   * loads can be retried and never count as initialized. Custom: Carbon loads
-   * the catalog synchronously; JS must join asynchronous resource acquisition.
+   * is reused; LoadData remains the explicit reload operation. Failed
+   * loads can be retried and never count as initialized.
+   * @adapted Carbon loads the catalog synchronously; JavaScript joins asynchronous resource acquisition.
+   * @param {object} [options] Acquisition options, including per-query catalog options.
+   * @returns {Promise<EveSOF>} This factory after catalog readiness.
    */
-  async InitializeAsync(options = {})
+  async _EnsureCatalogReady(options = {})
   {
     if (this._dataPath)
     {
-      if (this._loadedDataPath !== this._dataPath && !await this.LoadDataAsync(this._dataPath))
+      if (this._loadedDataPath !== this._dataPath && !await this.LoadData(this._dataPath))
       {
         throw new Error(`SOF catalog could not be loaded: ${this._dataPath}`);
       }
@@ -750,28 +756,17 @@ export class EveSOF extends IRoot
   }
 
   /**
-   * Loads the catalog through the same readiness boundary as asynchronous builds.
-   *
-   * @adapted Carbon loads synchronously; public JS acquisition returns a promise
-   *   so explicit reloads cannot bypass pending reads or source-replacement checks.
-   * @carbon
-   */
-
-  async LoadData(filePath = this._dataPath)
-  {
-    return this.LoadDataAsync(filePath);
-  }
-
-  /**
    * Reloads SOF data through the data manager's LoadData, as Carbon's EveSOF::LoadData
    * forwards to it (EveSOF.cpp:170-172), which reads the EveSOFData resMan builds.
-   * Custom: unlike Carbon's synchronous LoadData, concurrent reads join one operation
-   * and successful installation supplies readiness for later asynchronous builds.
+   * @adapted Carbon loads synchronously; JavaScript joins concurrent reads and retains readiness for later builds.
+   * @param {string} [filePath] Catalog resource path, defaulting to the configured data path.
+   * @returns {Promise<boolean>} Whether the data manager installed the catalog.
+   * @carbon
    */
-  async LoadDataAsync(filePath = this._dataPath)
+  async LoadData(filePath = this._dataPath)
   {
     const path = normalizeResourcePath(filePath);
-    if (!path) throw new TypeError("EveSOF.LoadDataAsync requires a data path");
+    if (!path) throw new TypeError("EveSOF.LoadData requires a data path");
     const revision = this._dataLoadRevision;
     const existing = this._dataLoadOperations.get(path);
     if (existing) return existing;
@@ -928,12 +923,6 @@ export class EveSOF extends IRoot
     return this.BuildFromDNA(`${hullName}:${factionName}:${raceName}`, options);
   }
 
-  /** Promise-facing Build. */
-  async BuildAsync(hullName, factionName, raceName, options = {})
-  {
-    return this.BuildFromDNAAsync(`${hullName}:${factionName}:${raceName}`, options);
-  }
-
   /**
    * Returns shallow copies of accumulated build diagnostics.
    * BuildFromDNA resets the collection; modular-child builds can append to it.
@@ -949,12 +938,6 @@ export class EveSOF extends IRoot
   async BuildValues(hullName, factionName, raceName, options = {})
   {
     return this.BuildValuesFromDNA(`${hullName}:${factionName}:${raceName}`, options);
-  }
-
-  /** Builds the supported public model-values graph asynchronously. */
-  async BuildValuesAsync(hullName, factionName, raceName, options = {})
-  {
-    return this.BuildValuesFromDNAAsync(`${hullName}:${factionName}:${raceName}`, options);
   }
 
   /**
@@ -1131,12 +1114,6 @@ export class EveSOF extends IRoot
     return document.ToValues(options);
   }
 
-  /** Promise-facing BuildValuesFromDNA. */
-  async BuildValuesFromDNAAsync(dnaString, options = {})
-  {
-    return this.BuildValuesFromDNA(dnaString, options);
-  }
-
   /**
    * Canonical pure-data instantiation: the sof catalog, as resMan built it from
    * data.black (an EveSOFData), plus, optionally, a plain list of res file names.
@@ -1176,20 +1153,14 @@ export class EveSOF extends IRoot
     return sof;
   }
 
-  /** Promise-facing BuildFromDNA. */
-  async BuildFromDNAAsync(dnaString, options = {})
-  {
-    return this.BuildFromDNA(dnaString, options);
-  }
-
   /**
-   * Acquires data before public DNA operations. Custom: per-file acquisition
-   * replaces Carbon's startup catalog; malformed syntax retains native invalid
-   * results without attempting to fetch nonsensical resource names.
+   * Acquires data before public DNA operations. Malformed syntax retains native
+   * invalid results without fetching nonsensical resource names.
+   * @adapted JavaScript acquires per-file data in place of Carbon's synchronous startup catalog.
    */
   async _EnsureDnaData(dnaString, options)
   {
-    if (this._dataPath) await this.InitializeAsync(options);
+    if (this._dataPath) await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       try
@@ -1356,7 +1327,7 @@ export class EveSOF extends IRoot
    * CjsLibrary composes them. A standalone SOF gives values only; an unregistered class throws
    * "Unknown graph class" here, and a caller that wants values calls `BuildValuesFromDNA`.
    *
-   * @adapted the object is hydrated from this SOF's values, since no direct object build is ported yet.
+   * @adapted Carbon reads its catalog synchronously; JavaScript loads it lazily, fetches remote resources and hydrates the resulting values.
    * @param {string} dnaString The DNA.
    * @param {object} [options] Build options.
    * @returns {Promise<?object>} The space object, or null when the DNA builds nothing.
@@ -4494,18 +4465,24 @@ export class EveSOF extends IRoot
     }
   }
 
-  /** Acquires generic data before returning its normalized projection. */
+  /**
+   * Acquires generic data before returning its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   */
   async GetGenericData(options = {})
   {
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     return this.dataMgr.GetGenericData();
   }
 
-  /** Acquires the hull catalog before returning its normalized projection. */
+  /**
+   * Acquires the hull catalog before returning its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   */
   async GetHullData(name, options = {})
   {
     name = String(name);
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       await this._sofLibraryBuilder.FetchHull(name, options.catalog ?? {});
@@ -4513,11 +4490,14 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetHullData(name);
   }
 
-  /** Acquires the faction catalog before returning its normalized projection. */
+  /**
+   * Acquires the faction catalog before returning its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   */
   async GetFactionData(name, options = {})
   {
     name = String(name);
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       const data = await this._sofLibraryBuilder.FetchFaction(name, options.catalog ?? {});
@@ -4526,11 +4506,14 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetFactionData(name);
   }
 
-  /** Acquires the race catalog before returning its normalized projection. */
+  /**
+   * Acquires the race catalog before returning its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   */
   async GetRaceData(name, options = {})
   {
     name = String(name);
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       await this._sofLibraryBuilder.FetchRace(name, options.catalog ?? {});
@@ -4538,11 +4521,14 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetRaceData(name);
   }
 
-  /** Acquires the material catalog before returning its normalized projection. */
+  /**
+   * Acquires the material catalog before returning its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   */
   async GetMaterialData(name, options = {})
   {
     name = String(name);
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       await this._sofLibraryBuilder.FetchMaterial(name, options.catalog ?? {});
@@ -4550,11 +4536,14 @@ export class EveSOF extends IRoot
     return this.dataMgr.GetMaterialData(name);
   }
 
-  /** Acquires the pattern catalog before returning its normalized projection. */
+  /**
+   * Acquires the pattern catalog before returning its normalized projection.
+   * @adapted JavaScript awaits catalog acquisition before reading Carbon's data-manager projection.
+   */
   async GetPatternData(name, options = {})
   {
     name = String(name);
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       await this._sofLibraryBuilder.FetchPattern(name, options.catalog ?? {});
@@ -4643,10 +4632,13 @@ export class EveSOF extends IRoot
     return this.dataMgr.ListPatternDataNamesForHull(String(hullName));
   }
 
-  /** Initializes and, with a library builder, fetches the named layouts. */
+  /**
+   * Initializes and, with a library builder, fetches the named layouts.
+   * @adapted JavaScript awaits per-file layout acquisition before prepared assembly.
+   */
   async _FetchLayouts(names, options)
   {
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       await Promise.all(names.map(name => this._sofLibraryBuilder.FetchLayout(name, options.catalog ?? {})));
@@ -4683,7 +4675,7 @@ export class EveSOF extends IRoot
 
   async ApplyFactionToTurretShader(turret, genericData, factionData, options = {})
   {
-    await this.InitializeAsync(options);
+    await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
       await this._sofLibraryBuilder._EnsureFactionProjectionDependencies(factionData, options.catalog ?? {});

@@ -42,7 +42,7 @@ test("real Apocalypse Lavacore DNA builds with an absent authored material", {
       }},
       resources: {exists: async path => files.has(path)}
     }));
-    const result = await sof.BuildValuesFromDNAAsync(DNA);
+    const result = await sof.BuildValuesFromDNA(DNA);
     assert.equal(result._type, "EveShip2");
     assert.ok(result.mesh.opaqueAreas.length > 0, "the real hull emits mesh areas");
     assert.equal(sof.dataMgr.GetMaterialData(MISSING), null, "EveSOFDataMgr.cpp:273-281 silently returns nullptr");
@@ -52,7 +52,7 @@ test("real Apocalypse Lavacore DNA builds with an absent authored material", {
     const warning = messages.find(value => value.message.includes(MISSING));
     assert.equal(warning.type, CcpLog.LogType.LOGTYPE_WARN);
     assert.ok(warning.message.includes("absent"));
-    t.diagnostic("Apocalypse Lavacore built through EveSOF.BuildValuesFromDNAAsync with the original absent material name");
+    t.diagnostic("Apocalypse Lavacore built through EveSOF.BuildValuesFromDNA with the original absent material name");
   }
   finally { CcpLog.UnregisterLogEcho(echo); }
 });

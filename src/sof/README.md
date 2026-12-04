@@ -2,8 +2,8 @@
 
 `EveSOF` assembles CPU graphs from `EveSOFDataMgr` projections. With a configured
 monolithic `dataPath`, asynchronous builds await its installation before reading
-the manager. Successful initialization is reused; `LoadData` and `LoadDataAsync`
-return promises and explicitly reload through `blue.resMan`; builds join a reload
+the manager. Successful initialization is reused; `LoadData`
+returns a promise and explicitly reloads through `blue.resMan`; builds join a reload
 already in flight. A failed load remains retryable. Replacing the data path
 invalidates readiness and prevents superseded reads from publishing into the
 manager.
@@ -24,14 +24,16 @@ Trinity classes and starts no rendering or device work.
 
 All public `EveSOF` methods return promises, including `Register`, `Create`,
 configuration setters, builds, DNA inspection, data lookups and turret material
-updates. Await configuration before calling the configured factory. The `Async`
-suffixed build names remain aliases; callers no longer select a separate
-synchronous public build path. Data lookups take catalog names exactly, as Carbon keys them, and await
+updates. Await configuration before calling the configured factory.
+`Initialize(blue)` receives the paths service and awaits the configured catalog;
+per-query catalog options remain local to the query. Build and load methods use
+their plain names, with no `Async` aliases. Data lookups take catalog names exactly, as Carbon keys them, and await
 acquisition before returning the manager's projection. Direct turret updates
 load materials from the exact supplied faction projection, including edits.
 
 ```js
 const sof = await new EveSOF().Register({ lazyData: { source: readSofFile } });
+await sof.Initialize(blue);
 const values = await sof.BuildValuesFromDNA(dna);
 ```
 

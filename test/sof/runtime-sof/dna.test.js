@@ -274,7 +274,7 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   (await sof.Register({ lazyData: { paths } }));
 
   assert.ok((await sof.GetSofLibraryBuilder()) instanceof CjsSofLibraryBuilder);
-  await sof.InitializeAsync();
+  await sof.Initialize(blue);
   assert.deepEqual(calls, [
     "res:/dx9/model/spaceobjectfactory/generic.black",
     "res:/dx9/model/spaceobjectfactory/materials/wreckcoat.black",
@@ -290,8 +290,8 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
 
   const dna = "rifter:minmatar:minmatar:layout?antennae";
   const [first, second] = await Promise.all([
-    sof.BuildValuesFromDNAAsync(dna),
-    sof.BuildValuesFromDNAAsync(dna),
+    sof.BuildValuesFromDNA(dna),
+    sof.BuildValuesFromDNA(dna),
   ]);
   assert.equal(first._type, "EveShip2");
   assert.deepEqual(second, first);
@@ -335,7 +335,7 @@ test("lazy SOF answers null for a file holding another record, lists that record
   const paths = { GetDirectoryContents: folder => new Set(folders.get(folder) ?? []) };
   const sof = new EveSOF();
   (await sof.Register({ lazyData: { paths } }));
-  await sof.InitializeAsync();
+  await sof.Initialize(blue);
   const builder = await sof.GetSofLibraryBuilder();
 
   assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["js4_controlt", "rifter01"]);
@@ -355,7 +355,7 @@ test("lazy SOF answers null for a file holding another record, lists that record
   // With a whole catalogue the builder's folders are not listed.
   records.set("res:/sof/data.black", sofCatalogue(createData()));
   (await sof.Register({ dataPath: "res:/sof/data.black" }));
-  await sof.InitializeAsync();
+  await sof.Initialize(blue);
   assert.deepEqual(sof.dataMgr.ListHullDataNames(), whole.ListHullDataNames());
 });
 
@@ -652,15 +652,15 @@ test("EveSOF async data loading consumes one deduplicated object result", async 
   });
   const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
 
-  const first = sof.LoadDataAsync();
-  const second = sof.LoadDataAsync();
+  const first = sof.LoadData();
+  const second = sof.LoadData();
   assert.equal(await first, true);
   assert.equal(await second, true);
   assert.equal(loads, 1);
   assert.equal(sof.dataMgr.HasHullData("rifter"), true);
 
   (await sof.Register({ resources: { exists: async () => true } }));
-  assert.equal(await sof.LoadDataAsync("RES:\\SOF\\DATA.BLACK"), true);
+  assert.equal(await sof.LoadData("RES:\\SOF\\DATA.BLACK"), true);
   assert.equal(loads, 2);
   (await assert.rejects(async () => (await sof.Register({ resources: "" })), /must be an object or null/));
   (await assert.rejects(async () => (await sof.Register({ resources: { getObject: null } })), /getObject was removed/));
@@ -1943,7 +1943,7 @@ test("SOF async builds collect and deduplicate selected child resources", async 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const document = await sof.BuildValuesAsync("rifter", "minmatar", "minmatar");
+  const document = await sof.BuildValues("rifter", "minmatar", "minmatar");
   const root = rootNode(document);
   assert.equal(loads, 1);
   assert.equal(root.children.length, 2);
@@ -2009,7 +2009,7 @@ test("SOF async builds resolve selected direct documents and existence probes de
   }));
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const asyncDocument = await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
+  const asyncDocument = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
   assert.deepEqual(loaded.sort(), [
     "res:/child.red",
     "res:/controller.red",
@@ -2060,7 +2060,7 @@ test("SOF async document requests deduplicate one normalized path across consume
   });
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  const document = await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
+  const document = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
   const root = rootNode(document);
   assert.equal(loads, 1);
   assert.equal(root.children.length, 1);
@@ -2214,8 +2214,8 @@ test("SOF async builds isolate concurrent descriptor and existence results", asy
   (await sof.SetResourceExistsResolver(() => false));
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const firstPending = sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
-  const secondPending = sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
+  const firstPending = sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
+  const secondPending = sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
   await new Promise(setImmediate);
   assert.equal(documentResolvers.length, 2);
   assert.equal(existenceResolvers.length, 2);
@@ -2267,7 +2267,7 @@ test("SOF async dependency failures are stable and null remains optional", async
   RegisterLogEcho(echo, LogType.LOGTYPE_ERR);
   try
   {
-    const built = rootNode(await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar"));
+    const built = rootNode(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar"));
     assert.equal(built.controllers.length, 0);
     assert.equal(errors.filter(message => message.includes("res:/broken.red") && message.includes("adapter failed")).length, 1);
   }
@@ -2277,11 +2277,11 @@ test("SOF async dependency failures are stable and null remains optional", async
   installSofResMan(() => null);
   const optional = new EveSOF();
   assert.equal(optional.dataMgr.SetData(data), true);
-  assert.deepEqual(rootNode(await optional.BuildValuesFromDNAAsync("rifter:minmatar:minmatar")).children, []);
+  assert.deepEqual(rootNode(await optional.BuildValuesFromDNA("rifter:minmatar:minmatar")).children, []);
 
   installSofResMan(() => { throw cause; });
   const dataLoad = (await new EveSOF().Register({ dataPath: "RES:\\SOF\\BROKEN.BLACK" }));
-  await assert.rejects(dataLoad.LoadDataAsync(), error => {
+  await assert.rejects(dataLoad.LoadData(), error => {
     assert.equal(error.code, "EVE_SOF_RESOURCE_RESOLUTION_FAILED");
     assert.equal(error.path, "res:/sof/broken.black");
     assert.equal(error.role, "sofData");
@@ -2289,14 +2289,14 @@ test("SOF async dependency failures are stable and null remains optional", async
     return true;
   });
   installSofResMan(() => sofCatalogue(createData()));
-  assert.equal(await dataLoad.LoadDataAsync(), true);
+  assert.equal(await dataLoad.LoadData(), true);
 
   const existsData = configureTestTextureInsert(createData());
   const existsFailure = (await new EveSOF().Register({
     resources: { exists: async () => { throw cause; } },
   }));
   assert.equal(existsFailure.dataMgr.SetData(existsData), true);
-  await assert.rejects(existsFailure.BuildValuesFromDNAAsync("rifter:minmatar:minmatar"), error => {
+  await assert.rejects(existsFailure.BuildValuesFromDNA("rifter:minmatar:minmatar"), error => {
     assert.equal(error.code, "EVE_SOF_RESOURCE_RESOLUTION_FAILED");
     assert.equal(error.path, "res:/x/insert/ship_insert_d.dds");
     assert.equal(error.role, "exists");
@@ -2328,7 +2328,7 @@ test("SOF async collection skips hidden, build-filtered, and unplaced-layout dep
   const requests = installSofResMan(() => documentObject(modelValues("EveTransform", { children: [] }))).requests;
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
-  await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar:layout?skip");
+  await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?skip");
   assert.deepEqual(requests, ["res:/selected.red"]);
 });
 
@@ -2524,7 +2524,7 @@ test("SOF async values builds inline the documents resMan loads, as model values
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
 
-  const values = await sof.BuildValuesFromDNAAsync("rifter:minmatar:minmatar");
+  const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
   assert.deepEqual(requests.sort(), [ ...documents.keys() ].sort());
   assert.equal(values.children[0]._type, "EveTransform");
   assert.equal(values.children[0].name, "values-child");
@@ -6177,7 +6177,7 @@ test("resPathInsert existence goes through BePaths, as Carbon's FileExists does"
   const diffuse = async (sof, dna) => findTextureResourcePath((await sof.BuildValuesFromDNA(dna)), "DiffuseMap");
 
   // A factory given its own paths service.
-  const own = (await (await EveSOF.Create({ data: makeData("insert") })).Register({ paths }));
+  const own = (await (await EveSOF.Create({ data: makeData("insert") })).Initialize({ paths }));
   assert.equal((await diffuse(own, "rifter:minmatar:minmatar")), "res:/x/insert/ship_insert_d.dds", "no clause: the faction's insert");
   assert.equal((await diffuse(own, "rifter:minmatar:minmatar:respathinsert?none")), "res:/x/ship_d.dds", "none suppresses it");
   assert.equal((await diffuse(own, "rifter:minmatar:minmatar:respathinsert?named")), "res:/x/named/ship_named_d.dds", "a named insert that exists applies");
@@ -6207,7 +6207,7 @@ test("resPathInsert existence goes through BePaths, as Carbon's FileExists does"
   }
 
   // The temporary resFileIndex adapter still overrides paths.
-  const adapted = (await (await EveSOF.Create({ data: makeData("insert"), resFileIndex: [] })).Register({ paths }));
+  const adapted = (await (await EveSOF.Create({ data: makeData("insert"), resFileIndex: [] })).Initialize({ paths }));
   assert.equal((await diffuse(adapted, "rifter:minmatar:minmatar")), "res:/x/ship_d.dds", "resFileIndex overrides paths");
 });
 

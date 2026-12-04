@@ -35,7 +35,7 @@ async function fixture()
 test("optional layout failure preserves the path error and builds both siblings", async () =>
 {
   const { sof, records, failures, hull } = (await fixture());
-  const values = await sof.BuildValuesFromDNAAsync(dna);
+  const values = await sof.BuildValuesFromDNA(dna);
   assert.equal(values._type, "EveShip2");
   const json = JSON.stringify(values);
   assert.ok(json.includes("res:/before.gr2"));
@@ -46,7 +46,7 @@ test("optional layout failure preserves the path error and builds both siblings"
   assert.equal(sof.dataMgr.HasHullData("missing"), false);
   await assert.rejects(library.FetchHull("missing"), error => error === failures.get(missing));
   records.set(missing, hull("missing"));
-  const retried = await sof.BuildValuesFromDNAAsync(dna);
+  const retried = await sof.BuildValuesFromDNA(dna);
   assert.ok(JSON.stringify(retried).includes("res:/missing.gr2"));
   assert.deepEqual(library.GetLoadErrors(), []);
 });
@@ -57,7 +57,7 @@ for (const suffix of ["generic.black", "hulls/root.black", "factions/faction.bla
   {
     const { sof, records } = (await fixture());
     records.delete(base + "/" + suffix);
-    await assert.rejects(sof.BuildValuesFromDNAAsync(dna), /Unavailable/);
+    await assert.rejects(sof.BuildValuesFromDNA(dna), /Unavailable/);
   });
 }
 
@@ -67,7 +67,7 @@ test("an aborted layout load is not treated as an optional missing part", async 
   const library = (await sof.GetSofLibraryBuilder());
   const original = library._readObject;
   library._readObject = path => path === missing ? Promise.reject(new DOMException("Cancelled", "AbortError")) : original(path);
-  await assert.rejects(sof.BuildValuesFromDNAAsync(dna), { name: "AbortError" });
+  await assert.rejects(sof.BuildValuesFromDNA(dna), { name: "AbortError" });
 });
 
 test("a required caller sharing an optional layout read still receives its error", async () =>
@@ -83,7 +83,7 @@ test("a required caller sharing an optional layout read still receives its error
     release = () => reject(failure);
     reached();
   }) : original(path);
-  const optional = sof.BuildValuesFromDNAAsync(dna);
+  const optional = sof.BuildValuesFromDNA(dna);
   await started;
   const required = assert.rejects(library.FetchHull("missing"), error => error === failure);
   release();

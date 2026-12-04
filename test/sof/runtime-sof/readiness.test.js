@@ -5,7 +5,7 @@ import { EveSOF } from "../../../npm/dist/sof/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
-// The object builds (Fetch, BuildFromDNAAsync, BuildAsync) need every class the SOF names registered, as
+// The object builds (Fetch, BuildFromDNA, Build) need every class the SOF names registered, as
 // CjsLibrary's Blue has them; the values builds need none.
 import "../../../npm/dist/trinity/index.js";
 import "../../../npm/dist/audio/trinity/index.js";
@@ -40,10 +40,10 @@ function objectValues(object)
 }
 const builds = {
   Fetch: async sof => objectValues(await sof.Fetch(DNA)),
-  BuildFromDNAAsync: async sof => objectValues(await sof.BuildFromDNAAsync(DNA)),
-  BuildAsync: async sof => objectValues(await sof.BuildAsync("test", "neutral", "neutral")),
-  BuildValuesFromDNAAsync: sof => sof.BuildValuesFromDNAAsync(DNA),
-  BuildValuesAsync: sof => sof.BuildValuesAsync("test", "neutral", "neutral")
+  BuildFromDNA: async sof => objectValues(await sof.BuildFromDNA(DNA)),
+  Build: async sof => objectValues(await sof.Build("test", "neutral", "neutral")),
+  BuildValuesFromDNA: sof => sof.BuildValuesFromDNA(DNA),
+  BuildValues: sof => sof.BuildValues("test", "neutral", "neutral")
 };
 
 for (const [name, build] of Object.entries(builds))
@@ -64,7 +64,7 @@ for (const [name, build] of Object.entries(builds))
     assert.deepEqual(await second, result);
     assert.deepEqual(await build(sof), result);
     assert.equal(reads.length, 1, "successful initialization is retained");
-    await sof.LoadDataAsync(DATA_PATH);
+    await sof.LoadData(DATA_PATH);
     assert.equal(reads.length, 2, "an explicit load still reloads");
   });
 }
@@ -80,7 +80,7 @@ test("monolithic readiness retries rejection and invalid catalog results", async
   const sof = (await new EveSOF().Register({ dataPath: DATA_PATH }));
   await assert.rejects(sof.Fetch(DNA), error => error.path === DATA_PATH && error.cause?.message === "catalog temporarily unavailable");
   await assert.rejects(sof.Fetch(DNA), /catalog could not be loaded/);
-  assert.ok(await sof.BuildValuesFromDNAAsync(DNA));
+  assert.ok(await sof.BuildValuesFromDNA(DNA));
   assert.equal(attempts, 3);
   assert.ok(await sof.Fetch(DNA));
   assert.equal(attempts, 3);
@@ -138,12 +138,12 @@ test("lazy builds and named fetches join generic material readiness", { timeout:
       await materialGate.promise;
     }
   }));
-  const first = sof.BuildValuesFromDNAAsync(DNA);
+  const first = sof.BuildValuesFromDNA(DNA);
   await materialStarted.promise;
   assert.equal(sof.dataMgr.HasGenericData(), true);
   let secondSettled = false;
   let hullSettled = false;
-  const second = sof.BuildValuesFromDNAAsync(DNA).then(value => { secondSettled = true; return value; });
+  const second = sof.BuildValuesFromDNA(DNA).then(value => { secondSettled = true; return value; });
   const hull = (await sof.GetSofLibraryBuilder()).FetchHull("test").then(value => { hullSettled = true; return value; });
   await nextTurn();
   assert.equal(secondSettled, false, "a published generic record is not complete readiness");
@@ -162,10 +162,10 @@ test("generic material failure can retry after generic itself was published", { 
   const { sof, reads } = (await lazyFactory(async path => {
     if (path.endsWith("/materials/wreck.black") && ++attempts === 1) throw new Error("wreck not ready");
   }));
-  await assert.rejects(sof.BuildValuesFromDNAAsync(DNA), /wreck not ready/);
+  await assert.rejects(sof.BuildValuesFromDNA(DNA), /wreck not ready/);
   assert.equal(sof.dataMgr.HasGenericData(), true);
   assert.equal(sof.dataMgr.HasMaterialData("wreck"), false);
-  assert.equal((await sof.BuildValuesFromDNAAsync(DNA))._type, "EveShip2");
+  assert.equal((await sof.BuildValuesFromDNA(DNA))._type, "EveShip2");
   assert.equal(sof.dataMgr.HasMaterialData("wreck"), true);
   assert.equal(attempts, 2);
   assert.equal(reads.filter(path => path.endsWith("/generic.black")).length, 1);
@@ -188,7 +188,7 @@ test("failed explicit reload invalidates earlier readiness and permits a clean r
   });
   const sof = (await new EveSOF().Register({ dataPath: DATA_PATH }));
   assert.ok(await sof.Fetch(DNA));
-  assert.equal(await sof.LoadDataAsync(), false);
+  assert.equal(await sof.LoadData(), false);
   assert.ok(await sof.Fetch(DNA));
   assert.equal(reads, 3);
 });
@@ -202,9 +202,9 @@ test("builds await an explicit reload already in progress", { timeout: 5000 }, a
   });
   const sof = (await new EveSOF().Register({ dataPath: DATA_PATH }));
   assert.ok(await sof.Fetch(DNA));
-  const reload = sof.LoadDataAsync();
+  const reload = sof.LoadData();
   let settled = false;
-  const build = sof.BuildValuesFromDNAAsync(DNA).then(value => { settled = true; return value; });
+  const build = sof.BuildValuesFromDNA(DNA).then(value => { settled = true; return value; });
   await nextTurn();
   assert.equal(settled, false);
   const replacement = catalog();
