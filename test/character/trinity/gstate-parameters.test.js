@@ -11,8 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr } from "../../../npm/dist/character/index.js";
 import { Tr2GStateAnimation } from "../../../npm/dist/character/trinity/trinityCore/Tr2GStateAnimation.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2FloatParameter, Tr2Renderer, TriValueBinding } from "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
@@ -55,10 +54,11 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     t.after(() =>
     {
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
 }

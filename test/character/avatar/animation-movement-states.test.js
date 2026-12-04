@@ -18,7 +18,6 @@ import { CjsAvatarActionCarry, CjsAvatarActionCrossFade, CjsAvatarController, Cj
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2Controller, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, Tr2TimelineController, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { TriGrannyRes } from "../../../npm/dist/trinity/resources/geometry/granny/index.js";
@@ -116,10 +115,11 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     t.after(() =>
     {
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);
@@ -912,8 +912,9 @@ test("a clip's root motion starts at the first key of the clip's own animation i
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: () => { throw new Error("no file is read"); } } });
     const routes = [];
     t.mock.method(resMan, "FetchResource", async (path, options) => { routes.push(options.ex); return clip; });
-    const previous = installBlueServices({ resMan }, false);
-    t.after(() => installBlueServices(previous, previous.running));
+    const previous = { resMan: blue.resMan };
+    Object.assign(blue, { resMan });
+    t.after(() => Object.assign(blue, previous));
 
     assert.deepEqual(await CjsAvatarDataMgr.readClipMotion("res:/clip.gr2", 0, "Hips"), { x: 11, z: 22 });
     assert.deepEqual(await CjsAvatarDataMgr.readClipMotion("res:/clip.gr2", 1, "Hips"), { x: 13, z: 24 }, "the second animation's first key");

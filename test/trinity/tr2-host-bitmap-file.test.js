@@ -6,8 +6,7 @@ import { test } from "node:test";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import { CjsBmpFormat } from "../../npm/dist/resource/formats/bmp/index.js";
 import { ImageIO } from "../../npm/dist/resource/imageio/index.js";
-import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../npm/dist/blue/blue.js";
+import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../../npm/dist/blue/index.js";
 import { PixelFormat as F, TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
 import { ALResult } from "../../npm/dist/trinityal/ALResult.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -69,9 +68,10 @@ function withFiles(t, files)
 {
   const paths = new BluePaths();
   paths.RegisterFileSystem(memoryFileSystem(files));
-  const previous = installBlueServices({ paths }, false);
+  const previous = { paths: blue.paths };
+  Object.assign(blue, { paths });
   ImageIO.registerImageHandler(CjsBmpFormat);
-  t.after(() => installBlueServices(previous, previous.running));
+  t.after(() => Object.assign(blue, previous));
 }
 
 /** An RGBA-ish 4-byte bitmap filled with `value`. */

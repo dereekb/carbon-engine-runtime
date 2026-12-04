@@ -7,7 +7,6 @@ import { test } from "node:test";
 import { TriGrannyRes, Tr2GrannyIntersectionResult } from "../../../npm/dist/resource/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, MotherLode, getMotherLodeKey, blue } from "../../../npm/dist/blue/index.js";
 import { clientResources } from "../../support/clientResources.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
@@ -49,8 +48,9 @@ function withFiles(t, files)
   paths.RegisterFileSystem(memoryFileSystem(files));
   const resMan = new BlueResMan({ source: { async Read(path) { const stream = await paths.GetStreamFromPath(path, {accept: ["bytes"]}); return stream?.data; } } });
   resMan.RegisterExtension("gr2raw", TriGrannyRes, { instance: new CjsGr2Format() });
-  const previous = installBlueServices({ paths, resMan }, false);
-  t.after(() => installBlueServices(previous, previous.running));
+  const previous = { paths: blue.paths, resMan: blue.resMan };
+  Object.assign(blue, { paths, resMan });
+  t.after(() => Object.assign(blue, previous));
 }
 
 /** A projected mesh with the channels the queries read; `triangles` is [a, b, c] vertex indices per area. */

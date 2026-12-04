@@ -16,7 +16,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -76,10 +75,11 @@ test("the fitting weights of the 25 character-select characters are the client's
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     t.after(() =>
     {
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);

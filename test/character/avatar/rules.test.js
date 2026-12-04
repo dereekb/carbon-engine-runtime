@@ -21,7 +21,6 @@ import {
     CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -161,10 +160,11 @@ async function Content(t)
     const paths = new BluePaths();
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => Bytes(path.replace(/\.black$/u, ".red")) } });
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     t.after(() =>
     {
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);

@@ -19,7 +19,6 @@ import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
@@ -93,14 +92,15 @@ test("every shipped recipe reads into a definition, and Load resolves with every
     const paths = new BluePaths();
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ source: { Read: path => Bytes(path.replace(/\.black$/u, ".red")) } });
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     const logs = [];
     const echo = (channel, type, data, message) => logs.push(message);
     RegisterLogEcho(echo, LogType.LOGTYPE_WARN);
     t.after(() =>
     {
         UnregisterLogEcho(echo);
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);
@@ -253,7 +253,8 @@ test("a recipe naming an archetype its sex is not offered loads through Load, ke
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     CjsAvatarFactory.registerObjectBuilders(resMan);
 
     // Carbon's stub backend on the main-thread context and a device holding one `Tr2RenderJobs` (build.test.js's).
@@ -283,7 +284,7 @@ test("a recipe naming an archetype its sex is not offered loads through Load, ke
         TriDevice.activeTime = previousActiveTime;
         TriDevice._resourcesRegistered = oldResources;
         TriDevice._registeredGenerations = oldGenerations;
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
 

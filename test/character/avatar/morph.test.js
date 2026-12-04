@@ -17,8 +17,7 @@ import { createHash } from "node:crypto";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -53,10 +52,11 @@ async function Content(t)
     const resMan = new BlueResMan({ motherLode: new MotherLode({ now: () => time }), autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
     resMan.linkExpirySeconds = EXPIRY;
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     t.after(() =>
     {
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
     CjsAvatarFactory.registerObjectBuilders(resMan);

@@ -8,7 +8,6 @@ import { Tr2TexturePipeline, Tr2TexturePipelineStepLoad, Tr2TexturePipelineStepL
 import { CjsBmpFormat } from "../../../npm/dist/resource/formats/bmp/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
@@ -68,9 +67,10 @@ function withFiles(t, files)
 {
   const paths = new BluePaths();
   paths.RegisterFileSystem(memoryFileSystem(files));
-  const previous = installBlueServices({ paths }, false);
+  const previous = { paths: blue.paths };
+  Object.assign(blue, { paths });
   ImageIO.registerImageHandler(CjsBmpFormat);
-  t.after(() => installBlueServices(previous, previous.running));
+  t.after(() => Object.assign(blue, previous));
 }
 
 test("ExecuteFromScript loads each dependency, runs the pipeline and returns the bitmap (cpp:57-90)", async t =>

@@ -7,8 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsIncarnaBalcony, Tr2InteriorCell, Tr2InteriorStatic } from "../../../npm/dist/character/index.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { TriD3DRenderState } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -64,10 +63,11 @@ async function Content(t)
   paths.RegisterFileSystem(new BlueResFileSystemRemote(resources.cache));
   const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: Bytes } });
   await configureResourceManager(resMan);
-  const previous = installBlueServices({ paths, resMan }, false);
+  const previous = { paths: blue.paths, resMan: blue.resMan };
+  Object.assign(blue, { paths, resMan });
   t.after(() =>
   {
-    installBlueServices(previous, previous.running);
+    Object.assign(blue, previous);
     resMan.Clear();
     context.SetRenderContextAL(previousAL);
   });

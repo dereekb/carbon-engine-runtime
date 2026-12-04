@@ -52,7 +52,6 @@ const avatarFolder = fileURLToPath(new URL("../../../npm/dist/character/avatar",
 const avatar = Object.assign({}, ...await Promise.all(Modules(avatarFolder).map(path => import(pathToFileURL(path).href))));
 const { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory } = avatar;
 const { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } = await import("../../../npm/dist/blue/index.js");
-const { installBlueServices } = await import("../../../npm/dist/blue/blue.js");
 const { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } = await import("../../../npm/dist/trinity/index.js");
 const { Tr2RenderContextALStub } = await import("../../../npm/dist/trinityal/index.js");
 const CcpLog = await import("../../../npm/dist/global/logging/ccpLog.js");
@@ -81,10 +80,11 @@ async function Content(t)
 
     await configureResourceManager(resMan);
 
-    const previous = installBlueServices({ paths, resMan }, false);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
     t.after(() =>
     {
-        installBlueServices(previous, previous.running);
+        Object.assign(blue, previous);
         resMan.Clear();
     });
     return resMan;

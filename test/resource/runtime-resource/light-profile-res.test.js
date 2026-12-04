@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2LightProfileRes } from "../../../npm/dist/resource/index.js";
 import { HostBitmap } from "../../../npm/dist/global/imageio/index.js";
-import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem } from "../../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../../npm/dist/blue/blue.js";
+import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { num } from "../../../npm/dist/global/math/num.js";
 
@@ -48,8 +47,9 @@ function withFiles(t, files)
 {
   const paths = new BluePaths();
   paths.RegisterFileSystem(memoryFileSystem(files));
-  const previous = installBlueServices({ paths }, false);
-  t.after(() => installBlueServices(previous, previous.running));
+  const previous = { paths: blue.paths };
+  Object.assign(blue, { paths });
+  t.after(() => Object.assign(blue, previous));
 }
 
 /** Reads texel `index` of mip 0 as a float. */
