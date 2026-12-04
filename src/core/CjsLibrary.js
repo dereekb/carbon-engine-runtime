@@ -18,19 +18,9 @@ import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
+import { FORCED_SETTINGS } from "./data/forcedSettings.js";
 
 let activeLibrary = null;
-
-/**
- * Settings this library holds at a fixed value, with the reason. A requested
- * value is still recorded (and an application may still save it); the owner
- * always receives the fixed one.
- */
-const FORCED_SETTINGS = new Map([
-  // Carbon's g_newBloom (default true, Tr2PostProcessRenderer.cpp:23-24) works
-  // but is not fully supported or set up in Carbon itself.
-  [ "newBloom", { value: false, reason: "Not fully supported in Carbon" } ]
-]);
 
 /** The device backends, as AttachTrinity's `backend` and a setting's `backend` name them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
