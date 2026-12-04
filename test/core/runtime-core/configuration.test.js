@@ -21,7 +21,7 @@ function services()
   return { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null };
 }
 
-test("LOAD settings write live; the existing cache restoration remains separate", async t =>
+test("LOAD settings remain current across initialization without cached restoration", async t =>
 {
   const original = TriTextureRes.compressUncompressedTextures;
   const library = new CjsLibrary({ settings: { compressUncompressedTextures: false } });
@@ -34,14 +34,14 @@ test("LOAD settings write live; the existing cache restoration remains separate"
   assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, true);
   library.Shutdown();
   await library.Initialize(owners);
-  assert.equal(TriTextureRes.compressUncompressedTextures, false, "reattaching the same cache is not reboot");
+  assert.equal(TriTextureRes.compressUncompressedTextures, true, "initialization applies the current setting");
   library.Shutdown();
   await library.Initialize(services());
   assert.equal(TriTextureRes.compressUncompressedTextures, true);
   library.Shutdown();
   await library.Initialize(owners);
-  assert.equal(TriTextureRes.compressUncompressedTextures, false, "restore the reused cache's original global LOAD policy");
-  assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, false);
+  assert.equal(TriTextureRes.compressUncompressedTextures, true, "a reused manager does not restore an old global value");
+  assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, true);
   assert.equal(library.GetConfiguration().requested.settings.compressUncompressedTextures, true);
 });
 
@@ -233,7 +233,7 @@ test("plain provider objects remain borrowed references including readback", asy
   assert.equal(library.GetConfiguration().configured.resourceConstructors.custom, dynamic);
 });
 
-test("deferred reader policy is installed on the next startup with fresh resource owners", async t =>
+test("reader policy is installed on the next startup with existing or fresh resource owners", async t =>
 {
   const owners = services(), library = new CjsLibrary();
   t.after(() => library.Shutdown());
@@ -245,9 +245,9 @@ test("deferred reader policy is installed on the next startup with fresh resourc
   await library.Shutdown();
 
   await library.Initialize(owners);
-  assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource, "reattaching the same cache is not reboot");
+  assert.equal(owners.resMan.GetObjectLoader("dds"), loader, "initialization applies the current reader registration");
   assert.equal(library.GetConfiguration().requested.objectLoaders.dds, loader);
-  assert.equal(library.GetConfiguration().configured.objectLoaders.dds, TriTextureRes.readImageResource);
+  assert.equal(library.GetConfiguration().configured.objectLoaders.dds, loader);
   await library.Shutdown();
 
   const next = services();
@@ -280,7 +280,7 @@ test("reinitializing the same path owner cannot hide an unsupported provider rep
   assert.equal(library.GetConfiguration().configured.paths.content, first);
 });
 
-test("installed reader policy follows the resource owner across wrappers and owner switches", async t =>
+test("initialization does not restore reader policy captured by an earlier wrapper", async t =>
 {
   const firstOwners = services(), secondOwners = services();
   const first = new CjsLibrary(), loader = bytes => bytes;
@@ -291,17 +291,17 @@ test("installed reader policy follows the resource owner across wrappers and own
   await first.Shutdown();
 
   await second.Initialize(firstOwners);
-  assert.equal(firstOwners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
+  assert.equal(firstOwners.resMan.GetObjectLoader("dds"), loader);
   assert.equal(second.GetConfiguration().requested.objectLoaders.dds, loader);
-  assert.equal(second.GetConfiguration().configured.objectLoaders.dds, TriTextureRes.readImageResource);
+  assert.equal(second.GetConfiguration().configured.objectLoaders.dds, loader);
   await second.Shutdown();
 
   await second.Initialize(secondOwners);
   assert.equal(secondOwners.resMan.GetObjectLoader("dds"), loader);
   await second.Shutdown();
   await second.Initialize(firstOwners);
-  assert.equal(firstOwners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
-  assert.equal(second.GetConfiguration().configured.objectLoaders.dds, TriTextureRes.readImageResource);
+  assert.equal(firstOwners.resMan.GetObjectLoader("dds"), loader);
+  assert.equal(second.GetConfiguration().configured.objectLoaders.dds, loader);
 });
 
 test("effects commit the source tree, target and translator once, at startup", async t =>
@@ -325,7 +325,7 @@ test("effects commit the source tree, target and translator once, at startup", a
 });
 
 
-test("reattaching a cache restores its original geometry instances", async t =>
+test("initialization applies current geometry registrations without restoring old instances", async t =>
 {
   const ownersA = services(), ownersB = services();
   const first = new CjsLibrary();
@@ -341,9 +341,9 @@ test("reattaching a cache restores its original geometry instances", async t =>
   assert.ok(blue.resMan.GetFormat("custom"));
   second.Shutdown();
   await first.Initialize(ownersA);
-  assert.equal(blue.resMan.GetFormat("gr2"), original);
+  assert.notEqual(blue.resMan.GetFormat("gr2"), original);
   assert.throws(() => blue.resMan.GetFormat("custom"), /no registered reader/u);
-  assert.equal(ownersA.resMan.GetExtensionRoute("gr2").instance, original);
+  assert.equal(ownersA.resMan.GetExtensionRoute("gr2").instance, blue.resMan.GetFormat("gr2"));
 });
 
 

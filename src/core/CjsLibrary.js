@@ -3,7 +3,7 @@ import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
 import { BeClasses } from "../blue/exposure/classes/registry.js";
 import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
-import { meta, SettingApplies, SettingCategory } from "#schema";
+import { meta, SettingCategory } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
@@ -35,8 +35,6 @@ const REBOOT_CONFIGURATION_SECTIONS = new Set([
 /** BeCallbackMan is process-global: the first library to initialize starts it. */
 let callbackManStarted = false;
 
-/** Installed policy follows the cache owner across library wrappers without retaining it. */
-const installedResourcePolicies = new WeakMap();
 
 /**
  * Application composition root: selects and realizes a backend before applying
@@ -623,7 +621,7 @@ export class CjsLibrary
    * @implemented
    * @param {object} [options={}] Borrowed named providers plus canvas, alphaMode and shaderModel.
    * A missing canvas selects GPU_FREE without probing; Trinity attachment remains explicit.
-   * @adapted Browser selection and device realization precede Blue service publication.
+   * @adapted Browser selection precedes Blue publication; initialization applies current owner configuration.
    * @returns {Promise<CjsLibrary>} The initialized root.
    */
   async Initialize(options = {})
@@ -664,25 +662,15 @@ export class CjsLibrary
         // The character factory registers its recipe format on the installed resMan; this root lists none.
         const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
         CjsAvatarFactory.registerObjectBuilders(blue.resMan);
-        const installedPolicy = installedResourcePolicies.get(blue.resMan) || null;
         if (this._configurationOwners?.resMan !== blue.resMan)
         {
           for (const section of ["resMan", "formats", "objectLoaders", "objectBuilders", "extensions", "resourceConstructors"])
             delete this._configured[section];
         }
-        if (installedPolicy) Object.assign(this._configured, CopyConfiguration(installedPolicy));
         if (this._configurationOwners?.paths !== blue.paths) delete this._configured.paths;
         blue.settings = TriSettingsRegistrar.getSettings();
         this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: blue.settings };
-        // Reattaching the same manager does not reboot its cache or consumers.
-        const startup = installedPolicy
-          ? LiveConfiguration(this._configuration)
-          : this._configuration;
-        // LOAD owners are class statics. Another completed application may have
-        // configured them since this manager last ran. Restore this cache's
-        // original policy, never its newly requested pending policy.
-        if (installedPolicy) startup.settings = { ...startup.settings, ...installedPolicy.settings };
-        this._ApplyConfiguration(startup);
+        this._ApplyConfiguration(this._configuration);
         if (createdSof)
         {
           // The catalog's EveSOFData classes register on import; the SOF reads them, and the documents a
@@ -695,17 +683,6 @@ export class CjsLibrary
         blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
         this._settingsTickOs = blue.os;
         this._ApplySettingsPolicy(false);
-        if (!installedPolicy)
-        {
-          const installed = Object.fromEntries(
-            Object.entries(this._configured).filter(([section]) => REBOOT_CONFIGURATION_SECTIONS.has(section))
-          );
-          const settings = this._configurationOwners.settings;
-          installed.settings = Object.fromEntries(settings.GetNames()
-            .filter(name => settings.GetSettingInfo(name).applies === SettingApplies.LOAD)
-            .map(name => [name, settings.GetValue(name)]));
-          installedResourcePolicies.set(blue.resMan, CopyConfiguration(installed));
-        }
         const decision = this._backendOwner.GetDecision();
         const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
         if (decision.committed) this._releaseLoadCompression = TriTextureRes.configureLoadCompression(blue.resMan, {
