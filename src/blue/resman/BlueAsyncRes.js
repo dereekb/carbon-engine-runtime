@@ -796,8 +796,7 @@ export class BlueAsyncRes extends IBlueResource
   }
 }
 
-// Declared as data rather than with decorators, so Blue sources import without
-// a transform. Field order follows BlueAsyncRes_Blue.cpp.
+// Field order follows BlueAsyncRes_Blue.cpp.
 meta.decorateField(BlueAsyncRes, "_path", type.wstring);
 meta.decorateField(BlueAsyncRes, "_ext", type.wstring);
 meta.decorateField(BlueAsyncRes, "isGood", type.boolean);

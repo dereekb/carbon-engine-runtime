@@ -7,9 +7,6 @@
 // that forward to their bodies, the camelCase statics on BlueClasses. Modules the holder itself imports
 // call the statics: importing the `blue` instance from them would be an
 // import cycle.
-//
-// NOTE ON DECORATORS: this folder cannot use `@` syntax (see CcpTime.js), so
-// the declarations are made imperatively at the bottom of the file.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta } from "#schema";
 import { BluePaths } from "./BluePaths.js";
