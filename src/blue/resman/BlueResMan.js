@@ -523,6 +523,22 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
+   * Registers the resource manager's tick and starts its object cache
+   * (BlueResMan.cpp:99-116).
+   *
+   * @carbon
+   * @adapted Async startup receives Blue's services; the constructor already owns the browser's main/network queues.
+   * @param {import("../services/CjsBlue.js").CjsBlue} blue Owning Blue services.
+   * @returns {Promise<BlueResMan>} This manager after registration.
+   */
+  async Initialize(blue)
+  {
+    blue.os.RegisterForTicks(this, "BeResMan");
+    this.loadObjectCache.Startup();
+    return this;
+  }
+
+  /**
    * Add or replace resource-manager configuration.
    *
    * The same options object can be forwarded unchanged by CjsLibrary. Format
