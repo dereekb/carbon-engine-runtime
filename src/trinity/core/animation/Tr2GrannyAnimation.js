@@ -512,14 +512,14 @@ export class Tr2GrannyAnimation extends IInitialize
       if (held === resource) this._secondaryResources.set(path, null);
     }
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**
    * Releases animation sampling state before removing primary and secondary resource links.
    * Carbon: ~Tr2GrannyAnimation (trinity/trinity/Tr2GrannyAnimation.cpp:99-120).
    * @adapted Manager-owned links replace native targets; grannyRes also holds
-   *   Carbon's borrowed geometry resource, selected by _sharedGeometry.
+   *   Carbon's borrowed geometry resource, selected by _sharedGeometry. Decoded data has no notification link.
    * @adapted Native binding notifications remain absent: Tr2AnimationMeshBinding
    *   (cpp:2387-2413) is unported, as recorded by EveChildMesh.GetBoneTransforms.
    * @returns {void}
@@ -528,10 +528,12 @@ export class Tr2GrannyAnimation extends IInitialize
   _Destructor()
   {
     this.Cleanup();
-    if (this.grannyRes) blue.resMan.notify.Remove(this, this.grannyRes);
-    for (const resource of this._secondaryResources.values())
+    const primary = BeClasses.DynamicCast(this.grannyRes, TriGeometryRes) ?? BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
+    if (primary) primary.RemoveNotifyTarget(this);
+    for (const value of this._secondaryResources.values())
     {
-      if (resource) blue.resMan.notify.Remove(this, resource);
+      const resource = BeClasses.DynamicCast(value, TriGeometryRes) ?? BeClasses.DynamicCast(value, TriGrannyRes);
+      if (resource) resource.RemoveNotifyTarget(this);
     }
     this._secondaryResources.clear();
     this._secondaryExts.clear();
@@ -560,7 +562,7 @@ export class Tr2GrannyAnimation extends IInitialize
   {
     if (resource === this.grannyRes) return;
     const previous = BeClasses.DynamicCast(this.grannyRes, TriGeometryRes) ?? BeClasses.DynamicCast(this.grannyRes, TriGrannyRes);
-    if (previous) blue.resMan.notify.Remove(this, previous);
+    if (previous) previous.RemoveNotifyTarget(this);
     this.grannyRes = resource;
     if (previous)
     {
@@ -568,13 +570,13 @@ export class Tr2GrannyAnimation extends IInitialize
       {
         if (secondary === previous)
         {
-          blue.resMan.notify.Add(this, previous);
+          previous.AddNotifyTarget(this);
           break;
         }
       }
     }
     const current = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
-    if (current) blue.resMan.notify.Add(this, current);
+    if (current) current.AddNotifyTarget(this);
   }
 
   /**
@@ -1576,7 +1578,7 @@ export class Tr2GrannyAnimation extends IInitialize
     // releasing cached data here cleaned up the whole rig, so re-setting a clip left the palette empty.
     if (oldResource)
     {
-      blue.resMan.notify.Remove(this, oldResource);
+      oldResource.RemoveNotifyTarget(this);
     }
     this._secondaryResources.set(path, resource ?? null);
     // notify.Remove dropped the pair's one link; add it again while another slot still holds the resource.
@@ -1585,13 +1587,13 @@ export class Tr2GrannyAnimation extends IInitialize
       let held = this.grannyRes === oldResource;
       for (const [otherPath, other] of this._secondaryResources)
         if (other === oldResource && otherPath !== path) held = true;
-      if (held) blue.resMan.notify.Add(this, oldResource);
+      if (held) oldResource.AddNotifyTarget(this);
     }
     const current = BeClasses.DynamicCast(resource, TriGeometryRes) ?? BeClasses.DynamicCast(resource, TriGrannyRes);
     if (current)
     {
       this._secondaryExts.set(path, current.GetExt());
-      blue.resMan.notify.Add(this, current);
+      current.AddNotifyTarget(this);
     }
     return true;
   }

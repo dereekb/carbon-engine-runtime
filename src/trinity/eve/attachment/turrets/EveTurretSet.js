@@ -1349,7 +1349,7 @@ export class EveTurretSet extends IInitialize
   {
     if (this.geometryResource)
     {
-      blue.resMan.notify.Remove(this, this.geometryResource);
+      this.geometryResource.RemoveNotifyTarget(this);
       this.geometryResource = null;
     }
     this.Cleanup();
@@ -1357,7 +1357,7 @@ export class EveTurretSet extends IInitialize
     if (this.lodLevel !== EveTurretSet.LOD.LOD_DISABLED && this.lodLevel !== EveTurretSet.LOD.LOD_HIGHEST) return;
     if (!this.geometryResPath) return;
     this.geometryResource = blue.resMan.GetResource(this.geometryResPath);
-    if (this.geometryResource) blue.resMan.notify.Add(this, this.geometryResource);
+    if (this.geometryResource) this.geometryResource.AddNotifyTarget(this);
   }
 
   /**
@@ -1983,7 +1983,7 @@ export class EveTurretSet extends IInitialize
     this.ReleaseCachedData(resource);
     if (this.geometryResource === resource) this.geometryResource = null;
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

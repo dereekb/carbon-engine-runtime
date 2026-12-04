@@ -234,11 +234,11 @@ export class Tr2Mesh extends Tr2MeshBase
   SetGeometryRes(resource)
   {
     const previous = this.geometry;
-    if (previous) blue.resMan.notify.Remove(this, previous);
+    if (previous) previous.RemoveNotifyTarget(this);
     this.geometry = resource ?? null;
     if (previous && this.lowResGeometry === previous)
-      blue.resMan.notify.Add(this, previous);
-    if (this.geometry) blue.resMan.notify.Add(this, this.geometry);
+      previous.AddNotifyTarget(this);
+    if (this.geometry) this.geometry.AddNotifyTarget(this);
   }
 
   /**
@@ -276,11 +276,11 @@ export class Tr2Mesh extends Tr2MeshBase
   SetLowResGeometryRes(resource)
   {
     const previous = this.lowResGeometry;
-    if (previous) blue.resMan.notify.Remove(this, previous);
+    if (previous) previous.RemoveNotifyTarget(this);
     this.lowResGeometry = resource ?? null;
     if (previous && this.geometry === previous)
-      blue.resMan.notify.Add(this, previous);
-    if (this.lowResGeometry) blue.resMan.notify.Add(this, this.lowResGeometry);
+      previous.AddNotifyTarget(this);
+    if (this.lowResGeometry) this.lowResGeometry.AddNotifyTarget(this);
   }
 
   /**
@@ -308,7 +308,7 @@ export class Tr2Mesh extends Tr2MeshBase
     if (this.geometry === resource) this.geometry = null;
     if (this.lowResGeometry === resource) this.lowResGeometry = null;
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

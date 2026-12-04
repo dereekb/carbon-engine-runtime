@@ -825,7 +825,7 @@ export class EveSpaceObject2 extends IInitialize
   _Destructor()
   {
     this._ReleaseDamageFilterSessions();
-    if (this._geometryResFromMesh) blue.resMan.notify.Remove(this, this._geometryResFromMesh);
+    if (this._geometryResFromMesh) this._geometryResFromMesh.RemoveNotifyTarget(this);
     for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
     for (const child of this.effectChildren) child.SetOwner(null);
     this.controllers.SetNotify(null);

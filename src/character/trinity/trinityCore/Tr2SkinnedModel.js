@@ -200,7 +200,7 @@ export class Tr2SkinnedModel extends Tr2Model
     this._areAllMeshesBound = false;
     if (this.geometryRes)
     {
-      blue.resMan.notify.Remove(this, this.geometryRes);
+      this.geometryRes.RemoveNotifyTarget(this);
       this.geometryRes = null;
     }
     if (!this.geometryResPath)
@@ -209,7 +209,7 @@ export class Tr2SkinnedModel extends Tr2Model
     }
     this.geometryRes = blue.resMan.GetResource(this.geometryResPath);
     // Rebuilds at once when the geometry is already prepared.
-    if (this.geometryRes) blue.resMan.notify.Add(this, this.geometryRes);
+    if (this.geometryRes) this.geometryRes.AddNotifyTarget(this);
     return true;
   }
 
@@ -255,7 +255,7 @@ export class Tr2SkinnedModel extends Tr2Model
     this.ReleaseCachedData(resource);
     if (this.geometryRes === resource) this.geometryRes = null;
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

@@ -755,12 +755,12 @@ export class Tr2InteriorStatic extends IRoot
    */
   InitializeGeometryResource()
   {
-    if (this.geometry) blue.resMan.notify.Remove(this, this.geometry);
+    if (this.geometry) this.geometry.RemoveNotifyTarget(this);
     this.geometry = null;
     if (this.geometryResPath)
     {
       this.geometry = blue.resMan.GetResource(this.geometryResPath);
-      if (this.geometry) blue.resMan.notify.Add(this, this.geometry);
+      if (this.geometry) this.geometry.AddNotifyTarget(this);
     }
   }
 
@@ -811,7 +811,7 @@ export class Tr2InteriorStatic extends IRoot
   {
     const held = this.geometry === resource;
     if (held) this.geometry = null;
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
     if (held && this._parentCell) this._parentCell.RebuildBoundingBox();
   }
 
@@ -826,7 +826,7 @@ export class Tr2InteriorStatic extends IRoot
   _Destructor()
   {
     this.RemoveFromCell();
-    if (this.geometry) blue.resMan.notify.Remove(this, this.geometry);
+    if (this.geometry) this.geometry.RemoveNotifyTarget(this);
     this.geometry = null;
   }
 

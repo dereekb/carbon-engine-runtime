@@ -1,5 +1,4 @@
 import { meta, type, SettingApplies, SettingBackend, SettingCategory } from "#schema";
-import { blue } from "#blue";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
@@ -364,7 +363,7 @@ export class CjsAvatarDollPublisher
             this._MoveParameters(previous, texture);
             this._ReleasePublished(previous);
         }
-        blue.resMan.notify.Add(this._owner, texture);
+        texture.AddNotifyTarget(this._owner);
     }
 
     /**
@@ -469,7 +468,7 @@ export class CjsAvatarDollPublisher
      */
     _ReleasePublished(texture)
     {
-        blue.resMan.notify.Remove(this._owner, texture);
+        texture.RemoveNotifyTarget(this._owner);
         texture.Shutdown();
     }
 

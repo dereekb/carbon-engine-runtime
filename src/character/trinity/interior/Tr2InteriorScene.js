@@ -1556,7 +1556,7 @@ export class Tr2InteriorScene extends IInitialize
     if (this.backgroundCubemapPath)
     {
       this.backgroundCubemapRes = resMan.GetResource(this.backgroundCubemapPath);
-      if (this.backgroundCubemapRes !== null) resMan.notify.Add(this, this.backgroundCubemapRes);
+      if (this.backgroundCubemapRes !== null) this.backgroundCubemapRes.AddNotifyTarget(this);
     }
   }
 
@@ -1655,7 +1655,7 @@ export class Tr2InteriorScene extends IInitialize
       this._ClearVariableStore();
       this.backgroundCubemapRes = null;
     }
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

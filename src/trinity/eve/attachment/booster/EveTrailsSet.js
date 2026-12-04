@@ -159,14 +159,14 @@ export class EveTrailsSet extends IInitialize
   {
     if (this.geometryResource)
     {
-      blue.resMan.notify.Remove(this, this.geometryResource);
+      this.geometryResource.RemoveNotifyTarget(this);
       this.geometryResource = null;
     }
     this.Cleanup();
     if (this._destroyed) return;
     if (this.geometryResPath) this.geometryResource = blue.resMan.GetResource(this.geometryResPath);
     // Rebuilds at once when the mesh is already prepared.
-    if (this.geometryResource) blue.resMan.notify.Add(this, this.geometryResource);
+    if (this.geometryResource) this.geometryResource.AddNotifyTarget(this);
   }
 
   /**
@@ -257,7 +257,7 @@ export class EveTrailsSet extends IInitialize
     this.ReleaseCachedData(resource);
     if (this.geometryResource === resource) this.geometryResource = null;
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

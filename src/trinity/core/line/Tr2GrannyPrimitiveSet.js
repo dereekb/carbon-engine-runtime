@@ -202,7 +202,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
   {
     if (this.grannyRes)
     {
-      blue.resMan.notify.Remove(this, this.grannyRes);
+      this.grannyRes.RemoveNotifyTarget(this);
       this.grannyRes = null;
     }
     if (this._destroyed) return;
@@ -211,7 +211,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
     else this.ReleaseCachedData(this.grannyRes);
 
     // Rebuilds at once when the resource is already prepared.
-    if (this.grannyRes) blue.resMan.notify.Add(this, this.grannyRes);
+    if (this.grannyRes) this.grannyRes.AddNotifyTarget(this);
   }
 
   /**
@@ -239,7 +239,7 @@ export class Tr2GrannyPrimitiveSet extends IInitialize
     this.ReleaseCachedData(resource);
     if (this.grannyRes === resource) this.grannyRes = null;
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    resource.RemoveNotifyTarget(this);
   }
 
   /**

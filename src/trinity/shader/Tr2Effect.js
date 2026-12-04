@@ -946,7 +946,7 @@ export class Tr2Effect extends Tr2Material
     // Carbon asks the manager for a Tr2EffectRes (BlueInterfaceIID<Tr2EffectRes>, cpp:397): anything else, or
     // nothing, leaves m_effectResource null.
     this.effectResource = BeClasses.DynamicCast(blue.resMan.GetResource(this.actualEffectFilePath), Tr2EffectRes);
-    if (this.effectResource) blue.resMan.notify.Add(this, this.effectResource);
+    if (this.effectResource) this.effectResource.AddNotifyTarget(this);
   }
 
   /**
@@ -1186,7 +1186,7 @@ export class Tr2Effect extends Tr2Material
       this.effectResource = null;
     }
     // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
-    blue.resMan.notify.Remove(this, resource);
+    if (resource) resource.RemoveNotifyTarget(this);
   }
 
   /**

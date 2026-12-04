@@ -336,3 +336,65 @@ test("path-acquired geometry owners replace resources and destruct cleanly", t =
     owner.Destruct();
   }
 });
+
+test("owners use resource notification overrides when replacing and releasing geometry", t =>
+{
+  const manager = blue.resMan, calls = [];
+  const first = new TriGeometryRes(), second = new TriGeometryRes();
+  for (const resource of [first, second])
+  {
+    t.mock.method(resource, "AddNotifyTarget", function(owner)
+    {
+      calls.push(["add", this, owner]);
+      BlueAsyncRes.prototype.AddNotifyTarget.call(this, owner);
+    });
+    t.mock.method(resource, "RemoveNotifyTarget", function(owner)
+    {
+      calls.push(["remove", this, owner]);
+      BlueAsyncRes.prototype.RemoveNotifyTarget.call(this, owner);
+    });
+  }
+  const mesh = new Tr2Mesh();
+  try
+  {
+    mesh.SetGeometryRes(first);
+    mesh.SetGeometryRes(second);
+    assert.deepEqual(calls.map(([operation, resource, owner]) => [operation, resource === first ? "first" : "second", owner === mesh]),
+      [["add", "first", true], ["remove", "first", true], ["add", "second", true]]);
+    mesh.RemoveCachedData(second);
+    assert.deepEqual(calls.at(-1), ["remove", second, mesh]);
+    assert.deepEqual(manager.notify.GetByOwner(mesh), []);
+  }
+  finally { mesh.Destruct(); }
+});
+
+test("an effect with no acquired resource can still be destructed", () =>
+{
+  const effect = new Tr2Effect();
+  assert.equal(effect.effectResource, null);
+  assert.doesNotThrow(() => effect.Destruct());
+  assert.deepEqual(blue.resMan.notify.GetByOwner(effect), []);
+});
+
+for (const slot of ["primary", "secondary"])
+{
+  test(`decoded ${slot} animation data can be destructed without a resource notification link`, () =>
+  {
+    const animation = new Tr2GrannyAnimation();
+    const data = { models: [], animations: [] };
+    if (slot === "primary")
+    {
+      animation.SetGrannyResource(data);
+      assert.equal(animation.grannyRes, data);
+    }
+    else
+    {
+      assert.equal(animation.SetSecondaryGrannyResource("decoded", data), true);
+      assert.equal(animation._secondaryResources.get("decoded"), data);
+    }
+    assert.deepEqual(blue.resMan.notify.GetByOwner(animation), []);
+    assert.doesNotThrow(() => animation.Destruct());
+    assert.equal(animation.grannyRes, null);
+    assert.equal(animation._secondaryResources.size, 0);
+  });
+}

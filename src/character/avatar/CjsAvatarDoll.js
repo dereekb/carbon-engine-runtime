@@ -1635,8 +1635,8 @@ export class CjsAvatarDoll
         {
             for (const slot of slots.values())
             {
-                for (const entry of slot.textures.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
-                for (const entry of slot.geometry.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
+                for (const entry of slot.textures.values()) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
+                for (const entry of slot.geometry.values()) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
                 this._EndSlot(slot);
             }
         }
@@ -1690,7 +1690,7 @@ export class CjsAvatarDoll
         this._GetTextureParameters(parameters);
         for (const parameter of parameters) if (parameter.resource === resource) parameter.SetResource(null);
         parameters.length = 0;
-        blue.resMan.notify.Remove(this, resource);
+        resource.RemoveNotifyTarget(this);
     }
 
     /**
@@ -1747,7 +1747,7 @@ export class CjsAvatarDoll
     {
         if (entry.resource === null) entry.resource = blue.resMan.GetResource(entry.path, { ex: entry.ex });
         // Rebuilds at once when the resource is already prepared.
-        if (entry.resource !== null) blue.resMan.notify.Add(this, entry.resource);
+        if (entry.resource !== null) entry.resource.AddNotifyTarget(this);
     }
 
     /**
@@ -1814,7 +1814,7 @@ export class CjsAvatarDoll
     {
         for (const entry of entries)
         {
-            if (entry.resource !== null && !this._Holds(entry.resource)) blue.resMan.notify.Remove(this, entry.resource);
+            if (entry.resource !== null && !this._Holds(entry.resource)) entry.resource.RemoveNotifyTarget(this);
         }
     }
 
