@@ -201,6 +201,16 @@ test("meta.setting and be.setting take one bag, and check it against Carbon's na
   assert.throws(() => be.setting({ name: "debugLODShader", category: SettingCategory.DEBUGGING })(undefined, { kind: "field", static: false, name: "debugLODShader" }), TypeError);
 });
 
+test("Tny lists each setting with our record", async () =>
+{
+  const { Tny } = await import("../../npm/dist/wrap/services/Tny.js");
+  const host = { _engine: { TriSettingsRegistrar }, library: { GetSettingAvailability: () => ({ available: true, reason: null }) } };
+  const entry = Tny.prototype.GetSettings.call(host).find(setting => setting.name === "webgpuMaxBufferSize");
+  assert.deepEqual(entry, { name: "webgpuMaxBufferSize", type: "number", value: settings.GetValue("webgpuMaxBufferSize"),
+    category: SettingCategory.DEVICE, backend: SettingBackend.WEBGPU, user: false, applies: SettingApplies.CREATE, values: null,
+    available: true, reason: null });
+});
+
 test("TriSettingsRegistrar registers a value without a decorator, with the same bag", () =>
 {
   const owner = { registrarOnlySetting: true };

@@ -5,6 +5,7 @@ import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBacken
 import { CjsBrowserBackend } from "../../../npm/dist/core/platform/CjsBrowserBackend.js";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
+import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
 import { TriSettingsRegistrar } from "../../../npm/dist/trinity/core/TriSettingsRegistrar.js";
 import { SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 import "../../support/frameLoop.js";
@@ -207,6 +208,22 @@ test("WebGL realization uses probe attributes and releases a context that lost a
     assert.equal(released, 1);
 });
 
+test("Tny delegates canvas startup to Initialize and never acquires independently", async t =>
+{
+    const stopped = new Error("stop at library startup boundary");
+    const canvas = {};
+    t.mock.method(CjsLibrary.prototype, "AcquireBackend", () => assert.fail("Tny must not select twice"));
+    t.mock.method(CjsLibrary.prototype, "Initialize", async function(options) {
+        assert.equal(options.canvas, canvas);
+        assert.equal(options.alphaMode, "premultiplied");
+        assert.equal(options.sof, null);
+        throw stopped;
+    });
+    const host = new Tny();
+    await assert.rejects(host.Initialize({ canvas, alphaMode: "premultiplied", services: { sof: null } }), error => error === stopped);
+    assert.equal(host.library, null);
+});
+
 test("Initialize joins an in-flight acquisition rather than selecting twice", async t =>
 {
     let release, handled = 0;
@@ -270,4 +287,25 @@ test("registered settings negotiate before publication and effects reach their s
     assert.equal(probe.mock.callCount(), 2, "device loss invalidates cached probe evidence");
     await library.Shutdown();
     assert.equal(destroyed, 1);
+});
+
+test("Tny attaches the selected stub and uses the handler's shader model", async t =>
+{
+    const { TnyInputMan } = await import("../../../npm/dist/wrap/input/TnyInputMan.js");
+    const { EveSpaceScene } = await import("../../../npm/dist/trinity/eve/scene/EveSpaceScene.js");
+    const { Tr2Renderer } = await import("../../../npm/dist/trinity/core/Tr2Renderer.js");
+    const { TR2SHADERMODEL } = await import("../../../npm/dist/global/consts/graphics/trinityEnums.js");
+    // This verifies orchestration; no input events, content loads or host frame loop.
+    t.mock.method(TnyInputMan.prototype, "Attach", function() { return this; });
+    t.mock.method(EveSpaceScene.prototype, "Initialize", () => {});
+    t.mock.method(Tny.prototype, "_Start", () => {});
+    const shader = t.mock.method(Tr2Renderer, "SetShaderModel");
+    const host = new Tny();
+    t.after(() => host._Stop());
+    await host.Initialize({ canvas: { width: 1, height: 1 }, services: services(),
+        configuration: { backends: { request: Backend.GPU_FREE, decisionHandler: () => ({ backend: Backend.GPU_FREE,
+            configuration: { effects: { shaderModel: "hi" } } }) } } });
+    assert.equal(host.backend.name, Backend.GPU_FREE);
+    assert.equal(host.library.GetBackendDecision().committed, true);
+    assert.equal(shader.mock.calls.at(-1).arguments[0], TR2SHADERMODEL.TR2SM_3_0_HI);
 });
