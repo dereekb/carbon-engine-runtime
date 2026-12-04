@@ -250,6 +250,9 @@ function EmptyShadowResources()
     "quadRenderer"
   ],
   name: "EveSpaceScene",
+  boundaries: [
+    "objects"
+  ],
   // EveSpaceScene.h:101-106: the C++ base list, in Carbon's order.
   inherit: [ ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify ],
   interfaces: [ ITr2Scene, ITr2Updateable, IInitialize, INotify ],

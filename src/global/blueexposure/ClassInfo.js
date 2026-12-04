@@ -1111,7 +1111,7 @@ export class ClassInfo
    * @param {ClassInfo} info The class whose rows have been made.
    * @param {string[]|undefined} names JavaScript member keys from its define bag.
    * @returns {void}
-   * @throws {TypeError} For a malformed list, or a key that is not an own ref/ref-array member.
+   * @throws {TypeError} For a malformed list, or a key that is not an own object BlueList or ref member.
    */
   static _setBoundaries(info, names)
   {
@@ -1126,8 +1126,8 @@ export class ClassInfo
       const members = rows.filter(row => row.key === name);
       if (members.length === 0 || members.some(row => row.edgeKind !== "ref"
         || !(row.collection === null && row.type === VARTYPE.IROOTPTR
-          || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR)))
-        throw new TypeError(`${info.classId}.${name}: boundaries requires an own ref or ref.array member.`);
+          || row.collection === "list" && row.type === VARTYPE.IROOT && row.iid === "IList")))
+        throw new TypeError(`${info.classId}.${name}: boundaries requires an own object BlueList or ref member.`);
       for (const row of members) row.boundaries = true;
     }
   }

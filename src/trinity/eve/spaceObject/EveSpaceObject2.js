@@ -100,6 +100,9 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
  */
 @be.define({
   name: "EveSpaceObject2",
+  boundaries: [
+    "effectChildren"
+  ],
   abstract: true,
   // EveSpaceObject2.h:220-246: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:225).
   // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its RemoveCachedData (ours, IBlueAsyncResNotifyTarget.js):
