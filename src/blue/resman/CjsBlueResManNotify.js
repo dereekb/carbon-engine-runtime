@@ -212,7 +212,7 @@ export class CjsBlueResManNotify
   /**
    * Releases an expired link and has its owner let go of the resource.
    *
-   * Carbon never expires a resource, so it has no RemoveCachedData. Revisit aliveness checks once Destruct exists. Explicit Destruct must remove links; expiry only bounds retention for owners that never clean up. The owner clears its own slots and derived data. Registered owner contracts are verified by remove-cached-data-contract.test.js, not rechecked here.
+   * Carbon never expires a resource, so it has no RemoveCachedData. Explicit teardown removes links; expiry is the safety net. An ended owner receives no callback. A live or pending owner clears its own slots and derived data.
    *
    * @implemented
    * @param {object} entry Link to expire.
@@ -224,11 +224,11 @@ export class CjsBlueResManNotify
     const owner = entry.owner;
     const resource = entry.resource;
     this.Remove(owner, resource);
-    owner.RemoveCachedData(resource);
+    if (!owner.IsDestructed()) owner.RemoveCachedData(resource);
   }
 
   /**
-   * Expires unrenewed owner links independently of whether their resource is busy.
+   * Drops ended owners and expires unrenewed links independently of whether their resource is busy.
    *
    * JavaScript has no reliable native last-reference/destructor signal.
    *
@@ -250,7 +250,7 @@ export class CjsBlueResManNotify
     for (let i = 0; i < count; i++)
     {
       const entry = entries[i];
-      if (entry.active && entry.lastUsed < expiry)
+      if (entry.active && (entry.owner.IsDestructed() || entry.lastUsed < expiry))
       {
         this._ExpireLink(entry);
       }

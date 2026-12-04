@@ -16,6 +16,7 @@ function holder(calls, fields = {}, maps = [])
 {
   const owner = {
     ...fields,
+    IsDestructed() { return false; },
     RebuildCachedData(value) { calls.push(["rebuild", value]); },
     ReleaseCachedData(value) { calls.push(["release", value]); },
     RemoveCachedData(value)
