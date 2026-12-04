@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue, GetResources } from "#blue";
+import { blue, GetResources, IRoot } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
@@ -121,11 +121,13 @@ import { CjsAvatar } from "./CjsAvatar.js";
  *
  * Modelled on: Tr2SkinnedObjectLod (trinity/trinity/Tr2SkinnedObjectLOD.h:15-77)
  * Several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel`. Ours (extensions register).
+ * The doll uses IRoot for registered identity and graph lifetime; the native LOD helper itself is not an IRoot.
  */
 @meta.define({
     name: "CjsAvatarDoll",
+    inherit: [ IRoot ],
 })
-export class CjsAvatarDoll
+export class CjsAvatarDoll extends IRoot
 {
 
     /** @type {Tr2SkinnedModel|null} The model this doll builds; an avatar shows it as `visualModel`. */
@@ -1600,17 +1602,6 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Ends this doll, once: its OnDestruct, then its destructors. Thin public entry; the doll does not extend the
-     * graph root.
-     * @param {*} [options] Handed to OnDestruct unchanged.
-     * @returns {boolean} True if it ran; false on a second call.
-     */
-    Destruct(options)
-    {
-        return CjsGraph.destruct(this, options);
-    }
-
-    /**
      * What graph `Destruct` does for the doll: ends its debug draw (`_EndDebugMode`), drops its composition and its
      * composed outputs' targets, drops its notify link to every resource its slots hold, as a Carbon owner removes
      * itself as a notify target when it ends, ends what its slots built and its model, so their own links go too, then
@@ -1649,7 +1640,7 @@ export class CjsAvatarDoll
         this._commit = null;
         this._commitData = null;
         this._morphBakes.clear();
-        return true;
+        return super.OnDestruct(options);
     }
 
     /**
