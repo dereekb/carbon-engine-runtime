@@ -267,8 +267,8 @@ export class CjsLibrary
    * On WebGL2 it turns on the avatar's sRGB copies of its composed outputs
    * (`CjsAvatarDollPublisher.characterPublishSrgb`): WebGL2 has no texture views to sample
    * a composed target as sRGB through, as Carbon and WebGPU do. It writes the setting by
-   * name through the settings registry, so core imports no character module; Initialize
-   * loads the publisher, which registers it.
+   * name through the settings registry, which holds the value until the consumer imports
+   * the publisher and registers its setting.
    *
    * @param {object} options Start-up options.
    * @param {object} options.renderContextAL The host's abstraction layer.
@@ -276,7 +276,6 @@ export class CjsLibrary
    *   categorised for the other one become unavailable. Null (a stub or tool) marks none.
    * @returns {TriDevice} The device, now `trinity.device`.
    * @throws {Error} When no abstraction layer is given, or Trinity is already initialized.
-   * @throws {RangeError} Before Initialize, when `characterPublishSrgb` is not yet registered.
    */
   AttachTrinity({ renderContextAL = null, backend = null } = {})
   {
@@ -645,8 +644,6 @@ export class CjsLibrary
       try
       {
         const { canvas = null, alphaMode = "opaque", shaderModel = "depth", preference, ...services } = options;
-        // Register startup settings before validating the unpublished handler patch.
-        await import("../character/avatar/CjsAvatarDollPublisher.js");
         if (!this.backend)
         {
           const prepared = await this._PrepareBackend({ canvas, alphaMode, shaderModel, preference });
@@ -693,9 +690,6 @@ export class CjsLibrary
           await import("../sof/index.js");
           await createdSof.Register({ paths: blue.paths, lazyData: true });
         }
-        // SOF output declares audio emitters (TriObserverLocal/AudEmitter); their classes register on import,
-        // so the SOF's object builds can name them once the library has composed Blue.
-        if (blue.sof) await import("../audio/trinity/index.js");
 
         this._StartCallbackMan();
         blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
