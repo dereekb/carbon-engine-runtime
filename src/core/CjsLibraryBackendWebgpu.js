@@ -1,3 +1,9 @@
+import { CjsBrowserBackend } from "./platform/CjsBrowserBackend.js";
+import { Failed } from "../trinityal/ALResult.js";
+import { CjsWebgpuDevice } from "../trinityal/webgpu/CjsWebgpuDevice.js";
+import { CjsWebgpuRenderContextAL } from "../trinityal/webgpu/CjsWebgpuRenderContextAL.js";
+import { CjsWebgpuRenderTarget } from "../trinityal/webgpu/core/CjsWebgpuRenderTarget.js";
+import { Tr2VideoAdapter } from "./platform/Tr2VideoAdapter.js";
 import { Backend } from "../global/blueexposure/meta.js";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
 import { ResolveDeviceRequirements } from "./platform/deviceLimits.js";
@@ -83,5 +89,75 @@ export class CjsLibraryBackendWebgpu
         return { configuration: { deviceDescriptor: resolved.descriptor,
             unsupportedPreferences: defaults?.unsupportedPreferences ?? null },
             unavailableFeatures: resolved.unavailableFeatures, unsatisfiedLimits: resolved.unsatisfiedLimits };
+    }
+
+    /**
+     * Acquires the selected fresh adapter and realizes its already-resolved device request.
+     * @adapted Browser adapters are reacquired after disposable probing and checked against its evidence.
+     * @param {object} options Selected acquisition inputs.
+     * @param {object} options.canvas Destination canvas.
+     * @param {object} options.entry Selected candidate evidence and device descriptor.
+     * @param {string} options.alphaMode Canvas compositing mode.
+     * @returns {Promise<CjsBrowserBackend>} The owned device-facing backend.
+     */
+    static async create({ canvas, entry, alphaMode })
+    {
+        const adapter = await globalThis.navigator.gpu.requestAdapter();
+        if (!adapter) throw new Error("The selected WebGPU adapter is no longer available.");
+        const actual = await Tr2VideoAdapter.FromGPUAdapter(adapter);
+        const expected = entry.evidence.adapter;
+        // Browsers can hide identity. Compare every exposed field and capability;
+        // equality cannot establish a unique physical GPU where identity is withheld.
+        if (actual.deviceIdentifier !== expected.deviceIdentifier || actual.description !== expected.description
+            || actual.isFallbackAdapter !== expected.isFallbackAdapter
+            || actual.features.length !== expected.features.length
+            || actual.features.some((feature, index) => feature !== expected.features[index])
+            || Object.keys(actual.limits).length !== Object.keys(expected.limits).length
+            || Object.entries(expected.limits).some(([key, value]) => actual.limits[key] !== value))
+            throw new Error("The fresh WebGPU adapter does not match the probe evidence.");
+        const device = await adapter.requestDevice(entry.configuration.deviceDescriptor);
+        return CjsLibraryBackendWebgpu._createWebgpu(canvas, device, alphaMode);
+    }
+
+    /**
+     * Composes the acquired WebGPU device and unwinds partially created resources.
+     * @adapted Browser device and canvas configuration require explicit failure cleanup.
+     * @param {object} canvas Destination canvas.
+     * @param {GPUDevice} device Newly acquired device.
+     * @param {string} alphaMode Canvas compositing mode.
+     * @returns {CjsBrowserBackend} The owned device-facing backend.
+     */
+    static _createWebgpu(canvas, device, alphaMode)
+    {
+        const backend = new CjsBrowserBackend();
+        backend.name = Backend.WEBGPU;
+        backend.canvas = canvas;
+        try
+        {
+            backend.webgpu = new CjsWebgpuDevice({ device, shaderStage: globalThis.GPUShaderStage });
+            const context = canvas.getContext("webgpu");
+            if (!context) throw new Error("The canvas has no WebGPU context.");
+            backend.compressed = device.features.has("texture-compression-bc");
+            backend.renderTarget = new CjsWebgpuRenderTarget(backend.webgpu, {
+                canvas, context, format: globalThis.navigator.gpu.getPreferredCanvasFormat(),
+                depthFormat: "depth24plus", sampleCount: 1, alphaMode
+            });
+            backend.renderTarget.Configure({ width: canvas.width, height: canvas.height });
+            backend.al = new CjsWebgpuRenderContextAL({ webgpu: backend.webgpu, renderTarget: backend.renderTarget });
+            if (Failed(backend.al.CreateDevice())) throw new Error("WebGPU device creation failed");
+            return backend;
+        }
+        catch (error)
+        {
+            try
+            {
+                backend.Destroy();
+            }
+            finally
+            {
+                if (!backend.webgpu) device.destroy();
+            }
+            throw error;
+        }
     }
 }

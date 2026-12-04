@@ -1,5 +1,34 @@
+import { CjsBrowserBackend } from "./platform/CjsBrowserBackend.js";
+import { Tr2RenderContextALWebgl2 } from "../trinityal/webgl2/Tr2RenderContextALWebgl2.js";
+import { CjsWebglFormat } from "../resource/formats/webgl/CjsWebglFormat.js";
 import { Backend } from "../global/blueexposure/meta.js";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
+
+/**
+ * Dx11 effects lowered to GLSL with packed lights, within the texture units the
+ * device reports for each stage. `LightProfileArray` stays its own sampler
+ * array, the packager's default, and is dropped only where a stage would not
+ * fit. `packedLightProfiles` stays off: it reads profiles from a region of the
+ * packed light texture that the WebGL2 AL does not fill.
+ *
+ * @adapted Existing browser translation uses the selected WebGL stage budget and packing.
+ * @param {{vertex: number, pixel: number}} textureUnitBudget The device's
+ *   MAX_VERTEX_TEXTURE_IMAGE_UNITS and MAX_TEXTURE_IMAGE_UNITS.
+ * @returns {{buildEffect: Function}} The translator.
+ */
+function Webgl2Translator(textureUnitBudget)
+{
+  return {
+    /** @adapted Existing browser effect translation applies this device's stage budget. */
+    buildEffect(bytes, options)
+    {
+      return CjsWebglFormat.buildEffect(bytes, { ...options,
+        localLights: "packed-texture", textureUnitBudget,
+        emitterOptions: { lightPackedTexture: { dataTexelBase: 2097152 }, packedLightProfiles: false, depthRange: "forward", clipYFlip: true } });
+    }
+  };
+}
+
 
 /**
  * Probes WebGL2 support and derives its per-stage texture-unit budget.
@@ -57,5 +86,48 @@ export class CjsLibraryBackendWebgl
             pixel: Math.min(requested ?? Infinity, evidence.limits.MAX_TEXTURE_IMAGE_UNITS)
         };
         return { configuration: { textureUnitBudget }, unavailableFeatures: [], unsatisfiedLimits: [] };
+    }
+
+    /**
+     * Acquires the selected WebGL context, verifies its evidence and composes its AL.
+     * @adapted Browser context acquisition preserves probed attributes and releases failed contexts.
+     * @param {object} options Selected acquisition inputs.
+     * @param {object} options.canvas Destination canvas.
+     * @param {object} options.entry Selected candidate evidence and texture budget.
+     * @returns {CjsBrowserBackend} The owned device-facing backend.
+     */
+    static create({ canvas, entry })
+    {
+        const gl = canvas.getContext("webgl2", entry.evidence.contextAttributes);
+        if (!gl) throw new Error("The selected WebGL2 context is no longer available.");
+        try
+        {
+            for (const extension of entry.evidence.enabledExtensions)
+                if (!gl.getExtension(extension)) throw new Error(`WebGL2 lost probed extension ${extension}.`);
+            for (const [key, value] of Object.entries(entry.evidence.limits))
+                if (gl.getParameter(gl[key]) !== value) throw new Error(`WebGL2 limit ${key} no longer matches the probe.`);
+        }
+        catch (error)
+        {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            throw error;
+        }
+        const backend = new CjsBrowserBackend();
+        backend.name = Backend.WEBGL2;
+        backend.canvas = canvas;
+        backend._gl = gl;
+        try
+        {
+            if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Content HDR targets require EXT_color_buffer_float");
+            backend.compressed = gl.getSupportedExtensions().includes("EXT_texture_compression_bptc");
+            backend._webgl2Translator = Webgl2Translator(entry.configuration.textureUnitBudget);
+            backend.al = new Tr2RenderContextALWebgl2({ gl });
+            return CjsBrowserBackend._createRaster(backend);
+        }
+        catch (error)
+        {
+            backend.Destroy();
+            throw error;
+        }
     }
 }

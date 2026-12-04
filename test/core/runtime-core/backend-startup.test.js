@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Backend, CjsLibrary, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
+import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBackendWebgpu.js";
 import { CjsBrowserBackend } from "../../../npm/dist/core/platform/CjsBrowserBackend.js";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
@@ -152,7 +153,7 @@ test("fresh adapter matching precedes device request and realizes only the selec
     const requests = gpuHost(t, adapter);
     const report = await selectedReport(adapter);
     const output = {};
-    t.mock.method(CjsBrowserBackend, "_createWebgpu", () => output);
+    t.mock.method(CjsLibraryBackendWebgpu, "_createWebgpu", () => output);
     assert.equal(await CjsBrowserBackend.create({ canvas: {}, report }), output);
     assert.equal(requests.length, 1);
     assert.deepEqual(descriptors, [{ requiredFeatures: ["texture-compression-bc"] }]);
@@ -241,7 +242,7 @@ test("registered settings negotiate before publication and effects reach their s
     snapshot.enabledFeatures = ["texture-compression-bc"];
     const probe = t.mock.method(Tr2PlatformInfo, "Detect", async () => new Tr2PlatformInfo({ backend: Backend.WEBGPU, adapter: snapshot }));
     let destroyed = 0;
-    t.mock.method(CjsBrowserBackend, "_createWebgpu", () => ({ name: Backend.WEBGPU,
+    t.mock.method(CjsLibraryBackendWebgpu, "_createWebgpu", () => ({ name: Backend.WEBGPU,
         webgpu: { GetDevice: () => device },
         GetEffectConfiguration: shaderModel => ({ source: "dx11", target: "webgpu", translator: CjsWebgpuFormat, shaderModel }),
         Destroy() { destroyed++; }
