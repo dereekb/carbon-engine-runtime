@@ -131,11 +131,11 @@ export class EveUpdateContext
   ballpark = null;
 
   /**
-   * m_taskGroup (Tr2ParallelTaskGroup*)
+   * Borrowed Tr2ParallelTaskGroup* used during the scene update (EveUpdateContext.h:116-124,207).
+   * @type {object|null} The scene-owned task group, cleared after its work completes.
    *
    * @carbon
    */
-  @type.object.weak("Tr2ParallelTaskGroup")
   taskGroup = null;
 
   /** m_frustum (TriFrustum) - Carbon holds one by value (EveUpdateContext.h:216), so a

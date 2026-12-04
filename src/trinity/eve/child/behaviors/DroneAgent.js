@@ -11,7 +11,12 @@ import { vec3 } from "#math/vec3";
  *
  * @carbon
  */
-@meta.define("DroneAgent")
+@meta.define({
+  name: "DroneAgent",
+  notOwned: [
+    "closestAgentInGroup"
+  ]
+})
 export class DroneAgent
 {
 
@@ -20,7 +25,7 @@ export class DroneAgent
    *
    * @carbon
    */
-  @type.object.weak("DroneAgent")
+  @type.object.ref("DroneAgent")
   closestAgentInGroup = null;
 
   /**

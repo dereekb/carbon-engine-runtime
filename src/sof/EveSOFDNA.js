@@ -69,27 +69,21 @@ export class EveSOFDNA extends IRoot
   dataMgr = null;
 
   /** @carbon */
-  @type.object.weak.array("EveSOFDataMgr::HullData")
   hullDatas = [];
 
   /** @carbon */
-  @type.object.weak("EveSOFDataMgr::FactionData")
   factionData = null;
 
   /** @carbon */
-  @type.object.weak("EveSOFDataMgr::RaceData")
   raceData = null;
 
   /** @carbon */
-  @type.object.weak("EveSOFDataMgr::GenericData")
   genericData = null;
 
   /** @carbon */
-  @type.object.weak("EveSOFDataMgr::PatternData")
   patternData = null;
 
   /** @carbon */
-  @type.object.weak.array("EveSOFDataMgr::LayoutData")
   layoutData = [];
 
   /** @carbon */

@@ -36,7 +36,7 @@ export class EveChildUpdateParams
   boneCount = 0;
 
   /** @carbon */
-  @type.object.weak("Float4x3")
+  @type.float32Array
   bones = null;
 
   /** @carbon */
