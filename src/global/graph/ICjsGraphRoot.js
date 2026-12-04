@@ -1,13 +1,14 @@
 import { CjsGraph } from "./CjsGraph.js";
 import { CjsGraphState } from "./CjsGraphState.js";
 import { guid } from "../utils/guid.js";
+import { BeClasses } from "../blueexposure/registry.js";
 
 /**
  * Our graph ingress for exposure, reading and writing: thin doors over the Blue graph classes (GraphUpdater,
  * the formats and ClassInfo), with per-object state. It has no Carbon donor; its ownership is recorded in
  * the non-Carbon extension register, under ICjsGraphRoot.
  *
- * The current doors route through CjsGraph. This root remains when that facade is removed, and owns our values,
+ * Creation routes through Blue's graph service; the remaining doors still use CjsGraph. This root owns our values,
  * guid and destruct doors; {@link IRoot} owns Carbon's Blue behaviour.
  *
  * Planned: the OnModified(key | keys | undefined, opts) door lives here, including for classes that do not extend
@@ -164,15 +165,13 @@ export class ICjsGraphRoot
   /**
    * Creates an instance of this class from plain values. A _type the values name must be this class.
    *
-   * CjsGraph.from behind this class's door.
-   *
-   * @param {?object} values Plain values.
-   * @param {object} [options] As CjsGraph.from.
+   * @param {object} values Plain values.
+   * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Values target and creation options.
    * @returns {object} The new object.
    */
   static from(values, options)
   {
-    return CjsGraph.from(this, CjsGraph.doorValues(this, values), options);
+    return BeClasses.graph.ClassFrom(this, values, options);
   }
 
   /** Stable class identity. */

@@ -1,4 +1,4 @@
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
+import { IRoot } from "../../src/blue/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { runInNewContext } from "node:vm";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
@@ -875,7 +875,7 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   })(Rooted);
   meta.define({ name: "GraphValueRootedDerived", chainTo: Rooted })(Derived);
 
-  const object = Rooted.from({ name: "a" }, { allowedOrigins: ClassInfo.typedOrigins });
+  const object = Rooted.from({ name: "a" }, { mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS });
   assert.equal(object.constructor, Rooted);
   assert.equal(object.__cjs, null);
   assert.deepEqual(object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), { name: "a", weight: 1 });
@@ -915,7 +915,8 @@ test("a class static is the graph's door with one check: exactly that class, and
     ]
   })(Base);
   meta.define({ name: "GraphDoorDerived", chainTo: Base })(Derived);
-  const base = Base.from({ name: "a" }, { allowedOrigins: ClassInfo.typedOrigins }), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins });
+  const options = { mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS };
+  const base = Base.from({ name: "a" }, options), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" }, options);
   assert.equal(derived.constructor, Derived);
 
   assert.deepEqual(Base.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
@@ -928,8 +929,8 @@ test("a class static is the graph's door with one check: exactly that class, and
     () => Base.get(derived, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(derived, { name: "x" }, { allowedOrigins: ClassInfo.typedOrigins }),
     () => Base.get(null, { allowedOrigins: ClassInfo.typedOrigins }), () => Derived.get(base, { allowedOrigins: ClassInfo.typedOrigins })
   ]) assert.throws(refused, /takes exactly its own class/);
-  for (const refused of [ () => Base.from({ _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(base, { _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }) ])
-    assert.throws(refused, /takes values of its own class, not _type GraphDoorDerived/);
+  assert.throws(() => Base.from({ _type: "GraphDoorDerived" }, options), /ClassFrom: values of GraphDoorDerived cannot make a GraphDoorBase/);
+  assert.throws(() => Base.set(base, { _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }), /takes values of its own class, not _type GraphDoorDerived/);
   assert.equal(derived.name, "d", "a refused write changes nothing");
 
   // The graph's own doors take any registered object.
