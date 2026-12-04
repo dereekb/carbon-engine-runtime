@@ -9,7 +9,7 @@ import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
 import { snapshotWebIdl } from "./platform/browserHelpers.js";
 import { Backend } from "../global/blueexposure/meta.js";
-import { SelectBackend } from "./platform/backendSelection.js";
+import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { TriSettingsRegistrar } from "../trinity/core/TriSettingsRegistrar.js";
@@ -327,7 +327,6 @@ export class CjsLibrary
       this.backend = prepared.backend;
       this._backend = prepared.backend.name;
       this._configuration = prepared.configuration;
-      this._backendDecision = prepared.report;
       return this.backend;
     });
     try { return await this._acquisition; }
@@ -337,30 +336,31 @@ export class CjsLibrary
   /** A pre-initialization acquisition that Initialize and Shutdown must join. */
   _acquisition = null;
 
-  /** Disposable-probe evidence for this library session, cleared by Shutdown. */
-  _backendProbeCache = new Map();
+  /** Selection, diagnostic readback and session evidence have one owner. */
+  _backendOwner = new CjsLibraryBackend();
 
   /**
    * Prepares selection and a handler's configuration patch without publishing it.
    * Initialize uses the same selector before realizing the selected backend.
+   * @adapted Browser selection and its session evidence belong to the backend owner.
    * @param {object} options Canvas presence and optional per-backend probe.
    * @returns {Promise<object>} Decision and staged configuration; no acquired renderer.
    */
   _SelectBackend(options = {})
   {
-    return SelectBackend({ ...options, configuration: this._configuration, cache: this._backendProbeCache });
+    return this._backendOwner.Select({ ...options, configuration: this._configuration });
   }
-
-  /** Detached selection/realization report, or null before preparation. */
-  _backendDecision = null;
 
   /** Releases only this library's texture LOAD evidence, without changing cache policy. */
   _releaseLoadCompression = null;
 
-  /** Returns evidence and the realization result without exposing owned GPU resources. */
+  /**
+   * Returns evidence and the realization result without exposing owned GPU resources.
+   * @adapted Browser decision readback is detached by the backend owner.
+   */
   GetBackendDecision()
   {
-    return this._backendDecision === null ? null : structuredClone(this._backendDecision);
+    return this._backendOwner.GetDecision();
   }
 
   /**
@@ -375,7 +375,7 @@ export class CjsLibrary
       throw new TypeError("Use backends configuration instead of combining it with preference.");
     const configuration = CopyConfiguration(this._configuration);
     if (preference !== undefined) configuration.backends = { given: preference, request: preference[0] ?? null };
-    const prepared = await SelectBackend({ configuration, canvas, alphaMode, cache: this._backendProbeCache });
+    const prepared = await this._backendOwner.Select({ configuration, canvas, alphaMode });
     const settings = TriSettingsRegistrar.getSettings();
     for (const [name, value] of Object.entries(prepared.configuration.settings))
     {
@@ -403,8 +403,7 @@ export class CjsLibrary
           prepared.report.committed = false;
           if (this.backend === backend)
           {
-            this._backendProbeCache.clear();
-            this._backendDecision.committed = false;
+            this._backendOwner.Invalidate();
             if (this._releaseLoadCompression !== null)
             {
               this._releaseLoadCompression();
@@ -663,7 +662,6 @@ export class CjsLibrary
           this.backend = prepared.backend;
           this._backend = prepared.backend.name;
           this._configuration = prepared.configuration;
-          this._backendDecision = prepared.report;
           acquired = true;
         }
         else if (canvas !== null && this.backend.canvas !== canvas)
@@ -723,7 +721,7 @@ export class CjsLibrary
             .map(name => [name, settings.GetValue(name)]));
           installedResourcePolicies.set(blue.resMan, CopyConfiguration(installed));
         }
-        const decision = this._backendDecision;
+        const decision = this._backendOwner.GetDecision();
         const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
         if (decision.committed) this._releaseLoadCompression = TriTextureRes.configureLoadCompression(blue.resMan, {
           backend: decision.effective,
@@ -736,8 +734,7 @@ export class CjsLibrary
           const release = this._releaseLoadCompression;
           const lost = () => {
             release();
-            decision.committed = false;
-            this._backendProbeCache.clear();
+            this._backendOwner.Invalidate();
           };
           canvas.addEventListener("webglcontextlost", lost);
           this._releaseLoadCompression = () => {
@@ -767,7 +764,7 @@ export class CjsLibrary
         }
         if (acquired)
         {
-          this._backendDecision.committed = false;
+          this._backendOwner.Invalidate();
           try { this._ReleaseBackend(); }
           catch (cleanupError) { failures.push(cleanupError); }
         }
@@ -789,13 +786,13 @@ export class CjsLibrary
   /**
    * Restores the exact prior slots and tick activation without destroying borrowed
    * providers, then releases a backend AcquireBackend acquired.
+   * @adapted Backend evidence invalidation is delegated to its owner.
    */
   async Shutdown()
   {
     if (this._acquisition) await this._acquisition;
     if (this._initialization) await this._initialization;
-    this._backendProbeCache.clear();
-    if (this._backendDecision) this._backendDecision.committed = false;
+    this._backendOwner.Invalidate();
     if (!this._previousServices)
     {
       this._ReleaseBackend();

@@ -253,8 +253,9 @@ test("registered settings negotiate before publication and effects reach their s
         enabledFeatures: [], limits: { maxTextureDimension2D: 8192 } });
     lose({ reason: "unknown", message: "synthetic loss" });
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(library._backendProbeCache.size, 0);
     assert.equal(library.GetBackendDecision().committed, false);
+    await library._SelectBackend({ canvas: {} });
+    assert.equal(probe.mock.callCount(), 2, "device loss invalidates cached probe evidence");
     await library.Shutdown();
     assert.equal(destroyed, 1);
 });
