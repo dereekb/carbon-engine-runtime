@@ -84,7 +84,7 @@ test("default library SOF loads lazily and creates independent live graphs witho
   assert.notEqual(first.mesh, second.mesh);
   assert.equal(initialize.mock.callCount(), 2, "each root initializes once");
   assert.deepEqual(values, before);
-  assert.deepEqual(await blue.sof.BuildValuesFromDNAAsync(dna), before, "Tools Core keeps the values service");
+  assert.deepEqual(await blue.sof.BuildValuesFromDNA(dna), before, "Tools Core keeps the values service");
   assert.equal(values._type, "EveShip2");
   assert.equal(reads.length, 4, "the catalog is reused across both output paths");
 });

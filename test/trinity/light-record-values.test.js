@@ -1,3 +1,4 @@
+import { blue } from "../../npm/dist/blue/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -67,8 +68,8 @@ test("real gc3_t1 SOF attachment lights retain authored values through graph hyd
     lazyData: true,
     volumetricTrailPath: "res:/dx9/model/ship/booster/volumetrictrail.gr2"
   }));
-  await sof.InitializeAsync();
-  const values = await sof.BuildValuesFromDNAAsync("gc3_t1:gallentebase:gallente");
+  await sof.Initialize(blue);
+  const values = await sof.BuildValuesFromDNA("gc3_t1:gallentebase:gallente");
   const counts = new Map();
   const visit = value =>
   {

@@ -186,8 +186,8 @@ test("real gc3_t1 SOF ship prepares direct instance providers without an abstrac
     lazyData: true,
     volumetricTrailPath: "res:/dx9/model/ship/booster/volumetrictrail.gr2"
   }));
-  await sof.InitializeAsync();
-  const values = await sof.BuildValuesFromDNAAsync("gc3_t1:gallentebase:gallente");
+  await sof.Initialize(blue);
+  const values = await sof.BuildValuesFromDNA("gc3_t1:gallentebase:gallente");
   const ship = CjsGraph.from("EveShip2", values);
   assert.ok(ship);
   // Registration follows use and nothing has drawn the ship, so its meshes are found by walking it.

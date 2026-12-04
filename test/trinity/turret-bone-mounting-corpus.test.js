@@ -67,7 +67,7 @@ async function assets(t, slots = [1, 2, 8])
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
     resources: { exists: async path => files.has(path) }
   }));
-  const ship = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNAAsync("mde3_t3:minmatarbase:minmatar"));
+  const ship = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
   ship.mesh.SetGeometryRes(hullGeometry);
   ship.PrepareForAnimation();
   const sets = slots.map(slot =>
