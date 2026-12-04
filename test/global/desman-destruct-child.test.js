@@ -258,15 +258,61 @@ test("scalar removal calls the holder's setter before marking and passes the rem
   assert.equal(child.IsDestructed(), true);
 });
 
-test("resource targets remain with their owner and never enter the destruction manager", () =>
+test("resource targets leave their holder slot without entering the destruction manager", () =>
 {
   class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
   const manager = makeManager(), parent = new Holder(), child = parent.child = new Resource();
   child.OnDestruct = () => { throw new Error("resource cleanup must not run"); };
-  assert.equal(manager.DestructChild({parent, member: "child", child}), false);
-  assert.equal(parent.child, child);
+  assert.equal(manager.DestructChild({parent, member: "child", child}), true);
+  assert.equal(parent.child, null);
   assert.equal(child.__cjs, null);
   assert.equal(manager._pending.length, 0);
+});
+
+test("a scoped claims walk cannot keep its own removed boundary alive", () =>
+{
+  const manager = makeManager(), holder = new Holder(), scope = new ClaimsScope(), leaf = node("leaf");
+  holder.child = scope; scope.first = leaf;
+  manager.DestructChild({parent: scope, member: "first", child: leaf, boundary: scope});
+  manager.DestructChild({parent: holder, member: "child", child: scope});
+  manager.ProcessPendingDeletes();
+  assert.equal(leaf.IsDestructed(), true);
+  assert.equal(scope.IsPendingDestruct(), true);
+  manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
+  assert.equal(scope.IsDestructed(), true);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("scoped entries run even while an earlier scene-wide entry awaits claims", () =>
+{
+  const manager = makeManager(), holder = new Holder(), scope = new ClaimsScope();
+  const waiting = holder.child = new Child(), scoped = scope.first = node("scoped ready");
+  manager.DestructChild({parent: holder, member: "child", child: waiting});
+  manager.DestructChild({parent: scope, member: "first", child: scoped, boundary: scope});
+  manager.ProcessPendingDeletes();
+  assert.equal(waiting.IsPendingDestruct(), true);
+  assert.equal(scoped.IsDestructed(), true);
+  assert.deepEqual(manager._pending.map(entry => entry.object), [waiting]);
+});
+
+test("ending queued objects does not search the remaining queue again", () =>
+{
+  const manager = makeManager(), holder = new Holder();
+  manager.maxTimeForPendingDeletes = 0;
+  const children = Array.from({length: 32}, () => new Child());
+  for (const child of children)
+  {
+    holder.child = child;
+    manager.DestructChild({parent: holder, member: "child", child});
+  }
+  let examined = 0;
+  manager._pending.findIndex = function (test)
+  {
+    return Array.prototype.findIndex.call(this, (...args) => { examined++; return test(...args); });
+  };
+  manager.BeginClaimsWalk(); manager.EndClaimsWalk(); manager.ProcessPendingDeletes();
+  assert.equal(children.every(child => child.IsDestructed()), true);
+  assert.ok(examined <= children.length, `queue end examined ${examined} remaining entries`);
 });
 
 test("a boundary child that refuses or throws stays active after its link is removed", () =>
@@ -351,4 +397,48 @@ test("a scalar boundary ends before notification and notification failure restor
   assert.deepEqual(calls, ["end", "child"]);
   assert.equal(parent.child, null);
   assert.equal(child.IsDestructed(), true);
+});
+
+test("resource removal still notifies scalar and list holders without ending the resource", () =>
+{
+  class Resource extends Child { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
+  const manager = makeManager(), parent = new NotifyHolder(), resource = parent.child = new Resource();
+  resource.OnDestruct = () => { throw new Error("resource ending is not the manager's"); };
+  assert.equal(manager.DestructChild({parent, member: "child", child: resource}), true);
+  assert.deepEqual(parent.changes, [["child", null]]);
+  const boundary = new BoundaryOwner();
+  boundary.roots.Append(resource);
+  const observer = new IListNotify();
+  let observed = null;
+  observer.OnListModified = (_event, _key, _a, removed) => { observed = removed; };
+  boundary.roots.SetNotify(observer);
+  assert.equal(manager.DestructChild({parent: boundary, member: "roots", child: resource}), true);
+  assert.equal(observed, resource);
+  assert.equal(boundary.roots.GetSize(), 0);
+  assert.equal(resource.__cjs, null);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("direct FinalDelete removes a previously queued object once", () =>
+{
+  const manager = makeManager(), parent = new Holder(), child = parent.child = new Child();
+  manager.DestructChild({parent, member: "child", child});
+  assert.equal(manager.FinalDelete(child), true);
+  assert.equal(child.IsDestructed(), true);
+  assert.equal(manager._pending.length, 0);
+  assert.equal(manager.FinalDelete(child), false);
+});
+
+test("a queued object made indestructible is not reactivated by either drain", () =>
+{
+  for (const method of ["ProcessPendingDeletes", "ProcessAllPendingDeletes"])
+  {
+    const manager = makeManager(), parent = new Holder(), child = parent.child = new Child();
+    manager.DestructChild({parent, member: "child", child});
+    manager.SetIndestructible(child);
+    manager.BeginClaimsWalk(); manager.EndClaimsWalk();
+    manager[method]();
+    assert.equal(child.__cjs.state, CjsBlueDesMan.State.INDESTRUCTIBLE);
+    assert.equal(manager._pending.length, 0);
+  }
 });

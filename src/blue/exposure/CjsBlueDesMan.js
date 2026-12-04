@@ -88,7 +88,7 @@ export class CjsBlueDesMan
   /** Scene roots supplied by Blue composition; registration and frame driving are separate. @type {?object[]} */
   _scenes = null;
 
-  /** This manager's claims callback, compiled once by the existing traversal service. @type {?import("../services/CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} */
+  /** Scoped claims visit descendants, never the supplied boundary itself. @type {?import("../services/CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} */
   _claimsPlan = null;
 
   /**
@@ -101,7 +101,10 @@ export class CjsBlueDesMan
   {
     this._traversal = traversal;
     this._scenes = scenes;
-    this._claimsPlan = traversal.CreateClaimsPlan(object => this.Claim(object));
+    this._claimsPlan = traversal.CreateClaimsPlan((object, parent) =>
+    {
+      if (parent !== null) this.Claim(object);
+    });
   }
 
   /**
@@ -109,14 +112,14 @@ export class CjsBlueDesMan
    * An exclusive child boundary ends immediately; other owned targets wait for claims after the removal.
    * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132) and BlueList_Impl::Remove.
    * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
-   * @returns {boolean} Whether the link was removed; an already absent link or resource is left alone.
+   * @returns {boolean} Whether the link was removed; resources leave their slots but are never queued or ended.
    * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
    * @throws {RangeError} When the supplied index does not hold this child.
    */
   DestructChild(options)
   {
     const { parent, member, child, index, boundary = null } = options;
-    if (child === null || child.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
+    if (child === null) return false;
     const info = ClassInfo.exposeToBlue(parent.constructor);
     const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
     const row = info.GetAllObjectMembers(mask).find(entry => entry.key === member && entry.index === -1);
@@ -149,20 +152,14 @@ export class CjsBlueDesMan
         finally
         {
           if (!row.notOwned && row.edgeKind !== "weak")
-          {
-            if (row.boundaries) this._End(child, options, true, null);
-            else this._QueueDelete(child, options, boundary);
-          }
+            this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
         }
         return true;
       }
       held.splice(position, 1);
     }
     if (!row.notOwned && row.edgeKind !== "weak")
-    {
-      if (row.boundaries) this._End(child, options, true, null);
-      else this._QueueDelete(child, options, boundary);
-    }
+      this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
     // BlueVariable.cpp:353-361 releases the old pointer during conversion, before BluePyWrap.cpp:937-952
     // tells INotify. A false/throwing notification therefore cannot cancel a successfully removed reference.
     if (row.collection === null && row.notify)
@@ -183,6 +180,8 @@ export class CjsBlueDesMan
    */
   FinalDelete(object)
   {
+    if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
+    if (object.__cjs != null && object.__cjs.state === CjsGraphState.State.PENDING) this.Claim(object);
     return this._FinalDelete(object, false, null);
   }
 
@@ -195,18 +194,12 @@ export class CjsBlueDesMan
    */
   _FinalDelete(object, immediate, boundary)
   {
-    if (object.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) return false;
     const info = ClassInfo.exposeToBlue(object.constructor);
     const hasState = Object.hasOwn(object, "__cjs");
     const state = hasState ? object.__cjs ??= new CjsGraphState() : null;
     if (state !== null)
     {
       if (state.state === CjsGraphState.State.DESTRUCTED || state.state === CjsGraphState.State.INDESTRUCTIBLE) return false;
-      if (state.state === CjsGraphState.State.PENDING)
-      {
-        const index = this._pending.findIndex(entry => entry.object === object);
-        if (index !== -1) this._pending.splice(index, 1);
-      }
       state.state = CjsGraphState.State.DESTRUCTED;
     }
     else
@@ -302,9 +295,10 @@ export class CjsBlueDesMan
    * @param {string} edge The storage kind, embed or ref.
    * @param {boolean} immediate Whether owned references end immediately.
    * @param {?object} boundary The root for a pending target's claims check.
+   * @param {?CjsDestructChildOptions} [options=null] Explicit removal arguments, or null for implicit member release.
    * @returns {void}
    */
-  _ReleaseValue(value, edge, immediate, boundary)
+  _ReleaseValue(value, edge, immediate, boundary, options = null)
   {
     if (value === null) return;
     if (edge === "embed")
@@ -312,8 +306,8 @@ export class CjsBlueDesMan
       // Raw native storage (a handle or typed math array) has no JavaScript class destructor.
       if (ClassInfo.findNearest(value.constructor) !== null) this._End(value, null, immediate, boundary);
     }
-    else if (immediate) this._End(value, null, true, boundary);
-    else this._QueueDelete(value, null, boundary);
+    else if (immediate) this._End(value, options, true, boundary);
+    else this._QueueDelete(value, options, boundary);
   }
 
   /**
@@ -385,13 +379,14 @@ export class CjsBlueDesMan
   }
 
   /**
-   * The pass: ends, oldest first, each object a whole claims walk has passed without claiming. It stops when
+   * The pass: ends eligible objects oldest first. Scene-wide entries wait for claims; scoped entries run their own
+   * whole walk and can pass waiting scene-wide entries. It stops when
    * `maxTimeForPendingDeletes` has run out, unless more than `maxPendingDeletes` still wait; what it did not reach waits
    * for the next pass. As Carbon's, it ends at least one, and takes each object off the list before ending it
    * (BlueClasses.cpp:535-538), so one whose ending throws does not hold up the rest.
    *
    * @adapted Carbon ends its queue's objects, oldest first, within the same limits (BlueClasses.cpp:518-547); this
-   *   ends only objects a claims walk passed, through OnDestruct and FinalDelete.
+   *   waits for a completed scene-wide walk or runs a whole scoped claims walk, then calls OnDestruct and FinalDelete.
    * @returns {void}
    */
   ProcessPendingDeletes()
@@ -402,15 +397,25 @@ export class CjsBlueDesMan
 
     while (pending.length > 0)
     {
-      const entry = pending[0];
-      if (entry.boundary != null) this._ClaimBoundary(entry.boundary);
-      else if (entry.claimsWalk >= this._claimsWalksEnded) break;
-      // The scoped walk may have claimed this entry, removing it from the queue.
-      if (pending[0] === entry)
+      let index = 0;
+      while (index < pending.length && pending[index].boundary === null
+        && pending[index].claimsWalk >= this._claimsWalksEnded) index++;
+      if (index === pending.length) break;
+      const entry = pending[index];
+      if (entry.boundary !== null)
       {
-        pending.shift();
+        this._ClaimBoundary(entry.boundary);
+        // Claim can remove this entry and earlier entries, changing its position.
+        index = pending.indexOf(entry);
+      }
+      if (index !== -1)
+      {
+        pending.splice(index, 1);
         if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
-          this._End(entry.object, entry.options, false, entry.boundary ?? null);
+        {
+          entry.object.__cjs.state = CjsGraphState.State.ACTIVE;
+          this._End(entry.object, entry.options, false, entry.boundary);
+        }
       }
 
       if (maxTime > 0 && pending.length < this.maxPendingDeletes && performance.now() - start > maxTime) break;
@@ -432,7 +437,10 @@ export class CjsBlueDesMan
     {
       const entry = pending.shift();
       if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
-        this._End(entry.object, entry.options, false, entry.boundary ?? null);
+      {
+        entry.object.__cjs.state = CjsGraphState.State.ACTIVE;
+        this._End(entry.object, entry.options, false, entry.boundary);
+      }
     }
   }
 
@@ -462,12 +470,7 @@ export class CjsBlueDesMan
     if (state != null)
     {
       if (state.state === CjsGraphState.State.DESTRUCTED || state.state === CjsGraphState.State.INDESTRUCTIBLE) return false;
-      if (state.state === CjsGraphState.State.PENDING)
-      {
-        const index = this._pending.findIndex(entry => entry.object === object);
-        if (index !== -1) this._pending.splice(index, 1);
-      }
-      state.state = CjsGraphState.State.ACTIVE;
+      if (state.state === CjsGraphState.State.PENDING) this.Claim(object);
     }
     else if (this._endedValues.has(object)) return false;
     const info = ClassInfo.exposeToBlue(object.constructor);

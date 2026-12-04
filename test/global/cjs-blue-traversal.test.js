@@ -472,8 +472,10 @@ test("the claims walk neither visits nor enters a resource, and the desMan never
   traversal.Walk(root, traversal.CreateClaimsPlan(object => { claimed.push(object); }));
   assert.deepEqual(claimed, [ root ]);
 
-  desMan.DestructChild({parent: root, member: "resource", child: root.resource});
-  assert.equal(CjsGraph.getState(root.resource).state, CjsBlueDesMan.State.ACTIVE);
+  const resource = root.resource;
+  desMan.DestructChild({parent: root, member: "resource", child: resource});
+  assert.equal(root.resource, null);
+  assert.equal(CjsGraph.getState(resource).state, CjsBlueDesMan.State.ACTIVE);
   assert.equal(desMan._pending.length, 0);
 });
 
