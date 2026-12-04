@@ -1,8 +1,5 @@
 import { blue } from "../blue/index.js";
-import { installBlueServices } from "../blue/blue.js";
-import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
 import { BeClasses } from "../blue/exposure/classes/registry.js";
-import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
 import { meta, SettingCategory } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
@@ -32,15 +29,12 @@ const REBOOT_CONFIGURATION_SECTIONS = new Set([
   "resourceConstructors", "imageHandlers", "callbackMan", "effects"
 ]);
 
-/** BeCallbackMan is process-global: the first library to initialize starts it. */
-let callbackManStarted = false;
-
 
 /**
  * Application composition root: selects and realizes a backend before applying
- * startup configuration to Blue's named providers. Construction is inert.
- * Providers supplied to Initialize are borrowed. Initialization does not attach
- * Trinity, start playback, load SOF data or pump a host loop.
+ * startup configuration to Blue's existing owners. Construction is inert.
+ * Blue initializes its children after policy and registrations are ready.
+ * Trinity attachment, playback and the host loop remain explicit.
  */
 export class CjsLibrary
 {
@@ -59,15 +53,14 @@ export class CjsLibrary
 
   /**
    * The initialized application root, or null before startup and after shutdown.
-   * Startup reserves the single root before publishing it to application wrappers.
+   * Published only after the awaited Blue children finish initialization.
    *
    * @implemented
    * @returns {CjsLibrary|null} The shared, initialized library.
    */
   static get instance()
   {
-    return activeLibrary && !activeLibrary._initialization && activeLibrary._previousServices
-      ? activeLibrary : null;
+    return activeLibrary;
   }
 
   /** Requested entries; construction does not apply them to any owner. */
@@ -100,15 +93,15 @@ export class CjsLibrary
   SetConfiguration(configuration)
   {
     ValidateConfiguration(configuration);
-    if (this._initialization || this._acquisition) throw new Error("Configuration cannot change during initialization or backend acquisition.");
+    if (this._acquisition) throw new Error("Configuration cannot change during initialization or backend acquisition.");
     const patch = CopyConfiguration(configuration);
-    const immediate = this._previousServices
+    const immediate = this._initialized
       ? LiveConfiguration(patch)
       : patch;
-    if (this._previousServices) this._ValidateConfigurationOwners(immediate);
+    if (this._initialized) this._ValidateConfigurationOwners(immediate);
     for (const [section, entries] of Object.entries(patch))
       this._configuration[section] = { ...this._configuration[section], ...entries };
-    if (this._previousServices) this._ApplyConfiguration(immediate);
+    if (this._initialized) this._ApplyConfiguration(immediate);
     return this;
   }
 
@@ -124,7 +117,7 @@ export class CjsLibrary
   GetConfiguration()
   {
     return { requested: CopyConfiguration(this._configuration), configured: CopyConfiguration(this._configured),
-      initialized: this._previousServices !== null, owners: this._configurationOwners ? { ...this._configurationOwners } : null,
+      initialized: this._initialized, owners: this._configurationOwners ? { ...this._configurationOwners } : null,
       failure: this._configurationFailure ? { ...this._configurationFailure } : null };
   }
 
@@ -232,7 +225,7 @@ export class CjsLibrary
             if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
           }
           else if (section === "settings") settings.SetValue(key, FORCED_SETTINGS.has(key) ? FORCED_SETTINGS.get(key).value : value);
-          else if (section === "callbackModules") BeCallbackMan.RegisterCallbackModule(key, value);
+          else if (section === "callbackModules") blue.callbackMan.RegisterCallbackModule(key, value);
           // Trinity's sweep reads them on its next tick.
           else if (section === "deviceResources" && key === "idleRule") TriDevice.resourceIdleRule = value;
           else if (section === "deviceResources" && key === "sweepInterval") TriDevice.resourceSweepInterval = value;
@@ -313,7 +306,7 @@ export class CjsLibrary
    */
   async AcquireBackend({ shaderModel = "depth", ...options } = {})
   {
-    if (this._previousServices || this._initialization) throw new Error("AcquireBackend runs before Initialize.");
+    if (this._initialized) throw new Error("AcquireBackend runs before Initialize.");
     if (this.backend) throw new Error("This library already holds a backend.");
     if (this._acquisition) throw new Error("Backend acquisition is already in progress.");
     this._acquisition = Promise.resolve().then(async () =>
@@ -604,209 +597,136 @@ export class CjsLibrary
   {
     return new CjsOverlay2D(options);
   }
-  /** In-flight initialization; concurrent calls share the first configuration. */
-  _initialization = null;
 
-  /** Exact prior service references and activation state, retained until shutdown. */
-  _previousServices = null;
+  /** Whether this library's awaited Blue startup completed. */
+  _initialized = false;
 
   /**
-   * Claims the single application root and installs Blue's named providers.
-   * A default SOF is constructed here, never by the global holder.
-   * The default SOF reads its catalog lazily through the installed resource manager;
-   * a supplied SOF retains its caller's configuration.
-   * Repeated initialization returns this root until Shutdown; the first call
-   * chooses its providers. All provider validation precedes publication.
-   *
-   * @implemented
-   * @param {object} [options={}] Borrowed named providers plus canvas, alphaMode and shaderModel.
-   * A missing canvas selects GPU_FREE without probing; Trinity attachment remains explicit.
-   * @adapted Browser selection precedes Blue publication; initialization applies current owner configuration.
-   * @returns {Promise<CjsLibrary>} The initialized root.
+   * Configures the existing owners, then awaits Blue's child initialization.
+   * A missing SOF is created with the existing lazy catalog configuration;
+   * supplied domain services retain their caller configuration.
+   * @adapted Browser policy and registrations precede Carbon-shaped Blue startup.
+   * @param {object} [options={}] Backend options and optional sof, characterLibrary and audio.
+   * @returns {Promise<CjsLibrary>} This library after all selected children initialize.
    */
-  async Initialize(options = {})
+  async Initialize({ sof, characterLibrary = null, audio, ...options } = {})
   {
     if (this._acquisition) await this._acquisition;
-    if (this._initialization) return this._initialization;
-    if (this._previousServices) return this;
-    if (!options || typeof options !== "object" || Array.isArray(options))
-      throw new TypeError("Library initialization requires named providers.");
-    if (activeLibrary && activeLibrary !== this)
-      throw new Error("A CjsLibrary is already active.");
-    activeLibrary = this;
-    // Publish the in-flight operation before provider hooks can reenter startup.
-    this._initialization = Promise.resolve().then(async () =>
-    {
-      const requested = this._configuration;
-      let acquired = false;
-      try
-      {
-        const { canvas = null, alphaMode = "opaque", shaderModel = "depth", preference, ...services } = options;
-        if (!this.backend)
-        {
-          const prepared = await this._PrepareBackend({ canvas, alphaMode, shaderModel, preference });
-          this.backend = prepared.backend;
-          this._backend = prepared.backend.name;
-          this._configuration = prepared.configuration;
-          acquired = true;
-        }
-        else if (canvas !== null && this.backend.canvas !== canvas)
-          throw new Error("Initialize cannot replace an already acquired backend canvas.");
-        let createdSof = null;
-        if (!Object.hasOwn(services, "sof"))
-        {
-          const { EveSOF } = await import("../sof/EveSOF.js");
-          createdSof = services.sof = new EveSOF();
-        }
-        this._previousServices = installBlueServices(services);
-        // The character factory registers its recipe format on the installed resMan; this root lists none.
-        const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
-        CjsAvatarFactory.registerObjectBuilders(blue.resMan);
-        if (this._configurationOwners?.resMan !== blue.resMan)
-        {
-          for (const section of ["resMan", "formats", "objectLoaders", "objectBuilders", "extensions", "resourceConstructors"])
-            delete this._configured[section];
-        }
-        if (this._configurationOwners?.paths !== blue.paths) delete this._configured.paths;
-        blue.settings = TriSettingsRegistrar.getSettings();
-        this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: blue.settings };
-        this._ApplyConfiguration(this._configuration);
-        if (createdSof)
-        {
-          // The catalog's EveSOFData classes register on import; the SOF reads them, and the documents a
-          // build inlines, through resMan itself.
-          await import("../sof/index.js");
-          await createdSof.Register({ paths: blue.paths, lazyData: true });
-        }
+    if (!this.backend) await this.AcquireBackend(options);
+    else if (options.canvas != null && this.backend.canvas !== options.canvas)
+      throw new Error("Initialize cannot replace an already acquired backend canvas.");
 
-        this._StartCallbackMan();
-        blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
-        this._settingsTickOs = blue.os;
-        this._ApplySettingsPolicy(false);
-        const decision = this._backendOwner.GetDecision();
-        const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
-        if (decision.committed) this._releaseLoadCompression = TriTextureRes.configureLoadCompression(blue.resMan, {
-          backend: decision.effective,
-          features: decision.realized.enabledFeatures ?? [],
-          formatProofs: evidence?.formatProofs ?? {}
-        });
-        if (decision.committed && decision.effective === Backend.WEBGL2)
-        {
-          const { canvas, _gl: gl } = this.backend;
-          const release = this._releaseLoadCompression;
-          const lost = () => {
-            release();
-            this._backendOwner.Invalidate();
-          };
-          canvas.addEventListener("webglcontextlost", lost);
-          this._releaseLoadCompression = () => {
-            canvas.removeEventListener("webglcontextlost", lost);
-            release();
-          };
-          if (gl.isContextLost()) lost();
-        }
-        return this;
-      }
-      catch (error)
-      {
-        if (activeLibrary === this) activeLibrary = null;
-        this._configuration = requested;
-        const failures = [error];
-        if (this._callbackManTickOs)
-        {
-          try { this._callbackManTickOs.UnregisterForTicks(this._callbackManTicker, "BeCallbackMan"); }
-          catch (cleanupError) { failures.push(cleanupError); }
-          this._callbackManTickOs = null;
-        }
-        if (this._settingsTickOs)
-        {
-          try { this._settingsTickOs.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings"); }
-          catch (cleanupError) { failures.push(cleanupError); }
-          this._settingsTickOs = null;
-        }
-        if (acquired)
-        {
-          this._backendOwner.Invalidate();
-          try { this._ReleaseBackend(); }
-          catch (cleanupError) { failures.push(cleanupError); }
-        }
-        if (this._previousServices)
-        {
-          const previous = this._previousServices;
-          this._previousServices = null;
-          try { installBlueServices(previous, previous.running); }
-          catch (restoreError) { failures.push(restoreError); }
-        }
-        if (failures.length > 1) throw new AggregateError(failures, "Initialization and its cleanup failed.", { cause: error });
-        throw error;
-      }
-    });
-    try { return await this._initialization; }
-    finally { this._initialization = null; }
+    if (sof === undefined) sof = await this._CreateSof();
+    await this._RegisterOwners();
+    this._ConfigureCallbackMan();
+    this._ConfigureTextureLoads();
+    await blue.Initialize({ sof, characterLibrary, audio });
+
+    blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
+    this._settingsTickOs = blue.os;
+    this._ApplySettingsPolicy(false);
+    this._initialized = true;
+    activeLibrary = this;
+    return this;
   }
 
   /**
-   * Restores the exact prior slots and tick activation without destroying borrowed
-   * providers, then releases a backend AcquireBackend acquired.
-   * @adapted Backend evidence invalidation is delegated to its owner.
+   * Creates the Library's default SOF with its existing lazy catalog policy.
+   * @adapted Domain classes register here; Blue receives the configured service.
+   * @returns {Promise<object>} The configured SOF, not yet initialized.
+   */
+  async _CreateSof()
+  {
+    const { EveSOF } = await import("../sof/index.js");
+    const sof = new EveSOF();
+    await sof.Register({ lazyData: true });
+    return sof;
+  }
+
+  /**
+   * Applies application registrations and values to Blue's existing owners.
+   * @adapted The JavaScript application selects resource formats before Blue starts loading.
+   * @returns {Promise<void>}
+   */
+  async _RegisterOwners()
+  {
+    const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
+    CjsAvatarFactory.registerObjectBuilders(blue.resMan);
+    blue.settings = TriSettingsRegistrar.getSettings();
+    this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: blue.settings };
+    this._ApplyConfiguration(this._configuration);
+  }
+
+  /**
+   * Passes callback configuration to its settings owner before Blue starts it.
+   * @adapted Browser worker configuration replaces native startup arguments.
+   * @returns {void}
+   */
+  _ConfigureCallbackMan()
+  {
+    const { useWorkers, threadCount, mainThreadTimeSlice, workerModule } = this._configuration.callbackMan;
+    blue.settings.SetValue("callbackManUseWorkers", useWorkers);
+    blue.settings.SetValue("callbackManThreadCount", threadCount);
+    blue.settings.SetValue("callbackManMainThreadTimeSlice", mainThreadTimeSlice);
+    if (workerModule !== undefined) blue.callbackMan.SetWorkerModule(workerModule);
+    this._configured.callbackMan = { ...this._configuration.callbackMan };
+  }
+
+  /**
+   * Installs the selected device's existing texture policy before any child loads.
+   * @adapted Browser texture-load evidence remains scoped to the acquired device.
+   * @returns {void}
+   */
+  _ConfigureTextureLoads()
+  {
+    const decision = this._backendOwner.GetDecision();
+    const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
+    if (decision.committed) this._releaseLoadCompression = TriTextureRes.configureLoadCompression(blue.resMan, {
+      backend: decision.effective,
+      features: decision.realized.enabledFeatures ?? [],
+      formatProofs: evidence?.formatProofs ?? {}
+    });
+    if (decision.committed && decision.effective === Backend.WEBGL2)
+    {
+      const { canvas, _gl: gl } = this.backend;
+      const release = this._releaseLoadCompression;
+      const lost = () =>
+      {
+        release();
+        this._backendOwner.Invalidate();
+      };
+      canvas.addEventListener("webglcontextlost", lost);
+      this._releaseLoadCompression = () =>
+      {
+        canvas.removeEventListener("webglcontextlost", lost);
+        release();
+      };
+      if (gl.isContextLost()) lost();
+    }
+  }
+
+  /**
+   * Releases this library's attachments and backend; Blue services remain alive.
+   * @adapted Application cleanup does not restore or shut down process-wide Blue owners.
+   * @returns {Promise<CjsLibrary>} This library after application cleanup.
    */
   async Shutdown()
   {
     if (this._acquisition) await this._acquisition;
-    if (this._initialization) await this._initialization;
     this._backendOwner.Invalidate();
-    if (!this._previousServices)
-    {
-      this._ReleaseBackend();
-      return this;
-    }
     if (this._startedTrinity)
     {
-      // The font manager's tick first: trinity.Shutdown drops the reference.
       Tr2FontManager.shutdown();
       trinity.Shutdown();
       this._startedTrinity = false;
     }
-    this._callbackManTickOs.UnregisterForTicks(this._callbackManTicker, "BeCallbackMan");
-    this._callbackManTickOs = null;
     this._settingsTickOs?.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     this._settingsTickOs = null;
     this.DetachAudio();
-    this._backend = null;
-    installBlueServices(this._previousServices, this._previousServices.running);
-    this._previousServices = null;
-    activeLibrary = null;
-    // After Trinity stopped: the device no longer renders through it.
+    this._initialized = false;
+    if (activeLibrary === this) activeLibrary = null;
     this._ReleaseBackend();
     return this;
-  }
-
-  /** Ticks BeCallbackMan while it runs through Update; registered on the installed OS. */
-  _callbackManTicker = new BlueCallbackManTicker(BeCallbackMan);
-
-  /** The OS the ticker is registered on, until Shutdown. */
-  _callbackManTickOs = null;
-
-  /**
-   * Configures and starts Blue's background callback manager, as Carbon's
-   * startup does (ResourceLoading.cpp:85-91), and registers its ticker. Blue
-   * decides between workers and Update mode; the ticker does nothing while
-   * workers run.
-   */
-  _StartCallbackMan()
-  {
-    if (!callbackManStarted)
-    {
-      const { useWorkers, threadCount, workerModule } = this._configuration.callbackMan;
-      if (workerModule !== undefined) BeCallbackMan.SetWorkerModule(workerModule);
-      BeCallbackMan.SetThreadCount(threadCount);
-      BeCallbackMan.Start(useWorkers);
-      callbackManStarted = true;
-    }
-    this._configured.callbackMan = { ...this._configuration.callbackMan };
-    this._callbackManTicker.mainThreadTimeSlice = this._configuration.callbackMan.mainThreadTimeSlice;
-    blue.os.RegisterForTicks(this._callbackManTicker, "BeCallbackMan");
-    this._callbackManTickOs = blue.os;
   }
 
   /**

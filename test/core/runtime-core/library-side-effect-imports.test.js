@@ -15,14 +15,25 @@ test("Library leaves Publisher and audio registration to explicit consumer impor
     callbackMan: { useWorkers: false },
     settings: { characterPublishSrgb: true }
   });
-  t.after(() => library.Shutdown());
+  const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof };
+  t.after(async () =>
+  {
+    await library.Shutdown();
+    Object.assign(blue, previous);
+  });
   assert.equal(settings.FindSetting("characterPublishSrgb"), null);
 
   const resMan = new BlueResMan();
   const paths = new BluePaths();
   const os = new BlueOS();
-  const sof = {};
-  await library.Initialize({ resMan, paths, os, sof });
+  const sof = {
+    async Initialize(received)
+    {
+      assert.equal(received, blue);
+    }
+  };
+  Object.assign(blue, { resMan, paths, os });
+  await library.Initialize({ sof });
   assert.equal(library.GetBackendDecision().effective, Backend.GPU_FREE);
   assert.equal(blue.resMan, resMan);
   assert.equal(blue.paths, paths);

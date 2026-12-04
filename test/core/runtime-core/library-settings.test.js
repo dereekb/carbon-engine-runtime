@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { BlueOS } from "../../../npm/dist/blue/index.js";
+import test, { beforeEach, afterEach } from "node:test";
+import { blue, BlueOS } from "../../../npm/dist/blue/index.js";
 import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
 import "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
+
+// Core reference isolation is test setup; Library does not replace Blue's services.
+let previous;
+beforeEach(() =>
+{
+  previous = { os: blue.os, sof: blue.sof };
+  blue.os = new BlueOS();
+});
+afterEach(() => Object.assign(blue, previous));
 
 /** An audio manager with CjsAudioMan's enable surface and a counter of each call. */
 function FakeAudio({ library = {}, enable = () => true } = {})
@@ -38,7 +47,7 @@ test("newBloom is unavailable and held off, whatever is requested or written", a
 {
   const library = new CjsLibrary({ settings: { newBloom: true } });
   t.after(() => library.Shutdown());
-  await library.Initialize({ os: new BlueOS() });
+  await library.Initialize({ sof: null });
   const settings = Tr2Renderer.getSettings();
   assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "Not fully supported in Carbon" });
   assert.equal(settings.GetValue("newBloom"), false);
@@ -110,8 +119,8 @@ test("the other backend's settings are unavailable once a backend is attached", 
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  await library.Initialize({ os: new BlueOS() });
   assert.equal(library.GetSettingAvailability("webgpuMaxBufferSize").available, true, "no backend yet");
+  await library.Initialize({ sof: null });
   assert.throws(() => library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend: "metal" }), RangeError);
   library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend: "webgl2" });
   assert.deepEqual(library.GetSettingAvailability("webgpuMaxBufferSize"), { available: false, reason: "WebGPU only" });
@@ -130,7 +139,7 @@ for (const [ backend, on ] of [ [ "webgpu", false ], [ null, false ], [ "webgl2"
     CjsAvatarDollPublisher.characterPublishSrgb = false;
     const library = new CjsLibrary();
     t.after(() => library.Shutdown());
-    await library.Initialize({ os: new BlueOS() });
+    await library.Initialize({ sof: null });
     library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend });
     assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, on);
     assert.equal(Tr2Renderer.getSettings().GetValue("characterPublishSrgb"), on);

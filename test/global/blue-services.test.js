@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import { classDonorComments } from "../../scripts/lib/carbon-donor-comments.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, CjsBlue, BlueOS, BlueResMan, BlueClasses, BluePaths } from "../../npm/dist/blue/index.js";
-import { installBlueServices } from "../../npm/dist/blue/blue.js";
+import { blue, CjsBlue, BlueOS, BlueResMan, BlueClasses, BluePaths, BlueCallbackMan } from "../../npm/dist/blue/index.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
+import * as blueModule from "../../npm/dist/blue/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
@@ -61,140 +63,126 @@ test("Blue Fetch routes DNA and preserves resource requests and results", async 
   await assert.rejects(value.Fetch("res:/x.black"), error => error === failure);
 });
 
-test("first startup activates unchanged defaults and exact restoration returns them to inert", () =>
+function startupFixture(t)
 {
-  const before = installBlueServices({}, false);
-  try
+  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal", "sof", "characterLibrary", "audio" ];
+  const previous = Object.fromEntries(keys.map(key => [ key, blue[key] ]));
+  const useWorkers = BlueCallbackMan.useWorkers;
+  Object.assign(blue, {
+    resMan: new BlueResMan(),
+    paths: new BluePaths(),
+    os: new BlueOS(),
+    callbackMan: new BlueCallbackMan(),
+    desMan: new CjsBlueDesMan(),
+    traversal: new CjsBlueTraversal(),
+    sof: null,
+    characterLibrary: null,
+    audio: new CjsWwiseSoundEngineStub()
+  });
+  BlueCallbackMan.useWorkers = false;
+  t.after(() =>
   {
-    const previous = installBlueServices();
-    assert.equal(previous.running, false);
-    assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
-    const active = installBlueServices(previous, previous.running);
-    assert.equal(active.running, true);
-    assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), false);
-  }
-  finally { installBlueServices(before, before.running); }
+    Object.assign(blue, previous);
+    BlueCallbackMan.useWorkers = useWorkers;
+  });
+}
+
+test("explicit Blue startup awaits supplied domains and keeps its core services", async t =>
+{
+  startupFixture(t);
+  const core = [ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan, blue.traversal ];
+  let enter, release;
+  const entered = new Promise(resolve =>
+  {
+    enter = resolve;
+  });
+  const waiting = new Promise(resolve =>
+  {
+    release = resolve;
+  });
+  const result = {}, options = { marker: {} };
+  const calls = [];
+  const sof = {
+    async Initialize(received)
+    {
+      assert.equal(received, blue);
+      enter();
+      await waiting;
+    },
+    async BuildFromDNA(value, received)
+    {
+      calls.push([ value, received ]);
+      return result;
+    }
+  };
+  const started = blue.Initialize({ sof });
+  await entered;
+  assert.equal(blue.audio._initialized, false);
+  assert.equal(blue.os._tickers.filter(row => row.cookie === "BeResMan").length, 1);
+  assert.equal(blue.os._tickers.filter(row => row.cookie === "BeCallbackMan").length, 1);
+  release();
+  assert.equal(await started, blue);
+  assert.deepEqual([ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan, blue.traversal ], core);
+  assert.equal(blue.sof, sof);
+  assert.equal(blue.characterLibrary, null);
+  assert.equal(blue.audio._initialized, true);
+  assert.equal(blue.resMan.GetPendingLoads(), 0);
+  assert.equal(await new CjsLibrary().Fetch("a:b:c", options), result);
+  assert.deepEqual(calls, [[ "a:b:c", options ]]);
 });
 
-test("SOF/audio installation validates atomically and graph audio follows the same slot", t =>
+test("supplied audio and character services initialize through Blue and share its audio slot", async t =>
 {
-  const snapshot = installBlueServices({}, true);
-  t.after(() => installBlueServices(snapshot, snapshot.running));
-  const register = t.mock.method(blue.os, "RegisterForTicks");
-  const unregister = t.mock.method(blue.os, "UnregisterForTicks");
-  const oldSof = blue.sof, oldAudio = blue.audio;
-  assert.throws(() => installBlueServices({sof: {Fetch() {}}, audio: null}), TypeError);
-  assert.equal(blue.sof, oldSof);
-  assert.equal(blue.audio, oldAudio);
-  const audio = new CjsWwiseSoundEngineStub(), sof = {Fetch: () => "built"};
-  t.mock.method(audio, "Init", () => assert.fail("installation must not initialize playback"));
-  installBlueServices({sof, audio});
-  assert.equal(blue.sof, sof);
+  startupFixture(t);
+  const calls = [];
+  const audio = {
+    async Initialize(received)
+    {
+      assert.equal(received, blue);
+      calls.push("audio");
+    }
+  };
+  const characterLibrary = {
+    async Initialize(received)
+    {
+      assert.equal(received, blue);
+      await Promise.resolve();
+      calls.push("character");
+    }
+  };
+  await blue.Initialize({ audio, characterLibrary });
+  assert.deepEqual(calls, [ "character", "audio" ]);
+  assert.equal(blue.characterLibrary, characterLibrary);
   assert.equal(AudGameObjResource.backend, audio);
-  assert.equal(register.mock.callCount(), 0);
-  assert.equal(unregister.mock.callCount(), 0);
+  assert.equal(blue.sof, null);
   AudGameObjResource.backend = null;
   assert.equal(blue.audio.constructor, CjsWwiseSoundEngineStub);
-  assert.notEqual(blue.audio, audio);
+  assert.equal(AudGameObjResource.backend, blue.audio);
 });
 
-test("CjsLibrary initializes once, rejects a second root and restores borrowed providers", async t =>
+test("a domain startup failure propagates without undoing completed child startup", async t =>
 {
-  const original = {resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof, audio: blue.audio};
-  const library = new CjsLibrary(), second = new CjsLibrary();
-  t.after(() => library.Shutdown());
-  t.after(() => second.Shutdown());
-  const os = new BlueOS(), audio = new CjsWwiseSoundEngineStub();
-  const result = {}, sof = {BuildFromDNA: () => result};
-  t.mock.method(audio, "Init", () => assert.fail("borrowed audio remains unstarted"));
-  const first = library.Initialize({os, sof, audio});
-  assert.deepEqual(await Promise.all([first, library.Initialize()]), [library, library]);
-  await assert.rejects(second.Initialize(), /already active/);
-  assert.equal(os.IsRegisteredForTicks(blue.resMan), true);
-  assert.equal(await library.Fetch("a:b:c"), result);
-  assert.equal(await library.Initialize(), library);
-  await library.Shutdown();
-  for (const [key, value] of Object.entries(original)) assert.equal(blue[key], value, key);
-  assert.equal(os.IsRegisteredForTicks(original.resMan), false);
-  assert.equal(original.os.IsRegisteredForTicks(original.resMan), false);
+  startupFixture(t);
+  const failure = new Error("SOF startup failed");
+  const sof = {
+    async Initialize()
+    {
+      throw failure;
+    }
+  };
+  const audio = blue.audio;
+  await assert.rejects(blue.Initialize({ sof }), error => error === failure);
+  assert.equal(blue.sof, sof);
+  assert.equal(blue.audio, audio);
   assert.equal(audio._initialized, false);
-  await second.Initialize({sof});
-  await second.Shutdown();
+  assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
+  assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
+  assert.equal(blue.desMan._traversal, blue.traversal);
 });
 
-test("CjsLibrary supplies no character library, the slot holds one it is given, and the empty slot is restored", async t =>
+test("the retired service installer is absent", () =>
 {
-  assert.equal(blue.characterLibrary, null);
-  const library = new CjsLibrary();
-  t.after(() => library.Shutdown());
-  await library.Initialize({sof: {Fetch() {}}});
-  assert.equal(blue.characterLibrary, null);
-  await library.Shutdown();
-  assert.equal(blue.characterLibrary, null);
-
-  const given = {};
-  const previous = installBlueServices({characterLibrary: given}, false);
-  assert.equal(blue.characterLibrary, given);
-  installBlueServices(previous, previous.running);
-  assert.equal(blue.characterLibrary, null);
-});
-
-test("failed initial tick registration leaves no publication or active-root claim and can retry", async t =>
-{
-  const library = new CjsLibrary(), os = new BlueOS();
-  t.after(() => library.Shutdown());
-  const previous = {os: blue.os, sof: blue.sof, audio: blue.audio};
-  const originalRegister = os.RegisterForTicks;
-  let refuse = true;
-  t.mock.method(os, "RegisterForTicks", function(...args)
-  {
-    originalRegister.apply(this, args);
-    if (refuse) throw new Error("registration failed after mutation");
-  });
-  const sof = {Fetch() {}};
-  await assert.rejects(library.Initialize({os, sof}), /registration failed after mutation/);
-  assert.equal(os.IsRegisteredForTicks(blue.resMan), false);
-  for (const [key, value] of Object.entries(previous)) assert.equal(blue[key], value);
-  refuse = false;
-  await library.Initialize({os, sof});
-  assert.equal(os.IsRegisteredForTicks(blue.resMan), true);
-  await library.Shutdown();
-  assert.equal(os.IsRegisteredForTicks(blue.resMan), false);
-});
-
-test("default SOF installation is deferred and does not fetch its catalog", async t =>
-{
-  const library = new CjsLibrary();
-  t.after(() => library.Shutdown());
-  const before = blue.sof;
-  t.mock.method(blue.resMan, "Fetch", () => assert.fail("startup must not fetch"));
-  await library.Initialize();
-  assert.equal(getRegisteredClassName(blue.sof.constructor), "EveSOF");
-  assert.equal(typeof blue.sof.Fetch, "function");
-  await library.Shutdown();
-  assert.equal(blue.sof, before);
-});
-
-test("provider hook reentry shares startup and preserves the active-root claim", async t =>
-{
-  const library = new CjsLibrary(), second = new CjsLibrary();
-  t.after(() => library.Shutdown());
-  t.after(() => second.Shutdown());
-  const os = new BlueOS(), sof = {Fetch() {}};
-  const register = os.RegisterForTicks;
-  let nested = null;
-  t.mock.method(os, "RegisterForTicks", function(...args)
-  {
-    nested = library.Initialize({sof}).then(value => ({value}), error => ({error}));
-    return register.apply(this, args);
-  });
-  await library.Initialize({os, sof});
-  assert.deepEqual(await nested, {value: library});
-  await assert.rejects(second.Initialize({sof}), /already active/);
-  assert.equal(os.IsRegisteredForTicks(blue.resMan), true);
-  await library.Shutdown();
-  await second.Initialize({sof});
-  await second.Shutdown();
+  assert.equal("installBlueServices" in blueModule, false);
 });
 
 for (const entry of ["BlueResMan", "CjsLoadingObject", "BlueAsyncRes", "MotherLode", "BlueClasses", "getResources", "blue"])

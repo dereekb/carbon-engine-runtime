@@ -67,7 +67,7 @@ test(`Blue imports stay inert with ${first} evaluated first`, () =>
       const holder = await import("./dist/blue/blue.js");
       assert.equal(globals.blue, shared.blue);
       assert.equal(holder.blue, shared.blue);
-      assert.equal(typeof holder.installBlueServices, "function");
+      assert.equal("installBlueServices" in holder, false);
       assert.equal("installBlueServices" in shared, false);
       assert.equal("installBlueServices" in globals, false);
       assert.equal(shared.blue.classes.GetClassRegistration("BlueOS").type, shared.BlueOS);

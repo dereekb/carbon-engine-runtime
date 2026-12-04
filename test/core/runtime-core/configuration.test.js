@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { beforeEach, afterEach } from "node:test";
 import { CjsLibrary, DefaultConfiguration } from "../../../npm/dist/core/index.js";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
@@ -15,6 +15,22 @@ import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
 import "../../support/frameLoop.js";
 
+let previousServices;
+beforeEach(() =>
+{
+    previousServices = Object.fromEntries([ "resMan", "paths", "os", "sof", "characterLibrary", "audio" ]
+        .map(name => [ name, blue[name] ]));
+});
+afterEach(() => Object.assign(blue, previousServices));
+
+/** Selects isolated references in test setup, then uses the actual Library startup. */
+async function initialize(library, options)
+{
+    for (const name of [ "resMan", "paths", "os" ])
+        if (Object.hasOwn(options, name)) blue[name] = options[name];
+    return library.Initialize(options);
+}
+
 /** Isolated real Blue owners; no host loop, fetch or device is started. */
 function services()
 {
@@ -27,19 +43,19 @@ test("LOAD settings remain current across initialization without cached restorat
   const library = new CjsLibrary({ settings: { compressUncompressedTextures: false } });
   t.after(() => { library.Shutdown(); TriTextureRes.compressUncompressedTextures = original; });
   const owners = services();
-  await library.Initialize(owners);
+  await initialize(library, owners);
   library.SetConfiguration({ settings: { compressUncompressedTextures: true } });
   assert.equal(TriTextureRes.compressUncompressedTextures, true);
   assert.equal(library.GetConfiguration().requested.settings.compressUncompressedTextures, true);
   assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, true);
   library.Shutdown();
-  await library.Initialize(owners);
+  await initialize(library, owners);
   assert.equal(TriTextureRes.compressUncompressedTextures, true, "initialization applies the current setting");
   library.Shutdown();
-  await library.Initialize(services());
+  await initialize(library, services());
   assert.equal(TriTextureRes.compressUncompressedTextures, true);
   library.Shutdown();
-  await library.Initialize(owners);
+  await initialize(library, owners);
   assert.equal(TriTextureRes.compressUncompressedTextures, true, "a reused manager does not restore an old global value");
   assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, true);
   assert.equal(library.GetConfiguration().requested.settings.compressUncompressedTextures, true);
@@ -74,7 +90,7 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   }, backends: { webgpu: { device: { requiredFeatures: [] } } } });
   t.after(() => library.Shutdown());
   const oldRegister = t.mock.method(original, "Register", () => assert.fail("wrong resource manager"));
-  await library.Initialize(owners);
+  await initialize(library, owners);
   assert.equal(oldRegister.mock.callCount(), 0);
   assert.equal(owners.resMan.maxConcurrentLoads, 3);
   assert.equal(owners.resMan.GetExtensionRoute("dds").loader, TriTextureRes.readImageResource);
@@ -100,7 +116,7 @@ test("live configuration applies scheduling but defers image-handler policy unti
 {
   const owners = services(), library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  await library.Initialize(owners);
+  await initialize(library, owners);
   const register = t.mock.method(owners.resMan, "Register");
   const count = ImageIO._imageHandlers.filter(value => value === CjsPngFormat).length;
   library.SetConfiguration({ imageHandlers: { png: CjsPngFormat }, resMan: { maxPrepareTime: 0.007 } });
@@ -128,7 +144,7 @@ test("settings write immediately without claiming CREATE activation and hold lat
   const registry = TriSettingsRegistrar.getSettings();
   const library = new CjsLibrary({ settings: { configurationTest: 2 } });
   t.after(() => library.Shutdown());
-  await library.Initialize(services());
+  await initialize(library, services());
   assert.equal(owner.value, 2);
   assert.equal(library.GetConfiguration().configured.settings.configurationTest, 2);
   assert.equal(registry.GetSettingInfo("configurationTest").applies, SettingApplies.CREATE);
@@ -144,7 +160,7 @@ test("pending reader policies do not call live owners or trigger a reload", asyn
 {
   const owners = services(), library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  await library.Initialize(owners);
+  await initialize(library, owners);
   const register = t.mock.method(owners.resMan, "RegisterObjectLoader", () => assert.fail("reader policy needs reboot"));
   const purge = t.mock.method(owners.resMan, "Delete", () => assert.fail("no implicit invalidation"));
   const reload = t.mock.method(owners.resMan, "ReloadResource", () => assert.fail("no implicit reload"));
@@ -170,7 +186,7 @@ test("partial startup policy failure preserves the cause and successful submissi
     original.call(this, key, value);
     if (key === "fails") throw failure;
   });
-  await assert.rejects(library.Initialize(owners), error => error === failure);
+  await assert.rejects(initialize(library, owners), error => error === failure);
   const state = library.GetConfiguration();
   assert.equal(state.requested.objectLoaders.fails, second);
   assert.equal(state.configured.objectLoaders.succeeds, first);
@@ -179,9 +195,9 @@ test("partial startup policy failure preserves the cause and successful submissi
   assert.equal(owners.resMan.GetObjectLoader("fails"), second, "no rollback claim after a mutating failure");
 });
 
-test("failed initialization restores service references, retains registration evidence and allows another root", async t =>
+test("failed initialization retains selected test references and successful registrations", async t =>
 {
-  const owners = services(), original = blue.resMan, failure = new Error("initial registration failure");
+  const owners = services(), failure = new Error("initial registration failure");
   const library = new CjsLibrary(), other = new CjsLibrary();
   t.after(() => library.Shutdown());
   t.after(() => other.Shutdown());
@@ -191,12 +207,12 @@ test("failed initialization restores service references, retains registration ev
     if (key === "red") throw failure;
     return register.call(this, key, value);
   });
-  await assert.rejects(library.Initialize(owners), error => error === failure);
-  assert.equal(blue.resMan, original);
+  await assert.rejects(initialize(library, owners), error => error === failure);
+  assert.equal(blue.resMan, owners.resMan);
   assert.equal(owners.os.IsRegisteredForTicks(owners.resMan), false);
   assert.equal(library.GetConfiguration().configured.objectBuilders.black, CjsBlackFormat.createBlackObjectBuilder);
   assert.equal(library.GetConfiguration().initialized, false);
-  await other.Initialize(services());
+  await initialize(other, services());
 });
 
 test("failed initial policy installation can retry on the same resource manager", async t =>
@@ -210,9 +226,9 @@ test("failed initial policy installation can retry on the same resource manager"
     if (key === "red" && fail) throw new Error("initial policy failure");
     return register.call(this, key, value);
   });
-  await assert.rejects(library.Initialize(owners), /initial policy failure/);
+  await assert.rejects(initialize(library, owners), /initial policy failure/);
   fail = false;
-  await library.Initialize(owners);
+  await initialize(library, owners);
   assert.equal(owners.resMan.GetObjectLoader("red"), CjsBlackFormat.createBlackObjectBuilder);
   assert.equal(library.GetConfiguration().configured.objectBuilders.red, CjsBlackFormat.createBlackObjectBuilder);
 });
@@ -224,7 +240,7 @@ test("plain provider objects remain borrowed references including readback", asy
   const owners = services(), library = new CjsLibrary({ resMan: { source }, resourceConstructors: { custom: dynamic } });
   t.after(() => library.Shutdown());
   assert.equal(library.GetConfiguration().requested.resMan.source, source);
-  await library.Initialize(owners);
+  await initialize(library, owners);
   assert.equal(owners.resMan.source, source);
   assert.equal(owners.resMan._dynamicConstructors.get("custom"), dynamic);
   source.value = 5;
@@ -237,21 +253,21 @@ test("reader policy is installed on the next startup with existing or fresh reso
 {
   const owners = services(), library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  await library.Initialize(owners);
+  await initialize(library, owners);
   let reads = 0;
   const loader = (bytes, context) => { reads++; return TriTextureRes.readImageResource(bytes, context); };
   library.SetConfiguration({ objectLoaders: { dds: loader } });
   assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
   await library.Shutdown();
 
-  await library.Initialize(owners);
+  await initialize(library, owners);
   assert.equal(owners.resMan.GetObjectLoader("dds"), loader, "initialization applies the current reader registration");
   assert.equal(library.GetConfiguration().requested.objectLoaders.dds, loader);
   assert.equal(library.GetConfiguration().configured.objectLoaders.dds, loader);
   await library.Shutdown();
 
   const next = services();
-  await library.Initialize(next);
+  await initialize(library, next);
   assert.equal(next.resMan.GetExtensionRoute("dds").loader, loader);
   assert.equal(library.GetConfiguration().configured.objectLoaders.dds, loader);
   const bytes = new Uint8Array(132), header = new DataView(bytes.buffer);
@@ -271,10 +287,10 @@ test("reinitializing the same path owner cannot hide an unsupported provider rep
     second = new CjsBlueResFileSystemCallback(() => new Uint8Array());
   const library = new CjsLibrary({ paths: { content: first } });
   t.after(() => library.Shutdown());
-  await library.Initialize(owners);
+  await initialize(library, owners);
   await library.Shutdown();
   library.SetConfiguration({ paths: { content: second } });
-  await assert.rejects(library.Initialize(owners), /paths.content: owner supports append/);
+  await assert.rejects(initialize(library, owners), /paths.content: owner supports append/);
   assert.equal(owners.paths.IsFileSystemRegistered(first), true);
   assert.equal(owners.paths.IsFileSystemRegistered(second), false);
   assert.equal(library.GetConfiguration().configured.paths.content, first);
@@ -287,19 +303,19 @@ test("initialization does not restore reader policy captured by an earlier wrapp
   const second = new CjsLibrary({ objectLoaders: { dds: loader } });
   t.after(() => first.Shutdown());
   t.after(() => second.Shutdown());
-  await first.Initialize(firstOwners);
+  await initialize(first, firstOwners);
   await first.Shutdown();
 
-  await second.Initialize(firstOwners);
+  await initialize(second, firstOwners);
   assert.equal(firstOwners.resMan.GetObjectLoader("dds"), loader);
   assert.equal(second.GetConfiguration().requested.objectLoaders.dds, loader);
   assert.equal(second.GetConfiguration().configured.objectLoaders.dds, loader);
   await second.Shutdown();
 
-  await second.Initialize(secondOwners);
+  await initialize(second, secondOwners);
   assert.equal(secondOwners.resMan.GetObjectLoader("dds"), loader);
   await second.Shutdown();
-  await second.Initialize(firstOwners);
+  await initialize(second, firstOwners);
   assert.equal(firstOwners.resMan.GetObjectLoader("dds"), loader);
   assert.equal(second.GetConfiguration().configured.objectLoaders.dds, loader);
 });
@@ -316,7 +332,7 @@ test("effects commit the source tree, target and translator once, at startup", a
   assert.equal(library.GetConfiguration().requested.effects.translator, translator, "the translator stays a reference");
   assert.equal(Tr2EffectRes.GetBackend(), null, "construction commits nothing");
 
-  await library.Initialize(services());
+  await initialize(library, services());
   assert.deepEqual(Tr2EffectRes.GetBackend(), { source: "dx11", target: "webgpu", translator, permutations: "onDemand" });
   assert.deepEqual(GetEffectPathDefaults(), { platformName: "dx11", shaderModel: "depth" });
 
@@ -333,14 +349,14 @@ test("initialization applies current geometry registrations without restoring ol
     formats: { custom: { ...DefaultConfiguration.formats.gr2,
       routes: [{ extension: "custom", Res: TriGeometryRes }] } } });
   t.after(() => { first.Shutdown(); second.Shutdown(); });
-  await first.Initialize(ownersA);
+  await initialize(first, ownersA);
   const original = blue.resMan.GetFormat("gr2");
   first.Shutdown();
-  await second.Initialize(ownersB);
+  await initialize(second, ownersB);
   assert.notEqual(blue.resMan.GetFormat("gr2"), original);
   assert.ok(blue.resMan.GetFormat("custom"));
   second.Shutdown();
-  await first.Initialize(ownersA);
+  await initialize(first, ownersA);
   assert.notEqual(blue.resMan.GetFormat("gr2"), original);
   assert.throws(() => blue.resMan.GetFormat("custom"), /no registered reader/u);
   assert.equal(ownersA.resMan.GetExtensionRoute("gr2").instance, blue.resMan.GetFormat("gr2"));

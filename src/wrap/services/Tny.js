@@ -211,7 +211,10 @@ export class Tny
      * @param {string[]} [options.preference] Backends to try, default `["webgpu", "webgl2"]`.
      * @param {string|null} [options.scene] An EveSpaceScene resource path; omitted, an empty EveSpaceScene.
      * @param {object} [options.configuration] CjsLibrary configuration; its `effects` replace the backend's.
-     * @param {object} [options.services] Providers passed to CjsLibrary.Initialize.
+     * @param {object} [options.services] Domain services passed to CjsLibrary.Initialize; Blue core references stay fixed.
+     * @param {object|boolean|null} [options.services.sof] SOF instance, true for registry creation, or null to omit; absent uses Library defaults.
+     * @param {object|null} [options.services.characterLibrary] Character library to initialize.
+     * @param {object} [options.services.audio] Audio engine to initialize; absent retains Blue's default.
      * @param {string} [options.shaderModel="depth"] Shader model: lo, hi or depth.
      * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.

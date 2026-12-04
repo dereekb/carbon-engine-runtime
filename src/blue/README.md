@@ -6,23 +6,23 @@ Class declarations and enums use the existing shared registries. The SOF slot
 starts null; the audio slot holds the dependency-light silent engine from
 `global/audio`. Real SOF and playback implementations stay above this layer.
 
-`CjsLibrary.Initialize` installs preconfigured, borrowed providers. The internal
-`installBlueServices` transaction first validates all supplied slots, registers
-the candidate resource manager/clock pair, detaches the old pair, then publishes
-the slots. Its private tick cookie preserves unrelated host registrations.
-Changing only paths, SOF or audio does not touch ticks. Failed hooks run inverse
-operations; the original error is retained, with failed compensation reported in
-an AggregateError. Publication happens only after successful transfer.
+`CjsLibrary.Initialize` applies configuration and load policy to the existing Blue
+owners, then awaits `blue.Initialize`. Blue initializes callbacks before resource
+loading; each child registers its own ticks. The host pumps `blue.os.PumpOS()`.
+Library shutdown releases its application attachments and backend, leaving Blue's
+services and their ticks alive. There is no provider-swap or restoration API.
 
-The prior references and activation state form a restoration snapshot. Restoring
-an unstarted holder detaches the active pair without activating the defaults.
-Shutdown does not destroy borrowed providers or undo their own configuration.
-The host still owns pumping the clock; startup only registers its recipient.
+`blue.Initialize({ sof, characterLibrary, audio })` receives optional domain
+services. Omitted SOF and character library stay null; omitted audio retains the
+silent default. `sof: true` creates the registered `EveSOF` and throws if that
+class is absent. Supplied or created services are initialized. Blue imports no
+domain implementation. Library supplies its configured lazy SOF by default;
+initialization awaits its catalog readiness before resolving.
 
 `CjsBlue.Fetch` forwards DNA to SOF and other requests to ResMan, preserving options
-and results. It does not load catalogs or initialize resource dependencies itself.
-Missing SOF reports "SOF is not configured". Dynamic resource constructors remain
-registered with ResMan; they are not additional Blue slots.
+and results. `awaitResources` waits through ResMan's `Watch`. Missing SOF reports
+"SOF is not configured". Dynamic resource constructors remain registered with
+ResMan; they are not additional Blue slots.
 
 ## Copying objects
 

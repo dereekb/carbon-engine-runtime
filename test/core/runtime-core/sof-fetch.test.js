@@ -1,19 +1,34 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { beforeEach, afterEach } from "node:test";
 import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
+
+let previousSof;
+beforeEach(() =>
+{
+  previousSof = blue.sof;
+});
+afterEach(() =>
+{
+  blue.sof = previousSof;
+});
 
 test("library delegates routing to Blue and preserves acquisition results", async t =>
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
   const options = { privateOption: {} }, calls = [], built = {};
-  const sof = { BuildFromDNA(dna, received)
-  {
-    calls.push([dna, received]);
-    return built;
-  } };
+  const sof = {
+    async Initialize()
+    {
+    },
+    BuildFromDNA(dna, received)
+    {
+      calls.push([dna, received]);
+      return built;
+    }
+  };
   await library.Initialize({ sof });
   const fetch = t.mock.method(blue, "Fetch");
   for (const dna of ["h:f:r", "h:f:r:layout?test"])
@@ -40,7 +55,15 @@ test("library preserves null builds and propagates SOF failures", async t =>
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  const sof = { BuildFromDNA() { return null; } };
+  const sof = {
+    async Initialize()
+    {
+    },
+    BuildFromDNA()
+    {
+      return null;
+    }
+  };
   await library.Initialize({ sof });
   assert.equal(await library.Fetch("h:f:r"), null);
   const failure = new Error("catalog failed");
@@ -51,7 +74,7 @@ test("library preserves null builds and propagates SOF failures", async t =>
   await assert.rejects(library.Fetch("h:f:r"), /SOF is not configured/);
 });
 
-test("default library SOF loads lazily and creates independent live graphs without changing values", async t =>
+test("default library SOF awaits generic readiness and creates independent live graphs without changing values", async t =>
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
@@ -71,7 +94,7 @@ test("default library SOF loads lazily and creates independent live graphs witho
     return records.get(path);
   });
   await library.Initialize();
-  assert.deepEqual(reads, [], "initialization configures but does not acquire the catalog");
+  assert.deepEqual(reads, [`${base}/generic.black`], "initialization awaits the generic catalog before DNA-specific records");
   const dna = "test:neutral:neutral";
   const values = await blue.sof.BuildValuesFromDNA(dna);
   const before = structuredClone(values);

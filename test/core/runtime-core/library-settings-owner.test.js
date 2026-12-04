@@ -15,8 +15,14 @@ function register(name, value, applies = SettingApplies.ALWAYS)
 async function start(t, configuration = {})
 {
     const library = new CjsLibrary({ callbackMan: { useWorkers: false }, ...configuration });
-    t.after(() => library.Shutdown());
-    await library.Initialize({ resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null });
+    const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof };
+    Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() });
+    t.after(async () =>
+    {
+        await library.Shutdown();
+        Object.assign(blue, previous);
+    });
+    await library.Initialize({ sof: null });
     assert.equal(library.GetBackendDecision().effective, Backend.GPU_FREE);
     return library;
 }

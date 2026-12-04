@@ -17,19 +17,26 @@ export async function configureResourceManager(resMan, configuration = {})
   const library = new CjsLibrary(configuration);
   try
   {
-    await library.Initialize({ resMan, paths: new BluePaths(), os: new BlueOS(), sof: null });
+    // Tests select their isolated references; production Library never replaces core services.
+    blue.resMan = resMan;
+    blue.paths = new BluePaths();
+    blue.os = new BlueOS();
+    await library.Initialize({ sof: null });
   }
   finally
   {
     await library.Shutdown();
   }
-  blue.resMan = resMan;
   return resMan;
 }
 
-let previousResMan;
-beforeEach(() => { previousResMan = blue.resMan; });
+let previousServices;
+beforeEach(() =>
+{
+  previousServices = Object.fromEntries([ "resMan", "paths", "os", "sof", "characterLibrary", "audio" ]
+    .map(name => [ name, blue[name] ]));
+});
 afterEach(() => {
-  try { if (blue.resMan !== previousResMan) blue.resMan.Clear(); }
-  finally { blue.resMan = previousResMan; }
+  try { if (blue.resMan !== previousServices.resMan) blue.resMan.Clear(); }
+  finally { Object.assign(blue, previousServices); }
 });
