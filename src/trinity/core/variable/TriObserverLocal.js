@@ -6,7 +6,7 @@ import { vec3 } from "#math/vec3";
 import { ITriObserverLocal } from "../../../blue/interfaces/ITriObserverLocal.js";
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
-import { ITr2DebugRenderable } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { IInitialize } from "#exposure/IInitialize";
 
 

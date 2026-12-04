@@ -7,7 +7,7 @@ import { StretchAudio } from "../../npm/dist/audio/trinity/audio/StretchAudio.js
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { AudManager } from "../../npm/dist/audio/trinity/audio/AudManager.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
-import { ITr2DebugRenderer2 } from "../../npm/dist/global/interfaces/ITr2DebugRenderer2.js";
+import { ITr2DebugRenderer2 } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
 import { color } from "../../npm/dist/global/math/color.js";
 
 const SPHERE = "Audio Attenuation Sphere";

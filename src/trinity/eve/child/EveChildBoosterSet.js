@@ -25,7 +25,10 @@ import { TriBatchType } from "#consts/graphics";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { EveChildBoosterSetSingleBoosterData } from "./EveChildBoosterSetSingleBoosterData.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
-import { ITr2DebugRenderable, ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { Tr2RenderBatch } from "../../core/batch/TriRenderBatch/index.js";
 import {
   AddBoosterLights,

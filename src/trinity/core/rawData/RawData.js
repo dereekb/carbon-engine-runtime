@@ -1,5 +1,5 @@
 import { meta } from "#schema";
-import { CjsConstantPayload } from "#interfaces";
+import { CjsConstantPayload } from "./CjsConstantPayload.js";
 import { CjsPerFrameLayouts } from "./CjsPerFrameLayouts.js";
 import { CjsPerObjectLayouts } from "./CjsPerObjectLayouts.js";
 

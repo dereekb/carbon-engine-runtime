@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { color } from "../../npm/dist/global/math/color.js";
-import { ITr2DebugRenderable, ITr2DebugRenderer2 } from "../../npm/dist/global/interfaces/index.js";
+import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 } from "../../npm/dist/blue/interfaces/ITr2DebugRenderer2.js";
 import {
   EveBoosterSet2,
   EveBoosterSet2Renderable,

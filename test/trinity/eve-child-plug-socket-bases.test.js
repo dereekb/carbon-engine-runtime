@@ -4,7 +4,7 @@ import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { ITr2DebugRenderable } from "../../npm/dist/global/interfaces/index.js";
+import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { EveChildPlug, EveChildSocket, EveChildRef, EveChildParticleSystem, ITr2SoundEmitterOwner } from "../../npm/dist/trinity/index.js";
 
 test("plug and socket carry Carbon's three missing bases", () =>

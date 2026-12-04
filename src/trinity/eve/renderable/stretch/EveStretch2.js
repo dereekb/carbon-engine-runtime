@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
-import { ITr2DebugRenderable } from "../../../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveStretch2.h
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveStretch2.cpp
 import { IsMatch, CcpTime } from "#blue";

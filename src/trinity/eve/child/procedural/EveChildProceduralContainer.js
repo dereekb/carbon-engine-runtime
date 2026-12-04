@@ -3,7 +3,7 @@ import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { INotify } from "../../../../blue/exposure/INotify.js";
 import { IShaderConfigurer } from "../../../shader/IShaderConfigurer.js";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../../blue/interfaces/ITr2DebugRenderable.js";
 import { EveEntity } from "../../EveEntity.js";
 import { ITr2SoundEmitterOwner } from "../../ITr2SoundEmitterOwner.js";
 import { IListNotify } from "../../../../blue/exposure/IListNotify.js";

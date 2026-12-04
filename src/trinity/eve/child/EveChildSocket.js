@@ -1,6 +1,6 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildSocket.h
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { EveEntity } from "../EveEntity.js";

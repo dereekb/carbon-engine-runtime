@@ -1,6 +1,6 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: audio/src/Components/StretchAudio.h + StretchAudio.cpp
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.

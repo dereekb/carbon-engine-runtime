@@ -3,7 +3,7 @@ import test from "node:test";
 import { EveChildContainer } from "../../npm/dist/trinity/eve/child/EveChildContainer.js";
 import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js";
 import { EveChildInstancedMeshes } from "../../npm/dist/trinity/eve/child/EveChildInstancedMeshes/EveChildInstancedMeshes.js";
-import { ITr2DebugRenderable } from "../../npm/dist/global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2ControllerOwner } from "../../npm/dist/trinity/controllers/ITr2ControllerOwner.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";

@@ -1,11 +1,11 @@
-import { IRoot } from "../../blue/exposure/IRoot.js";
+import { IRoot } from "../exposure/IRoot.js";
 // Source: blue/include/ITr2DebugRenderer2.h:127-187
-import { be, meta } from "#schema";
+import { be } from "#schema";
 
 
 /**
  * Shared abstract debug-renderer contract; it performs no drawing or device work.
- * Carbon derives this interface from IRoot; JavaScript uses a plain class.
+ * Carbon and JavaScript derive this interface from IRoot.
  *
  * Every owner argument is a `Tr2DebugObjectReference` and every color argument
  * a `Tr2DebugColor`; Carbon's call sites build both implicitly from `this` and
@@ -17,6 +17,7 @@ import { be, meta } from "#schema";
  * their arguments (a Matrix, a Vector3 and a Vector4 are all Float32Arrays), so
  * each overload is its own `__` method and none keeps the bare name.
  */
+@be.interface("ITr2DebugRenderer2")
 export class ITr2DebugRenderer2 extends IRoot
 {
   /**
@@ -37,7 +38,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {boolean} Whether the option is enabled.
    * @carbon
    */
-  HasOption(_owner, _option) {}
+  @be.abstract
+  HasOption(_owner, _option)
+  {
+  }
 
   /**
    * Carbon's `IsSelected( IRoot* owner )` (h:143).
@@ -47,7 +51,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {boolean} Whether the object is selected.
    * @carbon
    */
-  IsSelected__Root(_owner) {}
+  @be.abstract
+  IsSelected__Root(_owner)
+  {
+  }
 
   /**
    * Carbon's `IsSelected( Tr2DebugObjectReference owner )` (h:144).
@@ -57,7 +64,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {boolean} Whether the referenced area is selected.
    * @carbon
    */
-  IsSelected__Reference(_owner) {}
+  @be.abstract
+  IsSelected__Reference(_owner)
+  {
+  }
 
   /**
    * Draws a line between the supplied endpoints (h:146).
@@ -70,7 +80,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawLine(_owner, _from, _to, _color) {}
+  @be.abstract
+  DrawLine(_owner, _from, _to, _color)
+  {
+  }
 
   /**
    * Draws a triangle with a normal per vertex (h:147).
@@ -87,7 +100,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawTriangle__VertexNormals(_owner, _vertex1, _normal1, _vertex2, _normal2, _vertex3, _normal3, _color) {}
+  @be.abstract
+  DrawTriangle__VertexNormals(_owner, _vertex1, _normal1, _vertex2, _normal2, _vertex3, _normal3, _color)
+  {
+  }
 
   /**
    * Draws a triangle with one normal for the face (h:148).
@@ -102,7 +118,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawTriangle__FaceNormal(_owner, _vertex1, _vertex2, _vertex3, _normal, _color) {}
+  @be.abstract
+  DrawTriangle__FaceNormal(_owner, _vertex1, _vertex2, _vertex3, _normal, _color)
+  {
+  }
 
   /**
    * Draws an untransformed box (h:150).
@@ -116,7 +135,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawBox__MinMax(_owner, _min, _max, _effect, _color) {}
+  @be.abstract
+  DrawBox__MinMax(_owner, _min, _max, _effect, _color)
+  {
+  }
 
   /**
    * Draws a box under a transform (h:151).
@@ -131,7 +153,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawBox__Transform(_owner, _transform, _min, _max, _effect, _color) {}
+  @be.abstract
+  DrawBox__Transform(_owner, _transform, _min, _max, _effect, _color)
+  {
+  }
 
   /**
    * Draws a sphere given as a Vector4, centre then radius (h:153).
@@ -145,7 +170,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawSphere__Sphere(_owner, _sphere, _segments, _effect, _color) {}
+  @be.abstract
+  DrawSphere__Sphere(_owner, _sphere, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a sphere from a centre and radius (h:154).
@@ -160,7 +188,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawSphere__CenterRadius(_owner, _center, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawSphere__CenterRadius(_owner, _center, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a unit sphere under a transform (h:155).
@@ -174,7 +205,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawSphere__Transform(_owner, _transform, _segments, _effect, _color) {}
+  @be.abstract
+  DrawSphere__Transform(_owner, _transform, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a sphere of a radius under a transform (h:156).
@@ -189,7 +223,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawSphere__TransformRadius(_owner, _transform, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawSphere__TransformRadius(_owner, _transform, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a sphere of a centre and radius under a transform (h:157).
@@ -205,7 +242,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawSphere__TransformCenterRadius(_owner, _transform, _center, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawSphere__TransformCenterRadius(_owner, _transform, _center, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a cylinder of a radius and height under a transform (h:159).
@@ -221,7 +261,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCylinder__TransformHeight(_owner, _transform, _radius, _height, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCylinder__TransformHeight(_owner, _transform, _radius, _height, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a cylinder between two cap centres (h:160).
@@ -237,7 +280,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCylinder__Caps(_owner, _cap0, _cap1, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCylinder__Caps(_owner, _cap0, _cap1, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a cylinder between two cap centres under a transform (h:161).
@@ -254,7 +300,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCylinder__TransformCaps(_owner, _transform, _cap0, _cap1, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCylinder__TransformCaps(_owner, _transform, _cap0, _cap1, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a cone of a base radius and height under a transform (h:163).
@@ -270,7 +319,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCone__TransformRadius(_owner, _transform, _radius, _height, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCone__TransformRadius(_owner, _transform, _radius, _height, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a cone from a base centre to a focal point (h:164).
@@ -286,7 +338,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCone__BaseFocal(_owner, _base, _focal, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCone__BaseFocal(_owner, _base, _focal, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a cone of a height and opening angle under a transform (h:166).
@@ -303,7 +358,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCone__TransformAngle(_owner, _transform, _height, _angle, _segments, _coneSegments, _effect, _color) {}
+  @be.abstract
+  DrawCone__TransformAngle(_owner, _transform, _height, _angle, _segments, _coneSegments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a capsule of a radius and height under a transform (h:168).
@@ -319,7 +377,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCapsule__TransformHeight(_owner, _transform, _radius, _height, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCapsule__TransformHeight(_owner, _transform, _radius, _height, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a capsule between two cap centres (h:169).
@@ -335,7 +396,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawCapsule__Caps(_owner, _cap0, _cap1, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawCapsule__Caps(_owner, _cap0, _cap1, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws an arrow from start to end (h:171).
@@ -352,7 +416,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawArrow(_owner, _start, _end, _radius, _pointerLength, _segments, _effect, _color) {}
+  @be.abstract
+  DrawArrow(_owner, _start, _end, _radius, _pointerLength, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws an arrow with a pointer at each end (h:172).
@@ -369,7 +436,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawDoubleArrow(_owner, _start, _end, _radius, _pointerLength, _segments, _effect, _color) {}
+  @be.abstract
+  DrawDoubleArrow(_owner, _start, _end, _radius, _pointerLength, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws a spherical arrow in the supplied direction (h:174).
@@ -385,7 +455,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawSphereArrow(_owner, _center, _direction, _radius, _segments, _effect, _color) {}
+  @be.abstract
+  DrawSphereArrow(_owner, _center, _direction, _radius, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws the transformed axes; Carbon supplies no color argument here (h:176).
@@ -397,7 +470,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawAxis(_owner, _transform, _effect) {}
+  @be.abstract
+  DrawAxis(_owner, _transform, _effect)
+  {
+  }
 
   /**
    * Draws a transformed extrusion from the caller's vertex and normal sequences (h:178).
@@ -414,7 +490,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawExtrusionShape(_owner, _transform, _vertices, _normals, _vertexCount, _segments, _effect, _color) {}
+  @be.abstract
+  DrawExtrusionShape(_owner, _transform, _vertices, _normals, _vertexCount, _segments, _effect, _color)
+  {
+  }
 
   /**
    * Draws text using the native format-string/variadic contract, without an owner argument (h:180).
@@ -428,7 +507,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawText(_font, _position, _color, _format, ..._args) {}
+  @be.abstract
+  DrawText(_font, _position, _color, _format, ..._args)
+  {
+  }
 
   /**
    * An option's color (h:182). Carbon writes it to an output parameter and
@@ -440,7 +522,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {Float32Array|null} The color.
    * @carbon
    */
-  GetColorForOption(_option) {}
+  @be.abstract
+  GetColorForOption(_option)
+  {
+  }
 
   /**
    * Sets the color associated with an option (h:183).
@@ -451,7 +536,10 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  SetColorForOption(_option, _color) {}
+  @be.abstract
+  SetColorForOption(_option, _color)
+  {
+  }
 
   /**
    * Draws an audio-speaker marker (h:185).
@@ -466,24 +554,11 @@ export class ITr2DebugRenderer2 extends IRoot
    * @returns {void}
    * @carbon
    */
-  DrawAudioSpeaker(_owner, _transform, _size, _segments, _effect, _color) {}
+  @be.abstract
+  DrawAudioSpeaker(_owner, _transform, _size, _segments, _effect, _color)
+  {
+  }
 }
 
-for (const method of [
-  "HasOption", "IsSelected__Root", "IsSelected__Reference", "DrawLine",
-  "DrawTriangle__VertexNormals", "DrawTriangle__FaceNormal",
-  "DrawBox__MinMax", "DrawBox__Transform",
-  "DrawSphere__Sphere", "DrawSphere__CenterRadius", "DrawSphere__Transform",
-  "DrawSphere__TransformRadius", "DrawSphere__TransformCenterRadius",
-  "DrawCylinder__TransformHeight", "DrawCylinder__Caps", "DrawCylinder__TransformCaps",
-  "DrawCone__TransformRadius", "DrawCone__BaseFocal", "DrawCone__TransformAngle",
-  "DrawCapsule__TransformHeight", "DrawCapsule__Caps",
-  "DrawArrow", "DrawDoubleArrow", "DrawSphereArrow", "DrawAxis", "DrawExtrusionShape",
-  "DrawText", "GetColorForOption", "SetColorForOption", "DrawAudioSpeaker"
-])
-{
-  meta.decorateMethod(ITr2DebugRenderer2, method, meta.abstract);
-}
 // This JavaScript registration supplies one nominal interface identity for named
 // declarations and composition. It does not install a renderer implementation.
-be.interface("ITr2DebugRenderer2")(ITr2DebugRenderer2);

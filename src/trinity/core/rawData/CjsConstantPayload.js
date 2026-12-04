@@ -1,4 +1,4 @@
-import { meta } from "../../global/blueexposure/index.js";
+import { meta } from "../../../global/blueexposure/index.js";
 
 /**
  * Terminal constant-buffer bytes with an explicit upload dirty lifecycle.
@@ -6,6 +6,7 @@ import { meta } from "../../global/blueexposure/index.js";
  * Logical layout, matrix packing, allocation, upload, and binding remain with
  * their owning runtime or engine layers.
  */
+@meta.define("CjsConstantPayload")
 export class CjsConstantPayload
 {
 
@@ -15,7 +16,10 @@ export class CjsConstantPayload
      * @abstract
      * @returns {ArrayBufferView} Packed constant data.
      */
-    GetData() {}
+    @meta.abstract
+    GetData()
+    {
+    }
 
     /**
      * Checks whether the payload has changed since its last successful upload.
@@ -23,7 +27,10 @@ export class CjsConstantPayload
      * @abstract
      * @returns {boolean} True when the terminal data needs uploading.
      */
-    IsDirty() {}
+    @meta.abstract
+    IsDirty()
+    {
+    }
 
     /**
      * Marks the current terminal data as successfully uploaded.
@@ -31,12 +38,9 @@ export class CjsConstantPayload
      * @abstract
      * @returns {CjsConstantPayload} This payload.
      */
-    ClearDirty() {}
+    @meta.abstract
+    ClearDirty()
+    {
+    }
 
 }
-
-meta.decorateMethod(CjsConstantPayload, "GetData", meta.abstract);
-meta.decorateMethod(CjsConstantPayload, "IsDirty", meta.abstract);
-meta.decorateMethod(CjsConstantPayload, "ClearDirty", meta.abstract);
-
-meta.define("CjsConstantPayload")(CjsConstantPayload);

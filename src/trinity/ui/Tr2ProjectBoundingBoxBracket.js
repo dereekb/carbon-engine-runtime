@@ -6,7 +6,7 @@ import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";
 // Source: trinity/trinity/Tr2ProjectBoundingBoxBracket_Blue.cpp
 // Promoted to hand-maintained source 2026-08-22; projection is portable CPU work.
 import { mat4 } from "#math/mat4";
-import { ITr2BoundingBox } from "#interfaces";
+import { ITr2BoundingBox } from "../core/ITr2BoundingBox.js";
 import { type } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";

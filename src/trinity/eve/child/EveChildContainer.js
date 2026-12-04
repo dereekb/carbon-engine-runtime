@@ -40,7 +40,7 @@ import {
   stampChildTransforms
 } from "../perObjectData/childPerObjectRecords.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { ITr2SoundEmitterOwner } from "../ITr2SoundEmitterOwner.js";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";

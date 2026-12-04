@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/Turret/EveTurretFiringFX.h
 // Source: trinity/trinity/Eve/Turret/EveTurretFiringFX.cpp
 // Source: trinity/trinity/Eve/Turret/EveTurretFiringFX_Blue.cpp

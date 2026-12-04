@@ -25,14 +25,6 @@
 // CjsFormatStore, CjsLoadingObject, the lowercase helper modules) state their
 // donor, or that they have none, in their own headers.
 //
-// NO DECORATOR SYNTAX IN THIS FOLDER. package.json maps BOTH `#blue` and the
-// public `./blue` export to this file in `src`, not to the build, so
-// `@carbonenginejs/runtime/blue` is raw source - and the tests that import it
-// that way cannot parse an `@`. A decorator here fails as
-// `SyntaxError: Invalid or unexpected token` in a test that looks unrelated.
-// Use `meta.define` and `meta.decorateMethod` at the foot of the
-// file, as every class here does. This is a packaging constraint, not a
-// preference, and it does not contradict the decorator direction elsewhere.
 
 /**
  * Native resource flags and persistent notifications live on BlueAsyncRes.
@@ -172,3 +164,7 @@ import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
 blue.traversal = new CjsBlueTraversal();
 blue.desMan = new CjsBlueDesMan();
+export * from "./interfaces/Tr2DebugColor.js";
+export * from "./interfaces/Tr2DebugObjectReference.js";
+export * from "./interfaces/ITr2DebugRenderer2.js";
+export * from "./interfaces/ITr2DebugRenderable.js";

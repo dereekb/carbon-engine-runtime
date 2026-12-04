@@ -22,7 +22,7 @@ import { EveChildModifierAttachToBone } from "./modifiers/EveChildModifierAttach
 import { IEveChildTransformModifier } from "./modifiers/IEveChildTransformModifier.js";
 import { EveSpaceObject2 } from "../spaceObject/EveSpaceObject2.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { EveEntity } from "../EveEntity.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { blue, BlueList, IsMatch, BlueClasses } from "#blue";

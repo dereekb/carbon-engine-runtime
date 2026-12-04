@@ -12,7 +12,7 @@ import { BeClasses } from "../../../../global/blueexposure/registry.js";
 // ApplyConstantBuffers, the indirect-draw sibling, is unported: it takes a
 // Tr2IndirectDrawBufferWriter and nothing on this path draws indirectly yet.
 
-import { CjsConstantPayload } from "#interfaces";
+import { CjsConstantPayload } from "../CjsConstantPayload.js";
 import { meta } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { ShaderType } from "#consts/render-context";

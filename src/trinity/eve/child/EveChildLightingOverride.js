@@ -1,7 +1,10 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildLightingOverride.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildLightingOverride.cpp
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable, ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";

@@ -28,7 +28,9 @@ import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/in
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../core/device/Tr2SuballocatedBuffer/index.js";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState.js";
 import { BlueList } from "#blue";
 import { EveHazeSetItem } from "./EveHazeSetItem.js";

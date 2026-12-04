@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ITr2DebugRenderable, ITr2DebugRenderer2 } from "@carbonenginejs/runtime/interfaces";
+import { ITr2DebugRenderable } from "@carbonenginejs/runtime/blue";
+import { ITr2DebugRenderer2 } from "@carbonenginejs/runtime/blue";
 import { meta } from "@carbonenginejs/runtime/schema";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
@@ -15,10 +16,10 @@ import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets 
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { vec4 } from "@carbonenginejs/runtime/math/vec4";
 import { mat4 } from "@carbonenginejs/runtime/math/mat4";
-import { ITr2DebugRenderable as DirectDebugRenderable } from "../../src/global/interfaces/ITr2DebugRenderable.js";
-import { ITr2DebugRenderer2 as DirectDebugRenderer } from "../../src/global/interfaces/ITr2DebugRenderer2.js";
-import { Tr2DebugColor } from "../../src/global/interfaces/Tr2DebugColor.js";
-import { Tr2DebugObjectReference } from "../../src/global/interfaces/Tr2DebugObjectReference.js";
+import { ITr2DebugRenderable as DirectDebugRenderable } from "../../src/blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 as DirectDebugRenderer } from "../../src/blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../src/blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../src/blue/interfaces/Tr2DebugObjectReference.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
 
@@ -127,7 +128,7 @@ test("the shared debug contract imports without Trinity, audio, model or device 
       {
         globalThis[name] = () => { throw new Error("Shared debug contract import started " + name); };
       }
-      const { ITr2DebugRenderable, ITr2DebugRenderer2 } = await import("@carbonenginejs/runtime/interfaces");
+      const { ITr2DebugRenderable, ITr2DebugRenderer2 } = await import("@carbonenginejs/runtime/blue");
       const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
       assert.equal(probeBlue.classes.GetClassRegistration("ITr2DebugRenderable")?.type ?? null, ITr2DebugRenderable);
       assert.equal(probeBlue.classes.GetClassRegistration("ITr2DebugRenderer2")?.type ?? null, ITr2DebugRenderer2);

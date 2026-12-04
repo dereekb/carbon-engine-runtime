@@ -10,7 +10,9 @@ import { exposure as be } from "#be";
 // them with DebugPrimitive.fx, the way Carbon's EndRender does (cpp:827-876).
 // Each Carbon overload has a distinct method. The variant names
 // match ITr2DebugRenderer2.
-import { ITr2DebugRenderer2, ITr2DebugRenderable, Tr2DebugColor } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
 import { type } from "#schema";
 import { color as colorMath } from "#math/color";
 import { mat4 } from "#math/mat4";

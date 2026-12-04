@@ -1,6 +1,6 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/EveEffectRoot2.h
 // Source: trinity/trinity/Eve/EveEffectRoot2.cpp
 // Source: trinity/trinity/Eve/EveEffectRoot2_Blue.cpp
@@ -25,7 +25,10 @@ import { IsMatch, BlueList } from "#blue";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
 import { IEveEffectChildrenOwner } from "../child/IEveEffectChildrenOwner.js";
-import { ITr2BoundingBox, ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2BoundingBox } from "../../core/ITr2BoundingBox.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { ITr2SecondaryLightSource } from "../../core/lighting/ITr2SecondaryLightSource.js";
 import { EveEntity } from "../EveEntity.js";
 import { EveChildUpdateParams } from "../EveChildUpdateParams.js";

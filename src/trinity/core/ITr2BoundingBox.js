@@ -1,11 +1,12 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2BoundingBox.h
-import { be, meta } from "../../global/blueexposure/index.js";
+import { be } from "../../global/blueexposure/index.js";
 
 
 /**
  * Dependency-free contract for objects that publish a ready world-space axis-aligned bounding box.
  */
+@be.interface("ITr2BoundingBox")
 export class ITr2BoundingBox extends IRoot
 {
 
@@ -14,7 +15,10 @@ export class ITr2BoundingBox extends IRoot
      *
      * @abstract
      */
-    GetWorldBoundingBox(_minBounds, _maxBounds) {}
+    @be.abstract
+    GetWorldBoundingBox(_minBounds, _maxBounds)
+    {
+    }
 
     /**
      * Reports whether the provider can currently answer a bounds query.
@@ -22,9 +26,8 @@ export class ITr2BoundingBox extends IRoot
      * @abstract
      * @carbon
      */
-    IsBoundingBoxReady() {}
+    @be.abstract
+    IsBoundingBoxReady()
+    {
+    }
 }
-
-meta.decorateMethod(ITr2BoundingBox, "GetWorldBoundingBox", meta.abstract);
-meta.decorateMethod(ITr2BoundingBox, "IsBoundingBoxReady", meta.abstract);
-be.interface("ITr2BoundingBox")(ITr2BoundingBox);

@@ -11,7 +11,9 @@ import { Tr2Light } from "./Tr2Light.js";
 import { hasFactionColor, resolveFactionColor } from "../resolveFactionColor.js";
 import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { MatrixCopyFrom3x4 } from "./lightConversion.js";
 
 // RenderDebugInfo scratch (debug drawing is single-threaded).

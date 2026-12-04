@@ -12,7 +12,9 @@ import { quat } from "#math/quat";
 import { mat3 } from "#math/mat3";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { EveLocatorSets } from "../../locator/EveLocatorSets.js";
 
 // Module scratch for the per-agent loop (behavior updates run sequentially).

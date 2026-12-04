@@ -3,7 +3,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { ITr2Interior } from "./ITr2Interior.js";
 import { ITr2InteriorDynamic } from "./ITr2InteriorDynamic.js";
 import { ITr2Pickable } from "../../../trinity/core/ITr2Pickable.js";
-import { ITr2BoundingBox } from "#interfaces/ITr2BoundingBox";
+import { ITr2BoundingBox } from "../../../trinity/core/ITr2BoundingBox.js";
 // Source: trinity/trinity/Interior/Tr2InteriorPlaceable.h
 // Source: trinity/trinity/Interior/Tr2InteriorPlaceable.cpp
 // Source: trinity/trinity/Interior/Tr2InteriorPlaceable_Blue.cpp

@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
-import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2_Blue.cpp
@@ -24,7 +24,7 @@ import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
 import { IEveInheritPropertiesOwner } from "../IEveInheritPropertiesOwner.js";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
-import { ITr2BoundingBox } from "#interfaces";
+import { ITr2BoundingBox } from "../../core/ITr2BoundingBox.js";
 import { IWorldPosition } from "../../core/IWorldPosition.js";
 import { ITriTargetable } from "../../core/ITriTargetable.js";
 import { ITr2SecondaryLightSource } from "../../core/lighting/ITr2SecondaryLightSource.js";

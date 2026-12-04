@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-    CjsBackendCandidate,
-    CjsConstantPayload,
-    ITr2BoundingBox
-} from "@carbonenginejs/runtime/interfaces";
+import { CjsConstantPayload } from "@carbonenginejs/runtime/trinity";
+import { ITr2BoundingBox } from "@carbonenginejs/runtime/trinity";
 import { isAbstractMethod } from "../../../src/global/blueexposure/abstract.js";
 
 test("required contract roots carry abstract implementation metadata", () =>
 {
     for (const [ Constructor, methods ] of [
-        [ CjsBackendCandidate, [ "Prove" ] ],
         [ CjsConstantPayload, [ "GetData", "IsDirty", "ClearDirty" ] ],
         [ ITr2BoundingBox, [ "GetWorldBoundingBox", "IsBoundingBoxReady" ] ]
     ])
@@ -27,42 +23,6 @@ test("the bounding-box contract fails loudly at its root", () =>
     const bounds = new ITr2BoundingBox();
     assert.throws(() => bounds.GetWorldBoundingBox([], []), /ITr2BoundingBox\.GetWorldBoundingBox/u);
     assert.throws(() => bounds.IsBoundingBoxReady(), /ITr2BoundingBox\.IsBoundingBoxReady/u);
-});
-
-test("backend candidates require a concrete proof implementation", async () =>
-{
-    assert.throws(
-        () => new CjsBackendCandidate().Prove({}),
-        /CjsBackendCandidate\.Prove/u
-    );
-
-    const context = {};
-    const proof = {};
-
-    class TestBackendCandidate extends CjsBackendCandidate
-    {
-
-        name = "test";
-
-        limits = Object.freeze({ maxTextures: 8 });
-
-        features = Object.freeze([ "example" ]);
-
-        async Prove(value)
-        {
-            assert.equal(value, context);
-            return proof;
-        }
-
-    }
-
-    const candidate = new TestBackendCandidate();
-
-    assert.ok(candidate instanceof CjsBackendCandidate);
-    assert.equal(candidate.name, "test");
-    assert.equal(candidate.limits.maxTextures, 8);
-    assert.deepEqual(candidate.features, [ "example" ]);
-    assert.equal(await candidate.Prove(context), proof);
 });
 
 test("constant payloads require data and dirty-lifecycle implementations", () =>

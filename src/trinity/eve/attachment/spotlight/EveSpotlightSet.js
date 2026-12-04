@@ -21,7 +21,9 @@ import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/in
 import { TriBatchType } from "#consts/graphics";
 import { num } from "#math/num";
 import { Tr2QuadRenderer } from "../../../core/Tr2QuadRenderer/index.js";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { BlueList } from "#blue";
 import { EveSpotlightSetItem } from "./EveSpotlightSetItem.js";
 

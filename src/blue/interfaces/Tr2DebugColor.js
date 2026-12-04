@@ -1,5 +1,5 @@
 // Source: blue/include/ITr2DebugRenderer2.h:37-94
-import { color as colorMath } from "../math/color.js";
+import { color as colorMath } from "../../global/math/color.js";
 import { meta } from "#schema";
 
 // Scratch for GetAutoSelectedColor's Color temporary (debug drawing is single-threaded).
@@ -20,6 +20,7 @@ const SELECTED_BOOST = Math.fround(0.7);
  *
  * @carbon
  */
+@meta.define("Tr2DebugColor")
 export class Tr2DebugColor
 {
   /**
@@ -143,7 +144,3 @@ export class Tr2DebugColor
     return debugColor;
   }
 }
-
-// Declared as a call, not a decorator: global/interfaces is imported straight
-// from source by tests, and raw Node cannot parse decorator syntax.
-meta.define("Tr2DebugColor")(Tr2DebugColor);

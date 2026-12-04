@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 import { IsMatch, BlueList, BlueClasses } from "#blue";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
-import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { IEveSpaceObjectChild } from "../child/IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../child/EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.

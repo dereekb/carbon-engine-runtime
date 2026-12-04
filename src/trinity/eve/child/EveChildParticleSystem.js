@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildParticleSystem.h
 import { IsMatch, BlueList } from "#blue";
 import { INotify } from "../../../blue/exposure/INotify.js";

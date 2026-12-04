@@ -1,7 +1,9 @@
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TriDebugFont } from "../../../trinity/core/TriDebugTextRenderer.js";
 import { color } from "#math/color";
 import { ITr2SkinnedObject } from "./ITr2SkinnedObject.js";

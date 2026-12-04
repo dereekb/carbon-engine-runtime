@@ -12,7 +12,9 @@ import { num } from "#math/num";
 import { TriTextureRes } from "#trinity/resources/texture";
 import { Tr2HostBitmap } from "../../core/Tr2HostBitmap.js";
 import { EveCloudVolumeBall } from "./EveCloudVolumeBall.js";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 
 const MAX_FRAMES = 4;

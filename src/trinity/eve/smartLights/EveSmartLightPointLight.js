@@ -19,7 +19,9 @@ import { Tr2Light } from "../lights/Tr2Light.js";
 import { ReleaseLightRecord } from "../lights/lightConversion.js";
 import { EveComponentType } from "../EntityComponents.js";
 import { LightData } from "../lights/LightData.js";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 
 /** A smart-light group member that places faction-colour-aware point or spot lights at each distribution placement and submits them to the light manager. */
 @be.define({

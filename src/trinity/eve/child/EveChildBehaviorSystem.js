@@ -30,7 +30,7 @@ import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { Tr2RenderBatch } from "../../core/batch/TriRenderBatch/index.js";
 import { CreateLodAllocations } from "../../core/mesh/TriGeometryResAllocations.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
-import { ITr2DebugRenderable } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 

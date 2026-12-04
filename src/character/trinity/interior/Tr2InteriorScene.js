@@ -1,6 +1,6 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2VisualizationModeRenderer } from "../../../trinity/core/ITr2VisualizationModeRenderer.js";
 import { ITr2Updateable } from "../../../trinity/core/ITr2Updateable.js";
 import { ITr2MultiPassScene } from "../../../trinity/core/ITr2MultiPassScene.js";
@@ -23,7 +23,7 @@ import { Tr2DeviceResourceState } from "../../../trinity/core/device/deviceResou
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { Tr2DebugRenderer } from "../../../trinity/core/line/Tr2DebugRenderer.js";
 import { Tr2RenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
-import { ITr2DebugRenderer2 } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { color } from "#math/color";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";

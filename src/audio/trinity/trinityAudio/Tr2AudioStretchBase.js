@@ -5,7 +5,7 @@ import { exposure as be } from "#be";
 // layer. Verify against trinityAudio/Tr2AudioStretchBase.json.
 import { type } from "#schema";
 import { IInitialize } from "#exposure/IInitialize";
-import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2Audio } from "../trinityAudioApi/ITr2Audio.js";
 import { AudEmitter } from "../audio/AudEmitter.js";
 import { AudGameObjResource } from "../audio/AudGameObjResource.js";

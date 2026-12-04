@@ -1,6 +1,6 @@
 
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../blue/interfaces/ITr2DebugRenderable.js";
 import { IWorldPosition } from "../core/IWorldPosition.js";
 // Source: trinity/trinity/Eve/EveTriggerVolume.h
 // Source: trinity/trinity/Eve/EveTriggerVolume.cpp
@@ -13,7 +13,9 @@ import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { color as colorMath } from "#math/color";
 import { type } from "#schema";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../blue/interfaces/Tr2DebugObjectReference.js";
 import { BlueList } from "#blue";
 import { IEveVolume } from "./volume/IEveVolume.js";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";

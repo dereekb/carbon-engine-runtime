@@ -1,6 +1,6 @@
 
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCamera.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCamera.cpp
 import { mat4 } from "#math/mat4";

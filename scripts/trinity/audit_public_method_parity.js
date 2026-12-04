@@ -32,12 +32,8 @@ const droppedClasses = await ReadJavaScriptClasses(path.join(sourceRoot, "droppe
 const quarantined = skipped.filter(entry => droppedClasses.has(entry.className));
 const promoted = skipped.filter(entry => !droppedClasses.has(entry.className));
 const classes = await ReadJavaScriptClasses(sourceRoot);
-// Trinity classes promoted to global/interfaces on purpose (runtime fbef98b36:
-// Tr2DebugColor, Tr2DebugObjectReference) stay Trinity parity subjects. Only a
-// parity subject is taken from there, and a Trinity file of the same name wins:
-// the shared interfaces' placeholder bodies must not credit Trinity classes
-// that inherit them.
-const interfaceClasses = await ReadJavaScriptClasses(path.join(root, "src", "global", "interfaces"));
+// Blue owns the shared debug declarations; retain them as existing parity subjects.
+const interfaceClasses = await ReadJavaScriptClasses(path.join(root, "src", "blue", "interfaces"));
 // Trinity classes that moved to the character layer are parity subjects too.
 const characterClasses = await ReadJavaScriptClasses(path.join(root, "src", "character"));
 for (const entry of promoted)
@@ -45,7 +41,7 @@ for (const entry of promoted)
   if (!classes.has(entry.className) && interfaceClasses.has(entry.className)) classes.set(entry.className, interfaceClasses.get(entry.className));
   if (!classes.has(entry.className) && characterClasses.has(entry.className)) classes.set(entry.className, characterClasses.get(entry.className));
 }
-// Promoted classes remain Trinity-owned; their actual extends bases may live in Blue or global/interfaces.
+// Promoted classes remain Trinity-owned; their actual extends bases may live in Blue.
 // Shared abstract declarations establish ancestry, but do not supply implementations to derived classes.
 const baseClasses = new Map([
   ...interfaceClasses,

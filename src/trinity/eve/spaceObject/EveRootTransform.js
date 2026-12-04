@@ -10,7 +10,7 @@ import { type } from "#schema";
 import { EveTransform } from "./EveTransform.js";
 import { Tr2Transform } from "../../core/Tr2Transform.js";
 import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
-import { ITr2BoundingBox } from "#interfaces";
+import { ITr2BoundingBox } from "../../core/ITr2BoundingBox.js";
 import { IWorldPosition } from "../../core/IWorldPosition.js";
 import { ITriTargetable } from "../../core/ITriTargetable.js";
 

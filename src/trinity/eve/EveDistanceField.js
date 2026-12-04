@@ -1,6 +1,6 @@
 
 import { exposure as be } from "#be";
-import { ITr2DebugRenderable } from "../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/EveDistanceField.h
 // Source: trinity/trinity/Eve/EveDistanceField.cpp
 import { IsMatch, BlueList } from "#blue";
@@ -10,7 +10,9 @@ import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { color } from "#math/color";
 import { type } from "#schema";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TriDebugFont } from "../core/TriDebugTextRenderer.js";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../curves/enums.js";
 import { Tr2CurveScalar } from "../curves/curve/Tr2CurveScalar.js";

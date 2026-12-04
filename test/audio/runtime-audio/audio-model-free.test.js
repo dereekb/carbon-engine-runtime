@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { BlueList, IInitialize, INotify, IListNotify, ITriFunction, ITriCurveLength } from "../../../npm/dist/blue/index.js";
-import { ITr2DebugRenderable } from "../../../npm/dist/global/interfaces/index.js";
+import { ITr2DebugRenderable } from "../../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { AudEventCurve, AudEmitter, AudGameObjResource, AudParameter, Tr2AudioStretchBase, Tr2AudioStretchAuto, ITr2Audio } from "../../../npm/dist/audio/index.js";
 import "../../../npm/dist/trinity/index.js";
 

@@ -6,7 +6,9 @@ import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { ITr2ParticleForce } from "./ITr2ParticleForce.js";
 import { type } from "#schema";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 
 // DirectXMath XM_2PI as the float Carbon multiplies by.
 const XM_2PI = Math.fround(6.283185307);

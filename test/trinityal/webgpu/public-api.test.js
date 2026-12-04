@@ -41,11 +41,9 @@ test("the built WebGPU subpath is import-inert and isolated from the root", () =
 
       const engine = await import("@carbonenginejs/runtime/trinityal/webgpu");
       for (const name of guarded) delete globalThis[name];
-      const interfaces = await import("@carbonenginejs/runtime/interfaces");
       const root = await import("@carbonenginejs/runtime");
 
       for (const name of [
-        "CjsWebgpuBackendCandidate",
         "CjsWebgpuDevice",
         "WebgpuVertexFormat",
         "WebgpuVertexBufferLayout"
@@ -53,17 +51,12 @@ test("the built WebGPU subpath is import-inert and isolated from the root", () =
       {
         if (engine[name] === undefined) throw new Error(\`Missing WebGPU export: \${name}\`);
       }
-      // The batch path these named was deleted on 2026-10-11.
-      for (const name of [ "CjsWebgpuPackage", "CjsWebgpuPipeline", "PackMaterialConstants", "UploadPerObjectData", "WebgpuGeometryOptions" ])
+      // Retired candidate and batch exports stay absent.
+      for (const name of [ "CjsWebgpuBackendCandidate", "CjsWebgpuPackage", "CjsWebgpuPipeline", "PackMaterialConstants", "UploadPerObjectData", "WebgpuGeometryOptions" ])
       {
         if (engine[name] !== undefined) throw new Error(\`Removed WebGPU export is back: \${name}\`);
       }
 
-      const candidate = new engine.CjsWebgpuBackendCandidate();
-      if (!(candidate instanceof interfaces.CjsBackendCandidate))
-      {
-        throw new Error("The WebGPU candidate does not share the canonical contract identity");
-      }
       if (root.CjsWebgpuBackendCandidate !== undefined || root.CjsWebgpuDevice !== undefined)
       {
         throw new Error("The root export eagerly exposes the WebGPU engine");

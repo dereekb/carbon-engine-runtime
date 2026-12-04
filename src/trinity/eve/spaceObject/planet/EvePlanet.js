@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/EvePlanet.h
 // Source: trinity/trinity/Eve/EvePlanet.cpp
 import { exposure as be } from "#be";
-import { ITr2BoundingBox } from "../../../../global/interfaces/ITr2BoundingBox.js";
+import { ITr2BoundingBox } from "../../../../trinity/core/ITr2BoundingBox.js";
 import { IWorldPosition } from "../../../core/IWorldPosition.js";
 import { ITr2SoundEmitterOwner } from "../../ITr2SoundEmitterOwner.js";
 import { ITr2CurveSetOwner } from "../../../curves/ITr2CurveSetOwner.js";

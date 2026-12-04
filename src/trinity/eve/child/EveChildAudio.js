@@ -12,7 +12,7 @@ import { vec3 } from "#math/vec3";
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { EveChildTransform } from "./EveChildTransform.js";
-import { ITr2DebugRenderable } from "#interfaces";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 
 
 /**

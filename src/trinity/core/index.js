@@ -64,3 +64,4 @@ export * from "./Tr2TextureAtlas.js";
 export * from "./Tr2TextureAtlasArea.js";
 
 export * from "./Tr2TextureAtlasMan.js";
+export * from "./ITr2BoundingBox.js";

@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { RenderingMode } from "#consts/graphics";
-import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
+import { ITr2RenderNode } from "./ITr2RenderNode.js";
 import { BlueList } from "#blue";
 import "#consts/graphics/trinityEnums";
 

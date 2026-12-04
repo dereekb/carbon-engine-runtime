@@ -1,4 +1,4 @@
-import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
+import { ITr2RenderNode } from "../../trinity/renderJob/node/ITr2RenderNode.js";
 import { meta } from "#schema";
 
 /**

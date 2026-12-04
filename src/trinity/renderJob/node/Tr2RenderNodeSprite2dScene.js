@@ -3,7 +3,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2RenderNodeSprite2dScene.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
-import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
+import { ITr2RenderNode } from "./ITr2RenderNode.js";
 
 /** A render-graph node that draws a sprite scene into a destination texture, over an optional background node. */
 @be.define({

@@ -1,7 +1,7 @@
 import { blue as blueService } from "#blue/blue";
 import { meta } from "#schema";
 import { blue } from "#blue";
-import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
+import { ITr2RenderNode } from "../../trinity/renderJob/node/ITr2RenderNode.js";
 import { vec4 } from "#math/vec4";
 import { PixelFormat, TextureType } from "#consts/render-context";
 import { Tr2RenderTarget } from "../../trinity/core/device/Tr2RenderTarget.js";

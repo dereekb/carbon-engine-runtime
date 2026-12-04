@@ -1,7 +1,7 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
-import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 // Source: trinity/trinity/Eve/EveTransform.h
 // Source: trinity/trinity/Eve/EveTransform.cpp
 // Source: trinity/trinity/Eve/EveTransform_Blue.cpp
@@ -24,7 +24,10 @@ import { EveBasicPerObjectData } from "../../core/rawData/perObjectData/EveBasic
 import { Tr2Transform } from "../../core/Tr2Transform.js";
 import { EveLODHelper, Tr2Lod } from "../EveLODHelper.js";
 import { TR2_PICK_TYPE_DEFAULT, Tr2PickType } from "#consts/graphics/tr2PickType";
-import { ITr2BoundingBox, ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2BoundingBox } from "../../core/ITr2BoundingBox.js";
+import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObjectReference.js";
 import { TriDebugFont } from "../../core/TriDebugTextRenderer.js";
 import { IWorldPosition } from "../../core/IWorldPosition.js";
 import { IInitialize } from "#exposure/IInitialize";

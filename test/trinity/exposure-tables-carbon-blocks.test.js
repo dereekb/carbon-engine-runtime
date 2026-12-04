@@ -4,7 +4,7 @@ import test from "node:test";
 import * as trinity from "../../npm/dist/trinity/index.js";
 import * as audio from "../../npm/dist/audio/index.js";
 import { IRoot, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { ITr2BoundingBox } from "../../npm/dist/global/interfaces/index.js";
+import { ITr2BoundingBox } from "../../npm/dist/trinity/core/ITr2BoundingBox.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 const X = { ...audio, ...trinity };

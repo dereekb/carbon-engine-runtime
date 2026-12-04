@@ -16,6 +16,7 @@ import { meta } from "#schema";
  *
  * @carbon
  */
+@meta.define("Tr2DebugObjectReference")
 export class Tr2DebugObjectReference
 {
   /**
@@ -102,7 +103,3 @@ export class Tr2DebugObjectReference
 // Carbon's operator< (cpp:89-100) orders by pointer address, which JavaScript
 // objects do not have; it exists only to key std::set/std::map, so it is not
 // ported. The renderer keys its containers another way.
-
-// Declared as a call, not a decorator: global/interfaces is imported straight
-// from source by tests, and raw Node cannot parse decorator syntax.
-meta.define("Tr2DebugObjectReference")(Tr2DebugObjectReference);

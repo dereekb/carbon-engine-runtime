@@ -1,7 +1,7 @@
 
 import { exposure as be } from "#be";
 import { INotify } from "../../blue/exposure/INotify.js";
-import { ITr2DebugRenderable } from "../../global/interfaces/ITr2DebugRenderable.js";
+import { ITr2DebugRenderable } from "../../blue/interfaces/ITr2DebugRenderable.js";
 import { IWorldPosition } from "../core/IWorldPosition.js";
 // Source: trinity/trinity/Eve/AudioGameObject.h
 // Source: trinity/trinity/Eve/AudioGameObject.cpp
@@ -14,7 +14,9 @@ import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
+import { ITr2DebugRenderer2 } from "../../blue/interfaces/ITr2DebugRenderer2.js";
+import { Tr2DebugColor } from "../../blue/interfaces/Tr2DebugColor.js";
+import { Tr2DebugObjectReference } from "../../blue/interfaces/Tr2DebugObjectReference.js";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
 
 

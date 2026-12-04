@@ -3,7 +3,7 @@ import { IBluePlacementObserver } from "#blue/interfaces/IBluePlacementObserver"
 import { ITr2Interior } from "./ITr2Interior.js";
 import { ITr2InteriorDynamic } from "./ITr2InteriorDynamic.js";
 import { ITr2Pickable } from "../../../trinity/core/ITr2Pickable.js";
-import { ITr2BoundingBox } from "#interfaces/ITr2BoundingBox";
+import { ITr2BoundingBox } from "../../../trinity/core/ITr2BoundingBox.js";
 // Source: trinity/trinity/Interior/Tr2IntSkinnedObject.h
 import { type } from "#schema";
 import { CcpTime, IInitialize, INotify } from "#blue";

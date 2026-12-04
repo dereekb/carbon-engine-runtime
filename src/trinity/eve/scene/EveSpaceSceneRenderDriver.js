@@ -22,7 +22,7 @@ import { exposure as be } from "#be";
 // calls in order; that contract is written on EveSpaceScene itself, and this is
 // the driver it describes.
 import { type } from "#schema";
-import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
+import { ITr2RenderNode } from "../../renderJob/node/ITr2RenderNode.js";
 import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
 import { CjsDofLayerPass, DepthStencilFormat, INVALID_UPSCALING_CONTEXT_ID, PixelFormat, TextureType, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingTechnique } from "#consts/render-context";
