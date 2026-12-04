@@ -1,3 +1,4 @@
+import { isPlainObject } from "../../global/blueexposure/type.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { GraphUpdater } from "./GraphUpdater.js";
 
@@ -71,14 +72,15 @@ export class CjsBlueClassesGraph
    * changed members.
    *
    * @param {object} target The object written.
-   * @param {object} values The values to write; the root's `_type` may be left out.
+   * @param {object} values Plain-object values to write; the root's `_type` may be left out.
    * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask`, `skipWrite` and `skipInitialize`.
    * @returns {Map<object, string[]>|false} Each object changed, to the keys of its changed members; false when
    *   nothing changed.
-   * @throws {TypeError} For a target that is not built, or values a member refuses.
+   * @throws {TypeError} For a non-plain root, a target that is not built, or values a member refuses.
    */
   SetValues(target, values, options = {})
   {
+    if (!isPlainObject(values)) throw new TypeError("SetValues: values must be a plain object");
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
     {
       case CjsBlueClassesGraph.Target.VALUES:
@@ -95,14 +97,15 @@ export class CjsBlueClassesGraph
    * left out; when given, it must name the class.
    *
    * @param {Function} clazz The class made.
-   * @param {object} values Its values.
+   * @param {object} values Its plain-object values.
    * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask` and `skipInitialize`.
    * @returns {object} The new object.
-   * @throws {TypeError} When the values name another class, for a target that is not built, or for values a member
+   * @throws {TypeError} For a non-plain root, values naming another class, an unbuilt target, or values a member
    *   refuses.
    */
   ClassFrom(clazz, values, options = {})
   {
+    if (!isPlainObject(values)) throw new TypeError("ClassFrom: values must be a plain object");
     const classId = ClassInfo.exposeToBlue(clazz).classId;
     switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
     {
