@@ -1,3 +1,4 @@
+import { blue } from "#blue";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
@@ -437,10 +438,13 @@ export class EveModularObjectModifier extends IRoot
 }
 
 
-/** Creates an empty modular station after the injected SOF catalog is ready. */
+/**
+ * Creates an empty modular station after the injected SOF catalog is ready.
+ * @adapted Awaits the JavaScript SOF startup using the existing Blue services.
+ */
 export async function CreateModularObject(sof, factionName = "", raceName = "", objectLoader = null)
 {
-  await sof.InitializeAsync();
+  await sof.Initialize(blue);
   const object = new EveStation2();
   const data = new EveChildPartData();
   data.faction = String(factionName);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { composeStubResMan } from "../support/stubResMan.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
 import { installSofResMan, sofCatalogue } from "../support/sofResMan.js";
 import { EveStation2, EveChildPartData, EveChildMesh, EveModularObjectModifier, CreateModularObject } from "../../npm/dist/trinity/eve/index.js";
@@ -93,9 +94,17 @@ test("CreateModularObject waits for the injected SOF catalog", async () => {
   const ready = deferred();
   installSofResMan(async () => { await ready.promise; return sofCatalogue(data()); });
   const sof = (await new EveSOF().Register({ dataPath: "res:/sof/data.black" }));
+  const initialize = sof.Initialize;
+  let receivedBlue = null;
+  sof.Initialize = function (services)
+  {
+    receivedBlue = services;
+    return initialize.call(this, services);
+  };
   let settled = false;
   const pending = CreateModularObject(sof, "neutral", "neutral").then(value => { settled = true; return value; });
   await nextTurn();
+  assert.equal(receivedBlue, blue);
   assert.equal(settled, false);
   ready.resolve();
   const [owner, modifier] = await pending;
