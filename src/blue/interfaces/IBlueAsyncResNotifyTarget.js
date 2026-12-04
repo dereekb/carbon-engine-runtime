@@ -37,10 +37,9 @@ export class IBlueAsyncResNotifyTarget
   /**
    * Ours: lets go of a resource for good: releases what was derived from it,
    * empties every slot holding it, and removes the holder's notify link. The
-   * resource manager calls it when a link expires (Carbon never expires a
-   * resource), and a holder's Destruct calls it for each resource it holds,
-   * where Carbon's destructor calls RemoveNotifyTarget. One method does the
-   * whole release, so it is never repeated.
+   * resource manager calls it when a link expires. Native destructor bodies
+   * instead call the resource's RemoveNotifyTarget directly; this callback
+   * does not replace their teardown or the desMan's member release.
    *
    * @abstract
    * @param {import("../resman/BlueAsyncRes.js").BlueAsyncRes} _resource The resource let go of.

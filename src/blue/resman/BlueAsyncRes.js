@@ -337,7 +337,7 @@ export class BlueAsyncRes extends IBlueResource
    * Registers an owner for this resource's cached-data notifications.
    * Carbon: BlueAsyncRes::AddNotifyTarget (blue/src/BlueAsyncRes.cpp:261-290).
    * @carbon
-   * @adapted Expiring JavaScript owner links remain stored by resMan.notify.
+   * @adapted Expiring JavaScript links live in resMan.notify; repeated Add renews the link rather than asserting as Carbon does.
    * @param {IBlueAsyncResNotifyTarget} owner The owner receiving resource callbacks.
    * @returns {void}
    */
@@ -350,7 +350,7 @@ export class BlueAsyncRes extends IBlueResource
    * Removes this resource's cached-data notification link to an owner.
    * Carbon: BlueAsyncRes::RemoveNotifyTarget (blue/src/BlueAsyncRes.cpp:292-347).
    * @carbon
-   * @adapted Expiring JavaScript owner links remain stored by resMan.notify.
+   * @adapted Expiring JavaScript links live in resMan.notify; an unregistered owner is ignored rather than logged as Carbon does.
    * @param {IBlueAsyncResNotifyTarget} owner The previously registered owner.
    * @returns {void}
    */

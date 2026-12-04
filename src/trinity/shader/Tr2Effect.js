@@ -1060,22 +1060,20 @@ export class Tr2Effect extends Tr2Material
   }
 
   /**
-   * Renews this effect itself, and nothing below it: its device residency (its constant buffers) and its own
-   * link to its effect resource. It never goes down. What the effect holds (the effect resource, its texture
-   * parameters and their textures) is renewed by whoever reaches those objects: IsGood for an effect that is
-   * drawn, a walk from the root for one that is hidden.
+   * Renews device residency, then the effect resource and this owner's notification link through IsGood.
+   * Texture parameters are renewed separately by the draw check or the walk that reaches them.
    *
    * Ours: Carbon has no KeepAlive. It keeps things by reference counts and destructors and has no timed sweep.
    * JavaScript has no destructors, so residency is timed and use is the signal.
    *
-   * @adapted No destructors, so residency is timed and renewed by use; the link to the effect resource belongs to this owner, so only it can renew it.
+   * @adapted JavaScript residency is timed: use renews device state and calls the effect resource's IsGood with this owner to renew the resource and its link.
    * @returns {void}
    */
   KeepAlive()
   {
     // Use registers the effect as a device resource; Carbon's constructor does (Tr2DeviceResource.cpp:10-13).
     Tr2DeviceResource.prototype.KeepAlive.call(this);
-    if (this.effectResource) blue.resMan.notify.KeepAlive(this, this.effectResource);
+    if (this.effectResource) this.effectResource.IsGood(this);
   }
 
   /**
