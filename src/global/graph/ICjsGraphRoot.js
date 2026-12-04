@@ -134,35 +134,6 @@ export class ICjsGraphRoot
   }
 
   /**
-   * Returns an object's values. The object must be exactly this class.
-   *
-   * CjsGraph.get behind this class's door.
-   *
-   * @param {object} object An instance of exactly this class.
-   * @param {object} [options] As CjsGraph.get.
-   * @returns {object} A plain bag.
-   */
-  static get(object, options)
-  {
-    return CjsGraph.get(CjsGraph.door(this, object), options);
-  }
-
-  /**
-   * Writes values into an object. The object must be exactly this class, and a _type the values name must be it.
-   *
-   * CjsGraph.set behind this class's door.
-   *
-   * @param {object} object An instance of exactly this class.
-   * @param {?object} values Plain values.
-   * @param {object} [options] As CjsGraph.set.
-   * @returns {object|false} What changed, or false.
-   */
-  static set(object, values, options)
-  {
-    return CjsGraph.set(CjsGraph.door(this, object), CjsGraph.doorValues(this, values), options);
-  }
-
-  /**
    * Creates an instance of this class from plain values. A _type the values name must be this class.
    *
    * @param {object} values Plain values.

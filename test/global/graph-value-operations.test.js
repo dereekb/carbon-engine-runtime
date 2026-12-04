@@ -903,7 +903,7 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   assert.equal(visited[0], object);
 });
 
-test("a class static is the graph's door with one check: exactly that class, and a matching _type", () =>
+test("root classes have no static get or set; from keeps its concrete class contract", () =>
 {
   class Base extends ICjsGraphRoot { name = ""; }
   class Derived extends Base {}
@@ -919,19 +919,16 @@ test("a class static is the graph's door with one check: exactly that class, and
   const base = Base.from({ name: "a" }, options), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" }, options);
   assert.equal(derived.constructor, Derived);
 
-  assert.deepEqual(Base.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
-  assert.deepEqual(Base.set(base, { name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), { name: "b" });
-  assert.equal(Base.set(base, { name: "b", _type: "GraphDoorBase" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  for (const Constructor of [ ICjsGraphRoot, Base, Derived ])
+  {
+    assert.equal("get" in Constructor, false, "values are read through the instance door");
+    assert.equal("set" in Constructor, false, "values are written through the instance door");
+  }
   assert.equal("copy" in Base, false);
   assert.equal("clone" in Base, false);
 
-  for (const refused of [
-    () => Base.get(derived, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(derived, { name: "x" }, { allowedOrigins: ClassInfo.typedOrigins }),
-    () => Base.get(null, { allowedOrigins: ClassInfo.typedOrigins }), () => Derived.get(base, { allowedOrigins: ClassInfo.typedOrigins })
-  ]) assert.throws(refused, /takes exactly its own class/);
   assert.throws(() => Base.from({ _type: "GraphDoorDerived" }, options), /ClassFrom: values of GraphDoorDerived cannot make a GraphDoorBase/);
-  assert.throws(() => Base.set(base, { _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }), /takes values of its own class, not _type GraphDoorDerived/);
-  assert.equal(derived.name, "d", "a refused write changes nothing");
+  assert.equal(derived.name, "d", "refused creation leaves the existing derived object unchanged");
 
   // The graph's own doors take any registered object.
   assert.deepEqual(CjsGraph.get(derived, { allowedOrigins: ClassInfo.typedOrigins, full: true }), { name: "d" });
