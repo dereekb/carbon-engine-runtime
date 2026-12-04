@@ -686,7 +686,8 @@ export class CjsLibrary
         }
         if (installedPolicy) Object.assign(this._configured, CopyConfiguration(installedPolicy));
         if (this._configurationOwners?.paths !== blue.paths) delete this._configured.paths;
-        this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: TriSettingsRegistrar.getSettings() };
+        blue.settings = TriSettingsRegistrar.getSettings();
+        this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: blue.settings };
         // Reattaching the same manager does not reboot its cache or consumers.
         const startup = installedPolicy
           ? LiveConfiguration(this._configuration, this._configurationOwners.settings)

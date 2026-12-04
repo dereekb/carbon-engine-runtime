@@ -60,6 +60,9 @@ export class CjsBlue
   /** Carbon's `BeClasses` (BlueClasses.cpp:28): blueexposure's registry, made by `BlueClasses.initialize()`. */
   classes = BlueClasses.initialize() ? BeClasses : null;
 
+  /** Shared settings owner installed by CjsLibrary; Blue imports no settings implementation. */
+  settings = null;
+
   /** SOF service; absent until supplied or explicitly requested at initialization. */
   sof = null;
 
