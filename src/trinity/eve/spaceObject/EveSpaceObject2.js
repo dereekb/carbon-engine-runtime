@@ -6,7 +6,7 @@ import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRendera
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp
 // Source: trinity/trinity/Eve/SpaceObject/EveSpaceObject2_Blue.cpp
-import { IsMatch, BlueList } from "#blue";
+import { IsMatch, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import { FLOAT_MAX } from "../../core/view/TriFrustum.js";
 import { IEveShadowCaster } from "../IEveShadowCaster.js";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
@@ -104,10 +104,8 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     "effectChildren"
   ],
   abstract: true,
-  // EveSpaceObject2.h:220-246: the C++ base list, in Carbon's order, less IBlueAsyncResNotifyTarget (h:225).
-  // IBlueAsyncResNotifyTarget is ported (blue/interfaces), but this class does not implement its RemoveCachedData (ours, IBlueAsyncResNotifyTarget.js):
-  // listing it would install the interface's abstract thrower and make a cast to it succeed.
-  inherit: [ IInitialize, ITr2Renderable, IEveSpaceObject2, IEveShadowCaster, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2DebugRenderable, IListNotify, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, EveEntity ],
+  // Carbon's native bases, in declaration order (EveSpaceObject2.h:221-246).
+  inherit: [ IInitialize, ITr2Renderable, IEveSpaceObject2, IEveShadowCaster, IBlueAsyncResNotifyTarget, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2DebugRenderable, IListNotify, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, EveEntity ],
   interfaces: [ EveEntity, IEveShadowCaster, IInitialize, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, ITr2LightOwner, IEveSpaceObjectAttachmentOwner ],
   members: [
     [ be.ATTR_CHOOSER, "reflectionMode", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.EntityComponents.ReflectionMode" ],
@@ -818,7 +816,6 @@ export class EveSpaceObject2 extends IInitialize
    * Releases damage-filter sessions, geometry notifications and owner back pointers.
    * Carbon: ~EveSpaceObject2 (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:235-257).
    * @adapted Detaches owned list observers as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204), retaining content.
-   * @adapted Removes any manager-owned geometry link; native notification acquisition is currently unported.
    * @adapted Audio geometry is unported and audio teardown is outside this task's scope.
    * @returns {void}
    */
@@ -1185,13 +1182,11 @@ export class EveSpaceObject2 extends IInitialize
    * Hands the updater the mesh's geometry the first time it is seen, so a
    * skinned hull animates from the granny file that geometry keeps.
    *
-   * Carbon `PrepareForAnimation` (cpp:3176-3199). Carbon also moves the ship's
-   * own notify target to the new geometry; here the updater pulls the
-   * geometry's changes itself at use (Tr2GrannyAnimation.SetSharedGeometryRes),
-   * and the audio geometry is not ported.
+   * Carbon PrepareForAnimation (EveSpaceObject2.cpp:3166-3191) moves this object's
+   * geometry notification link after binding the animation updater.
    *
-   * @adapted An expiring manager link can detach the updater while the mesh reacquires
-   *   the same cached handle, so compare the updater's actual binding too.
+   * @adapted Timed owner links renew through IsGood; a detached updater may need
+   *   the same cached geometry rebound. Audio geometry remains unported.
    * @carbon
    */
   PrepareForAnimation()
@@ -1200,10 +1195,13 @@ export class EveSpaceObject2 extends IInitialize
     if (geometryRes && (geometryRes !== this._geometryResFromMesh
       || geometryRes !== this.animationUpdater.GetSharedGeometryRes()))
     {
+      if (this._geometryResFromMesh) this._geometryResFromMesh.RemoveNotifyTarget(this);
       this._geometryResFromMesh = geometryRes;
       this.animationUpdater.SetUseMeshBinding(true);
       this.animationUpdater.SetSharedGeometryRes(geometryRes);
+      geometryRes.AddNotifyTarget(this);
     }
+    if (geometryRes) geometryRes.IsGood(this);
   }
 
   /**
@@ -2565,18 +2563,16 @@ export class EveSpaceObject2 extends IInitialize
   }
 
   /**
-   * Rebuilds the cached overlay/shadow area-block lists from the current mesh
-   * (Carbon RebuildCachedData, EveSpaceObject2.cpp:2077-2097, triggered there by
-   * the geometry-resource load callback). TYPE_ALL = shadow-casting OPAQUE +
-   * TRANSPARENT + DECAL areas; TYPE_OPAQUEONLY = shadow-casting OPAQUE; the
-   * shadow list groups OPAQUE areas by shared material. All coalesced.
-   * Carbon (cpp:2408-2419) calls CollectOverlayAreaBlocks from the geometry-resource
-   * notify callback; here it rebuilds lazily on first batch use from the mesh areas alone.
+   * Rebuilds overlay/shadow blocks and derives a missing sphere for an uninitialized rig.
+   * Carbon: EveSpaceObject2::RebuildCachedData (EveSpaceObject2.cpp:2407-2445).
    *
-   * @adapted
+   * @adapted Existing lazy mesh-edit rebuilding shares this callback; JavaScript clears
+   *   its cached vectors before rebuilding. Resource use renews this owner's link.
    * @carbon
+   * @param {import("../../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} [_resource] Notifying geometry.
+   * @returns {void}
    */
-  RebuildCachedData()
+  RebuildCachedData(_resource)
   {
     this.ReleaseCachedData();
     if (!this.mesh) return;
@@ -2590,16 +2586,31 @@ export class EveSpaceObject2 extends IInitialize
       collector.Optimize();
     }
     this._cachedAreaBlocksBuilt = true;
+
+    if (!this.animationUpdater || this.animationUpdater.IsInitialized()) return;
+    const geometry = this._geometryResFromMesh;
+    if (!geometry || !geometry.IsGood(this)) return;
+    if (this.boundingSphereRadius < 0)
+    {
+      geometry.RecalculateBoundingSphere();
+      const sphere = vec4.create();
+      geometry.GetBoundingSphere(this.mesh.GetMeshIndex(), sphere);
+      vec3.copy(this.boundingSphereCenter, sphere);
+      this.boundingSphereRadius = sphere[3];
+    }
   }
 
   /**
    * Drops the cached overlay and shadow area-block lists so the next batch call
    * rebuilds them from the current mesh.
+   * Carbon: EveSpaceObject2::ReleaseCachedData (EveSpaceObject2.cpp:2393-2405).
    *
-   * @implemented
+   * @adapted Audio geometry remains unported; the lazy-rebuild flag is JavaScript cache state.
    * @carbon
+   * @param {import("../../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} [_resource] Notifying geometry.
+   * @returns {void}
    */
-  ReleaseCachedData()
+  ReleaseCachedData(_resource)
   {
     for (const blocks of this._overlayMeshAreaBlocks)
     {
@@ -2607,6 +2618,20 @@ export class EveSpaceObject2 extends IInitialize
     }
     this._shadowMeshOpaqueAreas.length = 0;
     this._cachedAreaBlocksBuilt = false;
+  }
+
+  /**
+   * Drops this object's expired geometry link and derived area blocks.
+   * The mesh and animation updater own their separate notification links.
+   *
+   * @param {import("../../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} resource Expired geometry.
+   * @returns {void}
+   */
+  RemoveCachedData(resource)
+  {
+    this.ReleaseCachedData(resource);
+    if (this._geometryResFromMesh === resource) this._geometryResFromMesh = null;
+    resource.RemoveNotifyTarget(this);
   }
 
   /**
