@@ -397,7 +397,7 @@ export class GraphUpdater
    *
    * @adapted the items are iterated, a BlueList, a plain array or a Set alike, where Carbon calls GetSize and GetAt.
    *   An item written here that is a graph root (`_IsGraphRoot`: an IRoot or an ICjsGraphRoot) carries its guid as
-   *   `_guid` (ours, `ICjsGraphRoot.getGuid`) unless
+   *   `_guid` (ours, `ICjsGraphRoot.GetGuid`) unless
    *   skipping guids: list matching in `Update` is its one reader.
    * @param {Iterable<?object>} list The list.
    * @returns {Array<?object>} The items' values.
@@ -409,7 +409,7 @@ export class GraphUpdater
     {
       const values = this._WriteIRoot__Pointer(item);
       if (!this._skipGUIDs && values !== null && Object.hasOwn(values, "_type") && GraphUpdater._IsGraphRoot(item))
-        values._guid = ICjsGraphRoot.getGuid(item);
+        values._guid = item.GetGuid();
       items.push(values);
     }
     return items;
@@ -870,7 +870,8 @@ export class GraphUpdater
 
   /**
    * Ours: whether an object's values are for the object held: by guid when they carry one (only a graph root has one,
-   * `ICjsGraphRoot.getGuid`), otherwise by class, as an item without identity matches by position.
+   * `ICjsGraphRoot.GetGuid`), otherwise by class, as an item without identity matches by position.
+   * @adapted Values use session GUIDs to match existing graph roots.
    *
    * @param {object} current The object held.
    * @param {object} value Its values.
@@ -879,7 +880,7 @@ export class GraphUpdater
   _Matches(current, value)
   {
     if (Object.hasOwn(value, "_guid"))
-      return GraphUpdater._IsGraphRoot(current) && ICjsGraphRoot.getGuid(current) === value._guid;
+      return GraphUpdater._IsGraphRoot(current) && current.GetGuid() === value._guid;
     return ClassInfo.exposeToBlue(current.constructor).classId === value._type;
   }
 
@@ -899,6 +900,7 @@ export class GraphUpdater
    * Ours: the objects an object list's values give, in order: an item with `_guid` matches the first held item of that
    * guid, each held item once, so a guid given twice is matched once; an item without identity matches the held item
    * at its place.
+   * @adapted JavaScript collection values match held roots by session GUID or position.
    *
    * @param {Array<?object>} items The items held.
    * @param {Array<?object>} values The items' values.
@@ -910,7 +912,7 @@ export class GraphUpdater
     for (const item of items)
     {
       if (item === null || !GraphUpdater._IsGraphRoot(item)) continue;
-      const guid = ICjsGraphRoot.getGuid(item);
+      const guid = item.GetGuid();
       if (!byGuid.has(guid)) byGuid.set(guid, item);
     }
 

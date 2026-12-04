@@ -123,17 +123,6 @@ export class ICjsGraphRoot
   }
 
   /**
-   * A graph root's guid, as `GetGuid`.
-   *
-   * @param {ICjsGraphRoot} object A graph root.
-   * @returns {number} The guid.
-   */
-  static getGuid(object)
-  {
-    return object.GetGuid();
-  }
-
-  /**
    * Creates an instance of this class from plain values. A _type the values name must be this class.
    *
    * @param {object} values Plain values.

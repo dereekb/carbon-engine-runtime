@@ -177,7 +177,7 @@ test("an object list's graph-root items carry their guids, kept between asks; no
   root.child = child;
   root.items.push(a, b);
   const values = blue.classes.graph.GetValues(root);
-  assert.equal(values.items[0]._guid, ICjsGraphRoot.getGuid(a));
+  assert.equal(values.items[0]._guid, a.GetGuid());
   assert.equal(values.items[1]._guid, b.GetGuid());
   assert.ok(values.items[0]._guid > 0 && values.items[0]._guid !== values.items[1]._guid);
   assert.equal("_guid" in values, false, "the root is no list item");
