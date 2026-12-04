@@ -12,7 +12,7 @@
 //    re-export the class; and the device resources that call its static
 //    registry as Carbon's do (TriDevice::RegisterResource), which TriDevice.js
 //    never reaches by import (the Trinity index supplies what it needs).
-//    CjsTrinity.js imports no Trinity class at all.
+//    CjsTrinity.js receives the host's device; it does not import TriDevice.
 // 2. Storing `trinity.device` in a field or on an object is refused: a swapped
 //    device would leave the stored one behind. A local variable inside one call
 //    is fine.

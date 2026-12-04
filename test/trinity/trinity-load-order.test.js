@@ -1,8 +1,6 @@
-// Every class imports `trinity`, and Tr2DeviceResource is applied while classes
-// are being defined (a bag's `inherit`). If CjsTrinity's imports reached a class that
-// inherits it, loading Tr2DeviceResource.js first would ask for it before it
-// exists. Each module here is loaded FIRST, in a fresh process, so any such cycle
-// fails here rather than in a host that happens to import in that order.
+// Every class can import `trinity`; its font shutdown dependency also reaches
+// device-resource classes. Load each entry FIRST in a fresh process so any
+// initialization-order failure is caught independently of a host's import order.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";

@@ -707,7 +707,7 @@ export class CjsLibrary
 
   /**
    * Releases this library's attachments and backend; Blue services remain alive.
-   * @adapted Application cleanup does not restore or shut down process-wide Blue owners.
+   * @adapted Application cleanup delegates font/device shutdown to Trinity and leaves process-wide Blue owners alive.
    * @returns {Promise<CjsLibrary>} This library after application cleanup.
    */
   async Shutdown()
@@ -716,7 +716,6 @@ export class CjsLibrary
     this._backendOwner.Invalidate();
     if (this._startedTrinity)
     {
-      Tr2FontManager.shutdown();
       trinity.Shutdown();
       this._startedTrinity = false;
     }

@@ -1,22 +1,20 @@
 // Source: trinity/trinity/trinity.cpp:200-296 (InitializeTrinity)
 // Source: trinity/trinity/TriDevice.h:135-136, :262-266, :347 (RegisterResource, GetResourcesRegistered, gTriDev)
 // Source: trinity/trinity/TriDevice.cpp:1041, :1084-1106
+// Source: trinity/trinity/Font/Tr2FontManager.cpp:76-84 (Shutdown)
 
 import { blue, IBlueEvents } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
 import { noise } from "../global/math/noise.js";
+import { Tr2FontManager } from "./font/Tr2FontManager.js";
 import { TRINITY } from "./core/device/trinityTickCookie.js";
 import { Tr2GlobalVariableStore } from "./core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "./generated/trinityCore/enums.js";
 
-// IMPORTS NOTHING THAT REACHES THE DEVICE-RESOURCE CLASSES. Every class imports
-// `trinity`, and Tr2DeviceResource is applied while classes are being defined
-// (the bag's `inherit`), so if this module's imports reached a class that inherits it,
-// loading Tr2DeviceResource.js first would ask for it before it exists. The
-// device, the font manager and the renderer are therefore handed to
-// `Initialize` by the host's composition (CjsLibrary), which imports them;
-// the variable store's module is light and created here. scripts/lint-device-imports.js
-// and test/trinity/trinity-load-order.test.js keep it so.
+// The host supplies the device, font-manager instance and renderer during
+// attachment. The font-manager class is imported for its shutdown door; no
+// device or font singleton is acquired here on import. Fresh-process tests in
+// test/trinity/trinity-load-order.test.js cover the holder and resource entries.
 
 /**
  * Gives runtime classes one import for the state Carbon exposes through its Trinity Python module
@@ -92,8 +90,8 @@ export class CjsTrinity extends IBlueEvents
    *   composition (`CjsLibrary.AttachTrinity`) builds the device for the
    *   backend it chose and hands it in with the font manager (Carbon's
    *   `Tr2FontManager::Initialize`, trinity.cpp:290) and the renderer whose
-   *   `Initialize` runs at :292: this module imports none of them, so that every
-   *   class can import `trinity`. Trinity never chooses a backend.
+   *   `Initialize` runs at :292. The font-manager class also supplies Shutdown;
+   *   every class can import `trinity`. Trinity never chooses a backend.
    * @param {object} options Start-up options.
    * @param {object} options.device The `TriDevice` the host built.
    * @param {object} options.fontManager The font manager, from `Tr2FontManager.initialize()`.
@@ -157,12 +155,14 @@ export class CjsTrinity extends IBlueEvents
    * The registry and the variable store stay, so a later `Initialize` prepares
    * what is still registered.
    *
-   * Carbon's Trinity lives for the process; a host or test that starts it again stops it here. The font manager's own tick is stopped by its owner (`Tr2FontManager.shutdown`), which this module does not import.
+   * @adapted Carbon's Trinity lives for the process; this host shutdown calls Tr2FontManager.shutdown
+   *   (Tr2FontManager.cpp:76-84) to end the font singleton before releasing the device.
    *
    * @returns {CjsTrinity} This.
    */
   Shutdown()
   {
+    Tr2FontManager.shutdown();
     blue.os.UnregisterForTicks(this, TRINITY);
     if (this.device) this.device.ReleaseDeviceResources(TriStorageFlags.TRISTORAGE_ALL);
     this.device = null;
