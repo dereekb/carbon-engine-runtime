@@ -5,6 +5,8 @@ import { CjsBrowserBackend } from "../../../npm/dist/core/platform/CjsBrowserBac
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
+import { TriSettingsRegistrar } from "../../../npm/dist/trinity/core/TriSettingsRegistrar.js";
+import { SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 import "../../support/frameLoop.js";
 
 function services()
@@ -95,14 +97,19 @@ test("handler failure leaves requested state, providers and backend unpublished"
     assert.equal(CjsLibrary.instance, null);
 });
 
-test("unknown callback setting is rejected before realization", async t =>
+test("unregistered handler setting is held by the owner after realization", async t =>
 {
-    const create = t.mock.method(CjsBrowserBackend, "create", () => assert.fail("must validate first"));
+    const create = t.mock.method(CjsBrowserBackend, "create");
     const library = new CjsLibrary({ backends: { decisionHandler: () => ({ backend: Backend.GPU_FREE,
         configuration: { settings: { nonexistentBackendSetting: true } } }) } });
-    await assert.rejects(library.Initialize(services()), /not registered/);
-    assert.equal(create.mock.callCount(), 0);
-    assert.equal(library.GetConfiguration().requested.settings.nonexistentBackendSetting, undefined);
+    t.after(() => library.Shutdown());
+    await library.Initialize(services());
+    assert.equal(create.mock.callCount(), 1);
+    assert.equal(library.GetConfiguration().requested.settings.nonexistentBackendSetting, true);
+    const owner = { value: false };
+    new TriSettingsRegistrar(owner, "value", { name: "nonexistentBackendSetting", category: SettingCategory.DEBUGGING });
+    assert.equal(owner.value, true);
+    assert.equal(blue.settings.GetDefault("nonexistentBackendSetting"), false);
 });
 
 test("post-acquisition startup failure releases the new backend and restores providers and requests", async t =>

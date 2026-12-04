@@ -91,11 +91,13 @@ export class CjsLibrary
   /**
    * Replaces supplied named entries, retaining omitted entries without deep merge.
    * Before Initialize this records requests only. Afterwards it forwards only the
-   * supplied live entries to their existing owners. Reader and factory policies
+   * supplied live entries to their existing owners. Settings apply immediately through CjsSettings,
+   * which holds unregistered names. Reader and factory policies
    * are recorded for reboot, without invalidating or reloading cached resources.
    * Global append-only registrations
    * cannot be replaced or reset through this API. A failure is rethrown unchanged;
    * prior successful calls remain recorded and are not rolled back.
+   * @adapted Settings validation and preregistration holding belong to their value owner.
    */
   SetConfiguration(configuration)
   {
@@ -103,9 +105,8 @@ export class CjsLibrary
     if (this._initialization || this._acquisition) throw new Error("Configuration cannot change during initialization or backend acquisition.");
     const patch = CopyConfiguration(configuration);
     const immediate = this._previousServices
-      ? LiveConfiguration(patch, this._configurationOwners.settings)
+      ? LiveConfiguration(patch)
       : patch;
-    if (this._previousServices && patch.settings) this._ValidateConfigurationOwners({ settings: patch.settings });
     if (this._previousServices) this._ValidateConfigurationOwners(immediate);
     for (const [section, entries] of Object.entries(patch))
       this._configuration[section] = { ...this._configuration[section], ...entries };
@@ -118,7 +119,7 @@ export class CjsLibrary
    * Reader/factory policy changes remain in requested, while configured retains
    * the policy installed at startup. Applying those changes requires reboot;
    * this API never purges or reloads resources implicitly.
-   * LOAD settings also wait for reboot. Configured CREATE settings affect later
+   * Settings write immediately; LOAD/CREATE describe when owners read them. CREATE settings affect later
    * device creation. Backend decisions and realized support are read separately
    * through GetBackendDecision; changing requests does not recreate a live device. Shutdown does not undo global registry mutations.
    */
@@ -129,21 +130,18 @@ export class CjsLibrary
       failure: this._configurationFailure ? { ...this._configurationFailure } : null };
   }
 
-  /** Checks owner-supported constraints before any entry in a patch is applied. */
+  /**
+   * Checks the remaining registration constraints before entries are applied.
+   * @adapted Resource routes and append-only registrations retain their existing owner constraints.
+   */
   _ValidateConfigurationOwners(configuration)
   {
-    const { settings, resMan } = this._configurationOwners;
+    const { resMan } = this._configurationOwners;
     for (const [extension, loader] of Object.entries(configuration.objectLoaders || {}))
     {
       const route = resMan.GetExtensionRoute(extension);
       if (route?.loader && route.loader !== loader && !Object.hasOwn(configuration.extensions || {}, extension))
         throw new Error(`objectLoaders.${extension}: submit the corresponding extension route in the same patch; its loader is captured.`);
-    }
-    for (const [name, value] of Object.entries(configuration.settings || {}))
-    {
-      const entry = settings.FindSetting(name);
-      if (!entry) throw new RangeError(`Setting '${name}' is not registered`);
-      if (typeof value !== entry.valueType) throw new TypeError(`Setting '${name}' requires ${entry.valueType}`);
     }
     for (const section of ["imageHandlers", "paths", "outputs", "formats", "callbackModules"])
     {
@@ -376,13 +374,6 @@ export class CjsLibrary
     const configuration = CopyConfiguration(this._configuration);
     if (preference !== undefined) configuration.backends = { given: preference, request: preference[0] ?? null };
     const prepared = await this._backendOwner.Select({ configuration, canvas, alphaMode });
-    const settings = TriSettingsRegistrar.getSettings();
-    for (const [name, value] of Object.entries(prepared.configuration.settings))
-    {
-      const entry = settings.FindSetting(name);
-      if (!entry) throw new RangeError(`Setting '${name}' is not registered`);
-      if (typeof value !== entry.valueType) throw new TypeError(`Setting '${name}' requires ${entry.valueType}`);
-    }
     const { CjsBrowserBackend } = await import("./platform/CjsBrowserBackend.js");
     const backend = await CjsBrowserBackend.create({ canvas, alphaMode, report: prepared.report });
     try
@@ -688,7 +679,7 @@ export class CjsLibrary
         this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: blue.settings };
         // Reattaching the same manager does not reboot its cache or consumers.
         const startup = installedPolicy
-          ? LiveConfiguration(this._configuration, this._configurationOwners.settings)
+          ? LiveConfiguration(this._configuration)
           : this._configuration;
         // LOAD owners are class statics. Another completed application may have
         // configured them since this manager last ran. Restore this cache's
@@ -879,13 +870,9 @@ meta.define(CjsLibrary, {
 });
 
 
-/** Keeps live owner settings; reader registrations and LOAD policy wait for reboot. */
-function LiveConfiguration(configuration, settings)
+/** Keeps settings live while reader and factory registrations wait for reboot. */
+function LiveConfiguration(configuration)
 {
-  const result = Object.fromEntries(Object.entries(configuration)
+  return Object.fromEntries(Object.entries(configuration)
     .filter(([section]) => !REBOOT_CONFIGURATION_SECTIONS.has(section)));
-  if (result.settings)
-    result.settings = Object.fromEntries(Object.entries(result.settings)
-      .filter(([name]) => settings.GetSettingInfo(name).applies !== SettingApplies.LOAD));
-  return result;
 }

@@ -21,7 +21,7 @@ function services()
   return { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null };
 }
 
-test("LOAD policy remains requested until a fresh resource startup", async t =>
+test("LOAD settings write live; the existing cache restoration remains separate", async t =>
 {
   const original = TriTextureRes.compressUncompressedTextures;
   const library = new CjsLibrary({ settings: { compressUncompressedTextures: false } });
@@ -29,9 +29,9 @@ test("LOAD policy remains requested until a fresh resource startup", async t =>
   const owners = services();
   await library.Initialize(owners);
   library.SetConfiguration({ settings: { compressUncompressedTextures: true } });
-  assert.equal(TriTextureRes.compressUncompressedTextures, false);
+  assert.equal(TriTextureRes.compressUncompressedTextures, true);
   assert.equal(library.GetConfiguration().requested.settings.compressUncompressedTextures, true);
-  assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, false);
+  assert.equal(library.GetConfiguration().configured.settings.compressUncompressedTextures, true);
   library.Shutdown();
   await library.Initialize(owners);
   assert.equal(TriTextureRes.compressUncompressedTextures, false, "reattaching the same cache is not reboot");
@@ -117,7 +117,7 @@ test("live configuration applies scheduling but defers image-handler policy unti
   assert.equal(ImageIO.getImageHandler("png"), CjsPngFormat, "Shutdown does not undo global registration");
 });
 
-test("settings record configured values without claiming CREATE activation and prevalidate patches", async t =>
+test("settings write immediately without claiming CREATE activation and hold late names", async t =>
 {
   const owner = { value: 1 };
   new TriSettingsRegistrar(owner, "value", {
@@ -132,8 +132,12 @@ test("settings record configured values without claiming CREATE activation and p
   assert.equal(owner.value, 2);
   assert.equal(library.GetConfiguration().configured.settings.configurationTest, 2);
   assert.equal(registry.GetSettingInfo("configurationTest").applies, SettingApplies.CREATE);
-  assert.throws(() => library.SetConfiguration({ settings: { configurationTest: 3, missingConfigurationTest: 1 } }), /not registered/);
-  assert.equal(owner.value, 2);
+  library.SetConfiguration({ settings: { configurationTest: 3, missingConfigurationTest: 1 } });
+  assert.equal(owner.value, 3);
+  const late = { value: 0 };
+  new TriSettingsRegistrar(late, "value", { name: "missingConfigurationTest", category: SettingCategory.DEBUGGING });
+  assert.equal(late.value, 1);
+  assert.equal(registry.GetDefault("missingConfigurationTest"), 0);
 });
 
 test("pending reader policies do not call live owners or trigger a reload", async t =>
