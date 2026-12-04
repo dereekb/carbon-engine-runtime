@@ -40,16 +40,16 @@ test("Blue composition owns the resource manager and the holder keeps inert shar
   }
 });
 
-test("Blue Fetch delegates without interpreting DNA or changing options or results", async () =>
+test("Blue Fetch routes DNA and preserves resource requests and results", async () =>
 {
   const value = new CjsBlue(), options = {privateOption: {}}, result = {};
   const calls = [];
   value.resMan = {Fetch(input, received) { calls.push(["resource", input, received]); return result; }};
-  value.sof = {BuildFromDNA() { assert.fail("Blue does not orchestrate SOF"); }};
+  value.sof = {BuildFromDNA(input, received) { calls.push(["sof", input, received]); return result; }};
   for (const dna of ["chjita:caldarinavy:caldari", "mdeha01:deathless:deathless:layout?deathless_hangar"])
   {
     assert.equal(await value.Fetch(dna, options), result);
-    assert.deepEqual(calls.pop(), ["resource", dna, options]);
+    assert.deepEqual(calls.pop(), ["sof", dna, options]);
   }
   for (const resource of ["res:/thing:black:part", "dynamic:/inspacevideos:a:b", "http://localhost:5510/a:b", "res:\\thing:a:b", "hull:faction", {path: "res:/x.black"}])
   {
@@ -58,7 +58,7 @@ test("Blue Fetch delegates without interpreting DNA or changing options or resul
   }
   const failure = new Error("provider failure");
   value.resMan = {Fetch() { throw failure; }};
-  await assert.rejects(value.Fetch("a:b:c"), error => error === failure);
+  await assert.rejects(value.Fetch("res:/x.black"), error => error === failure);
 });
 
 test("first startup activates unchanged defaults and exact restoration returns them to inert", () =>

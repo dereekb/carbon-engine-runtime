@@ -4,7 +4,7 @@ import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 
-test("library routes DNA itself, returns the SOF's object and preserves resource requests", async t =>
+test("library delegates routing to Blue and preserves acquisition results", async t =>
 {
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
@@ -15,7 +15,7 @@ test("library routes DNA itself, returns the SOF's object and preserves resource
     return built;
   } };
   await library.Initialize({ sof });
-  t.mock.method(blue, "Fetch", () => assert.fail("library owns routing"));
+  const fetch = t.mock.method(blue, "Fetch");
   for (const dna of ["h:f:r", "h:f:r:layout?test"])
   {
     assert.equal(await library.Fetch(dna, options), built);
@@ -33,6 +33,7 @@ test("library routes DNA itself, returns the SOF's object and preserves resource
     assert.equal(await library.Fetch(path, options), resource);
     assert.deepEqual(calls.pop(), [path, options]);
   }
+  assert.equal(fetch.mock.callCount(), 6);
 });
 
 test("library preserves null builds and propagates SOF failures", async t =>

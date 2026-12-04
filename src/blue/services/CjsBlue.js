@@ -72,13 +72,28 @@ export class CjsBlue
   audio = new CjsWwiseSoundEngineStub();
 
   /**
-   * Delegates resource requests to ResMan without interpreting application data.
+   * Acquires DNA through SOF and resource paths through the resource manager.
    *
-   * Convenience access to the installed manager. SOF-aware routing belongs to CjsLibrary; retaining the SOF service does not make Blue its orchestrator. Options and results pass through unchanged; resMan owns readiness.
+   * @param {string|object} value DNA or a resource request.
+   * @param {object} [options] Options forwarded to the selected service.
+   * @param {boolean} [options.awaitResources=false] Wait for the result's resources through resMan.Watch.
+   * @returns {Promise<object|null>} The acquired object or the SOF's null result.
    */
-  async Fetch(value, options)
+  async Fetch(value, { awaitResources = false, ...options } = {})
   {
-    return this.resMan.Fetch(value, options);
+    let result;
+    if (typeof value === "string" && !/^[a-z][a-z0-9+.-]*:[/\\]/i.test(value)
+      && value.split(":").length >= 3)
+    {
+      if (!this.sof) throw new Error("SOF is not configured");
+      result = await this.sof.BuildFromDNA(value, options);
+    }
+    else
+    {
+      result = await this.resMan.Fetch(value, options);
+    }
+    if (awaitResources && result) await this.resMan.Watch(result);
+    return result;
   }
 
   /**

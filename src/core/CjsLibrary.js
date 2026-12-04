@@ -860,10 +860,7 @@ export class CjsLibrary
   }
 
   /**
-   * Acquires a live DNA graph through SOF, or an object/resource through resMan.
-   *
-   * Application routing belongs to the composition root; Blue only holds the services. The SOF returns the
-   * object; how it builds it is the SOF's.
+   * Delegates acquisition and resource readiness to Blue.
    *
    * @param {string} value DNA or resource path.
    * @param {object} [options] Options forwarded to the selected service, except `awaitResources`.
@@ -871,24 +868,9 @@ export class CjsLibrary
    *   reaches has loaded or failed (`BlueResMan.Watch`, ccpwgl's `Tw2Library.Fetch(source, awaitResources)`).
    * @returns {Promise<object|null>} Constructed graph, loaded resource, or the SOF's null build result.
    */
-  async Fetch(value, { awaitResources = false, ...options } = {})
+  async Fetch(value, options)
   {
-    const result = await this._Fetch(value, options);
-    if (awaitResources && result) await blue.resMan.Watch(result);
-    return result;
-  }
-
-  /** Routes one Fetch to the SOF or resMan. */
-  async _Fetch(value, options)
-  {
-    if (typeof value === "string" && !/^[a-z][a-z0-9+.-]*:[/\\]/i.test(value)
-      && value.split(":").length >= 3)
-    {
-      if (!blue.sof) throw new Error("SOF is not configured");
-      return blue.sof.BuildFromDNA(value, options);
-    }
-
-    return blue.resMan.Fetch(value, options);
+    return blue.Fetch(value, options);
   }
 }
 
