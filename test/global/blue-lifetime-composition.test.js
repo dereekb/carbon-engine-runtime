@@ -9,7 +9,7 @@ test("Blue composition supplies destruction services without starting the frame 
   const holder = new CjsBlue();
   assert.equal(holder.desMan, null);
   assert.equal(holder.traversal, null);
-  assert.deepEqual(holder.scenes, []);
+  assert.deepEqual(Array.from(holder.scenes), []);
   assert.equal(blue.desMan.constructor, CjsBlueDesMan);
   assert.equal(blue.traversal.constructor, CjsBlueTraversal);
   assert.equal(blue.desMan._traversal, null);

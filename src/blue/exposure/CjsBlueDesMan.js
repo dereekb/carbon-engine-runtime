@@ -87,7 +87,7 @@ export class CjsBlueDesMan
   /** Whole-walk machinery supplied by Blue composition. @type {?import("../services/CjsBlueTraversal.js").CjsBlueTraversal} */
   _traversal = null;
 
-  /** Scene roots supplied by Blue composition; registration and frame driving are separate. @type {?object[]} */
+  /** Scene registry supplied by Blue composition; frame driving is separate. @type {?import("./CjsBlueScenes.js").CjsBlueScenes} */
   _scenes = null;
 
   /** Scoped claims visit descendants, never the supplied boundary itself. @type {?import("../services/CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} */

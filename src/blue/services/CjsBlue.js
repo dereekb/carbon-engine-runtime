@@ -16,6 +16,7 @@ import { BluePaths } from "./BluePaths.js";
 import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
+import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
@@ -45,8 +46,8 @@ export class CjsBlue
   /** Walk service supplied by Blue composition. */
   traversal = null;
 
-  /** Shared scene roots; scene registration and frame driving are composed separately. */
-  scenes = [];
+  /** Inert scene registry; tick initialization and automatic ending removal remain separate. */
+  scenes = new CjsBlueScenes();
 
   /** Path service with no filesystem or remote cache installed initially. */
   paths = new BluePaths();
