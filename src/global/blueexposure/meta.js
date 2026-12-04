@@ -304,6 +304,9 @@ export const SettingApplies = Object.freeze({
 /** Every registered setting, in registration order (getSettings). */
 const SETTINGS = [];
 
+/** The value owner supplied once by its registrar; metadata registration never imports that owner. */
+let settingsOwner = null;
+
 /** The next setting's place in the global registration order, written on its record (`sequence`). */
 let settingSequence = 0;
 
@@ -325,7 +328,21 @@ export function getSettings()
 }
 
 /**
- * Registers one setting: checks its bag and adds its record to the global list and to the owner's class record.
+ * Connects the newly created value owner and delivers records made before its creation, in registration order.
+ * Called once by the registrar after publishing its singleton reference; later records are delivered directly.
+ *
+ * @adapted JavaScript modules register before or after the value owner exists, without a Trinity import here.
+ * @param {{RegisterSettingInfo: function(SettingRecord): *}} settings The existing value owner.
+ * @returns {void}
+ */
+export function initializeSettings(settings)
+{
+    settingsOwner = settings;
+    for (const record of SETTINGS) settingsOwner.RegisterSettingInfo(record);
+}
+
+/**
+ * Registers one setting in the metadata views, then delivers it to the value owner when that owner exists.
  * The one door for `meta.setting`, `be.setting` and `TriSettingsRegistrar`; Carbon's is the registrar's constructor
  * (TriSettingsRegistrar.h:19-23), which records only the name and the value's address.
  *
@@ -338,8 +355,8 @@ export function getSettings()
  * @param {boolean} carbon Whether the caller describes a Carbon setting (`be.setting`); it must agree with Carbon's
  *   name list.
  * @returns {SettingRecord} The record.
- * @throws {TypeError} For a malformed bag, an unregistered enum, a name on two keys, or a name Carbon's list
- *   contradicts.
+ * @throws {TypeError} For a malformed bag, an unregistered enum, a name on two keys, a name Carbon's list
+ *   contradicts, or a value the settings owner refuses.
  */
 export function registerSetting(owner, key, bag, carbon)
 {
@@ -383,6 +400,7 @@ export function registerSetting(owner, key, bag, carbon)
     // A class record compiled before its statics initialised (a decorated define) takes the setting now; a later
     // compile reads the list again.
     ClassInfo.getData(owner)?.settings.push(record);
+    if (settingsOwner !== null) settingsOwner.RegisterSettingInfo(record);
     return record;
 }
 

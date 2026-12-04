@@ -1,7 +1,7 @@
 // Source: trinity/trinity/TriSettingsRegistrar.h
-//   trinity/trinity/Tr2Renderer.cpp:1387-1391 (GetSettings)
+//   trinity/trinity/Tr2Renderer.cpp:1398-1402 (GetSettings)
 import { TriSettingNames } from "../../global/consts/trinity.js";
-import { getSettings, registerSetting } from "../../global/blueexposure/meta.js";
+import { initializeSettings, registerSetting } from "../../global/blueexposure/meta.js";
 import { CjsSettings } from "./CjsSettings.js";
 
 /**
@@ -10,8 +10,8 @@ import { CjsSettings } from "./CjsSettings.js";
  * settings.
  *
  * Here a class static is marked with `@be.setting({ ... })` (a Carbon name) or
- * `@meta.setting({ ... })` (ours) instead, and getSettings() registers every
- * marked static. Constructing a registrar is left for a value that has no
+ * `@meta.setting({ ... })` (ours) instead. Registration delivers each marked
+ * static to the shared value owner. Constructing a registrar is left for a value that has no
  * decorator: a module variable reached through accessors, or a static on a
  * resource class.
  *
@@ -42,24 +42,19 @@ export class TriSettingsRegistrar
   }
 
   /**
-   * The renderer's settings, created on first use as Carbon's function-local
-   * static is, with every registered setting in it.
+   * The renderer's settings, created on first use as Carbon's function-local static is.
    *
+   * @adapted Connects module metadata once; subsequent registrations deliver directly to this same owner.
    * @returns {CjsSettings} The registry.
    */
   static getSettings()
   {
-    const settings = TriSettingsRegistrar._settings ??= new CjsSettings();
-
-    // Carbon's registrars run in static-initialisation order (TriSettingsRegistrar.h:13-14). The global list is in
-    // registration order already: a name registered again keeps its first place.
-    for (const record of getSettings())
+    if (TriSettingsRegistrar._settings === null)
     {
-      const registered = settings.FindSetting(record.name);
-      if (registered !== null && registered.owner === record.owner && registered.key === record.key) continue;
-      settings.RegisterSettingInfo(record);
+      TriSettingsRegistrar._settings = new CjsSettings();
+      initializeSettings(TriSettingsRegistrar._settings);
     }
-    return settings;
+    return TriSettingsRegistrar._settings;
   }
 
   static _settings = null;
