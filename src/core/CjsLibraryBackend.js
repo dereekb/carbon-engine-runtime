@@ -7,8 +7,6 @@ import { SelectBackend } from "./platform/backendSelection.js";
  */
 export class CjsLibraryBackend
 {
-    static className = "CjsLibraryBackend";
-
     /** The selection report, shared with its caller for realization updates. */
     _decision = null;
 

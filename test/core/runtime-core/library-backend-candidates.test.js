@@ -160,8 +160,6 @@ test("default selector routes through both actual graphics probe owners", async 
     await SelectBackend(options({ skipEarlyExit: true }));
     assert.equal(gpu.mock.callCount(), 1);
     assert.equal(gl.mock.callCount(), 1);
-    assert.equal(CjsLibraryBackendWebgpu.className, "CjsLibraryBackendWebgpu");
-    assert.equal(CjsLibraryBackendWebgl.className, "CjsLibraryBackendWebgl");
 });
 
 test("configuration routing uses each owner before and after handler requirements", async t =>

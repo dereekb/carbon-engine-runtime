@@ -9,8 +9,6 @@ import { Tr2RenderContextALStub } from "../trinityal/stub/Tr2RenderContextALStub
  */
 export class CjsLibraryBackendStub
 {
-    static className = "CjsLibraryBackendStub";
-
     /**
      * Creates the stub AL and its sized back buffer without touching graphics APIs.
      * @adapted The browser library can own a stub with an optional sizing canvas.

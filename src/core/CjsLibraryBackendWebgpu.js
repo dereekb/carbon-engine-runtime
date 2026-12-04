@@ -15,8 +15,6 @@ import { ResolveDeviceRequirements } from "./platform/deviceLimits.js";
  */
 export class CjsLibraryBackendWebgpu
 {
-    static className = "CjsLibraryBackendWebgpu";
-
     /**
      * Collects detached WebGPU evidence using the disposable probe.
      * @adapted Browser asynchronous probing returns evidence without retaining device handles.

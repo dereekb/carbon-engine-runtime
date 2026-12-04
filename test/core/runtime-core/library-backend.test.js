@@ -27,7 +27,6 @@ function fixture(backends = {})
 test("retains the returned report for realization while readback is detached", async () =>
 {
     const owner = new CjsLibraryBackend();
-    assert.equal(CjsLibraryBackend.className, "CjsLibraryBackend");
     assert.equal(owner.GetDecision(), null);
     owner.Invalidate();
     assert.equal(owner.GetDecision(), null);

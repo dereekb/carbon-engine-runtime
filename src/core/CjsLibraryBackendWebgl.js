@@ -37,8 +37,6 @@ function Webgl2Translator(textureUnitBudget)
  */
 export class CjsLibraryBackendWebgl
 {
-    static className = "CjsLibraryBackendWebgl";
-
     /**
      * Collects detached WebGL2 evidence using the disposable probe.
      * @adapted Browser context attributes are inputs to the probe; no context handle is retained.
