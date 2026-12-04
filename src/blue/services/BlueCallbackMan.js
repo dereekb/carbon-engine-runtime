@@ -25,6 +25,8 @@ import { meta } from "#schema";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueCallbackManThreadData } from "./BlueCallbackManThreadData.js";
 import { BlueOS } from "./BlueOS.js";
+import { BlueCallbackManTicker } from "./BlueCallbackManTicker.js";
+import { SettingCategory, SettingApplies } from "../../global/blueexposure/meta.js";
 import { IBlueThreadMonitor } from "../interfaces/IBlueThreadMonitor.js";
 import { BeThreadMonitor, BlueThreadMonitor } from "./BlueThreadMonitor.js";
 import { ScopedThreadStatus } from "./ScopedThreadStatus.js";
@@ -62,6 +64,49 @@ let nextManagerSerial = 1;
 /** `BlueCallbackMan` - a callback queue run by its own workers or by `Update`. */
 export class BlueCallbackMan extends IBlueCallbackMan
 {
+  /** Whether service initialization starts workers; otherwise the host pumps Update. */
+  @meta.setting({
+    name: "callbackManUseWorkers",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.CREATE
+  })
+  static useWorkers = true;
+
+  /** Worker count at service initialization; the browser default counts CPU jobs, not native blocking I/O. */
+  @meta.setting({
+    name: "callbackManThreadCount",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.CREATE
+  })
+  static threadCount = 2;
+
+  /** Seconds per Update-mode pump, sampled at service initialization. */
+  @meta.setting({
+    name: "callbackManMainThreadTimeSlice",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.CREATE
+  })
+  static mainThreadTimeSlice = 0.005;
+
+  /** The adapter this manager registers for host ticks. */
+  _ticker = new BlueCallbackManTicker(this);
+
+  /**
+   * Starts the configured callback execution and registers its host-pump adapter.
+   * ResourceLoading.cpp:83-98 configures and runs the native background manager before resMan.
+   *
+   * @adapted Blue supplies its OS; browsers without worker execution pump the existing Update adapter.
+   * @param {import("./CjsBlue.js").CjsBlue} blue The composed Blue services.
+   * @returns {Promise<void>}
+   */
+  async Initialize(blue)
+  {
+    this.SetThreadCount(BlueCallbackMan.threadCount);
+    this._ticker.mainThreadTimeSlice = BlueCallbackMan.mainThreadTimeSlice;
+    this.Start(BlueCallbackMan.useWorkers);
+    blue.os.RegisterForTicks(this._ticker, "BeCallbackMan");
+  }
+
   /**
    * Base name, used to identify threads.
    *
@@ -1448,7 +1493,7 @@ be.define({
 /**
  * `BeCallbackMan` (ResourceLoading.cpp:24, :81-91) - the global background
  * callback manager. Carbon creates and runs it at startup; here the
- * orchestrator gives it a worker module and a thread count, then runs it.
+ * owner reads its configured settings in Initialize and registers its ticker.
  */
 export const BeCallbackMan = new BlueCallbackMan();
 BeCallbackMan.SetName("BeCallbackMan");

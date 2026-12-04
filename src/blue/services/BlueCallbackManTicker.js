@@ -6,9 +6,9 @@ import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 // it runs its entries through `Update`, because the host has no workers or
 // none loaded. Carbon's background manager always has threads
 // (ResourceLoading.cpp:85-91), so nothing ticks it there. In Carbon an
-// `Update`-mode manager is ticked by its owner; the composition that starts
-// the manager registers this with `RegisterForTicks`, so the manager itself
-// never reaches the installed OS.
+// `Update`-mode manager is ticked by its owner. Initialize on the manager
+// registers this adapter with the supplied Blue OS; the adapter only pumps
+// its own manager and never selects an installed service.
 
 /** Ticks an `Update`-mode `BlueCallbackMan` once per Blue pump. */
 export class BlueCallbackManTicker extends IBlueEvents
