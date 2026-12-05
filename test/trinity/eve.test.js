@@ -434,7 +434,7 @@ test("EveSpriteSet builds the authored SOF sprite graph without renderer buffers
   assertEquals(set.GetEffect(), effect);
   assertEquals(set.skinned, true);
   assertEquals(set.Initialize(), true);
-  set.AddLightFromSOF(CjsGraph.from(EveSpriteLight, { index: 1, boneMatrix: mat4.create() }));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpriteLight, { index: 1, boneMatrix: mat4.create() }));
   assertEquals(set.lights.length, 1);
   assertEquals(set.lights[0].index, 1);
   set.Clear();
@@ -474,9 +474,9 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   set.SetKey(-102);
   assertEquals(set.GetPickingID(), 0xffffffff);
   set.SetPrimaryTextureParameter({ resourcePath: "res:/banner.dds" });
-  set.AddLightFromSOF(CjsGraph.from(EveBannerLight, { index: 0, boneMatrix: mat4.create() }));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveBannerLight, { index: 0, boneMatrix: mat4.create() }));
   assert(set.lights[0] instanceof EveBannerLight);
-  const bannerLight = CjsGraph.from(EveBannerLight, { lightData: { flags: 1 }, saturation: 0.5 });
+  const bannerLight = blue.classes.graph.ClassFrom(EveBannerLight, { lightData: { flags: 1 }, saturation: 0.5 });
   assert(bannerLight.lightData instanceof LightData);
   assertEquals(bannerLight.saturation, 0.5);
   assertEquals(new EveBannerLight().saturation, 1);
@@ -498,7 +498,7 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSetItem, "blinkData")), "vec4");
   assertEquals(((fieldRow(EvePlaneSetItem, "blinkData")?.flags & EDITFLAGS.PERSIST) !== 0), true);
   item.blinkData.set([0.25, 0.5, 0.75, 1]);
-  const restoredItem = CjsGraph.from("EvePlaneSetItem", CjsGraph.get(item, { full: true, persistOnly: true }));
+  const restoredItem = EvePlaneSetItem.from(item.GetValues());
   assertVec4(restoredItem.blinkData, [0.25, 0.5, 0.75, 1]);
   assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSet, "planes")), "list");
 
@@ -517,9 +517,9 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   set.SetLayerMap1Parameter({ name: "LayerMap1" });
   set.SetLayerMap2Parameter({ name: "LayerMap2" });
   set.SetMaskMapParameter({ name: "MaskMap" });
-  set.AddLightFromSOF(CjsGraph.from(EvePlaneLight, { index: 0, boneMatrix: mat4.create() }));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EvePlaneLight, { index: 0, boneMatrix: mat4.create() }));
   assert(set.lights[0] instanceof EvePlaneLight);
-  const planeLight = CjsGraph.from(EvePlaneLight, { lightData: { flags: 1 }, fadeType: EvePlaneLight.FT_FADEINOUT });
+  const planeLight = blue.classes.graph.ClassFrom(EvePlaneLight, { lightData: { flags: 1 }, fadeType: EvePlaneLight.FT_FADEINOUT });
   assert(planeLight.lightData instanceof LightData);
   assertEquals(planeLight.saturation, 1);
   assertEquals(planeLight.fadeType, 4);
@@ -564,14 +564,14 @@ test("EveSpotlightSet preserves authored cone, glow, and SOF-light intent", () =
     lightProfilePath: "res:/profile.lp",
     boosterGainInfluence: true
   };
-  const light = CjsGraph.from(EveSpotlightLight, rawLight);
+  const light = blue.classes.graph.ClassFrom(EveSpotlightLight, rawLight);
   assert(light.lightData instanceof LightData);
   assertVec3(light.lightData.position, [1, 2, 3]);
   assertEquals(light.index, 7);
   assertEquals(light.lightProfilePath, "res:/profile.lp");
   assertEquals(light.boosterGainInfluence, true);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveSpotlightLight, "lightProfilePath")), "wpath");
-  set.AddLightFromSOF(CjsGraph.from(EveSpotlightLight, rawLight));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpotlightLight, rawLight));
   assert(set.lights[0] instanceof EveSpotlightLight);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveSpotlightSet, "lights")), "array");
   assertEquals(VarEntry.typeNameOf(fieldRow(EveSpotlightSet, "spotlightItems")), "list");
@@ -627,13 +627,13 @@ test("EveSpriteLineSet expands Carbon line and circle positions and packs them a
     index: 2,
     lightProfilePath: "res:/sprite-profile.lp"
   };
-  const light = CjsGraph.from(EveSpriteLight, rawLight);
+  const light = blue.classes.graph.ClassFrom(EveSpriteLight, rawLight);
   assert(light.lightData instanceof LightData);
   assertVec3(light.lightData.position, [4, 5, 6]);
   assertEquals(light.index, 2);
   assertEquals(light.lightProfilePath, "res:/sprite-profile.lp");
   assertEquals(VarEntry.typeNameOf(fieldRow(EveSpriteLight, "lightProfilePath")), "wpath");
-  set.AddLightFromSOF(CjsGraph.from(EveSpriteLight, rawLight));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpriteLight, rawLight));
   assert(set.lights[0] instanceof EveSpriteLight);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveSpriteLineSet, "lights")), "array");
   assertEquals(set.display, true);
@@ -652,7 +652,7 @@ test("EveSpriteLineSet expands Carbon line and circle positions and packs them a
 test("EveHazeSet exposes authored SOF lights through its public graph", () =>
 {
   const set = new EveHazeSet();
-  set.AddLightFromSOF(CjsGraph.from(EveHazeSetLight, {
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveHazeSetLight, {
     lightData: { position: [7, 8, 9], flags: 1 },
     index: 3,
     lightProfilePath: "res:/haze-profile.lp"
@@ -736,7 +736,7 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   assertVec4(point.color, [0.1, 0.2, 0.3, 0.4]);
   assertVec4(point.GetLightData().color, [0.1, 0.2, 0.3, 0.4]);
 
-  const hydrated = CjsGraph.from("Tr2PointLight", { position: [4, 5, 6], brightness: 3 });
+  const hydrated = Tr2PointLight.from({ position: [4, 5, 6], brightness: 3 });
   assertVec3(hydrated.position, [4, 5, 6]);
   assertVec3(hydrated.GetLightData().position, [4, 5, 6]);
   assertEquals(hydrated.brightness, 3);
@@ -744,10 +744,10 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   // lightData is not a member, so a values read naming it fails, as Carbon's reader throws on an
   // unknown attribute (IRootReader.cpp:57-69).
   let nestedError = null;
-  try { CjsGraph.from("Tr2PointLight", { lightData: { position: [7, 8, 9], radius: 5 } }); }
+  try { Tr2PointLight.from({ lightData: { position: [7, 8, 9], radius: 5 } }); }
   catch (error) { nestedError = error; }
-  assert(/Unknown graph member: Tr2PointLight.lightData/.test(nestedError?.message ?? ""), "nested lightData is not a member");
-  const values = CjsGraph.get(hydrated, { full: true, persistOnly: false });
+  assert(/unknown key lightData for Tr2PointLight/.test(nestedError?.message ?? ""), "nested lightData is not a member");
+  const values = hydrated.GetValues();
   assertEquals(Object.hasOwn(values, "lightData"), false, "the Blue rows serialize by name, not as a nested record");
   assertVec3(values.position, [4, 5, 6]);
 });
@@ -1583,11 +1583,11 @@ test("EveSphereVolume follows Carbon intensity, bounds, and change constraints",
 
   let changes = 0;
   const id = volume.RegisterForChanges(() => changes++);
-  CjsGraph.set(volume, { innerRadius: 5 });
+  volume.SetValues({ innerRadius: 5 });
   assertEquals(volume.radius, 5);
   assertEquals(changes, 1);
   volume.UnregisterForChanges(id);
-  CjsGraph.set(volume, { radius: -2 });
+  volume.SetValues({ radius: -2 });
   assertEquals(volume.radius, 0);
   assertEquals(volume.innerRadius, 0);
   assertEquals(changes, 1);

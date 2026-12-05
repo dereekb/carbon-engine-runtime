@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -23,7 +23,7 @@ test("EveHazeSet maintains Carbon haze setup without renderer resources", () => 
   set.Setup(effect);
   set.AddHazeItem(item);
   set.SetShaderOption("SPACE_OBJECT_INSTANCED_ATTACHMENT", "SOIA_ENABLED");
-  set.AddLightFromSOF(CjsGraph.from(EveHazeSetLight, {
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveHazeSetLight, {
     lightData: {
       position: [1, 2, 3],
       color: [0.25, 0.5, 0.75, 1],
@@ -80,7 +80,7 @@ test("EveHazeSetLight detaches Carbon LightData and profile intent", () => {
       10, 11, 12, 1,
     ],
   };
-  const light = new EveHazeSetLight().Copy(CjsGraph.from(EveHazeSetLight, source));
+  const light = new EveHazeSetLight().Copy(blue.classes.graph.ClassFrom(EveHazeSetLight, source));
   assert.ok(light.lightData instanceof LightData);
   assert.deepEqual(Array.from(light.lightData.position), [1, 2, 3]);
   assert.deepEqual(Array.from(light.lightData.color), [4, 5, 6, 7]);

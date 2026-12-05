@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,9 +28,9 @@ for(const [name,Class,Base,table] of [
     const value=blue.classes.CreateInstanceFromName(name);
     assert.equal(value.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
     assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
-    for(const method of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(method in value,false);
+    for(const method of ["OnEvent","GetResources"])assert.equal(method in value,false);
     const reset=t.mock.method(ITriFunction.prototype,"Reset");
-    assert.equal("from" in Class,false);assert.equal(value.Reset(),undefined);
+    assert.equal(value.Reset(),undefined);
     assert.equal(reset.mock.calls.length,1);assert.equal(reset.mock.calls[0].this,value);
     const list=new BlueList(ITriFunction);assert.equal(list.Append(value),true);assert.equal(list[0],value);
     assert.deepEqual(blue.traversal.GetResources(value, []),[]);
@@ -51,7 +50,7 @@ test("event factory hydration initializes owned typed keys while borrowed reads 
     const destination=new TriEventCurve(),destinationKeys=destination.keys;
     assert.equal(blue.classes.CopyTo(curve,destination),destination);assert.equal(destination.keys,destinationKeys);
     assert.equal(destination.length,2);assert.notEqual(destination.keys[0],curve.keys[0]);assert.equal(destination.keys[0].value,"始");
-    const serialized=CjsGraph.get(curve, { full: true, persistOnly:true });
+    const serialized=curve.GetValues();
     assert.equal(serialized.keys.length,2);assert.equal(serialized.keys[0].value,"始");assert.equal(Object.hasOwn(serialized,"length"),false);
     assert.equal(VarEntry.typeNameOf(fieldRow(TriEventCurve, "value")),"wstring");
 });

@@ -7,7 +7,6 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveComponentRegistry, EveComponentType, EveShip2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -60,12 +59,12 @@ test("retained model construction reads a real booster through the stored declar
     initialization.push("ship");
     return shipInitialize.call(this);
   });
-  const ship = CjsGraph.from("EveShip2", { boosters: { _type: "EveBoosterSet2", staticTrailLength: 19 } });
+  const ship = EveShip2.from({ _boosters: { _type: "EveBoosterSet2", staticTrailLength: 19 } });
   assert.equal(ship._boosters.constructor, EveBoosterSet2);
   assert.equal(ship.boosters, ship._boosters);
   assert.equal(ship.boosters.staticTrailLength, 19);
   assert.deepEqual(initialization, [ "booster", "ship" ]);
-  assert.equal(CjsGraph.get(ship, { full: true, persistOnly: true }).boosters.staticTrailLength, 19);
+  assert.equal(ship.GetValues()._boosters.staticTrailLength, 19);
 });
 
 test("direct live assignment delegates to GetBoosters and SetBoosters", t =>

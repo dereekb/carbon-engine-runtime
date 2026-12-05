@@ -6,7 +6,6 @@ import { quat } from "../../npm/dist/global/math/quat.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { EveCamera } from "../../npm/dist/trinity/eve/camera/EveCamera.js";
 const { fieldRow } = classRows(ClassInfo);
@@ -133,7 +132,7 @@ test("EveCamera derives notified orbit rotation and edge-triggers invalid-state 
 {
   const camera = new EveCamera();
   const authored = quat.fromYawPitchRollCarbon(quat.create(), 0.7, -0.35, 0);
-  assert.equal((CjsGraph.set(camera, { rotationAroundParent: authored }) !== false), true);
+  assert.equal(camera.SetValues({ rotationAroundParent: authored }), true);
   camera.frontClip = 1;
   camera.translationFromParent = 5;
   camera.Update(0, 1, 0);
@@ -162,7 +161,7 @@ test("EveCamera notifications preserve active spring targets", () =>
   camera.SetOrbit(0, 0);
   camera.OrbitParent(1, 0);
 
-  CjsGraph.set(camera, { rotationAroundParent: quat.fromYawPitchRollCarbon(quat.create(), 0.2, 0, 0) });
+  camera.SetValues({ rotationAroundParent: quat.fromYawPitchRollCarbon(quat.create(), 0.2, 0, 0) });
   // One second of scene ticks: Carbon takes the frame delta as TimeAsDouble(realTime - m_time) (EveCamera.cpp:243).
   camera.Update(10_000_000, 1, 10_000_000);
 

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { BlueResMan, blue } from "../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import test from "node:test";
 import { Tr2Mesh, Tr2InstancedMesh, Tr2Sprite2dLayer, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2GpuResourcePool, Tr2LightManager, TriDevice, EveChildLineSet, EveCurveLineSet, EveSpherePin, Tr2ImpostorManager } from "../../npm/dist/trinity/index.js";
@@ -30,7 +29,7 @@ test("child line set releases a shared line set without destructing it, and ends
   assert.equal(owner.Destruct(), true);
   assert.equal(owner.Destruct(), false);
   assert.equal(sharedDestruct.mock.callCount(), 0);
-  assert.equal(CjsGraph.isDestructed(shared), false);
+  assert.equal(shared.IsDestructed(), false);
   assert.equal(owner.lineSet, null);
   assert.equal(owner.mesh, null);
   assert.equal(bufferDestroy.mock.callCount(), 1);
@@ -40,7 +39,7 @@ test("child line set releases a shared line set without destructing it, and ends
   other.OnModified("additiveBatches");
   assert.equal(shared.additive, true);
   other.Destruct();
-  assert.equal(CjsGraph.isDestructed(shared), false);
+  assert.equal(shared.IsDestructed(), false);
   shared.Destruct();
 });
 
@@ -53,7 +52,7 @@ test("child line set releases its default on Destruct, and a replaced default at
   owner.Initialize();
   assert.equal(owner.lineSet, replacement, "Initialize keeps a held line set");
   assert.equal(Object.values(owner).includes(created), false, "nothing on the owner still reaches the old default");
-  assert.equal(CjsGraph.isDestructed(created), false);
+  assert.equal(created.IsDestructed(), false);
 
   const replacementDestruct = t.mock.method(replacement, "Destruct");
   owner.Destruct();
@@ -72,14 +71,14 @@ test("sphere pin releases a shared pin effect, leaves the other pin good and end
   first.Destruct();
   first.Destruct();
   for (const counter of destructs) assert.equal(counter.mock.callCount(), 0);
-  assert.equal(CjsGraph.isDestructed(shared), false);
+  assert.equal(shared.IsDestructed(), false);
   assert.equal(first.pinEffect, null);
   assert.equal(first.pickEffect, null);
   assert.equal(first._geometryResource, null);
   assert.equal(indexDestroy.mock.callCount(), 1);
   assert.equal(second.pinEffect, shared);
   second.Destruct();
-  assert.equal(CjsGraph.isDestructed(shared), false);
+  assert.equal(shared.IsDestructed(), false);
 });
 
 test("impostor manager unregisters its quad key, destroys its targets and releases its effect", t =>
@@ -93,7 +92,7 @@ test("impostor manager unregisters its quad key, destroys its targets and releas
   assert.equal(quad.GetEffectRecords().has(manager._effectKey), false);
   for (const counter of destroys) assert.equal(counter.mock.callCount(), 1);
   assert.equal(effectDestruct.mock.callCount(), 0);
-  assert.equal(CjsGraph.isDestructed(effect), false);
+  assert.equal(effect.IsDestructed(), false);
   assert.equal(manager.effect, null);
   assert.equal(manager.atlas, null);
   assert.equal(TriDevice.GetResourcesRegistered().includes(manager), false);
@@ -117,7 +116,7 @@ test("a released, registered line set is unregistered and its storage freed by t
   TriDevice.CollectResources();
   assert.equal(TriDevice.GetResourcesRegistered().includes(released), false);
   assert.equal(release.mock.callCount(), 1);
-  assert.equal(CjsGraph.isDestructed(released), false);
+  assert.equal(released.IsDestructed(), false);
   released.Destruct();
 });
 

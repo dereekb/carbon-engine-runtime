@@ -122,10 +122,10 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assert.equal(trails.GetTrailData().length, 1);
   assertVecNear(trails.GetTrailData()[0].transform.slice(12, 15), [10, 20, 29.5]);
 
-  CjsGraph.set(boosters, { staticTrailLength: 40 });
+  boosters.SetValues({ staticTrailLength: 40 });
   assertVecNear(boosters._trailsStaticOffsets[0], [0, 0, 0]);
   assertVecNear(boosters._trailsStaticOffsets[4], [0, 0, -40]);
-  CjsGraph.set(boosters, { glowScale: 2.5 });
+  boosters.SetValues({ glowScale: 2.5 });
   assert.equal(glows.sprites.length, 6);
 
   CjsGraph.set(boosters, { flareLodEnabled: false });
@@ -151,10 +151,10 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
 
   // Values carry the booster and trail records; a set built from them derives
   // the same flares, bounds and max size as the set Add built.
-  const values = CjsGraph.get(boosters, { full: true, persistOnly: true });
+  const values = boosters.GetValues();
   assert.equal(values._singleBoosters.length, 2);
   assert.equal(values.trails.trailData.length, 1);
-  const restored = CjsGraph.from("EveBoosterSet2", values);
+  const restored = EveBoosterSet2.from(values);
   assert.deepEqual(restored.GetBoosterData(), boosters.GetBoosterData());
   assert.equal(restored.glows.sprites.length, 6);
   assert.deepEqual(restored.trails.GetTrailData(), trails.GetTrailData());
@@ -166,8 +166,10 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assert.deepEqual(CjsGraph.from("EveBoosterSet2", defaultValues).trails.GetTrailData(), trails.GetTrailData());
   assertVecNear(restored._boosterBoundingSphere.subarray(0, 3), boosters._boosterBoundingSphere.subarray(0, 3));
   assert.equal(restored._boosterBoundingSphere[3], boosters._boosterBoundingSphere[3]);
-  // m_trailsStaticOffsets is one array; each element persists under its own name (EveBoosterSet2_Blue.cpp:136-140).
-  assert.deepEqual(Object.keys(values).filter(key => key.startsWith("trailsStaticOffsets")), [ "trailsStaticOffsets0", "trailsStaticOffsets1", "trailsStaticOffsets2", "trailsStaticOffsets3", "trailsStaticOffsets4" ]);
+  // m_trailsStaticOffsets is one array; each element persists under its own name (EveBoosterSet2_Blue.cpp:136-140), and
+  // values carry the whole array under its JavaScript key.
+  assert.deepEqual(Object.keys(values).filter(key => key.endsWith("railsStaticOffsets")), [ "_trailsStaticOffsets" ]);
+  assert.equal(values._trailsStaticOffsets.length, 5);
   for (let index = 0; index < 5; index++) assertVecNear(restored._trailsStaticOffsets[index], boosters._trailsStaticOffsets[index]);
 
   boosters.Clear();
@@ -217,7 +219,7 @@ test("EveBoosterSet2Renderable maintains Carbon trail spline CPU data", () =>
   boosters.SetCount(1);
   boosters.physicsUpdate = false;
   boosters.alwaysOn = true;
-  CjsGraph.set(boosters, { staticTrailLength: 40 });
+  boosters.SetValues({ staticTrailLength: 40 });
   boosters.Add(mat4.create(), [0, 1, 1, 1], true, 0, 0, 1);
 
   const parentTransform = mat4.fromTranslation(mat4.create(), [10, 20, 30]);
@@ -273,16 +275,16 @@ test("EveBoosterSet2Renderable preserves Carbon trail fades and fixed-step motio
   ];
   for (const [length, intensity] of samples)
   {
-    CjsGraph.set(boosters, { staticTrailLength: length });
+    boosters.SetValues({ staticTrailLength: length });
     boosters.UpdateTrails(1, 0);
     assert.ok(Math.abs(boosters.instances[0].trailIntensity - intensity) < 1e-6,
       `length ${length}`);
   }
 
-  CjsGraph.set(boosters, { staticTrailLength: 400 });
+  boosters.SetValues({ staticTrailLength: 400 });
   boosters.UpdateTrails(1, 0);
   const before = boosters.instances[0].GetTrailSplineData();
-  CjsGraph.set(boosters, { staticTrailLength: 100 });
+  boosters.SetValues({ staticTrailLength: 100 });
   boosters.UpdateTrails(0, 0);
   const after = boosters.instances[0].GetTrailSplineData();
   assert.deepEqual(after.positions, before.positions);
@@ -449,10 +451,10 @@ test("static trail offsets are rebuilt only while glows are attached", () =>
 {
   const boosters = new EveBoosterSet2();
   const before = Array.from(boosters._trailsStaticOffsets[4]);
-  CjsGraph.set(boosters, { staticTrailLength: 40 });
+  boosters.SetValues({ staticTrailLength: 40 });
   assert.deepEqual(Array.from(boosters._trailsStaticOffsets[4]), before);
   boosters.SetGlow(new EveSpriteSet());
-  CjsGraph.set(boosters, { staticTrailLength: 80 });
+  boosters.SetValues({ staticTrailLength: 80 });
   assert.notDeepEqual(Array.from(boosters._trailsStaticOffsets[4]), before);
 });
 

@@ -9,7 +9,6 @@
 // EveChildMesh.cpp:1638-1652).
 import { TriTextureRes } from "../../npm/dist/resource/index.js";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -32,6 +31,7 @@ import {
   EveSpotlightSet,
   Tr2LightManager,
   EveSpriteSet,
+  EveSpriteLight,
   EveSpriteLineSet,
   FadeType,
   MatrixCopyFrom3x4,
@@ -209,10 +209,10 @@ test("Tr2Light.AddLight: flag validity, UNDEFINED inertness, bone*transform swap
   const manager = MakeLightManager();
 
   // Invalid flags (neither surfaces nor particles) submit nothing (cpp:126).
-  CjsGraph.set(light, { flags: 4 });
+  light.SetValues({ flags: 4 });
   light.AddLight(manager, mat4.create(), 1);
   assert.equal(manager.added.length, 0, "invalid flags gate");
-  CjsGraph.set(light, { flags: 1 });
+  light.SetValues({ flags: 1 });
 
   // Bone 0 CAN drive a Tr2Light (>= 0, cpp:100 - contrast the packed sets).
   // Packed Float4x3, stride 12: identity basis + translation (7, 8, 9).
@@ -307,8 +307,8 @@ test("Saturate: passthrough, extrapolation above 1, low-side clamp (Color_inline
 test("Packed-set UpdateLights: bone 0 drives its light (CE-27, adapted), bone*parent swap, black-until-updated (EveSpriteSet.cpp:142-161)", () =>
 {
   const set = new EveSpriteSet();
-  set.AddLightFromSOF(CjsGraph.from("EveSpriteLight", { lightData: { boneIndex: 0, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } }));
-  set.AddLightFromSOF(CjsGraph.from("EveSpriteLight", { lightData: { boneIndex: 1, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } }));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpriteLight, { lightData: { boneIndex: 0, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } }));
+  set.AddLightFromSOF(blue.classes.graph.ClassFrom(EveSpriteLight, { lightData: { boneIndex: 1, brightness: 1, color: [1, 1, 1, 1], radius: 5, flags: 1, position: [0, 0, 0] } }));
 
   // Two packed bones (stride 12): bone 0 translation (9,9,9), bone 1 (1, 2, 3).
   const bones = new Float32Array([

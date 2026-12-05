@@ -43,14 +43,14 @@ test('cloud raster publication produces native BGRA voxels and adopts the bitmap
 
 test('mapped cloud and ball notifications preserve pending snapshot then dirty successor', t => {
   const cloud = volume(t), sphere = ball(); cloud.balls.Append(sphere);
-  CjsGraph.set(sphere, { opacity: 0, selfIllumination: [0, 0, 0, 0] });
+  sphere.SetValues({ opacity: 0, selfIllumination: [0, 0, 0, 0] });
   assert.deepEqual(pixel(cloud.Rasterize()), [0, 0, 255, 255], 'native join publishes the already-running snapshot');
   assert.deepEqual(pixel(cloud.Rasterize()), [0, 0, 0, 0], 'next join publishes the requested successor');
   // Finish the extra snapshot requested by the second Rasterize, then drain its publication.
   while (!cloud._thread.next().done) {}
   cloud.Update(0);
   const control = t.mock.method(sphere, 'OnModified', () => true);
-  CjsGraph.set(sphere, { opacity: 1 });
+  sphere.SetValues({ opacity: 1 });
   cloud.Update(1); assert.deepEqual(pixel(cloud.bitmap), [0, 0, 0, 0]);
   assert.equal(cloud._thread, null, 'negative control: discarded notification schedules no work');
   control.mock.restore(); sphere.OnModified('opacity');
@@ -79,7 +79,7 @@ test('animated cloud samples four curve times into native channels and restores 
   const times = [], update = curves.Update.bind(curves);
   t.mock.method(curves, 'Update', (...args) => {
     times.push(args); update(...args);
-    CjsGraph.set(sphere, { opacity: curves.GetScaledTime() });
+    sphere.SetValues({ opacity: curves.GetScaledTime() });
   });
   cloud.OnVolumeModified();
   assert.equal(cloud._volumeDirty, false, 'sampling notifications are suppressed only during native snapshot assembly');
@@ -98,7 +98,7 @@ test('cloud loading initializes real list identities and asynchronous work publi
   while (cloud._timer !== null && Date.now()<deadline) await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(cloud._timer, null); assert.equal(cloud.bitmap.IsValid(), false, 'job completion does not publish');
   cloud.Update(0); assert.deepEqual(pixel(cloud.bitmap), [0,0,255,255]);
-  CjsGraph.set(cloud, {width:4,height:3}); assert.ok(cloud._thread);
+  cloud.SetValues({width:4,height:3}); assert.ok(cloud._thread);
   cloud.Destruct(); assert.equal(cloud._timer, null); assert.equal(cloud._thread, null);
 });
 

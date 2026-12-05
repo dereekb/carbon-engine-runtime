@@ -10,7 +10,6 @@ import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {
   EveEntity,
   EveChildContainer,
@@ -346,12 +345,14 @@ test("EveChildPartData owns persistent modular part state", () =>
     "EveChildPartData::PartData"
   );
   assert.equal(data.GetUnusedPartID(), 10);
-  assert.deepEqual(CjsGraph.get(data, { full: true, persistOnly: true }), {
+  assert.deepEqual(data.GetValues(), {
+    _type: "EveChildPartData",
     name: "",
     faction: "amarr",
     race: "hull",
     parts: [
       {
+        _type: "EveChildPartData::PartData",
         partId: 4,
         position: [1, 2, 3],
         rotation: [0, 0.5, 0, 0.5],
@@ -359,6 +360,7 @@ test("EveChildPartData owns persistent modular part state", () =>
         boundingSphere: [5, 6, 7, 8]
       },
       {
+        _type: "EveChildPartData::PartData",
         partId: 9,
         position: [0, 0, 0],
         rotation: [0, 0, 0, 1],
@@ -441,13 +443,13 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   assert.throws(() => child.GetMeshInfo(1), RangeError);
   assert.throws(() => child.GetAreaInfo(0, 1), RangeError);
 
-  const values = CjsGraph.get(child, { full: true, persistOnly: true });
+  const values = child.GetValues();
   assert.equal(values.meshes[0].geometryPath, "res:/extension.gr2");
   assert.equal(values.meshes[0].areas[0].areaIndex, 4);
   assert.deepEqual(values.meshes[0].instances[0].transform.slice(12, 15), [1, 2, 3]);
   assert.deepEqual(values.meshes[0].partTags, [17, 17]);
 
-  const restored = CjsGraph.from("EveChildInstancedMeshes", values);
+  const restored = EveChildInstancedMeshes.from(values);
   assert.ok(restored.meshes[0] instanceof EveChildInstancedMesh);
   assert.ok(restored.meshes[0].areas[0] instanceof EveChildInstancedMeshArea);
   assert.ok(restored.meshes[0].instances[0] instanceof EveChildInstancedMeshInstance);
@@ -565,7 +567,7 @@ test("EveChildMesh acts on what changed, the way Carbon's three tests do", () =>
   child._OnNotifyMember();
   assert.deepEqual(calls, []);
   assert.deepEqual(owner.reasons, []);
-  CjsGraph.set(child, { translation: [1, 2, 3] });
+  child.SetValues({ translation: [1, 2, 3] });
   assert.deepEqual(owner.reasons, ["partMoved"]);
 });
 

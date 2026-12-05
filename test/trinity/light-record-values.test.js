@@ -1,5 +1,4 @@
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../npm/dist/sof/index.js";
@@ -77,7 +76,7 @@ test("real gc3_t1 SOF attachment lights retain authored values through graph hyd
     const Type = types[value._type];
     if (Type)
     {
-      const light = CjsGraph.from(Type, value);
+      const light = blue.classes.graph.ClassFrom(Type, value);
       assert.equal(light.lightData.constructor, LightData);
       assert.equal(light.index, value.index ?? 0);
       // LightData::radius is float storage (Tr2Light.h:34).

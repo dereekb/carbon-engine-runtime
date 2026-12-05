@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
-import {CjsGraph} from '../../npm/dist/global/graph/CjsGraph.js';
 import { BeClasses } from '../../npm/dist/global/blueexposure/registry.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
@@ -77,7 +76,7 @@ function mesh(c,material,index=0) {
 
 test('child line hydration initializes nested paths and dispatches deferred notified edits',t=>{
   setup(t);
-  const c=CjsGraph.from('EveChildLineSet', {brightness:2,baseColor:[0.2,0.4,0.6,0.8],additiveBatches:true,
+  const c=EveChildLineSet.from({brightness:2,baseColor:[0.2,0.4,0.6,0.8],additiveBatches:true,
     lines:[{_type:'EveCircle',numSegments:4,circleRadius:2}]});
   assert.equal(BeClasses.DynamicCast(c,IInitialize),c);assert.equal(BeClasses.DynamicCast(c,INotify),c);
   assert.equal(c.lines[0].GetPointCount(),4);assert.equal(c.lineSet.lines.length,4);
@@ -85,7 +84,7 @@ test('child line hydration initializes nested paths and dispatches deferred noti
   assert.equal(c.lineSet.additive,false,'native Initialize does not copy the loaded additive flag');
   update(c);c.GetRenderables([]);
   const generate=t.mock.method(c,'GenerateManagedPoints');
-  CjsGraph.set(c, {brightness:3,baseColor:[0.1,0.2,0.3,0.4]});
+  c.SetValues({brightness:3,baseColor:[0.1,0.2,0.3,0.4]});
   assert.equal(generate.mock.callCount(),0,'edit only invalidates');
   c.GetRenderables([]);c.GetRenderables([]);assert.equal(generate.mock.callCount(),1);
   near(c.lineSet.lines[0].color1,[0.3,0.6,0.9,1.2]);
@@ -193,7 +192,7 @@ test('owner buffer grows, reuses capacity, zeroes hidden nested paths, and relea
   c.ReleaseResources();assert.equal(buffer.IsValid(),false);const created=c.lineSet;
   c.Destruct();assert.equal(buffer.IsValid(),false);assert.equal(TriDevice.GetResourcesRegistered().includes(c),false);
   // The created line set is released, not destructed: disuse frees it, as Carbon's last count would.
-  assert.equal(c.lineSet,null);assert.equal(CjsGraph.isDestructed(created),false);
+  assert.equal(c.lineSet,null);assert.equal(created.IsDestructed(),false);
 });
 
 test('idle line-set storage recovers through batch use and the normal update',t=>{
@@ -227,7 +226,7 @@ test('Initialize keeps an assigned line set, and Destruct releases both it and t
   assert.equal(TriDevice.GetResourcesRegistered().includes(old),true);assert.equal(TriDevice.GetResourcesRegistered().includes(assigned),true);
   c.Destruct();assert.equal(c.lineSet,null);
   // Neither is ended by the child; the device idle sweep frees whichever nobody uses.
-  assert.equal(CjsGraph.isDestructed(old),false);assert.equal(CjsGraph.isDestructed(assigned),false);
+  assert.equal(old.IsDestructed(),false);assert.equal(assigned.IsDestructed(),false);
   assert.equal(TriDevice.GetResourcesRegistered().includes(old),true);assert.equal(TriDevice.GetResourcesRegistered().includes(assigned),true);
 });
 
@@ -250,7 +249,7 @@ test('real deathless layout child line sets hydrate and produce nonzero instance
   assert.equal(found.length,20,'captured production layout contains twenty native line owners');
   let points=0;
   for(const value of found) {
-    const c=CjsGraph.from('EveChildLineSet', value);assert.ok(c.lines.length>0);assert.ok(c.lineSet);
+    const c=EveChildLineSet.from(value);assert.ok(c.lines.length>0);assert.ok(c.lineSet);
     const originalMode=c.renderType;c.renderType=BOTH;
     // Asset-authored paths/transforms/colors are real. The tiny geometry and
     // material isolate owner instancing from external shader/geometry loading.
