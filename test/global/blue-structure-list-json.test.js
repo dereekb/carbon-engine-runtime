@@ -70,8 +70,6 @@ test("GraphUpdater accepts JSON structure records through the owner and notifies
   assert.equal(updater.Update(owner, values, JSON_OPTIONS), false);
   assert.equal(owner.rows[0], held);
   assert.equal(observer.events.length, 2);
-  assert.ok(updater.Update(owner, { rows: [] }, { ...JSON_OPTIONS, skipWrite: true }));
-  assert.equal(owner.rows[0], held);
 });
 
 test("JSON record conversion uses declared fields and rejects an invalid field without appending it", () =>

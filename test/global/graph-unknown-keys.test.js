@@ -179,15 +179,12 @@ for (const target of [ "values", "json" ])
         assert.equal(graph.SetValues(owner, { scalarValue: 7 }, options), false);
     });
 
-    for (const skipWrite of [ false, true ])
+    test(`${target}: unknown ordinary root key refuses before local writes`, () =>
     {
-        test(`${target}: unknown ordinary root key refuses before local writes; skipWrite=${skipWrite}`, () =>
-        {
-            const owner = new KeyNode();
-            assertUnknown(() => graph.SetValues(owner, { value: 9, unknownField: 1 }, { ...options, skipWrite }));
-            assert.equal(owner.value, 0);
-        });
-    }
+        const owner = new KeyNode();
+        assertUnknown(() => graph.SetValues(owner, { value: 9, unknownField: 1 }, options));
+        assert.equal(owner.value, 0);
+    });
 
     test(`${target}: ClassFrom rejects an unknown object key`, () =>
     {
@@ -210,14 +207,6 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.value, 8);
         assert.equal(owner.child, child);
         assert.equal(child.value, 0);
-    });
-
-    test(`${target}: existing nested object is validated during skipWrite`, () =>
-    {
-        const owner = new KeyNode();
-        owner.child = new KeyNode();
-        assertUnknown(() => graph.SetValues(owner, { value: 8, child: nodeValues({ unknownField: 1 }) }, { ...options, skipWrite: true }));
-        assert.equal(owner.value, 0);
     });
 
     test(`${target}: resolved scalar _ref must not discard unknown alias keys`, () =>
@@ -310,24 +299,21 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.privateOnly, untouched);
     });
 
-    for (const skipWrite of [ false, true ])
+    test(`${target}: structure unknown keys reject before equality, clear or append`, t =>
     {
-        test(`${target}: structure unknown keys reject before equality, clear or append; skipWrite=${skipWrite}`, t =>
-        {
-            const owner = new KeyStructure(), row = new KeyRow();
-            row.amount = 4;
-            owner.rows.Append(row);
-            const held = owner.rows.GetAt(0);
-            const clear = t.mock.method(BlueStructureList.prototype, "PyClear");
-            const append = t.mock.method(BlueStructureList.prototype, "Append");
-            const same = t.mock.method(GraphUpdater, "_SameValues");
-            assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 4, unknownField: 1 }] }, { ...options, skipWrite }));
-            assert.equal(same.mock.callCount(), 0, "record-key validation precedes equality");
-            assert.equal(clear.mock.callCount(), 0);
-            assert.equal(append.mock.callCount(), 0);
-            assert.equal(owner.rows.GetAt(0), held);
-        });
-    }
+        const owner = new KeyStructure(), row = new KeyRow();
+        row.amount = 4;
+        owner.rows.Append(row);
+        const held = owner.rows.GetAt(0);
+        const clear = t.mock.method(BlueStructureList.prototype, "PyClear");
+        const append = t.mock.method(BlueStructureList.prototype, "Append");
+        const same = t.mock.method(GraphUpdater, "_SameValues");
+        assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 4, unknownField: 1 }] }, options));
+        assert.equal(same.mock.callCount(), 0, "record-key validation precedes equality");
+        assert.equal(clear.mock.callCount(), 0);
+        assert.equal(append.mock.callCount(), 0);
+        assert.equal(owner.rows.GetAt(0), held);
+    });
 
     for (const key of [ "amount", "_type" ])
     {
@@ -338,7 +324,7 @@ for (const target of [ "values", "json" ])
         });
     }
 
-    test(`${target}: control structure layout names and equal/no-write behavior remain`, () =>
+    test(`${target}: control structure layout names and equal-value behavior remain`, () =>
     {
         const owner = new KeyStructure();
         graph.SetValues(owner, { rows: [{ wireValue: 2 }] }, options);
@@ -346,9 +332,6 @@ for (const target of [ "values", "json" ])
         assert.equal(row.amount, 2);
         assert.equal(graph.SetValues(owner, { rows: [{ wireValue: 2 }] }, options), false);
         assert.equal(owner.rows.GetAt(0), row);
-        assert.ok(graph.SetValues(owner, { rows: [{ wireValue: 7 }] }, { ...options, skipWrite: true }));
-        assert.equal(owner.rows.GetAt(0), row);
-        assert.equal(row.amount, 2);
     });
 }
 

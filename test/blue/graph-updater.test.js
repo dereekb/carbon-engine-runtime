@@ -484,14 +484,10 @@ test("a list without identity matches its items by place", () =>
   assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ a, b ]);
 });
 
-test("null releases an object; skipWrite writes nothing", () =>
+test("null releases an object", () =>
 {
   const root = new GuidNode(), child = new GuidNode();
   root.child = child;
-  assert.deepEqual([ ...blue.classes.graph.SetValues(root, { child: null, value: 3 }, { skipWrite: true }) ], [ [ root, [ "value", "child" ] ] ]);
-  assert.equal(root.child, child);
-  assert.equal(root.value, 0);
-
   assert.deepEqual([ ...blue.classes.graph.SetValues(root, { child: null }) ], [ [ root, [ "child" ] ] ]);
   assert.equal(root.child, null);
 });
@@ -503,8 +499,6 @@ test("a live object hears OnModified once per changed NOTIFY member and is never
   assert.deepEqual(notify.modified, [ "a" ]);
   assert.deepEqual([ ...blue.classes.graph.SetValues(notify, { a: 2, b: 2 }) ], [ [ notify, [ "a", "b" ] ] ]);
   assert.deepEqual(notify.modified, [ "a", "a" ], "b changed but has no NOTIFY");
-  blue.classes.graph.SetValues(notify, { a: 5 }, { skipWrite: true });
-  assert.deepEqual(notify.modified, [ "a", "a" ], "skipWrite tells nothing");
 
   const initializing = new InitializeNode();
   blue.classes.graph.SetValues(initializing, { a: 1, b: 1 });

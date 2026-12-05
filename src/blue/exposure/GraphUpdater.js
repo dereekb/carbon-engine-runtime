@@ -81,13 +81,6 @@ export class GraphUpdater
   _anchorNumber = 0;
 
   /**
-   * Ours: whether `Update` only records what would change, writing nothing.
-   *
-   * @type {boolean}
-   */
-  _skipWrite = false;
-
-  /**
    * Ours: whether `Update` and `FromValues` initialize each object they make, once its members are set, as Carbon's
    * readers initialize what they create (DictReader.cpp:157-168); off with `skipInitialize`, for a caller that calls
    * Initialize itself.
@@ -474,10 +467,11 @@ export class GraphUpdater
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
+   * @adapted partial JavaScript-keyed values use the existing member converters and return a change record.
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, skipWrite?: boolean, skipInitialize?: boolean}} [options={}] The rows
-   *   walked (`ClassInfo.RowMask` bits); whether nothing is written, the record then saying what would change; and whether
+   * @param {{mask?: number, skipInitialize?: boolean}} [options={}] The rows
+   *   walked (`ClassInfo.RowMask` bits), and whether
    *   the objects made are left for the caller to initialize.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
    *   nothing changed or a container operation or OnModified answered false, which fails the update as it fails Carbon's attribute set
@@ -486,7 +480,6 @@ export class GraphUpdater
   Update(object, values, options = {})
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
-    this._skipWrite = options.skipWrite === true;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
@@ -516,6 +509,7 @@ export class GraphUpdater
    * Carbon has no values reader of its own kind; its Copier makes a destination through the registry
    * (Copier.cpp:84-94).
    *
+   * @adapted JavaScript values create registered objects through the same update walk.
    * @param {object} values The object's values, with `_type`.
    * @param {{mask?: number, skipInitialize?: boolean}} [options={}] The rows walked
    *   (`ClassInfo.RowMask` bits), and whether the objects made are left for the caller to initialize.
@@ -525,7 +519,6 @@ export class GraphUpdater
   FromValues(values, options = {})
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
-    this._skipWrite = false;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
@@ -569,7 +562,6 @@ export class GraphUpdater
       this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
       this._skipDefaults = false;
       this._skipGUIDs = true;
-      this._skipWrite = false;
       this._initialize = false;
     }
     this._level++;
@@ -629,8 +621,8 @@ export class GraphUpdater
    * Copies keep notification off for an IInitialize destination, then call the source's
    * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
    * @adapted graph copies select changed NOTIFY members after storing all values, as updates do; Carbon's Copier
-   *   notifies every changed member inline. Native copying remains in Copier.js. With `skipWrite` nothing is stored
-   *   or notified. Outside copying there is no source object for custom assignment.
+   *   notifies every changed member inline. Native copying remains in Copier.js.
+   *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
    *
    * @param {object} dest The object.
@@ -664,7 +656,7 @@ export class GraphUpdater
 
     // @adapted graph copies and updates tell changed NOTIFY members after all values are set;
     // Carbon's Copier tells every changed member inline (Copier.cpp:141-146, :187).
-    if (changed.length !== 0 && (this._copying ? init === null : !created && !this._skipWrite))
+    if (changed.length !== 0 && (this._copying ? init === null : !created))
     {
       const notify = this._QueryThisInterface(dest, INotify);
       if (notify !== null)
@@ -717,6 +709,7 @@ export class GraphUpdater
    * its row's `AreEqual` against its `ConvertFromValues`, and our containers of values and a wrapped member, whose
    * `AreEqual` never answers equal, by their values.
    *
+   * @adapted JavaScript values convert through each member row instead of copying native storage.
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
@@ -766,7 +759,7 @@ export class GraphUpdater
         const scratch = {};
         if (!entry.variable[this._convertFrom](entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
         if (entry.variable.AreEqual(entry, current, scratch[slot])) return false;
-        if (!this._skipWrite) entry.variable[this._convertFrom](entry, holder, slot, value);
+        entry.variable[this._convertFrom](entry, holder, slot, value);
         return true;
       }
     }
@@ -793,6 +786,7 @@ export class GraphUpdater
    * Ours: a member whose `AreEqual` cannot compare (our containers of values, a wrapped member): compared by its values,
    * then converted and stored when they differ.
    *
+   * @adapted JavaScript value containers compare converted values before storing changes.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
@@ -804,7 +798,7 @@ export class GraphUpdater
   _UpdateByValues(entry, holder, slot, current, value)
   {
     if (GraphUpdater._SameValues(this._WriteMember(entry, current, null), value)) return false;
-    if (!this._skipWrite && !entry.variable[this._convertFrom](entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
+    if (!entry.variable[this._convertFrom](entry, holder, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses its values`);
     return true;
   }
 
@@ -813,6 +807,7 @@ export class GraphUpdater
    *
    * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438) stores what CopyTo made.
    *
+   * @adapted stores the object resolved from JavaScript values through its declared converter.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
@@ -824,7 +819,7 @@ export class GraphUpdater
   _Store(entry, holder, slot, current, next)
   {
     if (next === (current ?? null)) return false;
-    if (!this._skipWrite && !entry.variable[this._convertFrom](entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
+    if (!entry.variable[this._convertFrom](entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
     return true;
   }
 
@@ -858,8 +853,7 @@ export class GraphUpdater
   /**
    * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
    * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
-   * `_type`, made through the registry and updated. With `skipWrite` none is made, and a stand-in that matches
-   * nothing is answered.
+   * `_type`, made through the registry and updated.
    *
    * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94), and copies an
    * object a pointer holds into a new one (Copy<IROOTPTR>, BlueVariable.cpp:417-438).
@@ -900,7 +894,6 @@ export class GraphUpdater
       this._CopyToInternal(current, value, false);
       return current;
     }
-    if (this._skipWrite) return GraphUpdater._NEW;
 
     const created = createInstance(value._type);
     if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
@@ -980,6 +973,7 @@ export class GraphUpdater
    * changed: a BlueList through Carbon's IList doors, `Remove(-1)` then `Append` (BlueListUtil.h:594-660),
    * a plain array or Set in place.
    *
+   * @adapted JavaScript values resolve list identities before using the native list mutation doors.
    * @param {Iterable<?object>} list The list.
    * @param {Array<?object>} values Its items' values.
    * @returns {boolean} Whether its items or their order changed.
@@ -988,7 +982,6 @@ export class GraphUpdater
   {
     const items = Array.from(list), next = this._UpdateItems(items, values);
     if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
-    if (this._skipWrite) return true;
 
     if (this._QueryThisInterface(list, IList) !== null)
     {
@@ -1011,6 +1004,7 @@ export class GraphUpdater
   /**
    * Ours: an array of objects (our STD_VECTOR or VALUES of object rows) from its values, as an object list.
    *
+   * @adapted JavaScript object arrays use the values update and list mutation path.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
    * @param {?Array<?object>} current The array held, or null.
@@ -1023,7 +1017,7 @@ export class GraphUpdater
     {
       const next = values === null ? null : this._UpdateItems([], values);
       if (next === current) return false;
-      if (!this._skipWrite) holder[slot] = next;
+      holder[slot] = next;
       return true;
     }
     return this._UpdateList(current, values);
@@ -1033,6 +1027,7 @@ export class GraphUpdater
    * Ours: a dict's objects from its values, each key matching the object it holds; the dict's entries replaced only
    * when they changed.
    *
+   * @adapted JavaScript maps retain their keys while values resolve object identities.
    * @param {Map<string, ?object>} dict The dict.
    * @param {object} values Its objects' values by key.
    * @returns {boolean} Whether its entries changed.
@@ -1041,7 +1036,6 @@ export class GraphUpdater
   {
     const keys = Object.keys(values), next = keys.map(key => this._UpdateObject(dict.get(key) ?? null, values[key]));
     if (keys.length === dict.size && keys.every((key, i) => dict.has(key) && dict.get(key) === next[i])) return false;
-    if (this._skipWrite) return true;
 
     dict.clear();
     for (let i = 0; i < keys.length; i++) dict.set(keys[i], next[i]);
@@ -1051,7 +1045,7 @@ export class GraphUpdater
   /**
    * Ours: replaces differing structure records through the owner's conversion and append doors.
    * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
-   * @adapted Graph rejects unknown structure field names before equality, skipWrite and mutation; converter bodies are unchanged.
+   * @adapted Graph rejects unknown structure field names before equality and mutation; converter bodies are unchanged.
    *
    * @param {BlueStructureList} list The structure list.
    * @param {object[]} values Its script or JSON records.
@@ -1073,7 +1067,6 @@ export class GraphUpdater
       }
     }
     if (GraphUpdater._SameValues(this._WriteStructureList(list, json), values)) return false;
-    if (this._skipWrite) return true;
 
     list.PyClear();
     for (const record of values)
@@ -1095,6 +1088,7 @@ export class GraphUpdater
    *
    * Carbon's Copier copies no binary block: its row has no size to compare (Copier.cpp:165-176).
    *
+   * @adapted copies binary values through ICustomPersist; native Copier omits binary blocks (CE-298).
    * @param {object} object The owner.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {Uint8Array} value The bytes.
@@ -1105,7 +1099,6 @@ export class GraphUpdater
     const persist = this._QueryThisInterface(object, ICustomPersist);
     if (persist === null) return false;
     if (GraphUpdater._SameValues(this._WriteBinaryBlock(persist, entry.name), value)) return false;
-    if (this._skipWrite) return true;
 
     const buffer = persist.AllocateReadBuffer(entry.name, value.byteLength);
     buffer.set(value);
@@ -1147,13 +1140,6 @@ export class GraphUpdater
     for (const key of keys) if (!Object.hasOwn(b, key) || !GraphUpdater._SameValues(a[key], b[key])) return false;
     return true;
   }
-
-  /**
-   * Ours: what `skipWrite` answers for an object it would make: matches nothing held, so the member counts as changed.
-   *
-   * @type {object}
-   */
-  static _NEW = {};
 
   /**
    * Ours: what a failed walk throws to unwind to its door: a copy, to `CopyTo`, which answers null, as CopyToInternal's
