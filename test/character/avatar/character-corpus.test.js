@@ -15,7 +15,6 @@ import assert from "node:assert/strict";
 import { parse } from "yaml";
 import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryConfiguration } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -159,7 +158,7 @@ test("the character readers keep every field of a real build", { skip: resources
     assert.equal(mgr.HasFolderData("res:/graphics/character"), true);
     CjsAvatarFactory.registerObjectBuilders(resMan);
     const files = suffix => index.map(line => line.slice(0, line.indexOf(","))).filter(path => path.endsWith(suffix)).sort();
-    const emptyOf = name => CjsGraph.get(blue.classes.CreateInstanceFromName(name), { full: true, persistOnly: false });
+    const emptyOf = name => blue.classes.CreateInstanceFromName(name).GetValues();
     const kinds = CjsCharacterLibraryConfiguration.kinds;
     const failures = [];
 
@@ -167,20 +166,20 @@ test("the character readers keep every field of a real build", { skip: resources
     const metadataEmpty = emptyOf(kinds.avatarPartMetaData.className);
     for (const path of Sample(files("/metadata.yaml"), METADATA))
     {
-        const raw = await Raw(path), values = CjsGraph.get(await CjsAvatarDataMgr.loadRecord(path), { full: true, persistOnly: false });
+        const raw = await Raw(path), values = (await CjsAvatarDataMgr.loadRecord(path)).GetValues();
         failures.push(...CompareModifiers(path, raw, values), ...Compare(path, kinds.avatarPartMetaData.className, raw, values, metadataEmpty));
     }
 
     // .proj
     const decalEmpty = emptyOf(kinds.projectedDecals.className);
     for (const path of files(".proj"))
-        failures.push(...Compare(path, kinds.projectedDecals.className, await Raw(path), CjsGraph.get(await CjsAvatarDataMgr.loadRecord(path), { full: true, persistOnly: false }), decalEmpty));
+        failures.push(...Compare(path, kinds.projectedDecals.className, await Raw(path), (await CjsAvatarDataMgr.loadRecord(path)).GetValues(), decalEmpty));
 
     // .type: a tuple, one item per slot.
     const slots = kinds.types.slots;
     for (const path of Sample(files(".type"), TYPES))
     {
-        const raw = await Raw(path), values = CjsGraph.get(await CjsAvatarDataMgr.loadRecord(path), { full: true, persistOnly: false });
+        const raw = await Raw(path), values = (await CjsAvatarDataMgr.loadRecord(path)).GetValues();
         if (!Array.isArray(raw) || raw.length > slots.length) { failures.push(path + ": " + JSON.stringify(raw) + " has items no slot reads"); continue; }
         raw.forEach((value, i) =>
         {
@@ -199,7 +198,7 @@ test("the character readers keep every field of a real build", { skip: resources
         raw.forEach((entry, i) =>
         {
             const label = path + " [" + i + "] " + entry.path;
-            failures.push(...Compare(label, "CjsCharacterRecipeModifier", entry, CjsGraph.get(recipe.modifiers[i], { full: true, persistOnly: false }), modifierEmpty, lists));
+            failures.push(...Compare(label, "CjsCharacterRecipeModifier", entry, recipe.modifiers[i].GetValues(), modifierEmpty, lists));
         });
     }
 

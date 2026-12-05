@@ -19,7 +19,6 @@ import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
@@ -145,7 +144,8 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         }
 
         // Every kept modifier is one of the recipe's entries, and the rest are each their part type's one applied entry.
-        const values = entry => JSON.stringify(CjsGraph.get(entry, { full: true, persistOnly: false }));
+        // Kept modifiers are copies of the recipe's entries: compared without session guids.
+        const values = entry => JSON.stringify(entry.GetValues({ skipGUIDs: true }));
         const remaining = recipe.modifiers.map(values);
         for (const kept of definition.modifiers) if (!Take(remaining, values(kept))) failures.push(label + ": kept " + kept.path + " is not an entry");
         const applied = recipe.modifiers.filter(entry => remaining.includes(values(entry)) && Take(remaining, values(entry)));

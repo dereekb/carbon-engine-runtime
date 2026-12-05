@@ -21,7 +21,6 @@ import {
     CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
@@ -48,7 +47,7 @@ function Definition(sex, parts)
 {
     const definition = new CjsAvatarDefinition();
     definition.sex = sex;
-    for (const [ name, values ] of Object.entries(parts)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values));
+    for (const [ name, values ] of Object.entries(parts)) definition.SetPart(name, CjsAvatarPart.from(values));
     for (const name of definition.GetPartTypeNames()) definition.GetPart(name).ClearDirty();
     definition.ClearDirty();
     return definition;
@@ -61,7 +60,7 @@ test("a part's edit through the attribute set flags that part and its definition
     const clear = { definition: false, hair: false, topMiddle: false };
     assert.deepEqual(Flags(a), clear);
 
-    CjsGraph.set(a.GetPart("hair"), { option: "hair_02" });
+    a.GetPart("hair").SetValues({ option: "hair_02" });
     assert.deepEqual(Flags(a), { definition: true, hair: true, topMiddle: false }, "the part and the bit, not the other part");
     assert.deepEqual(Flags(b), clear, "the other definition is untouched");
 
@@ -70,7 +69,7 @@ test("a part's edit through the attribute set flags that part and its definition
     a.GetPart("topMiddle").option = "top_02";
     assert.deepEqual(Flags(a), clear, "a direct write fires nothing, as Carbon's");
 
-    CjsGraph.set(b.GetPart("topMiddle"), { tuck: 1 });
+    b.GetPart("topMiddle").SetValues({ tuck: 1 });
     assert.deepEqual(Flags(b), { definition: true, hair: false, topMiddle: true }, "the tuck state notifies");
     assert.deepEqual(Flags(a), clear);
 });
@@ -102,11 +101,11 @@ test("the rules compute the effective outfit and never change the definition", (
     // An exclusive group (topMiddle, topOuter): the later part stays; the earlier stays on in the definition.
     const tops = { topMiddle: { item: "topmiddle/shirt" }, topOuter: { item: "topouter/jacket" } };
     const definition = Definition("female", Object.fromEntries(Object.entries(tops).map(([ name, { item } ]) => [ name, { enabled: true, option: option(item) } ])));
-    const values = JSON.stringify(definition.GetPartTypeNames().map(name => CjsGraph.get(definition.GetPart(name))));
+    const values = JSON.stringify(definition.GetPartTypeNames().map(name => definition.GetPart(name).GetValues()));
     const result = CjsAvatarRules.apply(definition, Data(tops));
     assert.deepEqual(result.parts, [ "topOuter" ]);
     assert.equal(definition.GetPart("topMiddle").enabled, true, "the rules switch nothing off");
-    assert.equal(JSON.stringify(definition.GetPartTypeNames().map(name => CjsGraph.get(definition.GetPart(name)))), values);
+    assert.equal(JSON.stringify(definition.GetPartTypeNames().map(name => definition.GetPart(name).GetValues())), values);
     assert.deepEqual(Flags(definition), { definition: false, topMiddle: false, topOuter: false }, "and flag nothing");
 
     // A chain: A suppresses B, B's own edge stops applying; a cycle stays active.
@@ -187,7 +186,7 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
         const root = generic.sexes.find(value => value.name === sex).root;
         const definition = new CjsAvatarDefinition();
         definition.sex = sex;
-        for (const [ name, values ] of Object.entries(generic.defaults[sex].parts)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values));
+        for (const [ name, values ] of Object.entries(generic.defaults[sex].parts)) definition.SetPart(name, CjsAvatarPart.from(values));
         for (const [ folder, stem = "" ] of items)
         {
             const name = mgr.GetPartTypeName(root + folder), names = mgr.ListPartNames(sex, name);
@@ -195,7 +194,7 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
             const type = names.flatMap(item => mgr.GetPartData(item).types).sort((a, b) => a._pdpID < b._pdpID ? -1 : 1)
                 .find(value => value.partPath.toLowerCase() === folder && (stem === "" || CjsAvatarDataMgr.optionName(value._pdpID) === stem));
             assert.ok(type, sex + " " + folder + " " + stem + " is in the build");
-            definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
+            definition.SetPart(name, CjsAvatarPart.from({ enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
         }
         await factory.LoadRecords(definition);
         const result = factory.ApplyRules(definition);
@@ -298,12 +297,12 @@ test("for every shipped recipe, apply equals today's statics over the same recip
         await factory.LoadRecords(definition);
         for (const name of definition.GetPartTypeNames()) definition.GetPart(name).ClearDirty();
         definition.ClearDirty();
-        const before = JSON.stringify(definition.GetPartTypeNames().map(name => CjsGraph.get(definition.GetPart(name))));
+        const before = JSON.stringify(definition.GetPartTypeNames().map(name => definition.GetPart(name).GetValues()));
 
         let ours;
         try { ours = Shape(factory.ApplyRules(definition)); }
         catch (error) { ours = { error: error.message }; }
-        if (JSON.stringify(definition.GetPartTypeNames().map(name => CjsGraph.get(definition.GetPart(name)))) !== before) failures.push(label + ": apply changed the definition");
+        if (JSON.stringify(definition.GetPartTypeNames().map(name => definition.GetPart(name).GetValues())) !== before) failures.push(label + ": apply changed the definition");
         if (Object.values(Flags(definition)).some(Boolean)) failures.push(label + ": apply flagged the definition");
 
         const today = todays.get(path + "|" + sex + "|" + given);

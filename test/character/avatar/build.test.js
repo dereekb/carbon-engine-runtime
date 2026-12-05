@@ -14,7 +14,6 @@ import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsAvatarSources
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -254,7 +253,7 @@ test("female/testchar.prs loads through Load to the female default", { skip: res
 
     // It reads to the female default: the same parts, so the same meshes.
     const values = definition => Object.fromEntries(definition.GetPartTypeNames().sort()
-        .map(name => [ name, CjsGraph.get(definition.GetPart(name), { full: true, persistOnly: false }) ]));
+        .map(name => [ name, definition.GetPart(name).GetValues() ]));
     const { controller: other } = Controller();
     const reference = await other.LoadDefault("female");
     t.after(() => reference.Destruct());
@@ -280,7 +279,7 @@ async function WithFeet(factory, mgr)
             const model = mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation);
             if (model === "") continue;
             const definition = factory.ReadDefault("female");
-            definition.SetPart("feet", CjsGraph.from(CjsAvatarPart, { enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
+            definition.SetPart("feet", CjsAvatarPart.from({ enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
             return { definition, model };
         }
     }

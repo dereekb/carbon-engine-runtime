@@ -8,13 +8,13 @@ import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarRules, CjsCharacterModifier } from "../../../npm/dist/character/index.js";
 import { normalizeCharacterYamlValues } from "../../../npm/dist/character/formats/yaml.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 
 /**
  * A metadata entry as the format, its record and the catalogue read it: a dependant (`###`) or an occlusion (`#`). An
  * entry that states no weight reads at its record's default, 1.
  */
-const read = (text, separator, label) => CjsAvatarDataMgr.decodeModifier(CjsGraph.from(CjsCharacterModifier,
+const read = (text, separator, label) => CjsAvatarDataMgr.decodeModifier(blue.classes.graph.ClassFrom(CjsCharacterModifier,
     normalizeCharacterYamlValues(CjsCharacterModifier, CjsCharacterYamlFormat.decodeModifier(text, separator, label), {})), "utilityshapes");
 const dependant = text => read(text, "###", "test dependantModifiers");
 const occlusion = text => read(text, "#", "test occludesModifiers");
@@ -100,7 +100,7 @@ test("a drawn part's dependants' own folders' occludes hide dependant meshes, th
         };
         const definition = new CjsAvatarDefinition();
         definition.sex = "female";
-        for (const name of Object.keys(worn)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option: worn[name].item.slice(worn[name].item.indexOf("/") + 1) }));
+        for (const name of Object.keys(worn)) definition.SetPart(name, CjsAvatarPart.from({ enabled: true, option: worn[name].item.slice(worn[name].item.indexOf("/") + 1) }));
         const result = CjsAvatarRules.apply(definition, data);
         return { result, shown: Object.fromEntries(result.dependants.map(value => [ value.path, value.shown ])) };
     };
@@ -144,7 +144,7 @@ test("a drawn part's cover leaves out another worn part of a covered category; a
         }
         const definition = new CjsAvatarDefinition();
         definition.sex = "female";
-        for (const [ name, { item } ] of Object.entries(worn)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option: item.slice(item.indexOf("/") + 1) }));
+        for (const [ name, { item } ] of Object.entries(worn)) definition.SetPart(name, CjsAvatarPart.from({ enabled: true, option: item.slice(item.indexOf("/") + 1) }));
         const result = CjsAvatarRules.apply(definition, { generic: rules, partTypes, options, metadata, carriers: [], recipeShapes: [], copies: [], browCarrier: "", covers });
         return { result, definition };
     };
