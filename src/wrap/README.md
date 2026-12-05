@@ -42,6 +42,22 @@ Only scalar members load for now. `GetValues` output carries the list members
 be matched to the discovered items yet, so it cannot be loaded as is: a list
 member throws a `TypeError`.
 
+**Skin change.** `scene.ChangeSkin(ship, { typeID, skinID } | { dna },
+onCompleted, onError)` replaces a ship in the scene with one built fresh from
+the source; it returns nothing. The new ship loads in the scene, hidden, and
+once its geometry is good it takes the old ship's controller variables, banner
+paths (external parameters, by name), the scalar rows in
+`TnyScene.skinChangeValues`, its name, and its mounted weapons. In space the
+new ship shares the old one's motion and both play a copy of
+`res:/fisfx/skinchange/skin_change.black` (`skin_change_skinned.black` for an
+animated hull) until its longest curve has run; in a hangar bay the docker
+dissolves the old ship and fades the new one in. Then the old ship is ended
+and its wrapper destructed, the new ship is cloaked if the old one was, and
+`onCompleted` receives the new wrapper, with its own identity. A failure
+calls `onError` and ends the new ship; one before the transition leaves the
+old ship as it was. A second change of a ship whose change is still running
+is refused through `onError`.
+
 **Camera.** `tny.controls` (`TnyCameraControls` over the driver's camera),
 `tny.Focus(object, { animate, from })` and `tny.SetInteractive(on)`. The
 camera follows a focused object. Wheel and keys need the canvas focusable

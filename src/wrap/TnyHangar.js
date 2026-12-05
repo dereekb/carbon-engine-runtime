@@ -540,6 +540,9 @@ export class TnyHangar extends TnyScene
      * is a Tr2CurveCombiner of the bay's position and that offset, which a
      * Tr2TranslationAdapter turns by the bay's rotation (its rotationOffset).
      * Other hangars: me_generic writes `modelTranslationCurve`.
+     *
+     * Known limit: an attached Destiny ball is detached before the bay saves the ship's curves, so `_Release` gives
+     * the ship back without its ball, and the ball cannot be recovered from the bay or the wrapper.
      * @param {object} bay Mutable bay record.
      * @param {TnyShip} ship Ship wrapper being placed.
      * @param {string} entry Entry animation mode.
@@ -614,12 +617,15 @@ export class TnyHangar extends TnyScene
      * Takes a ship out of its bay. Dissolving, the docker runs `materialize` 0
      * and, after the docker's `dematerializationDuration`, the ship leaves the
      * scene if this hangar added it; otherwise it leaves the bay at once. A
-     * ship that stays has its own curves back.
+     * ship that stays has its own curves back. Given `onReleased`, the release
+     * calls it once done, in place of taking the ship out of the scene: a skin
+     * change ends the ship there.
      * @param {object} bay Mutable bay record.
      * @param {boolean} dissolve Whether to remove the ship after its dissolve animation.
+     * @param {Function|null} [onReleased=null] Called once the ship has left the bay, instead of RemoveObject.
      * @returns {void} Completion of the operation.
      */
-    _Release(bay, dissolve)
+    _Release(bay, dissolve, onReleased = null)
     {
         const { ship, effect, saved } = bay;
         bay.ship = bay.effect = bay.saved = null;
@@ -633,7 +639,8 @@ export class TnyHangar extends TnyScene
                 if (index !== -1) objects.Remove(index);
             }
             Object.assign(ship.wrapped, saved);
-            if (dissolve && this._objects.includes(ship)) this.RemoveObject(ship);
+            if (onReleased !== null) onReleased();
+            else if (dissolve && this._objects.includes(ship)) this.RemoveObject(ship);
         };
         const seconds = dissolve && effect ? GetVariable(effect.controllers, "dematerializationDuration") : null;
         if (seconds === null || this.kind === "origin") return finish();
@@ -644,6 +651,65 @@ export class TnyHangar extends TnyScene
             finish();
         }, seconds * 1000);
         this._timers.set(timer, finish);
+    }
+
+    /**
+     * The skin-change overlays: none for a ship in a bay, whose change is the docker's; else as in space.
+     * @param {TnyShip} old The ship being changed.
+     * @returns {Promise<import("../trinity/eve/overlays/EveMeshOverlayEffect.js").EveMeshOverlayEffect[]>} The copies.
+     */
+    _FetchSkinChangeOverlays(old)
+    {
+        if (this._bays.some(record => record.ship === old)) return Promise.resolve([]);
+        return super._FetchSkinChangeOverlays(old);
+    }
+
+    /**
+     * A skin change in a bay is the docker's: the old ship dissolves out of its bay (`_Release`) while the new one
+     * is seated in the same bay and fades in (`SetShip`, entry "appear", the docker's `skinChange`). The old ship
+     * ends as soon as its release has given it back its own curves, in the same call, so it never shows with them;
+     * the change completes once the new ship is seated too. If seating fails, the new ship leaves the bay and the
+     * change fails; the old ship still dissolves, and its wrapper is destructed once its release has ended it. A
+     * ship in no bay changes as it would in space.
+     *
+     * @param {TnyShip} old The ship being changed.
+     * @param {TnyShip} next The new ship, in this scene and hidden.
+     * @param {import("../trinity/eve/overlays/EveMeshOverlayEffect.js").EveMeshOverlayEffect[]} copies The overlay
+     *   copies for the space transition; none for a seated ship.
+     * @param {Function} finish Completes the change.
+     * @param {function(Error): void} fail Fails the change: ends the new ship and calls onError.
+     */
+    _StartSkinChange(old, next, copies, finish, fail)
+    {
+        const bay = this._bays.find(record => record.ship === old);
+        if (!bay)
+        {
+            super._StartSkinChange(old, next, copies, finish, fail);
+            return;
+        }
+        const display = old.wrapped.display;
+        const released = new Promise(resolve => this._Release(bay, true, () =>
+        {
+            this._DestructObject(old.wrapped);
+            resolve();
+        }));
+        const seated = this.SetShip(next, { bay: bay.index, entry: "appear" }).then(() =>
+        {
+            next.wrapped.display = display;
+            next.wrapped.OnModified("display");
+        });
+        Promise.all([ released, seated ]).then(() => finish(), error =>
+        {
+            if (bay.ship === next) this._Release(bay, false);
+            // The old ship's dissolve runs on, and its release ends the native; its wrapper goes with it.
+            released.then(() =>
+            {
+                const index = this._objects.indexOf(old);
+                if (index !== -1) this._objects.splice(index, 1);
+                old.Destruct();
+            });
+            fail(error);
+        });
     }
 
     /**

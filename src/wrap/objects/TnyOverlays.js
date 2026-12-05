@@ -59,13 +59,7 @@ export class TnyOverlays
      */
     async Add(path)
     {
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error("TnyOverlays requires an initialized CjsLibrary.");
-        const loaded = BeClasses.DynamicCast(await library.Fetch(path), EveMeshOverlayEffect);
-        if (!loaded) throw new TypeError(`${path} is not an EveMeshOverlayEffect.`);
-
-        // The library's object is shared through resMan's cache; bindings are per object.
-        const overlay = new Copier().CloneTo(loaded);
+        const overlay = await TnyOverlays.FetchCopy(path);
         const object = this.owner.wrapped;
         const before = new Map();
         for (const binding of overlay.curveSet?.bindings ?? [])
@@ -112,6 +106,24 @@ export class TnyOverlays
     Has(path)
     {
         return [ ...this._added.values() ].some(record => record.path === path);
+    }
+
+    /**
+     * Loads a shipped overlay through the library and returns a copy of it for one object: the library's object is
+     * shared through resMan's cache, and an overlay's bindings are per object. Used by Add and by TnyScene.ChangeSkin.
+     *
+     * @param {string} path An EveMeshOverlayEffect resource path.
+     * @returns {Promise<EveMeshOverlayEffect>} The object's own copy, not yet bound or added.
+     * @throws {Error} When no CjsLibrary is initialized.
+     * @throws {TypeError} When the path holds no EveMeshOverlayEffect.
+     */
+    static async FetchCopy(path)
+    {
+        const library = CjsLibrary.instance;
+        if (!library) throw new Error("TnyOverlays requires an initialized CjsLibrary.");
+        const loaded = BeClasses.DynamicCast(await library.Fetch(path), EveMeshOverlayEffect);
+        if (!loaded) throw new TypeError(`${path} is not an EveMeshOverlayEffect.`);
+        return new Copier().CloneTo(loaded);
     }
 
     /**

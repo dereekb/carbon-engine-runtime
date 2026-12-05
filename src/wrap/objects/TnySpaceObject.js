@@ -227,7 +227,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     wrapped = null;
 
     /**
-     * This wrapper's id, kept for its life (across skin changes too).
+     * This wrapper's id, kept for its life. A skin change (TnyScene.ChangeSkin) makes a new wrapper with a new id.
      * @type {number}
      */
     id = 0;
@@ -239,7 +239,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     _onModified = null;
 
     /**
-     * Called when this wrapper's type info changes (a skin change); set by a UI.
+     * Called when this wrapper's type info changes (a ship's ball attached or detached); set by a UI.
      * @type {Function|null}
      */
     _onTypeInfoModified = null;
@@ -312,7 +312,7 @@ export class TnySpaceObject extends ICjsGraphRoot
 
     /**
      * Discovers what the object supports and takes its current values. Hull
-     * facts are found once here; a skin change runs it again.
+     * facts are found once here; a skin change wraps the new object in a new wrapper (TnyScene.ChangeSkin).
      *
      * @param {string|null} dna The DNA it was built from.
      * @param {object|null} [record=null] The API service's record for what it was built from, or null.
@@ -500,13 +500,13 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * The cloak overlay for this hull: skinned when its opaque areas use skinned shaders, as Graphene picks.
+     * The cloak overlay for this hull: the skinned one when the hull is animated, which the SOF sets from the DNA's
+     * hull (EveSpaceObject2.IsAnimated; EveSOF.cpp:708).
      * @returns {string}
      */
     _CloakPath()
     {
-        const skinned = this.wrapped.mesh?.opaqueAreas.some(area => /skinned/i.test(area.effect?.effectFilePath ?? "")) ?? false;
-        return `res:/fisfx/cloaking/${skinned ? "cloaking_skinned" : "cloaking"}.black`;
+        return `res:/fisfx/cloaking/${this.wrapped.IsAnimated() ? "cloaking_skinned" : "cloaking"}.black`;
     }
 
     /**
