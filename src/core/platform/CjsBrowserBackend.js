@@ -1,22 +1,20 @@
-import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
-import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
-import { CjsLibraryBackendStub } from "../CjsLibraryBackendStub.js";
-// The browser half of device startup: acquire WebGPU or WebGL2 on a canvas and
-// hand its abstraction layer to CjsLibrary.AttachTrinity.
+// The browser half of device startup: one realized backend on a canvas. create()
+// hands the selected backend to its API owner (CjsLibraryBackendWebgpu,
+// CjsLibraryBackendWebgl or CjsLibraryBackendStub), and the result holds the
+// abstraction layer CjsLibrary.AttachTrinity attaches, the canvas destination and
+// the effect policy that matches it.
 //
 // Ours, with no Carbon counterpart: Carbon's host builds its device in client
 // code (Python's `trinity.TriDevice()`), and the browser decides which graphics
-// API a page may have. Lifted from Graphene's working viewport startup
-// (graphene/src/features/viewport/runtime/demo/demo.js CreateWebgpuHost and
-// webgl2/webgl2Host.js), without its diagnostics, so Tny and Graphene start the
-// same way. Carbon has no browser backend selection; this is our extension.
+// API a page may have. Carbon has no browser backend selection; this is our extension.
+import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
+import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
+import { CjsLibraryBackendStub } from "../CjsLibraryBackendStub.js";
 import { Failed } from "../../trinityal/ALResult.js";
 import { CjsWebgpuFormat } from "../../resource/formats/webgpu/CjsWebgpuFormat.js";
 import { Tr2RenderTarget } from "../../trinity/core/device/Tr2RenderTarget.js";
 import { Tr2StepExecuteRenderNode } from "../../trinity/renderJob/step/Tr2StepExecuteRenderNode.js";
 import { Backend } from "../../global/blueexposure/meta.js";
-
-export { CjsBackendPreference as CjsBrowserBackendPreference } from "./backendOptions.js";
 
 /**
  * One acquired device backend on one canvas: its abstraction layer, the canvas

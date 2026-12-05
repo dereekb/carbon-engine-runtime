@@ -6,7 +6,6 @@ import { CjsBackendPreference } from "./backendOptions.js";
 import { ResolveBackendConfiguration } from "./backendConfiguration.js";
 import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
-export { CjsBackendPreference } from "./backendOptions.js";
 export { Backend } from "../../global/blueexposure/meta.js";
 
 /** Why a graphics candidate could not be selected. */

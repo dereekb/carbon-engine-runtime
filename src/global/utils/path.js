@@ -44,8 +44,8 @@ const DYNAMIC_PREFIX_LENGTH = 9;
  *
  * Whitespace is kept: Carbon trims nothing, so a path of one space stays one
  * space, a non-empty key that finds no factory (BlueResMan.cpp:171-181, 267-274).
- * Carbon copies any other path that is not `res:/` unchanged (BlueFileUtil.cpp:61-65);
- * this still lowercases it and collapses its slashes.
+ *
+ * @adapted Lowercases and collapses the slashes of every other path, where Carbon copies a path that is not `res:/` unchanged (BlueFileUtil.cpp:61-65): every resource index is lower-case, and case matters only to reads and writes on a case-sensitive file system, which the browser has none of.
  */
 export function normalizeResourcePath(value)
 {

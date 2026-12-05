@@ -151,6 +151,8 @@ export class Tr2VideoAdapter extends IRoot
     /**
      * Records WebGPU claims only for formats the texture AL supports.
      * @adapted WebGPU feature negotiation replaces D3D11 CheckFormatSupport.
+     * @param {string[]} features The adapter's sorted feature names.
+     * @returns {object} Claims by format name, each with `sample`, `filter`, `render` and `texture3D` flags.
      */
     static _readFormatClaims(features)
     {
@@ -174,6 +176,11 @@ export class Tr2VideoAdapter extends IRoot
      * prove:true also exercises 2D usages; tolerances are per-format/usage RGBA8
      * byte differences after the documented observation transform.
      * @adapted D3D11Info creates short-lived devices; WebGPU needs explicit feature requests.
+     * @param {object} adapter A GPUAdapter-like object.
+     * @param {object} [options] Discovery options.
+     * @param {boolean} [options.prove=false] Whether to run the 2D format/usage proofs.
+     * @param {object} [options.tolerances] Per-format/usage RGBA8 byte tolerances for the proofs.
+     * @returns {Promise<Tr2VideoAdapter>} The report, with enabled features, device limits and any proofs.
      */
     static async detect(adapter, options = {})
     {

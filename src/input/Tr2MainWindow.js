@@ -312,7 +312,7 @@ export class Tr2MainWindow extends IRoot
     /** Creates a browser main-window adapter and optionally attaches host listeners. */
     constructor(options = {})
     {
-      super();
+        super();
         for (const field of CALLBACK_FIELDS) this[field] = null;
         if (options.state) this._state = options.state.Clone();
         this._backBufferFormat = options.backBufferFormat ?? null;

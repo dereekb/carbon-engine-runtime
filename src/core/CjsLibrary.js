@@ -298,8 +298,8 @@ export class CjsLibrary
    * its abstraction layer with AttachTrinity after Initialize. Ours: Carbon's
    * client builds its device itself.
    *
-   * @param {object} options Canvas and alphaMode; legacy preference maps to given/request.
    * @adapted Browser backend preparation replaces native client device creation.
+   * @param {object} options Canvas and alphaMode; legacy preference maps to given/request.
    * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @returns {Promise<CjsBrowserBackend>} The backend, also `this.backend`.
    * @throws {Error} After Initialize, or when a backend is already held.
@@ -749,10 +749,13 @@ function HasWebAudio()
   return typeof (globalThis.AudioContext ?? globalThis.webkitAudioContext) === "function";
 }
 
-/** Whether an attached audio manager's engine is enabled (CjsAudioMan: its system's manager). */
+/**
+ * Whether an attached audio manager's engine is enabled (CjsAudioMan: its system's manager). A CjsAudioMan has no
+ * system until a library is installed.
+ */
 function AudioIsEnabled(audio)
 {
-  return audio.system?.manager?.enabled === true;
+  return audio.system?.manager.enabled === true;
 }
 
 meta.define(CjsLibrary, {

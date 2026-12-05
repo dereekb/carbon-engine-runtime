@@ -57,7 +57,7 @@ export class Tr2VideoAdapters extends IRoot
     /** Creates an adapter and display-mode facade with optional injected hosts. */
     constructor(options = {})
     {
-      super();
+        super();
         this._options = { ...options };
     }
 

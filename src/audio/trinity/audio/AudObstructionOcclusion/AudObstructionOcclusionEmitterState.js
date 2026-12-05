@@ -15,4 +15,16 @@ export class AudObstructionOcclusionEmitterState
   occlusion = new FadingValue();
 
   needsSend = true;
+
+  /**
+   * Carbon EmitterState::IsClear (AudObstructionOcclusion.h:131-136): both values are 0 and not fading.
+   *
+   * @implemented
+   * @returns {boolean} Whether obstruction and occlusion are both at and aimed at 0.
+   */
+  IsClear()
+  {
+    return this.obstruction.currentValue === 0 && this.obstruction.targetValue === 0
+      && this.occlusion.currentValue === 0 && this.occlusion.targetValue === 0;
+  }
 }

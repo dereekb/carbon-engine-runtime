@@ -1355,11 +1355,9 @@ export class AudGameObjResource extends IInitialize
   /**
    * Values settle hook: refresh notified event-name and rotation consequences.
    *
-   * @implemented
-   * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @carbon
    */
-
   _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "rotation"))

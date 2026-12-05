@@ -434,6 +434,18 @@ test("AudObstructionOcclusion preserves Carbon fade, cull, retry, and clear sema
   assert.equal(obstruction.GetFadeRate(), 0);
   obstruction.RemoveEmitter(emitter.ID);
   assert.equal(obstruction.GetEmitterOcclusion(emitter.ID), 0);
+
+  assert.equal(obstruction.SetEmitterLineOfSightBlockage(emitter.ID, 0), true);
+  culled = true;
+  obstruction.Update(backend);
+  culled = false;
+  const sentBeforeWake = sends.length;
+  obstruction.Update(backend);
+  assert.equal(
+    sends.length,
+    sentBeforeWake,
+    "a clear culled emitter stops being tracked and is not resent on wake (cpp:82-87)",
+  );
 });
 
 test("AudManager owns obstruction lifecycle and delivers it before render", () =>

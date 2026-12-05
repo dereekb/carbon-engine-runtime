@@ -317,7 +317,7 @@ export class Tr2PlatformInfo extends IRoot
     /** Creates a browser platform capability report. */
     constructor(values = {})
     {
-      super();
+        super();
         this.backend = values.backend ?? Tr2PlatformInfo.Backend.GPU_FREE;
         this._platformName = values.platformName ?? Tr2PlatformInfo.PlatformName[this.backend] ?? null;
         // Carbon's TRINITY_PLATFORM is a per-backend build constant (dx11 = 2,

@@ -68,7 +68,6 @@ export class AudObstructionOcclusion
    * Advances every fade and sends changed awake-emitter values (cpp:28-91).
    *
    * @adapted No Wwise in the browser, so values go to the passed backend; the sightline pass (cpp:48) is not ported.
-   *   Not yet synced with Carbon: it also stops tracking an entry once it is clear and sent (cpp:82-87).
    * @carbon
    */
   Update(backend)
@@ -119,15 +118,21 @@ export class AudObstructionOcclusion
       if (culled)
       {
         state.needsSend = true;
-        continue;
       }
-      if (obstructionChanged || occlusionChanged || state.needsSend)
+      else if (obstructionChanged || occlusionChanged || state.needsSend)
       {
         state.needsSend = !this._SendToBackend(
           backend,
           emitterID,
           state,
         );
+      }
+
+      // The backend already has it as clear, and a culled emitter comes back clear when it wakes, so stop tracking
+      // it (cpp:82-87).
+      if (state.IsClear() && (!state.needsSend || culled))
+      {
+        this._emitters.delete(emitterID);
       }
     }
   }

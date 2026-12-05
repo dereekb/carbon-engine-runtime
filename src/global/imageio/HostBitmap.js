@@ -307,7 +307,7 @@ export class HostBitmap extends BitmapDimensions
   /**
    * A cube bitmap: six square faces (HostBitmap.cpp:153-182).
    *
-   * (Carbon does not check its allocation here, issue 15; a JavaScript
+   * (Carbon does not check its allocation here, Carbon known defect CE-35; a JavaScript
    * allocation throws instead of returning null.)
    *
    * @implemented
@@ -340,7 +340,7 @@ export class HostBitmap extends BitmapDimensions
   /**
    * A volume bitmap (HostBitmap.cpp:184-213).
    *
-   * diverged: height and depth are validated; Carbon checks width only (issue 15).
+   * diverged: height and depth are validated; Carbon checks width only (Carbon known defect CE-35).
    *
    * @adapted
    * @param {number} width Width of mip 0.
@@ -495,7 +495,7 @@ export class HostBitmap extends BitmapDimensions
     if (format === F.PIXEL_FORMAT_R8_UNORM && (isBgra || isBgrx))
     {
       // diverged: keeps byte 2, red; Carbon keeps byte 0, which is blue in
-      // B8G8R8 memory order (HostBitmap.cpp:321-325, issue 6).
+      // B8G8R8 memory order (HostBitmap.cpp:321-325, Carbon known defect CE-35).
       const pixelCount = Math.floor(this._data.length / GetBytesPerPixel(current));
       const src = this._data;
       const dst = new Uint8Array(pixelCount);
@@ -514,8 +514,8 @@ export class HostBitmap extends BitmapDimensions
       (current === F.PIXEL_FORMAT_R8G8B8A8_UNORM && (format === F.PIXEL_FORMAT_B8G8R8A8_UNORM || format === F.PIXEL_FORMAT_B8G8R8X8_UNORM)))
     {
       // diverged: a BGRX source gets an opaque alpha; Carbon swaps bytes 0 and
-      // 2 only and keeps the undefined X byte as alpha (HostBitmap.cpp:332-349,
-      // issue 7).
+      // 2 only and keeps the undefined X byte as alpha (HostBitmap.cpp:332-349;
+      // Carbon known defect CE-35).
       const data = this._data;
       const bpp = GetBytesPerPixel(current);
 
@@ -881,7 +881,7 @@ export class HostBitmap extends BitmapDimensions
     }
 
     // diverged: counts from the true mip count; Carbon's `m_mipCount - 1`
-    // wraps for a full-chain bitmap (mip count 0, HostBitmap.cpp:689, issue 12).
+    // wraps for a full-chain bitmap (mip count 0, HostBitmap.cpp:689, Carbon known defect CE-35).
     const mipCountBefore = this.GetTrueMipCount();
     const data = this._data;
     const bpp = GetBytesPerPixel(this._format);
@@ -944,7 +944,7 @@ export class HostBitmap extends BitmapDimensions
    * `bottom` are exclusive.
    *
    * diverged: an empty rectangle returns false and leaves the bitmap intact;
-   * Carbon Destroy()s it and returns true (758-762, issue 14).
+   * Carbon Destroy()s it and returns true (758-762, Carbon known defect CE-35).
    *
    * @adapted
    * @param {number} left Left column.
@@ -995,7 +995,7 @@ export class HostBitmap extends BitmapDimensions
    * Rotate one face clockwise by a multiple of 90 degrees (HostBitmap.cpp:787-868).
    *
    * diverged: requires exactly one mip level; Carbon's `GetMipCount() > 1`
-   * lets a full-chain bitmap (mip count 0) through (795, issue 17).
+   * lets a full-chain bitmap (mip count 0) through (795, Carbon known defect CE-35).
    *
    * @adapted
    * @param {number} face Array element.
@@ -1152,7 +1152,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * diverged: a block-compressed bitmap is refused; Carbon's row pitch
    * `GetPitch() / GetWidth() * cubeSize` (991) and its per-line copy are wrong
-   * for block rows, so it produced a corrupt volume (issue 16).
+   * for block rows, so it produced a corrupt volume (Carbon known defect CE-35).
    *
    * @adapted
    * @returns {boolean} Whether it was converted.
@@ -1214,7 +1214,7 @@ export class HostBitmap extends BitmapDimensions
    * an 8-bit-per-channel format.
    *
    * diverged: checks validity, and leaves the mip count untouched when it
-   * refuses; Carbon has no validity check and leaves it at 0 (1036-1080, issue 13).
+   * refuses; Carbon has no validity check and leaves it at 0 (1036-1080, Carbon known defect CE-35).
    *
    * @adapted
    * @param {number} [levels=0] Total levels to keep; 0 means the full chain.
@@ -1384,7 +1384,7 @@ export class HostBitmap extends BitmapDimensions
    * diverged: the level is `GetTrueMipCount() - 1` and the average divides by
    * the samples actually taken; Carbon's `GetMipCount() - 1` wraps for a
    * full-chain bitmap so it always fails, and it divides by the whole grid even
-   * when samples were skipped (1217, 1292, issue 9).
+   * when samples were skipped (1217, 1292, Carbon known defect CE-35).
    *
    * @adapted
    * @returns {{r: number, g: number, b: number, a: number}|null} The colour.
@@ -1477,7 +1477,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * diverged: the bounds test is `>=`, and R8 is accepted; Carbon tests
    * `x > width || y > height` (1324), reading one past the row, and its R8 case
-   * (1332) is unreachable behind the format guard (issue 8).
+   * (1332) is unreachable behind the format guard (Carbon known defect CE-35).
    *
    * @adapted
    * @param {number} x Column.
@@ -1547,7 +1547,7 @@ export class HostBitmap extends BitmapDimensions
 // see the comment in the body); Crop with nothing left returns false and leaves the bitmap, where Carbon destroys it and returns true (745-785).
 // Still stamped, not yet compared line by line: Downsample2x2, RotateFaceClockwise, ConvertCrossmapToCubemap, ConvertToVolume, GenerateMipMaps and
 // _GenerateMipLevel.
-// States against HostBitmap.cpp:645-1175. Adapted (each is a deliberate divergence from Carbon's defect, listed in the docs as a divergence to revisit): Downsample2x2 counts the true mip count (issue 12), RotateFaceClockwise needs exactly one mip (issue 17), ConvertToVolume refuses block-compressed input (issue 16), GenerateMipMaps validates and keeps the mip count on refusal (issue 13). ConvertCrossmapToCubemap (874-953) and the private GenerateMipLevel (1132-1167) are Carbon's.
+// States against HostBitmap.cpp:645-1175. Adapted, each fixing a Carbon defect (Carbon known defect CE-35): Downsample2x2 counts the true mip count, RotateFaceClockwise needs exactly one mip, ConvertToVolume refuses block-compressed input, GenerateMipMaps validates and keeps the mip count on refusal. ConvertCrossmapToCubemap (874-953) and the private GenerateMipLevel (1132-1167) are Carbon's.
 meta.define({
   name: "HostBitmap",
   chainTo: BitmapDimensions

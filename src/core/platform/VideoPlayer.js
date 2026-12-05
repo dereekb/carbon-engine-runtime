@@ -485,9 +485,8 @@ export class VideoPlayer extends INotify
   /**
    * Carbon modification invalidates presentation deduplication without advancing the media clock.
    *
-   * @adapted
-   * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
+   * @carbon
    */
   _OnNotifyMember(_value = null) { this._serial++; return true; }
 

@@ -59,7 +59,7 @@ export class Tr2MouseCursor extends IRoot
     /** Creates an optional browser CSS cursor from one or more representations. */
     constructor(bitmap = null, hotspotX = 0, hotspotY = 0, representations = [])
     {
-      super();
+        super();
         if (bitmap !== null) this.Create(bitmap, hotspotX, hotspotY, representations);
     }
 

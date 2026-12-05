@@ -202,6 +202,7 @@ export class AudManager extends IRoot
    *
    * @adapted No Wwise in the browser: Init and EnsureSpatialAudio are backend calls, and AudRoomManager is not ported.
    *   EnsureSpatialAudio (cpp:462-474) is _InitSpatialAudioGeometry, which does not register the listener (cpp:469-472).
+   *   It makes no RegisterForTicks (cpp:1006), so OnTick is never called: CjsAudioSystem.Process calls Process itself.
    */
   Enable(soundBanksToLoad = [])
   {
@@ -254,7 +255,8 @@ export class AudManager extends IRoot
   /**
    * Carbon method Disable (cpp:879-906): cull everything, clear banks, drop to disabled (engine stays initialized).
    *
-   * @adapted AudRoomManager is not ported, so RemoveAllFromWwise (cpp:897) is not made.
+   * @adapted AudRoomManager is not ported, so RemoveAllFromWwise (cpp:897) is not made. Enable registers for no
+   *   ticks, so there is no UnregisterForTicks (cpp:905).
    */
   Disable()
   {
@@ -776,7 +778,7 @@ export class AudManager extends IRoot
   }
 
   /**
-   * Carbon method SetSpatialAudioGeometryEnabled.
+   * Carbon method SetSpatialAudioGeometryEnabled (cpp:528-558).
    *
    * @adapted Browser backends may expose InitSpatialAudioGeometry; the setting and geometry lifecycle remain
    *   available even though WebAudio has no native diffraction engine.
@@ -799,13 +801,16 @@ export class AudManager extends IRoot
     {
       this._spatialAudioSettings.SetSpatialAudioGeometryEnabled(false);
       AudGeometry.ClearAllGeometry();
+      CcpLog.CCP_LOG_CH(s_ch, "%s", "Spatial audio geometry disabled.");
       return;
     }
     if (!this._InitSpatialAudioGeometry(AudGameObjResource.backend))
     {
+      CcpLog.CCP_LOGERR_CH(s_ch, "%s", "Spatial audio geometry failed to initialize.");
       return;
     }
     this._spatialAudioSettings.SetSpatialAudioGeometryEnabled(true);
+    CcpLog.CCP_LOG_CH(s_ch, "%s", "Spatial audio geometry enabled.");
   }
 
   /**
@@ -836,16 +841,19 @@ export class AudManager extends IRoot
     {
       this._spatialAudioSettings.SetSpatialAudioRoomsEnabled(false);
       // @notImplemented m_roomManager->RemoveAllFromWwise() (cpp:577): AudRoomManager is not ported.
+      CcpLog.CCP_LOG_CH(s_ch, "%s", "Spatial audio rooms disabled.");
       return;
     }
 
     if (!this._InitSpatialAudioGeometry(AudGameObjResource.backend))
     {
+      CcpLog.CCP_LOGERR_CH(s_ch, "%s", "Spatial audio rooms failed to initialize.");
       return;
     }
 
     this._spatialAudioSettings.SetSpatialAudioRoomsEnabled(true);
     // @notImplemented m_roomManager->ResendAll() (cpp:589): AudRoomManager is not ported.
+    CcpLog.CCP_LOG_CH(s_ch, "%s", "Spatial audio rooms enabled.");
   }
 
   /**
@@ -2243,7 +2251,7 @@ export class AudManager extends IRoot
 
 
   /**
-   * Processes audio for this callback tick.
+   * Processes audio for this callback tick. Enable does not register it for ticks; see Enable.
    *
    * Carbon: AudManager::OnTick (audio/src/AudManager.cpp:221-224).
    *

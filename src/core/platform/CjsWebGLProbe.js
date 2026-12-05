@@ -1,4 +1,3 @@
-import { ProveWebGLFormats } from "./webglFormatProofs.js";
 // NON-CARBON EXTENSION. Carbon selects a backend at link time and has no WebGL
 // target at all, so there is no Carbon class to port here. This exists because
 // a library must be able to answer "is WebGL2 available" as a fact of its own,
@@ -13,6 +12,7 @@ import { ProveWebGLFormats } from "./webglFormatProofs.js";
 // The probe creates a throwaway context and gives it back. Browsers cap the
 // number of live WebGL contexts per page (commonly sixteen) and evict the
 // oldest, so a probe that held its context would cost a real renderer one.
+import { ProveWebGLFormats } from "./webglFormatProofs.js";
 import { COMPRESSED, UncompressedLayout } from "../../trinityal/webgl2/textureLayout.js";
 import { PixelFormatFromCanonical } from "../../global/consts/renderContext/formats.js";
 import { finiteNumber } from "./browserHelpers.js";
@@ -240,6 +240,9 @@ export class CjsWebGLProbe
     /**
      * Reads the AL's format layouts without enabling optional extensions.
      * @adapted WebGL extension claims replace D3D11 CheckFormatSupport; proofs remain separate.
+     * @param {WebGL2RenderingContext} context The probe's own context.
+     * @param {string[]} extensions The context's supported extension names.
+     * @returns {object} Claims by format name, each with `sample`, `filter`, `render` and `texture3D` flags.
      */
     static _readFormatClaims(context, extensions)
     {

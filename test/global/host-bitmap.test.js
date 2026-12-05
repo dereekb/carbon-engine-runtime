@@ -205,14 +205,14 @@ test("ConvertFormat covers Carbon's transitions and refuses the rest", () =>
   assert.deepEqual([ ...b.GetRawData() ], [ 3, 2, 1, 255, 6, 5, 4, 255 ]);
   assert.equal(b.ConvertFormat(BGRA), true);
 
-  // diverged (issue 6): BGRA -> R8 keeps red; Carbon kept blue.
+  // diverged (Carbon known defect CE-35): BGRA -> R8 keeps red; Carbon kept blue.
   assert.equal(b.ConvertFormat(R8), true);
   assert.deepEqual([ ...b.GetRawData() ], [ 3, 6 ]);
 
   assert.equal(b.ConvertFormat(BGRX), true);
   assert.deepEqual([ ...b.GetRawData() ], [ 3, 3, 3, 255, 6, 6, 6, 255 ]);
 
-  // diverged (issue 7): BGRX -> RGBA gets an opaque alpha, not the X byte.
+  // diverged (Carbon known defect CE-35): BGRX -> RGBA gets an opaque alpha, not the X byte.
   const x = bitmap(1, 1, 1, BGRX);
   x.GetRawData().set([ 1, 2, 3, 9 ]);
   assert.equal(x.ConvertFormat(RGBA), true);
@@ -238,7 +238,7 @@ test("GenerateMipMaps box-filters each level and DropMipMaps undoes it", () =>
   assert.equal(b.GetMipCount(), 1);
   assert.deepEqual([ ...b.GetRawData() ], [ 0, 4, 8, 12 ]);
 
-  // diverged (issue 13): a refusal leaves the mip count as it was.
+  // diverged (Carbon known defect CE-35): a refusal leaves the mip count as it was.
   const c = bitmap(2, 2, 1, R8);
   assert.equal(c.GenerateMipMaps(5), false);
   assert.equal(c.GetMipCount(), 1);
@@ -254,7 +254,7 @@ test("GenerateMipMaps keeps each array element's top level in place", () =>
   assert.deepEqual([ ...b.GetRawData() ], [ 1, 1, 1, 1, 1, 9, 9, 9, 9, 9 ]);
 });
 
-test("Downsample2x2 halves in place, full-chain bitmaps included (diverged, issue 12)", () =>
+test("Downsample2x2 halves in place, full-chain bitmaps included (diverged; Carbon known defect CE-35)", () =>
 {
   const b = bitmap(2, 2, 1, R8);
   b.GetRawData().set([ 0, 4, 8, 12 ]);
@@ -268,7 +268,7 @@ test("Downsample2x2 halves in place, full-chain bitmaps included (diverged, issu
   assert.equal(chain.GetTrueMipCount(), 2);
 });
 
-test("Crop compacts rows; an empty rectangle is refused (diverged, issue 14)", () =>
+test("Crop compacts rows; an empty rectangle is refused (diverged; Carbon known defect CE-35)", () =>
 {
   const b = bitmap(3, 2, 1, R8);
   b.GetRawData().set([ 1, 2, 3, 4, 5, 6 ]);
@@ -319,7 +319,7 @@ test("CopyChannel copies a byte channel between same-shape bitmaps", () =>
   assert.equal(a.CopyChannel(r, 1, 0), false);
 });
 
-test("GetPixel reads BGRA and R8, and refuses x == width (diverged, issue 8)", () =>
+test("GetPixel reads BGRA and R8, and refuses x == width (diverged; Carbon known defect CE-35)", () =>
 {
   const b = bitmap(1, 1, 1, BGRA);
   b.GetRawData().set([ 51, 102, 153, 255 ]);
@@ -341,7 +341,7 @@ test("BC1 interpolates on the packed 565 value (ImageUtility.cpp:66-80)", () =>
   assert.equal(ImageUtility.getPixelColor_BC1(0, 0, 4, 0, block), ImageUtility.convertBGR565A8ToBGRA8(packed, 255));
 });
 
-test("BC3 reads the pixel's own block (diverged, issue 3)", () =>
+test("BC3 reads the pixel's own block (diverged; Carbon known defect CE-34)", () =>
 {
   const two = new Uint8Array(32);
   two.set([ 255, 255 ], 0);
@@ -349,7 +349,7 @@ test("BC3 reads the pixel's own block (diverged, issue 3)", () =>
   assert.equal(ImageUtility.getPixelColor_BC3(4, 0, 8, 0, two) >>> 24, 0);
 });
 
-test("BC3 alpha-index bytes are read unsigned (diverged, issue 4)", () =>
+test("BC3 alpha-index bytes are read unsigned (diverged; Carbon known defect CE-34)", () =>
 {
   // alpha0 > alpha1; mask byte 0 = 0x80. Carbon's signed char filled the upper
   // bits so pixel (3,0), bits 9-11, read index 7; unsigned it is index 0.
