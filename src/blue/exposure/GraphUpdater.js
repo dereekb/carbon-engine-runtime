@@ -1220,9 +1220,22 @@ export class GraphUpdater
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The array's member row; its `item` is the object-item row.
    * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
    * @returns {boolean} Whether it changed.
+   * @throws {TypeError} When an embedded array's item values name another class than the item held at their place.
    */
   _UpdateObjectArray(object, holder, slot, current, values, member, createdOwner = false)
   {
+    // A std::vector<X> holds its items by value: an item held is never replaced, so values of another class cannot
+    // go into it, as an embedded object refuses them (_CopyToInternal; CopyTo, Copier.cpp:97-112).
+    if (values !== null && current !== null && member.item.type === VARTYPE.IROOT)
+    {
+      for (let i = 0; i < values.length && i < current.length; i++)
+      {
+        const classId = ClassInfo.exposeToBlue(current[i].constructor).classId;
+        if (Object.hasOwn(values[i], "_type") && values[i]._type !== classId)
+          throw new TypeError(`GraphUpdater: values of ${values[i]._type} cannot go into a ${classId}`);
+      }
+    }
+
     if (values === null || current === null)
     {
       const next = values === null ? null : this._UpdateItems([], values, member.item.edgeType, member.key);
