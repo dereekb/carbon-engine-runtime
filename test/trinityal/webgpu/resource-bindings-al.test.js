@@ -172,12 +172,23 @@ test("a filtered float32 resource fails before direct entries can be published",
 });
 
 
-test("WebGPU refuses unsupported heap views with the original status code", () =>
+test("WebGPU refuses every heap view with E_INVALIDCALL, as dx11 does", () =>
 {
+  // Tr2RenderContextDx11.cpp:1970-1985.
   const { al } = composed();
+  const heapViews = [ "SetSrvHeapView", "SetUavHeapView", "SetSamplerHeapView" ];
+  for (const method of heapViews)
+  {
+    assert.equal(al[method](ShaderType.PIXEL_SHADER, 2), ALResult.E_INVALIDCALL, method + " without a program");
+  }
+
   const program = programWith(al, BINDINGS);
   assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
-  assert.equal(al.SetSrvHeapView(ShaderType.PIXEL_SHADER, 2), ALResult.E_FAIL);
+  for (const method of heapViews)
+  {
+    assert.equal(al[method](ShaderType.PIXEL_SHADER, 2), ALResult.E_INVALIDCALL, method + " used register");
+    assert.equal(al[method](ShaderType.PIXEL_SHADER, 31), ALResult.E_INVALIDCALL, method + " unused register");
+  }
   assert.equal(al._resourceBindings.GetEntries(), null);
 });
 

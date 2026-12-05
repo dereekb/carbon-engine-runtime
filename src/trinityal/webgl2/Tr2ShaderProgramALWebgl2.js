@@ -261,7 +261,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
 
     // PARALLEL LINKING (KHR_parallel_shader_compile): nothing here waits for
     // the driver. The program exists now and IsGood answers false until the
-    // driver reports completion; draws and resource sets skip it until then.
+    // driver reports completion; draws skip it until then.
     this._parallel = al.GetParallelShaderCompile();
     this._linkState = LINK_PENDING;
     if (this._parallel) return ALResult.S_OK;
@@ -442,7 +442,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
    * sampler uniforms to their units.
    *
    * @adapted WebGL2 has sampler uniforms instead of native resource views;
-   *   preserve the packed-light layout from the backend block for the resource set.
+   *   preserve the packed-light layout from the backend block for the resource bindings' Commit.
    */
   _LayOutBindings(gl, program, stages)
   {

@@ -11,7 +11,7 @@
 // It takes the ENCODER LIFETIME - BeginFrame/EndFrame, the current encoder, the
 // deferred render-pass hint, the pending bindings a draw needs - and nothing
 // else. Metal's queue is the whole command recorder (113 methods to that file's
-// 27); the rest went to the pipeline, the resource sets and the render context's
+// 27); the rest went to the pipeline, the resource bindings and the render context's
 // draw verbs, and CjsWebgpuWorkQueue's head comment maps each one.
 //
 // Written because a modelled-on donor does not count as a port: until

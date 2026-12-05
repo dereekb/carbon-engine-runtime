@@ -709,10 +709,10 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
 
   /**
    * Resolves the shared packed view for this index buffer and a data buffer.
-   * Carbon owns its SRV on the buffer (Tr2BufferALDx11.cpp:140-159); sets retain
-   * those views. WebGL2 has no buffer SRVs and limited texture units, so this
-   * private adaptation combines the emitter's two source registers. The copied
-   * resource-set description retains both buffers; the pair never retains handles
+   * Carbon owns its SRV on the buffer (Tr2BufferALDx11.cpp:140-159); the resource
+   * bindings retain those buffers. WebGL2 has no buffer SRVs and limited texture units, so this
+   * private adaptation combines the emitter's two source registers. The resource
+   * bindings' copied SRV handles retain both buffers; the pair never retains handles
    * back to its sources. Destroying either source releases the derived view.
    * Profile samples are not populated by this data/index transport.
    *

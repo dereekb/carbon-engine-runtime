@@ -452,8 +452,8 @@ export class Tr2RenderContextALStub
    * (`Tr2ObjectFactory.h:14-33`, reached from `Tr2SamplerStateAL.cpp:25-28`):
    * one implementation per distinct description, an invalid cached one erased
    * and recreated, a refused create not cached. The factory is in the SHARED
-   * facade, so the stub dedupes too, and a headless resource set compares
-   * states by identity exactly as a device one does.
+   * facade, so the stub dedupes too, and `Tr2SamplerStateAL.Equals` compares
+   * states by identity headless exactly as on a device.
    *
    * With `implementationOnly` it returns `{ result, implementation }` for the
    * `Tr2SamplerStateAL` handle; otherwise a new handle sharing it, or null.
@@ -1056,6 +1056,9 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetSrv (trinityal/stub/Tr2RenderContextStub.cpp:308).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @param {Tr2BufferAL} _buffer The buffer.
    * @returns {number} `S_OK`.
    */
   SetSrv__BufferAL(_stage, _registerIndex, _buffer)
@@ -1068,6 +1071,10 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetSrv (trinityal/stub/Tr2RenderContextStub.cpp:313).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @param {Tr2TextureAL} _texture The texture.
+   * @param {number} [_colorSpace] The `Tr2ColorSpace` it is read in.
    * @returns {number} `S_OK`.
    */
   SetSrv__TextureAL(_stage, _registerIndex, _texture, _colorSpace = 0)
@@ -1080,6 +1087,9 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetUav (trinityal/stub/Tr2RenderContextStub.cpp:318).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @param {Tr2BufferAL} _buffer The buffer.
    * @returns {number} `S_OK`.
    */
   SetUav__BufferAL(_stage, _registerIndex, _buffer)
@@ -1092,6 +1102,10 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetUav (trinityal/stub/Tr2RenderContextStub.cpp:323).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @param {Tr2TextureAL} _texture The texture.
+   * @param {number} [_mip] The mip level.
    * @returns {number} `S_OK`.
    */
   SetUav__TextureAL(_stage, _registerIndex, _texture, _mip = 0)
@@ -1104,6 +1118,8 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/stub/Tr2RenderContextStub.cpp:328).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
    * @returns {number} `S_OK`.
    */
   SetSrvHeapView(_stage, _registerIndex)
@@ -1116,6 +1132,8 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/stub/Tr2RenderContextStub.cpp:333).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
    * @returns {number} `S_OK`.
    */
   SetUavHeapView(_stage, _registerIndex)
@@ -1128,6 +1146,8 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/stub/Tr2RenderContextStub.cpp:338).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
    * @returns {number} `S_OK`.
    */
   SetSamplerHeapView(_stage, _registerIndex)
@@ -1140,6 +1160,9 @@ export class Tr2RenderContextALStub
    *
    * Carbon: Tr2RenderContextAL::SetSampler (trinityal/stub/Tr2RenderContextStub.cpp:343).
    * @implemented
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @param {Tr2SamplerStateAL} _sampler The sampler state.
    * @returns {number} `S_OK`.
    */
   SetSampler(_stage, _registerIndex, _sampler)

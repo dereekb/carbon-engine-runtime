@@ -15,7 +15,7 @@ import { buildEffectAnalysis } from "../../../npm/dist/resource/formats/webgpu/c
 import { BorderColorLiteral } from "../../../npm/dist/resource/formats/webgpu/core/wgsl/emulatedAddressing.js";
 
 // A ship pattern draw, end to end: the real quadv5 effect translated to WGSL,
-// a resource set carrying the sampler EveSOF's pattern override puts on
+// resource bindings carrying the sampler EveSOF's pattern override puts on
 // PatternMask1MapSampler (clamp-to-border), a draw through the WebGPU AL
 // against a device that records what it is given, and the emitted
 // border helper evaluated against the modes the draw uploaded.
@@ -235,7 +235,7 @@ test("a pattern mask on a border-overridden dynamic sampler reads its border out
   assert.equal(layoutBinding.group, modesGroup, "the layout's group is the shader's");
   assert.equal(layoutBinding.binding, modesBinding, "the layout's binding is the shader's");
 
-  // 2. The resource set binds the sampler EveSOF's pattern override makes
+  // 2. The resource bindings bind the sampler EveSOF's pattern override makes
   //    (EveSOF.cpp:639; the JS port's Tr2SamplerOverride fields) at the
   //    sampler's register, and the layer's mask at the texture's.
   const { al, bindGroups, samplers } = composed();

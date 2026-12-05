@@ -218,7 +218,7 @@ test("source recreation preserves the committed pair until the next batch", t =>
     assert.equal(data.TrinityALImpl_GetObject()._packedViews.length, 1);
 });
 
-test("invalid layouts and incomplete source pairs reject while two absent slots keep a null binding", t =>
+test("invalid layouts refuse a packed view, and absent, incomplete or unrepresentable pairs commit an empty unit", t =>
 {
     const { context, state, gl } = device(t);
     const indices = buffer(t, context, new Uint32Array(20)), data = buffer(t, context, new Uint32Array(4));
@@ -232,9 +232,41 @@ test("invalid layouts and incomplete source pairs reject while two absent slots 
     assert.equal(bindPair(context, linked, null, null), null);
     assert.equal(context._resourceBindings.GetUnits()[0].resource, null);
     assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
-    assert.equal(context._resourceBindings.Commit(), ALResult.E_INVALIDARG);
-    assert.equal(context._resourceBindings.GetUnits(), null, "a rejected pair cannot publish units");
+    // dx11 binds a null SRV for a slot without a valid resource (Tr2ResourceBindingsDx11.cpp:321-341).
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK, "an incomplete pair commits");
+    assert.equal(context._resourceBindings.GetUnits()[0].resource, null);
+    assert.equal(context._resourceBindings.GetUnits()[0].packedLocalLights, null);
+    const overlapping = program(t, context, { dataTexelBase: 1 });
+    assert.equal(bindPair(context, overlapping, indices, data), null, "an unrepresentable pair commits");
+    assert.equal(context._resourceBindings.GetUnits()[0].resource, null);
     assert.equal(context.ResetResourceBindings(), ALResult.S_OK);
+});
+
+/** The texture a draw's calls left bound to TEXTURE_2D in one unit, or undefined where the draw did not bind it. */
+function unitTexture(gl, calls, unit)
+{
+    const active = calls.findLastIndex(call => call[0] === "activeTexture" && call[1] === gl.TEXTURE0 + unit);
+    if (active === -1) return undefined;
+    return calls.slice(active + 1).findLast(call => call[0] === "bindTexture" && call[1] === gl.TEXTURE_2D)?.[2];
+}
+
+test("a draw after an incomplete pair binds no texture in the packed unit, not the previous draw's", t =>
+{
+    const { gl, calls, context } = device(t);
+    const indices = buffer(t, context, new Uint32Array(8)), data = buffer(t, context, new Uint32Array(8));
+    const linked = program(t, context, { dataTexelBase: 2 });
+    context.SetTopology(Topology.TOP_TRIANGLES);
+    const view = bindPair(context, linked, indices, data);
+    const unit = context._resourceBindings.GetUnits()[0].unit;
+    let start = calls.length;
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.ok(view.texture);
+    assert.equal(unitTexture(gl, calls.slice(start), unit), view.texture, "a complete pair binds its texture");
+
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
+    start = calls.length;
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.equal(unitTexture(gl, calls.slice(start), unit), null, "an incomplete pair unbinds the unit");
 });
 
 test("native-capacity data base uploads only actual compact source ranges without a combined CPU image", t =>
@@ -261,7 +293,14 @@ test("direct WebGL2 packed-light bindings resolve both source registers at the d
     context.SetShaderProgram(linked);
 
     assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
-    assert.equal(context.DrawPrimitive(0, 1), ALResult.E_FAIL, "the draw refuses an incomplete source pair");
+    // An incomplete pair commits an empty unit, as dx11 binds a null SRV
+    // (Tr2ResourceBindingsDx11.cpp:321-341), and the draw happens.
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK, "an incomplete source pair commits");
+    const draws = context.GetDrawCount();
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK, "the draw happens");
+    assert.equal(context.GetDrawCount(), draws + 1);
+    // The committed batch ends at the next setter (Tr2ResourceBindingsDx11.cpp:104-115), so both sources are set again.
+    assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
     assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 9, data), ALResult.S_OK);
     assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
     assert.ok(uploads.some(upload => upload.words.includes(7)));

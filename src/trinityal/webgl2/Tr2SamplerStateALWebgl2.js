@@ -13,7 +13,7 @@
 //
 // - `TA_BORDER` and `TA_MIRROR_ONCE` have no GL wrap mode. Both use
 //   `CLAMP_TO_EDGE`; translated sampling emulates them using the resolved
-//   Carbon modes retained here and uploaded by the resource-set binding path.
+//   Carbon modes retained here and uploaded at the draw from the modes the resource bindings commit.
 // - `MipLODBias` has no sampler parameter in WebGL2. It is ignored here.
 // - Anisotropy needs `EXT_texture_filter_anisotropic`; without it the sampler
 //   filters linearly.

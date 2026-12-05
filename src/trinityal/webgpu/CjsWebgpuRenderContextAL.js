@@ -643,8 +643,8 @@ export class CjsWebgpuRenderContextAL
    * (`Tr2ObjectFactory.h:14-33`, reached from `Tr2SamplerStateAL.cpp:25-28`):
    * one implementation per distinct description, an invalid cached one erased
    * and recreated, a refused create not cached. The primary context owns the
-   * factory and hands back the shared object, which is why a resource set can
-   * compare sampler states by identity.
+   * factory and hands back the shared object, which is why a bind group's key
+   * can compare sampler states by identity.
    *
    * With `implementationOnly` it returns `{ result, implementation }` for the
    * `Tr2SamplerStateAL` handle; otherwise a new handle sharing it, or null.
@@ -1087,7 +1087,7 @@ export class CjsWebgpuRenderContextAL
     this._Record(this._workQueue.EndFrame());
 
     // UNBINDS WHAT THE FRAME BOUND, AS CARBON DOES
-    // (`Tr2RenderContextMetal.mm:869-873`): vertex layout, resource set and
+    // (`Tr2RenderContextMetal.mm:880-889`): vertex layout, resource bindings and
     // shader program go back to empty and the draw check is forced on. Without
     // it the next frame inherits the last frame's program and declaration, and
     // the early-return in `SetShaderProgram` then SKIPS the rebind because the
@@ -1450,7 +1450,7 @@ export class CjsWebgpuRenderContextAL
    * Dispatches the bound compute program.
    *
    * Carbon's AL verb (`Tr2RenderContextDx11.h:151`); Metal's is the compute
-   * encoder's `DispatchThreadgroups`. The program, its resource set and its
+   * encoder's `DispatchThreadgroups`. The program, its resource bindings and its
    * constants are whatever `Tr2Renderer.runComputeShader` bound for the pass.
    * WebGPU needs a `GPUComputePipeline`, made once per program here, where a
    * D3D context binds the compute shader directly.
@@ -2174,7 +2174,7 @@ export class CjsWebgpuRenderContextAL
   }
 
   /**
-   * Bind groups by `program | group | resource set | constant buffers`.
+   * Bind groups by `program | group | bound resources | constant buffers`.
    *
    * DX12's descriptor tables live on the CONTEXT, per back buffer
    * (`Tr2RenderContextDx12.h:269`), and are committed at `SetAllState`
@@ -2201,14 +2201,8 @@ export class CjsWebgpuRenderContextAL
   {
     const program = this._shaderProgram;
     const layouts = program.GetBindGroupLayouts();
-
-    if (!layouts.length)
-    {
-      return !Failed(this._resourceBindings.Commit(this));
-    }
-
     const resources = this._resourceBindings;
-    if (Failed(resources.Commit(this))) return false;
+    resources.Commit(this);
     const entries = resources.GetEntries();
     const bindings = program.GetBindings();
     const device = this._webgpu.GetDevice();
@@ -2222,8 +2216,10 @@ export class CjsWebgpuRenderContextAL
       // Each storage dummy in the group its own (GetDummyStorageTexture).
       let storageDummies = 0;
 
-      for (const binding of bindings)
+      for (let b = 0; b < bindings.length; b += 1)
       {
+        const binding = bindings[b];
+
         if (binding.group !== group) continue;
 
         let resource;
@@ -2261,7 +2257,7 @@ export class CjsWebgpuRenderContextAL
         }
         else
         {
-          resource = entries ? entries.get(`${group}:${binding.binding}`) ?? null : null;
+          resource = entries.get(`${group}:${binding.binding}`) ?? null;
           resource ??= this._DummyFor(binding, binding.storageTexture ? storageDummies++ : 0);
           keyParts.push(this._BindingResourceKey(resource));
           boundObjects.push(resource && typeof resource === "object" && "buffer" in resource ? resource.buffer : resource);
@@ -2292,8 +2288,9 @@ export class CjsWebgpuRenderContextAL
         });
         // The depth textures whose float shadow this group reads, so the work
         // queue can copy them before it is used (CjsWebgpuWorkQueue._RefreshDepthShadows).
-        for (const { resource } of resolved)
+        for (let r = 0; r < resolved.length; r += 1)
         {
+          const resource = resolved[r].resource;
           const shadowed = resource && typeof resource === "object" ? DEPTH_SHADOW_VIEWS.get(resource) : undefined;
           if (shadowed) (depthShadows ??= []).push(shadowed);
         }
@@ -2313,16 +2310,13 @@ export class CjsWebgpuRenderContextAL
    * One bound resource's part of a bind group's cache key: the view, sampler
    * or buffer object's identity (and a buffer binding's range).
    *
-   * Adapted: keyed on WHAT is bound, not on the resource set that bound it. A
+   * Adapted: keyed on what is bound, not on which call bound it. A
    * post-process pass re-points one effect's texture parameters at a different
-   * target for every draw (BlitCurrent, LastMip...), so its description
-   * changes and Tr2Material makes a new set each time, as Carbon does
-   * (Tr2Material.cpp:232-234) - a set id in the key therefore never repeated,
-   * and every draw built a bind group (26 a frame, measured). Carbon's DX12
-   * rewrites descriptors into frame-local heaps at each commit
+   * target for every draw (BlitCurrent, LastMip...); keyed on the resources,
+   * the same few targets reuse their bind groups from the second frame on.
+   * Carbon's DX12 rewrites descriptors into frame-local heaps at each commit
    * (DescriptorStateCacheDx12), which costs nothing like an immutable WebGPU
-   * GPUBindGroup; keying on the resources makes the same few targets hit the
-   * cache from the second frame on.
+   * GPUBindGroup.
    *
    * @param {object} resource A GPUTextureView, GPUSampler, or `{ buffer, offset, size }`.
    * @returns {string} The key part.
@@ -2518,10 +2512,10 @@ export class CjsWebgpuRenderContextAL
    * The emulated-addressing modes buffer: WebGPU has no border or mirror-once
    * address mode, so a translated shader tests them from this buffer
    * (`emulatedAddressing.js`). It is the backend's own, not the effect's, and
-   * is filled here, per draw, from the sampler states the resource set binds,
-   * so an override that rebinds a sampler is what the shader reads.
+   * is filled here, per draw, from the sampler states the resource bindings
+   * hold, so an override that rebinds a sampler is what the shader reads.
    *
-   * @param {object|null} resources Supplies the draw’s authored sampler modes.
+   * @param {CjsWebgpuResourceBindings} resources Supplies the draw’s authored sampler modes.
    * @param {number} size The binding's size in bytes, a vec4 per sampler register.
    * @returns {object} The constant buffer, filled.
    */
@@ -2533,8 +2527,9 @@ export class CjsWebgpuRenderContextAL
       this._addressModes.Create(size, Tr2ConstantUsageAL.REUSABLE, null, this);
     }
 
-    const { data } = this._addressModes.Lock(this);
-    const modes = resources ? resources.GetAddressModes(size / 16) : new Float32Array(size / 4);
+    const locked = this._addressModes.Lock(this);
+    const data = locked.data;
+    const modes = resources.GetAddressModes(size / 16);
 
     data.fill(0);
     data.set(new Uint8Array(modes.buffer, modes.byteOffset, modes.byteLength));
@@ -2839,64 +2834,84 @@ export class CjsWebgpuRenderContextAL
 
   /**
    * Sets a buffer SRV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm:1149-1154).
+   * @adapted Named overload of Carbon's SetSrv.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|null} buffer The buffer.
    * @returns {number} An ALResult.
    */
   SetSrv__BufferAL(stage, registerIndex, buffer)
   {
-    return this._SetDirectResource(this._resourceBindings.SetSrv__BufferAL(stage, registerIndex, buffer));
+    return this._resourceBindings.SetSrv__BufferAL(stage, registerIndex, buffer);
   }
 
   /**
    * Sets a texture SRV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/metal/Tr2RenderContextMetal.mm:1156-1162).
+   * @adapted Named overload of Carbon's SetSrv.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [colorSpace] The `Tr2ColorSpace` it is read in.
    * @returns {number} An ALResult.
    */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
   {
-    return this._SetDirectResource(this._resourceBindings.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace));
+    return this._resourceBindings.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
   }
 
   /**
    * Sets a buffer UAV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetUav (trinityal/metal/Tr2RenderContextMetal.mm).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/metal/Tr2RenderContextMetal.mm:1164-1169).
+   * @adapted Named overload of Carbon's SetUav.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|null} buffer The buffer.
    * @returns {number} An ALResult.
    */
   SetUav__BufferAL(stage, registerIndex, buffer)
   {
-    return this._SetDirectResource(this._resourceBindings.SetUav__BufferAL(stage, registerIndex, buffer));
+    return this._resourceBindings.SetUav__BufferAL(stage, registerIndex, buffer);
   }
 
   /**
    * Sets a texture mip UAV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetUav (trinityal/metal/Tr2RenderContextMetal.mm).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/metal/Tr2RenderContextMetal.mm:1171-1177).
+   * @adapted Named overload of Carbon's SetUav.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [mip] The mip level.
    * @returns {number} An ALResult.
    */
   SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
   {
-    return this._SetDirectResource(this._resourceBindings.SetUav__TextureAL(stage, registerIndex, texture, mip));
+    return this._resourceBindings.SetUav__TextureAL(stage, registerIndex, texture, mip);
   }
 
   /**
    * Sets a sampler at a stage register.
-   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/metal/Tr2RenderContextMetal.mm).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/metal/Tr2RenderContextMetal.mm:1195-1200).
+   * @implemented
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2SamplerStateAL|null} sampler The sampler state.
    * @returns {number} An ALResult.
    */
   SetSampler(stage, registerIndex, sampler)
   {
-    return this._SetDirectResource(this._resourceBindings.SetSampler(stage, registerIndex, sampler));
+    return this._resourceBindings.SetSampler(stage, registerIndex, sampler);
   }
 
   /**
-   * Handles a shader resource heap-view request.
-   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/metal/Tr2RenderContextMetal.mm).
+   * Refuses a shader resource heap view, as dx11 does
+   * (Tr2RenderContextDx11.cpp:1970-1973).
+   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/metal/Tr2RenderContextMetal.mm:1179-1182).
    * @notSupported WebGPU has no Carbon descriptor heap views.
-   * @returns {number} An ALResult.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
    */
   SetSrvHeapView(stage, registerIndex)
   {
@@ -2904,10 +2919,13 @@ export class CjsWebgpuRenderContextAL
   }
 
   /**
-   * Handles an unordered-access heap-view request.
-   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/metal/Tr2RenderContextMetal.mm).
+   * Refuses an unordered-access heap view, as dx11 does
+   * (Tr2RenderContextDx11.cpp:1976-1979).
+   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/metal/Tr2RenderContextMetal.mm:1184-1187).
    * @notSupported WebGPU has no Carbon descriptor heap views.
-   * @returns {number} An ALResult.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
    */
   SetUavHeapView(stage, registerIndex)
   {
@@ -2915,10 +2933,13 @@ export class CjsWebgpuRenderContextAL
   }
 
   /**
-   * Handles a sampler heap-view request.
-   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/metal/Tr2RenderContextMetal.mm).
+   * Refuses a sampler heap view, as dx11 does
+   * (Tr2RenderContextDx11.cpp:1982-1985).
+   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/metal/Tr2RenderContextMetal.mm:1189-1193).
    * @notSupported WebGPU has no Carbon descriptor heap views.
-   * @returns {number} An ALResult.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
    */
   SetSamplerHeapView(stage, registerIndex)
   {
@@ -2927,20 +2948,13 @@ export class CjsWebgpuRenderContextAL
 
   /**
    * Clears the resources of the selected program.
-   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/metal/Tr2RenderContextMetal.mm).
+   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/metal/Tr2RenderContextMetal.mm:1202-1205).
    * @adapted Releases retained JavaScript resource handles.
    * @returns {number} S_OK.
    */
   ResetResourceBindings()
   {
     return this._resourceBindings.Reset();
-  }
-
-  /** Converts an unmapped-slot no-op to the public success result. */
-  _SetDirectResource(result)
-  {
-    if (result === ALResult.S_FALSE) return ALResult.S_OK;
-    return result;
   }
 
   /**

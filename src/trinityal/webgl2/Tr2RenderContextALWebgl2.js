@@ -963,8 +963,8 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Opens a scene (`Tr2RenderContextDx11.cpp:897-926`): the bound program and
-   * resource set are forgotten, so the scene binds its own.
+   * Opens a scene (`Tr2RenderContextDx11.cpp:891-900`): the bound program and
+   * its resource bindings are forgotten, so the scene binds its own.
    *
    * @adapted
    * @returns {number} `S_OK`.
@@ -1629,64 +1629,83 @@ export class Tr2RenderContextALWebgl2
 
   /**
    * Sets a buffer SRV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp:1946-1949).
+   * @adapted Named overload of Carbon's SetSrv.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|null} buffer The buffer.
    * @returns {number} An ALResult.
    */
   SetSrv__BufferAL(stage, registerIndex, buffer)
   {
-    return this._SetDirectResource(this._resourceBindings.SetSrv__BufferAL(stage, registerIndex, buffer));
+    return this._resourceBindings.SetSrv__BufferAL(stage, registerIndex, buffer);
   }
 
   /**
    * Sets a texture SRV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetSrv (trinityal/dx11/Tr2RenderContextDx11.cpp:1952-1955).
+   * @adapted Named overload of Carbon's SetSrv.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [colorSpace] The `Tr2ColorSpace` it is read in.
    * @returns {number} An ALResult.
    */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
   {
-    return this._SetDirectResource(this._resourceBindings.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace));
+    return this._resourceBindings.SetSrv__TextureAL(stage, registerIndex, texture, colorSpace);
   }
 
   /**
    * Sets a buffer UAV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp).
-   * @adapted WebGL2 records no UAV view.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp:1958-1961).
+   * @adapted Named overload of Carbon's SetUav; WebGL2 records no UAV view.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|null} buffer The buffer.
    * @returns {number} An ALResult.
    */
   SetUav__BufferAL(stage, registerIndex, buffer)
   {
-    return this._SetDirectResource(this._resourceBindings.SetUav__BufferAL(stage, registerIndex, buffer));
+    return this._resourceBindings.SetUav__BufferAL(stage, registerIndex, buffer);
   }
 
   /**
    * Sets a texture mip UAV at a stage register.
-   * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp).
-   * @adapted WebGL2 records no UAV view.
+   * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp:1964-1967).
+   * @adapted Named overload of Carbon's SetUav; WebGL2 records no UAV view.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [mip] The mip level.
    * @returns {number} An ALResult.
    */
   SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
   {
-    return this._SetDirectResource(this._resourceBindings.SetUav__TextureAL(stage, registerIndex, texture, mip));
+    return this._resourceBindings.SetUav__TextureAL(stage, registerIndex, texture, mip);
   }
 
   /**
    * Sets a sampler at a stage register.
-   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/dx11/Tr2RenderContextDx11.cpp).
-   * @adapted The backend resolves logical resource registers for the selected program.
+   * Carbon: Tr2RenderContextAL::SetSampler (trinityal/dx11/Tr2RenderContextDx11.cpp:1988-1991).
+   * @implemented
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2SamplerStateAL|null} sampler The sampler state.
    * @returns {number} An ALResult.
    */
   SetSampler(stage, registerIndex, sampler)
   {
-    return this._SetDirectResource(this._resourceBindings.SetSampler(stage, registerIndex, sampler));
+    return this._resourceBindings.SetSampler(stage, registerIndex, sampler);
   }
 
   /**
-   * Handles a shader resource heap-view request.
-   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * Refuses a shader resource heap view.
+   * Carbon: Tr2RenderContextAL::SetSrvHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp:1970-1973).
    * @notSupported WebGL2 has no Carbon descriptor heap views.
-   * @returns {number} An ALResult.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
    */
   SetSrvHeapView(stage, registerIndex)
   {
@@ -1694,10 +1713,12 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Handles an unordered-access heap-view request.
-   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * Refuses an unordered-access heap view.
+   * Carbon: Tr2RenderContextAL::SetUavHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp:1976-1979).
    * @notSupported WebGL2 has no Carbon descriptor heap views.
-   * @returns {number} An ALResult.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
    */
   SetUavHeapView(stage, registerIndex)
   {
@@ -1705,10 +1726,12 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Handles a sampler heap-view request.
-   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * Refuses a sampler heap view.
+   * Carbon: Tr2RenderContextAL::SetSamplerHeapView (trinityal/dx11/Tr2RenderContextDx11.cpp:1982-1985).
    * @notSupported WebGL2 has no Carbon descriptor heap views.
-   * @returns {number} An ALResult.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
    */
   SetSamplerHeapView(stage, registerIndex)
   {
@@ -1717,20 +1740,13 @@ export class Tr2RenderContextALWebgl2
 
   /**
    * Clears the resources of the selected program.
-   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/dx11/Tr2RenderContextDx11.cpp).
+   * Carbon: Tr2RenderContextAL::ResetResourceBindings (trinityal/dx11/Tr2RenderContextDx11.cpp:1994-1997).
    * @adapted Releases retained JavaScript resource handles.
    * @returns {number} S_OK.
    */
   ResetResourceBindings()
   {
     return this._resourceBindings.Reset();
-  }
-
-  /** Converts an unmapped-slot no-op to the public success result. */
-  _SetDirectResource(result)
-  {
-    if (result === ALResult.S_FALSE) return ALResult.S_OK;
-    return result;
   }
 
   /**
@@ -1825,8 +1841,12 @@ export class Tr2RenderContextALWebgl2
       this._currentProgram = native;
     }
 
+    // Every Carbon backend draws whatever UseResourceBindings answers
+    // (Tr2RenderContextDx11.cpp:963-964, Tr2RenderContextMetal.mm:523-525).
+    // Commit fails only without a program (Tr2ResourceBindingsDx11.cpp:299-302),
+    // and the bindings hold the program tested above.
     const resources = this._resourceBindings;
-    if (Failed(resources.Commit())) return false;
+    resources.Commit();
 
     this._ApplyDrawBuffers(program._fragmentOutputMask);
     this._ApplyConstants(program, resources);
@@ -1836,7 +1856,13 @@ export class Tr2RenderContextALWebgl2
     return this._ApplyVertexAttributes(baseVertex, startInstance);
   }
 
-  /** Each of the program's constant buffers from the slot it reads. */
+  /**
+   * Each of the program's constant buffers from the slot it reads.
+   *
+   * @param {Tr2ShaderProgramALWebgl2} program The bound program.
+   * @param {Tr2ResourceBindingsWebgl2} resources The resource bindings supplying the address modes.
+   * @returns {void}
+   */
   _ApplyConstants(program, resources)
   {
     const gl = this._gl;
@@ -1847,7 +1873,7 @@ export class Tr2RenderContextALWebgl2
       const record = records[index];
       if (record.addressModes)
       {
-        const modes = (resources && resources.GetAddressModes(record)) ?? record.addressModes.empty;
+        const modes = resources.GetAddressModes(record) ?? record.addressModes.empty;
         if (record.location && record.addressModes.current !== modes)
         {
           gl.uniform4fv(record.location, modes);
@@ -1935,15 +1961,15 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Binds the resource set's texture/sampler pairs.
+   * Binds the texture/sampler pairs the resource bindings committed.
    * @adapted Single-mip raw depth with the supported authored filter uses
    *   point fetches plus shader filtering; GLES forbids native linear depth sampling.
    * @adapted A null unit reads (0,0,0,1) from GL's unbound target; a dx11 null view reads (0,0,0,0).
+   * @param {Tr2ResourceBindingsWebgl2} resources The committed resource bindings.
+   * @returns {void}
    */
   _ApplyTextureUnits(resources)
   {
-    if (!resources) return;
-
     const gl = this._gl;
     const units = resources.GetUnits();
     const readOnlyDepth = this._isDepthReadOnly && this._depthStencil && this._depthStencil.IsValid()

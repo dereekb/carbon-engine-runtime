@@ -6,8 +6,7 @@
 // Carbon's stub is the thinnest type in the family: `Create` sets a flag and
 // returns success, because the whole meaning of a sampler lives in a driver
 // object there is none of here. It is still a real resource - it registers,
-// it destroys, it reports a memory class - which is what a resource set will
-// bind.
+// it destroys, it reports a memory class – which is what SetSampler is given.
 //
 // ONE DEPARTURE, the same one the buffer makes: the description IS STORED.
 // Carbon's stub ignores its argument entirely (`Tr2SamplerStateALStub.cpp:16`);

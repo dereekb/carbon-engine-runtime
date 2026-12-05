@@ -140,7 +140,7 @@ export class Tr2SamplerStateAL
   }
 
   /**
-   * The shared backend implementation, for the resource set that binds it
+   * The shared backend implementation, which the resource bindings bind
    * (`Tr2SamplerStateAL.cpp:50-53`); `nullSampler` when uncreated.
    *
    * @implemented

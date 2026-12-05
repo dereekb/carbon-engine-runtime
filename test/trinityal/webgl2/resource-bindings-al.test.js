@@ -116,14 +116,17 @@ test("an empty slot leaves its unit empty", () =>
     assert.ok(units.every(unit => unit.resource === null && unit.sampler === null));
 });
 
-test("an unordered-access view outside the pixel and compute stages is refused", () =>
+test("an unordered-access view is accepted at every stage, as Carbon's SetUav stores it whatever the stage", () =>
 {
+    // Tr2ResourceBindingsDx11.cpp:249-279; only Commit filters by stage.
     const { gl } = FakeWebgl2();
     const linked = program(gl, { vertexRegisters: [ { registerType: UAV, registerIndex: 0 } ] });
     const context = new Tr2RenderContextALWebgl2({ gl });
     assert.equal(context.SetShaderProgram(linked), ALResult.S_OK);
-    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK, "an empty UAV slot is skipped before the check");
-    assert.equal(context.SetUav__TextureAL(ShaderType.VERTEX_SHADER, 0, null), ALResult.E_INVALIDARG);
+    assert.equal(context.SetUav__TextureAL(ShaderType.VERTEX_SHADER, 0, null), ALResult.S_OK);
+    assert.equal(context.SetUav__BufferAL(ShaderType.VERTEX_SHADER, 0, null), ALResult.S_OK);
+    assert.equal(context.SetUav__TextureAL(ShaderType.VERTEX_SHADER, 7, null), ALResult.S_OK, "a register the program does not use");
+    assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
 });
 
 test("a pixel-stage unordered-access view is accepted, and resolves to nothing", () =>

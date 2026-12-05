@@ -8,6 +8,19 @@ import { Tr2SamplerStateAL } from "../Tr2SamplerStateAL/Tr2SamplerStateAL.js";
 import { MAX_RESOURCES_IN_STAGE } from "../Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 import { ShaderType } from "#consts/render-context";
 
+/** @import { CjsWebgpuShaderProgramAL } from "./CjsWebgpuShaderProgramAL.js" */
+
+/**
+ * One resource or sampler slot: Carbon's Resource or Sampler (Tr2ResourceBindingsMetal.h:59-90).
+ * @typedef {object} BindingSlot
+ * @property {number} type 1 for a buffer or sampler, 2 for a texture (Carbon's Type).
+ * @property {Tr2BufferAL|Tr2TextureAL|Tr2SamplerStateAL|null} handle The copied handle.
+ * @property {Tr2BufferAL|null} [buffer] The handle, for a buffer.
+ * @property {Tr2TextureAL|null} [texture] The handle, for a texture.
+ * @property {Tr2SamplerStateAL|null} [sampler] The handle, for a sampler.
+ * @property {number} colorSpace An SRV's `Tr2ColorSpace`, or a UAV's mip.
+ */
+
 const REGISTER_GROUPS = {
   srv: { indices: "srvs", size: "srvCount" },
   uav: { indices: "uavs", size: "uavCount" },
@@ -154,12 +167,40 @@ export function getWebgpuAddressModes(readSlot, registerCount)
 @meta.define({ name: "CjsWebgpuResourceBindings" })
 export class CjsWebgpuResourceBindings
 {
+  /**
+   * m_program: the program whose register map places the bindings, or null.
+   * @type {CjsWebgpuShaderProgramAL|null}
+   */
   _program = null;
+
+  /**
+   * m_srvs, m_uavs and m_samplers: each register space's slots in the
+   * program's dense order.
+   * @type {{ srv: Array<BindingSlot|null>, uav: Array<BindingSlot|null>, sampler: Array<BindingSlot|null> }}
+   */
   _records = { srv: [], uav: [], sampler: [] };
+
+  /**
+   * The bind-group entries the last `Commit` resolved; null until the batch is
+   * committed, and while it is, the batch is sealed (Carbon's m_sealed).
+   * @type {Map<string, object>|null}
+   */
   _entries = null;
+
+  /**
+   * Reads the slot at a stage register of the selected program, in one register space.
+   * @type {(kind: "srv"|"uav"|"sampler", stage: number, registerIndex: number) => BindingSlot|null}
+   */
   _readSlot = (kind, stage, registerIndex) => this._records[kind][this._SlotIndex(kind, stage, registerIndex)] ?? null;
 
-  /** Selects the program whose register map interprets direct writes. @implemented */
+  /**
+   * Selects the program whose register map places the following bindings, and
+   * drops what was set for the previous one.
+   * Carbon: Tr2ResourceBindings::SetProgram (Tr2ResourceBindingsMetal.mm:35-44).
+   * @implemented
+   * @param {CjsWebgpuShaderProgramAL|null} program The program, or null.
+   * @returns {void}
+   */
   SetProgram(program)
   {
     if (program === this._program) return;
@@ -167,7 +208,12 @@ export class CjsWebgpuResourceBindings
     this._program = program;
   }
 
-  /** Discards copied handles while keeping the selected program. @implemented */
+  /**
+   * Drops every binding and keeps the selected program.
+   * Carbon: Tr2ResourceBindings::Reset (Tr2ResourceBindingsMetal.mm:68-75).
+   * @implemented
+   * @returns {number} `S_OK`.
+   */
   Reset()
   {
     this._Clear(this._records.srv);
@@ -177,13 +223,23 @@ export class CjsWebgpuResourceBindings
     return ALResult.S_OK;
   }
 
-  /** Releases the current resource batch when the next one starts. @implemented */
+  /**
+   * Drops the previous batch when the first setter of a new one runs.
+   * Carbon: Tr2ResourceBindings::BeginBatch (Tr2ResourceBindingsMetal.mm:46-57).
+   * @implemented
+   * @returns {void}
+   */
   _BeginBatch()
   {
     if (this._entries) this.Reset();
   }
 
-  /** Releases the handle copies in one register space. */
+  /**
+   * Releases the handle copies in one register space and empties it: one
+   * space of Carbon's Tr2ResourceBindings::Clear (Tr2ResourceBindingsMetal.mm:23-33).
+   * @param {Array<BindingSlot|null>} records The register space's slots.
+   * @returns {void}
+   */
   _Clear(records)
   {
     for (let i = 0; i < records.length; ++i)
@@ -194,86 +250,161 @@ export class CjsWebgpuResourceBindings
     records.length = 0;
   }
 
-  /** Finds the active dense slot. @adapted Uses an index across the three Carbon register spaces. */
+  /**
+   * Finds the dense slot of a stage register in the selected program's
+   * register map, as each of Carbon's Get*Slot does (Tr2ResourceBindingsMetal.mm:77-117).
+   * @adapted One lookup serves the three register spaces, named by `kind`.
+   * @param {"srv"|"uav"|"sampler"} kind The register space.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {number} The slot, or -1 where the program does not use the register.
+   */
   _SlotIndex(kind, stage, registerIndex)
   {
-    if (!this._program) return -1;
     const group = REGISTER_GROUPS[kind];
     const map = this._program.GetRegisterMap();
     const index = map[group.indices][stage][registerIndex];
     return index < map[group.size] ? index : -1;
   }
 
-  /** Copies a buffer SRV. @adapted Uses a named overload and explicit handle copying. */
+  /**
+   * Sets a buffer shader resource at a stage register.
+   * Carbon: Tr2ResourceBindings::SetSrv (Tr2ResourceBindingsMetal.mm:119-132).
+   * @adapted Named overload; the handle is copied explicitly.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|null} buffer The buffer.
+   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
+   */
   SetSrv__BufferAL(stage, registerIndex, buffer)
   {
     return this._Set("srv", stage, registerIndex, buffer, Tr2BufferAL, "buffer", 1, 0);
   }
 
-  /** Copies an SRV texture. @adapted Uses a named overload and explicit handle copying. */
+  /**
+   * Sets a texture shader resource at a stage register.
+   * Carbon: Tr2ResourceBindings::SetSrv (Tr2ResourceBindingsMetal.mm:134-148).
+   * @adapted Named overload; the handle is copied explicitly.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [colorSpace] The `Tr2ColorSpace` it is read in.
+   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
+   */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = 0)
   {
     return this._Set("srv", stage, registerIndex, texture, Tr2TextureAL, "texture", 2, colorSpace);
   }
 
-  /** Copies a buffer UAV. @adapted Uses a named overload and explicit handle copying. */
+  /**
+   * Sets a buffer unordered-access view at a stage register.
+   * Carbon: Tr2ResourceBindings::SetUav (Tr2ResourceBindingsMetal.mm:150-163).
+   * @adapted Named overload; the handle is copied explicitly.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|null} buffer The buffer.
+   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
+   */
   SetUav__BufferAL(stage, registerIndex, buffer)
   {
     return this._Set("uav", stage, registerIndex, buffer, Tr2BufferAL, "buffer", 1, 0);
   }
 
-  /** Copies a texture mip UAV. @adapted Uses a named overload and explicit handle copying. */
+  /**
+   * Sets a texture mip unordered-access view at a stage register.
+   * Carbon: Tr2ResourceBindings::SetUav (Tr2ResourceBindingsMetal.mm:165-179).
+   * @adapted Named overload; the handle is copied explicitly.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [mip] The mip level.
+   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
+   */
   SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
   {
     return this._Set("uav", stage, registerIndex, texture, Tr2TextureAL, "texture", 2, mip);
   }
 
-  /** @notSupported WebGPU has no Carbon SRV heap view. */
-  SetSrvHeapView(stage, registerIndex)
+  /**
+   * Refuses a shader-resource heap view, as dx11's context does
+   * (Tr2RenderContextDx11.cpp:1970-1973); Metal binds one
+   * (Tr2ResourceBindingsMetal.mm:181-193).
+   * @notSupported WebGPU has no descriptor heaps.
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
+   */
+  SetSrvHeapView(_stage, _registerIndex)
   {
-    return this._SetHeapView("srv", stage, registerIndex);
+    return ALResult.E_INVALIDCALL;
   }
 
-  /** @notSupported WebGPU has no Carbon UAV heap view. */
-  SetUavHeapView(stage, registerIndex)
+  /**
+   * Refuses an unordered-access heap view, as dx11's context does
+   * (Tr2RenderContextDx11.cpp:1976-1979); Metal binds one
+   * (Tr2ResourceBindingsMetal.mm:195-207).
+   * @notSupported WebGPU has no descriptor heaps.
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
+   */
+  SetUavHeapView(_stage, _registerIndex)
   {
-    return this._SetHeapView("uav", stage, registerIndex);
+    return ALResult.E_INVALIDCALL;
   }
 
-  /** @notSupported WebGPU has no Carbon sampler heap view. */
-  SetSamplerHeapView(stage, registerIndex)
+  /**
+   * Refuses a sampler heap view, as dx11's context does
+   * (Tr2RenderContextDx11.cpp:1982-1985); Metal binds one
+   * (Tr2ResourceBindingsMetal.mm:223-235).
+   * @notSupported WebGPU has no descriptor heaps.
+   * @param {number} _stage The `ShaderType` stage.
+   * @param {number} _registerIndex The register in that stage.
+   * @returns {number} `E_INVALIDCALL`.
+   */
+  SetSamplerHeapView(_stage, _registerIndex)
   {
-    return this._SetHeapView("sampler", stage, registerIndex);
+    return ALResult.E_INVALIDCALL;
   }
 
-  /** Rejects mapped heap views before touching the batch. @adapted WebGPU has no descriptor heaps. */
-  _SetHeapView(kind, stage, registerIndex)
-  {
-    stage >>>= 0;
-    registerIndex >>>= 0;
-    if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
-    if (!this._program) return ALResult.S_OK;
-    if (this._SlotIndex(kind, stage, registerIndex) >= 0) return ALResult.E_FAIL;
-    this._BeginBatch();
-    return ALResult.S_OK;
-  }
-
-  /** Copies a sampler. @adapted Copies JavaScript handles explicitly. */
+  /**
+   * Sets a sampler at a stage register.
+   * Carbon: Tr2ResourceBindings::SetSampler (Tr2ResourceBindingsMetal.mm:209-221).
+   * @adapted The handle is copied explicitly.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2SamplerStateAL|null} sampler The sampler state.
+   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
+   */
   SetSampler(stage, registerIndex, sampler)
   {
     return this._Set("sampler", stage, registerIndex, sampler, Tr2SamplerStateAL, "sampler", 1, 0);
   }
 
-  /** Writes a mapped slot. @adapted Internal S_FALSE marks that no slot was written. */
+  /**
+   * Writes a slot; a register the program does not use, or no selected
+   * program, writes nothing, as each Get*Slot's null does
+   * (Tr2ResourceBindingsMetal.mm:77-117).
+   * @adapted Every setter shares one body.
+   * @param {"srv"|"uav"|"sampler"} kind The register space.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @param {Tr2BufferAL|Tr2TextureAL|Tr2SamplerStateAL|null} value The handle.
+   * @param {typeof Tr2BufferAL|typeof Tr2TextureAL|typeof Tr2SamplerStateAL} Handle The handle class the copy is made with.
+   * @param {"buffer"|"texture"|"sampler"} field The slot field that holds the copy.
+   * @param {number} type The slot's Carbon `Type`.
+   * @param {number} viewParameter An SRV's `Tr2ColorSpace`, or a UAV's mip.
+   * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
+   */
   _Set(kind, stage, registerIndex, value, Handle, field, type, viewParameter)
   {
     stage >>>= 0;
     registerIndex >>>= 0;
     if (!isValidRegister(stage, registerIndex)) return ALResult.E_INVALIDARG;
-    if (!this._program) return ALResult.S_FALSE;
+    if (!this._program) return ALResult.S_OK;
     this._BeginBatch();
     const index = this._SlotIndex(kind, stage, registerIndex);
-    if (index < 0) return ALResult.S_FALSE;
+    if (index < 0) return ALResult.S_OK;
 
     const records = this._records[kind];
     const handle = value ? new Handle({ copy: value }) : null;
@@ -284,7 +415,15 @@ export class CjsWebgpuResourceBindings
     return ALResult.S_OK;
   }
 
-  /** Resolves and seals the batch. @adapted WebGPU requires complete bind groups. */
+  /**
+   * Resolves the batch into bind-group entries and seals it; a sealed batch
+   * resolves once.
+   * Carbon: Tr2ResourceBindings::Commit (Tr2ResourceBindingsMetal.mm:237-416).
+   * @adapted A WebGPU bind group must be complete, so every slot resolves to
+   *   a resource or the backend's typed dummy.
+   * @param {object} renderContext The context that supplies the dummies.
+   * @returns {number} `E_INVALIDCALL` with no selected program, otherwise `S_OK`.
+   */
   Commit(renderContext)
   {
     if (!this._program) return ALResult.E_INVALIDCALL;
@@ -292,13 +431,20 @@ export class CjsWebgpuResourceBindings
     return ALResult.S_OK;
   }
 
-  /** Gets the resolved entries for the active program. @returns {Map<string, object>} WebGPU bindings. */
+  /**
+   * Gets the bind-group entries the last `Commit` resolved.
+   * @returns {Map<string, object>|null} Entries keyed by `group:binding`, or null before a commit.
+   */
   GetEntries()
   {
     return this._entries;
   }
 
-  /** Gets the pixel sampler register modes used by emulated addressing. @returns {Float32Array} Address modes. */
+  /**
+   * Reads the address modes of the pixel samplers, for emulated addressing.
+   * @param {number} registerCount The number of sampler registers covered.
+   * @returns {Float32Array} U, V and W modes, a vec4 per register.
+   */
   GetAddressModes(registerCount)
   {
     return getWebgpuAddressModes(this._readSlot, registerCount);

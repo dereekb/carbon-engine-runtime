@@ -595,7 +595,7 @@ test("direct WebGPU bindings use the current program and retain only the committ
   const pixel = ShaderType.PIXEL_SHADER;
   const stale = deviceTexture("before-program", al);
   assert.equal(al.SetSrv__TextureAL(pixel, 3, stale), ALResult.S_OK);
-  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.S_OK);
+  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_INVALIDCALL, "dx11 refuses every heap view");
   assert.equal(stale._texture.owners, 1, "no resource is retained without a selected program");
   stale.Destroy();
 
@@ -607,7 +607,7 @@ test("direct WebGPU bindings use the current program and retain only the committ
   assert.equal(al.SetSampler(pixel, 3, sampler), ALResult.S_OK);
   texture.Destroy();
   assert.equal(retained.owners, 1, "the context has its own handle value");
-  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_FAIL);
+  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_INVALIDCALL);
   assert.equal(al.SetSrv__TextureAL(pixel, 100, null), ALResult.E_INVALIDARG);
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
   assert.equal(al.SetShaderProgram(program), ALResult.S_OK);
@@ -633,7 +633,7 @@ test("direct WebGPU bindings use the current program and retain only the committ
   sampler.Destroy();
 });
 
-test("an inactive WebGPU heap request starts a new direct batch after a draw", () =>
+test("a WebGPU heap view request returns E_INVALIDCALL and leaves the committed batch bound", () =>
 {
   const { al, bindGroups } = composed();
   const program = programFor(al, { block: GROUPED_BLOCK() });
@@ -644,13 +644,17 @@ test("an inactive WebGPU heap request starts a new direct batch after a draw", (
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
   assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, "bound-before-heap");
 
-  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_FAIL);
-  assert.equal(texture._texture.owners, 2, "refusing an active slot leaves the committed batch bound");
-  assert.equal(al.SetSrvHeapView(pixel, 31), ALResult.S_OK);
-  assert.equal(texture._texture.owners, 1, "an inactive logical write gives up the old batch");
+  const groupCount = bindGroups.length;
+
+  // Tr2RenderContextDx11.cpp:1970-1986: every heap view call returns E_INVALIDCALL and touches no binding.
+  assert.equal(al.SetSrvHeapView(pixel, 3), ALResult.E_INVALIDCALL);
+  assert.equal(al.SetSrvHeapView(pixel, 31), ALResult.E_INVALIDCALL);
+  assert.equal(al.SetUavHeapView(pixel, 3), ALResult.E_INVALIDCALL);
+  assert.equal(al.SetSamplerHeapView(pixel, 3), ALResult.E_INVALIDCALL);
+  assert.equal(texture._texture.owners, 2, "the committed batch still retains the texture");
   assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
-  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, undefined);
-  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.dimension, "2d");
+  assert.equal(bindGroups.length, groupCount, "the unchanged batch reuses its group");
+  assert.equal(bindGroups.at(-1).descriptor.entries[1].resource.id, "bound-before-heap");
   texture.Destroy();
 });
 

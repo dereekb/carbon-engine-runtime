@@ -440,13 +440,13 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
   }
 
   /**
-   * The view a resource set binds: linear or sRGB, in the layout's dimension.
+   * The view a committed SRV binds: linear or sRGB, in the layout's dimension.
    *
    * Metal's `GetMetalTexture()` / `GetSRGBViewMetalTexture()`
    * (`Tr2TextureALMetal.h:49-54`), with the dimension added because a WebGPU
    * view must name it and a cube texture is legitimately bound as a 2d-array.
    * The optional layout sample type validates WebGPU's float32 filtering
-   * capability before a resource set can publish a view to a bind group.
+   * capability before Commit can publish a view to a bind group.
    * Carbon's R32_FLOAT shader view and authored sampler remain unchanged.
    *
    * @param {string} [viewDimension] A `GPUTextureViewDimension`.

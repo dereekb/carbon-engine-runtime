@@ -1,3 +1,11 @@
+// Source: trinity/trinityal/metal/MetalUtils.mm
+//
+// The WebGL2 storage of each Carbon pixel format, for Tr2TextureALWebgl2: the
+// internal format, format and type of an uncompressed one, and the internal
+// format and extension of a compressed one. dx11 needs no table, since a
+// PixelFormat value is its DXGI_FORMAT (`Tr2TextureALDx11.cpp:112`); Metal
+// maps each one through a table (`MetalUtils.mm:12-122`), as this file does.
+
 import { PixelFormat } from "../../global/consts/renderContext/formats.js";
 
 const F = PixelFormat;

@@ -7,8 +7,8 @@
 // CREATED THROUGH THE CONTEXT'S FACTORY, NOT DIRECTLY. Carbon's
 // `Tr2SamplerStateAL::Create` is a cache lookup on the primary context
 // (`Tr2SamplerStateAL.cpp:25-28`), keyed on the description, so that two
-// samplers authored alike are one driver object and a resource set's
-// change-detect can compare states by identity. `CjsWebgpuRenderContextAL.CreateSamplerState`
+// samplers authored alike are one driver object and a bind group's
+// cache key can compare them by identity. `CjsWebgpuRenderContextAL.CreateSamplerState`
 // is that factory; constructing this class directly bypasses the cache and is
 // what a test does, not a caller.
 //
