@@ -5,7 +5,6 @@ import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import {
   AudEmitter,
   AudActionLogCB,
@@ -77,7 +76,7 @@ test("audio graph hydrates and round-trips headlessly", () =>
   // The whole point of the data layer: no AudioContext exists here.
   assert.equal(typeof globalThis.AudioContext, "undefined");
 
-  const emitter = CjsGraph.from("AudEmitter", {
+  const emitter = AudEmitter.from({
     name: "locator_audio_engine_01",
     eventPrefix: "ship_",
     scalingFactor: 2.5,
@@ -87,7 +86,7 @@ test("audio graph hydrates and round-trips headlessly", () =>
   assert.equal(emitter.eventPrefix, "ship_");
   assert.equal(emitter.scalingFactor, 2.5);
 
-  const values = CjsGraph.get(emitter, { full: true, persistOnly: false });
+  const values = emitter.GetValues();
   assert.equal(values.name, "locator_audio_engine_01");
   assert.equal(values.eventPrefix, "ship_");
   assert.equal(values.scalingFactor, 2.5);
@@ -106,7 +105,7 @@ test("AudEmitter resolves authored rotation over its parent placement", () =>
   assert.deepEqual(Array.from(emitter.position), [4, 5, 6]);
 
   const halfSqrt = Math.SQRT1_2;
-  CjsGraph.set(emitter, { rotation: [0, halfSqrt, 0, halfSqrt] });
+  emitter.SetValues({ rotation: [0, halfSqrt, 0, halfSqrt] });
 
   assert.ok(Math.abs(emitter.front[0] - 1) < 1e-6);
   assert.ok(Math.abs(emitter.front[1]) < 1e-6);
@@ -120,14 +119,14 @@ test("AudEmitter resolves authored rotation over its parent placement", () =>
 
 test("AudEventCurve hydrates typed AudEventKey children", () =>
 {
-  const curve = CjsGraph.from("AudEventCurve", {
+  const curve = AudEventCurve.from({
     name: "boost",
     keys: [{ time: 0.5, value: "play_boost" }]
   });
   assert.ok(curve.keys[0] instanceof AudEventKey, "keys hydrate as AudEventKey");
   assert.equal(curve.keys[0].time, 0.5);
 
-  const values = CjsGraph.get(curve, { full: true, persistOnly: false });
+  const values = curve.GetValues();
   assert.equal(values.keys[0].value, "play_boost");
 });
 

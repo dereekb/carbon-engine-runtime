@@ -12,7 +12,6 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 const { rowsOf } = classRows(ClassInfo);
 
@@ -242,7 +241,7 @@ test("Tr2MainWindow emits only changed state intent from the input layer", () =>
         window: windowTarget,
         document: documentTarget,
         target,
-        state: CjsGraph.from("Tr2MainWindowState", { width: 1280, height: 720 }),
+        state: Tr2MainWindowState.from({ width: 1280, height: 720 }),
         onWindowStateChange: state => changes.push(state)
     });
 

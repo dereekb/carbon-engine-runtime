@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { BlueList, IInitialize, INotify, IListNotify, ITriFunction, ITriCurveLength } from "../../../npm/dist/blue/index.js";
 import { ITr2DebugRenderable } from "../../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
@@ -14,20 +14,19 @@ const fixture = name => JSON.parse(readFileSync(new URL("../../support/" + name 
 test("real pillar audio curve initializes after its typed observer and emitter", () =>
 {
   const values = fixture("audioCurveAsset");
-  const curve = CjsGraph.from(values._type, values);
+  const curve = new DictReader().CreateObject(values);
   assert.ok(curve instanceof AudEventCurve);
   assert.ok(curve.audioEmitter instanceof AudEmitter);
   assert.equal(curve.audioEmitter, curve.sourceTriObserver.observer);
   assert.equal(curve.Length(), 1);
   assert.equal(curve.GetKeyValue(0), "worldobject_pillars_active_play");
-  assert.equal("SetValues" in curve, false);
-  const control = CjsGraph.from(values._type, values, { initialize: false });
+  const control = DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values);
   assert.equal(control.Length(), 0, "negative control: uninitialized authored keys have no cached duration");
   assert.equal(control.audioEmitter, null);
   const emitter = curve.audioEmitter;
   const list = emitter.parameters;
   assert.ok(list instanceof BlueList);
-  CjsGraph.set(emitter, { parameters: [] });
+  emitter.SetValues({ parameters: [] });
   assert.equal(emitter.parameters, list);
   const parameter = new AudParameter();
   list.Insert(-1, parameter);
@@ -40,7 +39,7 @@ test("real pillar audio curve initializes after its typed observer and emitter",
 test("real chain stretch retains authored emitter routing and native initialization exposure", () =>
 {
   const values = fixture("audioStretchAsset");
-  const stretch = CjsGraph.from(values._type, values);
+  const stretch = new DictReader().CreateObject(values);
   const calls = [];
   for (const field of ["sourceEmitter", "destinationEmitter", "stretchEmitter"])
   {
@@ -60,7 +59,6 @@ test("real chain stretch retains authored emitter routing and native initializat
   assert.equal(stretch.FindEmitterByName("missing"), null);
   assert.equal(exposedInterfaces(stretch.constructor).has(IInitialize), false,
     "negative control: inherited Initialize alone does not expose the native interface");
-  assert.equal("SetValues" in stretch, false);
   assert.deepEqual(exposedInterfaces(Tr2AudioStretchAuto), new Set([ExposureRoot, Tr2AudioStretchAuto, Tr2AudioStretchBase, ITr2Audio]));
   assert.deepEqual(exposedInterfaces(Tr2AudioStretchBase), new Set([ExposureRoot, Tr2AudioStretchBase, IInitialize, ITr2DebugRenderable, ITr2Audio]));
   assert.deepEqual(exposedInterfaces(AudGameObjResource), new Set([ExposureRoot, IInitialize, IListNotify, INotify, AudGameObjResource]));

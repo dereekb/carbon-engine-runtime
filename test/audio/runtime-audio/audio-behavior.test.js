@@ -1,7 +1,6 @@
 import test from "node:test";
 import { AudioManagerWith } from "../../support/audioStub.js";
 import assert from "node:assert/strict";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { AudEmitter, AudEventCurve, AudEventKey, AudStaticDataRepository } from "../../../npm/dist/audio/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
 
@@ -85,7 +84,7 @@ test("AudEventCurve key management matches Carbon semantics", () =>
 
 test("AudEventCurve.Initialize sorts hydrated keys and refreshes length", () =>
 {
-  const curve = CjsGraph.from("AudEventCurve", {
+  const curve = AudEventCurve.from({
     keys: [
       { time: 5, value: "late" },
       { time: 1, value: "early" }
@@ -107,7 +106,7 @@ test("AudEventCurve dispatches crossed keys and holds the latest event until pla
   const events = [];
   emitter.SendEvent = eventName => (events.push(eventName), events.length);
   const observer = { observer: emitter, GetObserver() { return this.observer; }, SetObserver(value) { this.observer = value; } };
-  const curve = CjsGraph.from("AudEventCurve", {
+  const curve = AudEventCurve.from({
     keys: [
       { time: 0.25, value: "first" },
       { time: 0.5, value: "second" }
@@ -134,7 +133,7 @@ test("AudEventCurve Reset preserves a placement-waiting event", () =>
     GetObserver() { return this.observer; },
     SetObserver(value) { this.observer = value; },
   };
-  const curve = CjsGraph.from("AudEventCurve", {
+  const curve = AudEventCurve.from({
     keys: [ { time: 0.25, value: "waiting" } ],
   });
 
@@ -168,9 +167,9 @@ test("notified eventName changes stop the previous event before posting the repl
   emitter.StopAll = () => actions.push([ "stop" ]);
   emitter.PostEvent = eventName => (actions.push([ "post", eventName ]), 1);
 
-  CjsGraph.set(emitter, { eventName: "first" });
-  CjsGraph.set(emitter, { name: "unrelated" });
-  CjsGraph.set(emitter, { eventName: "" });
+  emitter.SetValues({ eventName: "first" });
+  emitter.SetValues({ name: "unrelated" });
+  emitter.SetValues({ eventName: "" });
 
   assert.deepEqual(actions, [
     [ "stop" ],
@@ -204,7 +203,7 @@ test("only SetPosition places an emitter; a values position is read-only", async
   });
   try
   {
-    const emitter = CjsGraph.from("AudEmitter", {
+    const emitter = AudEmitter.from({
       name: "Engine_SFX",
       eventPrefix: "ship_engine_S_",
       position: [0, 2, -69.5]
@@ -222,7 +221,7 @@ test("only SetPosition places an emitter; a values position is read-only", async
     assert.equal(emitter.IsCulled(), false, "SetPosition unblocks Wake");
 
     // Parity guard: a positionless hydration still refuses to Wake.
-    const unplaced = CjsGraph.from("AudEmitter", { name: "NoPosition" });
+    const unplaced = AudEmitter.from({ name: "NoPosition" });
     unplaced.Wake();
     assert.equal(unplaced.IsCulled(), true, "positionless Wake stays a no-op");
   }

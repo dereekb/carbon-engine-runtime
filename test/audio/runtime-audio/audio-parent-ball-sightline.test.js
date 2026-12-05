@@ -4,7 +4,7 @@
 // cpp:609-612; AudObstructionOcclusion.cpp:283-325).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import {
   AudEmitter,
   AudGameObjResource,
@@ -19,7 +19,7 @@ const refsOf = target => target.__cjs === null || target.__cjs.weak === null ? [
 
 test("AudEmitter maps __init__ onto Py__init__, which names the emitter", () =>
 {
-  const info = CjsGraph.getClassInfo(AudEmitter);
+  const info = ClassInfo.exposeToBlue(AudEmitter);
   assert.equal(info.pyMethodTable.find(method => method.name === "__init__").key, "Py__init__");
 
   const emitter = new AudEmitter();
@@ -29,7 +29,7 @@ test("AudEmitter maps __init__ onto Py__init__, which names the emitter", () =>
 
 test("AudGameObjResource holds parentBall weakly and reassigns only when it changes", () =>
 {
-  const info = CjsGraph.getClassInfo(AudGameObjResource);
+  const info = ClassInfo.exposeToBlue(AudGameObjResource);
   assert.ok(info.memberTable.some(row => row.name === "parentBall"));
 
   const emitter = new AudEmitter();
