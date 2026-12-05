@@ -277,10 +277,5 @@ checkout beside the organization's) and skips when it is absent.
 
 ## Effect JSON format
 
-[carbon-effect-json-format.md](carbon-effect-json-format.md) is the
-plan for a readable JSON mirror of the Carbon effect container, with source
-program payloads and WebGL2/WebGPU variants; the compiler's output will fill
-its program slot. The resource Format and its registration helper belong to
-runtime resources. Its first consumers are selection outlines and
-technical-line effects; its format names and implementation remain subject to
-review.
+There is no JSON authoring format for effects yet: nothing in the runtime
+reads or writes a readable JSON form of the effect container.
