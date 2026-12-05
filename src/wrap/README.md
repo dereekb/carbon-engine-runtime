@@ -30,7 +30,10 @@ capabilities as interfaces, supported members with flags, ranges and
 choices). `GetValues()` returns every saved member. Identity uses -1 IDs and
 empty strings; object references can be null. Existing unsupported writes and
 ball detach can still set scalar nulls. `SetValues(values)` pushes changes to
-the native owners and calls `_onModified(name)`. Ships add speed (driving a
+the native owners and calls `_onModified(name)`. `externalParameters` lists
+the object's path external parameters, one item per name with its
+`resFilePath`; an item's change sets every native parameter of that name,
+and `_onModified` is not called for it. Ships add speed (driving a
 Destiny ball given with `SetBall`), `mass` and `agility` (applied to that
 ball), `killCount` and booster members. UI controller-state and
 impact-animation rows are absent; their replacement surface is pending.

@@ -2,7 +2,7 @@ import { BeClasses } from "../../global/blueexposure/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta, type } from "#schema";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { vec4 } from "#math/vec4";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../../blue/exposure/INotify.js";
@@ -13,6 +13,7 @@ import { EveSOFDNA } from "../../sof/EveSOFDNA.js";
 import { blue } from "../../blue/index.js";
 import { TnyControllers } from "./TnyControllers.js";
 import { TnyOverlays } from "./TnyOverlays.js";
+import { TnyExternalParameter } from "./TnyExternalParameter.js";
 import { TnySpaceObjectIdentity } from "./TnySpaceObjectIdentity.js";
 
 /**
@@ -39,6 +40,9 @@ const VALUE = meta.READWRITE | meta.NOTIFY | meta.PERSIST;
 /** A row's edit flags a UI is told: its access, notify, hidden and persist bits, of Carbon's macro and ours. */
 const EDIT_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST;
 
+/** The string member types EveChildSocket::AddParameterForExternal gives a socket string parameter (EveChildSocket.cpp:107-111). */
+const STRING_TYPES = new Set([ VARTYPE.STDSTRING, VARTYPE.STDWSTRING, VARTYPE.CHARARRAY, VARTYPE.CSTRING, VARTYPE.WCSTRING ]);
+
 /** Wrappers made so far; each takes the next as its id. */
 let wrapperCount = 0;
 
@@ -64,7 +68,8 @@ let wrapperCount = 0;
     [ meta.ATTR, "shield", VALUE ],
     [ meta.ATTR, "armor", VALUE ],
     [ meta.ATTR, "hull", VALUE ],
-    [ meta.ATTR, "cloak", VALUE ]
+    [ meta.ATTR, "cloak", VALUE ],
+    [ meta.ATTR, "externalParameters", meta.READ | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
 })
@@ -142,6 +147,14 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     @type.boolean
     cloak = false;
+
+    /**
+     * The object's path external parameters (banner images and the rest), one item per name in the object's order,
+     * bound at discovery from EveSpaceObject2's `externalParameters` (EveSpaceObject2_Blue.cpp:596).
+     * @type {TnyExternalParameter[]}
+     */
+    @type.list("TnyExternalParameter")
+    externalParameters = [];
 
     /**
      * The borrowed native object; a UI never reads it.
@@ -256,7 +269,54 @@ export class TnySpaceObject extends ICjsGraphRoot
         take("cloak", false);
         // Carbon sends damage state to controller variables even without an impact overlay.
         for (const member of [ "shield", "armor", "hull" ]) take(member, 1);
+        // EveChildSocket::Initialize binds, then propagates (EveChildSocket.cpp:185-190).
+        this.BindParameters(object);
+        this.Propogate();
         this.identity = this._Identity(dna);
+    }
+
+    /**
+     * Binds the object's external parameters to `externalParameters`: each item drops its bindings and keeps its
+     * path, then each native parameter binds to the first item that takes it, or makes a new one, as
+     * EveChildSocket::BindParameters (EveChildSocket.cpp:142-172).
+     * @param {EveSpaceObject2} object The live object.
+     */
+    BindParameters(object)
+    {
+        for (const item of this.externalParameters) item.ClearBindings();
+        for (const externalParameter of object.externalParameters)
+        {
+            if (this.externalParameters.some(item => item.BindToExternalParameter(externalParameter))) continue;
+            this.AddParameterForExternal(externalParameter);
+        }
+    }
+
+    /**
+     * Sets every item's path on its bound parameters, as EveChildSocket::Propogate (EveChildSocket.cpp:174-183).
+     */
+    Propogate()
+    {
+        for (const item of this.externalParameters) item.Propagate();
+    }
+
+    /**
+     * Makes an item for a valid native parameter whose destination is a path string, named after it and holding
+     * its value, as EveChildSocket::AddParameterForExternal (EveChildSocket.cpp:53-140) makes a file path parameter.
+     * @adapted only path strings make an item, Tny's one external parameter type; Carbon makes one per value type and logs the rest.
+     * @param {Tr2ExternalParameter} externalParameter The native parameter.
+     * @returns {boolean} Whether an item was added.
+     */
+    AddParameterForExternal(externalParameter)
+    {
+        const destination = externalParameter.GetDestinationEntry();
+        if (!destination || !STRING_TYPES.has(destination.type) || !destination.name.toLowerCase().includes("path")) return false;
+
+        const item = new TnyExternalParameter();
+        item.name = externalParameter.GetName();
+        item.BindToExternalParameter(externalParameter);
+        item.SetValueToDefault();
+        this.externalParameters.push(item);
+        return true;
     }
 
     /**
