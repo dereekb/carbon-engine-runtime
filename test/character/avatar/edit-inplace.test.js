@@ -16,7 +16,6 @@ import {
     CjsAvatarCompositor, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -360,7 +359,7 @@ async function GarmentHidingCarrier(factory, mgr, sex, partTypeName)
             if (mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation) === "") continue;
             const option = CjsAvatarDataMgr.optionName(type._pdpID);
             const definition = factory.ReadDefault(sex);
-            definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart(partTypeName, CjsAvatarPart.from({ enabled: true, option }));
             await factory.LoadRecords(definition);
             const hidden = factory.ApplyRules(definition).carriers.filter(carrier => !carrier.shown && shown.includes(carrier.path)).map(carrier => carrier.path);
             if (hidden.length > 0) return { option, hidden };
@@ -403,7 +402,7 @@ test("a garment that shows or hides a body carrier builds that carrier again bes
         assert.ok(doll.consumers.get("bodyCarriers").length > 0, sex + ": the doll keeps its consumer groups");
 
         // Wearing the garment: the feet and the carriers it hides are built beside; nothing drawn changes until they are in.
-        definition.SetPart("feet", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+        definition.SetPart("feet", CjsAvatarPart.from({ enabled: true, option }));
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
         factory.UpdateSlots(definition, doll, [ "feet" ]);
@@ -429,7 +428,7 @@ test("a garment that shows or hides a body carrier builds that carrier again bes
         await UntilGood(device, doll);
 
         // Taking it off: the garment's meshes and sources go, the carriers are built shown again; every other slot is the one it was.
-        CjsGraph.set(definition.GetPart("feet"), { enabled: false });
+        definition.GetPart("feet").SetValues({ enabled: false });
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
         factory.UpdateSlots(definition, doll, [ "feet" ]);
@@ -495,7 +494,7 @@ test("an eyebrow swap builds the brow carrier again, its specular on the new map
             if (option === "" || option === worn || swaps.includes(option)) continue;
 
             const oldTarget = doll.targets.get(previous), oldJob = doll.jobs.get(previous), oldEffect = effect;
-            definition.SetPart("eyebrows", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart("eyebrows", CjsAvatarPart.from({ enabled: true, option }));
             assert.equal(await factory.LoadRecords(definition), true);
             assert.equal(await factory.LoadModels(definition), true);
             factory.UpdateSlots(definition, doll, [ "eyebrows" ]);
@@ -504,7 +503,7 @@ test("an eyebrow swap builds the brow carrier again, its specular on the new map
             await ComposeUntilDone(doll, context, jobs);
             effect = brow();
             parameter = effect.GetResourceByName(map);
-            assert.ok(effect !== oldEffect && CjsGraph.isDestructed(oldEffect), sex + ": " + option + " builds the brow carrier again; the old one ended");
+            assert.ok(effect !== oldEffect && oldEffect.IsDestructed(), sex + ": " + option + " builds the brow carrier again; the old one ended");
             const path = parameter.resourcePath;
             if (path === previous) continue;
             swaps.push(option);

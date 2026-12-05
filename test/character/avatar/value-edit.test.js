@@ -3,7 +3,7 @@
 // values into the doll's composition (`CjsAvatarFactory.UpdateValues`) instead of updating its slots: no rule, read,
 // step or commit runs, every slot, mesh, layer effect and job is the same object, the effects' parameters take the new
 // values, and the outputs those layers draw into are marked to compose. The composed layers and effect values equal a
-// fresh build's. The same holds for a member written directly and committed (`CjsGraph.commitValues`), applied in the
+// fresh build's. The same holds for a member written directly and committed (`CjsAvatarPart.OnModified`), applied in the
 // controller's per-frame pass, for an eyebrow colour reaching the brow output (a copy of the eyebrow's layer), for a
 // tattoo, whose bake stays, and for an edit while an update is pending. Parts in a definition copy stay inert, and a
 // definition's values load back into an equal definition.
@@ -15,7 +15,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarCompositor, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -390,7 +389,7 @@ test("a member written directly and committed (CommitValues) applies in the next
         part.color1[0] = 0.15;
         part.color1[1] = 0.35;
         part.color1[2] = 0.55;
-        CjsGraph.commitValues(part, "color1");
+        part.OnModified("color1");
         assert.ok(part.IsValuesDirty() && !part.IsDirty() && definition.IsDirty(), sex + ": a value flag, not a rebuild");
 
         // Nothing applies until the avatar's next frame, which steps the controller (`CjsAvatarController.Update`).
@@ -424,7 +423,7 @@ test("a pass that throws in the per-frame read clears the definition's bit: the 
     // A committed colour whose value pass throws, once, in the frame that reads it.
     const values = t.mock.method(factory, "UpdateValues", () => { throw new Error("a broken pass"); });
     part.color1[0] = 0.2;
-    CjsGraph.commitValues(part, "color1");
+    part.OnModified("color1");
     assert.throws(() => avatar.PrePhysicsUpdate(1000 * SECOND), /a broken pass/u, "the throw reaches the frame");
     assert.equal(values.mock.callCount(), 1);
     assert.equal(definition.IsDirty(), false, "the bit is cleared");
@@ -504,7 +503,7 @@ test("a tattoo colour edit keeps its layer's effect, bake and bake target, and c
     assert.equal(updates.mock.callCount(), 0, "no slot update");
     AssertSameObjects(doll, before, "tattoo");
     assert.ok(projected.effect === effect && projected.bake === bake && projected.bakeTarget === bakeTarget, "the effect, bake and bake target stay");
-    assert.ok(!CjsGraph.isDestructed(effect) && !CjsGraph.isDestructed(bake), "neither ended");
+    assert.ok(!effect.IsDestructed() && !bake.IsDestructed(), "neither ended");
     assert.deepEqual(Array.from(projected.layer.colours[0]), Array.from(Float32Array.from(colours[0])), "the layer draws the new colour");
     AssertColoursWritten(doll, "tattoo", "tattoo");
     const changed = ChangedOutputs(doll, before);
@@ -552,8 +551,8 @@ test("a part in a definition copy stays inert: its edits flag the copy only", { 
     const before = EffectValues(doll), identities = Identities(doll);
 
     const copy = controller._CopyDefinition(), part = copy.GetPart("skin");
-    CjsGraph.set(part, { color1: [ 1, 0, 0, 1 ] });
-    CjsGraph.set(copy.GetPart(weighted), { weight: 0.2 });
+    part.SetValues({ color1: [ 1, 0, 0, 1 ] });
+    copy.GetPart(weighted).SetValues({ weight: 0.2 });
     assert.ok(part.IsValuesDirty() && copy.IsDirty(), "the copy's part and the copy are flagged");
     assert.equal(controller.GetDefinition().IsDirty(), false, "the controller's definition is not");
     assert.equal(controller.GetDefinition().GetPart("skin").IsValuesDirty(), false, "nor its part");

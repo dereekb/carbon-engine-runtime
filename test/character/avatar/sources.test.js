@@ -17,7 +17,6 @@ import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/index.js";
 import { Topology } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { RenderingMode, TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import { StubContext } from "../../support/stubContext.js";
 import "../../support/frameLoop.js";
@@ -412,6 +411,6 @@ test("a bake builds its override effect from the layer's bake values", () =>
     // The bake built the effect, so ending the bake ends it.
     assert.equal(bake.Destruct(), true);
     assert.equal(effect.IsDestructed(), true);
-    assert.ok(CjsGraph.isDestructed(model) === false, "the model is the doll's: ending the bake leaves it");
+    assert.ok(model.IsDestructed() === false, "the model is the doll's: ending the bake leaves it");
     model.Destruct();
 });

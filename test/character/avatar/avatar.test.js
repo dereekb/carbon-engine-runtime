@@ -12,7 +12,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatar, CjsAvatarDataMgr, CjsAvatarDoll, Tr2InteriorCell, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { TriDevice } from "../../../npm/dist/trinity/core/device/TriDevice.js";
@@ -250,7 +249,7 @@ test("SetLOD puts a pending edit in only once it is good and composed; Destruct 
     assert.ok(avatar.GetFrontDoll() === doll, "the same doll");
 
     assert.equal(avatar.Destruct(), true);
-    assert.equal(CjsGraph.isDestructed(doll), true);
+    assert.equal(doll.IsDestructed(), true);
     assert.equal(avatar.GetFrontDoll(), null);
     assert.equal(avatar.Destruct(), false, "second Destruct");
 });

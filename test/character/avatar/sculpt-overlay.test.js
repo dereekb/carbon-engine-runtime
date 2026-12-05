@@ -11,7 +11,6 @@ import {
     CjsAvatarBuildBody, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarSculptOverlay, CjsAvatarSculptPick, Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import {
     Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriPoolAllocator, trinity
 } from "../../../npm/dist/trinity/index.js";
@@ -335,7 +334,7 @@ test("the highlight adds a copy of each region area to the transparent batches, 
         overlay.Destruct();
         assert.deepEqual(transparent(), lengths, sex + ": Destruct leaves no copy");
         assert.ok(doll.model.GetMeshes().every(mesh => mesh.transparentAreas.every(area => !effects.includes(area.effect))));
-        for (const effect of effects) assert.equal(CjsGraph.isDestructed(effect), true, "the effect is ended");
+        for (const effect of effects) assert.equal(effect.IsDestructed(), true, "the effect is ended");
         assert.equal(overlay.transparentEffects.length, 0);
     }
     assert.ok(notGood > 0, "a Show before the effect was good was tried");

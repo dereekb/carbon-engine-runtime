@@ -18,7 +18,6 @@ import {
     Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
@@ -232,7 +231,7 @@ async function FeetHidingCarrier(factory, mgr, sex)
             if (mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation) === "") continue;
             const option = CjsAvatarDataMgr.optionName(type._pdpID);
             const definition = factory.ReadDefault(sex);
-            definition.SetPart("feet", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart("feet", CjsAvatarPart.from({ enabled: true, option }));
             await factory.LoadRecords(definition);
             if (factory.ApplyRules(definition).carriers.some(carrier => !carrier.shown && shown.includes(carrier.path))) return option;
         }
@@ -584,7 +583,7 @@ test("edits made before the one pending is in: no slot leaks, the weights are th
     await controller.SetOption("feet", option);
     await controller.SetEnabled("feet", true);
     controller.SetColor("skin", 1, [ 1, 0, 0, 1 ]);
-    assert.ok(secondMeshes.every(mesh => CjsGraph.isDestructed(mesh)), "the superseded style's meshes ended, never drawn");
+    assert.ok(secondMeshes.every(mesh => mesh.IsDestructed()), "the superseded style's meshes ended, never drawn");
 
     // The frames until it is in: the commit lands in the frame after the last of its jobs ran.
     let lastQueued = -1, committed = -1;
@@ -637,14 +636,14 @@ test("a sex switch returns a new avatar: another rig and updater; the old avatar
     assert.ok(avatar.animationUpdater !== oldUpdater, "its own updater");
     assert.equal(avatar.animationUpdater.resPath, mgr.GetGenericData().sexes.find(value => value.name === "male").skeleton, "on the male skeleton");
     assert.equal(old.GetFrontDoll(), oldDoll, "the old avatar is untouched until the host swaps it out");
-    assert.equal(CjsGraph.isDestructed(old), false);
+    assert.equal(old.IsDestructed(), false);
 
     // The host's swap: the new avatar in the scene for the old one, which it ends.
     await UntilGood(gpu.device, avatar.GetFrontDoll());
     scene.RemoveDynamic(old);
     scene.AddDynamic(avatar);
     assert.equal(old.Destruct(), true);
-    assert.equal(CjsGraph.isDestructed(oldDoll), true, "ending the old avatar ends its doll");
+    assert.equal(oldDoll.IsDestructed(), true, "ending the old avatar ends its doll");
     assert.equal(oldUpdater.IsDestructed(), true, "and its updater");
     for (let frame = 1; frame <= 3; frame++) await Frame(gpu, scene, frame);
     assert.equal(avatar.visualModel, avatar.GetFrontDoll().model);

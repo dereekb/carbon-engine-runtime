@@ -21,7 +21,6 @@ import { Tr2MeshArea } from "../../../npm/dist/trinity/core/mesh/Tr2MeshArea.js"
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -193,8 +192,8 @@ function Definition()
 {
     const definition = new CjsAvatarDefinition();
     definition.sex = "female";
-    definition.SetPart("archetype", CjsGraph.from(CjsAvatarPart, { option: "archetypes/a", sculpt: { fatshape: 0.5, cheeksupper_rightshape: 0.75 } }));
-    definition.SetPart("skin", CjsGraph.from(CjsAvatarPart, { option: "skin/a" }));
+    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/a", sculpt: { fatshape: 0.5, cheeksupper_rightshape: 0.75 } }));
+    definition.SetPart("skin", CjsAvatarPart.from({ option: "skin/a" }));
     for (const name of definition.GetPartTypeNames()) definition.GetPart(name).ClearDirty();
     definition.ClearDirty();
     return definition;
@@ -286,7 +285,7 @@ async function GarmentWithDependant(factory, mgr, sex)
             for (const type of mgr.GetPartData(item).types)
             {
                 const definition = factory.ReadDefault(sex);
-                definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, { enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
+                definition.SetPart(partTypeName, CjsAvatarPart.from({ enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
                 await factory.LoadRecords(definition);
                 const rules = factory.ApplyRules(definition), shown = rules.dependants.findIndex(state => state.shown);
                 if (shown !== -1) return { definition, partTypeName, index: shown, dependant: factory._GetDependants(sex, rules)[shown] };
@@ -318,7 +317,7 @@ test("a mesh dependant whose model did not load has no slot, and hiding it is no
     await UntilGood(device, doll);
 
     // The garment comes off, which hides the dependant: the update runs to its end.
-    CjsGraph.set(definition.GetPart(partTypeName), { enabled: false });
+    definition.GetPart(partTypeName).SetValues({ enabled: false });
     await factory.LoadRecords(definition);
     await factory.LoadModels(definition);
     factory.UpdateSlots(definition, doll, [ partTypeName ]);
@@ -345,7 +344,7 @@ async function WithTattoo(t, factory, mgr, sex, other = "")
             const option = CjsAvatarDataMgr.optionName(type._pdpID);
             if (type._pdpID.lastIndexOf("/types/") !== item.length || option === other) continue;
             const definition = factory.ReadDefault(sex);
-            definition.SetPart("tattoo", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart("tattoo", CjsAvatarPart.from({ enabled: true, option }));
             await factory.LoadRecords(definition);
             await factory.LoadModels(definition);
             const doll = new CjsAvatarDoll();
@@ -385,7 +384,7 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     const start = Held(doll), seen = new Set(doll.layers);
     for (let i = 1; i <= 3; i++)
     {
-        CjsGraph.set(tattoo, { option: i % 2 === 1 ? second.option : found.option });
+        tattoo.SetValues({ option: i % 2 === 1 ? second.option : found.option });
         await factory.LoadRecords(definition);
         await factory.LoadModels(definition);
         factory.UpdateSlots(definition, doll, [ "tattoo" ]);
@@ -400,10 +399,10 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     for (const entry of seen)
     {
         if (current.has(entry)) continue;
-        assert.ok(CjsGraph.isDestructed(entry.effect), entry.output + ": a dropped layer's effect ends");
+        assert.ok(entry.effect.IsDestructed(), entry.output + ": a dropped layer's effect ends");
         if (entry.bake === null) continue;
-        assert.ok(CjsGraph.isDestructed(entry.bake), entry.output + ": its bake ends");
-        assert.ok(CjsGraph.isDestructed(entry.bake.effectOverride), entry.output + ": and the effect the bake built");
+        assert.ok(entry.bake.IsDestructed(), entry.output + ": its bake ends");
+        assert.ok(entry.bake.effectOverride.IsDestructed(), entry.output + ": and the effect the bake built");
         assert.equal(entry.bakeTarget.wrappedRenderTarget, null, entry.output + ": and its target is released");
         dropped++;
     }
@@ -413,7 +412,7 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     // The doll's end takes its last composition's bakes with it.
     const bakes = doll.layers.filter(entry => entry.bake !== null);
     doll.Destruct();
-    for (const entry of bakes) assert.ok(CjsGraph.isDestructed(entry.bake.effectOverride) && entry.bakeTarget.wrappedRenderTarget === null, "the doll's end ends its bakes");
+    for (const entry of bakes) assert.ok(entry.bake.effectOverride.IsDestructed() && entry.bakeTarget.wrappedRenderTarget === null, "the doll's end ends its bakes");
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
 
@@ -463,7 +462,7 @@ test("a full-colour copy no area samples any more is released with its slot; swa
         doll.RemoveSlot("garment");
         assert.deepEqual({ ...Held(doll), copies: doll._materialExpansions.size, meshes: doll.model.GetMeshes().length }, start,
             "swap " + i + ": no copy, target, job or layer is left");
-        assert.ok(CjsGraph.isDestructed(copy.effect), "swap " + i + ": the copy's effect ends");
+        assert.ok(copy.effect.IsDestructed(), "swap " + i + ": the copy's effect ends");
         assert.equal(target.wrappedRenderTarget, null, "swap " + i + ": its target is released");
         assert.equal(job.enabled, false, "swap " + i + ": its job is disabled");
         assert.equal(doll.marked.has(path), false);

@@ -176,7 +176,7 @@ async function FeetHidingCarrier(factory, mgr, sex)
             if (mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation) === "") continue;
             const option = CjsAvatarDataMgr.optionName(type._pdpID);
             const definition = factory.ReadDefault(sex);
-            definition.SetPart("feet", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart("feet", CjsAvatarPart.from({ enabled: true, option }));
             await factory.LoadRecords(definition);
             if (factory.ApplyRules(definition).carriers.some(carrier => !carrier.shown && shown.includes(carrier.path))) return option;
         }
@@ -298,7 +298,7 @@ test("the controller's highlight: shown on the doll, kept by a sculpt and a colo
         assert.deepEqual(shownAtCommit, [ 0 ], sex + ": the highlight was hidden before the edit went in");
         assert.equal(overlay._added.length, 0);
         assert.equal(Copies(front, effects).length, 0, sex + ": nothing of the highlight is on the doll");
-        assert.ok(effects.every(effect => !CjsGraph.isDestructed(effect)), sex + ": the slots the edit ended left the highlight's effects alone");
+        assert.ok(effects.every(effect => !effect.IsDestructed()), sex + ": the slots the edit ended left the highlight's effects alone");
 
         // Shown again.
         const back = front;
@@ -318,7 +318,7 @@ test("the controller's highlight: shown on the doll, kept by a sculpt and a colo
         avatar.Destruct();
         assert.deepEqual(removed, [ 0 ], sex + ": the copies left the front doll before it ended");
         assert.equal(CjsGraph.isDestructed(overlay), true, sex + ": the highlight ended");
-        assert.ok(effects.every(effect => CjsGraph.isDestructed(effect)), sex + ": its effects ended");
+        assert.ok(effects.every(effect => effect.IsDestructed()), sex + ": its effects ended");
         assert.equal(avatar._sculptOverlay, null);
         t.diagnostic(sex + ": " + location + " " + JSON.stringify(morphs) + "; feet " + option + "; " + colour.name + " " + colour.palette + "; "
             + copies.length + " body copies on the new front");
