@@ -44,7 +44,7 @@ export class BlueDict extends IBlueDict
    *
    * @adapted a `Map` where Carbon has a `TrackableStdHashMap`, a `std::unordered_map` (core/include/TrackableContainer.h:209-216),
    *   whose order is unspecified; a `Map` keeps insertion order
-   * @type {Map<string, IRoot>}
+   * @type {Map<string, IRoot|null>}
    */
   _entries = new Map();
 
@@ -150,14 +150,14 @@ export class BlueDict extends IBlueDict
    *
    * Carbon: BlueDict::clear (blueexposure/include/BlueDict.h:67-76)
    *
-   * @implemented
+   * @adapted Values retain present-null entries; only stored objects have a reference to release.
    * @returns {void}
    */
   clear()
   {
     for (const it of this._entries)
     {
-      it[1].Unlock();
+      if (it[1] !== null) it[1].Unlock();
     }
     this._entries.clear();
     this._iterators.length = 0;
@@ -248,7 +248,7 @@ export class BlueDict extends IBlueDict
    * Bug (BlueDict.h:117-133; Carbon known defect CE-264): null for a name the dictionary lacks erases `end()`,
    * which is undefined behaviour; here nothing is removed.
    *
-   * @implemented
+   * @adapted Values retain present-null entries; replacing or deleting one releases no object, while null assignment still deletes the key.
    * @param {string} key The name.
    * @param {IRoot|null} value The object, or null to remove the name.
    * @returns {boolean} True.
@@ -262,7 +262,7 @@ export class BlueDict extends IBlueDict
     }
 
     const it = this._entries.get(key);
-    if (it !== undefined)
+    if (it !== undefined && it !== null)
     {
       it.Unlock();
     }

@@ -245,3 +245,61 @@ test("AssignTo skips a failed child copy and clears the old destination first", 
   assert.deepEqual(calls, [ "clear", a, b ]);
   assert.deepEqual(dest.PyItems(), [ [ "b", copied ] ]);
 });
+
+test("a present-null dictionary entry can be replaced without releasing null", () =>
+{
+  const dict = BeClasses.CreateInstance("Dict"), value = transform(7);
+  dict.insert([ "nil", null ]);
+  dict.GetKey(0);
+  assert.equal(dict.AssignSubscript("nil", value), true);
+  assert.deepEqual(dict.find("nil"), [ "nil", value ]);
+  assert.equal(dict.GetLength(), 1);
+  assert.equal(dict._iteratorsValid, false);
+  assert.equal(dict.find("absent"), dict.end());
+});
+
+test("native null assignment still deletes an entry whose stored value is null", () =>
+{
+  const dict = BeClasses.CreateInstance("Dict");
+  dict.insert([ "nil", null ]);
+  assert.deepEqual(dict.find("nil"), [ "nil", null ]);
+  assert.equal(dict.AssignSubscript("nil", null), true);
+  assert.equal(dict.find("nil"), dict.end());
+  assert.equal(dict.GetLength(), 0);
+});
+
+test("clear releases non-null dictionary entries in order and empties stored nulls", () =>
+{
+  const dict = BeClasses.CreateInstance("Dict"), a = transform(1), b = transform(2), calls = [];
+  a.Unlock = () => calls.push([ "a", dict.GetLength() ]);
+  b.Unlock = () => calls.push([ "b", dict.GetLength() ]);
+  dict.insert([ "firstNull", null ]);
+  dict.AssignSubscript("a", a);
+  dict.AssignSubscript("b", b);
+  dict.insert([ "lastNull", null ]);
+  assert.equal(dict.GetKey(0), "firstNull");
+  dict.clear();
+  assert.deepEqual(calls, [ [ "a", 4 ], [ "b", 4 ] ]);
+  assert.equal(dict.GetLength(), 0);
+  assert.equal(dict._iteratorsValid, false);
+  assert.deepEqual(dict._iterators, []);
+  assert.equal(dict.find("firstNull"), dict.end());
+  dict.clear();
+  assert.equal(calls.length, 2);
+});
+
+test("FinalDelete clears mixed null dictionary entries through the native destructor once", () =>
+{
+  const dict = BeClasses.CreateInstance("Dict"), value = transform(3), calls = [];
+  value.Unlock = () => calls.push(dict.Subscript("value"));
+  dict.insert([ "nil", null ]);
+  dict.AssignSubscript("value", value);
+  const manager = new CjsBlueDesMan();
+  assert.equal(manager.FinalDelete(dict), true);
+  assert.equal(dict.IsDestructed(), true);
+  assert.equal(dict.GetLength(), 0);
+  assert.deepEqual(calls, [ value ]);
+  manager.FinalDelete(dict);
+  assert.deepEqual(calls, [ value ]);
+  assert.equal(value.IsDestructed(), false);
+});
