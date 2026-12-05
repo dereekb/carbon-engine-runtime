@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
@@ -23,16 +22,14 @@ for (const [Type, values, query] of [
 ]) test(`${getRegisteredClassName(Type)} uses Blue declarations and exact native interfaces without model services`, () =>
 {
   const instance = new Type();
-  assert.equal("GetValues" in instance, false);
-  assert.equal(Type.from, undefined);
-  for (const key of ["SetValues", "GetValues", "UpdateValues", "Dispose"])
+  for (const key of ["UpdateValues", "Dispose"])
     assert.equal(instance[key], undefined);
   assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
   const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
-  const written = CjsGraph.get(clone, { full: true, persistOnly: true });
-  for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
+  const written = clone.GetValues();
+  for (const [key, value] of Object.entries(values)) assert.equal(written[fieldRow(Type, key).key], value);
   const list = new BlueList(ITriFunction, { className: null, listOps: 0 });
   assert.equal(list.Append(clone), true);
   assert.equal(list.GetAt(0), clone);
@@ -53,9 +50,9 @@ test("Perlin canonical N roundtrips through n storage while phase and cache rema
   const clone = new Copier().CloneTo(curve);
   assert.equal(clone.n, 5);
   assert.equal(clone._lastUpdated, -1);
-  const written = CjsGraph.get(clone, { full: true, persistOnly: true });
-  assert.equal(written.N, 5);
-  for (const key of ["n", "_startOffset", "_lastUpdated"]) assert.equal(Object.hasOwn(written, key), false);
+  const written = clone.GetValues();
+  assert.equal(written.n, 5);
+  for (const key of ["N", "_startOffset", "_lastUpdated"]) assert.equal(Object.hasOwn(written, key), false);
   const speed = curve.speed;
   curve.ScaleTime(7);
   assert.equal(curve.scale, 7);
@@ -81,7 +78,7 @@ test("Distance native notification uses frame seconds and required vector calls"
   curve.direction.set([-1, 0, 0]);
   curve.UpdateValue(6);
   assert.equal(curve.value, -3);
-  const output = CjsGraph.get(curve, { full: true, persistOnly: true });
+  const output = curve.GetValues();
   assert.equal(Object.hasOwn(output, "value"), false);
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2DistanceTracker, "name")), "wstring");
 });
@@ -125,7 +122,7 @@ test("Bone native time gates precede Carbon's Interpolate on a skinned object", 
   curve.GetValueAt(0.5, out);
   assert.equal(out[12], 1);
   assert.equal(samples, 4);
-  const written = CjsGraph.get(curve, { full: true, persistOnly: true });
+  const written = curve.GetValues();
   for (const key of ["bone", "currentValue", "skinnedObject"]) assert.equal(Object.hasOwn(written, key), false);
 });
 

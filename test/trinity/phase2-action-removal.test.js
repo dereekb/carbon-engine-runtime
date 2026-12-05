@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -37,11 +36,9 @@ for (const [Type, values] of cases)
   {
     const action = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
-    assert.equal("GetValues" in action, false);
     assert.equal(BeClasses.DynamicCast(action, ITr2ControllerAction), action);
     assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction]);
-    assert.equal(Type.from, undefined);
-    for (const name of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
+    for (const name of ["UpdateValues", "Initialize", "Dispose"])
       assert.equal(action[name], undefined, name);
     const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
     assert.equal(list.Append(action), true);
@@ -56,7 +53,7 @@ for (const [Type, values] of cases)
     assert.notEqual(clone, action);
     for (const [key, value] of Object.entries(values)) assert.equal(clone[key], value);
     new DictReader().ReadIRoot(clone, values);
-    const written = CjsGraph.get(clone, { full: true, persistOnly: true });
+    const written = clone.GetValues();
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     assert.equal(Object.hasOwn(written, "finalScalingFactor"), false);
     assert.equal(Object.hasOwn(written, "_controller"), false);

@@ -27,14 +27,14 @@ test("presentation record declares the AL's storage with concrete UI defaults an
  assert.equal(new Tr2PresentParametersAL().presentInterval,0);assert.equal(value.variableRefreshRateSupported,false);
  const software=fieldRow(Tr2PresentParameters,"software");assert.equal(software.enumType,"trinity.TriDevice.DeviceType");assert.equal(blue.enums.GetEnum(software.enumType),blue.enums.GetEnum("trinity.TriDevice.DeviceType"));assert.equal(blue.enums.GetEnum(software.enumType),TriDevice.DeviceType);
  assert.deepEqual(rowsOf(Tr2PresentParameters).map(field=>field.name),["backBufferWidth","backBufferHeight","windowed","software"]);
- for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);
+ for(const name of ["OnEvent","GetResources"])assert.equal(name in value,false);
  for(const [field,type]of [["backBufferWidth","uint32"],["backBufferHeight","uint32"],["windowed","boolean"],["software","boolean"]]){const declaration=fieldRow(Tr2PresentParameters,field);assert.equal(VarEntry.typeNameOf(declaration),type);assert.equal(((declaration.flags & EDITFLAGS.PERSIST) !== 0),false);assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true);assert.equal(((declaration.flags & EDITFLAGS.WRITE) !== 0),true);}
 });
 
 test("presentation dictionary aliases share AL dimensions and remain nonpersistent",()=>{
  const value=new Tr2PresentParameters(),mode=value.mode;DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(value, {backBufferWidth:800,backBufferHeight:600,windowed:true,software:true});assert.equal(value.mode,mode);assert.deepEqual([mode.width,mode.height],[800,600]);
  mode.width=1024;assert.equal(value.backBufferWidth,1024);const written=CjsGraph.get(value, { full: true, persistOnly: false });assert.deepEqual([written.backBufferWidth,written.backBufferHeight,written.windowed,written.software],[1024,600,true,true]);
- const persisted=CjsGraph.get(value, { full: true, persistOnly:true });for(const field of ["backBufferWidth","backBufferHeight","windowed","software"])assert.equal(Object.hasOwn(persisted,field),false);
+ const persisted=value.GetValues();for(const field of ["backBufferWidth","backBufferHeight","windowed","software"])assert.equal(Object.hasOwn(persisted,field),false);
 });
 
 test("actual device SetPresentation accepts the native record without backend startup",()=>{
@@ -52,8 +52,8 @@ test("shader option is a registered plain struct without model or query interfac
 
 test("authored shader option persistence and SOF hydration remain available",()=>{
  // A record is read, written and copied only through its list's owner.
- const effect=CjsGraph.from("Tr2Effect", {options:[{name:"QUALITY",value:"高"}]}, { initialize: false });
- const serialized=CjsGraph.get(effect, { full: true, persistOnly:true }).options;assert.deepEqual(serialized,[{name:"QUALITY",value:"高"}]);
+ const effect=Tr2Effect.from({options:[{name:"QUALITY",value:"高"}]}, { skipInitialize: true });
+ const serialized=effect.GetValues().options;assert.deepEqual(serialized,[{_type:"Tr2ShaderOption",name:"QUALITY",value:"高"}]);
  const copy=new Tr2Effect();Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(effect,copy);assert.deepEqual(copy.options.map(option=>[option.name,option.value]),[["QUALITY","高"]]);
  const hydrated=new Tr2Effect();DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(hydrated, {options:serialized});assert.equal(hydrated.options[0].constructor,Tr2ShaderOption);assert.equal(hydrated.options[0].value,"高");
  effect.Destruct();copy.Destruct();hydrated.Destruct();
@@ -62,6 +62,6 @@ test("authored shader option persistence and SOF hydration remain available",()=
 test("actual effect options create, update, query and remove the model-free option",()=>{
  const effect=new Tr2Effect();effect.SetOption("QUALITY","LOW");const option=effect.options[0];assert.equal(option.constructor,Tr2ShaderOption);assert.equal(effect.GetOption("QUALITY"),"LOW");
  effect.SetOption("QUALITY","HIGH");assert.equal(effect.options[0],option);assert.equal(option.value,"HIGH");assert.equal(effect.options.length,1);
- const written=CjsGraph.get(effect, { full: true, persistOnly:true });assert.deepEqual(written.options.map(value=>[value.name,value.value]),[["QUALITY","HIGH"]]);
+ const written=effect.GetValues();assert.deepEqual(written.options.map(value=>[value.name,value.value]),[["QUALITY","HIGH"]]);
  effect.ResetOption("QUALITY");assert.equal(effect.GetOption("QUALITY"),"");assert.equal(effect.options.length,0);effect.Destruct();
 });

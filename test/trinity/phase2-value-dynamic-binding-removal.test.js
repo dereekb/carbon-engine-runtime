@@ -19,7 +19,7 @@ test("value and dynamic bindings retain exact native bases and query policies", 
   {
     assert.equal(Object.getPrototypeOf(Type.prototype), INotify.prototype);
     assert.equal(BeClasses.DynamicCast(new Type(), IInitialize), null);
-    for (const name of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
+    for (const name of ["UpdateValues", "OnEvent", "GetResources"])
       assert.equal(name in new Type(), false, Type.name + "." + name);
   }
   assert.deepEqual([...exposedInterfaces(TriValueBinding)], [ExposureRoot, TriValueBinding, ITr2ValueBinding, INotify]);

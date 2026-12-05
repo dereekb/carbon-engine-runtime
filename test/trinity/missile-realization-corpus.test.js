@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 // Real captured light-missile graph, with explicitly labelled owner/placement
 // controls. CPU submission proves no GPU rendering or authored client recipe.
@@ -19,7 +18,7 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeo
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
-import { EveMissile, EveMissileWarhead, EveSpaceObject2, EveTransform, EveRootTransform, EveUpdateContext,
+import { EveMissile, EveMissileWarhead, EveShip2, EveSpaceObject2, EveTransform, EveRootTransform, EveUpdateContext,
   ITr2GenericEmitter, TriFrustum, Tr2QuadRenderer, Tr2GpuSharedEmitter,
   Tr2RotationAdapter, Tr2TranslationAdapter, Tr2GpuParticleSystem, TriCurveSet, Tr2Renderer,
   ITriTargetable, EveEffectRoot2, Tr2DataTextureManager, Tr2ScalarFader } from "../../npm/dist/trinity/index.js";
@@ -46,7 +45,7 @@ async function realMissile(t)
     blue.resMan = managers.get(t);
     t.after(() => { blue.resMan = previous; managers.delete(t); });
   }
-  const missile = CjsGraph.from("EveMissile", CjsBlackFormat.readPayload(bytes).object);
+  const missile = CjsBlackFormat.readRuntime(bytes).root;
   assert.equal(missile.warheads.length, 1, "one authored warhead, not an authored MIRV recipe");
   const warhead = missile.warheads[0];
   assert.equal(warhead.children.length, 0);
@@ -491,7 +490,7 @@ async function realSvipulTarget(t)
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
     resources: { exists: async path => files.has(path) }
   });
-  const ship = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
+  const ship = EveShip2.from(await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar"));
   ship.mesh.SetGeometryRes(geometry);
   ship.Initialize();
   t.after(() => ship.UnRegister(ship.GetComponentRegistry()));
@@ -779,7 +778,7 @@ async function templateMissile(name)
   const bytes = await readFile(join(templateDir, name));
   assert.equal(bytes.length, size, name);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), hash, name);
-  const missile = CjsGraph.from("EveMissile", CjsBlackFormat.readPayload(bytes).object);
+  const missile = CjsBlackFormat.readRuntime(bytes).root;
   assert.equal(missile.warheads.length, 1, `${name}: every client template authors one warhead`);
   return missile;
 }
@@ -919,7 +918,7 @@ test("real Svipul impact overlay exposes its armour/hull names as live propertie
   assert.equal(getRegisteredClassName(overlay.hullDamageFlickerCurve.constructor), "TriPerlinCurve");
   assert.ok(overlay.armorDamageShader === damage.GetArmorDamageShaderEffect(), "hydration wrote through to the damage overlay");
   assert.ok(overlay.hullDamageFlickerCurve === damage.GetHullDamageFlickerCurve(), "hydration wrote through to the damage overlay");
-  const persisted = CjsGraph.get(overlay, { full: true, persistOnly: true });
+  const persisted = overlay.GetValues();
   assert.equal(persisted.armorDamageShader?.effectFilePath, overlay.armorDamageShader.effectFilePath, "MAP_PROPERTY_PERSISTED is exported");
   assert.ok(persisted.hullDamageFlickerCurve, "MAP_PROPERTY_PERSISTED is exported");
   for (const name of ["seed", "configuration", "impactDataNextIdx", "hullDamageFactor", "armorRepairing"])

@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
@@ -23,17 +22,15 @@ for (const [Type, values, interfaces] of [
   {
     const instance = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
-    assert.equal("GetValues" in instance, false);
     assert.equal(BeClasses.DynamicCast(instance, ITr2ControllerAction), instance);
     assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...interfaces]);
-    assert.equal(Type.from, undefined);
-    for (const method of ["Initialize", "SetValues", "GetValues", "UpdateValues", "Dispose"])
+    for (const method of ["Initialize", "UpdateValues", "Dispose"])
       assert.equal(instance[method], undefined, method);
     const object = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(object);
     assert.ok(clone instanceof Type);
     assert.notEqual(clone, object);
-    const written = CjsGraph.get(clone, { full: true, persistOnly: true });
+    const written = clone.GetValues();
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_controller", "_bindingPoint", "_startTime", "isBindingValid", "isExpressionValid"])
       assert.equal(Object.hasOwn(written, key), false, key);

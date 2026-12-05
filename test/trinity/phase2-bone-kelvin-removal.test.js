@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -22,10 +21,8 @@ test(`${className} has exact initialization exposure and no model services`, t =
 {
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), IInitialize.prototype);
-  assert.equal("GetValues" in value, false);
   assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, IInitialize]);
-  assert.equal(Type.from, undefined);
-  for (const key of ["GetValues", "SetValues", "UpdateValues", "Dispose"]) assert.equal(value[key], undefined);
+  for (const key of ["UpdateValues", "Dispose"]) assert.equal(value[key], undefined);
   assert.equal(value.Initialize(), true);
   let initialized = 0;
   t.mock.method(Type.prototype, "Initialize", () => { initialized++; return true; });
@@ -44,7 +41,7 @@ test("bone caches stay runtime-only and retain binding invalidation and omission
   assert.equal(offsets.NeedRebind(1), false);
   const copy = new Copier().CloneTo(offsets);
   assert.equal(copy.HaveTransforms(), false);
-  const written = CjsGraph.get(offsets, { full: true, persistOnly: true });
+  const written = offsets.GetValues();
   assert.equal(Object.hasOwn(written, "_transforms"), false);
   assert.equal(Object.hasOwn(written, "_riggedTransforms"), false);
   const result = mat4.create();
@@ -101,7 +98,7 @@ test("Kelvin authored member order roundtrips while existing RGB adapters are re
     assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
   }
   const value = new DictReader().CreateObject({_type:"Tr2KelvinColor",temperature:5000,tint:0.25,whiteBalance:3});
-  const copy = new Copier().CloneTo(value), written = CjsGraph.get(copy, { full: true, persistOnly:true });
+  const copy = new Copier().CloneTo(value), written = copy.GetValues();
   assert.deepEqual([written.temperature,written.tint,written.whiteBalance], [5000,0.25,3]);
   const out = new Float32Array(4);
   assert.equal(copy.AsRGB(out), out);

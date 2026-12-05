@@ -1,10 +1,9 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { blue, BlueList, IListNotify, IInitialize, INotify } from "../../npm/dist/blue/index.js";
+import { blue, BlueList, DictReader, IListNotify, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Tr2MeshBase, Tr2Mesh, Tr2InstancedMesh, Tr2MeshArea } from "../../npm/dist/trinity/index.js";
@@ -17,7 +16,7 @@ test("real Crisis mesh retains native area ownership and shared particle initial
   blue.resMan = new StubResMan();
   t.after(() => { blue.resMan = manager; });
   const values = JSON.parse(readFileSync(new URL("../support/crisisParticleHost.json", import.meta.url), "utf8"));
-  const host = CjsGraph.from(values._type, values);
+  const host = new DictReader().CreateObject(values);
   const mesh = host.mesh;
   const list = mesh.transparentAreas;
   const area = list[0];
@@ -31,7 +30,7 @@ test("real Crisis mesh retains native area ownership and shared particle initial
   assert.deepEqual(area.GetOwnerMeshes(), []);
   assert.equal(mesh.AddArea(TriBatchType.TRIBATCHTYPE_TRANSPARENT, area), true);
   assert.deepEqual(area.GetOwnerMeshes(), [mesh]);
-  CjsGraph.set(mesh, { transparentAreas: [{ _type: "Tr2MeshArea", name: "replacement" }] });
+  mesh.SetValues({ transparentAreas: [{ _guid: area.GetGuid(), _delete: true }, { _type: "Tr2MeshArea", name: "replacement" }] });
   assert.equal(mesh.transparentAreas, list);
   assert.deepEqual(area.GetOwnerMeshes(), []);
   assert.deepEqual(list[0].GetOwnerMeshes(), [mesh]);
@@ -52,7 +51,6 @@ test("real Crisis mesh retains native area ownership and shared particle initial
   assert.equal(mesh.RemoveArea(TriBatchType.TRIBATCHTYPE_TRANSPARENT, area), false);
   assert.equal(mesh.RemoveArea(-1, area), false);
   assert.equal(mesh.AddArea(-1, area), false);
-  assert.equal("SetValues" in mesh, false);
   assert.equal(BeClasses.DynamicCast(mesh, IListNotify), mesh);
   assert.deepEqual(exposedInterfaces(Tr2MeshBase), new Set([ExposureRoot, Tr2MeshBase]));
   assert.deepEqual(exposedInterfaces(Tr2Mesh), new Set([ExposureRoot, Tr2Mesh, IInitialize, INotify, Tr2MeshBase]));

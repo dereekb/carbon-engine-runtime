@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import assert from "node:assert/strict";
@@ -24,15 +23,13 @@ for (const [Type, values, extra] of [
 {
   const instance = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
-  assert.equal("GetValues" in instance, false);
   assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...extra]);
-  assert.equal(Type.from, undefined);
-  for (const key of ["SetValues", "UpdateValues", "GetValues", "Dispose"])
+  for (const key of ["UpdateValues", "Dispose"])
     assert.equal(instance[key], undefined);
   const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
-  const written = CjsGraph.get(clone, { full: true, persistOnly: true });
+  const written = clone.GetValues();
   for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
   for (const key of ["_child", "_loadRequest", "_instance", "_controller", "_loadedState"])
     assert.equal(Object.hasOwn(written, key), false);

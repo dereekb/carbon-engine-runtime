@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IPythonMethods } from "../../npm/dist/blue/exposure/IPythonMethods.js";
 import assert from "node:assert/strict";
@@ -21,10 +20,8 @@ for (const [Type, className, values, query, Parent] of [
 {
   const instance = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), Parent.prototype);
-  assert.equal("GetValues" in instance, false);
   assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
-  assert.equal(Type.from, undefined);
-  for (const key of ["GetValues", "SetValues", "UpdateValues", "Dispose"]) assert.equal(instance[key], undefined);
+  for (const key of ["UpdateValues", "Dispose"]) assert.equal(instance[key], undefined);
   const fields = memberRows(Type);
   assert.deepEqual(fields.map(f => f.name), Object.keys(values));
   for (const field of fields)
@@ -47,7 +44,7 @@ for (const [Type, className, values, query, Parent] of [
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   assert.notEqual(clone, created);
-  const written = CjsGraph.get(clone, { full: true, persistOnly: true, forceTypeTags: true });
+  const written = clone.GetValues();
   assert.equal(written._type, className);
   assert.deepEqual(Object.keys(written).filter(key => Object.hasOwn(values, key)), Object.keys(values));
   const restored = new DictReader().CreateObject(written);

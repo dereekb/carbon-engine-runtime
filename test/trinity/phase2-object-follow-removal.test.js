@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -47,11 +46,9 @@ test("ObjectFollow exposes only native contracts and separates authored from run
 {
   const key = new Tr2ObjectFollowCurveKey();
   assert.equal(Object.getPrototypeOf(Tr2ObjectFollowCurveKey.prototype), ITr2FollowCurveKey.prototype);
-  assert.equal("GetValues" in key, false);
   assert.deepEqual([...exposedInterfaces(Tr2ObjectFollowCurveKey)], [ExposureRoot, Tr2ObjectFollowCurveKey, ITr2FollowCurveKey, INotify, IInitialize]);
   assert.equal(exposedInterfaces(Tr2ObjectFollowCurveKey).has(Tr2ObjectFollowCurveKey), true);
-  assert.equal(Tr2ObjectFollowCurveKey.from, undefined);
-  for (const name of ["SetValues", "GetValues", "UpdateValues", "Dispose"]) assert.equal(key[name], undefined);
+  for (const name of ["UpdateValues", "Dispose"]) assert.equal(key[name], undefined);
   const fields = memberRows(Tr2ObjectFollowCurveKey);
   assert.deepEqual(fields.map(field => field.name), ["name", "object", "time", "interpolation", "leftTangent", "rightTangent", "rotatedLeftTangent", "rotatedRightTangent", "offsetLocatorName", "offset", "rotationSetting"]);
   for (const name of ["object", "offsetLocatorName"]) assert.equal(((fields.find(field => field.name === name).flags & EDITFLAGS.NOTIFY) !== 0), true);
@@ -72,7 +69,7 @@ test("ObjectFollow exposes only native contracts and separates authored from run
   assert.equal(copy.object, null);
   assert.notEqual(copy.offset, created.offset);
   Near(copy.offset, [1, 2, 3]);
-  const written = CjsGraph.get(copy, { full: true, persistOnly: true });
+  const written = copy.GetValues();
   assert.equal(written.name, "follow");
   assert.equal(written.time, 2);
   for (const name of ["object", "rotatedLeftTangent", "rotatedRightTangent", "_locator"]) assert.equal(Object.hasOwn(written, name), false);

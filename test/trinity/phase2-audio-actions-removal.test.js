@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -26,15 +25,13 @@ for (const [Type, values, extra] of [
   {
     const instance = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
-    assert.equal("GetValues" in instance, false);
     assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...extra]);
-    assert.equal(Type.from, undefined);
-    for (const key of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
+    for (const key of ["UpdateValues", "Initialize", "Dispose"])
       assert.equal(instance[key], undefined);
     const created = new DictReader().CreateObject({ _type: getRegisteredClassName(Type), ...values });
     const clone = new Copier().CloneTo(created);
     assert.ok(clone instanceof Type);
-    const written = CjsGraph.get(clone, { full: true, persistOnly: true });
+    const written = clone.GetValues();
     for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
     for (const key of ["_runtime", "_emitter", "isExpressionValid"]) assert.equal(Object.hasOwn(written, key), false);
     const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });

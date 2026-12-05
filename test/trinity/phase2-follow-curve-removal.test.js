@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -29,11 +28,9 @@ function Key(time, x = 0)
 test("Follow uses exact vector query exposure and nominal list observer without model services", () =>
 {
   const curve = new Tr2FollowCurve();
-  assert.equal("GetValues" in curve, false);
   assert.equal(BeClasses.DynamicCast(curve, IListNotify), curve);
   assert.deepEqual([...exposedInterfaces(Tr2FollowCurve)], [ExposureRoot, Tr2FollowCurve, ITriVectorFunction, ITriFunction]);
-  assert.equal(Tr2FollowCurve.from, undefined);
-  for (const method of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
+  for (const method of ["UpdateValues", "Initialize", "Dispose"])
     assert.equal(curve[method], undefined);
   assert.deepEqual(memberRows(Tr2FollowCurve).map(field => field.name), ["name", "keys", "currentValue"]);
   assert.equal(Object.getPrototypeOf(curve.keys), BlueList.prototype);
@@ -86,7 +83,7 @@ test("reader and copier preserve owned list observer, shared key aliases and aut
   assert.equal(copy.keys[0], copy.keys[1]);
   assert.notEqual(copy.keys[0], curve.keys[0]);
   assert.deepEqual(Array.from(copy.keys, key => key.time), [3, 3, 1]);
-  const written = CjsGraph.get(copy, { full: true, persistOnly: true });
+  const written = copy.GetValues();
   assert.equal(written.name, "follow");
   assert.equal(Object.hasOwn(written, "currentValue"), false);
   new DictReader().ReadIRoot(copy, { keys: [] });

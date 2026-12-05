@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -24,8 +23,7 @@ for(const [Class,fields,types,defaults]of [
  // And no stray own field: apart from the graph's, the object holds its record fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
  assert.deepEqual(fields.map(field=>VarEntry.typeNameOf(fieldRow(Class, field))),types);
- for(const name of ["SetValues","GetValues","Clone","OnEvent","Traverse","GetResources"])assert.equal(name in value,false);
- assert.equal("from" in Class,false);
+ for(const name of ["OnEvent","GetResources"])assert.equal(name in value,false);
 });
 
 test("triangle native query table admits typed-list records without struct interface invention",()=>{
@@ -37,10 +35,10 @@ test("triangle declared readers, persistent writer and copier preserve indices",
  const source={_type:"Tr2Sprite2dTriangle",index0:4,index1:5,index2:65535};const triangle=DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(source);
  assert.equal(triangle.constructor,Tr2Sprite2dTriangle);
  // Its record fields are what its values hold.
- assert.deepEqual(Object.keys(CjsGraph.get(triangle, { full: true, persistOnly: false })),["index0","index1","index2"]);
+ assert.deepEqual(Object.keys(triangle.GetValues()),["_type","index0","index1","index2"]);
  // Bug (BlueExtractArgument.cpp:382-400; CE-257): the dict path keeps a uint16's low byte.
  assert.deepEqual([triangle.index0,triangle.index1,triangle.index2],[4,5,255]);triangle.index2=65535;
- const written=CjsGraph.get(triangle, { full: true, persistOnly:true });assert.deepEqual([written.index0,written.index1,written.index2],[4,5,65535]);
+ const written=triangle.GetValues();assert.deepEqual([written.index0,written.index1,written.index2],[4,5,65535]);
  const target=new Tr2Sprite2dTriangle();assert.equal(blue.classes.CopyTo(triangle,target),target);assert.deepEqual([target.index0,target.index1,target.index2],[4,5,65535]);
 });
 

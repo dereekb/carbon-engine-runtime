@@ -18,10 +18,8 @@ test(`${Type.name} has only supported native queries and no model services`, () 
 {
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), Type === Range ? ExposureRoot.prototype : Object.prototype);
-  assert.equal("GetValues" in value, false);
   assert.deepEqual([...exposedInterfaces(Type)], interfaces.length ? [ExposureRoot, ...interfaces] : []);
-  assert.equal(Type.from, undefined);
-  for (const name of ["GetValues", "SetValues", "UpdateValues", "Initialize", "Dispose"])
+  for (const name of ["UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[name], undefined);
 });
 
@@ -46,7 +44,7 @@ test("Range exposes native readonly property order without persisting runtime ca
   assert.deepEqual([bag.centerPoint, bag.minRangePoint, bag.maxRangePoint, bag.isUniform], [10, undefined, undefined, true]);
   const copy = new Copier().CloneTo(value);
   assert.deepEqual([copy.centerPoint, copy.minRangePoint, copy.maxRangePoint, copy.isUniform], [0, 0, 0, true]);
-  const persisted = CjsGraph.get(value, { full: true, persistOnly: true });
+  const persisted = value.GetValues();
   for (const name of ["centerPoint", "minRangePoint", "maxRangePoint", "isUniform", "_minRange", "_maxRange"])
     assert.equal(Object.hasOwn(persisted, name), false);
 });

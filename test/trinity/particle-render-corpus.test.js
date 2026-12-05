@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 // Offline CPU particle proof. Fixtures are immutable copies; no graphics device.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -31,10 +30,9 @@ test("real Crisis Dark_Front smoke emits into Carbon's physical particle layout"
   al.CreateDevice();
   blue.resMan = new StubResMan();
   t.after(() => { context.SetRenderContextAL(previousAL); blue.resMan = previousManager; });
-  // Hydrate the whole child so mesh, emitter and system references stay shared.
-  const authored = CjsBlackFormat.readPayload(bytes).object.objects[2].objects[0];
-  assert.equal(authored.name, "Dark_Front");
-  const child = CjsGraph.from("EveChildParticleSystem", authored);
+  // Read the whole file through its reader so mesh, emitter and system references stay shared.
+  const child = CjsBlackFormat.readRuntime(bytes).root.objects[2].objects[0];
+  assert.equal(child.name, "Dark_Front");
   const system = child.particleSystems[0];
   t.after(() => system.ReleaseResources());
   assert.equal(child.mesh.instanceGeometryResource, system);
