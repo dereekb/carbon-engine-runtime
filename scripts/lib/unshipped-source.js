@@ -15,6 +15,7 @@
 /** Directory names the generator guard does not enter: it must still see dropped identities. */
 export const DONOR_SOURCE_DIRS = new Set([ "carbon-donor" ]);
 
+// "library-next" is an untracked tree; remove it here when it is promoted into tracked source.
 /** Directory names the source walkers do not enter. */
 export const UNSHIPPED_SOURCE_DIRS = new Set([ ...DONOR_SOURCE_DIRS, "dropped", "library-next" ]);
 

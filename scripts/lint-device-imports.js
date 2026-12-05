@@ -28,25 +28,27 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRoot = path.join(root, "src");
 const IMPORT_ALLOWED = new Set([
-  "core/CjsLibrary.js",
-  "trinity/index.js",
-  "trinity/core/index.js",
-  "trinity/core/device/index.js",
-  "trinity/core/device/Tr2DeviceResource.js",
-  "trinity/core/Tr2GpuResourcePool/Tr2GpuResourcePool.js",
-  "trinity/core/Tr2ImpostorManager/Tr2ImpostorManager.js",
-  "trinity/core/Tr2ProceduralBuffer.js",
-  "trinity/core/Tr2TextureAtlas.js",
-  "trinity/core/TriDebugResourceHelper.js",
-  "trinity/core/device/Tr2RingBuffer/Tr2RingBuffer.js",
-  "trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js",
-  "trinity/core/lighting/Tr2LightManager.js",
-  "trinity/core/scene/Tr2PrimitiveScene.js",
-  "trinity/eve/scene/EveSpaceScene.js",
-  "trinity/eve/scene/EveSpaceSceneRenderDriver.js",
-  "trinity/eve/ui/EveSprite2dBracketRenderer.js",
-  "trinity/particle/Tr2GpuParticleSystem.js",
-  "trinity/shader/Tr2DataTextureManager.js"
+  // Entries citing only a Carbon header line register as a device resource (TriDevice.RegisterResource):
+  // that header lists Tr2DeviceResource as a base, whose constructor registers (Tr2DeviceResource.cpp:12).
+  "core/CjsLibrary.js", // builds the device (new TriDevice in AttachTrinity) and sets TriDevice.resourceIdleRule/resourceSweepInterval from settings
+  "trinity/index.js", // barrel; re-exports TriDevice and calls TriDevice.registerClasses, which TriDevice.js cannot import
+  "trinity/core/index.js", // barrel; re-exports the device directory
+  "trinity/core/device/index.js", // barrel; re-exports TriDevice.js
+  "trinity/core/device/Tr2DeviceResource.js", // registers in KeepAlive (stamping TriDevice.activeTime) where Carbon's constructor does, unregisters in _Destructor (Tr2DeviceResource.cpp:10-18), and reads Tr2Renderer.IsResourceCreationAllowed through TriDevice in PrepareResources (cpp:21-33)
+  "trinity/core/Tr2GpuResourcePool/Tr2GpuResourcePool.js", // Tr2GpuResourcePool.h:41
+  "trinity/core/Tr2ImpostorManager/Tr2ImpostorManager.js", // Tr2ImpostorManager.h:61
+  "trinity/core/Tr2ProceduralBuffer.js", // s_buffers ports Carbon's file-private Tr2ProceduralResourceRegistry, a Tr2DeviceResource (Tr2ProceduralResources.cpp:10-11); it registers on its first GetResource
+  "trinity/core/Tr2TextureAtlas.js", // Tr2TextureAtlas.h:36
+  "trinity/core/TriDebugResourceHelper.js", // TriDebugResourceHelper.h:12
+  "trinity/core/device/Tr2RingBuffer/Tr2RingBuffer.js", // Tr2RingBuffer.h:30
+  "trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js", // Tr2SuballocatedBuffer.h:14
+  "trinity/core/lighting/Tr2LightManager.js", // Tr2LightManager.h:76
+  "trinity/core/scene/Tr2PrimitiveScene.js", // Tr2PrimitiveScene.h:32
+  "trinity/eve/scene/EveSpaceScene.js", // EveSpaceScene.h:105
+  "trinity/eve/scene/EveSpaceSceneRenderDriver.js", // EveSpaceSceneRenderDriver.h:29
+  "trinity/eve/ui/EveSprite2dBracketRenderer.js", // EveSprite2dBracketRenderer.h:16
+  "trinity/particle/Tr2GpuParticleSystem.js", // Tr2GpuParticleSystem.h:29
+  "trinity/shader/Tr2DataTextureManager.js" // Tr2DataTextureManager.h:12
 ]);
 
 /**
