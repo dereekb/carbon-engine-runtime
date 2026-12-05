@@ -231,12 +231,12 @@ import { vec3 } from "#math/vec3";
 
 /**
  * One modifier entry of a part's metadata, decoded once (`decodeModifier`): its path in lower case (res paths are
- * case-insensitive and indexed lower-case) and its weight as authored; whether it names a utility shape (it lies below
- * the generic's `utilityShapeFolder`); and, for a utility shape that normalizes, its morph's path (lower-case,
+ * case-insensitive and indexed lower-case) and its weight (1 when the file states none); whether it names a utility
+ * shape (it lies below the generic's `utilityShapeFolder`); and, for a utility shape that normalizes, its morph's path (lower-case,
  * normalized) and its morph target's name (the path's last segment, in lower case as the morph bake keys it). A path
  * that is not a utility shape's, or names an empty, `.` or `..` segment, has a null `modifierPath` and an empty
  * `targetName`.
- * @typedef {{ path: string, weight: ?number, utility: boolean, modifierPath: ?string, targetName: string }}
+ * @typedef {{ path: string, weight: number, utility: boolean, modifierPath: ?string, targetName: string }}
  *   CjsAvatarModifier
  */
 
@@ -741,7 +741,7 @@ export class CjsAvatarDataMgr extends IRoot
      * (`decodeModifier`), in order: the fitting requests the recipe states (`CjsAvatarRules.fitting`). New objects.
      *
      * Ours: the entries come decoded as a part's metadata entries do (`GetPartMetadataData`), so the rules parse no path.
-     * @param {Array<{ path: string, weight: ?number }>} modifiers The recipe's kept entries (`CjsAvatarDefinition.modifiers`).
+     * @param {Array<{ path: string, weight: number }>} modifiers The recipe's kept entries (`CjsAvatarDefinition.modifiers`).
      * @returns {CjsAvatarModifier[]}
      */
     GetRecipeShapeData(modifiers)
@@ -4122,7 +4122,7 @@ export class CjsAvatarDataMgr extends IRoot
      * mixed case: `accessories/masks/mask_big_F`); whether it lies below the utility-shape folder; and for a utility shape
      * its morph's path (`normalizeUtilityPath`) and its morph target's name, the path's last segment in lower case, the
      * spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`).
-     * @param {{ path: string, weight: ?number }} modifier The entry, as the character format reads it.
+     * @param {{ path: string, weight: number }} modifier The entry, as the character format reads it.
      * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
      * @returns {CjsAvatarModifier} A new object.
      */
