@@ -371,8 +371,7 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::HandlePropertyDouble (blue/src/IRootReader.cpp:151-154)
    *
-   * @adapted BlueVariable stores the value (class); a non-finite number reads as 0 (non-carbon-extensions.md,
-   *   "Non-finite numbers read as 0")
+   * @adapted BlueVariable stores the value (class); a non-finite number reads as 0, not in Carbon
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -390,7 +389,7 @@ export class IRootReaderBase
    *
    * @adapted the format fills a copy of the member's floats, which BlueVariable then stores, where Carbon's fills the
    *   member in place; so a format that reads fewer floats leaves the rest as they were, as Carbon's does. A non-finite
-   *   number reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0")
+   *   number reads as 0, not in Carbon
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -412,8 +411,7 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::HandlePropertyFloat (blue/src/IRootReader.cpp:141-144)
    *
-   * @adapted BlueVariable stores the value (class); a non-finite number reads as 0 (non-carbon-extensions.md,
-   *   "Non-finite numbers read as 0")
+   * @adapted BlueVariable stores the value (class); a non-finite number reads as 0, not in Carbon
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -577,7 +575,7 @@ export class IRootReaderBase
 
   /**
    * Ours: a value read, or 0 for a non-finite number, given as a number or as one of the JSON form's texts for one
-   * ("NaN", "Infinity", "-Infinity"), logged (non-carbon-extensions.md, "Non-finite numbers read as 0"). Any other value
+   * ("NaN", "Infinity", "-Infinity"), logged; not in Carbon. Any other value
    * passes on, for the member's BlueVariable to take or refuse.
    *
    * @param {*} value The value read.

@@ -107,8 +107,8 @@ export class GraphWriter extends IRootWriter
 
   /**
    * The one `JSON.stringify` of Graph files: a bigint is written as its decimal text, which its declared integer row
-   * reads back. A negative zero is written 0, so Graph loses a zero's sign, an accepted loss (cppctamber, 29 November;
-   * the plan's known departures). The library's GraphWriter has the same static, which this one replaces.
+   * reads back. A negative zero is written 0, so Graph loses a zero's sign. The library's GraphWriter has the same
+   * static, which this one replaces.
    *
    * Ours: Carbon's YamlWriter writes YAML (YamlWriter.cpp).
    *

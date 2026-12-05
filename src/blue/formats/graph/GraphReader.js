@@ -2240,7 +2240,7 @@ export class GraphReader extends IBlueObjectBuilder
    * @adapted the member's value goes to its BlueVariable, which stores it (class), where Carbon writes each component
    *   at `m_offset`, stepping by `TypeSize`: one component is its value, more are an array of them, and Vector4
    *   components are their floats in one array, as the record's bytes lie. A dropped item's member is not stored. A
-   *   non-finite FLOAT32 or FLOAT32x4 float reads as 0 (non-carbon-extensions.md, "Non-finite numbers read as 0"); a
+   *   non-finite FLOAT32 or FLOAT32x4 float reads as 0, not in Carbon; a
    *   FLOAT16 member is kept as read, and no layout has one yet
    * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition for a dropped item.
    * @param {object|null} item The item, or null for one that is dropped.

@@ -910,8 +910,7 @@ export class BlackReader extends IBlueObjectBuilder
    *   its length where Carbon's ends at the record with no name. The index is read from the record's bytes in the data,
    *   which Carbon's memcpy copied into the list (`listData`), since the member's variable takes a string, not an index.
    *   `structureSize` is the size of a record in the file, which equals the list's in Carbon, which throws otherwise; a
-   *   member past it was not read, in the registered short-record case (non-carbon-extensions.md, "Black struct lists
-   *   from class layouts, including earlier Carbon revisions")
+   *   member past it was not read, in the short-record case, which Carbon lacks
    * @param {object} structureList The list (IBlueStructureList).
    * @param {number} listData The offset of the records in `_data`.
    * @param {number} structureSize The size of a record in the file.
@@ -971,9 +970,8 @@ export class BlackReader extends IBlueObjectBuilder
    * @adapted a record is its item, an instance of the list's item class: `memcpy` is each member decoded from the
    *   record's bytes (`ReadMember`) and given to its BlueVariable, through the item class's layout field
    *   (`ClassInfoCompile.structureLayout`), as the base's handlers give a member's value; a shared string member is
-   *   given its string by PatchStringsInStructureList. Ours, registered (non-carbon-extensions.md, "Black struct lists
-   *   from class layouts, including earlier Carbon revisions"): a record that ends where a member of the list's
-   *   definition ends is read too, and the members after it keep the values the item was constructed with; any other
+   *   given its string by PatchStringsInStructureList. Ours, not in Carbon: a record that ends where a member of the
+   *   list's definition ends is read too, and the members after it keep the values the item was constructed with; any other
    *   size throws, as Carbon's every one does
    * @param {object} structureList The list (IBlueStructureList).
    * @returns {void}
@@ -1897,8 +1895,7 @@ function MemberEnd(memberDef)
 }
 
 /**
- * Ours, registered (non-carbon-extensions.md, "Black struct lists from class layouts, including earlier Carbon
- * revisions"): whether a record of `structureSize` bytes ends where a member of the definition ends.
+ * Ours, not in Carbon: whether a record of `structureSize` bytes ends where a member of the definition ends.
  *
  * @param {object[]} sd The definition (BlueStructureDefinition).
  * @param {number} structureSize The size of a record in the file.
@@ -1920,8 +1917,7 @@ function EndsOnMember(sd, structureSize)
  * Ours: ReadStructureList's `memcpy` for one member of a record, as format work: the member's value decoded from the
  * record's bytes as its data type lays them out, for its BlueVariable. A member of one component is its value, one of
  * more an array of them, and a FLOAT32x4 member its Vector4s' floats, flat, as the bytes lie. A FLOAT16 is the half
- * float's bits, as the record holds them. A non-finite float reads as 0 (non-carbon-extensions.md, "Non-finite numbers
- * read as 0").
+ * float's bits, as the record holds them. A non-finite float reads as 0, not in Carbon.
  *
  * @param {DataView} data The objects' bytes.
  * @param {number} at The member's offset in them.
