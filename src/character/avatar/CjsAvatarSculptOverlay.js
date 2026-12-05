@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { GetResources } from "#blue";
+import { blue } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { vec4 } from "#math/vec4";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -197,7 +197,7 @@ export class CjsAvatarSculptOverlay
     KeepAlive()
     {
         const { array_0 } = CjsAvatarSculptOverlay.scratch;
-        GetResources(this, array_0);
+        blue.traversal.GetResources(this, array_0);
         for (let i = 0; i < array_0.length; i++) array_0[i].KeepAlive();
         array_0.length = 0;
     }

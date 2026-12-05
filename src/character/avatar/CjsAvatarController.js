@@ -298,10 +298,10 @@ export class CjsAvatarController
 
     /**
      * The controller's per-frame pass, as an updateable of the avatar it built (`CjsAvatar.PrePhysicsUpdate`): applies
-     * what the parts' flags say (`_UpdateChangedParts`), so a member written directly and committed
-     * (`CjsGraph.commitValues`) reaches the doll on the next frame. A clean definition costs one read of its bit. Commits
-     * between two frames are applied in one pass, which is the throttle a host wants for a slider. The doll composes in
-     * the avatar's update before this pass (`CjsAvatar.PrePhysicsUpdate`), so a committed value composes one frame later.
+     * what the parts' flags say (`_UpdateChangedParts`), so a member written directly and notified (`OnModified(keys)`)
+     * reaches the doll on the next frame. A clean definition costs one read of its bit. Changes notified between two
+     * frames are applied in one pass, which is the throttle a host wants for a slider. The doll composes in the avatar's
+     * update before this pass (`CjsAvatar.PrePhysicsUpdate`), so a notified value composes one frame later.
      *
      * Ours: the definition's bit read in its owner's per-frame pass, as `Tr2Sprite2dContainer` reads `m_isDirty` in its
      * own render and clears it once it has rebuilt (`Tr2Sprite2dContainer.cpp:166, 186, 202`); stepped as Carbon's

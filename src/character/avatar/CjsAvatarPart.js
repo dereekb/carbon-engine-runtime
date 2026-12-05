@@ -11,15 +11,15 @@ import { vec4 } from "#math/vec4";
  * One part of a character's recipe: which item of its part type is chosen, and its settings. Its part type, and
  * everything that type means, comes from the part-type rules as data; this class holds no rule.
  *
- * Blue tells it of each `NOTIFY` member set through the attribute set (`OnModified`; `BluePyWrap.cpp:938-952`), and
- * `CjsGraph.commitValues` of a member written directly. It acts by member, as `EveBoosterSet2::OnModified` does
- * (`EveBoosterSet2.cpp:660-686`): a value its layers draw (the colours, the specular colours and the weight) sets its
- * values flag; every other member sets its rebuild flag. Either sets its definition's bit. A direct write with no
- * commit fires nothing. Carbon's INotify; the part is ours.
+ * Blue tells it of each `NOTIFY` member set through the attribute set (`OnModified`; `BluePyWrap.cpp:938-952`); code
+ * that writes a member directly tells it with `OnModified(keys)`. It acts by member, as `EveBoosterSet2::OnModified`
+ * does (`EveBoosterSet2.cpp:660-686`): a value its layers draw (the colours, the specular colours and the weight) sets
+ * its values flag; every other member sets its rebuild flag. Either sets its definition's bit. A direct write with no
+ * `OnModified` fires nothing. Carbon's INotify; the part is ours.
  *
- * A commit applies on the next frame: its controller reads the definition's bit in its per-frame pass
- * (`CjsAvatarController.Update`), so the output a value feeds composes one frame after that. Committing a rebuild
- * member (or every member, a commit with no names) runs the avatar factory's `UpdateSlots` on that frame without
+ * A notified change applies on the next frame: its controller reads the definition's bit in its per-frame pass
+ * (`CjsAvatarController.Update`), so the output a value feeds composes one frame after that. Notifying a rebuild
+ * member (or every member, `OnModified()` with no keys) runs the avatar factory's `UpdateSlots` on that frame without
  * loading records first, as `CjsAvatarController._SetPartValues` does: the records it names must be loaded already. The
  * controller's async doors are the way to make an edit that loads.
  *
@@ -199,7 +199,7 @@ export class CjsAvatarPart
     }
 
     /**
-     * Blue's notify: a `NOTIFY` member changed, set through the attribute set or committed. A value its layers draw
+     * Blue's notify: a `NOTIFY` member changed, set through the attribute set or written and notified with `OnModified`. A value its layers draw
      * marks the part's values changed (`SetValuesDirty`): the colours and specular colours, which its layers draw in
      * when they are its own, and the weight, a weighted part type's layers' strength; their layers take them without a
      * rebuild. Every other member marks the part dirty (`SetDirty`), as a sprite does for any member
