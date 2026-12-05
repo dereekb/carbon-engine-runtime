@@ -7,7 +7,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize, IRoot } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
@@ -99,7 +99,7 @@ test("float reader and Copier keep scalar storage independent", () =>
   assert.equal(copy.value, 12);
   copy.value = 20;
   assert.equal(source.value, 12);
-  assert.deepEqual(GetResources(copy, []), []);
+  assert.deepEqual(blue.traversal.GetResources(copy, []), []);
 });
 
 test("real variable store retains model-free local value behavior and native value size", () =>
@@ -160,7 +160,7 @@ test("variable resource adapter preserves binding while its discovery gap remain
     ["uav", 5, 3, null]
   ]);
   variable.SetValue(provider);
-  assert.deepEqual(GetResources(variable, []), [], "held mixed-slot discovery gap; no false conditional descriptor");
+  assert.deepEqual(blue.traversal.GetResources(variable, []), [], "held mixed-slot discovery gap; no false conditional descriptor");
   const copy = new Copier().CopyTo(variable);
   assert.equal(copy.value, null);
   variable.Clear();

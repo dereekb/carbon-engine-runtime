@@ -14,7 +14,7 @@ import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSou
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 
 /** The src/blue folder each named module lives in. */
-const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", getResources: ".", blue: "." };
+const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", blue: "." };
 
 test("Blue composition owns the resource manager and the holder keeps inert shared registries", () =>
 {
@@ -185,7 +185,7 @@ test("the retired service installer is absent", () =>
   assert.equal("installBlueServices" in blueModule, false);
 });
 
-for (const entry of ["BlueResMan", "CjsLoadingObject", "BlueAsyncRes", "MotherLode", "BlueClasses", "getResources", "blue"])
+for (const entry of ["BlueResMan", "CjsLoadingObject", "BlueAsyncRes", "MotherLode", "BlueClasses", "blue"])
 {
   test(`native ESM accepts resource entry order: ${entry}`, () =>
   {

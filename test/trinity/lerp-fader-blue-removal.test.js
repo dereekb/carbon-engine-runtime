@@ -11,7 +11,6 @@ import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction, ITriCur
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2CurveVector3Lerp } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector3Lerp.js";
 import { Tr2QuaternionLerpCurve } from "../../npm/dist/trinity/curves/curve/Tr2QuaternionLerpCurve.js";
 import { Tr2ScalarFader } from "../../npm/dist/trinity/curves/curve/Tr2ScalarFader.js";
@@ -47,7 +46,7 @@ for (const [name, Class, Base, table] of [
             assert.equal(instance.Reset(), undefined);
             assert.equal(BeClasses.DynamicCast(instance, Base), instance);
         }
-        assert.deepEqual(GetResources(instance, []), []);
+        assert.deepEqual(blue.traversal.GetResources(instance, []), []);
     });
 }
 
@@ -94,7 +93,7 @@ test("SOF hydration and shared graph operations retain live lerp child reference
         if (keys.length === 2) assert.equal(copy.startCurve, copy.endCurve);
         const serialized = CjsGraph.get(curve, { full: true, persistOnly:true });
         assert.ok(Object.hasOwn(serialized, keys[0]));
-        assert.deepEqual(GetResources(curve, []), []);
+        assert.deepEqual(blue.traversal.GetResources(curve, []), []);
     }
 });
 

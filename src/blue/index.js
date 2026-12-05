@@ -145,7 +145,6 @@ export * from "./formats/yaml/YamlWriter.js";
 export * from "./formats/black/BlackWriter.js";
 export * from "./formats/yaml/YamlReader.js";
 
-export { GetResources } from "./getResources.js";
 export { CjsBlueScenes } from "./exposure/CjsBlueScenes.js";
 
 export * from "./interfaces/ITriObserverLocal.js";

@@ -18,7 +18,6 @@ function preorder(root)
     if (root) visit(root);
     return visited;
 }
-import { GetResources } from "../../../src/blue/getResources.js";
 import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
 
 import assert from "node:assert/strict";
@@ -183,8 +182,8 @@ test("EnumerateChildren walks are cycle-safe and GetResources visits every model
     leaf._geometryRes = resourceC;
 
     // Prior contents are replaced, not accumulated into.
-    assert.deepEqual(new Set(GetResources(root, [resourceC])), new Set([resourceA, resourceB, resourceC]));
-    assert.equal(GetResources(root, []).length, 3);
+    assert.deepEqual(new Set(blue.traversal.GetResources(root, [resourceC])), new Set([resourceA, resourceB, resourceC]));
+    assert.equal(blue.traversal.GetResources(root, []).length, 3);
 });
 
 

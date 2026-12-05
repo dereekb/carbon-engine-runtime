@@ -24,7 +24,6 @@ function preorder(root)
     if (root) visit(root);
     return visited;
 }
-import { GetResources } from "../../src/blue/getResources.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
@@ -131,6 +130,7 @@ function fixture()
     const calls = [];
     class Leaf
     {
+        child = null;
         constructor(name = "leaf") { this.name = name; }
         Initialize() { calls.push(this.name); }
     }
@@ -263,18 +263,19 @@ test("public resource collection forwards independently of Traverse overrides ac
         Traverse() { assert.fail("resource collection called public Traverse override"); }
     }
     meta.decorateField(Overridden, "_geometryRes", type.resource(Resource));
-    meta.define(Overridden, { name: `${prefix}ResourceOverride` });
+    meta.define(Overridden, { name: `${prefix}ResourceOverride`, chainTo: Root });
     const root = new Overridden();
     const dependency = new Resource();
     dependency.name = "dependency";
-    root.plain.child = root.resource;
     root.resource.dependency = dependency;
     dependency.dependency = root.resource;
     root._geometryRes = dependency;
+    // The override chains to Root, so the walk reads Root's rows and its own: it collects Root's resource and the
+    // override's runtime resource once each. It enters neither, so the resources' links to each other are not followed.
     const out = ["stale"];
-    assert.equal(GetResources(root, out), out);
-    assert.deepEqual(out, GetResources(root, []));
-    assert.deepEqual(new Set(out), new Set([dependency, root.resource]));
+    assert.equal(blue.traversal.GetResources(root, out), out);
+    assert.deepEqual(out, blue.traversal.GetResources(root, []));
+    assert.deepEqual(new Set(out), new Set([root.resource, dependency]));
     assert.equal(out.length, 2);
 });
 

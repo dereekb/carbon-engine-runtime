@@ -95,12 +95,23 @@ export class CjsBlueTraversal
   keepAlivePlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, resumable: true, match: HasKeepAlive, visit: KeepAlive });
 
   /**
-   * The GetResources plan: matches each resource, reading every kind of row; runs whole. `GetResources` supplies the
-   * visit that collects them.
+   * The array the running `GetResources` fills, null between calls.
+   *
+   * @type {Array<object>|null}
+   */
+  _collecting = null;
+
+  /**
+   * The GetResources plan: matches each resource, reading every kind of row; runs whole. Its one visit pushes into
+   * `_collecting`, so a call makes no closure: KeepAlive runs `GetResources` every frame.
    *
    * @type {CjsBlueTraversalPlan}
    */
-  resourcesPlan = new CjsBlueTraversalPlan({ mask: ALL_ROWS, match: IsResource });
+  resourcesPlan = new CjsBlueTraversalPlan({
+    mask: ALL_ROWS,
+    match: IsResource,
+    visit: resource => { this._collecting.push(resource); }
+  });
 
   /**
    * `Traverse`'s plans by row mask, made on first use; their walks supply the visit.
@@ -186,7 +197,9 @@ export class CjsBlueTraversal
   GetResources(root, out)
   {
     out.length = 0;
-    this._Run(root, this.resourcesPlan, resource => { out.push(resource); });
+    this._collecting = out;
+    this._Run(root, this.resourcesPlan, null);
+    this._collecting = null;
     return out;
   }
 

@@ -8,7 +8,6 @@ import { blue, ITriFunction, ITriScalarFunction, ITriColorFunction, ITriVectorFu
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2CurveScalarExpression as Scalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalarExpression.js";
 import { Tr2CurveVector3Expression as Vector } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector3Expression.js";
 import { CjsControllerExpressionProgram as Program } from "../../npm/dist/trinity/controllers/expression/CjsControllerExpressionProgram.js";
@@ -29,7 +28,7 @@ test("expression curves construct without inherited model APIs", () =>
     assert.equal(Object.getPrototypeOf(Class.prototype), Base.prototype);
     for (const key of ["SetValues", "UpdateValues", "GetValues", "Clone", "OnEvent", "__state"]) assert.equal(key in curve, false);
     assert.equal("from" in Class, false);
-    assert.deepEqual(GetResources(curve, []), []);
+    assert.deepEqual(blue.traversal.GetResources(curve, []), []);
   }
 });
 

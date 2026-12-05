@@ -3,7 +3,6 @@ import test from "node:test";
 import { meta, type, be } from "../../src/global/blueexposure/index.js";
 
 import { blue } from "../../src/blue/index.js";
-import { GetResources } from "../../src/blue/getResources.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
@@ -225,8 +224,8 @@ test("Carbon's stack walk handles a deep graph without recursion", () =>
     assert.throws(() => blue.EnumerateChildren(null, () => assert.fail("null object")), TypeError);
 });
 
-// GetResources walks the declared graph: each edge admits its declared class, and a class's rows are its own and
-// its exposure chain's. So the resource fixture declares its own edges, to itself.
+// GetResources walks the declared graph and visits a resource without entering it. The resource fixture declares
+// edges to itself, which GetResources therefore never follows.
 class Resource
 {
     static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
@@ -249,18 +248,29 @@ meta.define(Resource, { name: "BlueTraversalResource", members: [
     [ be.ATTR, "set", 3 ]
 ] });
 
-test("resource root and recursive resource dependencies are collected once", () =>
+test("list, map and set members collect each resource once, and never a resource's own dependencies", () =>
 {
-    const root = new Resource("root");
-    const child = new Resource("child");
-    root.child = child;
-    child.child = root;
-    root.map = new Map([["shared", child], ["third", new Resource("third")]]);
-    root.set = [child];
+    class Holder { list = []; map = new Map(); set = []; }
+    meta.decorateField(Holder, "list", type.list("BlueTraversalResource"));
+    meta.decorateField(Holder, "map", type.map(Resource));
+    meta.decorateField(Holder, "set", type.set({ kind: "rootRef", className: Resource }));
+    meta.define(Holder, { name: "BlueTraversalResourceMembers" });
+    const root = new Holder();
+    const listed = new Resource("listed");
+    const mapped = new Resource("mapped");
+    const shared = new Resource("shared");
+    const hidden = new Resource("hidden");
+    listed.child = hidden;
+    mapped.list = [hidden];
+    shared.map = new Map([["hidden", hidden]]);
+    shared.set = [hidden];
+    root.list = [listed, shared];
+    root.map = new Map([["mapped", mapped], ["shared", shared]]);
+    root.set = [shared];
     const out = ["stale"];
-    assert.equal(GetResources(root, out), out);
-    assert.deepEqual(out.map(value => value.name), ["root", "child", "third"]);
-    assert.deepEqual(GetResources(null, out), []);
+    assert.equal(blue.traversal.GetResources(root, out), out);
+    assert.equal(out.length, 3);
+    assert.deepEqual(new Set(out), new Set([listed, mapped, shared]));
 });
 
 test("runtime-only resource declarations are followed and collected once", () =>
@@ -288,7 +298,7 @@ test("runtime-only resource declarations are followed and collected once", () =>
     root.child._sharedRes = nested;
     root.child.child = root;
     const out = ["stale"];
-    assert.equal(GetResources(root, out), out);
+    assert.equal(blue.traversal.GetResources(root, out), out);
     assert.equal(out.length, 3);
     assert.deepEqual(new Set(out), new Set([nested, shared, local]));
 });
@@ -308,18 +318,21 @@ test("resource references accept constructors and names without collecting impos
     root.ctor = new Resource("constructor");
     root.named = new Resource("name");
     root.impostor = null;
-    assert.deepEqual(new Set(GetResources(root, [])), new Set([root.ctor, root.named]));
+    assert.deepEqual(new Set(blue.traversal.GetResources(root, [])), new Set([root.ctor, root.named]));
     // An object of another class in the slot is refused (graph plan § 5 item 12).
     root.impostor = new Graph("impostor");
-    assert.throws(() => GetResources(root, []), /not assignable/);
+    assert.throws(() => blue.traversal.GetResources(root, []), /not assignable/);
 });
 
 test("declared resource collections do not spread unbounded results into call arguments", () =>
 {
-    const root = new Resource("root");
+    class ListHolder { list = []; }
+    meta.decorateField(ListHolder, "list", type.list("BlueTraversalResource"));
+    meta.define(ListHolder, { name: "BlueTraversalResourceListHolder" });
+    const root = new ListHolder();
     const items = Array.from({ length: 150000 }, (_, index) => new Resource(String(index)));
     root.list = items;
-    const result = GetResources(root, []);
-    assert.equal(result.length, items.length + 1);
-    assert.equal(new Set(result).size, items.length + 1);
+    const result = blue.traversal.GetResources(root, []);
+    assert.equal(result.length, items.length);
+    assert.equal(new Set(result).size, items.length);
 });

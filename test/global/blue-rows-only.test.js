@@ -3,7 +3,6 @@ import test from "node:test";
 import { parse } from "yaml";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
@@ -141,5 +140,5 @@ test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ou
   assert.deepEqual(children(), [ parent.carbon ], "our walk reads Carbon's rows by default");
   assert.deepEqual(children(BLUE | BLUE_IMPOSTER), [ parent.carbon, parent.ours ]);
   assert.deepEqual(children(BLUE | BLUE_IMPOSTER | CJS), [ parent.carbon, parent.ours ], "every typed member, exposed or not");
-  assert.deepEqual(GetResources(parent, []).length, 2);
+  assert.deepEqual(blue.traversal.GetResources(parent, []).length, 2);
 });

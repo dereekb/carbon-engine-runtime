@@ -11,7 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot } from "../../../npm/dist/character/index.js";
-import { BlueResMan, GetResources, MotherLode, blue } from "../../../npm/dist/blue/index.js";
+import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
@@ -97,7 +97,7 @@ test("a doll is created empty", () =>
     const doll = new CjsAvatarDoll();
     assert.equal(doll.model, null);
     assert.equal(doll.GetSlot("body"), null);
-    assert.deepEqual(GetResources(doll, []), []);
+    assert.deepEqual(blue.traversal.GetResources(doll, []), []);
     assert.equal(doll.IsGood(), true, "nothing held, nothing pending");
     assert.deepEqual(blue.resMan.notify.GetByOwner(doll), []);
 });
@@ -120,7 +120,7 @@ test("slots round-trip, link what they hold, and a slot set over a filled one dr
     assert.equal(doll.IsGood(), true);
     assert.equal(doll.GetTexture("body", textures[0]), texture0);
     assert.equal(doll.GetGeometry("body", geometry), carrier);
-    assert.deepEqual(new Set(GetResources(doll, [])), new Set([ texture0, texture1, carrier ]), "every held resource is reachable");
+    assert.deepEqual(new Set(blue.traversal.GetResources(doll, [])), new Set([ texture0, texture1, carrier ]), "every held resource is reachable");
 
     // Another part type holds the first texture too; a link is one per owner and resource.
     doll.SetSlot("head", Slot(null, [ textures[0] ]));

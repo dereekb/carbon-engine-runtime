@@ -12,7 +12,6 @@ import { blue, ITriFunction, ITriVectorFunction, ITriQuaternionFunction } from "
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2TranslationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2TranslationAdapter.js";
 import { Tr2RotationAdapter } from "../../npm/dist/trinity/curves/curve/Tr2RotationAdapter.js";
 import { Tr2VectorFunctionModifier } from "../../npm/dist/trinity/curves/curve/Tr2VectorFunctionModifier.js";
@@ -48,7 +47,7 @@ for (const [name,Class,Base,table] of cases)
         const functions = new BlueList(ITriFunction);
         assert.equal(functions.Append(instance),false);
         assert.equal(functions.length,0);
-        assert.deepEqual(GetResources(instance, []),[]);
+        assert.deepEqual(blue.traversal.GetResources(instance, []),[]);
     });
 }
 

@@ -7,7 +7,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { ReflectionMode } from "../../../npm/dist/global/consts/graphics/index.js";
 import { EveSOFDataVisibilityGroup as Visibility } from "../../../npm/dist/sof/generic/EveSOFDataVisibilityGroup.js";
@@ -52,7 +52,7 @@ test("generic SOF records construct without model APIs and expose self-only nati
     assert.equal(BeClasses.DynamicCast(record, Class), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null);
     assert.equal(BeClasses.DynamicCast(record, INotify), null);
-    assert.deepEqual(GetResources(record, []), []);
+    assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 

@@ -8,7 +8,6 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, Copier, DictReader, IInitialize, INotify } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter, Tr2DynamicBinding } from "../../npm/dist/trinity/index.js";
 import { TriCurveSet, ITr2ValueBinding } from "../../npm/dist/trinity/curves/index.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -58,7 +57,7 @@ test("declared reader and Copier preserve independent vector storage", () =>
   assert.notEqual(copy.value, vector.value);
   copy.value[0] = 9;
   assert.equal(vector.value[0], 2);
-  assert.deepEqual(GetResources(copy, []), []);
+  assert.deepEqual(blue.traversal.GetResources(copy, []), []);
 });
 
 test("Python binding notification and real curve-set admission preserve attribute copying", () =>
@@ -120,7 +119,7 @@ test("external declared reader and Copier resolve each copied destination graph"
   const seen = [];
   seen.push(copy, ...blue.FindAllReferences(copy).keys());
   assert.equal(seen.includes(copy.destinationObject), true);
-  assert.deepEqual(GetResources(copy, []), []);
+  assert.deepEqual(blue.traversal.GetResources(copy, []), []);
 });
 
 test("external setters only assign; Initialize resolves the binding (Tr2ExternalParameter.cpp:43-135)", () =>

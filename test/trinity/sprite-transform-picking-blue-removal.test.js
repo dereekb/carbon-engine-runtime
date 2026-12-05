@@ -2,7 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blue, GetResources } from "../../npm/dist/blue/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
@@ -57,8 +57,8 @@ test("direct writes run the live resource acquisition property, which the dictio
 
 test("Blue resource traversal reaches a held image through the actual sprite owner",()=>{
  const owner=new Tr2Sprite2dRenderJob(),mask=new Tr2Sprite2dPickingMask();owner.pickingMask=mask;mask.mask=image;
- assert.deepEqual(GetResources(mask, []),[image]);assert.deepEqual(GetResources(owner, []),[image]);
- mask.mask=null;assert.deepEqual(GetResources(owner, []),[]);
+ assert.deepEqual(blue.traversal.GetResources(mask, []),[image]);assert.deepEqual(blue.traversal.GetResources(owner, []),[image]);
+ mask.mask=null;assert.deepEqual(blue.traversal.GetResources(owner, []),[]);
 });
 
 test("actual sprite PickPoint consumes the preserved nine-slice mask and strict threshold",()=>{

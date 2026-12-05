@@ -9,7 +9,6 @@ import { ITr2SampledCurve } from "../../npm/dist/trinity/curves/ITr2SampledCurve
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2CurveEulerRotation } from "../../npm/dist/trinity/curves/curve/Tr2CurveEulerRotation.js";
 import { Tr2CurveRandomAxisRotation } from "../../npm/dist/trinity/curves/curve/Tr2CurveRandomAxisRotation.js";
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
@@ -166,7 +165,7 @@ test("Euler graph creation, cloning and traversal retain real scalar component o
   for (const value of [curve, new Tr2CurveRandomAxisRotation()])
   {
     const resources = [{}];
-    assert.equal(GetResources(value, resources), resources);
+    assert.equal(blue.traversal.GetResources(value, resources), resources);
     assert.deepEqual(resources, []);
   }
 });

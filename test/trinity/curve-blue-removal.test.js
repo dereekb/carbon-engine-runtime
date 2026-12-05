@@ -8,7 +8,6 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { CjsBlue, BlueClasses } from "../../npm/dist/blue/index.js";
 import { Tr2CurveConstant } from "../../npm/dist/trinity/curves/curve/Tr2CurveConstant.js";
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
@@ -52,7 +51,7 @@ test("five curve classes construct through Blue without model state or convenien
             assert.equal(name in value,false,`${Class.name}.${name}`);
         assert.equal("from" in Class,false);
         const out = [{}];
-        assert.equal(GetResources(value,out),out);
+        assert.equal(blue.traversal.GetResources(value,out),out);
         assert.deepEqual(out,[]);
         const children=[];
         blue.EnumerateChildren(value,child=>children.push(child));

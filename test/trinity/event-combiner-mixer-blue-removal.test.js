@@ -10,7 +10,6 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { TriEventCurve } from "../../npm/dist/trinity/curves/curve/TriEventCurve.js";
 import { Tr2CurveCombiner } from "../../npm/dist/trinity/curves/curve/Tr2CurveCombiner.js";
 import { Tr2CurveColorMixer } from "../../npm/dist/trinity/curves/curve/Tr2CurveColorMixer.js";
@@ -35,7 +34,7 @@ for(const [name,Class,Base,table] of [
     assert.equal("from" in Class,false);assert.equal(value.Reset(),undefined);
     assert.equal(reset.mock.calls.length,1);assert.equal(reset.mock.calls[0].this,value);
     const list=new BlueList(ITriFunction);assert.equal(list.Append(value),true);assert.equal(list[0],value);
-    assert.deepEqual(GetResources(value, []),[]);
+    assert.deepEqual(blue.traversal.GetResources(value, []),[]);
 });
 
 test("event factory hydration initializes owned typed keys while borrowed reads remain explicit",()=>{

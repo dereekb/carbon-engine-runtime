@@ -8,7 +8,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataTransform as Transform } from "../../../npm/dist/sof/shared/EveSOFDataTransform.js";
 import { EveSofDataMeshInstance as Instance } from "../../../npm/dist/sof/shared/EveSofDataMeshInstance.js";
@@ -73,7 +73,7 @@ test("SOF transform exposes its native self table while the packed instance rema
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null); assert.equal(BeClasses.DynamicCast(record, INotify), null);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state", "Update", "Initialize", "OnModified"])
       assert.equal(name in record, false, name);
-    assert.equal("from" in Class, false); assert.deepEqual(GetResources(record, []), []);
+    assert.equal("from" in Class, false); assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 

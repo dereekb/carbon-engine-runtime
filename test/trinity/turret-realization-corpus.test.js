@@ -32,7 +32,6 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
 const { fieldRow } = classRows(ClassInfo);
 
@@ -55,7 +54,7 @@ test("real turret geometry remains READ-accessible and collected but is excluded
   const declaration=fieldRow(EveTurretSet,"geometryResource");
   assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true,"native READ accessibility is retained");
   assert.ok(set.geometryResource===resource,"initialized turret owns the requested real geometry");
-  assert.ok(GetResources(set, []).includes(resource),"the held resource remains a dependency edge");
+  assert.ok(blue.traversal.GetResources(set, []).includes(resource),"the held resource remains a dependency edge");
   const values=CjsGraph.get(set, { full: true, persistOnly: false });
   assert.equal(Object.hasOwn(values,"geometryResource"),false,"unfiltered Values must not serialize the loaded handle");
   assert.equal(values.geometryResPath,geometryPath,"the authored resource path remains serializable");

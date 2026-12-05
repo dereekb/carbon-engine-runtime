@@ -6,7 +6,6 @@ import { blue, INotify, IInitialize } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ITr2FollowCurveKey } from "../../npm/dist/trinity/curves/index.js";
 import { Tr2CameraFollowCurveKey } from "../../npm/dist/trinity/curves/key/Tr2CameraFollowCurveKey.js";
 import { Tr2FollowCurve } from "../../npm/dist/trinity/curves/curve/Tr2FollowCurve.js";
@@ -38,7 +37,7 @@ test("camera key constructs without model state and implements the native five-m
     assert.equal(MarkerTag("ITr2FollowCurveKey", name), "abstract");
     assert.equal(Object.hasOwn(Tr2CameraFollowCurveKey.prototype, name), true);
   }
-  assert.deepEqual(GetResources(key, []), []);
+  assert.deepEqual(blue.traversal.GetResources(key, []), []);
 });
 
 test("camera key maps itself first, then exactly the native interfaces, without a parent query chain", () =>

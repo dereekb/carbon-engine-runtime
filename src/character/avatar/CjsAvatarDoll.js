@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue, GetResources, IRoot } from "#blue";
+import { blue, IRoot } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
@@ -1451,7 +1451,7 @@ export class CjsAvatarDoll extends IRoot
         this._publisher.RenewOwned(owned);
 
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
-        GetResources(this, resources);
+        blue.traversal.GetResources(this, resources);
         for (let i = 0; i < resources.length; i++) if (!owned.has(resources[i])) resources[i].KeepAlive();
         resources.length = 0;
         owned.clear();

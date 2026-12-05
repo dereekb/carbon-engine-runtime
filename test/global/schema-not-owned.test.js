@@ -9,7 +9,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
 import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
-import { GetResources } from "../../src/blue/getResources.js";
+import { blue } from "../../src/blue/index.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
@@ -76,7 +76,7 @@ test("resource collection skips notOwned and weak resource holders while retaini
   be.define({ name: unique("ResourceHolder"), notOwned: [ "borrowed", "items" ] })(Holder);
   const holder = new Holder();
   holder.owned = new Resource(); holder.borrowed = new Resource(); holder.weak = new Resource(); holder.items.push(new Resource());
-  assert.deepEqual(GetResources(holder, []), [ holder.owned ]);
+  assert.deepEqual(blue.traversal.GetResources(holder, []), [ holder.owned ]);
 });
 
 test("retired type-level ownership is rejected instead of silently becoming owned", () =>

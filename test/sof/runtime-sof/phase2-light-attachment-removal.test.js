@@ -10,7 +10,6 @@ import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/bl
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { Copier, DictReader, IInitialize } from "../../../npm/dist/blue/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
-import { GetResources } from "../../../npm/dist/blue/getResources.js";
 import {
   EveSOF, EveSOFDataPointLightAttachment, EveSOFDataSpotLightAttachment,
   EveSOFDataHullSpriteSetItem, EveSOFDataHullSpotlightSetItem,
@@ -100,7 +99,7 @@ test("declared parent references and lists construct and traverse typed light re
     const leafChildren = [];
     blue.EnumerateChildren(light, child => leafChildren.push(child));
     assert.deepEqual(leafChildren, []);
-    assert.deepEqual(GetResources(light, []), []);
+    assert.deepEqual(blue.traversal.GetResources(light, []), []);
   }
 });
 

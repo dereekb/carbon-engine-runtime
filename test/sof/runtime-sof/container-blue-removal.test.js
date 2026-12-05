@@ -8,7 +8,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { classRows } from "../../support/classRows.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataMaterial as Material } from "../../../npm/dist/sof/shared/EveSOFDataMaterial.js";
 import { EveSOFDataArea as Area } from "../../../npm/dist/sof/shared/EveSOFDataArea.js";
@@ -53,7 +53,7 @@ test("SOF material and area containers expose native self-only tables without mo
     assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]); assert.equal(BeClasses.DynamicCast(record, Class), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null); assert.equal(BeClasses.DynamicCast(record, INotify), null);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
-    assert.equal("from" in Class, false); assert.deepEqual(GetResources(record, []), []);
+    assert.equal("from" in Class, false); assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 
@@ -86,7 +86,7 @@ test("actual hydration creates model-free containers and concrete typed authored
   assert.deepEqual(material.parameters.map(record => record.constructor), [Parameter, Float, Vector2]);
   assert.equal(area.materials[0].constructor, AreaMaterial); assert.equal(area.materials[10].constructor, AreaMaterial);
   assert.equal(area.materials[0].material1, "testMaterial"); assert.equal(area.materials[0].colorType, 0);
-  assert.equal(area.materials[1], null); assert.deepEqual(GetResources(area, []), []);
+  assert.equal(area.materials[1], null); assert.deepEqual(blue.traversal.GetResources(area, []), []);
   assert.equal("Copy" in material.parameters[0], false); assert.equal("Copy" in area.materials[0], false);
 });
 

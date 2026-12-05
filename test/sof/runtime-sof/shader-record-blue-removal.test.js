@@ -8,7 +8,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericShader as Shader } from "../../../npm/dist/sof/generic/EveSOFDataGenericShader.js";
 import { EveSOFDataGenericDecalShader as Decal } from "../../../npm/dist/sof/generic/EveSOFDataGenericDecalShader.js";
@@ -49,7 +49,7 @@ test("shader records retain exact native tables, exposure order, flags and indep
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in a, false);
     assert.equal("from" in Class, false); assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
     assert.equal(BeClasses.DynamicCast(a, Class), a); assert.equal(BeClasses.DynamicCast(a, IInitialize), null); assert.equal(BeClasses.DynamicCast(a, INotify), null);
-    assert.deepEqual(GetResources(a, []), []);
+    assert.deepEqual(blue.traversal.GetResources(a, []), []);
     assert.deepEqual(memberRows(Class).map(field => field.name), names);
     assert.deepEqual(propertyRows(Class), []);
     for (const field of memberRows(Class))
@@ -75,7 +75,7 @@ test("actual hydration constructs concrete string, parameter and texture helper 
   assert.equal(decal.defaultTextures[0].constructor, EveSOFDataTexture);
   assert.equal(shader.defaultParameters[0].constructor, EveSOFDataParameter);
   assert.equal(shader.doGenerateDepthArea, false); assert.equal(decal.additive, true);
-  assert.deepEqual(GetResources(shader, []), []);
+  assert.deepEqual(blue.traversal.GetResources(shader, []), []);
   assert.equal(shader.hasPatternMaskMaps, true); assert.equal(new Shader().hasPatternMaskMaps, false);
 });
 

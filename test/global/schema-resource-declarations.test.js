@@ -9,7 +9,6 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
-import { GetResources } from "../../src/blue/getResources.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { GraphMemberFlags } from "../../src/global/blueexposure/graphTraits.js";
@@ -79,8 +78,8 @@ test("a Res is collected by GetResources", () => {
   assert.equal(Res.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
   const owner = new Owner();
   owner.res = new Res();
-  assert.deepEqual(GetResources(owner, []), [owner.res]);
-  assert.deepEqual(GetResources(owner.res, []), [owner.res], "a resource root is collected too");
+  assert.deepEqual(blue.traversal.GetResources(owner, []), [owner.res]);
+  assert.deepEqual(blue.traversal.GetResources(owner.res, []), [owner.res], "a resource root is collected too");
 });
 
 test("a plain class is a child: walked through, never collected", () => {
@@ -97,7 +96,7 @@ test("a plain class is a child: walked through, never collected", () => {
   const owner = new Owner();
   owner.plain = new Plain();
   owner.plain.res = new Res();
-  assert.deepEqual(GetResources(owner, []), [owner.plain.res]);
+  assert.deepEqual(blue.traversal.GetResources(owner, []), [owner.plain.res]);
 });
 
 test("a CjsLoadingObject is never collected as a resource, and its LoadObject waiter gets the built payload", async t => {
@@ -120,12 +119,12 @@ test("a CjsLoadingObject is never collected as a resource, and its LoadObject wa
   const payload = await resMan.Ready(carrier);
   assert.equal(typeof payload.CreateObject, "function", "the carrier's waiter resolves to the payload, the builder, not the carrier");
   assert.equal(resMan.GetResourcePayload(carrier), payload);
-  assert.deepEqual(GetResources(carrier, []), []);
+  assert.deepEqual(blue.traversal.GetResources(carrier, []), []);
 
   class Holder { load = null; }
   meta.decorateField(Holder, "load", type.resource("BlueAsyncRes"));
   meta.define(Holder, { name: name() });
   const holder = new Holder();
   holder.load = carrier;
-  assert.deepEqual(GetResources(holder, []), [], "a declared resource slot holding a carrier collects nothing");
+  assert.deepEqual(blue.traversal.GetResources(holder, []), [], "a declared resource slot holding a carrier collects nothing");
 });

@@ -7,7 +7,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericSwarm as Swarm } from "../../../npm/dist/sof/generic/EveSOFDataGenericSwarm.js";
 import { EveSOFDataGenericVariant as Variant } from "../../../npm/dist/sof/generic/EveSOFDataGenericVariant.js";
@@ -65,7 +65,7 @@ test("SOF behavior records construct without model APIs and expose self-only nat
     assert.equal(BeClasses.DynamicCast(record, Class), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null);
     assert.equal(BeClasses.DynamicCast(record, INotify), null);
-    assert.deepEqual(GetResources(record, []), []);
+    assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 
@@ -110,7 +110,7 @@ test("real SOF hydration populates records and creates a declared nested hull ar
   assert.equal(variant.name, "damaged"); assert.equal(variant.isTransparent, true);
   assert.equal(variant.hullArea.constructor, EveSOFDataHullArea); assert.equal(variant.hullArea.shader, "overlay.fx");
   for (const [name, value] of Object.entries(damageValues)) assert.deepEqual(Array.isArray(value) ? Array.from(damage[name]) : damage[name], value);
-  assert.deepEqual(GetResources(damage, []), []);
+  assert.deepEqual(blue.traversal.GetResources(damage, []), []);
 });
 
 test("Blue persisted roundtrip and copier preserve nested area and independent vectors", () =>

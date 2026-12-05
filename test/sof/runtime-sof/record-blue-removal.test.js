@@ -4,7 +4,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { blue, ICustomPersist, IInitialize, INotify, DictReader, Copier, GetResources } from "../../../npm/dist/blue/index.js";
+import { blue, ICustomPersist, IInitialize, INotify, DictReader, Copier } from "../../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../../support/exposedInterfaces.js";
 import { EveSOFDataGenericString as StringRecord } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataTexture as Texture } from "../../../npm/dist/sof/shared/EveSOFDataTexture.js";
@@ -33,7 +33,7 @@ test("SOF records construct without model APIs and expose only their native quer
     assert.equal("from" in Class,false);
     assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
     assert.equal(BeClasses.DynamicCast(record,IInitialize),null);assert.equal(BeClasses.DynamicCast(record,INotify),null);
-    assert.deepEqual(GetResources(record, []),[]);
+    assert.deepEqual(blue.traversal.GetResources(record, []),[]);
   }
   assert.equal(BeClasses.DynamicCast(new Indices(),ICustomPersist).constructor,Indices);
 });

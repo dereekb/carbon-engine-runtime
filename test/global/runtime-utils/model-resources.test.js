@@ -1,4 +1,4 @@
-import { GetResources } from "../../../src/blue/getResources.js";
+import { blue } from "../../../src/blue/index.js";
 // GetResources is the dependency set that readiness, renewal and revival all
 // fold over, so under-reporting it is not a cosmetic bug: an all-or-nothing
 // readiness check would pass while a child's textures were still loading, which
@@ -80,7 +80,7 @@ test("resources in declared fields are collected without any hook", () =>
   model.texture = createResource("texture");
   model.geometry = createResource("geometry");
 
-  const found = GetResources(model, []).map(r => r.name).sort();
+  const found = blue.traversal.GetResources(model, []).map(r => r.name).sort();
 
   assert.deepEqual(found, [ "geometry", "texture" ]);
 });
@@ -91,7 +91,7 @@ test("declared list fields contribute each of their resources", () =>
   const model = new DeclaredHolder();
   model.profiles = [ createResource("a"), createResource("b") ];
 
-  assert.deepEqual(GetResources(model, []).map(r => r.name).sort(), [ "a", "b" ]);
+  assert.deepEqual(blue.traversal.GetResources(model, []).map(r => r.name).sort(), [ "a", "b" ]);
 });
 
 
@@ -102,7 +102,7 @@ test("declared fields are collected all the way down the graph", () =>
   root.child = new DeclaredHolder();
   root.child.texture = createResource("child");
 
-  assert.deepEqual(GetResources(root, []).map(r => r.name).sort(), [ "child", "root" ]);
+  assert.deepEqual(blue.traversal.GetResources(root, []).map(r => r.name).sort(), [ "child", "root" ]);
 });
 
 
@@ -114,7 +114,7 @@ test("a value of another class in a declared resource slot is refused", () =>
   model.texture = new LeafHolder();
   model.geometry = createResource("real");
 
-  assert.throws(() => GetResources(model, []), /not assignable to TestRes/);
+  assert.throws(() => blue.traversal.GetResources(model, []), /not assignable to TestRes/);
 });
 
 
@@ -126,7 +126,7 @@ test("a model with runtime resource fields does not hide its children's", () =>
   branch.child = new LeafHolder();
   branch.child.res = createResource("texture");
 
-  const found = GetResources(branch, []).map(r => r.name).sort();
+  const found = blue.traversal.GetResources(branch, []).map(r => r.name).sort();
 
   assert.deepEqual(found, [ "effect", "texture" ]);
 });
@@ -138,7 +138,7 @@ test("unset resource slots are skipped, not collected", () =>
   branch.child = new LeafHolder();
   branch.child.res = createResource("texture");
 
-  assert.deepEqual(GetResources(branch, []).map(r => r.name), [ "texture" ]);
+  assert.deepEqual(blue.traversal.GetResources(branch, []).map(r => r.name), [ "texture" ]);
 });
 
 
@@ -150,7 +150,7 @@ test("the same resource shared by two models is reported once", () =>
   branch.child = new LeafHolder();
   branch.child.res = shared;
 
-  assert.equal(GetResources(branch, []).length, 1);
+  assert.equal(blue.traversal.GetResources(branch, []).length, 1);
 });
 
 
@@ -159,7 +159,7 @@ test("runtime resource declarations collect a single reference without a callbac
   const model = new LeafHolder();
   model.res = createResource("geometry");
   const out = [createResource("stale")];
-  assert.equal(GetResources(model, out), out);
+  assert.equal(blue.traversal.GetResources(model, out), out);
   assert.deepEqual(out, [model.res]);
 });
 
@@ -168,12 +168,12 @@ test("runtime resource declarations skip an empty slot and refuse what is not an
 {
   const model = new LeafHolder();
   model.res = null;
-  assert.deepEqual(GetResources(model, []), []);
+  assert.deepEqual(blue.traversal.GetResources(model, []), []);
   // A walk meeting something it cannot enter throws (graph plan § 5 item 12).
   for (const value of [undefined, "resource", new BranchHolder()])
   {
     model.res = value;
-    assert.throws(() => GetResources(model, []), TypeError);
+    assert.throws(() => blue.traversal.GetResources(model, []), TypeError);
   }
 });
 
@@ -185,5 +185,5 @@ test("resource collection never reads the removed callback property", () =>
   Object.defineProperty(model, "OnGetResources", {
     get() { assert.fail("resource collection must use declarations only"); },
   });
-  assert.deepEqual(GetResources(model, []), [model.res]);
+  assert.deepEqual(blue.traversal.GetResources(model, []), [model.res]);
 });

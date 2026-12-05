@@ -8,7 +8,7 @@ import { classRows } from "../support/classRows.js";
 import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { ITr2InstanceDataInstanceData, ITr2ImpostorSourceImpostorHash, ITr2InstanceData, ITr2ImpostorSource, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/core/index.js";
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
@@ -50,7 +50,7 @@ test("instance record defaults and borrowed opaque storage survive model removal
   record.buffer = borrowed;
   record.count = 3;
   assert.equal(record.buffer, borrowed);
-  assert.deepEqual(GetResources(record, []), [], "opaque AL storage does not become a Blue resource edge");
+  assert.deepEqual(blue.traversal.GetResources(record, []), [], "opaque AL storage does not become a Blue resource edge");
   const copy = new Copier().CopyTo(record);
   assert.deepEqual([copy.buffer, copy.offset, copy.stride, copy.count], [null, 0, 0, 0], "runtime record slots do not persist");
 });

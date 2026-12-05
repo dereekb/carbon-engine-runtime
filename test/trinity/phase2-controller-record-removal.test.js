@@ -7,7 +7,6 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BlueList, Copier, DictReader, IInitialize, INotify, IListNotify, blue } from "../../npm/dist/blue/index.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { Tr2ControllerReference } from "../../npm/dist/trinity/controllers/Tr2ControllerReference.js";
 import { Tr2ControllerEventHandler } from "../../npm/dist/trinity/controllers/Tr2ControllerEventHandler.js";
@@ -201,7 +200,7 @@ test("handler construction and copy preserve list identity shared actions and ob
   const seen = [];
   seen.push(copy, ...blue.FindAllReferences(copy).keys());
   assert.equal(seen.includes(copy.actions[0]), true);
-  assert.deepEqual(GetResources(copy, []), []);
+  assert.deepEqual(blue.traversal.GetResources(copy, []), []);
 });
 
 test("timeline owner constructs and edits the plain three-field entry", () =>

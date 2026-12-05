@@ -11,7 +11,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
-import { AllReferences, BlueResMan, GetResources, MotherLode, blue } from "../../npm/dist/blue/index.js";
+import { AllReferences, BlueResMan, MotherLode, blue } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -159,13 +159,13 @@ test("GetResources equals the resources a full traversal reaches, in order, once
   for (const [ label, root ] of roots)
   {
     const expected = FullMatches(root, PLANS.resources);
-    const actual = GetResources(root, []);
+    const actual = blue.traversal.GetResources(root, []);
     assert.equal(new Set(actual).size, actual.length, `${label}: no duplicates`);
     assert.deepEqual(actual, expected, `${label}: the selection's resources are the full traversal's`);
     t.diagnostic(`${label}: ${actual.length} resources`);
   }
   for (const label of [ ...SHIPS.map(dna => `sof ${dna}`), "a01_cube with the six ships", "doll: body and head slots" ])
-    assert.ok(GetResources(roots.get(label), []).length > 0, `${label} holds resources`);
+    assert.ok(blue.traversal.GetResources(roots.get(label), []).length > 0, `${label} holds resources`);
 });
 
 test("effect and curve selections equal the full traversal's matches", { skip }, t =>
@@ -199,7 +199,7 @@ test("AllReferences indexes every resource GetResources reaches through Carbon's
   const exposed = new Set();
   CjsGraph.traverse(root, object => { exposed.add(object); }, { edges: EDGES, acceptMember: member => acceptMember(member) && member.origin === ClassInfo.Origin.BLUE });
 
-  const resources = GetResources(root, []);
+  const resources = blue.traversal.GetResources(root, []);
   assert.ok(resources.length > 0, "the scene holds resources");
   const indexed = resource => resource === root || index.GetReferences(resource).length > 0;
   const wrong = resources.filter(resource => indexed(resource) !== exposed.has(resource));

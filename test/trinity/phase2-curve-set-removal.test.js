@@ -19,7 +19,6 @@ import { ISimTimeRebaseNotify } from "../../npm/dist/blue/interfaces/ISimTimeReb
 import { ITriFunction } from "../../npm/dist/blue/interfaces/ITriFunction.js";
 import { ITriCurveLength } from "../../npm/dist/blue/interfaces/ITriCurveLength.js";
 import { blue } from "../../npm/dist/blue/blue.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
 import "../../npm/dist/trinity/index.js";
@@ -311,7 +310,7 @@ test("shared traversal reaches functions bindings and ranges without instance he
   const visited = [];
   visited.push(set, ...blue.FindAllReferences(set).keys());
   for (const value of [set, curve, binding, range]) assert.equal(visited.includes(value), true);
-  assert.deepEqual(GetResources(set, []), []);
+  assert.deepEqual(blue.traversal.GetResources(set, []), []);
 });
 
 const corpus = process.env.CURVE_SET_BLACK_CORPUS_DIR;

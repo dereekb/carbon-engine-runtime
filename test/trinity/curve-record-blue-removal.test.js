@@ -10,7 +10,6 @@ import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { Tr2MatrixKey } from "../../npm/dist/trinity/curves/key/Tr2MatrixKey.js";
 import { Tr2ScalarExprKey } from "../../npm/dist/trinity/curves/key/Tr2ScalarExprKey.js";
 import { TriEventKey } from "../../npm/dist/trinity/curves/key/TriEventKey.js";
@@ -30,7 +29,7 @@ test("three key classes construct through Blue without inherited model state", (
     for (const method of ["SetValues", "GetValues", "Clone", "OnEvent", "__state"]) assert.equal(method in key, false, method);
     assert.equal("from" in Class, false);
     const resources = [{}];
-    assert.equal(GetResources(key, resources), resources);
+    assert.equal(blue.traversal.GetResources(key, resources), resources);
     assert.deepEqual(resources, []);
   }
   assert.equal("ReEvaluate" in new Tr2ScalarExprKey(), false);

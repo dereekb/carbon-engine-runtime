@@ -9,7 +9,6 @@ import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
-import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { Tr2CurveVector2 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector2.js";
 import { Tr2CurveVector3 } from "../../npm/dist/trinity/curves/curve/Tr2CurveVector3.js";
@@ -46,7 +45,7 @@ for(const [Class,components,Base,interfaces] of cases)
         blue.EnumerateChildren(curve,child=>children.push(child));
         assert.deepEqual(children,components.map(key=>curve[key]));
         components.forEach((key,index)=>assert.equal(children[index],curve[key]));
-        assert.deepEqual(GetResources(curve, []),[]);
+        assert.deepEqual(blue.traversal.GetResources(curve, []),[]);
     });
 
     test(`${name} uses shared dictionary and Copier graph operations`,()=>
