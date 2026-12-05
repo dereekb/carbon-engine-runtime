@@ -15,7 +15,6 @@ import {
     CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryConfiguration, CjsCharacterLightRig
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -40,7 +39,21 @@ function Catalogue()
 /** A record's values, as the graph writes them, for comparing two copies. */
 function Values(record)
 {
-    return CjsGraph.get(record, { roundTrip: true, typeTags: true, full: true, persistOnly: false });
+    return record.GetValues({ skipGUIDs: true });
+}
+
+/**
+ * Values with `_type` on the root only. Today's fixture predates `_type` on every object: it tags the root alone.
+ * @param {*} value Values as `Values` gives them.
+ * @param {boolean} [root=true] Whether `value` is the root.
+ * @returns {*}
+ */
+function RootTypeOnly(value, root = true)
+{
+    if (Array.isArray(value)) return value.map(item => RootTypeOnly(item, false));
+    if (value === null || typeof value !== "object") return value;
+    const entries = Object.entries(value).filter(([ key ]) => root || key !== "_type");
+    return Object.fromEntries(entries.map(([ key, item ]) => [ key, RootTypeOnly(item, false) ]));
 }
 
 /**
@@ -112,7 +125,7 @@ test("every light rig and backdrop answers as today's, and each answer is the ca
         const rig = mgr.GetLightData(name), today = answers.rigs[name];
         assert.ok(BeClasses.DynamicCast(rig, CjsCharacterLightRig), name);
         assert.equal(rig._pdpID, name);
-        assert.deepEqual(Float32Values(Values(rig)), Float32Values(today), name);
+        assert.deepEqual(Float32Values(RootTypeOnly(Values(rig))), Float32Values(today), name);
     }
 
     // Every backdrop.

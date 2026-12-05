@@ -6,7 +6,6 @@ import {
     CjsCharacterLibraryConfiguration, CjsCharacterDataListForm, CjsCharacterDataListFormRecords,
     CjsCharacterDataSourceRow, CjsCharacterDataSourceType, CjsCharacterGeneric, CjsCharacterPdpType
 } from "../../../npm/dist/character/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 const shipped = CjsCharacterLibraryConfiguration.shippedGeneric();
 const incarna = path => /\/graphics\/interior\/character(creation|sheet)\//u.test(path) || /\/shaders\/shaderdescriptions\//u.test(path);
@@ -14,7 +13,7 @@ const incarna = path => /\/graphics\/interior\/character(creation|sheet)\//u.tes
 /** A generic holding the shipped one's source members, changed by `edit`. */
 function Generic(edit)
 {
-    const generic = CjsGraph.from(CjsCharacterGeneric, {});
+    const generic = CjsCharacterGeneric.from({});
     for (const key of [ "sourceRoots", "sourceExcludes", "sourceTypes", "sourceRows", "sourceBlackPatterns", "sourceStaticNames", "sourceListForms" ])
         generic[key] = [ ...shipped[key] ];
     edit(generic);
@@ -61,6 +60,6 @@ test("a generic's source members the library could not read are refused", () =>
 test("a generic's list forms read by their _type", () =>
 {
     const values = { sourceListForms: [ { _type: "CjsCharacterDataListFormPositional", className: "CjsCharacterAttributes", key: "color", fields: [ "color" ] } ] };
-    const generic = CjsGraph.from(CjsCharacterGeneric, values);
+    const generic = CjsCharacterGeneric.from(values);
     assert.deepEqual(new CjsCharacterLibraryConfiguration(generic).sourceLists, { CjsCharacterAttributes: { color: [ "color" ] } });
 });

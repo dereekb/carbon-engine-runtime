@@ -3,7 +3,7 @@
 // GetShProbePosition (trinity 40395591~1, Interior/Tr2IntSkinnedObject_Blue.cpp:29, cpp:222-228).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { Tr2IntSkinnedObject, Tr2InteriorCell } from "../../../npm/dist/character/index.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
@@ -95,7 +95,7 @@ test("IsShadowCaster is always true", () =>
 
 test("probeOffset is a persisted row, zero by default, and GetShProbePosition adds it to the world box centre", () =>
 {
-  const row = CjsGraph.getClassInfo(Tr2IntSkinnedObject).memberTable.find(row => row.name === "probeOffset");
+  const row = ClassInfo.exposeToBlue(Tr2IntSkinnedObject).memberTable.find(row => row.name === "probeOffset");
   assert.ok(row);
   const expected = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
   assert.equal(row.flags & expected, expected);

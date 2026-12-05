@@ -14,7 +14,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import {
   ITr2SkinnedObject,
@@ -643,12 +643,10 @@ test("real character model subtree survives plain skinned owner hydration and LO
   blue.resMan = new StubResMan();
   t.after(() => { blue.resMan = manager; });
   const modelValues = JSON.parse(readFileSync(new URL("../../support/skinnedModelAsset.json", import.meta.url), "utf8")).object;
-  const owner = CjsGraph.from("Tr2IntSkinnedObject", { visualModel: modelValues });
+  const owner = new DictReader().CreateObject({ _type: "Tr2IntSkinnedObject", visualModel: modelValues });
   assert.ok(owner.visualModel instanceof Tr2SkinnedModel);
   assert.equal(owner.visualModel.meshes.length, 14);
   assert.equal(owner.visualModel.skeletonName, "Root");
-  assert.equal("UpdateValues" in owner, false);
-  assert.equal("GetValues" in owner, false);
   // The real asset has no LOD proxies. Wrap its model in the existing CPU proxy
   // seam to isolate native Initialize from editing notifications.
   const proxy = new FakeLodProxy("real model", { model: owner.visualModel });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2InteriorPlaceable, WodPlaceableRes } from "../../../npm/dist/character/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { GraphReader } from "../../../npm/dist/blue/formats/graph/GraphReader.js";
 import { GraphWriter } from "../../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
@@ -12,7 +12,7 @@ test("Incarna placeable static flag is read/write/persisted without notification
   assert.equal(object.IsStatic(), false);
   object.isStatic = true;
   assert.equal(object.IsStatic(), true);
-  const row = CjsGraph.getClassInfo(Tr2InteriorPlaceable).memberTable.find(row => row.name === "isStatic");
+  const row = ClassInfo.exposeToBlue(Tr2InteriorPlaceable).memberTable.find(row => row.name === "isStatic");
   const expected = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
   assert.equal(row.flags & (expected | EDITFLAGS.NOTIFY), expected);
   const text = new GraphWriter().WriteObjectToString(object);
