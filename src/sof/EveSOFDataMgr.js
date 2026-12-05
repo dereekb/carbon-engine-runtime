@@ -445,36 +445,6 @@ export class EveSOFDataMgr extends IRoot
     return [...listed].sort((left, right) => left.localeCompare(right));
   }
 
-  /** Returns one detached JSON-compatible hull projection, case-insensitively. */
-  GetHullDataJson(name)
-  {
-    return getCatalogJson(this._hullData, name);
-  }
-
-  /** Returns one detached JSON-compatible faction projection, case-insensitively. */
-  GetFactionDataJson(name)
-  {
-    return getCatalogJson(this._factionData, name);
-  }
-
-  /** Returns one detached JSON-compatible race projection, case-insensitively. */
-  GetRaceDataJson(name)
-  {
-    return getCatalogJson(this._raceData, name);
-  }
-
-  /** Returns one detached JSON-compatible material projection, case-insensitively. */
-  GetMaterialDataJson(name)
-  {
-    return getCatalogJson(this._materialData, name);
-  }
-
-  /** Returns one detached JSON-compatible layout projection, case-insensitively. */
-  GetLayoutDataJson(name)
-  {
-    return getCatalogJson(this._layoutData, name);
-  }
-
   /** Returns only one pattern's detached application for one hull. */
   GetPatternHullDataJson(patternName, hullName)
   {
@@ -677,12 +647,6 @@ function getCatalogValue(values, name)
     if (normalizeCatalogName(key) === requested) return getProjection(entry);
   }
   return null;
-}
-
-function getCatalogJson(values, name)
-{
-  const value = getCatalogValue(values, name);
-  return value ? projectJsonValue(value) : null;
 }
 
 function getMapValue(values, name)

@@ -71,9 +71,15 @@ cannot list folders lists only the installed records.
 `ListPatternDataNamesForHull` reads pattern records, so on a partial catalog
 `await sof.ListPatternDataNamesForHull(hull)` fetches every listed pattern first.
 
-Individual records can also be requested or replaced explicitly through
-`(await sof.GetSofLibraryBuilder()).FetchHull()`, `FetchFaction()`, `FetchRace()`,
-`FetchMaterial()`, `FetchPattern()`, and `FetchLayout()`.
+Individual records can also be fetched, or read again with `{ force: true }`,
+through `(await sof.GetSofLibraryBuilder()).FetchHull()`, `FetchFaction()`,
+`FetchRace()`, `FetchMaterial()`, `FetchPattern()`, and `FetchLayout()`. Each
+answers the record's values, a detached copy with `_type` on every object and
+JavaScript member keys. It answers null for an unknown name, and for a name
+the library holds no record for: one installed in the manager another way, such
+as `LoadData` or the manager's own `Update*` methods. The same options take the
+values options (`target`, `skipDefaults`, `mask`); session guids are left out
+unless `skipGUIDs: false` is passed.
 
 Sparse output is canonical. Offline consumers that need explicit class defaults
 may import the graph class families they consume and opt into the final

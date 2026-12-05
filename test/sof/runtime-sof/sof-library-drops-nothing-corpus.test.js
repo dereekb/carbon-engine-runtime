@@ -115,18 +115,18 @@ test("the SOF library builder keeps every record of a sample of the build as its
     for (const path of paths)
     {
       logged.length = 0;
-      let record;
-      try { record = await builder[fetch](path); }
+      let values;
+      try { values = await builder[fetch](path); }
       catch (error)
       {
         if (/could not be downloaded|Couldn't download/u.test(error.message)) unavailable.push(path);
         else report(`${error.name}: ${error.message}`, path);
         continue;
       }
-      if (record === null) { report("the builder gave no record", path); continue; }
+      if (values === null) { report("the builder gave no record", path); continue; }
       counts[kind]++;
       const fresh = readBlack(bytes.get(path), { initialize: false });
-      const difference = FirstDifference(fresh.GetValues({ skipGUIDs: true }), record.GetValues({ skipGUIDs: true }), kind);
+      const difference = FirstDifference(fresh.GetValues({ skipGUIDs: true }), values, kind);
       if (difference) report(`the catalog's record differs from its file at ${difference}`, path);
       for (const message of logged) if (!NOT_THE_FILE.some(start => message.startsWith(start))) report(`logged: ${message}`, path);
     }

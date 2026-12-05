@@ -4485,7 +4485,7 @@ export class EveSOF extends IRoot
     await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
-      await this._sofLibraryBuilder.FetchHull(name, options.catalog ?? {});
+      await this._sofLibraryBuilder._FetchNamed("hull", name, options.catalog ?? {});
     }
     return this.dataMgr.GetHullData(name);
   }
@@ -4500,8 +4500,8 @@ export class EveSOF extends IRoot
     await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
-      const data = await this._sofLibraryBuilder.FetchFaction(name, options.catalog ?? {});
-      await this._sofLibraryBuilder._EnsureFactionDependencies(data, options.catalog ?? {});
+      await this._sofLibraryBuilder._FetchNamed("faction", name, options.catalog ?? {});
+      await this._sofLibraryBuilder._EnsureFactionDependencies(name, options.catalog ?? {});
     }
     return this.dataMgr.GetFactionData(name);
   }
@@ -4516,7 +4516,7 @@ export class EveSOF extends IRoot
     await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
-      await this._sofLibraryBuilder.FetchRace(name, options.catalog ?? {});
+      await this._sofLibraryBuilder._FetchNamed("race", name, options.catalog ?? {});
     }
     return this.dataMgr.GetRaceData(name);
   }
@@ -4531,7 +4531,7 @@ export class EveSOF extends IRoot
     await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
-      await this._sofLibraryBuilder.FetchMaterial(name, options.catalog ?? {});
+      await this._sofLibraryBuilder._FetchNamed("material", name, options.catalog ?? {});
     }
     return this.dataMgr.GetMaterialData(name);
   }
@@ -4546,7 +4546,7 @@ export class EveSOF extends IRoot
     await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
-      await this._sofLibraryBuilder.FetchPattern(name, options.catalog ?? {});
+      await this._sofLibraryBuilder._FetchNamed("pattern", name, options.catalog ?? {});
     }
     return this.dataMgr.GetPatternData(name);
   }
@@ -4568,33 +4568,6 @@ export class EveSOF extends IRoot
     names = names.map(name => String(name));
     await this._FetchLayouts(names, options);
     return this.dataMgr.GetLayoutData__Vector(names);
-  }
-
-  /**
-   * Acquires one faction, as GetFactionData does, before returning EveSOFDataMgr.GetFactionDataJson's answer,
-   * so a partial catalogue answers as a whole one does.
-   *
-   * @param {string} name The faction's name.
-   * @param {object} [options={}] Catalogue readiness options.
-   * @returns {Promise<object|null>} The faction as JSON, or null for an unknown one.
-   */
-  async GetFactionDataJson(name, options = {})
-  {
-    await this.GetFactionData(name, options);
-    return this.dataMgr.GetFactionDataJson(name);
-  }
-
-  /**
-   * Acquires one material, as GetMaterialData does, before returning EveSOFDataMgr.GetMaterialDataJson's answer.
-   *
-   * @param {string} name The material's name.
-   * @param {object} [options={}] Catalogue readiness options.
-   * @returns {Promise<object|null>} The material as JSON, or null for an unknown one.
-   */
-  async GetMaterialDataJson(name, options = {})
-  {
-    await this.GetMaterialData(name, options);
-    return this.dataMgr.GetMaterialDataJson(name);
   }
 
   /**
@@ -4627,7 +4600,7 @@ export class EveSOF extends IRoot
     if (this._sofLibraryBuilder && !this._dataPath)
     {
       const builder = this._sofLibraryBuilder;
-      await Promise.all(builder.ListRecordNames("pattern").map(name => builder.FetchPattern(name, options.catalog ?? {})));
+      await Promise.all(builder.ListRecordNames("pattern").map(name => builder._FetchNamed("pattern", name, options.catalog ?? {})));
     }
     return this.dataMgr.ListPatternDataNamesForHull(String(hullName));
   }
@@ -4641,7 +4614,7 @@ export class EveSOF extends IRoot
     await this._EnsureCatalogReady(options);
     if (this._sofLibraryBuilder)
     {
-      await Promise.all(names.map(name => this._sofLibraryBuilder.FetchLayout(name, options.catalog ?? {})));
+      await Promise.all(names.map(name => this._sofLibraryBuilder._FetchNamed("layout", name, options.catalog ?? {})));
     }
   }
 

@@ -15,41 +15,49 @@ const CATALOGS = {
   hull: {
     directory: "hulls",
     has: "HasHullData",
-    get: "GetHullData",
     update: "UpdateHull"
   },
   faction: {
     directory: "factions",
     has: "HasFactionData",
-    get: "GetFactionData",
     update: "UpdateFaction"
   },
   race: {
     directory: "races",
     has: "HasRaceData",
-    get: "GetRaceData",
     update: "UpdateRace"
   },
   material: {
     directory: "materials",
     has: "HasMaterialData",
-    get: "GetMaterialData",
     update: "UpdateMaterial"
   },
   pattern: {
     directory: "patterns",
     has: "HasPatternData",
-    get: "GetPatternData",
     update: "UpdatePattern"
   },
   layout: {
     directory: "layouts",
     has: "HasLayoutData",
-    get: "GetLayoutData",
     update: "UpdateLayout"
   }
 };
 
+/**
+ * How a record is loaded.
+ *
+ * @typedef {object} CjsSofLoadOptions
+ * @property {boolean} [force=false] Fetch the record again and replace the one installed.
+ * @property {?AbortSignal} [signal=null] Passed to the source with the read.
+ */
+
+/**
+ * A record fetch's options: how the record is loaded, and the GetValues options its values are written with
+ * (`skipGUIDs` defaults to true).
+ *
+ * @typedef {CjsSofLoadOptions & import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} CjsSofFetchOptions
+ */
 
 /**
  * Builds and grows one serializable partial SOF catalog from individual Black
@@ -62,6 +70,7 @@ const CATALOGS = {
  * materials, patterns, the faction's default pattern and materials, and the
  * nested layout closure. Each record reaches the manager through its Carbon
  * `Update*` method and is kept in `data`, which `GetData` hands out to be saved.
+ * The `Fetch[Kind]` methods answer a record's values; the records stay inside.
  * Concurrent requests for one named record share a single in-flight
  * operation; `{ force: true }` fetches and replaces a record already
  * installed. A failed or rejected record rejects the request; no guessed or
@@ -307,14 +316,14 @@ export class CjsSofLibraryBuilder
   {
     await this.EnsureGeneric(options);
     const requirements = CjsSofLibraryBuilder.ParseDnaRequirements(dnaString);
-    const [ , faction ] = await Promise.all([
-      Promise.all(requirements.hulls.map(name => this.FetchHull(name, options))),
-      this.FetchFaction(requirements.faction, options),
-      this.FetchRace(requirements.race, options),
-      Promise.all(requirements.materials.map(name => this.FetchMaterial(name, options))),
-      Promise.all(requirements.patterns.map(name => this.FetchPattern(name, options)))
+    await Promise.all([
+      Promise.all(requirements.hulls.map(name => this._FetchNamed("hull", name, options))),
+      this._FetchNamed("faction", requirements.faction, options),
+      this._FetchNamed("race", requirements.race, options),
+      Promise.all(requirements.materials.map(name => this._FetchNamed("material", name, options))),
+      Promise.all(requirements.patterns.map(name => this._FetchNamed("pattern", name, options)))
     ]);
-    await this._EnsureFactionDependencies(faction, options);
+    await this._EnsureFactionDependencies(requirements.faction, options);
 
     const layoutContext = {
       faction: requirements.faction,
@@ -326,40 +335,92 @@ export class CjsSofLibraryBuilder
     return this;
   }
 
-  /** Fetches or returns one hull catalog record. */
+  /**
+   * Fetches one hull record, unless it is installed, and answers its values.
+   *
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofFetchOptions} [options={}] Load and GetValues options.
+   * @returns {Promise<object|null>} The hull's values, or null: an unknown name, or one only the manager holds.
+   */
   FetchHull(nameOrPath, options = {})
   {
-    return this._FetchNamed("hull", nameOrPath, options);
+    return this._FetchValues("hull", nameOrPath, options);
   }
 
-  /** Fetches or returns one faction catalog record. */
+  /**
+   * Fetches one faction record, unless it is installed, and answers its values.
+   *
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofFetchOptions} [options={}] Load and GetValues options.
+   * @returns {Promise<object|null>} The faction's values, or null: an unknown name, or one only the manager holds.
+   */
   FetchFaction(nameOrPath, options = {})
   {
-    return this._FetchNamed("faction", nameOrPath, options);
+    return this._FetchValues("faction", nameOrPath, options);
   }
 
-  /** Fetches or returns one race catalog record. */
+  /**
+   * Fetches one race record, unless it is installed, and answers its values.
+   *
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofFetchOptions} [options={}] Load and GetValues options.
+   * @returns {Promise<object|null>} The race's values, or null: an unknown name, or one only the manager holds.
+   */
   FetchRace(nameOrPath, options = {})
   {
-    return this._FetchNamed("race", nameOrPath, options);
+    return this._FetchValues("race", nameOrPath, options);
   }
 
-  /** Fetches or returns one material catalog record. */
+  /**
+   * Fetches one material record, unless it is installed, and answers its values.
+   *
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofFetchOptions} [options={}] Load and GetValues options.
+   * @returns {Promise<object|null>} The material's values, or null: an unknown or absent name, or one only the manager holds.
+   */
   FetchMaterial(nameOrPath, options = {})
   {
-    return this._FetchNamed("material", nameOrPath, options);
+    return this._FetchValues("material", nameOrPath, options);
   }
 
-  /** Fetches or returns one pattern catalog record. */
+  /**
+   * Fetches one pattern record, unless it is installed, and answers its values.
+   *
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofFetchOptions} [options={}] Load and GetValues options.
+   * @returns {Promise<object|null>} The pattern's values, or null: an unknown name, or one only the manager holds.
+   */
   FetchPattern(nameOrPath, options = {})
   {
-    return this._FetchNamed("pattern", nameOrPath, options);
+    return this._FetchValues("pattern", nameOrPath, options);
   }
 
-  /** Fetches or returns one layout catalog record. */
+  /**
+   * Fetches one layout record, unless it is installed, and answers its values.
+   *
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofFetchOptions} [options={}] Load and GetValues options.
+   * @returns {Promise<object|null>} The layout's values, or null: an unknown name, or one only the manager holds.
+   */
   FetchLayout(nameOrPath, options = {})
   {
-    return this._FetchNamed("layout", nameOrPath, options);
+    return this._FetchValues("layout", nameOrPath, options);
+  }
+
+  /**
+   * One record's values: the record as `_FetchNamed` fetches it, then its GetValues, every object with its `_type`
+   * and JavaScript member keys. Session guids are left out unless the caller passes `skipGUIDs: false`. The values
+   * are a detached copy: changing them leaves the record.
+   *
+   * @param {string} kind A catalogue kind: hull, faction, race, material, pattern or layout.
+   * @param {string} nameOrPath The record's name or its file's res path.
+   * @param {CjsSofFetchOptions} options Load and GetValues options.
+   * @returns {Promise<object|null>} The values, or null: an unknown name, or one only the manager holds.
+   */
+  async _FetchValues(kind, nameOrPath, options)
+  {
+    const record = await this._FetchNamed(kind, nameOrPath, options);
+    return record === null ? null : record.GetValues({ skipGUIDs: true, ...options });
   }
 
   /**
@@ -430,6 +491,15 @@ export class CjsSofLibraryBuilder
    * Custom: per-file async loading and its once-per-name absence warning replace
    * a monolithic catalog; Carbon EveSOFDataMgr.cpp:273-281 returns null silently.
    * Missing materials stay absent, so native parameter fallback still applies.
+   * A name the manager holds but this builder does not (installed by `LoadData` or an `Update*` call of its own)
+   * is not read again and answers null: the builder answers only its own records.
+   *
+   * @param {string} kind A catalogue kind: hull, faction, race, material, pattern or layout.
+   * @param {string} nameOrPath The record's name, exactly as it is keyed, or its file's res path.
+   * @param {CjsSofLoadOptions} options How the record is loaded.
+   * @param {boolean} [ensureGeneric=true] Whether to join generic readiness first; false only for the generic
+   *   wreck materials, which that readiness itself fetches.
+   * @returns {Promise<object|null>} The builder's record, or null.
    */
   async _FetchNamed(kind, nameOrPath, options, ensureGeneric = true)
   {
@@ -437,11 +507,7 @@ export class CjsSofLibraryBuilder
     if (ensureGeneric) await this.EnsureGeneric({ signal: options.signal ?? null });
     const request = normalizeNamedRequest(kind, nameOrPath, this.basePath);
     const config = CATALOGS[kind];
-    if (!force && this._dataMgr[config.has](request.name))
-    {
-      return findNamedRecord(this.data[kind], request.name)
-        ?? this._dataMgr[config.get](request.name);
-    }
+    if (!force && this._dataMgr[config.has](request.name)) return findNamedRecord(this.data[kind], request.name);
     // A file already read holds a record of another name, published under that name.
     const learned = request.isPath ? undefined : this._recordNames.get(`${kind}:${request.name}`);
     if (!force && learned !== undefined && learned !== request.name) return null;
@@ -526,13 +592,17 @@ export class CjsSofLibraryBuilder
     return request.isPath || name === request.name ? value : null;
   }
 
-  /** Loads every material and default pattern referenced by one faction. */
-  async _EnsureFactionDependencies(faction, options)
+  /**
+   * Loads every material and default pattern referenced by one faction the manager holds, however it was installed.
+   *
+   * @param {string} name The faction's name, exactly as it is keyed.
+   * @param {CjsSofLoadOptions} options How the records are loaded.
+   * @returns {Promise<void>} Resolves once they are fetched; at once for a faction the manager lacks.
+   */
+  async _EnsureFactionDependencies(name, options)
   {
-    if (!faction) return;
-    const managedFaction = this._dataMgr.GetFactionData(
-      normalizeCatalogName(faction.name, "faction object name")
-    );
+    const managedFaction = this._dataMgr.GetFactionData(name);
+    if (!managedFaction) return;
     await this._EnsureFactionProjectionDependencies(managedFaction, options);
   }
 
@@ -547,9 +617,9 @@ export class CjsSofLibraryBuilder
         managedFaction.defaultPatternLayer1MaterialName,
         managedFaction.defaultPatternLayer2MaterialName,
         ...managedFaction.areaMaterials.materialNames.values()
-      ]).map(name => this.FetchMaterial(name, options)),
+      ]).map(name => this._FetchNamed("material", name, options)),
       ...freezeNames([managedFaction.defaultPatternName])
-        .map(name => this.FetchPattern(name, options))
+        .map(name => this._FetchNamed("pattern", name, options))
     ]);
   }
 
@@ -581,27 +651,29 @@ export class CjsSofLibraryBuilder
     visited.add(key);
 
     options = { ...options, [OPTIONAL_LAYOUT]: true };
-    const layout = await this.FetchLayout(name, options);
+    // The manager's layout, however it was installed, as the faction's dependencies read the manager's faction.
+    await this._FetchNamed("layout", name, options);
+    const layout = this._dataMgr.GetLayoutData(name);
     const descriptors = collectLayoutDescriptors(layout?.placements ?? []);
     for (const descriptor of descriptors)
     {
       const factionName = optionalCatalogName(descriptor.faction) || context.faction;
       const raceName = optionalCatalogName(descriptor.race) || context.race;
-      const [ , faction ] = await Promise.all([
+      await Promise.all([
         Promise.all(freezeNames(splitCarbon(String(descriptor.hull ?? "").toLowerCase(), ";"))
-          .map(hull => this.FetchHull(hull, options))),
-        this.FetchFaction(factionName, options),
-        this.FetchRace(raceName, options),
+          .map(hull => this._FetchNamed("hull", hull, options))),
+        this._FetchNamed("faction", factionName, options),
+        this._FetchNamed("race", raceName, options),
         Promise.all(freezeNames([
           descriptor.material1,
           descriptor.material2,
           descriptor.material3,
           descriptor.material4
-        ]).map(material => this.FetchMaterial(material, options))),
+        ]).map(material => this._FetchNamed("material", material, options))),
         Promise.all(freezeNames([descriptor.pattern])
-          .map(pattern => this.FetchPattern(pattern, options)))
+          .map(pattern => this._FetchNamed("pattern", pattern, options)))
       ]);
-      await this._EnsureFactionDependencies(faction, options);
+      await this._EnsureFactionDependencies(factionName, options);
       const nestedLayout = optionalCatalogName(descriptor.layout);
       if (nestedLayout)
       {

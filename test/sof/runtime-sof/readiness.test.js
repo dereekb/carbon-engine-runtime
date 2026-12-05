@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
+import { EveSOFDataHull } from "../../../npm/dist/sof/hull/EveSOFDataHull.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 // The object builds (Fetch, BuildFromDNA, Build) need every class the SOF names registered, as
@@ -112,7 +113,8 @@ async function lazyFactory(source)
   data.generic.genericWreckMaterial = { material1: "wreck" };
   const records = new Map([
     [`${BASE_PATH}/generic.black`, data.generic],
-    [`${BASE_PATH}/hulls/test.black`, data.hull[0]],
+    // The record resMan builds: FetchHull answers its values.
+    [`${BASE_PATH}/hulls/test.black`, EveSOFDataHull.from(data.hull[0])],
     [`${BASE_PATH}/factions/neutral.black`, data.faction[0]],
     [`${BASE_PATH}/races/neutral.black`, data.race[0]],
     [`${BASE_PATH}/materials/wreck.black`, { name: "wreck", parameters: [] }]

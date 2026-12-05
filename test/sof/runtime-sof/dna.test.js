@@ -241,9 +241,11 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
       layout: "cargo",
     },
   }];
+  // The hull FetchHull is asked for is the record resMan builds, which has GetValues.
+  const rifter = EveSOFDataHull.from(data.hull[0]);
   const records = new Map([
     ["res:/dx9/model/spaceobjectfactory/generic.black", data.generic],
-    ["res:/dx9/model/spaceobjectfactory/hulls/rifter.black", data.hull[0]],
+    ["res:/dx9/model/spaceobjectfactory/hulls/rifter.black", rifter],
     ["res:/dx9/model/spaceobjectfactory/hulls/rifter2.black", data.hull[1]],
     ["res:/dx9/model/spaceobjectfactory/factions/minmatar.black", data.faction[0]],
     ["res:/dx9/model/spaceobjectfactory/races/minmatar.black", data.race[0]],
@@ -306,11 +308,12 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
   for (const path of calls) counts.set(path, (counts.get(path) ?? 0) + 1);
   for (const path of records.keys()) assert.equal(counts.get(path), 1, path);
 
+  // FetchHull answers the record's values; a forced fetch reads and installs the file again.
   const builder = (await sof.GetSofLibraryBuilder());
-  const replacement = { ...data.hull[0], boundingSphere: [9, 8, 7, 6] };
+  const replacement = EveSOFDataHull.from({ ...data.hull[0], boundingSphere: [9, 8, 7, 6] });
   records.set("res:/dx9/model/spaceobjectfactory/hulls/rifter.black", replacement);
-  assert.equal(await builder.FetchHull("rifter"), data.hull[0]);
-  assert.equal(await builder.FetchHull("rifter", { force: true }), replacement);
+  assert.deepEqual(await builder.FetchHull("rifter"), rifter.GetValues({ skipGUIDs: true }));
+  assert.deepEqual(await builder.FetchHull("rifter", { force: true }), replacement.GetValues({ skipGUIDs: true }));
   assert.deepEqual(sof.dataMgr.GetHullData("rifter").boundingSphere, [9, 8, 7, 6]);
   assert.equal(counts.get("res:/dx9/model/spaceobjectfactory/generic.black"), 1);
 });
@@ -318,13 +321,15 @@ test("lazy SOF data boots generic and publishes each requested catalog record on
 test("lazy SOF answers null for a file holding another record, lists that record once read, and answers as a whole catalogue does", async () => {
   const data = createData();
   const base = "res:/dx9/model/spaceobjectfactory";
+  // The hulls are the records resMan builds, whose values FetchHull answers.
+  const rifter = EveSOFDataHull.from(data.hull[0]);
   const records = new Map([
     [`${base}/generic.black`, data.generic],
     [`${base}/materials/wreckcoat.black`, data.material[3]],
     // The file's name is not the record's: it holds "rifter", as hulls/shoe01_t1.black holds shoe_t1.
-    [`${base}/hulls/rifter01.black`, data.hull[0]],
+    [`${base}/hulls/rifter01.black`, rifter],
     // Nor its case: js4_controlt.black holds js4_controlT.
-    [`${base}/hulls/js4_controlt.black`, { ...data.hull[0], name: "js4_controlT" }],
+    [`${base}/hulls/js4_controlt.black`, EveSOFDataHull.from({ ...data.hull[0], name: "js4_controlT" })],
     [`${base}/patterns/stripes.black`, data.pattern[0]],
   ]);
   installSofResMan(path => records.get(path) ?? null);
@@ -342,8 +347,10 @@ test("lazy SOF answers null for a file holding another record, lists that record
   assert.equal(await builder.FetchHull("rifter01"), null, "the file's name has no record");
   assert.equal(await builder.FetchHull("js4_controlt"), null, "nor its lowercase");
   assert.deepEqual(sof.dataMgr.ListHullDataNames(), ["js4_controlT", "rifter"], "a read file is listed by its record's name");
-  assert.equal((await builder.FetchHull("js4_controlT")).name, "js4_controlT", "which looks up as given");
-  assert.equal(await builder.FetchHull("rifter"), data.hull[0]);
+  const controlT = await builder.FetchHull("js4_controlT");
+  assert.equal(controlT._type, "EveSOFDataHull", "which looks up as given, as values");
+  assert.equal(controlT.name, "js4_controlT");
+  assert.deepEqual(await builder.FetchHull("rifter"), rifter.GetValues({ skipGUIDs: true }));
   assert.equal(await builder.FetchHull("rifter01"), null, "and is not read again");
   assert.equal(await sof.GetFactionData("missing"), null, "a file resMan cannot read is an unknown name");
 

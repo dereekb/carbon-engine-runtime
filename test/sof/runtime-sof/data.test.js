@@ -967,7 +967,7 @@ test("SOF manager projections copy authored vectors and per-application layers",
   assert.notEqual(first, second, "each application owns an independent layer record");
 });
 
-test("SOF manager exposes deterministic detached JSON catalogs", async () => {
+test("SOF manager lists names as keyed and projects one pattern's hull application", async () => {
   const { EveSOFDataMgr } = await import("../../../npm/dist/sof/EveSOFDataMgr.js");
   const model = new EveSOFDataTransform();
   model.position.set([3, 4, 5]);
@@ -1034,24 +1034,73 @@ test("SOF manager exposes deterministic detached JSON catalogs", async () => {
   assert.equal(manager.ListPatternDataNamesForHull("missing"), null);
   assert.deepEqual(manager.ListLayoutDataNames(), ["ANTENNAE"]);
 
-  const hull = manager.GetHullDataJson("AB1_t1");
-  assert.equal(hull.name, "Ab1_T1");
-  assert.deepEqual(hull.typed, [7, 8]);
-  assert.deepEqual(hull.model.position, [3, 4, 5]);
-  assert.deepEqual(
-    manager.GetMaterialDataJson("GOLD").parameters.PaintColor,
-    [1, 2, 3, 4],
-  );
-  assert.notEqual(hull, manager.GetHullData("Ab1_T1"));
-  hull.typed[0] = 99;
-  assert.equal(manager.GetHullData("Ab1_T1").typed[0], 7);
-
   const application = manager.GetPatternHullDataJson("STRIPES", "ab1_t1");
   assert.equal(application.layerAndProjection.length, 2);
   assert.deepEqual(application.layerAndProjection[0].projection.position, [1, 2, 3]);
   assert.equal(Object.hasOwn(application, "oldApplicationData"), false);
   assert.equal(manager.GetPatternHullDataJson("stripes", "missing"), null);
-  assert.equal(manager.GetHullDataJson("missing"), null);
+});
+
+test("the library builder's Fetch[Kind] answers a record's values, detached from the record", async () => {
+  const { CjsSofLibraryBuilder, EveSOFDataMgr } = await import("../../../npm/dist/sof/index.js");
+  const area = new EveSOFDataArea();
+  area.materials[EveSOFDataArea.AreaType.TYPE_PRIMARY] = Object.assign(new EveSOFDataAreaMaterial(), {
+    material1: "rust",
+    colorType: 2,
+  });
+  const faction = Object.assign(new EveSOFDataFaction(), { name: "minmatar", areaTypes: area });
+  const material = EveSOFDataMaterial.from({
+    name: "rust",
+    parameters: [
+      { _type: "EveSOFDataParameter", name: "PaintColor", value: [1, 2, 3, 4] },
+      { _type: "EveSOFDataParameterFloat", name: "Roughness", value: 0.5 },
+    ],
+  });
+  // A name the source cannot read is unknown, as resMan's LoadObject null.
+  const dataMgr = new EveSOFDataMgr();
+  const reads = [];
+  const builder = new CjsSofLibraryBuilder({
+    dataMgr,
+    data: { faction: [faction], material: [material], generic: { materialPrefixes: [], variants: [] } },
+    source: async path => { reads.push(path); return null; },
+  });
+
+  const factionValues = await builder.FetchFaction("minmatar");
+  assert.equal(factionValues._type, "EveSOFDataFaction");
+  assert.equal(factionValues.name, "minmatar");
+  // The area's slots are one array under its JavaScript key, indexed by AreaType.
+  assert.equal(factionValues.areaTypes._type, "EveSOFDataArea");
+  assert.equal(factionValues.areaTypes.materials[0]._type, "EveSOFDataAreaMaterial");
+  assert.equal(factionValues.areaTypes.materials[0].material1, "rust");
+  assert.equal(factionValues.areaTypes.materials[0].colorType, 2);
+  assert.equal(factionValues.areaTypes.materials[EveSOFDataArea.AreaType.TYPE_WRECK], null);
+
+  const materialValues = await builder.FetchMaterial("rust");
+  assert.equal(materialValues._type, "EveSOFDataMaterial");
+  assert.deepEqual(materialValues.parameters.map(parameter => Object.keys(parameter).sort()), [
+    ["_type", "name", "value"],
+    ["_type", "name", "value"],
+  ]);
+  assert.deepEqual(materialValues.parameters.map(parameter => parameter._type), ["EveSOFDataParameter", "EveSOFDataParameterFloat"]);
+  assert.deepEqual(Array.from(materialValues.parameters[0].value), [1, 2, 3, 4]);
+  assert.equal(materialValues.parameters[1].value, 0.5);
+  assert.equal(typeof (await builder.FetchMaterial("rust", { skipGUIDs: false })).parameters[0]._guid, "number");
+
+  // The values are a copy: changing them leaves the record.
+  materialValues.parameters[0].value[0] = 99;
+  factionValues.areaTypes.materials[0].material1 = "paint";
+  assert.equal(material.parameters[0].value[0], 1);
+  assert.equal(area.materials[0].material1, "rust");
+
+  // Names look up exactly, and an unknown name is null.
+  assert.equal(await builder.FetchFaction("Minmatar"), null);
+  assert.equal(await builder.FetchMaterial("missing"), null);
+
+  // A record installed in the manager another way is not the library's: null, not a throw on the manager's
+  // prepared form, and the file is not read for it.
+  assert.equal(dataMgr.UpdateHull("x", EveSOFDataHull.from({ name: "x" })), true);
+  assert.equal(await builder.FetchHull("x"), null);
+  assert.equal(reads.some(path => path.endsWith("/hulls/x.black")), false);
 });
 
 test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
