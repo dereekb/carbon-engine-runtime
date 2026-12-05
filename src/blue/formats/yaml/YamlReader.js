@@ -1401,6 +1401,43 @@ export class YamlReader extends IRootReaderBase
   }
 
   /**
+   * Copies a live source into this object through its root base.
+   * @adapted explicit root delegation because the Carbon base is outside the JavaScript superclass chain
+   * @delegates IBlueObjectBuilder#Copy
+   * @param {object} source A live object of this object's class.
+   * @param {object} [options] Graph copy row mask.
+   * @returns {?object} This object, or null when copying fails.
+   */
+  Copy(source, options)
+  {
+    return IBlueObjectBuilder.prototype.Copy.call(this, source, options);
+  }
+
+  /**
+   * Creates a copy through this object's root base.
+   * @adapted explicit root delegation because the Carbon base is outside the JavaScript superclass chain
+   * @delegates IBlueObjectBuilder#Clone
+   * @param {object} [options] Graph copy row mask.
+   * @returns {?object} A new object of this object's class, or null when copying fails.
+   */
+  Clone(options)
+  {
+    return IBlueObjectBuilder.prototype.Clone.call(this, options);
+  }
+
+  /**
+   * Creates a copy of the supplied live source through the root base.
+   * @adapted explicit static root delegation because the Carbon base is outside the JavaScript superclass chain
+   * @param {object} source The live source; its class determines the new object.
+   * @param {object} [options] Graph copy row mask.
+   * @returns {?object} A new object of the source's class, or null when copying fails.
+   */
+  static clone(source, options)
+  {
+    return IBlueObjectBuilder.clone(source, options);
+  }
+
+  /**
    * Returns this object's values through its root interface.
    * @delegates IBlueObjectBuilder#GetValues
    * @param {object} [options] The values options.

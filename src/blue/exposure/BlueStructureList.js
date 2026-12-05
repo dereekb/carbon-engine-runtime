@@ -564,6 +564,43 @@ export class BlueStructureList extends Array
   }
 
   /**
+   * Copies a live source into this object through its root base.
+   * @adapted explicit root delegation because the Carbon base is outside the JavaScript superclass chain
+   * @delegates IBlueStructureList#Copy
+   * @param {object} source A live object of this object's class.
+   * @param {object} [options] Graph copy row mask.
+   * @returns {?object} This object, or null when copying fails.
+   */
+  Copy(source, options)
+  {
+    return IBlueStructureList.prototype.Copy.call(this, source, options);
+  }
+
+  /**
+   * Creates a copy through this object's root base.
+   * @adapted explicit root delegation because the Carbon base is outside the JavaScript superclass chain
+   * @delegates IBlueStructureList#Clone
+   * @param {object} [options] Graph copy row mask.
+   * @returns {?object} A new object of this object's class, or null when copying fails.
+   */
+  Clone(options)
+  {
+    return IBlueStructureList.prototype.Clone.call(this, options);
+  }
+
+  /**
+   * Creates a copy of the supplied live source through the root base.
+   * @adapted explicit static root delegation because the Carbon base is outside the JavaScript superclass chain
+   * @param {object} source The live source; its class determines the new object.
+   * @param {object} [options] Graph copy row mask.
+   * @returns {?object} A new object of the source's class, or null when copying fails.
+   */
+  static clone(source, options)
+  {
+    return IBlueStructureList.clone(source, options);
+  }
+
+  /**
    * Returns this object's values through its root interface.
    * @delegates IBlueStructureList#GetValues
    * @param {object} [options] The values options.
