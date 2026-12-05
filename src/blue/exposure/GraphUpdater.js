@@ -702,7 +702,7 @@ export class GraphUpdater
    * its row's `AreEqual` against its `ConvertFromValues`, and our containers of values and a wrapped member, whose
    * `AreEqual` never answers equal, by their values.
    *
-   * @adapted JavaScript values convert through each member row instead of copying native storage.
+   * @adapted JavaScript values convert through each member row; live lists carry the owning key to item inference instead of copying native storage.
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
@@ -724,7 +724,7 @@ export class GraphUpdater
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
         return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
-        return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry, entry.key));
+        return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
       case VARTYPE.RAWSTRUCT:
         return this._CopyToInternal(current, value, false);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
@@ -742,10 +742,10 @@ export class GraphUpdater
           if (this.CopyTo(this._sources.get(value), current) === null) throw GraphUpdater._FAILED;
           return true;
         }
-        if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(current, value);
+        if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(current, value, null, entry.key);
         if (entry.collection === "map") return this._UpdateDict(current, value);
         if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
-        if (entry.collection !== null) return this._UpdateList(current, value);
+        if (entry.collection !== null) return this._UpdateList(current, value, null, entry.key);
         return this._CopyToInternal(current, value, false);
       default:
       {
@@ -846,14 +846,13 @@ export class GraphUpdater
   /**
    * Infers one concrete declared member type without instantiating candidates or selecting an alias factory.
    * @adapted values may omit a member type only when its declaration admits one registered concrete class.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The pointer or object-item row.
+   * @param {string[]} names The declared pointer/item names or the live list IID's canonical name.
    * @param {string} memberKey The owning JavaScript member key for diagnostics.
    * @returns {string} The exact declared registration name.
    * @throws {TypeError} When the member needs an explicit type.
    */
-  _MemberType(entry, memberKey)
+  _MemberType(names, memberKey)
   {
-    const names = entry.edgeType;
     if (names.length !== 1) throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
     const name = names[0], info = ClassInfo.getData(name), declared = getClassRegistration(name);
     if (info === null || info.interface || declared === null)
@@ -879,14 +878,14 @@ export class GraphUpdater
    * @adapted original alias keys are checked against the existing resolved destination, without changing reference resolution.
    * @param {?object} current The object held.
    * @param {?object} value Its values.
-   * @adapted omitted concrete pointer/item types use their declaration for matching and exact factory routing.
+   * @adapted omitted concrete member/item types use supplied type names for matching and exact factory routing.
    * @param {?object} [original=value] The original list-item alias, before list matching resolves it.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [entry=null] Declared member/item context.
+   * @param {string[]|null} [names=null] Declared member/item type names, or live list IID names.
    * @param {string|null} [memberKey=null] The owning member key.
    * @returns {?object} The object.
    * @throws {TypeError} When the values name no registered class.
    */
-  _UpdateObject(current, value, original = value, entry = null, memberKey = null)
+  _UpdateObject(current, value, original = value, names = null, memberKey = null)
   {
     if (value === null) return null;
     const input = value;
@@ -906,8 +905,8 @@ export class GraphUpdater
       if (original !== value && original !== input) this._CheckMemberKeys(resolved, original);
       return resolved;
     }
-    const classId = !this._copying && entry !== null && !Object.hasOwn(value, "_type")
-      ? this._MemberType(entry, memberKey) : value._type;
+    const classId = !this._copying && names !== null && !Object.hasOwn(value, "_type")
+      ? this._MemberType(names, memberKey) : value._type;
     const source = this._copying ? this._sources.get(value) : null;
     if (this._copying && this._pointers.has(source)) return this._pointers.get(source);
     if (!this._copying && current !== null && this._Matches(current, value, classId))
@@ -960,15 +959,15 @@ export class GraphUpdater
    * Ours: the objects an object list's values give, in order: an item with `_guid` matches the first held item of that
    * guid, each held item once, so a guid given twice is matched once; an item without identity matches the held item
    * at its place.
-   * @adapted JavaScript collection values match held roots by session GUID or position; original aliases retain local key validation.
+   * @adapted JavaScript collections carry item type names and match held roots by session GUID or position; original aliases retain local key validation.
    *
    * @param {Array<?object>} items The items held.
    * @param {Array<?object>} values The items' values.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [entry=null] Object-array item context only.
+   * @param {string[]|null} [names=null] Declared object-array or live list item type names.
    * @param {string|null} [memberKey=null] The owning member key.
    * @returns {Array<?object>} The items.
    */
-  _UpdateItems(items, values, entry = null, memberKey = null)
+  _UpdateItems(items, values, names = null, memberKey = null)
   {
     const byGuid = new Map();
     for (const item of items)
@@ -989,7 +988,7 @@ export class GraphUpdater
         byGuid.delete(value._guid);
       }
       else if (i < items.length) held = items[i];
-      next.push(this._UpdateObject(held, value, values[i], entry, memberKey));
+      next.push(this._UpdateObject(held, value, values[i], names, memberKey));
     }
     return next;
   }
@@ -999,19 +998,29 @@ export class GraphUpdater
    * changed: a BlueList through Carbon's IList doors, `Remove(-1)` then `Append` (BlueListUtil.h:594-660),
    * a plain array or Set in place.
    *
-   * @adapted JavaScript values resolve list identities before using the native list mutation doors.
+   * @adapted live IList item inference uses its own canonical IID metadata; optional CLSID and owning row item names do not select a factory.
    * @param {Iterable<?object>} list The list.
    * @param {Array<?object>} values Its items' values.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [entry=null] Object-array item context only.
+   * @param {string[]|null} [names=null] Declared object-array or live list item type names.
    * @param {string|null} [memberKey=null] The owning member key.
    * @returns {boolean} Whether its items or their order changed.
    */
-  _UpdateList(list, values, entry = null, memberKey = null)
+  _UpdateList(list, values, names = null, memberKey = null)
   {
-    const items = Array.from(list), next = this._UpdateItems(items, values, entry, memberKey);
+    const nativeList = this._QueryThisInterface(list, IList);
+    if (nativeList !== null)
+    {
+      const info = {};
+      nativeList.GetInfo(info);
+      const item = ClassInfo.getData(info.iid);
+      const registration = item === null ? null : getClassRegistration(item.classId);
+      names = registration !== null && registration.type === info.iid ? [ item.classId ] : [];
+    }
+
+    const items = Array.from(list), next = this._UpdateItems(items, values, names, memberKey);
     if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
 
-    if (this._QueryThisInterface(list, IList) !== null)
+    if (nativeList !== null)
     {
       if (list.Remove(-1) === false) throw GraphUpdater._FAILED;
       for (const item of next) if (list.Append(item) === false) throw GraphUpdater._FAILED;
@@ -1032,7 +1041,7 @@ export class GraphUpdater
   /**
    * Ours: an array of objects (our STD_VECTOR or VALUES of object rows) from its values, as an object list.
    *
-   * @adapted JavaScript object arrays use the values update and list mutation path.
+   * @adapted JavaScript object arrays supply their item type names to the values update and list mutation path.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
    * @param {?Array<?object>} current The array held, or null.
@@ -1045,12 +1054,12 @@ export class GraphUpdater
   {
     if (values === null || current === null)
     {
-      const next = values === null ? null : this._UpdateItems([], values, entry, memberKey);
+      const next = values === null ? null : this._UpdateItems([], values, entry.edgeType, memberKey);
       if (next === current) return false;
       holder[slot] = next;
       return true;
     }
-    return this._UpdateList(current, values, entry, memberKey);
+    return this._UpdateList(current, values, entry.edgeType, memberKey);
   }
 
   /**
