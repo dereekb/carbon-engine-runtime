@@ -69,26 +69,6 @@ export class Tr2MainWindowState extends IRoot
     static Tr2WindowShowState = Tr2WindowShowState;
 
     /**
-     * Returns an independent copy of this state, as Carbon copies its State
-     * struct.
-     *
-     * @returns {Tr2MainWindowState} The copy.
-     */
-    Clone()
-    {
-        const copy = new Tr2MainWindowState();
-        copy.adapter = this.adapter;
-        copy.presentInterval = this.presentInterval;
-        copy.height = this.height;
-        copy.width = this.width;
-        copy.left = this.left;
-        copy.showState = this.showState;
-        copy.windowMode = this.windowMode;
-        copy.top = this.top;
-        return copy;
-    }
-
-    /**
      * Reports whether applying another state requires device reconfiguration:
      * window mode, adapter, width, height or present interval differ. Throws
      * TypeError unless `other` is a Tr2MainWindowState.
