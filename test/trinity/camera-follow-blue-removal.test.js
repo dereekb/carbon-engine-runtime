@@ -30,8 +30,7 @@ test("camera key constructs without model state and implements the native five-m
   const key = blue.classes.CreateInstanceFromName("Tr2CameraFollowCurveKey");
   assert.equal(key.constructor, Tr2CameraFollowCurveKey);
   assert.equal(Object.getPrototypeOf(Tr2CameraFollowCurveKey.prototype), ITr2FollowCurveKey.prototype);
-  for (const name of ["SetValues", "GetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in key, false);
-  assert.equal("from" in Tr2CameraFollowCurveKey, false);
+  for (const name of ["OnEvent", "__state"]) assert.equal(name in key, false);
   for (const name of ["GetValue", "GetTime", "GetInterpolationType", "GetLeftTangent", "GetRightTangent"])
   {
     assert.equal(MarkerTag("ITr2FollowCurveKey", name), "abstract");

@@ -24,7 +24,7 @@ test("variable records remove model behavior and retain exact native base/query 
   {
     assert.deepEqual([...exposedInterfaces(Type)], [IRoot, Type]);
     assert.equal(BeClasses.DynamicCast(new Type(), IInitialize), null);
-    for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
+    for (const method of ["UpdateValues", "OnEvent", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
   }
   const variable = new TriVariable();

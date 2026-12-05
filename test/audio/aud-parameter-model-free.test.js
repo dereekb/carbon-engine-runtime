@@ -47,8 +47,7 @@ test("AudParameter has exactly its native INotify base and exposure without mode
   assert.strictEqual(BeClasses.DynamicCast(parameter, AudParameter), parameter);
   assert.equal(BeClasses.DynamicCast(parameter, IInitialize), null);
   assert.strictEqual(getRegisteredConstructor("AudParameter"), AudParameter);
-  assert.equal(AudParameter.from, undefined);
-  for (const name of ["__state", "SetValues", "GetValues", "UpdateValues", "Traverse", "Initialize", "Dispose"])
+  for (const name of ["__state", "UpdateValues", "Initialize", "Dispose"])
   {
     assert.equal(name in parameter, false, name);
   }

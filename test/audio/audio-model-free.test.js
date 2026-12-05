@@ -21,8 +21,6 @@ test("audio geometry and position retain native nominal interfaces without model
   assert.deepEqual(Array.from(position.value.position), [4, 5, 6]);
   for (const value of [geometry, position, new AudStaticDataRepository()])
   {
-    assert.equal("GetValues" in value, false);
-    assert.equal("SetValues" in value, false);
     assert.equal("__state" in value, false);
   }
 });

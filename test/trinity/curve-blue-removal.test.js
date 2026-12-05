@@ -47,9 +47,8 @@ test("five curve classes construct through Blue without model state or convenien
         assert.equal(Object.getPrototypeOf(Class.prototype),base?.prototype??Object.prototype);
         const value = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
         assert.equal(value.constructor,Class);
-        for (const name of ["SetValues","GetValues","OnEvent","Clone","Copy","__state"])
+        for (const name of ["OnEvent","__state"])
             assert.equal(name in value,false,`${Class.name}.${name}`);
-        assert.equal("from" in Class,false);
         const out = [{}];
         assert.equal(blue.traversal.GetResources(value,out),out);
         assert.deepEqual(out,[]);

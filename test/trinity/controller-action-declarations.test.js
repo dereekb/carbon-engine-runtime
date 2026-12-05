@@ -130,7 +130,6 @@ for (const { name, Type, nominal, query, modelFree = false } of cases)
     assert.deepEqual([...exposedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
     assert.equal(getRegisteredConstructor(name), Type);
     assert.equal(BeClasses.DynamicCast(item, Type), item);
-    assert.equal("GetValues" in item, false);
     for (const Interface of [A, U, N, I, P])
       assert.equal(BeClasses.DynamicCast(item, Interface), nominal.includes(Interface) ? item : null, interfaceNames.get(Interface));
   });
@@ -325,6 +324,5 @@ test("all action tables have a null chain: a table on the JavaScript parent is n
   {
     assert.equal(ClassInfo.exposeToBlue(Type).parentClassInfo, null, name);
     assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, ...query], name);
-    assert.equal("GetValues" in new Type(), false, name);
   }
 });

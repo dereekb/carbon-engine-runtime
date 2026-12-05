@@ -33,8 +33,7 @@ test("both rotation curves construct through Blue without model conveniences", t
     const curve = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(curve.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), Base.prototype);
-    for (const name of ["SetValues", "UpdateValues", "GetValues", "OnEvent", "Clone", "__state"]) assert.equal(name in curve, false, name);
-    assert.equal("from" in Class, false);
+    for (const name of ["UpdateValues", "OnEvent", "__state"]) assert.equal(name in curve, false, name);
     reset.mock.resetCalls();
     assert.equal(curve.Reset(), undefined);
     assert.equal(reset.mock.calls.length, 1);

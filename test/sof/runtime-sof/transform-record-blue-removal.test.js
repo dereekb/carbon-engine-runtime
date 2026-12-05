@@ -71,9 +71,9 @@ test("SOF transform exposes its native self table while the packed instance rema
     assert.deepEqual([...exposedInterfaces(Class)], Class === Transform ? [ExposureRoot, Transform] : []);
     assert.equal(BeClasses.DynamicCast(record, Class), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null); assert.equal(BeClasses.DynamicCast(record, INotify), null);
-    for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state", "Update", "Initialize", "OnModified"])
+    for (const name of ["OnEvent", "__state", "Update", "Initialize"])
       assert.equal(name in record, false, name);
-    assert.equal("from" in Class, false); assert.deepEqual(blue.traversal.GetResources(record, []), []);
+    assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 

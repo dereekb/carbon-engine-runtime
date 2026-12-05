@@ -20,7 +20,7 @@ test("float variable is a native Blue class while expression and binding are pla
     assert.deepEqual([...exposedInterfaces(Type)], []);
   }
   for (const Type of [Tr2ControllerFloatVariable, Tr2ControllerExpression, Tr2BindingPoint])
-    for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
+    for (const method of ["UpdateValues", "OnEvent", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
 });
 

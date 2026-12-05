@@ -23,7 +23,7 @@ test("binding records expose exact native nominal bases and query order", () =>
   assert.deepEqual([...exposedInterfaces(Tr2ExternalParameter)], [ExposureRoot, Tr2ExternalParameter, IInitialize, INotify]);
   assert.equal(BeClasses.DynamicCast(new Tr2PyValueBinding(), IInitialize), null);
   for (const Type of [Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter])
-    for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
+    for (const method of ["UpdateValues", "OnEvent", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
 });
 

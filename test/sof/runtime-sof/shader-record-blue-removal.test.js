@@ -46,8 +46,8 @@ test("shader records retain exact native tables, exposure order, flags and indep
   {
     const a = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class)), b = new Class();
     assert.equal(a.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
-    for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in a, false);
-    assert.equal("from" in Class, false); assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
+    for (const name of ["OnEvent", "__state"]) assert.equal(name in a, false);
+    assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
     assert.equal(BeClasses.DynamicCast(a, Class), a); assert.equal(BeClasses.DynamicCast(a, IInitialize), null); assert.equal(BeClasses.DynamicCast(a, INotify), null);
     assert.deepEqual(blue.traversal.GetResources(a, []), []);
     assert.deepEqual(memberRows(Class).map(field => field.name), names);

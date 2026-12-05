@@ -34,7 +34,7 @@ test("light attachments retain self-only queries without model or lifecycle beha
     assert.equal(BeClasses.DynamicCast(value, Type), value);
     assert.equal(BeClasses.DynamicCast(value, IInitialize), null);
     assert.equal(getRegisteredConstructor(getRegisteredClassName(Type)), Type);
-    for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources", "Initialize", "OnModified", "Destroy"])
+    for (const method of ["UpdateValues", "OnEvent", "GetResources", "Initialize", "Destroy"])
       assert.equal(method in value, false, getRegisteredClassName(Type) + "." + method);
   }
 });

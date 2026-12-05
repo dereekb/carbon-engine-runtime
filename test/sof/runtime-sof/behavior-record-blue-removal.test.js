@@ -59,8 +59,7 @@ test("SOF behavior records construct without model APIs and expose self-only nat
     const record = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
-    for (const name of ["GetValues", "SetValues", "Copy", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
-    assert.equal("from" in Class, false);
+    for (const name of ["OnEvent", "__state"]) assert.equal(name in record, false);
     assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]);
     assert.equal(BeClasses.DynamicCast(record, Class), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null);

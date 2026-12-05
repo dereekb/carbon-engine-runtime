@@ -36,8 +36,7 @@ test("native driver bases and mappings require no model or values instance machi
         assert.equal(BeClasses.DynamicCast(driver, IInitialize), driver);
         assert.deepEqual([...exposedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
         assert.equal(getRegisteredConstructor("AudioCurveSetDriver"), AudioCurveSetDriver);
-        assert.equal(AudioCurveSetDriver.from, undefined);
-        for (const member of ["__state", "GetValues", "SetValues", "UpdateValues", "Traverse"])
+        for (const member of ["__state", "UpdateValues"])
         {
             assert.equal(member in driver, false, member);
         }

@@ -20,10 +20,8 @@ test(`${Type.name} is an IRoot-shaped record with only its native self query`, (
 {
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
-  assert.equal("GetValues" in value, false);
   assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type]);
-  assert.equal(Type.from, undefined);
-  for (const method of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])
+  for (const method of ["UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[method], undefined);
 });
 

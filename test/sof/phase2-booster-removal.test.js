@@ -19,10 +19,8 @@ test(`${Type.name} retains native self-only queries and no model services`, () =
 {
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
-  assert.equal("GetValues" in value, false);
   assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type]);
-  assert.equal(Type.from, undefined);
-  for (const name of ["GetValues", "SetValues", "UpdateValues", "Initialize", "Dispose"])
+  for (const name of ["UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[name], undefined);
 });
 

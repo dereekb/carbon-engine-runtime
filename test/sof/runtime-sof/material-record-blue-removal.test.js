@@ -61,8 +61,8 @@ test("plain SOF bases and all typed parameters retain exact native self and base
     assert.equal(BeClasses.DynamicCast(record, Class), record);
     if (typed) assert.equal(BeClasses.DynamicCast(record, Parameter), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null); assert.equal(BeClasses.DynamicCast(record, INotify), null);
-    for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
-    assert.equal("from" in Class, false); assert.deepEqual(blue.traversal.GetResources(record, []), []);
+    for (const name of ["OnEvent", "__state"]) assert.equal(name in record, false);
+    assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 

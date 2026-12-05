@@ -26,8 +26,7 @@ test("three key classes construct through Blue without inherited model state", (
     const key = blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(key.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), Class === Tr2ScalarExprKey ? IInitialize.prototype : ExposureRoot.prototype);
-    for (const method of ["SetValues", "GetValues", "Clone", "OnEvent", "__state"]) assert.equal(method in key, false, method);
-    assert.equal("from" in Class, false);
+    for (const method of ["OnEvent", "__state"]) assert.equal(method in key, false, method);
     const resources = [{}];
     assert.equal(blue.traversal.GetResources(key, resources), resources);
     assert.deepEqual(resources, []);

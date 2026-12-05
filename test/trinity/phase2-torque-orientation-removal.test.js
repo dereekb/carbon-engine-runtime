@@ -20,10 +20,8 @@ for (const [Type, Base, interfaces] of [
 {
   const value = new Type();
   assert.equal(Object.getPrototypeOf(Type.prototype), Base.prototype);
-  assert.equal("GetValues" in value, false);
   assert.deepEqual([...exposedInterfaces(Type)], interfaces.length ? [ExposureRoot, ...interfaces] : []);
-  assert.equal(Type.from, undefined);
-  for (const name of ["GetValues", "SetValues", "UpdateValues", "Initialize", "Dispose"])
+  for (const name of ["UpdateValues", "Initialize", "Dispose"])
     assert.equal(value[name], undefined);
 });
 

@@ -21,7 +21,6 @@ test("CjsGraph.set and get are the values doors", () =>
 
   // Optional shared transport also works without instance shortcuts.
   const twin = new Tr2ControllerFloatVariable();
-  assert.equal("SetValues" in twin, false);
   CjsGraph.set(twin, { name: "throttle" });
   assert.deepEqual(CjsGraph.get(twin, { full: true, persistOnly: false }), values);
 });

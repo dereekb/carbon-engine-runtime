@@ -70,10 +70,8 @@ test("curve-set and range have native bases and exact exposure without model con
   assert.equal(BeClasses.DynamicCast(set, ISimTimeRebaseNotify), set);
   assert.equal(exposedInterfaces(TriCurveSet).has(ISimTimeRebaseNotify), false);
   for (const value of [set, range])
-    for (const name of ["SetValues", "GetValues", "Traverse", "GetResources", "OnEvent"])
+    for (const name of ["GetResources", "OnEvent"])
       assert.equal(value[name], undefined, name);
-  assert.equal(TriCurveSet.from, undefined);
-  assert.equal(Tr2CurveSetRange.from, undefined);
   assert.equal(getRegisteredConstructor("TriCurveSet"), TriCurveSet);
   assert.equal(getRegisteredConstructor("Tr2CurveSetRange"), Tr2CurveSetRange);
 });

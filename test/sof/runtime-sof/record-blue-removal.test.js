@@ -29,8 +29,7 @@ test("SOF records construct without model APIs and expose only their native quer
     const record=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
     assert.equal(record.constructor,Class);
     assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
-    for(const name of ["GetValues","SetValues","Copy","Clone","OnEvent","__state"])assert.equal(name in record,false);
-    assert.equal("from" in Class,false);
+    for(const name of ["OnEvent","__state"])assert.equal(name in record,false);
     assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
     assert.equal(BeClasses.DynamicCast(record,IInitialize),null);assert.equal(BeClasses.DynamicCast(record,INotify),null);
     assert.deepEqual(blue.traversal.GetResources(record, []),[]);

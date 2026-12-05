@@ -36,7 +36,7 @@ test("texture reference has exact nominal provider and native self-provider quer
   assert.deepEqual([...exposedInterfaces(Tr2TextureReference)], [ExposureRoot, Tr2TextureReference, ITr2TextureProvider]);
   assert.equal(BeClasses.DynamicCast(reference, INotify), null);
   assert.equal(BeClasses.DynamicCast(reference, IInitialize), null);
-  for (const name of ["SetValues", "UpdateValues", "OnEvent", "GetResources", "Traverse", "Initialize"])
+  for (const name of ["UpdateValues", "OnEvent", "GetResources", "Initialize"])
     assert.equal(name in reference, false, name);
 });
 

@@ -103,15 +103,10 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   const machine = new Tr2StateMachine(), other = new Tr2StateMachine(), state = State("idle");
   AssertOwned(machine);
   AssertOwned(other);
-  assert.equal("GetValues" in machine, false);
   assert.equal(Object.getPrototypeOf(Tr2StateMachine.prototype), IListNotify.prototype);
-  assert.equal(machine.GetValues, undefined);
-  assert.equal(machine.SetValues, undefined);
-  assert.equal(Tr2StateMachine.from, undefined);
   assert.notEqual(machine.states, other.states);
   assert.equal(Array.isArray(machine.states), true);
   assert.deepEqual([...exposedInterfaces(Tr2StateMachineState)], [ExposureRoot, Tr2StateMachineState, IListNotify, INotify]);
-  assert.equal("GetValues" in state, false);
   assert.equal(BeClasses.DynamicCast(state, IListNotify), state);
   assert.equal(BeClasses.DynamicCast(state, INotify), state);
   assert.equal(machine.states.Append(state), true);

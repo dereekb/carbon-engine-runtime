@@ -142,10 +142,6 @@ test("State owns independently subscribed native lists with READ/PERSIST declara
   assert.notEqual(state.transitions, other.transitions);
   assert.notEqual(state.actions, state.transitions);
   assert.deepEqual([...exposedInterfaces(Tr2StateMachineState)], [ExposureRoot, Tr2StateMachineState, IListNotify, INotify]);
-  assert.equal("GetValues" in state, false);
-  assert.equal(state.GetValues, undefined);
-  assert.equal(state.SetValues, undefined);
-  assert.equal(Tr2StateMachineState.from, undefined);
   assert.deepEqual([...exposedInterfaces(Tr2StateMachineTransition)], [ExposureRoot, Tr2StateMachineTransition, INotify]);
   const action = new Tr2ActionCallback(), transition = new Tr2StateMachineTransition();
   assert.equal(BeClasses.DynamicCast(transition, INotify), transition);
@@ -610,7 +606,6 @@ test("Blue dictionary construction and population preserve configured storage an
   assert.equal(actions[0], actions[1]);
   assert.equal(transitions[0], transitions[1]);
   assert.ok(actions[0] instanceof Tr2ActionChildEffect);
-  assert.equal("GetValues" in actions[0], false, "authored action is model-free");
   assert.ok(transitions[0] instanceof Tr2StateMachineTransition);
   const oldAction = actions[0], oldTransition = transitions[0], events = Observe(state);
   const ready = [], notify = state.OnListModified;

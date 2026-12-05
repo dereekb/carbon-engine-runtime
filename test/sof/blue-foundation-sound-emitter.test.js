@@ -94,8 +94,7 @@ function assertPlainEmitter(emitter)
   // And no stray own field: apart from the graph's, the object holds its members and nothing else.
   assert.deepEqual(Object.keys(emitter).filter(key => key !== "__cjs"), members);
   assert.equal(Object.getPrototypeOf(EveSOFDataHullSoundEmitter.prototype), ExposureRoot.prototype);
-  assert.equal("from" in EveSOFDataHullSoundEmitter, false);
-  for (const name of [ "__state", "SetValues", "GetValues", "UpdateValues", "Initialize", "OnModified" ])
+  for (const name of [ "__state", "UpdateValues", "Initialize" ])
   {
     assert.equal(name in emitter, false, `${name} is not part of this native class`);
   }

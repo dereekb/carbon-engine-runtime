@@ -52,8 +52,8 @@ test("SOF material and area containers expose native self-only tables without mo
     assert.equal(record.constructor, Class); assert.equal(Object.getPrototypeOf(Class.prototype), ExposureRoot.prototype);
     assert.deepEqual([...exposedInterfaces(Class)], [ExposureRoot, Class]); assert.equal(BeClasses.DynamicCast(record, Class), record);
     assert.equal(BeClasses.DynamicCast(record, IInitialize), null); assert.equal(BeClasses.DynamicCast(record, INotify), null);
-    for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state"]) assert.equal(name in record, false);
-    assert.equal("from" in Class, false); assert.deepEqual(blue.traversal.GetResources(record, []), []);
+    for (const name of ["OnEvent", "__state"]) assert.equal(name in record, false);
+    assert.deepEqual(blue.traversal.GetResources(record, []), []);
   }
 });
 

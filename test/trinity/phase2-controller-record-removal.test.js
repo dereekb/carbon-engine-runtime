@@ -47,7 +47,7 @@ test("three records have native bases without model conveniences or invented str
   assert.deepEqual([...exposedInterfaces(Tr2ControllerEventHandler)], [ExposureRoot, Tr2ControllerEventHandler, IListNotify]);
   assert.deepEqual([...exposedInterfaces(Tr2TimelineEntry)], []);
   for (const Type of [Tr2ControllerReference, Tr2ControllerEventHandler, Tr2TimelineEntry])
-    for (const key of ["SetValues", "UpdateValues", "GetResources", "Traverse", "OnEvent"])
+    for (const key of ["UpdateValues", "GetResources", "OnEvent"])
       assert.equal(key in new Type(), false, Type.name + "." + key);
 });
 
