@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
+import { blue, BlueResMan, DictReader } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -65,7 +65,7 @@ test("synthetic child turrets load separate real pulse FX graphs; real set accep
   }
   assert.notEqual(children[0].firingEffect,children[1].firingEffect);
   assert.notEqual(children[0].firingEffect.stretch[0],children[1].firingEffect.stretch[0]);
-  const set=CjsGraph.from("EveTurretSet", CjsBlackFormat.readPayload(turretBytes).object);
+  const set=CjsBlackFormat.readRuntime(turretBytes).root;
   assert.equal(set.firingEffect,null,"native set loading is caller-owned");
   set.SetFiringEffect(children[0].firingEffect);
   assert.equal(set.firingEffect,children[0].firingEffect,"SetFiringEffect takes the FX root, not its stretch child");
@@ -93,7 +93,7 @@ async function realPulse(t)
 {
   const bytes=await fixture("pulse_mega_fx.black",2483,"ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
   useFixtureResources(t);
-  return CjsGraph.from("EveTurretFiringFX", CjsBlackFormat.readPayload(bytes).object);
+  return CjsBlackFormat.readRuntime(bytes).root;
 }
 
 async function realBreacher(t)
@@ -102,7 +102,7 @@ async function realBreacher(t)
   assert.equal(bytes.length,5470);
   assert.equal(createHash("sha256").update(bytes).digest("hex"),"706005c7b2ad7026a3ce933c4578db4e11cf4461bd95c196b87eb5e4d72da282");
   useFixtureResources(t);
-  return CjsGraph.from("EveTurretFiringFX", CjsBlackFormat.readPayload(bytes).object);
+  return CjsBlackFormat.readRuntime(bytes).root;
 }
 
 function quadView()
@@ -347,7 +347,7 @@ for (const [method, args] of [
   {
     const bytes=await fixture("pulse_mega_fx.black",2483,"ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
     const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
-    const effect=CjsGraph.from("EveTurretFiringFX", CjsBlackFormat.readPayload(bytes).object);
+    const effect=CjsBlackFormat.readRuntime(bytes).root;
     assert.equal(getRegisteredClassName(effect.stretch[0].constructor),"EveStretch2");
     assert.doesNotThrow(()=>effect[method](...args));
     assert.equal(method in effect.stretch[0],false,"do not invent controller methods on the authored Stretch2");
@@ -394,11 +394,11 @@ for (const role of ["source","dest","stretch","move"])
     assert.ok(replacement.GetComponentRegistry()===registry,"expected component registry membership");
     assert.ok(registry.GetComponents(EveComponentType.LightOwner).includes(replacement));
     if (role==="stretch") assert.equal(getRegisteredClassName(stretch._stretchModifier.constructor),"EveChildModifierStretch");
-    CjsGraph.set(stretch, {display:false});
+    stretch.SetValues({display:false});
     assert.ok(replacement.GetComponentRegistry()===null,"expected component registry membership");
     stretch[`${role}Object`]=original;
     assert.ok(original.GetComponentRegistry()===registry,"native live setters do not test display");
-    CjsGraph.set(stretch, {display:true});
+    stretch.SetValues({display:true});
     assert.ok(original.GetComponentRegistry()===registry,"expected component registry membership");
     stretch[`${role}Object`]=null;
     assert.ok(original.GetComponentRegistry()===null,"expected component registry membership");
@@ -456,7 +456,7 @@ test("controlled persisted stretch-child placement initializes a modifier on the
   payload.stretch[0].stretchObject=payload.stretch[0].sourceObject;
   payload.stretch[0].sourceObject=null;
   const setter=t.mock.method(EveStretch3.prototype,"SetStretchObject",()=>assert.fail("stored hydration bypasses live replacement"));
-  const effect=CjsGraph.from("EveTurretFiringFX", payload),stretch=effect.stretch[0];
+  const effect=new DictReader().CreateObject(payload),stretch=effect.stretch[0];
   assert.equal(setter.mock.callCount(),0);
   assert.equal(stretch.sourceObject,null);
   assert.equal(getRegisteredClassName(stretch.stretchObject.constructor),"EveChildContainer");
@@ -562,7 +562,7 @@ test("real Breacher FX forwards variable writes and start to its authored Stretc
   assert.equal(bytes.length,5470);
   assert.equal(createHash("sha256").update(bytes).digest("hex"),"706005c7b2ad7026a3ce933c4578db4e11cf4461bd95c196b87eb5e4d72da282");
   const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
-  const effect=CjsGraph.from("EveTurretFiringFX", CjsBlackFormat.readPayload(bytes).object);
+  const effect=CjsBlackFormat.readRuntime(bytes).root;
   const stretch=effect.stretch[0];
   assert.equal(getRegisteredClassName(stretch.constructor),"EveStretch3");
   assert.equal(stretch.controllers.length,1);

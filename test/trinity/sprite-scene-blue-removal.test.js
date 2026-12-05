@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
@@ -36,8 +35,8 @@ const context={GetViewTransform:()=>mat4.create()};
 // Destruct is now an explicit scene resource cleanup method, not an inherited model helper.
 test("Scene uses its native primary and exact query while removing model helpers",()=>{
  const scene=blue.classes.CreateInstanceFromName("Tr2Sprite2dScene");assert.equal(scene.constructor,Tr2Sprite2dScene);assert.equal(Object.getPrototypeOf(Tr2Sprite2dScene.prototype),ITr2Scene.prototype);assert.equal(Object.getPrototypeOf(ITr2Scene.prototype),ITr2Updateable.prototype);
- assert.deepEqual([...exposedInterfaces(Tr2Sprite2dScene)],[ExposureRoot, Tr2Sprite2dScene, ITr2Scene, ITr2Updateable, INotify]);for(const name of ["SetValues","GetValues","Clone","Traverse","GetResources","OnEvent"])assert.equal(name in scene,false);
- assert.equal("from" in Tr2Sprite2dScene,false);assert.equal(blue.classes.CreateInstanceFromName("ITr2Scene"),null);assert.throws(()=>new ITr2Scene().Render(context),/must be implemented/);
+ assert.deepEqual([...exposedInterfaces(Tr2Sprite2dScene)],[ExposureRoot, Tr2Sprite2dScene, ITr2Scene, ITr2Updateable, INotify]);for(const name of ["GetResources","OnEvent"])assert.equal(name in scene,false);
+ assert.equal(blue.classes.CreateInstanceFromName("ITr2Scene"),null);assert.throws(()=>new ITr2Scene().Render(context),/must be implemented/);
  const list=new BlueList(ITr2Scene);assert.equal(list.Append(scene),true);assert.equal(list.Append({Update(){},Render(){}}),false);
 });
 
@@ -73,7 +72,7 @@ test("required updateable and curve calls fail rather than skip malformed object
 
 test("declared persisted hydration preserves aliases and actual owner scene identity",()=>{
  const scene=new DictReader().CreateObject({_type:"Tr2Sprite2dScene",name:"ui",translation:[1,2,3],displayX:7,children:[{_type:"Tr2Sprite2dRenderJob"}],curveSets:[]});assert.equal(scene.displayX,7);assert.deepEqual([...scene.translation],[7,2,3]);assert.equal(scene.children[0].constructor,Tr2Sprite2dRenderJob);
- scene.displayY=9;const data=CjsGraph.get(scene, { full: true, persistOnly:true,forceTypeTags:true });assert.equal(data.displayX,7);assert.equal(data.displayY,9);assert.equal("maxSpriteCount" in data,false);const copy=new DictReader().CreateObject({...data,_type:"Tr2Sprite2dScene"});assert.equal(copy.name,"ui");assert.equal(copy.displayX,7);assert.equal(copy.displayY,9);
+ scene.displayY=9;const data=scene.GetValues({ skipGUIDs: true });assert.equal(data.translation[0],7);assert.equal(data.translation[1],9);assert.equal("maxSpriteCount" in data,false);const copy=new DictReader().CreateObject({...data,_type:"Tr2Sprite2dScene"});assert.equal(copy.name,"ui");assert.equal(copy.displayX,7);assert.equal(copy.displayY,9);
  const owner=new Tr2RenderNodeSprite2dScene();owner.scene=copy;assert.equal(owner.Validate([[32,32]],[],0,0),true);
 });
 

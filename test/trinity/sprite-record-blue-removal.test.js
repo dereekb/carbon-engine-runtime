@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -22,19 +21,19 @@ for(const [Class,fields,types,table]of [
 ])test(getRegisteredClassName(Class)+" native declaration and exposure shape",()=>{
  const value=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));assert.equal(value.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Class === Tr2Sprite2dLineTraceVertex ? ExposureRoot.prototype : Object.prototype);
  // Values hold exposed rows only. Carbon exposes no clip-rect field (ITr2Sprite2dRenderer.h:62-76, no
- // exposure or structure definition), so its values are empty; own keys also hold the graph's state field on an IRoot.
- assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })),Class === Tr2Sprite2dClipRect ? [] : fields);
+ // exposure or structure definition), so its values hold only its _type; own keys also hold the graph's state field on an IRoot.
+ assert.deepEqual(Object.keys(blue.classes.graph.GetValues(value)),Class === Tr2Sprite2dClipRect ? ["_type"] : ["_type",...fields]);
  // And no stray own field: apart from the graph's, the object holds its declared fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
  assert.deepEqual(fields.map(key=>VarEntry.typeNameOf(fieldRow(Class, key))),types);assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
- for(const key of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(key in value,false);assert.equal("from" in Class,false);
+ for(const key of ["OnEvent","GetResources"])assert.equal(key in value,false);
 });
 
 test("line trace vertex has independent native defaults and persistent typed record copying",()=>{
  const first=new Tr2Sprite2dLineTraceVertex(),second=new Tr2Sprite2dLineTraceVertex();assert.equal(first.name,"");assert.deepEqual([...first.position],[0,0]);assert.deepEqual([...first.color],[1,1,1,1]);assert.notEqual(first.position,second.position);assert.notEqual(first.color,second.color);
  const list=new BlueList(Tr2Sprite2dLineTraceVertex);assert.equal(list.Append(first),true);assert.equal(list.Append({}),false);
  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(first, {name:"point",position:[2,3],color:[0,1,0,1]});blue.classes.CopyTo(first,second);assert.equal(second.name,"point");assert.deepEqual([...second.position],[2,3]);assert.deepEqual([...second.color],[0,1,0,1]);assert.notEqual(first.position,second.position);
- const written=CjsGraph.get(second, { full: true, persistOnly:true });assert.deepEqual(Object.keys(written),["name","position","color"]);assert.equal(written.name,"point");
+ const written=second.GetValues();assert.deepEqual(Object.keys(written),["_type","name","position","color"]);assert.equal(written.name,"point");
 });
 
 test("actual line trace append and update retain records, transform values and dirty state",()=>{

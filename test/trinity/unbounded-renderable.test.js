@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 // Trinity loads before any sub-path: its index hands the device its classes (TriDevice.registerClasses).
 import "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { Tr2QuadRenderer } from "../../npm/dist/trinity/core/index.js";
 import { EveComponentRequiredMethods, EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
 import { IEveUnboundedRenderable } from "../../npm/dist/trinity/eve/IEveUnboundedRenderable.js";
@@ -27,7 +27,7 @@ test("IEveUnboundedRenderable declares Carbon's two pure virtuals (h:16-17) and 
 
 test("EveChildTurret lists IEveUnboundedRenderable as its third C++ base (h:16-19)", () =>
 {
-  const info = CjsGraph.getClassInfo(EveChildTurret);
+  const info = ClassInfo.exposeToBlue(EveChildTurret);
   assert.equal(info.baseList[2], IEveUnboundedRenderable);
 });
 

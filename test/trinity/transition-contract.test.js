@@ -78,10 +78,8 @@ test("model-free Transition retains its exact query contract and native stored-m
   const transition = new Type();
   assert.deepEqual([...exposedInterfaces(Type)], [ExposureRoot, Type, INotify]);
   assert.equal(BeClasses.DynamicCast(transition, INotify), transition);
-  assert.equal("GetValues" in transition, false);
   assert.equal(Object.getPrototypeOf(Type.prototype), INotify.prototype);
-  for (const name of ["GetValues", "SetValues", "UpdateValues"]) assert.equal(transition[name], undefined);
-  assert.equal(Type.from, undefined);
+  assert.equal(transition.UpdateValues, undefined);
   const members = memberRows(Type).filter(field => field.owner.ctor === Type);
   const properties = propertyRows(Type).filter(field => field.owner.ctor === Type);
   assert.deepEqual(members.map(field => field.name), ["name", "condition"]);

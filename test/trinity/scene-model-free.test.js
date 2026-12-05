@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { EveSpaceScene, EveEffectRoot2, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { ShadowQuality } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
@@ -19,20 +18,19 @@ test("real nebula scene changes update only the notified texture and release emp
   scene.envMap1ResPath = assets.c07.object.envMap1ResPath;
   assert.equal(scene.envMap1, original, "negative control: raw assignment never refreshes the provider");
   const count = requests.length;
-  CjsGraph.set(scene, { envMap1ResPath: scene.envMap1ResPath });
+  scene.SetValues({ envMap1ResPath: scene.envMap1ResPath });
   assert.equal(requests.length, count, "equal SetValues is not a manual refresh");
   scene.OnModified("envMap1ResPath");
   assert.equal(requests.length, count + 1);
   assert.equal(scene.envMap1.path, assets.c07.object.envMap1ResPath);
   assert.notEqual(scene.envMap1, original);
   assert.equal(scene.envMap2, unrelated);
-  CjsGraph.set(scene, { envMap1ResPath: "" });
+  scene.SetValues({ envMap1ResPath: "" });
   assert.equal(scene.envMap1, null);
   assert.equal(requests.length, count + 1);
-  CjsGraph.set(scene, { lowQualityNebulaResPath: assets.c07.object.lowQualityNebulaResPath });
+  scene.SetValues({ lowQualityNebulaResPath: assets.c07.object.lowQualityNebulaResPath });
   assert.equal(requests.length, count + 1);
   assert.equal(register.mock.callCount(), 0, "property edits must not re-run scene initialization");
-  assert.equal("GetValues" in scene, false);
 });
 
 test("scene probe and shadow edits retain native property-specific branches", t =>

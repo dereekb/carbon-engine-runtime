@@ -23,7 +23,6 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 
@@ -562,7 +561,7 @@ test("runtime instance data builds the standard transform stream", () =>
   assert.equal(data.dirty, false);
   assert.equal(Object.hasOwn(data, "gpuBuffer"), false);
 
-  const restored = Tr2RuntimeInstanceData.from({ ...CjsGraph.get(data, { full: true, persistOnly: true }), ...data.GetOwnValues() });
+  const restored = Tr2RuntimeInstanceData.from({ ...data.GetValues(), ...data.GetOwnValues() });
   assert.deepEqual(restored.GetItem(0), data.GetItem(0));
   assert.deepEqual(Array.from(restored.aabbMin), [5, 6, 7]);
   assert.deepEqual(Array.from(restored.aabbMax), [5, 6, 7]);
@@ -789,7 +788,7 @@ test("TriProjection keeps explicit exposure order and its cached transform adapt
   assertMatrixValues(out, cached);
   out[0] = 9;
   assertAlmostEquals(cached[0], 0.25);
-  const written = CjsGraph.get(projection, { full: true, persistOnly: true });
+  const written = projection.GetValues();
   for (const key of ["transform", "projectionType", "fov", "aspect", "left", "right", "bottom", "top", "zn", "zf", "customTransform"])
   {
     assert.equal(Object.hasOwn(written, key), false, key + " is not persisted");

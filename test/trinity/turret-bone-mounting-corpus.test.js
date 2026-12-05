@@ -72,7 +72,7 @@ async function assets(t, slots = [1, 2, 8])
   ship.PrepareForAnimation();
   const sets = slots.map(slot =>
   {
-    const set = CjsGraph.from("EveTurretSet", CjsBlackFormat.readPayload(data.turretBytes).object);
+    const set = CjsBlackFormat.readRuntime(data.turretBytes).root;
     set.geometryResPath = turretGeometryPath;
     set.slotNumber = slot;
     set.lodLevel = EveTurretSet.LOD.LOD_HIGHEST;

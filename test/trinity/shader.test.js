@@ -328,8 +328,8 @@ test("SetEffectPathName always initializes; equal values-door writes do not", ()
   effect.SetEffectPathName("res:/effect/test.sm_hi");
   assertEquals(initializeCount, 2);
   // The values door skips an equal write.
-  CjsGraph.set(effect, { effectFilePath: "res:/effect/other.sm_hi" });
-  CjsGraph.set(effect, { effectFilePath: "res:/effect/other.sm_hi" });
+  effect.SetValues({ effectFilePath: "res:/effect/other.sm_hi" });
+  effect.SetValues({ effectFilePath: "res:/effect/other.sm_hi" });
   assertEquals(initializeCount, 3);
   assertEquals(((fieldRow(Tr2Effect, "effectFilePath")?.flags & EDITFLAGS.NOTIFY) !== 0), true);
   effect.effectFilePath = "res:\\effect\\Ship\\main.sm_hi";
@@ -831,10 +831,8 @@ function assertCarbonMethod(ctor, methodName, status)
 
 test("effect named-map setters accept unique-name maps with class-claimed inference", () =>
 {
-  // Tr2Effect carries no values methods of ours; the
-  // name maps go to the effect's own setters directly.
+  // The name maps go to the effect's own setters directly.
   const effect = new Tr2Effect();
-  assertEquals("SetValues" in effect, false);
   effect.effectFilePath = "res:/fx/ship.fx";
   assert(effect.SetParameters({
     Gloss: 0.5,

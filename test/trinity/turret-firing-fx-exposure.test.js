@@ -3,7 +3,6 @@
 // See runtime/docs/architecture.md § Native interface exposure.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { YamlWriter } from "../../npm/dist/blue/index.js";
@@ -48,14 +47,14 @@ test("EveTurretFiringFX firing delays are the twelve muzzle records' constant de
 {
   const delays = Array.from({ length: 12 }, (_, i) => (i + 1) * 0.125);
   const values = Object.fromEntries(delays.map((delay, i) => [ `firingDelay${i + 1}`, delay ]));
-  const fx = CjsGraph.from("EveTurretFiringFX", values);
+  const fx = EveTurretFiringFX.from(values);
   assert.equal(fx._perMuzzleData.length, 12);
   assert.deepEqual(fx._perMuzzleData.map(data => data.constantDelay), delays);
   assert.ok(fx._perMuzzleData.every(data => data.muzzlePositionBoneID === EveTurretFiringFX.INVALID_INDEX));
 
   const restored = new YamlReader().CreateObjectFromString(new YamlWriter().WriteObjectToString(fx));
   assert.deepEqual(restored._perMuzzleData.map(data => data.constantDelay), delays);
-  const exported = CjsGraph.get(restored, { full: true, persistOnly: false });
+  const exported = restored.GetValues();
   assert.deepEqual(delays.map((_, i) => exported[`firingDelay${i + 1}`]), delays);
 
   // A shorter stretch list does not shrink the records or drop a delay.

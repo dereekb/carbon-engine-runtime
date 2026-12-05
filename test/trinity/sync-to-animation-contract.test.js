@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
@@ -87,11 +86,7 @@ test("Sync is model-free with nominal finalizer composition, native empty defaul
   const finalizer = new Type(), controller = new Tr2Controller();
   assert.equal(BeClasses.DynamicCast(finalizer, Type), finalizer);
   assert.equal(BeClasses.DynamicCast(finalizer, ITr2StateMachineStateFinalizer), finalizer);
-  assert.equal("GetValues" in finalizer, false);
   assert.equal(Object.getPrototypeOf(Type.prototype), ITr2StateMachineStateFinalizer.prototype);
-  assert.equal(Type.from, undefined);
-  assert.equal(finalizer.GetValues, undefined);
-  assert.equal(finalizer.SetValues, undefined);
   assert.equal(finalizer.Link, ITr2StateMachineStateFinalizer.prototype.Link);
   assert.equal(finalizer.Unlink, ITr2StateMachineStateFinalizer.prototype.Unlink);
   assert.equal(finalizer.Link(controller), undefined);
@@ -122,7 +117,6 @@ test("Sync retains exact exposure and composition in a fresh process", () =>
       assert.deepEqual([...exposedInterfaces(Tr2SyncToAnimation)], [IRoot, Tr2SyncToAnimation, ITr2StateMachineStateFinalizer]);
       const finalizer = new Tr2SyncToAnimation();
       assert.equal(Object.getPrototypeOf(Tr2SyncToAnimation.prototype), ITr2StateMachineStateFinalizer.prototype);
-      assert.equal("GetValues" in finalizer, false);
       assert.equal(BeClasses.DynamicCast(finalizer, ITr2StateMachineStateFinalizer), finalizer);
     `
   ], { encoding: "utf8", timeout: 30000, windowsHide: true });
@@ -223,11 +217,9 @@ test("a real owner uses the base layer for an empty mask and permits an absent n
 
 test("DictReader creates a registered Sync finalizer without an inherited values factory", () =>
 {
-  assert.equal(Type.from, undefined);
   const declared = new DictReader().CreateObject({ mask: "declared-mask" }, Type);
   assert.equal(declared.constructor, Type);
   assert.equal(declared.mask, "declared-mask");
-  assert.equal("GetValues" in declared, false);
   const named = new DictReader().CreateObject({ _type: "Tr2SyncToAnimation", mask: "named-mask" });
   assert.equal(named.constructor, Type);
   assert.notEqual(named, declared);
@@ -259,7 +251,7 @@ test("State scalar-reference transports retain a real Sync finalizer and its mas
   });
   assert.equal(source.finalizer.constructor, Type);
   assert.equal(source.finalizer.mask, "nested-mask");
-  assert.equal(CjsGraph.get(source, { full: true, persistOnly: true }).finalizer.mask, "nested-mask");
+  assert.equal(source.GetValues().finalizer.mask, "nested-mask");
   const live = new Type();
   live.mask = "live-mask";
   new DictReader().ReadIRoot(source, { finalizer: live });

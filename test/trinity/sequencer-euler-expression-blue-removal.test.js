@@ -6,7 +6,6 @@ import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriQuaternionFunction, ITriScalarFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -34,8 +33,8 @@ for(const [Class,Base,table] of [
  const instance=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));
  assert.equal(instance.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
  assert.deepEqual([...exposedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
- for(const method of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])assert.equal(method in instance,false);
- assert.equal("from" in Class,false);assert.equal(instance.Reset,ITriFunction.prototype.Reset);
+ for(const method of ["OnEvent","GetResources"])assert.equal(method in instance,false);
+ assert.equal(instance.Reset,ITriFunction.prototype.Reset);
  const list=new BlueList(ITriFunction);assert.equal(list.Append(instance),true);
 });
 
@@ -68,7 +67,7 @@ for(const [Class,field,Child]of [[TriVectorSequencer,"functions",Tr2CurveVector3
  const curve=new Class(),list=curve[field];assert.equal(list instanceof BlueList,true);assert.equal(list.Append({}),false);
  new DictReader().ReadIRoot(curve, {[field]:[{_type:getRegisteredClassName(Child),name:"child"}]});assert.equal(curve[field],list);assert.equal(list[0].constructor,Child);
  const copy=new Class(),copyList=copy[field];blue.classes.CopyTo(curve,copy);assert.equal(copy[field],copyList);assert.notEqual(copyList[0],list[0]);assert.equal(copyList[0].name,"child");
- assert.equal(CjsGraph.get(curve, { full: true, persistOnly:true })[field][0].name,"child");
+ assert.equal(curve.GetValues()[field][0].name,"child");
  if(Class!==Tr2CurveEulerRotationExpression){assert.equal(VarEntry.typeNameOf(fieldRow(Class, "name")),"wstring");assert.equal(VarEntry.typeNameOf(fieldRow(Class, "start")),"int64");}
 });
 
@@ -91,12 +90,12 @@ test("Euler stored hydration bypasses live setter then factory Initialize compil
   curve.expressionYaw="1";assert.equal(liveCalls,1);
   const factory=new DictReader().CreateObject({_type:"Tr2CurveEulerRotationExpression",expressionYaw:"0.25",expressionPitch:"0.5",expressionRoll:"0.75"});
   assert.ok(factory._programs.every(program=>program.IsValid()));assert.deepEqual(factory._programs.map(program=>program.source),["0.25","0.5","0.75"]);
-  const saved=CjsGraph.get(factory, { full: true, persistOnly:true });assert.equal(saved.expressionYaw,"0.25");assert.equal(Object.hasOwn(saved,"_expressionYaw"),false);
+  const saved=factory.GetValues();assert.equal(saved._expressionYaw,"0.25");assert.equal(Object.hasOwn(saved,"expressionYaw"),false);
  }finally{Tr2CurveEulerRotationExpression.prototype.SetExpressionYaw=original;}
 });
 
 test("Euler SOF lazy compilation and typed scalar input times remain available",()=>{
- const curve=new Tr2CurveEulerRotationExpression();CjsGraph.set(curve, {expressionYaw:"time"});assert.equal(curve._programs[0],null);
+ const curve=new Tr2CurveEulerRotationExpression();curve.SetValues({_expressionYaw:"time"});assert.equal(curve._programs[0],null);
  curve.timeScale=2;const out=quat.create();curve.GetValueAt(2,out);assert.ok(curve._programs[0]);assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),1,0,0)]);
  class Scalar extends ITriScalarFunction{ static className = "Scalar";GetValueAt(time){return time+3;}} meta.define({ name: "Scalar", interfaces: [ ITriScalarFunction ] })(Scalar);
  const input=new Scalar();curve.inputs.Append(input);assert.equal(curve.GetInputValue(0),4);assert.equal(curve.GetInputValue__Time(0,5),8);assert.equal(curve.GetInputValue(8),0);
@@ -110,8 +109,8 @@ test("Euler curve set dispatch samples the retained expression program",()=>{
 
 test("Euler real SOF warm hydration replaces only successful nonempty programs",()=>{
  const curve=new Tr2CurveEulerRotationExpression(),out=quat.create();curve.expressionYaw="0.25";
- const initial=curve._programs[0];CjsGraph.set(curve, {expressionYaw:"0.75"}); assert.equal(curve._programs[0],initial);curve.GetValueAt(2,out);assert.notEqual(curve._programs[0],initial);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
- const retained=curve._programs[0];CjsGraph.set(curve, {expressionYaw:"("});curve.GetValueAt(2,out);assert.equal(curve.expressionYaw,"(");assert.equal(curve._programs[0],retained);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
- CjsGraph.set(curve, {expressionYaw:""});curve.GetValueAt(2,out);assert.equal(curve._programs[0],retained);assert.equal(curve.expressionYaw,"");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
+ const initial=curve._programs[0];curve.SetValues({_expressionYaw:"0.75"}); assert.equal(curve._programs[0],initial);curve.GetValueAt(2,out);assert.notEqual(curve._programs[0],initial);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
+ const retained=curve._programs[0];curve.SetValues({_expressionYaw:"("});curve.GetValueAt(2,out);assert.equal(curve.expressionYaw,"(");assert.equal(curve._programs[0],retained);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
+ curve.SetValues({_expressionYaw:""});curve.GetValueAt(2,out);assert.equal(curve._programs[0],retained);assert.equal(curve.expressionYaw,"");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
  curve.SetExpressionYaw("(");assert.equal(curve.expressionYaw,"");assert.equal(curve._programs[0],retained);
 });

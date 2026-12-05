@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -54,7 +53,7 @@ test("native six-verb sprite interface stays abstract and model-free",()=>{
 
 test("base and real descendants lose inherited model machinery while retaining exact native contracts",()=>{
  assert.equal(Object.getPrototypeOf(Tr2SpriteObjectBase.prototype),ITr2SpriteObject.prototype);
- for(const Class of descendants){const value=new Class();for(const name of ["SetValues","GetValues","Clone","Traverse","GetResources","OnEvent"])assert.equal(name in value,false,Class.name+"."+name);assert.equal("from" in Class,false);assert.deepEqual([...exposedInterfaces(Class)],CARBON_TABLES.get(Class).length ? [ExposureRoot, ...CARBON_TABLES.get(Class)] : [],Class.name);assert.equal(BeClasses.DynamicCast(value,ITr2SpriteObject),value);assert.equal(BeClasses.DynamicCast(value,INotify),value);}
+ for(const Class of descendants){const value=new Class();for(const name of ["GetResources","OnEvent"])assert.equal(name in value,false,Class.name+"."+name);assert.deepEqual([...exposedInterfaces(Class)],CARBON_TABLES.get(Class).length ? [ExposureRoot, ...CARBON_TABLES.get(Class)] : [],Class.name);assert.equal(BeClasses.DynamicCast(value,ITr2SpriteObject),value);assert.equal(BeClasses.DynamicCast(value,INotify),value);}
  const list=new BlueList(ITr2SpriteObject);assert.equal(list.Append(new Tr2Sprite2dRenderJob()),true);assert.equal(list.Append({SetDirty(){},GatherSprites(){}}),false);
 });
 
@@ -100,5 +99,5 @@ test("actual RenderJob gathers and picks using inherited display state without m
 test("dictionary copy persists only pickState and declared traversal excludes the parent link",()=>{
  const parent=new Tr2Sprite2dContainerBase(),value=new Tr2Sprite2dRenderJob();value.SetParent(parent);value.auxMouseover=parent;value.name="authored";value.pickState=2;value.display=false;
  const clone=new Tr2Sprite2dRenderJob();blue.classes.CopyTo(value,clone);assert.equal(clone.pickState,2);assert.equal(clone.name,"");assert.equal(clone.display,true);
- const written=CjsGraph.get(value, { full: true, persistOnly:true });assert.deepEqual(written,{pickState:2});assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "auxMouseover")),"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
+ const written=value.GetValues();assert.deepEqual(written,{_type:"Tr2Sprite2dRenderJob",pickState:2});assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "auxMouseover")),"rootWeak");const nodes=[value,...blue.FindAllReferences(value).keys()];assert.equal(nodes.includes(parent),false);assert.equal(nodes.includes(value),true);
 });

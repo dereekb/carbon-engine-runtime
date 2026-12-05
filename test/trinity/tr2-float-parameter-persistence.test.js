@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader, YamlWriter } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import "../../npm/dist/trinity/index.js";
@@ -10,8 +9,8 @@ import { Tr2FloatParameter } from "../../npm/dist/trinity/shader/parameter/Tr2Fl
 
 test("a persisted value reaches the typed storage and GetDestination hands out that storage", () =>
 {
-  // A black payload reaches CjsGraph.from as plain values, as CjsBlackFormat.readPayload returns them.
-  const parameter = CjsGraph.from("Tr2FloatParameter", { _type: "Tr2FloatParameter", name: "Glow", value: 2.5 });
+  // Values are keyed by JavaScript key: the persisted value row stores into _value.
+  const parameter = Tr2FloatParameter.from({ _type: "Tr2FloatParameter", name: "Glow", _value: 2.5 });
   assert.equal(parameter.constructor, Tr2FloatParameter);
   assert.equal(parameter.GetValue(), 2.5);
   const { dest, size } = parameter.GetDestination();
@@ -27,9 +26,9 @@ test("the value row writes a scalar to values and to red text and reads back", (
   const parameter = new Tr2FloatParameter();
   parameter.name = "Glow";
   parameter.SetValue(0.75);
-  const values = CjsGraph.get(parameter, { full: true, persistOnly: true });
-  assert.equal(values.value, 0.75);
-  assert.equal(typeof values.value, "number");
+  const values = parameter.GetValues();
+  assert.equal(values._value, 0.75);
+  assert.equal(typeof values._value, "number");
 
   const text = new YamlWriter().WriteObjectToString(parameter);
   assert.match(text, /value: 0\.75/);

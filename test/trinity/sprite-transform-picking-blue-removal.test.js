@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,8 +26,7 @@ test("PickingMask is an independent native IRoot record with only its own query"
  const mask=blue.classes.CreateInstanceFromName("Tr2Sprite2dPickingMask");
  assert.equal(mask.constructor,Tr2Sprite2dPickingMask);
  assert.equal(Object.getPrototypeOf(Tr2Sprite2dPickingMask.prototype),ExposureRoot.prototype);
- for(const name of ["SetValues","GetValues","Clone","Traverse","GetResources","OnEvent"])assert.equal(name in mask,false);
- assert.equal("from" in Tr2Sprite2dPickingMask,false);
+ for(const name of ["GetResources","OnEvent"])assert.equal(name in mask,false);
  assert.deepEqual([...exposedInterfaces(Tr2Sprite2dPickingMask)],[ExposureRoot, Tr2Sprite2dPickingMask]);
  assert.equal(mask.maskPath,"");assert.equal(mask.mask,null);assert.equal(mask.channel,3);
  for(const name of ["threshold","leftEdge","topEdge","rightEdge","bottomEdge"])assert.equal(mask[name],0);
@@ -51,7 +49,7 @@ test("direct writes run the live resource acquisition property, which the dictio
  // maskPath is a MAP_PROPERTY, not PERSIST (DictReader.cpp:706).
  assert.throws(()=>DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(mask, {maskPath:"res:/test/other-mask.png"}),/Invalid attribute/);
  DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(mask, {channel:2,leftEdge:1});mask.maskPath="res:/test/other-mask.png";assert.equal(mask.maskPath,"res:/test/other-mask.png");assert.equal(stub.requests.length,count+2);assert.equal(mask.mask,image);
- const result=CjsGraph.get(mask, { full: true, persistOnly: false });assert.equal("maskPath" in result,false);assert.equal("mask" in result,false);assert.equal("_maskPath" in result,false);
+ const result=mask.GetValues();assert.equal("maskPath" in result,false);assert.equal("mask" in result,false);assert.equal("_maskPath" in result,false);
  mask.maskPath="";assert.equal(mask.mask,null);assert.equal(stub.requests.length,count+2);
 });
 
