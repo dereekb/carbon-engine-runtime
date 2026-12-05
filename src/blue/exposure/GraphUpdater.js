@@ -121,11 +121,11 @@ export class GraphUpdater
   _sources = new Map();
 
   /**
-   * Ours: `Update`'s change record, each object changed to the JavaScript keys of its changed members.
+   * Ours: whether `Update` changed a member of any object.
    *
-   * @type {Map<object, string[]>}
+   * @type {boolean}
    */
-  _changes = new Map();
+  _changed = false;
 
   /**
    * Ours: `Update`'s anchors, each `_id` the values give to the object it names, for a later `{ _ref }`.
@@ -469,16 +469,15 @@ export class GraphUpdater
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
-   * @adapted partial JavaScript-keyed values use member converters with operation-scoped pointer retirement and return a change record.
+   * @adapted partial JavaScript-keyed values use member converters with operation-scoped pointer retirement and return whether anything changed.
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
    * @param {{mask?: number, skipInitialize?: boolean}} [options={}] The rows
    *   walked (`ClassInfo.RowMask` bits), and whether
    *   the objects made are left for the caller to initialize.
    * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when this update removes an existing pointer.
-   * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
-   *   nothing changed or a container operation or OnModified answered false, which fails the update as it fails Carbon's attribute set
-   *   (BluePyWrap.cpp:944-950).
+   * @returns {boolean} True when a member of any object changed; false when nothing changed or a container operation
+   *   or OnModified answered false, which fails the update as it fails Carbon's attribute set (BluePyWrap.cpp:944-950).
    */
   Update(object, values, options = {}, desMan = null)
   {
@@ -490,7 +489,7 @@ export class GraphUpdater
       this._updateOperation = { desMan };
       this._IndexValues(values);
       this._CopyToInternal(object, values, false);
-      return this._changes.size === 0 ? false : this._changes;
+      return this._changed;
     }
     catch (error)
     {
@@ -499,7 +498,7 @@ export class GraphUpdater
     }
     finally
     {
-      this._changes = new Map();
+      this._changed = false;
       this._ids.clear();
       this._definitions.clear();
       this._updateOperation = null;
@@ -533,7 +532,7 @@ export class GraphUpdater
     }
     finally
     {
-      this._changes = new Map();
+      this._changed = false;
       this._ids.clear();
       this._definitions.clear();
     }
@@ -595,7 +594,7 @@ export class GraphUpdater
         this._anchorNumber = 0;
         this._sources.clear();
         this._pointers.clear();
-        this._changes = new Map();
+        this._changed = false;
         this._ids.clear();
         this._definitions.clear();
       }
@@ -660,7 +659,7 @@ export class GraphUpdater
       if (!(entry.index >= 0 ? this._UpdateElements(dest, entry, value, createdOwner) : this._UpdateMember(dest, entry, value, undefined, undefined, createdOwner))) continue;
       changed.push(entry.key);
     }
-    if (changed.length !== 0) this._changes.set(dest, changed);
+    if (changed.length !== 0) this._changed = true;
 
     // @adapted graph copies and updates tell changed NOTIFY members after all values are set;
     // Carbon's Copier tells every changed member inline (Copier.cpp:141-146, :187).

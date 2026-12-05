@@ -79,8 +79,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: explicit child type remains accepted`, () =>
     {
         const owner = new InferenceOwner();
-        const changed = owner.SetValues({ child: { _type: "MemberInferenceLeaf", value: 8 } }, options);
-        assert.ok(changed instanceof Map);
+        assert.equal(owner.SetValues({ child: { _type: "MemberInferenceLeaf", value: 8 } }, options), true);
         assert.equal(owner.child.constructor, InferenceLeaf);
         assert.equal(owner.child.value, 8);
     });
@@ -88,8 +87,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: single concrete pointer declaration supplies omitted type`, () =>
     {
         const owner = new InferenceOwner();
-        const changed = owner.SetValues({ child: { value: 9 } }, options);
-        assert.ok(changed instanceof Map);
+        assert.equal(owner.SetValues({ child: { value: 9 } }, options), true);
         assert.equal(owner.child.constructor, InferenceLeaf);
         assert.equal(owner.child.value, 9);
     });

@@ -93,8 +93,7 @@ export class CjsBlueClassesGraph
    * @param {object} target The object written.
    * @param {object} values Plain-object values to write; the root's `_type` may be left out.
    * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask` and `skipInitialize`.
-   * @returns {Map<object, string[]>|false} Each object changed, to the keys of its changed members; false when
-   *   nothing changed.
+   * @returns {boolean} True when a member of any object changed, else false.
    * @throws {TypeError} For a non-plain root, a target that is not built, or values a member refuses.
    */
   SetValues(target, values, options = {})

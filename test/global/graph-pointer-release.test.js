@@ -130,7 +130,7 @@ for (const target of ["values", "json"])
   {
     const owner = new Owner(), old = owner.child = new ChildA();
     const input = { child: null };
-    assert.ok(owner.SetValues(input, options) instanceof Map);
+    assert.equal(owner.SetValues(input, options), true);
     assert.equal(owner.child, null);
     assert.deepEqual(input, { child: null });
     assert.equal(old.IsPendingDestruct(), true);
@@ -180,7 +180,7 @@ for (const target of ["values", "json"])
   {
     const owner = new Owner(), old = owner.child = new ChildA();
     const input = { child: { _type: "PointerReleaseA", _guid: old.GetGuid(), value: 8 } }, snapshot = structuredClone(input);
-    assert.ok(owner.SetValues(input, options) instanceof Map);
+    assert.equal(owner.SetValues(input, options), true);
     assert.equal(owner.child, old);
     assert.equal(old.value, 8);
     assert.equal(old.IsPendingDestruct(), false);
@@ -340,7 +340,7 @@ for (const target of ["values", "json"])
     };
     try
     {
-      assert.ok(owner.SetValues({ slots: [null] }, options) instanceof Map);
+      assert.equal(owner.SetValues({ slots: [null] }, options), true);
       assert.equal(owner.slots, storage);
       assert.deepEqual(owner.slots, [null]);
       assert.deepEqual(stores, [{ key: "slots", index: 0, owner: false, storage: true, slot: 0 }]);
@@ -426,7 +426,7 @@ for (const target of ["values", "json"])
   test(`${target}: raw Update receives the actual manager separately from options`, () => withRemovalObservation(calls =>
   {
     const owner = new Owner(), old = owner.child = new ChildA();
-    assert.ok(new GraphUpdater().Update(owner, { child: null }, { target }, manager) instanceof Map);
+    assert.equal(new GraphUpdater().Update(owner, { child: null }, { target }, manager), true);
     assert.equal(owner.child, null);
     assert.equal(old.IsPendingDestruct(), true);
     checkRemoval(calls, owner, old);
@@ -436,7 +436,7 @@ for (const target of ["values", "json"])
   {
     const updater = new GraphUpdater(), owner = new Owner();
     assert.equal(updater.Update(owner, { child: null }, { target }), false);
-    assert.ok(updater.Update(owner, { child: { _type: "PointerReleaseB", value: 31 } }, { target }) instanceof Map);
+    assert.equal(updater.Update(owner, { child: { _type: "PointerReleaseB", value: 31 } }, { target }), true);
     assert.equal(owner.child.value, 31);
     assert.equal(updater.Update(owner, { child: { _type: "PointerReleaseB", value: 31 } }, { target }), false);
     assert.deepEqual(calls, []);
@@ -456,7 +456,7 @@ for (const target of ["values", "json"])
       }
       const update = () => updater.Update(owner, { other: 17 }, { target }, manager);
       if (throws) assert.throws(update, error => error === failure);
-      else assert.ok(update() instanceof Map);
+      else assert.equal(update(), true);
       assert.equal(owner.other, 17);
       assert.deepEqual(calls, []);
       const created = updater.FromValues({ _type: "PointerReleaseCreationOwner", child: { _type: "PointerReleaseB", value: 32 } }, { target });
@@ -511,7 +511,7 @@ for (const target of ["values", "json"])
     });
     const input = { slots: [{ _type: "PointerReleaseA", value: 0 }, { _type: "PointerReleaseB", value: 44 }] };
     const unchanged = structuredClone(input);
-    assert.ok(owner.SetValues(input, { target, skipNotify: false }) instanceof Map);
+    assert.equal(owner.SetValues(input, { target, skipNotify: false }), true);
     assert.deepEqual(input, unchanged);
     assert.equal(owner.slots, storage);
     assert.equal(storage.length, 2);

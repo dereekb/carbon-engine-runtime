@@ -75,8 +75,7 @@ test("pointer and list GUID matching retain held objects and no-op detection", (
   values.child.value = 3;
   values.items.reverse();
   values.items[0].value = 7;
-  const changes = blue.classes.graph.SetValues(root, values);
-  assert.ok(changes instanceof Map);
+  assert.equal(blue.classes.graph.SetValues(root, values), true);
   assert.equal(root.child, child);
   assert.equal(child.value, 3);
   assert.equal(root.items[0], b);

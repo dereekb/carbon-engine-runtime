@@ -116,7 +116,7 @@ for (const target of ["values", "json"])
         test(`${prefix}: no-guid item appends without replacing held identities`, () => withoutRemoval(() =>
         {
             const { owner, a, b, storage } = filled(Owner);
-            assert.ok(owner.SetValues({ items: [{ _type: "ListEditLeaf", value: 3 }] }, options) instanceof Map);
+            assert.equal(owner.SetValues({ items: [{ _type: "ListEditLeaf", value: 3 }] }, options), true);
             assert.equal(owner.items, storage);
             assert.equal(owner.items.length, 3);
             assert.equal(owner.items[0], a);
@@ -129,7 +129,7 @@ for (const target of ["values", "json"])
         test(`${prefix}: matching guid edits in place and preserves omitted entries`, () => withoutRemoval(() =>
         {
             const { owner, a, b, storage } = filled(Owner);
-            assert.ok(owner.SetValues({ items: [{ _type: "ListEditLeaf", _guid: a.GetGuid(), value: 7 }] }, options) instanceof Map);
+            assert.equal(owner.SetValues({ items: [{ _type: "ListEditLeaf", _guid: a.GetGuid(), value: 7 }] }, options), true);
             assert.equal(owner.items, storage);
             assert.deepEqual(Array.from(owner.items), [a, b]);
             assert.equal(a.value, 7);
@@ -302,7 +302,7 @@ for (const target of ["values", "json"])
             arrayOwner: { _type: "ListEditArrayOwner", other: 22, items: [{ _type: "ListEditLeaf", _guid: -32, value: 32 }] }
         };
         const before = JSON.stringify(input);
-        assert.ok(holder.SetValues(input, { target }) instanceof Map);
+        assert.equal(holder.SetValues(input, { target }), true);
         assert.equal(holder.listOwner.items.length, 1);
         assert.equal(holder.listOwner.items[0].value, 31);
         assert.equal(holder.listOwner.other, 21);

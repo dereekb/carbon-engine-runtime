@@ -42,7 +42,7 @@ for (const [ Constructor, classId ] of [
         const object = new Constructor();
         assert.deepEqual(blue.classes.graph.GetValues(object), defaults);
         assert.deepEqual(blue.classes.graph.GetValues(object, { skipDefaults: true }), { _type: classId });
-        assert.deepEqual(blue.classes.graph.SetValues(object, { value: 3 }), new Map([[ object, [ "value" ] ]]));
+        assert.equal(blue.classes.graph.SetValues(object, { value: 3 }), true);
         assert.equal(object.value, 3);
         assert.equal(blue.classes.graph.SetValues(object, { value: 3 }), false);
         assert.throws(() => blue.classes.graph.SetValues(object, new Constructor()), TypeError);
@@ -64,11 +64,10 @@ for (const [ Constructor, classId ] of [
         assert.deepEqual(object.GetValues({ skipDefaults: true }), { _type: classId, name: "changed" });
     });
 
-    test(`${classId}: SetValues returns the object-keyed Map and then false`, () =>
+    test(`${classId}: SetValues returns true and then false`, () =>
     {
         const object = new Constructor();
-        const changes = object.SetValues({ name: "changed", value: 4 });
-        assert.deepEqual(changes, new Map([[ object, [ "value", "name" ] ]]));
+        assert.equal(object.SetValues({ name: "changed", value: 4 }), true);
         assert.equal(object.value, 4);
         assert.equal(object.name, "changed");
         assert.equal(object.SetValues({ value: 4, name: "changed" }), false);
@@ -100,7 +99,7 @@ for (const [ Constructor, classId ] of [
     test(`${classId}: JSON target reads nonfinite text`, () =>
     {
         const object = new Constructor();
-        assert.deepEqual(object.SetValues({ value: "-Infinity" }, { target: "json" }), new Map([[ object, [ "value" ] ]]));
+        assert.equal(object.SetValues({ value: "-Infinity" }, { target: "json" }), true);
         assert.equal(object.value, -Infinity);
     });
 

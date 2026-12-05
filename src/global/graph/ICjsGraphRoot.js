@@ -122,7 +122,7 @@ export class ICjsGraphRoot
    * Writes plain values through Blue's graph service.
    * @param {object} values Plain values; live objects are not values input.
    * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Target and update options.
-   * @returns {Map<object, string[]>|false} Each changed object to its changed keys, or false for no change or refusal.
+   * @returns {boolean} True when a member of any object changed; false for no change or refusal.
    * @throws {TypeError} For a non-plain root, unsupported target or values a member refuses.
    */
   SetValues(values, options)

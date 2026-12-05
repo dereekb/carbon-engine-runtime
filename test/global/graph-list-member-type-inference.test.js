@@ -104,7 +104,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: explicit list item type preserves live list identity`, () =>
     {
         const owner = new ListInferenceOwner(), list = owner.items;
-        assert.ok(owner.SetValues({ items: [{ _type: "ListInferenceLeaf", value: 1 }] }, options) instanceof Map);
+        assert.equal(owner.SetValues({ items: [{ _type: "ListInferenceLeaf", value: 1 }] }, options), true);
         assert.equal(owner.items, list);
         assert.equal(list.length, 1);
         assert.equal(list[0].constructor, ListInferenceLeaf);

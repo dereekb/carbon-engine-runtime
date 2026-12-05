@@ -138,7 +138,7 @@ test("a scene's objects reordered are matched by guid", () =>
   scene.objects.Append(b);
   const values = blue.classes.graph.GetValues(scene);
   values.objects.reverse();
-  assert.deepEqual([ ...blue.classes.graph.SetValues(scene, values) ], [ [ scene, [ "objects" ] ] ]);
+  assert.equal(blue.classes.graph.SetValues(scene, values), true);
   assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ b, a ], "the same objects, reordered");
   assert.equal(blue.classes.graph.SetValues(scene, values), false);
 });
@@ -311,8 +311,7 @@ test("a partial patch touches only the members it names", () =>
   const transform = new EveTransform();
   transform.name = "before";
   const before = blue.classes.graph.GetValues(transform);
-  const changes = blue.classes.graph.SetValues(transform, { name: "after", display: true });
-  assert.deepEqual([ ...changes ], [ [ transform, [ "name" ] ] ], "display was already true");
+  assert.equal(blue.classes.graph.SetValues(transform, { name: "after", display: true }), true);
   assert.deepEqual(blue.classes.graph.GetValues(transform), { ...before, name: "after" });
   assert.equal(blue.classes.graph.SetValues(transform, { name: "after" }), false, "nothing changed");
 });
@@ -321,7 +320,7 @@ test("null releases an object", () =>
 {
   const root = new GuidNode(), child = new GuidNode();
   root.child = child;
-  assert.deepEqual([ ...blue.classes.graph.SetValues(root, { child: null }) ], [ [ root, [ "child" ] ] ]);
+  assert.equal(blue.classes.graph.SetValues(root, { child: null }), true);
   assert.equal(root.child, null);
 });
 
@@ -330,7 +329,8 @@ test("a live object hears OnModified once per changed NOTIFY member and is never
   const notify = new NotifyNode();
   blue.classes.graph.SetValues(notify, { a: 1, b: 0 });
   assert.deepEqual(notify.modified, [ "a" ]);
-  assert.deepEqual([ ...blue.classes.graph.SetValues(notify, { a: 2, b: 2 }) ], [ [ notify, [ "a", "b" ] ] ]);
+  assert.equal(blue.classes.graph.SetValues(notify, { a: 2, b: 2 }), true);
+  assert.equal(notify.b, 2);
   assert.deepEqual(notify.modified, [ "a", "a" ], "b changed but has no NOTIFY");
 
   const initializing = new InitializeNode();
@@ -530,7 +530,7 @@ test("a graph copy tells changed NOTIFY members and retains initialization and c
 test("a binary block goes in and out through ICustomPersist, and a clone keeps it, where Carbon's Copier drops it (CE-298)", () =>
 {
   const buffer = createInstance("EveSOFDataDecalIndexBuffer"), bytes = new Uint8Array([ 1, 0, 0, 0, 2, 0, 0, 0 ]);
-  assert.deepEqual([ ...blue.classes.graph.SetValues(buffer, { indexBuffer: bytes }) ], [ [ buffer, [ "indexBuffer" ] ] ]);
+  assert.equal(blue.classes.graph.SetValues(buffer, { indexBuffer: bytes }), true);
   assert.deepEqual(blue.classes.graph.GetValues(buffer).indexBuffer, bytes);
   assert.deepEqual(blue.classes.graph.GetValues(blue.classes.graph.Clone(buffer)).indexBuffer, bytes);
 });
@@ -628,7 +628,7 @@ test("values are keyed by JavaScript key: a JSON file, another object's values a
   for (const input of [ JSON.parse("{ \"dampingRatio\": 2 }"), values, { dampingRatio: 2 } ])
   {
     const object = new DampingNode();
-    assert.deepEqual([ ...blue.classes.graph.SetValues(object, input) ], [ [ object, [ "dampingRatio" ] ] ]);
+    assert.equal(blue.classes.graph.SetValues(object, input), true);
     assert.equal(object.dampingRatio, 2);
     assert.deepEqual(object.modified, [ "dampingRatio" ]);
   }
@@ -651,7 +651,7 @@ test("an array whose elements Carbon names one by one is one member in values, t
 
   values[element.key][element.index] = [ 0.25, 0.5, 0.75, 1 ];
   const copy = createInstance("EveSOFDataFactionColorSet");
-  assert.deepEqual([ ...blue.classes.graph.SetValues(copy, values) ], [ [ copy, [ element.key ] ] ]);
+  assert.equal(blue.classes.graph.SetValues(copy, values), true);
   assert.deepEqual(Array.from(copy[element.key][element.index]), [ 0.25, 0.5, 0.75, 1 ]);
   assert.deepEqual(blue.classes.graph.GetValues(copy), values);
 });

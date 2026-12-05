@@ -762,7 +762,7 @@ export class BlueList extends Array
    * @delegates IList#SetValues
    * @param {?object} values Plain values.
    * @param {object} [options] The values options.
-   * @returns {object|false} The changes, or false.
+   * @returns {boolean} True when a member of any object changed, else false.
    */
   SetValues(values, options)
   {

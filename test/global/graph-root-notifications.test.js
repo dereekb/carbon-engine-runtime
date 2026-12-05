@@ -187,8 +187,7 @@ for (const [ Base, suffix ] of [[ IRoot, "Native" ], [ ICjsGraphRoot, "Plain" ]]
             ]
         })(PatchRoot);
         const object = new PatchRoot();
-        assert.deepEqual(object.SetValues({ first: 1, second: 2, quiet: 3 }),
-            new Map([[ object, [ "first", "second", "quiet" ] ]]));
+        assert.equal(object.SetValues({ first: 1, second: 2, quiet: 3 }), true);
         assert.deepEqual(object.batches, [[ "first", "second" ]]);
         assert.deepEqual(object.calls, [[ "first", 1, 2, 3 ], [ "second", 1, 2, 3 ]]);
     });

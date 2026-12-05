@@ -880,7 +880,8 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   assert.equal(object.constructor, Rooted);
   assert.equal(object.__cjs, null);
   assert.deepEqual(object.GetValues(options), { _type: "GraphValueRooted", name: "a", weight: 1 });
-  assert.deepEqual(object.SetValues({ weight: 2, name: "b" }, options), new Map([[ object, [ "name", "weight" ] ]]));
+  assert.equal(object.SetValues({ weight: 2, name: "b" }, options), true);
+  assert.deepEqual(object.GetValues(options), { _type: "GraphValueRooted", name: "b", weight: 2 });
   assert.equal(object.SetValues({ name: "b" }, options), false);
   for (const gone of [ "CommitValues", "GetValue", "SetValue", "UpdateValues", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
 
