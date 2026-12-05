@@ -112,6 +112,7 @@ export class CjsBlueDesMan
    * Removes a child through its holder's setter or native list door. Embedded values cannot be removed separately.
    * An exclusive child boundary ends immediately; other owned targets wait for claims after the removal.
    * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132) and BlueList_Impl::Remove.
+   * @adapted Scalar removal invokes the JavaScript setter directly so higher-level values conversion can delegate removal without recursion.
    * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
    * @returns {boolean} Whether the link was removed; resources leave their slots but are never queued or ended.
    * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
@@ -131,8 +132,7 @@ export class CjsBlueDesMan
     if (row.collection === null)
     {
       if (held !== child) return false;
-      if (!row.variable.ConvertFromValues(row, parent, member, null))
-        throw new TypeError(`DestructChild: ${member} refused the cleared reference.`);
+      parent[member] = null;
     }
     else
     {

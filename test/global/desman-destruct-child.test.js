@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../src/global/blueexposure/index.js";
@@ -441,4 +442,66 @@ test("a queued object made indestructible is not reactivated by either drain", a
     assert.equal(child.__cjs.state, CjsBlueDesMan.State.INDESTRUCTIBLE);
     assert.equal(manager._pending.length, 0);
   }
+});
+
+test("scalar DestructChild clears through the real setter without re-entering values conversion", async () =>
+{
+  const manager = await makeManager(), parent = new Holder(), child = parent.child = new Child();
+  const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+  const row = ClassInfo.exposeToBlue(Holder).GetAllObjectMembers(mask).find(entry => entry.key === "child" && entry.index === -1);
+  const variable = row.variable;
+  const descriptor = Object.getOwnPropertyDescriptor(variable, "ConvertFromValues");
+  const convert = variable.ConvertFromValues;
+  let conversions = 0, stored = child;
+  const writes = [];
+  Object.defineProperty(parent, "child", {
+    get: () => stored,
+    set: value =>
+    {
+      writes.push([value, child.IsPendingDestruct()]);
+      stored = value;
+    }
+  });
+  variable.ConvertFromValues = function (...args)
+  {
+    conversions++;
+    return convert.apply(this, args);
+  };
+  try
+  {
+    assert.equal(manager.DestructChild({ parent, member: "child", child }), true);
+    assert.deepEqual(writes, [[null, false]]);
+    assert.equal(parent.child, null);
+    assert.equal(child.IsPendingDestruct(), true);
+    assert.equal(manager._pending.length, 1);
+    assert.equal(conversions, 0, "direct removal must not call the higher-level values converter");
+  }
+  finally
+  {
+    if (descriptor) Object.defineProperty(variable, "ConvertFromValues", descriptor);
+    else delete variable.ConvertFromValues;
+  }
+});
+
+test("a throwing actual scalar setter preserves the child and prevents release and notification", async () =>
+{
+  const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+  const failure = new Error("actual child setter failed"), writes = [];
+  const initialState = child.__cjs;
+  Object.defineProperty(parent, "child", {
+    get: () => child,
+    set: value =>
+    {
+      writes.push(value);
+      throw failure;
+    }
+  });
+  assert.throws(() => manager.DestructChild({ parent, member: "child", child }), error => error === failure);
+  assert.deepEqual(writes, [null]);
+  assert.equal(parent.child, child);
+  assert.equal(child.__cjs, initialState);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(child.IsDestructed(), false);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.changes, []);
 });
