@@ -17,7 +17,7 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 //   - it takes no arguments, returns nothing, and never calls super or another level's teardown;
 //   - its JSDoc names the destructor: `Carbon: ~Class (file:lines)`, or
 //     `Carbon: ~Class, implicit: members (file:lines)` where Carbon writes none.
-// Only the destruction manager and the remaining legacy graph runner call either hook.
+// Only the destruction manager calls either hook.
 //
 // With CARBON_ROOT set, each cite is opened: a written destructor's lines must hold ~Class, and an
 // implicit one's must hold its first member. A cite into Carbon's history (a commit, then the path) is not opened.
@@ -28,8 +28,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The two teardown functions: OnDestruct, and _Destructor, the C++ destructor body. */
 const HOOKS = new Set([ "OnDestruct", "_Destructor" ]);
 
-/** The manager owns ending; the legacy graph runner remains until its callers migrate. */
-const RUNNERS = new Set([ "src/blue/exposure/CjsBlueDesMan.js", "src/global/graph/CjsGraph.js" ]);
+/** The manager owns ending. */
+const RUNNERS = new Set([ "src/blue/exposure/CjsBlueDesMan.js" ]);
 
 /** A _Destructor's donor line: the class, the members of an implicit destructor, the cites. */
 const CITE = /^\s*\* Carbon: ~(\w+)(?:, implicit: ([^(]+))? \(([^)]*:\d+[^)]*)\)/m;
