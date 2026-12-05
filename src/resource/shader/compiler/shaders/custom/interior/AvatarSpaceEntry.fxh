@@ -14,7 +14,7 @@
 #ifndef AVATAR_SPACE_ENTRY_FXH
 #define AVATAR_SPACE_ENTRY_FXH
 
-// Ambient light as cppctamber ruled (avatar shaders plan, Ambient):
+// Ambient light:
 // AmbientColor plus the environment map (weighted by AmbientColor.a) plus the
 // SH, each looked up with the shading normal. The last two are the quad v5
 // stage's diffuse ambient; AmbientColor.rgb it does not read. The caller

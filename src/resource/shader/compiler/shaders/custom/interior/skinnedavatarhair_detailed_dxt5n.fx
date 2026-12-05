@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the detailed avatar hair's _dxt5n
 // effect, res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n,
-// for a character drawn in a space scene (avatar shaders plan, item 6). Its
+// for a character drawn in a space scene. Its
 // shipped container differs from skinnedavatarhair_detailed's only in the Main
 // pixel stages' normal fetch, which reads the normal map's alpha and green; this
 // entry is skinnedavatarhair_detailed.fx over the same headers with that
@@ -103,7 +103,7 @@ technique Main
     // The shipped states: blended, no depth write, the alpha added. The pass
     // sets no colour blend factors, as shipped: in Carbon they come from the
     // rendering mode of the batch the area is drawn in (Tr2EffectStateManager.cpp:703-720),
-    // which the character's placement in the space scene resolves (avatar shaders plan, 6.5).
+    // which the character's placement in the space scene resolves.
     pass P1
     {
         ZWriteEnable = false;

@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the gamma avatar BRDF,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf,
-// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// for a character drawn in a space scene. It
 // keeps the shipped BRDF, its cube reflection and every shipped material input
 // (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, AvatarBrdfSurface.fxh) and changes
 // the light source, the colour space and the output: a pixel is lit as the
@@ -11,10 +11,10 @@
 // the velocity map.
 //
 // The shipped stage lights gamma-space surface terms with linear light
-// colours. Under the plan's Q4 this family decodes its maps and colour
+// colours. This family instead decodes its maps and colour
 // constants as sRGB and lights in linear, so this entry computes what the
 // space linear BRDF (skinnedavatarbrdflinear.fx) computes.
-// Departure: the shipped gamma-space lighting, under linear light colours, not reproduced (Q4).
+// Departure: the shipped gamma-space lighting, under linear light colours, not reproduced.
 //
 // Techniques: Main; Depth, the space depth pass, which writes the shading
 // normal; Picking, as the shipped space V5 Picking; Shadow, the sun cascades' caster. The shipped

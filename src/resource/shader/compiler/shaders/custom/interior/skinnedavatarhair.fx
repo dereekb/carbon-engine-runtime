@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the plain avatar hair,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair,
-// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// for a character drawn in a space scene. It
 // keeps the shipped strand response, its head darkening, its pass and every
 // shipped material input (AvatarMaterial.fxh, AvatarHairPlainSurface.fxh,
 // AvatarHairResponse.fxh) and changes the light source, the colour space and
@@ -10,9 +10,9 @@
 // and the velocity map.
 //
 // The shipped stage lights gamma-space surface terms with linear light
-// colours. Under the plan's Q4 this family decodes its maps and colour
+// colours. This family instead decodes its maps and colour
 // constants as sRGB and lights in linear.
-// Departure: the shipped gamma-space lighting, under linear light colours, not reproduced (Q4).
+// Departure: the shipped gamma-space lighting, under linear light colours, not reproduced.
 //
 // Techniques: Main, as shipped, with its render states; Depth, the space depth
 // pass, which writes the shading normal; Picking, as the shipped space V5 Picking; Shadow, the sun

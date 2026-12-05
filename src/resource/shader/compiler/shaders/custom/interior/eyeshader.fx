@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the eye shader,
 // res:/graphics/effect.dx11/managed/interior/avatar/eyeshader,
-// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// for a character drawn in a space scene. It
 // keeps the shipped BRDF, its cube reflection and every shipped material input
 // (AvatarMaterial.fxh, EyeShaderSurface.fxh) and changes only the light source and the output:
 // a pixel is lit as the shipped quad v5 space objects are
@@ -78,7 +78,7 @@ SkinDepthVSOutput EyeShaderDepthVS( EyeShaderVSInput input )
 float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, float2 vpos )
 {
     // The shipped multiplier: DiffuseMap at the unparallaxed texture coordinate times MaterialDiffuseColor.
-    // The shipped ambient reads no normal; this one reads the shading normal, as the plan's Ambient asks.
+    // The shipped ambient reads no normal; this one reads the shading normal (GetAvatarSpaceAmbient, AvatarSpaceEntry.fxh).
     // Nc, not the diffuse's normal: no shipped evidence decides it, and every V5 entry passes its Depth normal.
     float3 color = GetAvatarSpaceAmbient( surface.normal ) * surface.ambientColor;
 

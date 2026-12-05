@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the avatar eye wetness's _dxt5n
 // effect, res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader_dxt5n,
-// for a character drawn in a space scene (avatar shaders plan, item 6). Its
+// for a character drawn in a space scene. Its
 // shipped container is byte-identical to eyewetnessshader's but for its source
 // hash: the effect reads no normal map, so the name changes nothing. Content
 // names each by its own path, so both ship; this entry is eyewetnessshader.fx
@@ -11,7 +11,7 @@
 // Picking, as the shipped space V5 Picking. No Shadow, as shipped: the effect has no caster. No
 // Depth technique: the wetness is a transparent area, and Carbon's space depth
 // pass draws only the opaque, decal and depth lists
-// (EveSpaceScene.cpp:2196-2201; the plan's transparent exception).
+// (EveSpaceScene.cpp:2196-2201).
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"

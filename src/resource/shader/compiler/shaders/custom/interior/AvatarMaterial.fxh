@@ -11,8 +11,8 @@
 // Every input here is declared as the shipped containers list it: names, types,
 // defaults, annotations (their per-parameter tables) and sampler names. The
 // exceptions are skinnedavatarbrdf and skinnedavatarhair, whose containers flag
-// DiffuseMap and SpecularMap not sRGB; both take them decoded under the plan's
-// Q4 (AvatarBrdfSurface.fxh, AvatarHairPlainSurface.fxh).
+// DiffuseMap and SpecularMap not sRGB; both take them decoded as sRGB
+// (AvatarBrdfSurface.fxh, AvatarHairPlainSurface.fxh).
 
 #ifndef AVATAR_MATERIAL_FXH
 #define AVATAR_MATERIAL_FXH

@@ -17,7 +17,7 @@ import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
  *
  * Everything else is `IEveSpaceObject2`'s default, and its members draw with their interior per-object data.
  *
- * Ours: Carbon has no interior in space; registered in non-carbon-extensions (`CjsSpaceInterior`), plan item 6.5.
+ * Ours: Carbon has no interior in space.
  *
  * Modelled on: EveTransform (trinity/trinity/Eve/EveTransform.h:33-42)
  * Modelled on: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)

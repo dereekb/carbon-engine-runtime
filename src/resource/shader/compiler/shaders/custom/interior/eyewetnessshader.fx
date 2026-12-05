@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the avatar eye wetness,
 // res:/graphics/effect.dx11/managed/interior/avatar/eyewetnessshader, for a
-// character drawn in a space scene (avatar shaders plan, item 6). It keeps the
+// character drawn in a space scene. It keeps the
 // shipped lobe and its one material input (EyeWetnessShader.fxh) and changes
 // only the light source and the output: the pass is lit by the sun and the
 // tile's transparent-list local lights, and writes gamma-adjusted sRGB colour,
@@ -12,7 +12,7 @@
 // Picking, as the shipped space V5 Picking. No Shadow, as shipped: the effect has no caster. No
 // Depth technique: the wetness is a transparent area, and Carbon's space depth
 // pass draws only the opaque, decal and depth lists
-// (EveSpaceScene.cpp:2196-2201; the plan's transparent exception).
+// (EveSpaceScene.cpp:2196-2201).
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"

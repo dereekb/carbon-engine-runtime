@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the two-material single-pass skin,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double,
-// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// for a character drawn in a space scene. It
 // keeps the shipped skin BRDF and every shipped material input
 // (AvatarMaterial.fxh, AvatarCutoutGlow.fxh, SkinSurface.fxh, SkinDoubleSurface.fxh) and changes only the light source and the output:
 // a pixel is lit as the shipped quad v5 space objects are

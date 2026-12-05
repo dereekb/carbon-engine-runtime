@@ -103,8 +103,8 @@ EyeShaderSurface GetEyeShaderSurface( float4 texCoord, float3 normal, float3 tan
     // The lower-eye mask: 1 where the interpolated world normal's y is -0.1 or
     // below, 0 where it is 0.2 or above, smooth between. It reads world y, so
     // it holds only while the character stands upright in the scene it is
-    // drawn in: in space that is where CjsSpaceInterior places it (avatar
-    // shaders plan, item 6.5), not the eye's own frame.
+    // drawn in: in space that is where CjsSpaceInterior places it, not the
+    // eye's own frame.
     float lift = saturate( ( normalize( normal ).y + 0.1 ) * 3.3333333 );
     float mask = 1.0 - lift * lift * ( 3.0 - 2.0 * lift );
     surface.diffuseWeight = ( 0.5 * mask + 0.5 ) * EyeOptions.y;

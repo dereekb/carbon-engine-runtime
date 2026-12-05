@@ -58,8 +58,7 @@ float3 GetAvatarHairDetailedSpaceColor( AvatarHairSurface surface, float3 worldP
 
     // No ambient occlusion, in either pass: most detailed hair areas draw in
     // the transparent batch, whose pixels are not in the opaque depth SSAO
-    // comes from, and the effect cannot tell which batch it is in (the avatar
-    // shaders plan's hair exception).
+    // comes from, and the effect cannot tell which batch it is in.
     // The head darkening takes the whole lit colour, after every light, as shipped.
     return color * GetAvatarHairDarkening( objectPosition );
 }

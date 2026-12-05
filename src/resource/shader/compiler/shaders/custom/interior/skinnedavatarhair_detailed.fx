@@ -1,6 +1,6 @@
 // Not in Carbon: the V5 space version of the detailed avatar hair,
 // res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarhair_detailed,
-// for a character drawn in a space scene (avatar shaders plan, item 6). It
+// for a character drawn in a space scene. It
 // keeps the shipped strand response, its tangent map and head darkening, its
 // two passes and every shipped material input (AvatarMaterial.fxh,
 // AvatarHairDetailedSurface.fxh, AvatarHairResponse.fxh) and changes only the
@@ -108,7 +108,7 @@ technique Main
     // The shipped states: blended, no depth write, the alpha added. The pass
     // sets no colour blend factors, as shipped: in Carbon they come from the
     // rendering mode of the batch the area is drawn in (Tr2EffectStateManager.cpp:703-720),
-    // which the character's placement in the space scene resolves (avatar shaders plan, 6.5).
+    // which the character's placement in the space scene resolves.
     pass P1
     {
         ZWriteEnable = false;

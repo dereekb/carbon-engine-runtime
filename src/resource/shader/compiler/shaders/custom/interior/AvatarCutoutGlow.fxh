@@ -9,7 +9,7 @@
 // Every input here is declared as the shipped containers list it: names, types,
 // defaults, annotations (their per-parameter tables) and sampler names. The
 // exception is skinnedavatarbrdf, whose container flags MaterialSpecularColor
-// not sRGB; it takes it decoded under the plan's Q4 (AvatarBrdfSurface.fxh).
+// not sRGB; it takes it decoded as sRGB (AvatarBrdfSurface.fxh).
 
 #ifndef AVATAR_CUTOUT_GLOW_FXH
 #define AVATAR_CUTOUT_GLOW_FXH

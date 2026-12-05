@@ -72,7 +72,7 @@ PortraitBasicSurface GetPortraitBasicSurface( float4 texCoord, float3 normal, fl
 // of the surface or behind it.
 //
 // Quirk of the shipped res:/graphics/effect.dx11/managed/interior/avatar/portraitbasic,
-// kept as it falls out (avatar shaders plan, NaN): where the specular power is 0
+// kept as it falls out: where the specular power is 0
 // (SpecularMap.a or MaterialSpecularCurve.y at 0) and N.H is 0 or less, the lobe
 // is 0^0, NaN, whatever the light's colour, and so is every sum it reaches. The
 // shipped stage writes black there, because D3D11's saturate takes the NaN to 0

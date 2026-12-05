@@ -25,7 +25,7 @@
 // the shipped container lists them: names, types, defaults, annotations (its
 // per-parameter table) and sampler names and states.
 //
-// Colour space (avatar shaders plan, Q4): this family decodes its maps and
+// Colour space: this family decodes its maps and
 // colour constants as sRGB and lights in linear. The shipped container flags
 // none of its inputs sRGB; the six the linear family flags carry Tr2sRGB here.
 // Three are declared in the shared headers, which flag them alike:

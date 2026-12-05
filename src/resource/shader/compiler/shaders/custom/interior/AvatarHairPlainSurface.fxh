@@ -19,7 +19,7 @@
 // GetAvatarHairBumpedNormal and GetAvatarHairDarkening are in
 // AvatarHairSharedSurface.fxh, which the detailed hair's surface includes too.
 //
-// Colour space (avatar shaders plan, Q4): this family decodes its maps and
+// Colour space: this family decodes its maps and
 // colour constants as sRGB and lights in linear. The shipped container flags
 // none of its inputs sRGB; the five the detailed hair's flags carry Tr2sRGB here.
 // Two are declared in AvatarMaterial.fxh, which flags them alike:
