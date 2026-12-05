@@ -128,9 +128,9 @@ export class TnyScene extends ICjsGraphRoot
         for (const member of visibleRows)
         {
             if (member.role === "property" && member !== ballpark) continue;
-            const range = this.constructor.ranges[member.key], reason = this._unavailable.get(member.key) ?? null;
+            const reason = this._unavailable.get(member.key) ?? null;
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
-                editflags: meta.READWRITE | meta.NOTIFY, min: range ? range[0] : null, max: range ? range[1] : null, choosers: null,
+                editflags: meta.READWRITE | meta.NOTIFY, min: member.ui?.min ?? null, max: member.ui?.max ?? null, choosers: null,
                 available: reason === null, reason };
         }
         return [ classInfo, interfaces, members, {} ];
@@ -150,8 +150,7 @@ export class TnyScene extends ICjsGraphRoot
             this[name] = null;
             return true;
         }
-        const range = this.constructor.ranges[name];
-        if (range && typeof this[name] === "number") this[name] = Math.min(range[1], Math.max(range[0], this[name]));
+        if (typeof this[name] === "number") this[name] = TnySpaceObject.clamp(this.constructor, name, this[name]);
         if (name === "ballpark") this.wrapped.ballpark = this.ballpark;
         if (this._onModified) this._onModified(name);
         return true;
@@ -316,12 +315,6 @@ export class TnyScene extends ICjsGraphRoot
      * @type {string}
      */
     static className = "TnyScene";
-
-    /**
-     * Numeric ranges for the type info; a write is clamped to them.
-     * @type {object}
-     */
-    static ranges = {};
 
     /**
      * The wrapper classes `Fetch` chooses from, most specific first: the first

@@ -39,6 +39,9 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      */
     @type.float32
+    @meta.ui({
+      min: 0
+    })
     speed = 0;
 
     /**
@@ -46,6 +49,9 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      */
     @type.float32
+    @meta.ui({
+      min: 0.01
+    })
     maxSpeed = 1;
 
     /**
@@ -57,6 +63,9 @@ export class TnyShip extends TnyMobile
      * @type {number}
      */
     @type.float64
+    @meta.ui({
+      min: 0
+    })
     mass = 0;
 
     /**
@@ -68,6 +77,9 @@ export class TnyShip extends TnyMobile
      * @type {number}
      */
     @type.float32
+    @meta.ui({
+      min: 0
+    })
     agility = 1;
 
     /**
@@ -75,6 +87,10 @@ export class TnyShip extends TnyMobile
      * @type {number}
      */
     @type.uint32
+    @meta.ui({
+      min: 0,
+      max: 999
+    })
     killCount = 0;
 
     /**
@@ -90,6 +106,10 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      */
     @type.float32
+    @meta.ui({
+      min: 0,
+      max: 2
+    })
     alwaysOnIntensity = 1;
 
     /**
@@ -97,6 +117,9 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      */
     @type.float32
+    @meta.ui({
+      min: 0
+    })
     warpIntensity = 0;
 
     /**
@@ -104,6 +127,9 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      */
     @type.float32
+    @meta.ui({
+      min: 0
+    })
     staticTrailLength = 0;
 
     /**
@@ -263,15 +289,6 @@ export class TnyShip extends TnyMobile
      * @type {Function}
      */
     static identityClass = TnyShipIdentity;
-
-    /**
-     * Graphene's editor limits (MissingAnnotations, the demo's settings).
-     * Speed has none of its own: the Destiny ball holds it to maxSpeed.
-     * @type {object}
-     */
-    static ranges = { ...TnyMobile.ranges, speed: [ 0, Infinity ], maxSpeed: [ 0.01, Infinity ], mass: [ 0, Infinity ],
-        agility: [ 0, Infinity ], killCount: [ 0, 999 ], alwaysOnIntensity: [ 0, 2 ], warpIntensity: [ 0, 1 ],
-        staticTrailLength: [ 0, 5000 ] };
 
     /**
      * Stable identity for diagnostics and registration.

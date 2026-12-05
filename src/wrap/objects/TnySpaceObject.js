@@ -105,10 +105,14 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Weeks since the last clean, written to the native dirtLevel (which is
      * not a value here). Ours, client behaviour as found in ccpwgl; Graphene's
-     * TrinityShipAge.
+     * TrinityShipAge. Its range is Graphene's editor limit, five years.
      * @type {number|null}
      */
     @type.float32
+    @meta.ui({
+      min: 0,
+      max: 260
+    })
     age = 0;
 
     /**
@@ -116,6 +120,10 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number}
      */
     @type.float32
+    @meta.ui({
+      min: 0,
+      max: 1
+    })
     activationStrength = 1;
 
     /**
@@ -125,6 +133,10 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number}
      */
     @type.float32
+    @meta.ui({
+      min: 0,
+      max: 1
+    })
     shield = 1;
 
     /**
@@ -132,6 +144,10 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number}
      */
     @type.float32
+    @meta.ui({
+      min: 0,
+      max: 1
+    })
     armor = 1;
 
     /**
@@ -139,6 +155,10 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number}
      */
     @type.float32
+    @meta.ui({
+      min: 0,
+      max: 1
+    })
     hull = 1;
 
     /**
@@ -359,8 +379,7 @@ export class TnySpaceObject extends ICjsGraphRoot
             this[name] = null;
             return true;
         }
-        const range = this.constructor.ranges[name];
-        if (range && typeof this[name] === "number") this[name] = Math.min(range[1], Math.max(range[0], this[name]));
+        if (typeof this[name] === "number") this[name] = TnySpaceObject.clamp(this.constructor, name, this[name]);
         this._Push(name);
         if (this._onModified) this._onModified(name);
         return true;
@@ -459,9 +478,8 @@ export class TnySpaceObject extends ICjsGraphRoot
         {
             if ((member.role === "property" && member.key !== "dna")
                 || (this[member.key] === null && member.key !== "identity")) continue;
-            const range = this.constructor.ranges[member.key];
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
-                editflags: member.flags & EDIT_BITS, min: range ? range[0] : null, max: range ? range[1] : null,
+                editflags: member.flags & EDIT_BITS, min: member.ui?.min ?? null, max: member.ui?.max ?? null,
                 choosers: this._Choices(member.key) };
         }
         return [ classInfo, interfaces, members, this._Methods() ];
@@ -611,6 +629,21 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
+     * A number held to its member's `meta.ui` minimum and maximum, from the row of that key the type info lists; a
+     * member with neither keeps the value.
+     * @param {Function} type The wrapper class.
+     * @param {string} key The member's JavaScript key.
+     * @param {number} value Its value.
+     * @returns {number} The value, clamped.
+     */
+    static clamp(type, key, value)
+    {
+        const ui = ClassInfo.exposeToBlue(type).compiled.members.find(row => row.key === key)?.ui ?? null;
+        if (ui === null) return value;
+        return Math.min(ui.max ?? Infinity, Math.max(ui.min ?? -Infinity, value));
+    }
+
+    /**
      * The native class this wrapper borrows.
      * @type {Function}
      */
@@ -627,12 +660,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {Function}
      */
     static identityClass = TnySpaceObjectIdentity;
-
-    /**
-     * Numeric ranges for the type info; a write is clamped to them. Graphene's editor limits: age in weeks 0-260.
-     * @type {object}
-     */
-    static ranges = { age: [ 0, 260 ], activationStrength: [ 0, 1 ], shield: [ 0, 1 ], armor: [ 0, 1 ], hull: [ 0, 1 ] };
 
     /**
      * Stable identity for diagnostics and registration.

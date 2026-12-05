@@ -149,7 +149,6 @@ test("Tny uses inherited values doors and no longer exposes sharpening", () =>
     const scene = TnyScene.fromWrapped(new EveSpaceScene());
     assert.equal("sharpeningStrength" in scene, false);
     assert.equal(Object.hasOwn(scene.GetTypeInfo()[2], "sharpeningStrength"), false);
-    assert.equal(Object.hasOwn(TnyScene.ranges, "sharpeningStrength"), false);
 });
 
 function info(Type)
@@ -167,17 +166,19 @@ for (const Base of [ TnySpaceObject, TnyScene ])
         {
             earlier = "first";
             later = 3;
+            control = 1;
         }
         meta.decorateField(Duplicate, "earlier", type.string);
         meta.decorateField(Duplicate, "later", type.float32);
+        meta.decorateField(Duplicate, "control", type.float32);
         meta.define({ name: `ReviewDuplicate${Base.name}`, chainTo: Base, members: [
             [ meta.ATTR, "duplicate", meta.READ | meta.PERSIST, "earlier"],
-            [ meta.ATTR, "duplicate", meta.READ | meta.PERSIST, "later"]
+            [ meta.ATTR, "duplicate", meta.READ | meta.PERSIST, "later"],
+            [ meta.ATTR, "control", meta.READ | meta.PERSIST ]
         ] })(Duplicate);
-        Duplicate.ranges = { earlier: [1, 2], later: [3, 4] };
-        const row = info(Duplicate).duplicate;
-        assert.equal(row.min, 3);
-        assert.equal(row.max, 4);
+        const members = info(Duplicate);
+        // The later row is the float, as the control row is; the earlier one is a string.
+        assert.equal(members.duplicate.type, members.control.type);
     });
     test(`Tny metadata ${Base.name}: unrelated persisted accessor stays excluded`, () =>
     {
@@ -232,14 +233,20 @@ test("Tny metadata a derived stored ballpark row keeps precedence over the live 
     {
         chosen = 4;
     }
-    meta.decorateField(StoredBallpark, "chosen", type.float32);
+    meta.decorateField(StoredBallpark, "chosen", type.float32, meta.ui({
+        min: 3,
+        max: 5
+    }));
     meta.define({ name: "TnyStoredBallpark", chainTo: TnyScene, members: [
         [ meta.ATTR, "ballpark", meta.READ | meta.PERSIST, "chosen" ]
     ] })(StoredBallpark);
-    StoredBallpark.ranges = { chosen: [ 3, 5 ] };
     const row = info(StoredBallpark).ballpark;
     assert.equal(row.min, 3);
     assert.equal(row.max, 5);
+    const scene = StoredBallpark.fromWrapped(new EveSpaceScene());
+    scene.chosen = 10;
+    scene.OnModified("chosen");
+    assert.equal(scene.chosen, 5, "a write is clamped by its key's row");
 });
 
 test("Tny metadata an excluded nearest property still claims ballpark", () =>
