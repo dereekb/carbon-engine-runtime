@@ -33,10 +33,15 @@ ball detach can still set scalar nulls. `SetValues(values)` pushes changes to
 the native owners and calls `_onModified(name)`. `externalParameters` lists
 the object's path external parameters, one item per name with its
 `resFilePath`; an item's change sets every native parameter of that name,
-and `_onModified` is not called for it. Ships add speed (driving a
+and `_onModified` is not called for it. `controllerVariables` lists the
+variables the object's public controllers declare (its own, its overlays' and
+its container children's), one item per name with the first declaration's
+`variableType` and `value`, leaving out the seven EveSpaceObject2 sets itself
+(EveSpaceObject2.cpp:224-230); discovery sets nothing, and an item's change
+calls the object's `SetControllerVariable`, without `_onModified`. Ships add speed (driving a
 Destiny ball given with `SetBall`), `mass` and `agility` (applied to that
-ball), `killCount` and booster members. UI controller-state and
-impact-animation rows are absent; their replacement surface is pending.
+ball), `killCount` and booster members. Impact-animation rows are absent;
+their replacement surface is pending.
 `controllers` and `overlays` show what those owners expose.
 
 **Hangars.** `TnyHangar.fetch({ dna, scene })` builds a hangar (`TnyHangar.defaults`

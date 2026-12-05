@@ -213,7 +213,7 @@ export class TnyHangar extends TnyScene
     _HangarUndockState()
     {
         // Jita's CH_Jita_DockingController also names a machine Undock; the hangar's own is the one with the Undock variable.
-        for (const controller of this.hangar.controllers._Controllers())
+        for (const controller of this.hangar.controllers.Controllers())
         {
             if (!controller.GetVariableByName("Undock")) continue;
             const machine = controller.stateMachines.find(each => each.name === "Undock");

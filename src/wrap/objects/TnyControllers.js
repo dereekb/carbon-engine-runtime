@@ -44,7 +44,7 @@ export class TnyControllers
      *
      * @returns {object[]} The native controllers.
      */
-    _Controllers()
+    Controllers()
     {
         return this._Entries().filter(entry => entry.controller).map(entry => entry.controller);
     }
@@ -133,7 +133,7 @@ export class TnyControllers
      */
     GetActions()
     {
-        return Tr2Controller.getActions(this._Controllers());
+        return Tr2Controller.getActions(this.Controllers());
     }
 
     /**
@@ -165,7 +165,7 @@ export class TnyControllers
      */
     GetVariableNames()
     {
-        return [ ...new Set(this._Controllers().flatMap(controller => controller.variables.map(variable => variable.name).filter(isPublicName))) ];
+        return [ ...new Set(this.Controllers().flatMap(controller => controller.variables.map(variable => variable.name).filter(isPublicName))) ];
     }
 
     /**
@@ -177,7 +177,7 @@ export class TnyControllers
     GetVariable(name)
     {
         if (!isPublicName(name)) return null;
-        for (const controller of this._Controllers())
+        for (const controller of this.Controllers())
         {
             const variable = controller.GetVariableByName(name);
             if (variable) return variable.GetValue();

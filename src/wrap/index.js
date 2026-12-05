@@ -14,6 +14,7 @@ export * from "./TnyScene.js";
 export * from "./TnyHangar.js";
 export * from "./objects/TnySpaceObject.js";
 export * from "./objects/TnyExternalParameter.js";
+export * from "./objects/TnyControllerVariable.js";
 export * from "./objects/TnyMobile.js";
 export * from "./objects/TnyShip.js";
 export * from "./objects/TnyStationary.js";

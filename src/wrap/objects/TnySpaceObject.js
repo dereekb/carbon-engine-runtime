@@ -14,6 +14,7 @@ import { blue } from "../../blue/index.js";
 import { TnyControllers } from "./TnyControllers.js";
 import { TnyOverlays } from "./TnyOverlays.js";
 import { TnyExternalParameter } from "./TnyExternalParameter.js";
+import { TnyControllerVariable } from "./TnyControllerVariable.js";
 import { TnySpaceObjectIdentity } from "./TnySpaceObjectIdentity.js";
 
 /**
@@ -43,6 +44,12 @@ const EDIT_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAG
 /** The string member types EveChildSocket::AddParameterForExternal gives a socket string parameter (EveChildSocket.cpp:107-111). */
 const STRING_TYPES = new Set([ VARTYPE.STDSTRING, VARTYPE.STDWSTRING, VARTYPE.CHARARRAY, VARTYPE.CSTRING, VARTYPE.WCSTRING ]);
 
+/**
+ * The controller variables EveSpaceObject2 sets itself from its own data (EveSpaceObject2.cpp:224-230); they make no
+ * controller variable item.
+ */
+const CARBON_VARIABLES = new Set([ "DirtLevel", "ActivationStrength", "ShieldDamage", "ArmorDamage", "HullDamage", "ClipSphereFactor", "ClipSphereFactor2" ]);
+
 /** Wrappers made so far; each takes the next as its id. */
 let wrapperCount = 0;
 
@@ -69,7 +76,8 @@ let wrapperCount = 0;
     [ meta.ATTR, "armor", VALUE ],
     [ meta.ATTR, "hull", VALUE ],
     [ meta.ATTR, "cloak", VALUE ],
-    [ meta.ATTR, "externalParameters", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "externalParameters", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "controllerVariables", meta.READ | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
 })
@@ -175,6 +183,20 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     @type.list("TnyExternalParameter")
     externalParameters = [];
+
+    /**
+     * The controller variables the object's content declares, one item per name, found at discovery from the
+     * object's own, overlay and container-child controllers. Discovery sets nothing; a change to an item's value
+     * calls EveSpaceObject2's SetControllerVariable (EveSpaceObject2.cpp:4263-4286).
+     *
+     * Discovery reaches only those controllers, once they have loaded (a Tr2ControllerReference loads
+     * asynchronously), and again only when the wrapper rediscovers. Carbon's SetControllerVariable also reaches child
+     * references, plugs and sockets, turret effects, instance containers and smart lights, whose variables make no
+     * item here.
+     * @type {TnyControllerVariable[]}
+     */
+    @type.list("TnyControllerVariable")
+    controllerVariables = [];
 
     /**
      * The borrowed native object; a UI never reads it.
@@ -292,6 +314,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         // EveChildSocket::Initialize binds, then propagates (EveChildSocket.cpp:185-190).
         this.BindParameters(object);
         this.Propogate();
+        this._BindControllerVariables(object);
         this.identity = this._Identity(dna);
     }
 
@@ -337,6 +360,31 @@ export class TnySpaceObject extends ICjsGraphRoot
         item.SetValueToDefault();
         this.externalParameters.push(item);
         return true;
+    }
+
+    /**
+     * Gives every controller variable item the object to write to, then makes an item for each variable the
+     * controllers declare that has none yet, taking its type and current value from the first declaration; the
+     * variables EveSpaceObject2 sets itself make none. Items survive rediscovery, as EveChildSocket::BindParameters
+     * keeps its parameters (EveChildSocket.cpp:142-172). Nothing is set on the object.
+     * @param {EveSpaceObject2} object The live object.
+     */
+    _BindControllerVariables(object)
+    {
+        for (const item of this.controllerVariables) item.SetDestinationObject(object);
+        for (const controller of this.controllers.Controllers())
+        {
+            for (const variable of controller.variables)
+            {
+                if (CARBON_VARIABLES.has(variable.name) || this.controllerVariables.some(item => item.name === variable.name)) continue;
+                const item = new TnyControllerVariable();
+                item.name = variable.name;
+                item.variableType = variable.variableType;
+                item.value = variable.GetValue();
+                item.SetDestinationObject(object);
+                this.controllerVariables.push(item);
+            }
+        }
     }
 
     /**
@@ -581,7 +629,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * Wraps a live object: starts its controllers once and discovers what it supports.
+     * Wraps a live object: discovers what it supports, then starts its controllers once.
      *
      * @param {object} object The live object.
      * @param {{name?: string|null, dna?: string|null}} [options] Fetch options.
@@ -595,8 +643,10 @@ export class TnySpaceObject extends ICjsGraphRoot
             throw new TypeError(`${className} requires a live ${ClassInfo.exposeToBlue(this.wrappedClass).classId}.`);
         const wrapper = new this();
         wrapper.wrapped = object;
-        object.StartControllers();
         wrapper._Discover(dna);
+        // Discovery comes first so that controller variables applied here reach the controllers before they start:
+        // a state machine's Start follows every transition they allow (Tr2StateMachine.cpp:153-167).
+        object.StartControllers();
         if (name !== null)
         {
             wrapper.name = name;
