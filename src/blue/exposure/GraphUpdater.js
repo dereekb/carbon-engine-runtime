@@ -217,7 +217,7 @@ export class GraphUpdater
    * other member by its type. A member that cannot be written is "Error" and ends the object's members.
    *
    * @adapted the rows are `GetEntries(mask)`, walked as BlueMemberIterator walks a table
-   *   (`_IsInteresting`, SkipEquals through `AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
+   *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
    *   into the values under the member's JavaScript key. An array whose elements Carbon names one by one is written
    *   as the whole array. The default is the
    *   class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes one per object
@@ -247,7 +247,7 @@ export class GraphUpdater
 
       const value = beMapMemberOffset(instance, entry)[entry.slot];
       const defaults = defaultInstance === null ? null : beMapMemberOffset(defaultInstance, entry)[entry.slot];
-      if (this._skipDefaults && defaultInstance !== null && entry.variable.AreEqual(entry, value, defaults)) continue;
+      if (this._skipDefaults && defaultInstance !== null && GraphUpdater._AreEqual(entry, value, defaults)) continue;
 
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
@@ -1356,6 +1356,23 @@ export class GraphUpdater
     buffer.set(value);
     persist.SetBufferAndSize(entry.name, buffer, value.byteLength);
     return true;
+  }
+
+  /**
+   * Ours: whether a member equals its default, for SkipEquals: the row's `AreEqual`, and a vector of values (our
+   * STD_VECTOR and VALUES, whose variable keeps Carbon's default never-equal, BlueVariable.cpp:111-114) element by
+   * element through its item row's `AreEqual`, as BlueMemberIterator::IsEqual compares a member
+   * (BlueMemberIterator.cpp:143-148).
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {*} a The member.
+   * @param {*} b The default's member.
+   * @returns {boolean} Whether they are equal.
+   */
+  static _AreEqual(entry, a, b)
+  {
+    if (entry.type !== VARTYPE.STD_VECTOR && entry.type !== VARTYPE.VALUES) return entry.variable.AreEqual(entry, a, b);
+    return a.length === b.length && a.every((element, i) => entry.item.variable.AreEqual(entry.item, element, b[i]));
   }
 
   /**
