@@ -28,6 +28,17 @@ import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSema
 import { ASTNode } from "../ASTNode/ASTNode.js";
 import { Symbol } from "../SymbolTable/Symbol.js";
 
+/** @import { ParserState } from "../ParserState/ParserState.js" */
+
+/**
+ * A vector component passed to an `out` or `inout` parameter, copied
+ * through a temporary.
+ *
+ * @typedef {object} ComponentCopy
+ * @property {ASTNode} argument The argument.
+ * @property {ASTNode} param The `NT_FUNCTION_PARAMETER` it is passed to.
+ */
+
 const T = HLSLParserTokens;
 const N = ASTNode.ASTNodeType;
 
@@ -75,13 +86,13 @@ export class CjsFxOutputWGSL
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsFxOutputWGSL";
 
-    /** The parse. @type {import("../ParserState/ParserState.js").ParserState|null} */
+    /** The parse. @type {ParserState|null} */
     _state = null;
 
     /** The stage kind. @type {"vertex"|"fragment"|"compute"|null} */
     _stage = null;
 
-    /** PatchShader's wrapper, printed as `main`. @type {import("../ASTNode/ASTNode.js").ASTNode|null} */
+    /** PatchShader's wrapper, printed as `main`. @type {ASTNode|null} */
     _entry = null;
 
     /** Allocates a pass-level binding. @type {Function|null} */
@@ -114,7 +125,7 @@ export class CjsFxOutputWGSL
     /** Indices printed as the temporary _targetOnce evaluated them into, by node. @type {Map<object, string>} */
     _evaluated = new Map();
 
-    /** Vector components passed to out/inout parameters: the argument to the temporary it is copied through. */
+    /** Vector components passed to out/inout parameters: the argument to the temporary it is copied through. @type {Map<ASTNode, string>} */
     _copied = new Map();
 
     /** The parameters this printer leaves out, as module-scope bindings stand for them. @type {Set<object>} */
@@ -131,9 +142,9 @@ export class CjsFxOutputWGSL
 
     /**
      * @param {object} options The stage.
-     * @param {import("../ParserState/ParserState.js").ParserState} options.state The parse, after the WebGPU passes; used symbols are marked for this stage.
+     * @param {ParserState} options.state The parse, after the WebGPU passes; used symbols are marked for this stage.
      * @param {"vertex"|"fragment"|"compute"} options.stage The stage kind.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} options.entry The `NT_FUNCTION_DEFINITION` PatchShader made.
+     * @param {ASTNode} options.entry The `NT_FUNCTION_DEFINITION` PatchShader made.
      * @param {(resource: { symbol: object, kind: string, registerIndex: number, type: string, name: string, structureStride: number|null }) => number} options.bind
      *   Allocates the pass-level binding for a resource of this stage and returns its number.
      * @param {(semantic: string) => number} options.location The pass-level `@location` of a varying semantic.
@@ -190,9 +201,9 @@ export class CjsFxOutputWGSL
             }
         }
         // @adapted WGSL rejects derivative calls it cannot prove uniform; HLSL permits them.
-        // Keep samples/derivatives at their authored control-flow point rather than
-        // substituting an explicit LOD or hoisted gradient. A diverging quad can still
-        // produce indeterminate derivatives; this directive is not a parity guarantee.
+        // A fragment stage that uses derivatives or implicit-LOD samples turns the
+        // derivative_uniformity diagnostic off, so they stay where the HLSL has them;
+        // a diverging quad can still give indeterminate derivatives.
         const diagnostics = this._stage === "fragment" && this._usesDerivatives
             ? ["diagnostic(off, derivative_uniformity);"] : [];
         return [...diagnostics, ...bindings, ...this._helpers.values(), ...body].filter(text => text !== "").join("\n") + "\n";
@@ -297,7 +308,7 @@ export class CjsFxOutputWGSL
     /**
      * A struct definition, unless unused or only a constant buffer's layout.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_STRUCT`.
+     * @param {ASTNode} node The `NT_STRUCT`.
      * @returns {string} The definition, or "".
      */
     _writeStruct(node)
@@ -365,7 +376,7 @@ export class CjsFxOutputWGSL
      * Module-scope declarations: constants and private variables. Resource and
      * constant-buffer globals were moved by CollectGlobals.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_VAR_DECLARATION_LIST`.
+     * @param {ASTNode} node The `NT_VAR_DECLARATION_LIST`.
      * @returns {string} The declarations, or "".
      */
     _writeModuleDeclarations(node)
@@ -399,7 +410,7 @@ export class CjsFxOutputWGSL
     /**
      * A user function, unless unused.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_DEFINITION`.
+     * @param {ASTNode} node The `NT_FUNCTION_DEFINITION`.
      * @returns {string} The function, or "".
      */
     _writeFunction(node)
@@ -439,7 +450,7 @@ export class CjsFxOutputWGSL
     /**
      * The entry point, PatchShader's wrapper, as `fn main`.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The wrapper's `NT_FUNCTION_DEFINITION`.
+     * @param {ASTNode} node The wrapper's `NT_FUNCTION_DEFINITION`.
      * @returns {string} The entry point.
      */
     _writeEntry(node)
@@ -549,7 +560,7 @@ export class CjsFxOutputWGSL
     /**
      * A block's statements, indented.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node An `NT_BLOCK` or a single statement.
+     * @param {ASTNode} node An `NT_BLOCK` or a single statement.
      * @param {number} depth Indent depth of the statements.
      * @returns {string} The block, braces included.
      */
@@ -571,7 +582,7 @@ export class CjsFxOutputWGSL
     /**
      * One statement.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The statement.
+     * @param {ASTNode} node The statement.
      * @param {number} depth Indent depth.
      * @returns {string} Its lines.
      */
@@ -647,7 +658,7 @@ export class CjsFxOutputWGSL
     /**
      * A local declaration: `var name : T = init;`.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_NAME_DECLARATION`.
+     * @param {ASTNode} node The `NT_NAME_DECLARATION`.
      * @returns {string} The declaration.
      */
     _localDeclaration(node)
@@ -664,7 +675,7 @@ export class CjsFxOutputWGSL
      * elements and a struct's members are each converted to their own type,
      * nested initializers included, one value per element or member.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The initializer.
+     * @param {ASTNode} node The initializer.
      * @param {Type} type The declared type.
      * @returns {string} The expression.
      */
@@ -702,7 +713,7 @@ export class CjsFxOutputWGSL
      * call. A multi-component swizzle target is assigned per component, as
      * WGSL cannot assign to a swizzle.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+     * @param {ASTNode} node The expression.
      * @param {string} pad Indent.
      * @returns {string} The statement.
      */
@@ -751,8 +762,8 @@ export class CjsFxOutputWGSL
      * Carbon's Metal overload (MSLInclude.h:335-341): the mip's size, and
      * `textureNumLevels` for the level count.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} object The texture.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The arguments.
+     * @param {ASTNode} object The texture.
+     * @param {ASTNode[]} args The arguments.
      * @param {string} pad Indent.
      * @returns {string} The statements.
      */
@@ -795,7 +806,7 @@ export class CjsFxOutputWGSL
      * (for a compound assignment, of the operands and the result) and
      * per-component assignment to a multi-component swizzle.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_EXPRESSION` assignment.
+     * @param {ASTNode} node The `NT_EXPRESSION` assignment.
      * @param {string} pad Indent.
      * @returns {string} The statement or statements.
      */
@@ -849,7 +860,7 @@ export class CjsFxOutputWGSL
      * assigned. The swizzled object is printed once per component, so its
      * indices are evaluated once (_targetOnce).
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The swizzle expression.
+     * @param {ASTNode} target The swizzle expression.
      * @param {string} swizzle Its components.
      * @param {string} value The value, already converted.
      * @param {string} operator The binary operator of a compound assignment, or "".
@@ -885,8 +896,8 @@ export class CjsFxOutputWGSL
      * (`_targetOnce`).
      *
      * @adapted WGSL cannot take the address of a vector component
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The call.
-     * @param {Array<{ argument: import("../ASTNode/ASTNode.js").ASTNode, param: import("../ASTNode/ASTNode.js").ASTNode }>} copies The arguments to copy.
+     * @param {ASTNode} node The call.
+     * @param {ComponentCopy[]} copies The arguments to copy.
      * @param {string} pad Indent.
      * @returns {string} The statements.
      */
@@ -941,7 +952,7 @@ export class CjsFxOutputWGSL
      * change the selected destination. A target without such indices prints as is.
      *
      * @adapted HLSL evaluates a compound assignment's target once; WGSL's longhand form names it twice
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
+     * @param {ASTNode} target The assigned expression.
      * @param {string} pad Indent.
      * @param {(pad: string) => string} print Prints the statement at an indent.
      * @param {boolean} [captureDynamic] Capture dynamic selectors before a call or earlier output write.
@@ -987,7 +998,7 @@ export class CjsFxOutputWGSL
      * The right operand of a compound assignment, converted so `left op right`
      * is valid WGSL: a scalar stays scalar beside a vector target.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The operand.
+     * @param {ASTNode} node The operand.
      * @param {Type} targetType The target's type.
      * @param {string} operator The binary operator.
      * @returns {string} The expression.
@@ -1009,7 +1020,7 @@ export class CjsFxOutputWGSL
     /**
      * A condition as WGSL `bool`.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The condition.
+     * @param {ASTNode} node The condition.
      * @returns {string} The expression.
      */
     _condition(node)
@@ -1026,7 +1037,7 @@ export class CjsFxOutputWGSL
     /**
      * An expression converted to `type` the way HLSL converts implicitly.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+     * @param {ASTNode} node The expression.
      * @param {Type} type The type wanted.
      * @returns {string} The expression.
      */
@@ -1128,7 +1139,7 @@ export class CjsFxOutputWGSL
      * PatchMatrixRows' read of the row, and is refused (isMatrixRowRead), as
      * `_call` refuses a row assignment.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
+     * @param {ASTNode} node The target.
      * @returns {string} The expression.
      */
     _lvalue(node)
@@ -1143,7 +1154,7 @@ export class CjsFxOutputWGSL
     /**
      * An expression of its own HLSL type.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+     * @param {ASTNode} node The expression.
      * @returns {string} The expression.
      */
     _expression(node)
@@ -1219,7 +1230,7 @@ export class CjsFxOutputWGSL
     /**
      * An explicit cast: like an implicit conversion.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The operand.
+     * @param {ASTNode} node The operand.
      * @param {Type} type The cast type.
      * @returns {string} The expression.
      */
@@ -1247,7 +1258,7 @@ export class CjsFxOutputWGSL
      * promotes); a scalar beside a vector stays scalar, which WGSL's
      * arithmetic allows.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_EXPRESSION`.
+     * @param {ASTNode} node The `NT_EXPRESSION`.
      * @returns {string} The expression.
      */
     _binary(node)
@@ -1307,7 +1318,7 @@ export class CjsFxOutputWGSL
     /**
      * A prefix expression.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_PREFIX_EXPRESSION`.
+     * @param {ASTNode} node The `NT_PREFIX_EXPRESSION`.
      * @returns {string} The expression.
      */
     _prefix(node)
@@ -1343,7 +1354,7 @@ export class CjsFxOutputWGSL
      * A postfix expression: member, swizzle, index or method call. A member
      * of a constant buffer is read from its registers.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_POSTFIX_EXPRESSION`.
+     * @param {ASTNode} node The `NT_POSTFIX_EXPRESSION`.
      * @returns {string} The expression.
      */
     _postfix(node)
@@ -1404,7 +1415,7 @@ export class CjsFxOutputWGSL
      * `node` is not one.
      *
      * @adapted packed aggregate reconstruction refuses effectful indices until single-evaluation lowering exists
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node A postfix expression.
+     * @param {ASTNode} node A postfix expression.
      * @returns {string|null} The expression.
      */
     _cbufferAccess(node)
@@ -1637,9 +1648,9 @@ export class CjsFxOutputWGSL
      * A method call on an object: texture sampling and loads, structured
      * buffer loads.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} object The object.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} call The method's `NT_FUNCTION_CALL`.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The postfix expression, typed with the result.
+     * @param {ASTNode} object The object.
+     * @param {ASTNode} call The method's `NT_FUNCTION_CALL`.
+     * @param {ASTNode} node The postfix expression, typed with the result.
      * @returns {string} The expression.
      */
     _method(object, call, node)
@@ -1733,7 +1744,7 @@ export class CjsFxOutputWGSL
      *
      * @param {Type} texture The sampled texture.
      * @param {string} method The HLSL method.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args Its arguments.
+     * @param {ASTNode[]} args Its arguments.
      * @param {number} count The argument count without an offset.
      * @returns {string} A comma and the offset, or an empty string.
      */
@@ -1772,7 +1783,7 @@ export class CjsFxOutputWGSL
      * a column of the matrix's transpose, and a row write,
      * `MatrixRow<height>LH<<width>>(m, x)`, is refused (MSLInclude.h:193-307).
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+     * @param {ASTNode} node The `NT_FUNCTION_CALL`.
      * @returns {string} The expression.
      */
     _call(node)
@@ -1844,8 +1855,8 @@ export class CjsFxOutputWGSL
      * An HLSL intrinsic call.
      *
      * @param {string} name The intrinsic.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The call, typed with the result.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The arguments.
+     * @param {ASTNode} node The call, typed with the result.
+     * @param {ASTNode[]} args The arguments.
      * @returns {string} The expression.
      */
     _intrinsic(name, node, args)
@@ -2007,7 +2018,9 @@ export class CjsFxOutputWGSL
      * generated helper that reads x once: `x * x`, and `t = x * x; t * t`
      * (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5,
      * res:/graphics/effect.dx11/managed/space/system/denoise1d). Native `pow`
-     * is undefined for a negative base, which the squares are not.
+     * is undefined for a negative base, which the squares are not; Carbon's
+     * Metal prints the native call (EffectCompilerMetal.cpp:73-89; Carbon
+     * known defect CE-295).
      *
      * @adapted fxc's multiplies; native pow is undefined for a negative base
      * @param {string} x The base, converted to the result's type.
@@ -2034,7 +2047,8 @@ export class CjsFxOutputWGSL
      * and `pi` minus that where `x < -x`, with fxc's float32 constants in its
      * order of operations, as the shipped
      * res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
-     * computes it. Native `acos` rounds differently.
+     * computes it. Native `acos` rounds differently; Carbon's Metal prints the
+     * native call (EffectCompilerMetal.cpp:73-89; Carbon known defect CE-294).
      *
      * @adapted fxc's polynomial; native acos gives different float32 results
      * @param {string} x The argument, converted to the result's type.
@@ -2072,7 +2086,7 @@ export class CjsFxOutputWGSL
      * scalar and for a vector (MSLInclude.h:171-180); WGSL has no overloads,
      * so this generates one helper per width.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} arg The argument.
+     * @param {ASTNode} arg The argument.
      * @returns {string} The call.
      */
     _f16tof32(arg)
@@ -2106,7 +2120,7 @@ export class CjsFxOutputWGSL
      * (MSLInclude.h:11). WGSL has `sin` and `cos` but no combined builtin. A
      * multi-component swizzle out is stored per component, as an assignment's.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args x, s and c.
+     * @param {ASTNode[]} args x, s and c.
      * @param {string} pad Indent.
      * @returns {string} The statements.
      */
@@ -2186,14 +2200,14 @@ export class CjsFxOutputWGSL
  * on the call at HLSLParser.y:198-213), so the call prints that overload's
  * name.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} root The program.
- * @param {import("../ASTNode/ASTNode.js").ASTNode} entry PatchShader's wrapper.
+ * @param {ASTNode} root The program.
+ * @param {ASTNode} entry PatchShader's wrapper.
  * @returns {Map<object, string>} The name of each used overload's symbol.
  * @throws {Error} When a used overload's types cannot form a WGSL name (an array spells `float[2]`), or two used overloads take the same name.
  */
 function OverloadedFunctionNames(root, entry)
 {
-    /** @type {Map<string, Map<object, import("../ASTNode/ASTNode.js").ASTNode>>} */
+    /** @type {Map<string, Map<object, ASTNode>>} */
     const byName = new Map();
     for (const node of root.GetChildren())
     {
@@ -2254,7 +2268,7 @@ function OverloadedFunctionNames(root, entry)
  * decrements, and arguments passed to `out`/`inout` parameters, each by the
  * variable at the root of the target (`v.x = 1` assigns `v`).
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode|null} node The tree.
+ * @param {ASTNode|null} node The tree.
  * @param {Set<object>} out Receives the symbols.
  * @returns {Set<object>} The symbols.
  */
@@ -2315,7 +2329,7 @@ function assignedSymbols(node, out)
  * The name of the intrinsic a call invokes: a symbol with no definition, or
  * one the intrinsic table made. Null for a user function or a type constructor.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+ * @param {ASTNode} node The `NT_FUNCTION_CALL`.
  * @returns {string|null} The intrinsic's name.
  */
 function intrinsicName(node)
@@ -2469,7 +2483,7 @@ function storageLayout(type)
  * address of. An element of an array of vectors is not one. A swizzle of
  * more components is refused: it would be copied back per component.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The argument.
+ * @param {ASTNode} node The argument.
  * @returns {boolean} True for one vector component.
  * @throws {Error} For a swizzle of more than one component.
  */
@@ -2493,8 +2507,8 @@ function isVectorComponent(node)
  * The arguments of a user call that pass a vector component to an `out`
  * or `inout` parameter.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The call.
- * @returns {Array<{ argument: import("../ASTNode/ASTNode.js").ASTNode, param: import("../ASTNode/ASTNode.js").ASTNode }>} The arguments to copy.
+ * @param {ASTNode} node The call.
+ * @returns {ComponentCopy[]} The arguments to copy.
  */
 function componentReferences(node)
 {
@@ -2519,7 +2533,7 @@ function componentReferences(node)
 /**
  * Whether a parameter is `out` or `inout`, passed in WGSL as a pointer.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} param The `NT_FUNCTION_PARAMETER`.
+ * @param {ASTNode} param The `NT_FUNCTION_PARAMETER`.
  * @returns {boolean} True for `out` and `inout`.
  */
 export function isReferenceParam(param)
@@ -2587,7 +2601,7 @@ function systemAttribute(registerNumber)
  * The type a node evaluates to; a threaded parameter's node carries none,
  * so its symbol's is used.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @param {ASTNode} node The expression.
  * @returns {Type} The type.
  */
 export function typeOf(node)
@@ -2636,7 +2650,7 @@ export function shapeOf(type)
  * the scalar result (`DimIs<1, 1>`), so the strict typing pass cannot give
  * the printers this shape.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The arguments.
+ * @param {ASTNode[]} args The arguments.
  * @returns {Type} A float scalar or vector.
  */
 export function commonArgDimShape(args)
@@ -2715,7 +2729,7 @@ export function subArrayOf(type)
  * reaches the printers as a read: a column of a transpose, which no WGSL or
  * GLSL lvalue can name.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
+ * @param {ASTNode} node The target.
  * @returns {boolean} Whether it writes into a matrix row.
  */
 export function isMatrixRowRead(node)
@@ -2733,7 +2747,7 @@ export function isMatrixRowRead(node)
  * call `matrixRow(m, x)` it puts in place of `m[x]`
  * (EffectCompilerMetal.cpp:4506-4604).
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
+ * @param {ASTNode} node The node.
  * @returns {boolean} Whether it is that call.
  */
 export function isMatrixRowCall(node)
@@ -2747,7 +2761,7 @@ export function isMatrixRowCall(node)
  * call `MatrixRow<height>LH<<width>>(m, x)` it puts in place of an assigned
  * `m[x]` (EffectCompilerMetal.cpp:4506-4604).
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
+ * @param {ASTNode} node The node.
  * @returns {boolean} Whether it is that call.
  */
 export function isMatrixRowWriteCall(node)
@@ -2768,7 +2782,7 @@ export function isMatrixRowWriteCall(node)
  * their effect, and modf declares its out (:122). A type constructor or cast
  * and PatchMatrixRows' row calls are pure.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @param {ASTNode} node The expression.
  * @returns {boolean} Whether evaluating it twice could differ from once.
  */
 export function mayHaveSideEffects(node)
@@ -2796,7 +2810,7 @@ export function mayHaveSideEffects(node)
  * Whether a call is a type constructor, PatchMatrixRows' row call or a pure
  * intrinsic (mayHaveSideEffects), leaving its arguments aside.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+ * @param {ASTNode} node The `NT_FUNCTION_CALL`.
  * @returns {boolean} Whether the call itself changes no state.
  */
 function isPureCall(node)
@@ -2826,10 +2840,10 @@ function isPureCall(node)
  * when a call or earlier output write could change their values. Matrix row
  * selectors include the calls produced by PatchMatrixRows.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
- * @param {import("../ASTNode/ASTNode.js").ASTNode[]} [out] Receives the indices.
+ * @param {ASTNode} node The target.
+ * @param {ASTNode[]} [out] Receives the indices.
  * @param {boolean} [captureDynamic] Include pure dynamic selectors that could read a changed value later.
- * @returns {import("../ASTNode/ASTNode.js").ASTNode[]|null} The indices, or null when something other than an index may have side effects.
+ * @returns {ASTNode[]|null} The indices, or null when something other than an index may have side effects.
  */
 export function sideEffectIndices(node, out = [], captureDynamic = false)
 {
@@ -2858,7 +2872,7 @@ export function sideEffectIndices(node, out = [], captureDynamic = false)
 /**
  * The swizzle a target writes, or null when it is not a swizzle.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
+ * @param {ASTNode} node The target.
  * @returns {string|null} The components.
  */
 function swizzleOf(node)
@@ -2892,10 +2906,10 @@ export function normaliseComponent(letter)
  * Whether an expression is the literal zero: the one scalar a matrix cast
  * gives the same matrix whether it fills or makes a diagonal.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+ * @param {ASTNode} node The expression.
  * @returns {boolean} True for a literal 0.
  */
-function isLiteralZero(node)
+export function isLiteralZero(node)
 {
     if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
     {
@@ -2911,10 +2925,10 @@ function isLiteralZero(node)
  * The literal exponents expanded into multiplies to match fxc's lowering are 2 and 4. Other
  * exponents, and any that is not a literal, stay a native `pow`.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The exponent argument.
+ * @param {ASTNode} node The exponent argument.
  * @returns {number|null} 2 or 4, or null.
  */
-function expandedPower(node)
+export function expandedPower(node)
 {
     if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
     {
@@ -2929,7 +2943,7 @@ function expandedPower(node)
 /**
  * A literal in WGSL form: no `h`/`l` suffixes, no octal.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @param {ASTNode} node The `NT_CONSTANT`.
  * @returns {string} The literal.
  */
 export function literal(node)
@@ -2962,7 +2976,7 @@ export function literal(node)
  * WGSL has no literal for -2147483648, so that one is a subtraction. A
  * constant a pass made without a type is written without a suffix.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @param {ASTNode} node The `NT_CONSTANT`.
  * @returns {string} The literal.
  */
 function integerLiteral(node)
@@ -2997,7 +3011,7 @@ function integerLiteral(node)
  * Carbon's printers write the token text as it is (OutputHLSL.cpp:786-787,
  * 1319-1320) and leave the value to the next compiler.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @param {ASTNode} node The `NT_CONSTANT`.
  * @returns {string} The digits, with any `0x` prefix.
  */
 export function integerLiteralDigits(node)
@@ -3064,7 +3078,7 @@ export function structMemberTypes(type)
 /**
  * A node's type name, for messages.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The node.
+ * @param {ASTNode} node The node.
  * @returns {string} The name.
  */
 export function nodeName(node)
@@ -3082,7 +3096,7 @@ export function nodeName(node)
 /**
  * A single HLSL matrix selector as column-then-row target indices. Carbon's
  * ComputeMemberType accepts zero-based _mRC and one-based _RC selectors
- * (shadercompiler/ParserUtils.cpp); both targets store logical columns.
+ * (shadercompiler/ParserUtils.cpp:353-436); both targets store logical columns.
  * Multi-component matrix swizzles remain unsupported.
  *
  * @param {string} text The matrix expression, evaluated once.

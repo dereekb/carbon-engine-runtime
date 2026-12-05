@@ -35,12 +35,13 @@ import { Type } from "../Type.js";
 import { CjsFxGlslTypes } from "./CjsFxGlslTypes.js";
 import { CjsFxHlslPacking } from "../EffectCompilerWebGPU/CjsFxHlslPacking.js";
 import {
-    ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, integerLiteralBits, integerLiteralDigits, isMatrixRowCall, isMatrixRowRead,
+    ASSIGNMENT, BINARY, COMPARISONS, commonArgDimShape, expandedPower, integerLiteralBits, integerLiteralDigits, isLiteralZero, isMatrixRowCall, isMatrixRowRead,
     isMatrixRowWriteCall, isReferenceParam, literal, mayHaveSideEffects, nodeName, normaliseComponent, registerOf, scalarMatrixMember, scalarOf, shapeOf, sideEffectIndices,
     structMemberTypes, subArrayCount, subArrayOf, typeOf, withComponent
 } from "../EffectCompilerWebGPU/CjsFxOutputWGSL.js";
 import { MetalSystemSemanticsType } from "../EffectCompilerMetal/MetalSystemSemanticsType.js";
 import { ASTNode } from "../ASTNode/ASTNode.js";
+/** @import { ParserState } from "../ParserState/ParserState.js" */
 import { Symbol } from "../SymbolTable/Symbol.js";
 
 const T = HLSLParserTokens;
@@ -100,13 +101,13 @@ export class CjsFxOutputGLSL
     /** Stable name independent of minification; no registry is required. */
     static className = "CjsFxOutputGLSL";
 
-    /** The parse. @type {import("../ParserState/ParserState.js").ParserState|null} */
+    /** The parse. @type {ParserState|null} */
     _state = null;
 
     /** The stage kind. @type {"vertex"|"fragment"|null} */
     _stage = null;
 
-    /** PatchShader's wrapper, printed as `cjs_entry`. @type {import("../ASTNode/ASTNode.js").ASTNode|null} */
+    /** PatchShader's wrapper, printed as `cjs_entry`. @type {ASTNode|null} */
     _entry = null;
 
     /** The struct symbols laid out over used members only. @type {Set<object>|null} */
@@ -171,9 +172,9 @@ export class CjsFxOutputGLSL
 
     /**
      * @param {object} options The stage.
-     * @param {import("../ParserState/ParserState.js").ParserState} options.state The parse, after the target's passes; used symbols are marked for this stage.
+     * @param {ParserState} options.state The parse, after the target's passes; used symbols are marked for this stage.
      * @param {"vertex"|"fragment"} options.stage The stage kind.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} options.entry The `NT_FUNCTION_DEFINITION` PatchShader made.
+     * @param {ASTNode} options.entry The `NT_FUNCTION_DEFINITION` PatchShader made.
      * @param {Set<object>} [options.globalsStructs] The struct symbols laid out over used members only.
      * @param {object[]} [options.pipelineInputs] The stage's `PipelineInputDescription`s.
      */
@@ -380,7 +381,7 @@ export class CjsFxOutputGLSL
     /**
      * A struct definition, unless unused or only a constant buffer's layout.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_STRUCT`.
+     * @param {ASTNode} node The `NT_STRUCT`.
      * @returns {string} The definition, or "".
      */
     _writeStruct(node)
@@ -405,7 +406,7 @@ export class CjsFxOutputGLSL
     /**
      * Module-scope declarations: constants and private variables.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_VAR_DECLARATION_LIST`.
+     * @param {ASTNode} node The `NT_VAR_DECLARATION_LIST`.
      * @returns {string} The declarations, or "".
      */
     _writeModuleDeclarations(node)
@@ -602,7 +603,7 @@ export class CjsFxOutputGLSL
     /**
      * A user function, unless unused.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_DEFINITION`.
+     * @param {ASTNode} node The `NT_FUNCTION_DEFINITION`.
      * @returns {string} The function, or "".
      */
     _writeFunction(node)
@@ -635,7 +636,7 @@ export class CjsFxOutputGLSL
      * Carbon's subtraction (EffectCompilerMetal.cpp PatchShader) has nothing to
      * subtract, see `_systemInput`.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The wrapper's `NT_FUNCTION_DEFINITION`.
+     * @param {ASTNode} node The wrapper's `NT_FUNCTION_DEFINITION`.
      * @returns {string} The function.
      */
     _writeEntry(node)
@@ -699,7 +700,7 @@ export class CjsFxOutputGLSL
     /**
      * A block's statements, indented.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node An `NT_BLOCK` or a single statement.
+     * @param {ASTNode} node An `NT_BLOCK` or a single statement.
      * @param {number} depth Indent depth of the statements.
      * @returns {string} The block, braces included.
      */
@@ -721,7 +722,7 @@ export class CjsFxOutputGLSL
     /**
      * One statement.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The statement.
+     * @param {ASTNode} node The statement.
      * @param {number} depth Indent depth.
      * @returns {string} Its lines.
      */
@@ -788,7 +789,7 @@ export class CjsFxOutputGLSL
     /**
      * A local declaration: `T name = init;`.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_NAME_DECLARATION`.
+     * @param {ASTNode} node The `NT_NAME_DECLARATION`.
      * @returns {string} The declaration.
      */
     _localDeclaration(node)
@@ -805,7 +806,7 @@ export class CjsFxOutputGLSL
      * elements and a struct's members are each converted to their own type,
      * nested initializers included, one value per element or member.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The initializer.
+     * @param {ASTNode} node The initializer.
      * @param {Type} type The declared type.
      * @returns {string} The expression.
      */
@@ -842,7 +843,7 @@ export class CjsFxOutputGLSL
      * An expression in statement position: an assignment, an increment or a
      * call.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+     * @param {ASTNode} node The expression.
      * @param {string} pad Indent.
      * @returns {string} The statement.
      */
@@ -885,7 +886,7 @@ export class CjsFxOutputGLSL
      * has `sin` and `cos` but no combined builtin; the outs are converted to
      * their own types as an assignment's value is.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args x, s and c.
+     * @param {ASTNode[]} args x, s and c.
      * @param {string} pad Indent.
      * @returns {string} The statements.
      */
@@ -907,8 +908,8 @@ export class CjsFxOutputGLSL
      * each out argument is assigned its component of `textureSize`, converted
      * to the argument's type as HLSL does.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} object The texture.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The out arguments.
+     * @param {ASTNode} object The texture.
+     * @param {ASTNode[]} args The out arguments.
      * @param {string} pad Indent.
      * @returns {string} The statements.
      */
@@ -929,14 +930,13 @@ export class CjsFxOutputGLSL
         const int = new Type();
         int.FromTokenType(T.OP_INT);
         const lines = [`${pad}{`, `${pad}    ivec2 ${temp} = textureSize(${this._expression(object)}, 0);`];
-        const outputs = args;
         const printOutputs = (index, indent) =>
         {
-            if (index < outputs.length)
+            if (index < args.length)
             {
-                return this._targetOnce(outputs[index], indent, inner => printOutputs(index + 1, inner), true);
+                return this._targetOnce(args[index], indent, inner => printOutputs(index + 1, inner), true);
             }
-            return outputs.map((arg, i) =>
+            return args.map((arg, i) =>
             {
                 const value = `${temp}.${"xy"[i]}`;
                 return `${indent}${this._lvalue(arg)} = ${this._convert(value, int, typeOf(arg))};`;
@@ -951,7 +951,7 @@ export class CjsFxOutputGLSL
      * An assignment statement, with HLSL's implicit conversion of the value
      * (for a compound assignment, of the operands and the result).
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_EXPRESSION` assignment.
+     * @param {ASTNode} node The `NT_EXPRESSION` assignment.
      * @param {string} pad Indent.
      * @returns {string} The statement.
      */
@@ -1006,7 +1006,7 @@ export class CjsFxOutputGLSL
      * change the selected destination. A target without such indices prints as is.
      *
      * @adapted HLSL evaluates a compound assignment's target once; GLSL's longhand form names it twice
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
+     * @param {ASTNode} target The assigned expression.
      * @param {string} pad Indent.
      * @param {(pad: string) => string} print Prints the statement at an indent.
      * @param {boolean} [captureDynamic] Capture dynamic selectors before a call or earlier output write.
@@ -1057,8 +1057,8 @@ export class CjsFxOutputGLSL
      * twice, so _assignment evaluates its indices once (_targetOnce).
      *
      * @adapted GLSL ES has no float %=; Carbon's ReplaceFloatModulo leaves the compound form
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} target The assigned expression.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} right The divisor.
+     * @param {ASTNode} target The assigned expression.
+     * @param {ASTNode} right The divisor.
      * @param {Type} common The operands' common type, a float scalar or vector.
      * @returns {string} The value.
      */
@@ -1076,7 +1076,7 @@ export class CjsFxOutputGLSL
      * The right operand of a compound assignment, converted so `left op right`
      * is valid GLSL: a scalar stays scalar beside a vector target.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The operand.
+     * @param {ASTNode} node The operand.
      * @param {Type} targetType The target's type.
      * @param {string} operator The binary operator.
      * @returns {string} The expression.
@@ -1098,7 +1098,7 @@ export class CjsFxOutputGLSL
     /**
      * A condition as GLSL `bool`.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The condition.
+     * @param {ASTNode} node The condition.
      * @returns {string} The expression.
      */
     _condition(node)
@@ -1115,7 +1115,7 @@ export class CjsFxOutputGLSL
     /**
      * An expression converted to `type` the way HLSL converts implicitly.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+     * @param {ASTNode} node The expression.
      * @param {Type} type The type wanted.
      * @returns {string} The expression.
      */
@@ -1191,7 +1191,7 @@ export class CjsFxOutputGLSL
      * PatchMatrixRows' read of the row, and is refused (isMatrixRowRead), as
      * `_call` refuses a row assignment.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The target.
+     * @param {ASTNode} node The target.
      * @returns {string} The expression.
      */
     _lvalue(node)
@@ -1206,7 +1206,7 @@ export class CjsFxOutputGLSL
     /**
      * An expression of its own HLSL type.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
+     * @param {ASTNode} node The expression.
      * @returns {string} The expression.
      */
     _expression(node)
@@ -1250,7 +1250,7 @@ export class CjsFxOutputGLSL
      * `c ? a : b`. A vector condition picks per component, which GLSL's `?:`
      * does not; `mix` does, for float results.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONDITIONAL_EXPRESSION`.
+     * @param {ASTNode} node The `NT_CONDITIONAL_EXPRESSION`.
      * @returns {string} The expression.
      */
     _conditional(node)
@@ -1276,7 +1276,7 @@ export class CjsFxOutputGLSL
      * A binary expression, operands converted to their common type; a scalar
      * beside a vector stays scalar, which GLSL's arithmetic allows.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_EXPRESSION`.
+     * @param {ASTNode} node The `NT_EXPRESSION`.
      * @returns {string} The expression.
      */
     _binary(node)
@@ -1389,7 +1389,7 @@ export class CjsFxOutputGLSL
     /**
      * A prefix expression.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_PREFIX_EXPRESSION`.
+     * @param {ASTNode} node The `NT_PREFIX_EXPRESSION`.
      * @returns {string} The expression.
      */
     _prefix(node)
@@ -1436,7 +1436,7 @@ export class CjsFxOutputGLSL
      * A postfix expression: member, swizzle, index or method call. A member
      * of a constant buffer is read from its registers.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_POSTFIX_EXPRESSION`.
+     * @param {ASTNode} node The `NT_POSTFIX_EXPRESSION`.
      * @returns {string} The expression.
      */
     _postfix(node)
@@ -1491,7 +1491,7 @@ export class CjsFxOutputGLSL
      * `node` is not one.
      *
      * @adapted packed aggregate reconstruction refuses effectful indices until single-evaluation lowering exists
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node A postfix expression.
+     * @param {ASTNode} node A postfix expression.
      * @returns {string|null} The expression.
      */
     _cbufferAccess(node)
@@ -1722,7 +1722,7 @@ export class CjsFxOutputGLSL
      * An element of a structured buffer, through a generated helper that
      * builds it from the block's registers, or from the data texture's words.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} object The buffer.
+     * @param {ASTNode} object The buffer.
      * @param {string} index The element, an int.
      * @returns {string} The call.
      */
@@ -1751,9 +1751,9 @@ export class CjsFxOutputGLSL
     /**
      * A method call on an object: texture sampling and loads.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} object The object.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} call The method's `NT_FUNCTION_CALL`.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The postfix expression, typed with the result.
+     * @param {ASTNode} object The object.
+     * @param {ASTNode} call The method's `NT_FUNCTION_CALL`.
+     * @param {ASTNode} node The postfix expression, typed with the result.
      * @returns {string} The expression.
      */
     _method(object, call, node)
@@ -1871,7 +1871,7 @@ export class CjsFxOutputGLSL
      * as one uniform, so the block carries the pairing (glslBackendBlock.js).
      *
      * @param {string} textureName The texture's uniform.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} sampler The sample site's sampler.
+     * @param {ASTNode} sampler The sample site's sampler.
      */
     _pairSampler(textureName, sampler)
     {
@@ -1894,7 +1894,7 @@ export class CjsFxOutputGLSL
      * shadow sampler the block's reader derives from them (glslBackendBlock.js).
      *
      * @param {string} textureName The texture's uniform.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} sampler The sample site's comparison sampler.
+     * @param {ASTNode} sampler The sample site's comparison sampler.
      */
     _pairComparisonSampler(textureName, sampler)
     {
@@ -1923,7 +1923,7 @@ export class CjsFxOutputGLSL
      * a column of the matrix's transpose, and a row write,
      * `MatrixRow<height>LH<<width>>(m, x)`, is refused (MSLInclude.h:193-307).
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_FUNCTION_CALL`.
+     * @param {ASTNode} node The `NT_FUNCTION_CALL`.
      * @returns {string} The expression.
      */
     _call(node)
@@ -1988,8 +1988,8 @@ export class CjsFxOutputGLSL
      * An HLSL intrinsic call.
      *
      * @param {string} name The intrinsic.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} node The call, typed with the result.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode[]} args The arguments.
+     * @param {ASTNode} node The call, typed with the result.
+     * @param {ASTNode[]} args The arguments.
      * @returns {string} The expression.
      */
     _intrinsic(name, node, args)
@@ -2135,7 +2135,9 @@ export class CjsFxOutputGLSL
      * generated helper that reads x once: `x * x`, and `t = x * x; t * t`
      * (res:/graphics/effect.dx11/managed/space/spaceobject/v5/quad/quadv5,
      * res:/graphics/effect.dx11/managed/space/system/denoise1d). Native `pow`
-     * is undefined for a negative base, which the squares are not. As in the WGSL printer.
+     * is undefined for a negative base, which the squares are not. As in the
+     * WGSL printer; Carbon's Metal prints the native call
+     * (EffectCompilerMetal.cpp:73-89; Carbon known defect CE-295).
      *
      * @adapted fxc's multiplies; native pow is undefined for a negative base
      * @param {string} x The base, converted to the result's type.
@@ -2161,7 +2163,8 @@ export class CjsFxOutputGLSL
      * (Abramowitz and Stegun 4.4.45), and `pi` minus that where `x < -x`, with
      * fxc's float32 constants in its order of operations, as the shipped
      * res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double
-     * computes it. Native `acos` rounds differently.
+     * computes it. Native `acos` rounds differently; Carbon's Metal prints the
+     * native call (EffectCompilerMetal.cpp:73-89; Carbon known defect CE-294).
      *
      * @adapted fxc's polynomial; native acos gives different float32 results
      * @param {string} x The argument, converted to the result's type.
@@ -2197,7 +2200,7 @@ export class CjsFxOutputGLSL
      * prelude defines `f16tof32` for a scalar and for a vector
      * (MSLInclude.h:171-180); as in the WGSL printer, one helper per width.
      *
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} arg The argument.
+     * @param {ASTNode} arg The argument.
      * @returns {string} The call.
      */
     _f16tof32(arg)
@@ -2224,7 +2227,7 @@ export class CjsFxOutputGLSL
      * float, and its int-to-uint conversion keeps the bits.
      *
      * @param {string} name The intrinsic.
-     * @param {import("../ASTNode/ASTNode.js").ASTNode} arg The argument.
+     * @param {ASTNode} arg The argument.
      * @returns {string} The expression.
      */
     _bitCast(name, arg)
@@ -2431,7 +2434,7 @@ function interpolationOf(member)
  * value, as HLSL reads it, and -2147483648 as a subtraction. A constant a
  * pass made without a type is written as an int.
  *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The `NT_CONSTANT`.
+ * @param {ASTNode} node The `NT_CONSTANT`.
  * @returns {string} The literal.
  */
 function integerLiteral(node)
@@ -2449,42 +2452,4 @@ function integerLiteral(node)
         return "(-2147483647 - 1)";
     }
     return value < 0 ? `(-${-value})` : digits;
-}
-
-/**
- * The literal exponents expanded into multiplies to match fxc's lowering are 2 and 4. Other
- * exponents, and any that is not a literal, stay a native `pow`.
- *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The exponent argument.
- * @returns {number|null} 2 or 4, or null.
- */
-function expandedPower(node)
-{
-    if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
-    {
-        return null;
-    }
-    const value = node.GetToken().type === T.OP_INT_CONST
-        ? integerLiteralBits(integerLiteralDigits(node))
-        : Number(node.GetToken().stringValue.ToString().replace(/[fFhHlL]$/u, ""));
-    return value === 2 || value === 4 ? value : null;
-}
-
-/**
- * Whether an expression is the literal zero: the one scalar a matrix cast
- * gives the same matrix whether it fills or makes a diagonal.
- *
- * @param {import("../ASTNode/ASTNode.js").ASTNode} node The expression.
- * @returns {boolean} True for a literal 0.
- */
-function isLiteralZero(node)
-{
-    if (node.GetNodeType() !== N.NT_CONSTANT || ![ T.OP_FLOAT_CONST, T.OP_INT_CONST ].includes(node.GetToken().type))
-    {
-        return false;
-    }
-    const value = node.GetToken().type === T.OP_INT_CONST
-        ? integerLiteralBits(integerLiteralDigits(node))
-        : Number(node.GetToken().stringValue.ToString().replace(/[fFhHlL]$/u, ""));
-    return value === 0;
 }
