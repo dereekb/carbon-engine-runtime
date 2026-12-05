@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -126,15 +125,15 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
       assert.equal(instance.QueryInterface(Contract, 1), null);
       if (hasReset)
       {
-        // The interface declares no member, so nothing is written for it, and Reset adds no state.
-        assert.deepEqual(Object.keys(CjsGraph.get(instance, { full: true, persistOnly: false })), []);
+        // The interface declares no member, so only its _type is written, and Reset adds no state.
+        assert.deepEqual(Object.keys(instance.GetValues()), [ "_type" ]);
         const own = Object.keys(instance);
         // And no stray own field: apart from the graph's, an interface instance holds nothing.
         assert.deepEqual(own.filter(key => key !== "__cjs"), []);
         assert.equal(instance.Reset(), undefined);
         assert.deepEqual(Object.keys(instance), own);
       }
-      for (const method of [ "Initialize", "OnModified", "GetValues", "SetValues", "AssignTo" ])
+      for (const method of [ "Initialize", "AssignTo" ])
       {
         assert.equal(method in instance, false, `${name} must not install ${method}`);
       }

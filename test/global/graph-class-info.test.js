@@ -8,6 +8,10 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { GraphOperation, VARTYPE } from "../../src/global/blueexposure/graphTraits.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
+import { blue } from "../../src/blue/index.js";
+
+/** Carbon's rows and ours: the rows these classes declare are ours (`meta.ATTR`). */
+const ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
 
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
@@ -147,8 +151,8 @@ test("a class's define and its compiled members share one stable class record", 
 
   const resolved = ClassInfo.exposeToBlue(getRegisteredConstructor("GraphInfoExample"));
   assert.equal(resolved, info);
-  assert.equal(CjsGraph._FindEntry(resolved, "value").key, "storedValue");
-  assert.equal(CjsGraph._FindEntry(resolved, "value").type, VARTYPE.FLOAT);
+  assert.equal(resolved.GetEntry("value", ROWS).key, "storedValue");
+  assert.equal(resolved.GetEntry("value", ROWS).type, VARTYPE.FLOAT);
   assert.equal(ClassInfo.exposeToBlue(Example).compiled, built);
   assert.equal(constructions, 0);
   assert.equal(reads, 0);
@@ -183,10 +187,10 @@ test("compilation preserves derived precedence and authored member order", () =>
   ClassInfo.rebuild();
   const compiled = ClassInfo.exposeToBlue(Derived).compiled;
   assert.deepEqual(compiled.members.map(member => member.name), ["own", "shared", "baseOnly"]);
-  assert.equal(CjsGraph._FindEntry(info, "shared").key, "derivedValue");
-  assert.equal(CjsGraph._FindEntry(info, "shared").owner, info);
-  assert.equal(CjsGraph._FindEntry(info, "baseOnly").owner, ClassInfo.exposeToBlue(Base));
-  assert.equal(CjsGraph._FindEntry(info, "missing"), undefined);
+  assert.equal(info.GetEntry("shared", ROWS).key, "derivedValue");
+  assert.equal(info.GetEntry("shared", ROWS).owner, info);
+  assert.equal(info.GetEntry("baseOnly", ROWS).owner, ClassInfo.exposeToBlue(Base));
+  assert.equal(info.GetEntry("missing", ROWS), null);
   assert.equal(info.compiled.ownMembers.length, 2);
 });
 
@@ -222,7 +226,7 @@ test("untyped members refuse every write", () =>
   const members = ClassInfo.exposeToBlue(Untyped).compiled.members;
   assert.equal(members[0].type, VARTYPE.INVALID);
   assert.equal(members[0].variable, members[1].variable);
-  assert.throws(() => CjsGraph.valueWrite({}, "first", 1, members[0]), /Invalid value for graph member: .*first/);
+  assert.throws(() => blue.classes.graph.SetValues(new Untyped(), { first: 1 }), /refuses/);
 });
 
 test("a member lookup accepts object-prototype names without collision", () =>
@@ -239,9 +243,9 @@ test("a member lookup accepts object-prototype names without collision", () =>
   })(Names);
   ClassInfo.rebuild();
   const info = ClassInfo.exposeToBlue(Names);
-  assert.equal(CjsGraph._FindEntry(info, "__proto__").name, "__proto__");
-  assert.equal(CjsGraph._FindEntry(info, "constructor").name, "constructor");
-  assert.equal(CjsGraph._FindEntry(info, "toString"), undefined);
+  assert.equal(info.GetEntry("__proto__", ROWS).name, "__proto__");
+  assert.equal(info.GetEntry("constructor", ROWS).name, "constructor");
+  assert.equal(info.GetEntry("toString", ROWS), null);
   // The per-operation tables are keyed by name with no prototype behind them.
   assert.equal(CjsGraph._getMemberTable(info, GraphOperation.SET, {}).byName.toString, undefined);
   assert.equal(CjsGraph._getMemberTable(info, GraphOperation.SET, {}).byName.constructor.name, "constructor");

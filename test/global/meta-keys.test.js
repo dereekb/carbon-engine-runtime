@@ -4,7 +4,7 @@ import { meta, type, be } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { blue } from "../../src/blue/index.js";
 const { memberRows } = classRows(ClassInfo);
 
 
@@ -37,11 +37,11 @@ test("an attribute row maps an external name without changing storage, and has n
         assert.equal(field.key, field.name, "every declaration stores its JS key");
     }
     const value = new Record();
-    CjsGraph.set(value, { SSAO: true, Primary: 19 });
+    blue.classes.graph.SetValues(value, { ssao: true, Primary: 19 });
     assert.equal(value.ssao, true);
     assert.equal(value.Primary, 19);
     assert.equal(Object.hasOwn(value, "SSAO"), false);
-    assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), { SSAO: true, Primary: 19, ordinary: 3 });
+    assert.deepEqual(blue.classes.graph.GetValues(value), { _type: "KeyMetadataRecord", ssao: true, Primary: 19, ordinary: 3 });
 });
 
 test("meta has no key or alias decorators, and an ATTR_INDEX row rejects an invalid index", () =>
@@ -67,5 +67,5 @@ test("Stage-3 external keys preserve the JS key", () =>
     const field = memberRows(Record)[0];
     assert.equal(field.name, "SSAO");
     assert.equal(field.key, "ssao");
-    assert.deepEqual(CjsGraph.get(new Record(), { full: true, persistOnly: false }), { SSAO: true });
+    assert.deepEqual(blue.classes.graph.GetValues(new Record()), { _type: "Stage3Key", ssao: true });
 });

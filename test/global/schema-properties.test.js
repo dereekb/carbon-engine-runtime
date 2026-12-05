@@ -22,7 +22,6 @@ function readBlack(bytes)
   if (root === null) throw new Error(reader.GetErrorMessage());
   return root;
 }
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { propertyRows } = classRows(ClassInfo);
@@ -105,7 +104,7 @@ test("values read and write a persisted property through its accessors and skip 
   const probe = new PropertyProbe();
   probe._target = new PropertyLeaf();
   probe._target.value = 4;
-  assert.deepEqual(CjsGraph.get(probe, { full: true, persistOnly: false }), { target: { value: 4 } });
+  assert.deepEqual(blue.classes.graph.GetValues(probe), { _type: "SchemaPropertyProbe", target: { _type: "SchemaPropertyLeaf", value: 4 } });
   assert.ok(probe.calls.includes("GetTarget"));
   assert.ok(!probe.calls.includes("GetScale") && !probe.calls.includes("GetCount"));
 
@@ -150,9 +149,9 @@ test("graph round-trips only the persisted property, through its accessors", () 
   probe._target = new PropertyLeaf();
   probe._target.value = 6;
   probe._scale = 3;
-  const wire = CjsGraph.get(probe, { forceTypeTags: true });
+  const wire = blue.classes.graph.GetValues(probe);
   assert.deepEqual(Object.keys(wire).sort(), [ "_type", "target" ]);
-  const root = CjsGraph.from(null, wire);
+  const root = blue.classes.graph.ClassFrom(PropertyProbe, wire);
   assert.equal(root._target.value, 6);
   assert.equal(root._scale, 1);
   assert.ok(root.calls.includes("SetTarget"));
@@ -204,7 +203,7 @@ test("an attribute over an accessor path keeps its flags and is read and written
   const owner = new AttributeOwner();
   owner.highDetailModel = new PropertyLeaf();
   owner.highDetailModel.value = 2;
-  assert.deepEqual(CjsGraph.get(owner, { full: true, persistOnly: true }), { highDetailModel: { value: 2 } });
+  assert.deepEqual(blue.classes.graph.GetValues(owner), { _type: "SchemaAttributeAccessorOwner", highDetailModel: { _type: "SchemaPropertyLeaf", value: 2 } });
   const read = new AttributeOwner();
   new DictReader().ReadIRoot(read, { highDetailModel: { _type: "SchemaPropertyLeaf", value: 3 } });
   assert.equal(read.lod.highDetailProxy.value, 3);
@@ -223,7 +222,7 @@ test("an attribute over an accessor path keeps its flags and is read and written
   assert.equal(red.lod.highDetailProxy.value, 5);
 
   // Graph round trip.
-  const result = CjsGraph.from(null, CjsGraph.get(owner, { forceTypeTags: true }));
+  const result = blue.classes.graph.ClassFrom(AttributeOwner, blue.classes.graph.GetValues(owner));
   assert.equal(result.lod.highDetailProxy.value, 2);
 
   // Copier: a member of non-zero size in Carbon, so it is copied (Copier.cpp:163-187).

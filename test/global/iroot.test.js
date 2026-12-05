@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
@@ -44,7 +43,6 @@ test("IRoot inherits the graph ingress while retaining its native exposure", () 
   assert.equal(value.ClassType().classId, "IRootTestChild");
   assert.equal(value.QueryInterface(IRoot), value);
   assert.equal(RootTestChild.from({ value: 11 }).constructor, RootTestChild);
-  assert.equal("CommitValues" in value, false);
 });
 
 test("IRoot exposes root identity and shared concrete class metadata", () =>
@@ -92,7 +90,7 @@ test("IRoot lock operations are deferred no-ops and introspection stays refused 
   // Carbon's IRoot declares Lock, Unlock, GetFlags, GetRefCount and FinalDelete (BlueTypes.h:483-510); garbage
   // collection does not reproduce native counts. Lock/Unlock remain no-ops until lifetime policy is implemented.
   const value = new RootTestObject();
-  const before = CjsGraph.get(value, { full: true, persistOnly: false });
+  const before = value.GetValues();
   const state = value.__cjs;
   for (const name of ["Lock", "Unlock"])
   {
@@ -107,11 +105,11 @@ test("IRoot lock operations are deferred no-ops and introspection stays refused 
   }
   // Serialized state is what the writer writes, not the object's own keys: an IRoot also holds the graph's
   // runtime state field, which is no member and is never written.
-  assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })), ["value"]);
+  assert.deepEqual(Object.keys(value.GetValues()), ["_type", "value"]);
   // And no stray own field: apart from the graph's, the object holds its member and nothing else.
   assert.deepEqual(Object.keys(value).filter(key => key !== "__cjs"), ["value"]);
-  assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), before);
-  CjsGraph.set(value, { value: 12 });
+  assert.deepEqual(value.GetValues(), before);
+  value.SetValues({ value: 12 });
   assert.equal(value.value, 12);
   assert.equal(fieldRow(RootTestObject, "value").name, "value");
 });

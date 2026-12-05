@@ -10,6 +10,7 @@ import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { clientResources } from "../support/clientResources.js";
 import { readBlack } from "../support/blackReader.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { GraphReader as LibraryGraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
@@ -278,7 +279,8 @@ test("shipped files: values out, then Update a new object or FromValues, then va
       continue;
     }
     read++;
-    const values = blue.classes.graph.GetValues(root);
+    // Values going into a fresh object carry no guids (skipGUIDs): a fresh object holds none of the source's items.
+    const values = blue.classes.graph.GetValues(root, { skipGUIDs: true });
     try
     {
       const fresh = createInstance(values._type);
@@ -564,8 +566,8 @@ test("a copy fails when an Initialize answers false, up through every nested cop
   assert.notEqual(blue.classes.graph.Clone(holder), null);
 });
 
-/** A class whose NOTIFY row's JavaScript key differs from its exposed name. */
-class DampingNode extends ICjsGraphRoot
+/** A class whose NOTIFY row's JavaScript key differs from its exposed name; an IRoot, as Carbon's readers build IRoots. */
+class DampingNode extends IRoot
 {
   dampingRatio = 1;
   modified = [];

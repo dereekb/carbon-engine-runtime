@@ -11,7 +11,7 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { blue } from "../../src/blue/index.js";
 
 const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
@@ -630,7 +630,6 @@ test("our ATTR row on the member and name of a Carbon row is a second row on tha
     assert.deepEqual(compiled, [ ours, carbon ]);
     const value = new OursOnBag();
     value.origin = 5;
-    assert.deepEqual(CjsGraph.get(value, { allowedOrigins: ClassInfo.valuesOrigins }), { origin: 5 }, "the values persist it through ours");
-    assert.deepEqual(CjsGraph.get(value, { allowedOrigins: ClassInfo.blueOrigins, persistOnly: false }), { origin: 5 }, "Carbon's rows alone keep Carbon's row");
-    assert.deepEqual(CjsGraph.get(value, { allowedOrigins: ClassInfo.blueOrigins }), {}, "which Carbon does not persist");
+    assert.deepEqual(blue.classes.graph.GetValues(value), { _type: "BagProbeOursOnBag", origin: 5 }, "the values persist it through ours");
+    assert.deepEqual(blue.classes.graph.GetValues(value, { mask: ClassInfo.RowMask.BLUE }), { _type: "BagProbeOursOnBag" }, "Carbon's row alone, which Carbon does not persist");
 });

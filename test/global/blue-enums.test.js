@@ -6,7 +6,6 @@ import { getEnumName } from "../../src/global/blueexposure/type.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { MarkerTag } from "../support/markerTags.js";
 const { fieldRow, rowsOf } = classRows(ClassInfo);
 /** A row's enum by the name a registry knows it: a qualified name as declared, else its owner's static under the owner's name. */
@@ -121,7 +120,7 @@ test("Blue and schema share registration and resolve qualified fields after regi
     // Enum members read and write as integers, as Carbon's readers read them
     // (DictReader.cpp ReadValue); member-name import and enumFormat export are
     // dropped.
-    CjsGraph.set(host, { mode: 2 });
+    blue.classes.graph.SetValues(host, { mode: 2 });
     assert.equal(host.mode, 2);
     class Derived extends Host {}
     assert.equal(blue.enums.GetEnum(rowsOf(Derived)[0].enumType), values);
@@ -158,7 +157,6 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
-    const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
         ["hull", "EveSOFDataHull", "BuildClass", "buildClass", 5],
@@ -189,7 +187,7 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
         assert.equal(info.chooser.length, count);
         // Named values transport remains based on native identifiers, not UI labels.
         const key = Object.keys(Constructor[enumName])[0];
-        graph.set(instance, { [member]: Constructor[enumName][key] });
+        services.classes.graph.SetValues(instance, { [member]: Constructor[enumName][key] });
         assert.equal(instance[member], Constructor[enumName][key]);
     }
     for (const [first, second] of [
@@ -216,7 +214,6 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
 {
     const { ClassInfo: DistClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
     const schema = classRows(DistClassInfo);
-    const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services, DictReader } = await import("../../npm/dist/blue/index.js");
     const cases = [
         ["generic", "EveSOFDataGenericHullCategory", "reflectionMode", "ReflectionMode", "trinity.EntityComponents.ReflectionMode"],
@@ -239,7 +236,7 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
         }
         else
         {
-            graph.set(instance, { [member]: services.enums.GetEnum(identity)[key] });
+            services.classes.graph.SetValues(instance, { [member]: services.enums.GetEnum(identity)[key] });
         }
         assert.equal(instance[member], staticName === "Tr2Lod" ? -1 : 0);
     }
