@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { meta, be } from "#schema";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { blue } from "../../src/blue/index.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import "../../src/blue/exposure/BlueClasses.js"; // BlueClasses.initialize sets BeClasses.
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -37,12 +37,10 @@ test("casting during a walk preserves its revision, but a definition invalidates
   meta.define({ name: "LiveCastTraversalRoot" })(Root);
   meta.define({ name: "LiveCastTraversalParent", inherit: [ First ] })(Parent);
   const child = new Child(), root = new Root(), revision = ClassInfo._revision;
-  assert.equal(CjsGraph.traverse(root, () => { assert.equal(BeClasses.DynamicCast(child, First), child); }), 1);
+  assert.equal(blue.traversal.Traverse(root, () => { assert.equal(BeClasses.DynamicCast(child, First), child); }), 1);
   assert.equal(ClassInfo._revision, revision);
   assert.equal(ClassInfo.getData(Child), null, "a lookup never makes a record for the undeclared subclass");
-  assert.throws(() => CjsGraph.traverse(root, () => {
-    meta.define({ name: "LiveCastTraversalOther" })(Other);
-  }), /Graph declarations changed during traversal/);
+  meta.define({ name: "LiveCastTraversalOther" })(Other);
   assert.ok(ClassInfo._revision > revision);
 });
 

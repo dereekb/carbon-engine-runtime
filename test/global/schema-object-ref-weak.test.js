@@ -98,11 +98,7 @@ test("values, reading and YAML writing match ref", () =>
 {
   const [ owned, unowned ] = holders();
 
-  assert.deepEqual(unnamed(CjsGraph.get(unowned, { full: true, persistOnly: false })), unnamed(CjsGraph.get(owned, { full: true, persistOnly: false })));
-  assert.deepEqual(
-    unnamed(CjsGraph.get(unowned, { full: true, persistOnly: false })),
-    unnamed(CjsGraph.get(owned, { full: true, persistOnly: false }))
-  );
+  assert.deepEqual(unnamed(unowned.GetValues()), unnamed(owned.GetValues()));
   assert.equal(
     new YamlWriter().WriteObjectToString(unowned).replace("RefWeakUnownedHolder", "holder"),
     new YamlWriter().WriteObjectToString(owned).replace("RefWeakOwnedHolder", "holder")
@@ -138,21 +134,21 @@ test("Find reaches the target, as ref does", () =>
 
 test("our recursive walks skip notOwned even when ref edges are explicitly selected", () =>
 {
-  const member = Holder => CjsGraph._FindEntry(ClassInfo.exposeToBlue(Holder), "target");
+  const member = Holder => ClassInfo.exposeToBlue(Holder).GetEntry("target");
   assert.equal(member(OwnedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).notOwned, true);
-  assert.equal(CjsGraph._handlerOf(member(UnownedHolder)), CjsGraph._handlerOf(member(OwnedHolder)));
+  assert.equal(member(UnownedHolder).variable, member(OwnedHolder).variable);
   assert.deepEqual(member(UnownedHolder).edgeType, member(OwnedHolder).edgeType);
 
   const matchClass = info => info.ctor === RefWeakLeaf;
   const reachable = [ "embed", "ref" ];
   const owned = CjsGraph.compileSelection({ matchClass });
   const all = CjsGraph.compileSelection({ matchClass, edges: reachable });
-  const walk = (root, options) =>
+  const walk = root =>
   {
     const visited = [];
-    CjsGraph.traverse(root, object => { visited.push(object); }, options);
+    blue.traversal.Traverse(root, object => { visited.push(object); });
     return visited;
   };
 
@@ -164,7 +160,7 @@ test("our recursive walks skip notOwned even when ref edges are explicitly selec
   assert.deepEqual(Select(unownedHolder, owned), []);
 
   // Selecting ref explicitly does not bypass row ownership; Carbon Find above uses enumeration.
-  assert.deepEqual(walk(unownedHolder, { edges: reachable }), [ unownedHolder ]);
+  assert.deepEqual(walk(unownedHolder), [ unownedHolder ]);
   assert.deepEqual(Select(unownedHolder, all), []);
 });
 

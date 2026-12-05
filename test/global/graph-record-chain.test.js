@@ -5,6 +5,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
+import { blue } from "../../src/blue/index.js";
 
 for (const late of [ false ])
 {
@@ -35,7 +36,7 @@ for (const late of [ false ])
     assert.equal(CjsGraph.traverse(root, () => {}), 2);
     assert.deepEqual(Select(root, selection), root.items);
     assert.deepEqual(Full(root, selection), root.items);
-    const read = CjsGraph.from(Root, { items: [ { _type: childName } ] }, { allowedOrigins: ClassInfo.typedOrigins });
+    const read = blue.classes.graph.ClassFrom(Root, { items: [ { _type: childName } ] });
     assert.equal(Object.getPrototypeOf(read.items[0]), Child.prototype);
     assert.equal(new BlueClasses().QueryThisInterface(root.items[0], Base, Child, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
     assert.equal(childInfo.compiled.interfaces.has(baseName), false, "record admission does not publish a QI fact");

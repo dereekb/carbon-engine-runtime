@@ -7,7 +7,6 @@ import { BeClasses, getRegisteredConstructor } from "../../src/global/blueexposu
 import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
@@ -66,7 +65,7 @@ test("QI discovers inherited tables without changing an active traversal and obs
   meta.define({ name: "QIDiscoveryTraversalRoot" })(Root);
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const revision = ClassInfo._revision;
-  assert.equal(CjsGraph.traverse(new Root(), () => {
+  assert.equal(blue.traversal.Traverse(new Root(), () => {
     assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   }), 1);
   const info = ClassInfo.getData(Parent), interfaces = info.compiled.interfaces;
