@@ -8,7 +8,6 @@ const { type, meta } = await ImportDist("global/blueexposure/index.js");
 const { exposure: be } = await ImportDist("global/blueexposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
-const { GraphMemberFlags } = await ImportDist("global/graph/index.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
 
 /** The graph's row for a member of a defined class. */
@@ -78,26 +77,6 @@ test("a declared count is a positive integer", () =>
   assert.throws(() => type.vec3.array(undefined, { kind: "field", name: "x" }), /write type\.vec3\.array\(\)/);
 });
 
-test("a nullable value member carries GraphMemberFlags.NULLABLE; a plain one does not", () =>
-{
-  class NullableValueProbe
-  {
-    color1 = null;
-    color2 = new Float32Array(4);
-  }
-  meta.decorateField(NullableValueProbe, "color1", type.color.nullable);
-  meta.decorateField(NullableValueProbe, "color2", type.color);
-  be.define({ name: "NullableValueProbe", members: [
-    [ be.ATTR, "color1", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "color2", be.READWRITE | be.PERSIST ]
-  ] })(NullableValueProbe);
-
-  const nullable = graphRow(NullableValueProbe, "color1");
-  assert.notEqual(nullable.flags & GraphMemberFlags.NULLABLE, 0);
-  assert.equal(nullable.type, VARTYPE.FLOATARRAY);
-  assert.equal(graphRow(NullableValueProbe, "color2").flags & GraphMemberFlags.NULLABLE, 0);
-});
-
 test("a double vector read from plain data is a Float64Array of the exact doubles", async () =>
 {
   const { DictReader } = await ImportDist("blue/formats/graph/DictReader.js");
@@ -120,27 +99,23 @@ test("a double vector read from plain data is a Float64Array of the exact double
   assert.ok(object.size instanceof Float64Array);
 });
 
-test("a subclass that declares a member's type again does not inherit its nullability or count", () =>
+test("a subclass that declares a member's type again does not inherit its count", () =>
 {
-  class NullableBase
+  class CountBase
   {
-    color1 = null;
     planes = [];
   }
-  meta.decorateField(NullableBase, "color1", type.color.nullable);
-  meta.decorateField(NullableBase, "planes", type.vec4.array(6));
-  meta.define("NullableBase")(NullableBase);
-  class NullableRedeclared extends NullableBase {}
-  meta.decorateField(NullableRedeclared, "color1", type.color);
-  meta.decorateField(NullableRedeclared, "planes", type.vec4.array());
-  meta.define("NullableRedeclared")(NullableRedeclared);
+  meta.decorateField(CountBase, "planes", type.vec4.array(6));
+  meta.define("CountBase")(CountBase);
+  class CountRedeclared extends CountBase {}
+  meta.decorateField(CountRedeclared, "planes", type.vec4.array());
+  meta.define("CountRedeclared")(CountRedeclared);
 
-  assert.equal(graphRow(NullableRedeclared, "color1").flags & GraphMemberFlags.NULLABLE, 0);
-  assert.equal(graphRow(NullableRedeclared, "planes").length, 0);
+  assert.equal(graphRow(CountRedeclared, "planes").length, 0);
 
   // A reference re-declared as a value keeps nothing of the reference.
   class ReferenceBase { target = null; }
-  meta.decorateField(ReferenceBase, "target", type.object.ref("NullableBase"));
+  meta.decorateField(ReferenceBase, "target", type.object.ref("CountBase"));
   meta.define("ReferenceBase")(ReferenceBase);
   class ReferenceAsValue extends ReferenceBase { target = 0; }
   meta.decorateField(ReferenceAsValue, "target", type.float32);

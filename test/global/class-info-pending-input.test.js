@@ -197,11 +197,12 @@ test("a define refuses a key it does not read, where it reads it: a bag key, a c
 
 test("flags are bits: each decorator adds its own and clears none, in either order", () =>
 {
-    for (const decorators of [ [ type.int32.nullable, type.enum("Pending.FlagBits") ], [ type.enum("Pending.FlagBits"), type.int32.nullable ] ])
+    const resource = type.resource("PendingFlagBitsResource");
+    for (const decorators of [ [ resource, type.enum("Pending.FlagBits") ], [ type.enum("Pending.FlagBits"), resource ] ])
     {
         const metadata = {};
         for (const decorator of decorators) decorator(undefined, { kind: "field", name: "mode", metadata, addInitializer() {} });
-        assert.equal(ClassInfo.getMetaData(metadata).members.mode.flags, GraphMemberFlags.NULLABLE | EDITFLAGS.ENUM);
+        assert.equal(ClassInfo.getMetaData(metadata).members.mode.flags, GraphMemberFlags.RUNTIMEONLY | EDITFLAGS.ENUM);
     }
 });
 

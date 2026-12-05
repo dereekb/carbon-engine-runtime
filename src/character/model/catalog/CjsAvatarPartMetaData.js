@@ -6,8 +6,8 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * Registered under the client Python class the YAML tag
  * `!!python/object:paperDoll.AvatarPartMetaData` names in metadata.yaml content.
  *
- * `dependantModifiers` and `occludesModifiers` hold each modifier as the character format reads it: its path and the
- * weight the file states (`CjsCharacterModifier`).
+ * `dependantModifiers` and `occludesModifiers` hold each modifier as the character format reads it: its path and
+ * weight, 1 when the file states none (`CjsCharacterModifier`).
  */
 @meta.define({
   name: "paperDoll.AvatarPartMetaData",
@@ -63,8 +63,9 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     @type.list("CjsCharacterModifier")
     occludesModifiers = [];
 
-    @type.int32.nullable
-    soundTag = null;
+    /** The part's sound tag; 0 when the file states none. */
+    @type.int32
+    soundTag = 0;
 
     @type.boolean
     swapTops = false;
@@ -75,7 +76,8 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     @type.boolean
     swapSocks = false;
 
-    @type.boolean.nullable
-    wap = null;
+    /** The part's `wap` flag; false when the file states none. */
+    @type.boolean
+    wap = false;
 
 }

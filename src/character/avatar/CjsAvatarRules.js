@@ -783,7 +783,7 @@ export class CjsAvatarRules
     {
         const cut = entries => [ ...new Set(entries.filter(entry => !entry.utility).map(entry => entry.path)) ];
         const missing = (list, entry) => new Error("No paper doll rule for the " + (dependant ? dependant + " " : "")
-            + list + " entry " + entry.path + (entry.weight === null ? "" : " (weight " + entry.weight + ")") + " in " + metadata.metadataPath);
+            + list + " entry " + entry.path + " (weight " + entry.weight + ") in " + metadata.metadataPath);
         const requests = [], occlusions = [];
         for (const entry of dependant ? metadata.dependantModifiers : metadata.dependantModifiers.filter(entry => entry.utility))
         {
@@ -801,16 +801,16 @@ export class CjsAvatarRules
     }
 
     /**
-     * A dependant modifier's weight: a typed relation's weight wins, then the weight its metadata states, and a
-     * modifier that states none is at 1.
-     * @param {{ weight: ?number }} modifier The modifier, as the character format reads it.
+     * A dependant modifier's weight: a typed relation's weight wins, then the modifier's (1 when its metadata states
+     * none, `CjsCharacterModifier.weight`).
+     * @param {{ weight: number }} modifier The modifier, as the catalogue reads it.
      * @param {?number} [relationWeight=null] A typed relation's weight.
      * @returns {number}
      */
     static dependantWeight(modifier, relationWeight = null)
     {
         if (relationWeight !== null) return relationWeight;
-        return modifier.weight === null ? 1 : modifier.weight;
+        return modifier.weight;
     }
 
     /**
@@ -820,7 +820,7 @@ export class CjsAvatarRules
      *   avatar caller has one, and it would need decoding here.
      * @param {CjsAvatarModifier} modifier The entry, decoded.
      * @param {number|null} [relationWeight=null] A typed relation's weight; it wins over the stated one.
-     * @returns {{modifierPath: string, targetName: string, weight: number, explicitWeight: boolean}|null}
+     * @returns {{modifierPath: string, targetName: string, weight: number}|null}
      *   The lower-case normalized path, the morph target (the path's last segment, in lower case), and its weight; null
      *   when unresolved.
      */
@@ -833,19 +833,18 @@ export class CjsAvatarRules
         return {
             modifierPath,
             targetName: modifier.targetName,
-            weight,
-            explicitWeight: modifier.weight !== null
+            weight
         };
     }
 
     /**
      * One `occludesModifiers` entry as a utility-shape occlusion: it subtracts its weight from the named morph while its
-     * item is worn, and one that states no weight subtracts 1 (weight null; `resolveUtilityShapes`).
+     * item is worn, and one that states no weight subtracts 1 (`CjsCharacterModifier.weight`).
      * @adapted the entry comes decoded (`CjsAvatarDataMgr.decodeModifier`); a typed relation's path is not taken: no
      *   avatar caller has one, and it would need decoding here.
      * @param {CjsAvatarModifier} modifier The entry, decoded.
-     * @returns {{modifierPath: string, targetName: string, weight: ?number}|null} The lower-case normalized path, the
-     *   morph's name in lower case and the weight it subtracts (null for none); null when not a utility shape.
+     * @returns {{modifierPath: string, targetName: string, weight: number}|null} The lower-case normalized path, the
+     *   morph's name in lower case and the weight it subtracts; null when not a utility shape.
      */
     static decodeUtilityOcclusion(modifier)
     {
@@ -863,7 +862,7 @@ export class CjsAvatarRules
      *   `tucklowshape` -0.38 for a `###0.62` request the waist tuck occludes, and `pinchtuckshape` -1 for two
      *   requests and two occlusions. No occlusion is protected, and no layer orders two of them.
      * @param {{modifierPath: string, targetName: string, weight: number}[]} requests Decoded requests.
-     * @param {{modifierPath: string, weight: ?number}[]} occlusions Decoded occlusions.
+     * @param {{modifierPath: string, weight: number}[]} occlusions Decoded occlusions.
      * @returns {{modifierPath: string, targetName: string, weight: number}[]} One record per requested path.
      */
     static resolveUtilityShapes(requests, occlusions)
@@ -886,7 +885,7 @@ export class CjsAvatarRules
         for (const occlusion of occlusions)
         {
             const shape = byPath.get(occlusion.modifierPath);
-            if (shape !== undefined) shape.weight -= occlusion.weight === null ? 1 : occlusion.weight;
+            if (shape !== undefined) shape.weight -= occlusion.weight;
         }
         return shapes;
     }

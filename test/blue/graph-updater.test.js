@@ -210,8 +210,6 @@ meta.define(InitializeHolder, { name: "GraphUpdaterInitializeHolder", members: [
  */
 const REFUSED = new Map([
   [ "TriTextureRes", "type: a LONG member that starts null" ],
-  [ "CjsCharacterModifier", "weight: a DOUBLE member that starts null" ],
-  [ "paperDoll.AvatarPartMetaData", "soundTag: a member that starts null, which its type refuses" ],
   [ "CjsCharacterSceneCharacter", "animation_lipsync_audio_delay: a row of type INVALID, written as \"Error\"" ]
 ]);
 

@@ -64,8 +64,8 @@ function Catalogue(change = null)
 
 test("metadata paths, morph targets and .type facts decode lower-case", () =>
 {
-    const part = CjsAvatarDataMgr.decodeModifier({ path: "accessories/masks/mask_big_F", weight: null }, "utilityshapes");
-    assert.deepEqual(part, { path: "accessories/masks/mask_big_f", weight: null, utility: false, modifierPath: null, targetName: "" });
+    const part = CjsAvatarDataMgr.decodeModifier({ path: "accessories/masks/mask_big_F", weight: 1 }, "utilityshapes");
+    assert.deepEqual(part, { path: "accessories/masks/mask_big_f", weight: 1, utility: false, modifierPath: null, targetName: "" });
 
     const shape = CjsAvatarDataMgr.decodeModifier({ path: "UtilityShapes/PinchTuckShape", weight: 0.5 }, "utilityshapes");
     assert.deepEqual(shape, { path: "utilityshapes/pinchtuckshape", weight: 0.5, utility: true, modifierPath: "utilityshapes/pinchtuckshape", targetName: "pinchtuckshape" });
@@ -81,7 +81,7 @@ test("an option whose metadata holds an entry no rule reads throws out of the ru
     definition.SetPart("hair", CjsGraph.from(CjsAvatarPart, { enabled: true, option: "h" }));
     const partType = Object.assign(new CjsAvatarDataPartType(), { name: "hair", partCategory: "hair", category: "hair" });
     const metadata = CjsAvatarDataMgr.decodePartMetadata({ _pdpID: "r/hair/h/metadata.yaml", dependantModifiers: [],
-        occludesModifiers: [ { path: "utilityshapes/../bad", weight: null } ] }, "utilityshapes");
+        occludesModifiers: [ { path: "utilityshapes/../bad", weight: 1 } ] }, "utilityshapes");
     const data = {
         partTypes: new Map([ [ "hair", partType ] ]),
         options: new Map([ [ "hair", { path: "hair/h", part: "hair/h", base: "r/hair/h", variation: "", colorVariant: "" } ] ]),

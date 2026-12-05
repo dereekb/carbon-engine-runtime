@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 
 /**
  * One modifier of a part's metadata, as the character format reads it (`CjsCharacterYamlFormat.decodeModifier`):
- * its path and the weight the file states. Character library value record; no resource decoding or character
+ * its path and weight (1 when the file states none). Character library value record; no resource decoding or character
  * construction.
  */
 @meta.define({
@@ -19,11 +19,8 @@ export class CjsCharacterModifier
     @type.string
     path = "";
 
-    /**
-     * The weight the file states, or null for none. What no weight means is the reader's to resolve, in one place:
-     * `CjsAvatarRules.dependantWeight` (a dependant at 1) and `resolveUtilityShapes` (an occlusion that subtracts 1).
-     */
-    @type.float64.nullable
-    weight = null;
+    /** The modifier's weight; 1 when the file states none. */
+    @type.float64
+    weight = 1;
 
 }

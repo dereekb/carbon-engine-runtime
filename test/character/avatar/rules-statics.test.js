@@ -1,16 +1,21 @@
 // The paper doll rules' statics on synthetic input (character plan, layer 3): a metadata entry decoded by the character
-// format (`CjsCharacterYamlFormat.decodeModifier`) and the catalogue (`CjsAvatarDataMgr.decodeModifier`) reads as a
-// utility-shape request or occlusion (`CjsAvatarRules`), the suppression walk runs from the roots, and a drawn part's
-// dependants' own folders hide dependant meshes (`meshDependantStates`). How the weights
-// add, and the rules over a definition, are rules.test.js's.
+// format (`CjsCharacterYamlFormat.decodeModifier`), held as its record (`CjsCharacterModifier`) and decoded by the
+// catalogue (`CjsAvatarDataMgr.decodeModifier`) reads as a utility-shape request or occlusion (`CjsAvatarRules`), the
+// suppression walk runs from the roots, and a drawn part's dependants' own folders hide dependant meshes
+// (`meshDependantStates`). How the weights add, and the rules over a definition, are rules.test.js's.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarRules } from "../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarRules, CjsCharacterModifier } from "../../../npm/dist/character/index.js";
+import { normalizeCharacterYamlValues } from "../../../npm/dist/character/formats/yaml.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
-/** A metadata entry as the format and the catalogue read it: a dependant (`###`) or an occlusion (`#`). */
-const read = (text, separator, label) => CjsAvatarDataMgr.decodeModifier(CjsCharacterYamlFormat.decodeModifier(text, separator, label), "utilityshapes");
+/**
+ * A metadata entry as the format, its record and the catalogue read it: a dependant (`###`) or an occlusion (`#`). An
+ * entry that states no weight reads at its record's default, 1.
+ */
+const read = (text, separator, label) => CjsAvatarDataMgr.decodeModifier(CjsGraph.from(CjsCharacterModifier,
+    normalizeCharacterYamlValues(CjsCharacterModifier, CjsCharacterYamlFormat.decodeModifier(text, separator, label), {})), "utilityshapes");
 const dependant = text => read(text, "###", "test dependantModifiers");
 const occlusion = text => read(text, "#", "test occludesModifiers");
 
@@ -18,19 +23,19 @@ test("a dependant entry reads as a utility-shape request, an occlusion entry as 
 {
     const decode = (text, relationWeight) => CjsAvatarRules.decodeUtilityShape(dependant(text), relationWeight);
     assert.deepEqual(decode("utilityshapes/LooseChestShape"),
-        { modifierPath: "utilityshapes/loosechestshape", targetName: "loosechestshape", weight: 1, explicitWeight: false });
+        { modifierPath: "utilityshapes/loosechestshape", targetName: "loosechestshape", weight: 1 });
     assert.deepEqual(decode("utilityshapes/pinchtuckshape###0.30"),
-        { modifierPath: "utilityshapes/pinchtuckshape", targetName: "pinchtuckshape", weight: 0.3, explicitWeight: true });
+        { modifierPath: "utilityshapes/pinchtuckshape", targetName: "pinchtuckshape", weight: 0.3 });
     assert.equal(decode("utilityshapes/pinchtuckshape###0.30", 0.5).weight, 0.5, "a typed relation's weight wins");
     // outer/jacketmilf01 authors a trailing `#` with no weight: the unweighted request.
     assert.deepEqual(decode("utilityshapes/pinchrightouterlowerhipsshape#"),
-        { modifierPath: "utilityshapes/pinchrightouterlowerhipsshape", targetName: "pinchrightouterlowerhipsshape", weight: 1, explicitWeight: false });
+        { modifierPath: "utilityshapes/pinchrightouterlowerhipsshape", targetName: "pinchrightouterlowerhipsshape", weight: 1 });
     assert.throws(() => decode("utilityshapes/pinch#shape"), /no modifier form reads/);
     assert.throws(() => decode("utilityshapes/pinchtuckshape###x"), /no modifier form reads/);
     assert.equal(decode("dependants/drape/standard"), null, "not a utility shape");
 
     const decodeOcclusion = text => CjsAvatarRules.decodeUtilityOcclusion(occlusion(text));
-    assert.deepEqual(decodeOcclusion("utilityshapes/TuckTopShape"), { modifierPath: "utilityshapes/tucktopshape", targetName: "tucktopshape", weight: null });
+    assert.deepEqual(decodeOcclusion("utilityshapes/TuckTopShape"), { modifierPath: "utilityshapes/tucktopshape", targetName: "tucktopshape", weight: 1 });
     assert.deepEqual(decodeOcclusion("utilityshapes/pushJacketHighShape#-0.25"), { modifierPath: "utilityshapes/pushjackethighshape", targetName: "pushjackethighshape", weight: -0.25 });
     assert.throws(() => decodeOcclusion("utilityshapes/tucktopshape#wat"), /no modifier form reads/);
     assert.throws(() => decodeOcclusion("utilityshapes/tucktopshape###0.5"), /no modifier form reads/);
@@ -69,7 +74,7 @@ test("a drawn part's dependants' own folders' occludes hide dependant meshes, th
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     const generic = mgr.GetGenericData(), root = generic.sexes.find(sex => sex.name === "female").root;
     const partTypes = new Map(mgr.ListPartTypeNames().map(name => [ name, mgr.GetPartTypeData(name) ]));
-    const entry = (path, weight = null) => ({ path, weight });
+    const entry = (path, weight = 1) => ({ path, weight });
     const metadata = (folder, dependants = [], occludes = []) => [ root + folder, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + folder + "/metadata.yaml",
         dependantModifiers: dependants.map(path => entry(path)), occludesModifiers: occludes.map(path => entry(path)) }, generic.utilityShapeFolder) ];
     const drawnMeshes = generic.meshDependants.map(value => value.path);
@@ -134,7 +139,7 @@ test("a drawn part's cover leaves out another worn part of a covered category; a
         {
             options.set(name, { path: item, part: item, base: root + item, variation: "", colorVariant: "", type: root + item + "/types/" + name + ".type" });
             metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
-                occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
+                occludesModifiers: occludes.map(path => ({ path, weight: 1 })), dependantModifiers: [] }, generic.utilityShapeFolder));
             if (cover) covers.set(name, cover);
         }
         const definition = new CjsAvatarDefinition();

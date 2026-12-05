@@ -129,9 +129,9 @@ test("an unexposed subclass copies through its inherited native ClassType factor
 // QueryThisInterface walks mParentClassInfo (BlueClasses.cpp:376-400); Wrong, which has no chain, does not.
 test("values copying accepts a chained class by its exposure table, as native copying does", () =>
 {
-  class Part { value = 0; weight = null; }
+  class Part { value = 0; weight = 0; }
   meta.decorateField(Part, "value", type.int32);
-  meta.decorateField(Part, "weight", type.float32.nullable);
+  meta.decorateField(Part, "weight", type.float32);
   meta.define(Part, { name: "ValuesCopierPart", members: [ [ meta.ATTR, "value", meta.PERSIST ], [ meta.ATTR, "weight", meta.PERSIST ] ] });
   class Derived extends Part { extra = ""; }
   meta.decorateField(Derived, "extra", type.string);
@@ -146,7 +146,7 @@ test("values copying accepts a chained class by its exposure table, as native co
     [ meta.ATTR, "child", meta.PERSIST ], [ meta.ATTR, "second", meta.PERSIST ]
   ] });
   const source = new Owner();
-  source.child = source.second = Object.assign(new Derived(), { value: 6, weight: 0, extra: "kept" });
+  source.child = source.second = Object.assign(new Derived(), { value: 6, weight: 0.5, extra: "kept" });
   const native = new Copier();
   assert.equal(native._QueryInterface(source.child, Part), source.child);
   const copier = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins });
@@ -155,7 +155,7 @@ test("values copying accepts a chained class by its exposure table, as native co
   assert.notEqual(copy.child, source.child);
   assert.equal(copy.child, copy.second);
   assert.equal(copy.child.value, 6);
-  assert.equal(copy.child.weight, 0, "an authored zero weight is distinct from nullable default storage");
+  assert.equal(copy.child.weight, 0.5, "an authored weight is copied");
   assert.equal(copy.child.extra, "kept");
   assert.equal(Object.hasOwn(copy.child, "__cjs"), false, "copying creates no lifetime state on a plain values class");
   assert.equal(copier._QueryInterface(new Wrong(), Part), null);

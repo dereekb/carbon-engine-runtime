@@ -93,7 +93,7 @@ test("the rules compute the effective outfit and never change the definition", (
                 ? { path: item, part: item, base: root + item, variation: "", colorVariant: "" }
                 : mgr.GetOptionFolderData("female", name, option(item), "", ""));
             metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
-                occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
+                occludesModifiers: occludes.map(path => ({ path, weight: 1 })), dependantModifiers: [] }, generic.utilityShapeFolder));
         }
         return { generic, partTypes, options, metadata, carriers: [], recipeShapes: [], copies: [], browCarrier: "", covers: new Map() };
     };
@@ -135,12 +135,13 @@ test("utility weights add: the highest request, less every occlusion; an unweigh
     const items = list => list.map(([ owner, requests, occlusions ]) => ({ owner, requests, occlusions }));
     const fitting = (list, recipe = []) => CjsAvatarRules.fitting(items(list), recipe).weights;
     assert.deepEqual(fitting([ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "outer", [], [ occlusion("outer", 0.25) ] ] ]), { pinchtuckshape: 0.75 });
-    assert.deepEqual(fitting([ [ "bottomOuter", [ request("bottomOuter", 0.62) ], [ occlusion("bottomOuter", null) ] ] ]), { pinchtuckshape: -0.38 });
+    // An unweighted occlusion reads at its record's default weight, 1 (`CjsCharacterModifier.weight`).
+    assert.deepEqual(fitting([ [ "bottomOuter", [ request("bottomOuter", 0.62) ], [ occlusion("bottomOuter", 1) ] ] ]), { pinchtuckshape: -0.38 });
     assert.deepEqual(fitting([ [ "outer", [], [ occlusion("outer", 0.25) ] ] ]), {});
 
     // A path asked for twice applies its highest request once, not its last; each occlusion still counts.
-    const twice = [ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "bottomOuter", [ request("bottomOuter", 0.5) ], [ occlusion("bottomOuter", null) ] ],
-        [ "topinner/torso_nude", [], [ occlusion("topinner/torso_nude", null) ] ] ];
+    const twice = [ [ "topMiddle", [ request("topMiddle", 1) ], [] ], [ "bottomOuter", [ request("bottomOuter", 0.5) ], [ occlusion("bottomOuter", 1) ] ],
+        [ "topinner/torso_nude", [], [ occlusion("topinner/torso_nude", 1) ] ] ];
     assert.deepEqual(fitting(twice), { pinchtuckshape: -1 });
 
     // A recipe's utility-shape entry is a request too.

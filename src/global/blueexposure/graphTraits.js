@@ -112,16 +112,13 @@ export const GRAPH_RESERVED_KEYS = new Set([ "_type", "_id", "_ref", "_meta", "_
 
 /**
  * A compiled member's own bits, above Be::EDMASK, in the integer that holds its Be::EDITFLAGS.
- * BINARY is a block its class reads and writes itself, RUNTIMEONLY claims a name and is never read, and NULLABLE
- * marks a value member as nullable. Other non-object members are declared non-nullable, but legacy graph
- * value operations do not yet enforce that distinction.
+ * BINARY is a block its class reads and writes itself, and RUNTIMEONLY claims a name and is never read.
  *
- * Carbon's binary block is a VARTYPE on a PERSISTONLY row, it has no runtime-only member, and a C++ value member cannot be null.
+ * Carbon's binary block is a VARTYPE on a PERSISTONLY row, and it has no runtime-only member.
  */
 export const GraphMemberFlags = Object.freeze({
   BINARY: 0x1000,
-  RUNTIMEONLY: 0x2000,
-  NULLABLE: 0x4000
+  RUNTIMEONLY: 0x2000
 });
 
 /**

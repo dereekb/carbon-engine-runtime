@@ -67,9 +67,10 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
 }
 
 /**
- * Normalizes only declared string/list nulls and the two reviewed light flags, and translates the record class's
- * list forms. Source keys and scalar references are copied without rewriting their spelling, except where a list form
- * renames a key.
+ * Normalizes only declared nulls and the two reviewed light flags, and translates the record class's list forms. A
+ * null string is "", a null values list is [], and a null for any other member that is neither an object nor a
+ * collection is dropped, so the member keeps its default: only object members hold null. Source keys and scalar
+ * references are copied without rewriting their spelling, except where a list form renames a key.
  *
  * The list forms are the caller's, as each owner declares the files it reads: the catalogue's
  * (`CjsCharacterLibraryConfiguration.sourceLists`) and the avatar factory's recipes
@@ -111,9 +112,14 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
     {
         const row = fields.get(key);
         let normalized = value;
-        if (value === null && row !== undefined && (row.type === VARTYPE.STDSTRING || row.type === VARTYPE.STDWSTRING)
-            && row.iid !== "Expression") normalized = "";
+        if (value === null && row !== undefined && (row.type === VARTYPE.STDSTRING || row.type === VARTYPE.STDWSTRING)) normalized = "";
         else if (value === null && row !== undefined && row.collection === "list" && row.structClass === null) normalized = [];
+        else if (value === null && row !== undefined && row.edgeKind === null && row.collection === null)
+        {
+            // Only an object member holds null: a value member the file leaves null keeps its default.
+            delete result[key];
+            continue;
+        }
         if (className === "Tr2InteriorLightSource"
             && [ "primaryLighting", "useKelvinColor" ].includes(key)
             && (value === 0 || value === 1))

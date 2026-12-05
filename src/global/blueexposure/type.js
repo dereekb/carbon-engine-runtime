@@ -227,7 +227,7 @@ function memberFactDecorator(factsOf)
 
 /**
  * A member's facts with its `flags` joined to the bits its other decorators set: flags are bits, so each decorator adds
- * its own (ENUM, FLAGS, NULLABLE, RUNTIMEONLY) and clears none, where every other fact replaces (set-values).
+ * its own (ENUM, FLAGS, RUNTIMEONLY) and clears none, where every other fact replaces (set-values).
  *
  * @param {object} metadata The class's own decorator metadata object.
  * @param {string|symbol} key The member's key.
@@ -306,17 +306,14 @@ function collectionDecorator(kind, itemType, options)
 /**
  * A value-type decorator that also offers `.array(length)`: a list of that value, `length` of them when given
  * (`@type.vec3.array(3)` is three vec3), any number when not. The list is declared as `type.array(kind)` was, with
- * its count, so the graph reads it as a values list and its row's `length` holds the count. `.nullable` is the
- * same value that may also hold null; its row carries GraphMemberFlags.NULLABLE. Other non-object members
- * are declared non-nullable, but the legacy `set` and `from` operations do not yet enforce that distinction.
+ * its count, so the graph reads it as a values list and its row's `length` holds the count.
  *
  * @param {string} kind The value type.
- * @returns {Function} The decorator, with `array(length)` and `nullable`.
+ * @returns {Function} The decorator, with `array(length)`.
  */
 function valueTypeDecorator(kind)
 {
     const decorator = fieldDecorator("type", { kind });
-    decorator.nullable = fieldDecorator("type", { kind, nullable: true });
     decorator.array = (length, context) =>
     {
         if (context !== undefined) throw new TypeError(`type.${kind}.array is used without a call: write type.${kind}.array() or type.${kind}.array(length).`);
@@ -867,7 +864,7 @@ function rowIid(type, declared)
  * A member's VarEntry values from its declared type, worked out when its decorator is applied: Carbon's member type
  * (VARTYPE, sign, IID, what an IROOT holds) and the graph's (the value conversion, count, width, typed-array class,
  * check, item row, options, edge and collection), with the member's own bits in `flags` (FLAGS for `type.flags`,
- * NULLABLE, RUNTIMEONLY) when it has any. The key matters only for a private field, which holds no graph edge, and
+ * RUNTIMEONLY) when it has any. The key matters only for a private field, which holds no graph edge, and
  * names an item row.
  *
  * Carbon reads all of these from the C++ member type (BlueTypeTraits.h:64-74, 376-411).
@@ -886,8 +883,7 @@ export function memberFacts(declared, key)
         wrappedClass: member.wrappedClass, iid: rowIid(type, member), name: key };
     setGraphType(facts, member.graph);
     delete facts.name;
-    const flags = (type?.flags === true ? EDITFLAGS.FLAGS : 0) | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
-        | (type?.nullable === true ? GraphMemberFlags.NULLABLE : 0);
+    const flags = (type?.flags === true ? EDITFLAGS.FLAGS : 0) | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0);
     if (flags !== 0) facts.flags = flags;
     return facts;
 }

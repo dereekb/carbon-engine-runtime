@@ -81,9 +81,11 @@ const KNOWN_BARE = "utilityshapes/pinchrightouterlowerhipsshape#";
 const KNOWN_TRIPLE_OCCLUSIONS = [ "topunderwear###1" ];
 
 /**
- * Checks a metadata file's modifier lists against its record's: each entry as written decodes to the record's entry
- * (`CjsCharacterYamlFormat.decodeModifier`) and writes back as its own text (`joinModifier`), unless it is one of the
- * known hand-typed forms. The record's lists are then set to the written strings for `Compare`.
+ * Checks a metadata file's modifier lists against its record's: each entry as written decodes
+ * (`CjsCharacterYamlFormat.decodeModifier`) to the record's entry, an entry that states no weight to the record's
+ * default weight, 1 (`CjsCharacterModifier.weight`); and the decoded entry writes back as its own text
+ * (`joinModifier`), unless it is one of the known hand-typed forms. The record's lists are then set to the written
+ * strings for `Compare`.
  * @returns {string[]} The failures.
  */
 function CompareModifiers(label, raw, values)
@@ -96,10 +98,12 @@ function CompareModifiers(label, raw, values)
         written.forEach((text, i) =>
         {
             const entry = values[list][i] && { path: values[list][i].path, weight: values[list][i].weight };
-            if (JSON.stringify(CjsCharacterYamlFormat.decodeModifier(text, separator, label)) !== JSON.stringify(entry)) failures.push(label + ": " + list + " " + text + " arrived as " + JSON.stringify(entry));
-            const joined = CjsCharacterYamlFormat.joinModifier(entry, separator);
-            const stated = entry && entry.weight !== null && text.startsWith(entry.path + separator) ? text.slice(entry.path.length + separator.length) : null;
-            const handTyped = stated !== null && Number(stated) === entry.weight;
+            const decoded = CjsCharacterYamlFormat.decodeModifier(text, separator, label);
+            const expected = { path: decoded.path, weight: decoded.weight === null ? 1 : decoded.weight };
+            if (JSON.stringify(expected) !== JSON.stringify(entry)) failures.push(label + ": " + list + " " + text + " arrived as " + JSON.stringify(entry));
+            const joined = CjsCharacterYamlFormat.joinModifier(decoded, separator);
+            const stated = decoded.weight !== null && text.startsWith(decoded.path + separator) ? text.slice(decoded.path.length + separator.length) : null;
+            const handTyped = stated !== null && Number(stated) === decoded.weight;
             if (joined !== text && handTyped) handTypedWeights.add(stated);
             const known = text === KNOWN_BARE || KNOWN_TRIPLE_OCCLUSIONS.includes(text) || handTyped;
             if (joined !== text && !known) failures.push(label + ": " + list + " " + text + " writes back as " + joined);

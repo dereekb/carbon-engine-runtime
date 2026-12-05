@@ -13,8 +13,8 @@ import { memberFacts, normalizeEnumDefinition } from "./type.js";
 /** The bits of a bag row's flags its row's graph flags keep: Carbon's access and serialization bits and the editor's. */
 const ROW_FLAG_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST | EDITFLAGS.EDMASK;
 
-/** A member's own bits that a row keeps, beside its row's: a value that may be null, and one never read. */
-const MEMBER_ROW_BITS = GraphMemberFlags.RUNTIMEONLY | GraphMemberFlags.NULLABLE;
+/** A member's own bit that a row keeps, beside its row's: one never read. */
+const MEMBER_ROW_BITS = GraphMemberFlags.RUNTIMEONLY;
 
 /** The value type of an element of a float, double or int array member: decltype( m[ i ] ). */
 const ELEMENT_TYPES = { [VARTYPE.FLOATARRAY]: "float32", [VARTYPE.DOUBLEARRAY]: "float64", [VARTYPE.INTARRAY]: "int32" };

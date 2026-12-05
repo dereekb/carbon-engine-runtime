@@ -24,7 +24,7 @@ its declaration: `name`, `key` (a field), `index` (-1 for none), `role`, `type` 
 field), `iid`, `variable` (its BlueVariable), `direct`, `length`, `bits`, `signed`, `ctor`, `item`, `flags`,
 `options`, `edgeKind`, `edgeType`, `collection` and `owner`, from the graph type table (`../blueexposure/graphTraits.js`). `flags` is one integer: Carbon's `EDITFLAGS` from
 `global/consts`, and above `EDMASK` our `GraphMemberFlags.BINARY` and `RUNTIMEONLY`, which no value
-operation reads, and `NULLABLE`, a value member that may hold null. A member takes a value through WRITE, PERSIST or RPERSIST, or when it has no
+operation reads. A member takes a value through WRITE, PERSIST or RPERSIST, or when it has no
 access flags; READ alone refuses one.
 `edgeType` is always a list, the declared class first; empty is dynamic.
 

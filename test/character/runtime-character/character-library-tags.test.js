@@ -66,13 +66,13 @@ test("unknown object tags and non-mapping values are rejected without execution"
     assert.throws(() => Read("!!python/object:paperDoll.ProjectedDecal null"), /plain values object/);
 });
 
-test("tag hydration normalizes declared null strings/lists without changing other nulls", () =>
+test("tag hydration normalizes declared nulls: a string or list reads empty, any other value member keeps its default", () =>
 {
     const metadata = Read("!!python/object:paperDoll.AvatarPartMetaData\noccludesModifiers: null\nalternativeTextureSourcePath: null\nwap: null\nsoundTag: null\n");
     assert.deepEqual(metadata.occludesModifiers, []);
     assert.equal(metadata.alternativeTextureSourcePath, "");
-    assert.equal(metadata.wap, null);
-    assert.equal(metadata.soundTag, null);
+    assert.equal(metadata.wap, false);
+    assert.equal(metadata.soundTag, 0);
     const decal = Read("!!python/object:paperDoll.ProjectedDecal\nmaskResource: null\ntextureResource: null\nlayeres: 2\n");
     assert.equal(decal.maskResource, "");
     assert.equal(decal.textureResource, "");
@@ -80,6 +80,19 @@ test("tag hydration normalizes declared null strings/lists without changing othe
     assert.equal(decal.layer, 0);
     // Not authored: the reader leaves the field's default, -1.
     assert.equal(Read("!!python/object:paperDoll.ProjectedDecal {}").layeres, -1);
+});
+
+test("a metadata file without soundTag or wap reads 0 and false, a modifier without a weight reads 1, and the values come back in", () =>
+{
+    const metadata = Read("!!python/object:paperDoll.AvatarPartMetaData\ndependantModifiers: [hair/style, utilityshapes/pinchtuckshape###0.5]\noccludesModifiers: [utilityshapes/tucktopshape]\n");
+    assert.equal(metadata.soundTag, 0);
+    assert.equal(metadata.wap, false);
+    assert.deepEqual(metadata.dependantModifiers.map(entry => ({ ...entry })), [ { path: "hair/style", weight: 1 }, { path: "utilityshapes/pinchtuckshape", weight: 0.5 } ]);
+    assert.deepEqual(metadata.occludesModifiers.map(entry => ({ ...entry })), [ { path: "utilityshapes/tucktopshape", weight: 1 } ]);
+
+    // No member holds a null its type refuses, so the values make a new record with the same values.
+    const values = metadata.GetValues();
+    assert.deepEqual(CjsAvatarPartMetaData.from(values).GetValues(), values);
 });
 
 test("only the two reviewed light YAML flags accept numeric boolean normalization", () =>
