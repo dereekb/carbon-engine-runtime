@@ -48,12 +48,12 @@ test("canonical Black reads the actual sound emitter using separate narrow and w
   const payload = CjsBlackFormat.readPayload(authoredEmitterBytes()).object;
   assert.equal(payload.name, "narrow emitter");
   assert.equal(payload.prefix, "wide emitter \u03a9");
-  const emitter = reader.CreateObject();
+  const emitter = reader.CreateObject(0, null);
   assert.equal(emitter.constructor, EveSOFDataHullSoundEmitter);
   assertAuthoredMembers(emitter);
   assertPlainEmitter(emitter);
   assert.equal(reader.GetErrorMessage(), "");
-  const another = reader.CreateObject();
+  const another = reader.CreateObject(0, null);
   assert.equal(another.constructor, EveSOFDataHullSoundEmitter);
   assert.notEqual(another, emitter);
   assert.notEqual(another.position, emitter.position);
