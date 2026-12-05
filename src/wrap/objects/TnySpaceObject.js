@@ -32,7 +32,7 @@ export function dirtLevelFromWeeks(weeks)
 const ANIMATIONS = [ "shieldboost", "shieldhardening", "armorhardening", "armorrepair", "hullrepair" ];
 
 /** Members a UI writes and the wrapper hears, as a member flag set. */
-const VALUE = meta.READWRITE | meta.NOTIFY;
+const VALUE = meta.READWRITE | meta.NOTIFY | meta.PERSIST;
 
 /**
  * A schema member's edit facts as Carbon's EDITFLAGS bitmask, for the type info.
@@ -60,7 +60,8 @@ let wrapperCount = 0;
   interfaces: [ INotify ],
   members: [
     [ meta.ATTR, "name", VALUE ],
-    [ meta.ATTR, "identity", meta.READ ],
+    [ meta.ATTR, "dna", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "identity", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "age", VALUE ],
     [ meta.ATTR, "activationStrength", VALUE ],
     [ meta.ATTR, "shield", VALUE ],
@@ -80,10 +81,22 @@ export class TnySpaceObject extends ICjsGraphRoot
 
     /**
      * The user's name for the object, written to the native `name` too.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    name = null;
+    name = "";
+
+    /**
+     * The wrapped object's authored SOF DNA, read directly from its native owner.
+     * @adapted Tny forwards EveSpaceObject2's READ | PERSIST dna member without a setter.
+     * @returns {string} The native DNA, or the empty default before wrapping.
+     * @carbon EveSpaceObject2_Blue.cpp:211
+     */
+    @type.string
+    get dna()
+    {
+        return this.wrapped === null ? "" : this.wrapped.dna;
+    }
 
     /**
      * What the object is, filled in by the library (TnySpaceObjectIdentity), read-only.
@@ -99,7 +112,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number|null}
      */
     @type.float32
-    age = null;
+    age = 0;
 
     /**
      * EveSpaceObject2.activationStrength.
@@ -264,17 +277,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * Every declared value; null where the object does not support it.
-     *
-     * @param {object} [options] Graph get options; `full` is the default.
-     * @returns {object} The values.
-     */
-    GetValues(options)
-    {
-        return super.GetValues({ full: true, persistOnly: false, ...options });
-    }
-
-    /**
      * Discovers what the object supports and takes its current values. Hull
      * facts are found once here; a skin change runs it again.
      *
@@ -420,6 +422,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
+     * @adapted Tny retains its compiled row projection and includes the saved DNA accessor.
      * Carbon's GetTypeInfo shape (blueexposure/TypeInfo.cpp:70-195), made up by
      * this wrapper for this instance: never the native class's. The class name
      * carries the wrapper's id so nothing caches one object's answer as a
@@ -435,10 +438,12 @@ export class TnySpaceObject extends ICjsGraphRoot
         const interfaces = {};
         for (const name of this._Interfaces()) interfaces[name] = 0;
         const members = {};
-        // Every stored row the class's exposure chain holds, each name from its nearest record; of a record's two rows of one name, the later replaces the earlier.
+        // The saved DNA accessor joins the original stored-row projection. Names belong to the
+        // nearest record; within one record the later row of the same name replaces the earlier.
         for (const member of ClassInfo.exposeToBlue(this.constructor).compiled.members)
         {
-            if (member.role === "property" || (this[member.key] === null && member.key !== "identity")) continue;
+            if ((member.role === "property" && member.key !== "dna")
+                || (this[member.key] === null && member.key !== "identity")) continue;
             const range = this.constructor.ranges[member.key];
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
                 editflags: member.flags & EDIT_BITS, min: range ? range[0] : null, max: range ? range[1] : null,

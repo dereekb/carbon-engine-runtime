@@ -11,7 +11,6 @@ import { TnyMobile } from "./objects/TnyMobile.js";
 import { TnyShip } from "./objects/TnyShip.js";
 import { TnyStationary } from "./objects/TnyStationary.js";
 import { Tr2PostProcess2 } from "../trinity/postProcess/Tr2PostProcess2.js";
-import { Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/core/context/Tr2RenderContext.js";
 
 /**
  * Application wrapper over an existing space scene: its membership, post
@@ -22,8 +21,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/core/con
   name: "TnyScene",
   interfaces: [ INotify ],
   members: [
-    [ meta.ATTR, "ballpark", meta.READWRITE | meta.NOTIFY ],
-    [ meta.ATTR, "sharpeningStrength", meta.READWRITE | meta.NOTIFY ]
+    [ meta.ATTR, "ballpark", meta.READWRITE | meta.NOTIFY ]
   ],
   chainTo: ICjsGraphRoot
 })
@@ -35,21 +33,24 @@ export class TnyScene extends ICjsGraphRoot
      * the ballpark's reference point each frame (EveUpdateContext.UpdateOrigin),
      * so the world moves past the ego ball. Null when unset; the host owns the
      * park (the runtime never imports Destiny).
-     * @type {object|null}
+     * @adapted Tny reads the native EveSpaceScene READWRITE member without saving it.
+     * @returns {object|null} The host's ballpark.
      */
     @type.object.ref("IEveBallpark")
-    ballpark = null;
+    get ballpark()
+    {
+        return this.wrapped === null ? null : this.wrapped.ballpark;
+    }
 
     /**
-     * The scene's default post process's Tr2PostProcess2.sharpeningStrength,
-     * 0 to 1 (Graphene's range): the CAS strength after tonemapping, off at
-     * 0 (Carbon HEAD 2276880b, Tr2PostProcessRenderer.useSharpeningStrength).
-     * Null when the scene has no post process, or the backend has no compute
-     * (the renderer skips CAS there); the type info says which.
-     * @type {number|null}
+     * Changes the borrowed scene's live ballpark link.
+     * @adapted Tny forwards the native EveSpaceScene READWRITE member.
+     * @param {object|null} value The host's ballpark.
      */
-    @type.float32
-    sharpeningStrength = null;
+    set ballpark(value)
+    {
+        this.wrapped.ballpark = value;
+    }
 
     /**
      * Existing scene graph; native lists retain their own admission and notifications.
@@ -100,18 +101,7 @@ export class TnyScene extends ICjsGraphRoot
     _hasAuthoredPostProcess = false;
 
     /**
-     * Every declared value; null where unset. The ballpark is the host's own
-     * object, not graph data, so it comes back as itself (the graph's
-     * copyOverride, Carbon's Copier m_override), and SetValues keeps it so.
-     * @param {object} options Options for this operation.
-     * @returns {object}
-     */
-    GetValues(options)
-    {
-        return super.GetValues({ full: true, persistOnly: false, copyOverride: object => object === this.ballpark ? object : undefined, ...options });
-    }
-
-    /**
+     * @adapted Tny retains its compiled row projection and includes its live ballpark accessor.
      * Carbon's type info shape for this scene: class `TnyScene`, its Tny layers
      * as interfaces, and its members.
      *
@@ -131,10 +121,13 @@ export class TnyScene extends ICjsGraphRoot
         }
         for (const name of names) interfaces[name] = 0;
         const members = {};
-        // Every stored row the class's exposure chain holds, each name from its nearest record; of a record's two rows of one name, the later replaces the earlier.
-        for (const member of ClassInfo.exposeToBlue(this.constructor).compiled.members)
+        const ballpark = ClassInfo.exposeToBlue(TnyScene).memberTable.find(member => member.key === "ballpark");
+        const rows = ClassInfo.exposeToBlue(this.constructor).compiled.members;
+        // A nearer compiled row claims the name even when its property is excluded below.
+        const visibleRows = rows.some(member => member.name === ballpark.name) ? rows : [ ballpark, ...rows ];
+        for (const member of visibleRows)
         {
-            if (member.role === "property") continue;
+            if (member.role === "property" && member !== ballpark) continue;
             const range = this.constructor.ranges[member.key], reason = this._unavailable.get(member.key) ?? null;
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
                 editflags: meta.READWRITE | meta.NOTIFY, min: range ? range[0] : null, max: range ? range[1] : null, choosers: null,
@@ -145,6 +138,7 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * A value changed: ignore it when unavailable, clamp it, push it to the scene, then tell the UI.
+     * @adapted Tny forwards live scene writes and tells its UI listener.
      * @param {string} name Member or registration name.
      * @returns {boolean}
      */
@@ -158,21 +152,8 @@ export class TnyScene extends ICjsGraphRoot
         const range = this.constructor.ranges[name];
         if (range && typeof this[name] === "number") this[name] = Math.min(range[1], Math.max(range[0], this[name]));
         if (name === "ballpark") this.wrapped.ballpark = this.ballpark;
-        else if (name === "sharpeningStrength") this.wrapped.postprocess.sharpeningStrength = this.sharpeningStrength;
         if (this._onModified) this._onModified(name);
         return true;
-    }
-
-    /**
-     * Takes the post process's sharpening, or says why there is none.
-     */
-    _DiscoverPost()
-    {
-        const al = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
-        this._unavailable.delete("sharpeningStrength");
-        if (!al || al.GetCaps().SUPPORTS_COMPUTE === false) this._unavailable.set("sharpeningStrength", "The backend has no compute; the renderer skips sharpening.");
-        else if (!this.wrapped.postprocess) this._unavailable.set("sharpeningStrength", "The scene has no post process.");
-        this.sharpeningStrength = this._unavailable.has("sharpeningStrength") ? null : this.wrapped.postprocess.sharpeningStrength;
     }
 
     /**
@@ -266,13 +247,12 @@ export class TnyScene extends ICjsGraphRoot
     }
 
     /**
-     * Another post process is in use: its sharpening is the value now; the UI hears of it.
+     * Another post process is in use; the UI can refresh its type information.
+     * @adapted Tny tells its existing UI listener after replacing the native post process.
      */
     _PostChanged()
     {
-        this._DiscoverPost();
         if (this._onTypeInfoModified) this._onTypeInfoModified();
-        if (this._onModified) this._onModified("sharpeningStrength");
     }
 
     /**
@@ -317,6 +297,7 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * Adapts an existing space scene without acquiring or initializing it again.
+     * @adapted Tny borrows the native scene and its live ballpark link.
      * @param {EveSpaceScene} scene Borrowed native scene.
      * @returns {TnyScene}
      */
@@ -326,7 +307,6 @@ export class TnyScene extends ICjsGraphRoot
         const wrapper = new this();
         wrapper.wrapped = scene;
         wrapper.ballpark = scene.ballpark;
-        wrapper._DiscoverPost();
         return wrapper;
     }
 
@@ -340,7 +320,7 @@ export class TnyScene extends ICjsGraphRoot
      * Numeric ranges for the type info; a write is clamped to them.
      * @type {object}
      */
-    static ranges = { sharpeningStrength: [ 0, 1 ] };
+    static ranges = {};
 
     /**
      * The wrapper classes `Fetch` chooses from, most specific first: the first

@@ -8,10 +8,10 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 @meta.define({
   name: "TnySkinrIdentity",
   members: [
-    [ meta.ATTR, "name", meta.READ ],
-    [ meta.ATTR, "author", meta.READ ],
-    [ meta.ATTR, "line", meta.READ ],
-    [ meta.ATTR, "seller", meta.READ ]
+    [ meta.ATTR, "name", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "author", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "line", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "seller", meta.READ | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
 })

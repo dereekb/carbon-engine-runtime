@@ -23,12 +23,12 @@ const FAMILIES = { turret: "turrets", launcher: "launchers", missile: "launchers
   name: "TnySlot",
   interfaces: [ INotify ],
   members: [
-    [ meta.ATTR, "family", meta.READ ],
-    [ meta.ATTR, "number", meta.READ ],
-    [ meta.ATTR, "mounts", meta.READ ],
-    [ meta.ATTR, "locatorName", meta.READ ],
-    [ meta.ATTR, "resPath", meta.READWRITE | meta.NOTIFY ],
-    [ meta.ATTR, "faction", meta.READWRITE | meta.NOTIFY ]
+    [ meta.ATTR, "family", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "number", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "mounts", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "locatorName", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "resPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "faction", meta.READWRITE | meta.NOTIFY | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
 })

@@ -7,9 +7,9 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 @meta.define({
   name: "TnySkinIdentity",
   members: [
-    [ meta.ATTR, "skinID", meta.READ ],
-    [ meta.ATTR, "name", meta.READ ],
-    [ meta.ATTR, "material", meta.READ ]
+    [ meta.ATTR, "skinID", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "name", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "material", meta.READ | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
 })

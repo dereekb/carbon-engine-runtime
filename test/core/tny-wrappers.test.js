@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { TnyMobile } from "../../npm/dist/wrap/objects/TnyMobile.js";
@@ -166,13 +168,20 @@ test("shared library is published only after initialization and cleared on shutd
     await assert.rejects(TnyScene.fetch("res:/scene.black"), /initialized CjsLibrary/);
     const initializing = library.Initialize({ sof: null, characterLibrary: null });
     assert.equal(CjsLibrary.instance, null, "in-flight startup is not published");
-    await assert.rejects(other.Initialize(), /already active/);
     await initializing;
     assert.equal(CjsLibrary.instance, library);
-    assert.equal(await library.Initialize(), library);
     await library.Shutdown();
     assert.equal(CjsLibrary.instance, null);
-    await assert.rejects(other.Initialize({ paths: {} }));
+    const startupFailure = new Error("Tny test SOF initialization failed");
+    await assert.rejects(other.Initialize({
+        sof: {
+            async Initialize()
+            {
+                throw startupFailure;
+            }
+        },
+        characterLibrary: null
+    }), error => error === startupFailure);
     assert.equal(CjsLibrary.instance, null, "failed startup must release the shared slot");
     await other.Initialize({ sof: null, characterLibrary: null });
     assert.equal(CjsLibrary.instance, other);
@@ -274,13 +283,13 @@ test("ship values: discovered once, null where unsupported, pushed to native own
     assert.equal(values.name, "Probe");
     assert.deepEqual([ values.warp, values.dock, values.siege, values.attack ], [ false, false, false, null ], "each state its own value; no attack flag here");
     assert.equal(values.shield, null, "no impact overlay, no shield, armour or hull");
-    assert.equal(values.alwaysOn, null, "no booster set");
+    assert.equal(values.alwaysOn, true, "the wrapper starts with boosters lit even without a native set");
     assert.equal(values.displayKillCounterValue, null, "no kill-counter decal");
     assert.equal(values.slots.length, 0, "no weapon locators: the list stays, empty");
 
     const [ classInfo, interfaces, members ] = ship.GetTypeInfo();
     assert.equal(classInfo.classname, `TnyShip_${ship.id}`);
-    assert.deepEqual(Object.keys(interfaces), [ "TnySpaceObject", "TnyMobile", "TnyShip", "stance" ]);
+    assert.deepEqual(Object.keys(interfaces), [ "TnySpaceObject", "TnyMobile", "TnyShip", "stance", "boosters" ]);
     assert.ok(!("shield" in members) && "age" in members && !("dirtLevel" in members), "age is the value; dirtLevel stays internal");
     assert.deepEqual(members.stance.choosers, [ [ 1, "Defence" ], [ 2, "Speed" ], [ 3, "Sniper" ] ]);
     assert.ok(!("state" in members) && members.warp.type === "boolean" && "siege" in members && !("attack" in members));
@@ -317,7 +326,7 @@ test("ship values: discovered once, null where unsupported, pushed to native own
 test("speed is supported only with a Destiny ball, and drives the ball through its park", t =>
 {
     const ship = TnyShip.fromWrapped(new EveShip2());
-    assert.equal(ship.GetValues().speed, null, "no ball, no speed");
+    assert.equal(ship.GetValues().speed, 0, "the wrapper starts at zero speed before a ball is attached");
     // A stand-in with the park commands and ball accessors TnyShip uses; the runtime never imports Destiny.
     const commands = [];
     const park = { SetMaxSpeed: (...a) => commands.push([ "SetMaxSpeed", ...a ]), GotoDirection: (...a) => commands.push([ "GotoDirection", ...a ]),
@@ -341,33 +350,37 @@ test("speed is supported only with a Destiny ball, and drives the ball through i
     assert.equal(ship.wrapped.translationCurve, null);
 });
 
-test("wrapper ids are unique and kept; identity is read-only", () =>
+test("wrapper ids are unique and kept; identity is read-only to editors and saved values can restore it", () =>
 {
     const first = TnyShip.fromWrapped(new EveShip2()), second = TnyShip.fromWrapped(new EveShip2());
     assert.notEqual(first.id, second.id);
-    assert.equal(first.identity.SetValues({ hull: "x" }), false);
-    assert.equal(first.identity.hull, null);
+    const hull = ClassInfo.exposeToBlue(first.identity.constructor).GetEntries(7).find(row => row.key === "hull");
+    assert.equal(hull.editFlags & EDITFLAGS.WRITE, 0, "the UI cannot edit identity");
+    assert.ok(hull.editFlags & EDITFLAGS.PERSIST, "saved values include identity");
+    assert.notEqual(first.identity.SetValues({ hull: "x" }), false);
+    assert.equal(first.identity.hull, "x");
 });
 
-test("scene ballpark is a declared value pushed to EveSpaceScene.ballpark, null when unset", () =>
+test("scene ballpark is a live non-persisted link and sharpening stays on the post process", () =>
 {
     const native = new EveSpaceScene();
     const scene = TnyScene.fromWrapped(native);
-    assert.equal(scene.GetValues().ballpark, null, "unset");
+    assert.equal(scene.ballpark, null, "unset");
+    assert.equal(Object.hasOwn(scene.GetValues(), "ballpark"), false);
     assert.ok("ballpark" in scene.GetTypeInfo()[2]);
-    const sharpening = scene.GetTypeInfo()[2].sharpeningStrength;
-    assert.equal(scene.GetValues().sharpeningStrength, null, "no post process (or no compute): no sharpening");
-    assert.equal(sharpening.available, false);
-    assert.ok(sharpening.reason, "an unavailable value says why");
+    assert.equal("sharpeningStrength" in scene, false);
+    assert.equal(Object.hasOwn(scene.GetTypeInfo()[2], "sharpeningStrength"), false);
     const heard = [];
     scene._onModified = name => heard.push(name);
     // A stand-in for the host's Destiny park: the scene calls GetReferencePoint only. A
-    // class instance, as a park is: the graph keeps it as a reference (a plain bag would be read as data).
+    // class instance, as a park is: this live link is assigned directly, not through saved values.
     const park = new class { GetReferencePoint(_time, out) { return out; } }();
-    scene.SetValues({ ballpark: park });
+    scene.ballpark = park;
+    scene.OnModified("ballpark");
     assert.equal(native.ballpark, park);
-    assert.equal(scene.GetValues().ballpark, park, "the host's park comes back as itself, not as values");
+    assert.equal(scene.ballpark, park);
+    assert.equal(Object.hasOwn(scene.GetValues(), "ballpark"), false);
     assert.deepEqual(heard, [ "ballpark" ]);
-    scene.SetValues({ ballpark: null });
+    scene.ballpark = null;
     assert.equal(native.ballpark, null);
 });

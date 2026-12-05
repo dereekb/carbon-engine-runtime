@@ -28,7 +28,7 @@ const SHIP_STATES = [
 const STATE_SHAPE = /^_?(?:[iI]s|[iI]n|[hH]as|[uU]se)[A-Z]|(?:^|_|[a-z])(?:Mode|On|Enabled|Active|Requested)$/;
 
 /** Members a UI writes and the wrapper hears. */
-const VALUE = meta.READWRITE | meta.NOTIFY;
+const VALUE = meta.READWRITE | meta.NOTIFY | meta.PERSIST;
 
 /** The booster set members a ship offers, EveBoosterSet2's own names (Graphene's Boosters group). */
 const BOOSTER_MEMBERS = [ "alwaysOn", "alwaysOnIntensity", "warpIntensity", "staticTrailLength" ];
@@ -61,18 +61,18 @@ export class TnyShip extends TnyMobile
     /**
      * Metres per second along the ship's heading, driving its Destiny ball
      * (SetBall), so its world velocity, EveShip2.speed and ShipSpeed() follow.
-     * Null without a ball.
+     * Starts at zero; detaching an attached ball clears it to null.
      * @type {number|null}
      */
     @type.float32
-    speed = null;
+    speed = 0;
 
     /**
      * EveShip2.maxSpeed, and the booster set's maxVel it scales trails by (EveBoosterSet2.cpp:109).
      * @type {number|null}
      */
     @type.float32
-    maxSpeed = null;
+    maxSpeed = 1;
 
     /**
      * Kill marks (EveShip2.displayKillCounterValue), on hulls with a kill-counter decal.
@@ -83,31 +83,32 @@ export class TnyShip extends TnyMobile
 
     /**
      * EveBoosterSet2.alwaysOn; switching it also switches physicsUpdate (Graphene).
+     * Tny starts with boosters lit; Carbon defaults this member to false.
      * @type {boolean|null}
      */
     @type.boolean
-    alwaysOn = null;
+    alwaysOn = true;
 
     /**
      * EveBoosterSet2.alwaysOnIntensity.
      * @type {number|null}
      */
     @type.float32
-    alwaysOnIntensity = null;
+    alwaysOnIntensity = 1;
 
     /**
      * EveBoosterSet2.warpIntensity.
      * @type {number|null}
      */
     @type.float32
-    warpIntensity = null;
+    warpIntensity = 0;
 
     /**
      * EveBoosterSet2.staticTrailLength, on sets with trails.
      * @type {number|null}
      */
     @type.float32
-    staticTrailLength = null;
+    staticTrailLength = 0;
 
     /**
      * Warp: the controller variable IsWarping (and any other warp flag its

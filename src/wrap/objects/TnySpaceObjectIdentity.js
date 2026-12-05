@@ -8,13 +8,13 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 @meta.define({
   name: "TnySpaceObjectIdentity",
   members: [
-    [ meta.ATTR, "dna", meta.READ ],
-    [ meta.ATTR, "typeID", meta.READ ],
-    [ meta.ATTR, "typeName", meta.READ ],
-    [ meta.ATTR, "graphicID", meta.READ ],
-    [ meta.ATTR, "hull", meta.READ ],
-    [ meta.ATTR, "faction", meta.READ ],
-    [ meta.ATTR, "race", meta.READ ]
+    [ meta.ATTR, "dna", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "typeID", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "typeName", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "graphicID", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "hull", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "faction", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "race", meta.READ | meta.PERSIST ]
   ],
   chainTo: ICjsGraphRoot
 })

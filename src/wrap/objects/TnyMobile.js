@@ -11,7 +11,7 @@ import { TnySlot } from "./TnySlot.js";
 @meta.define({
   name: "TnyMobile",
   members: [
-    [ meta.ATTR, "slots", meta.READ ]
+    [ meta.ATTR, "slots", meta.READ | meta.PERSIST ]
   ],
   chainTo: TnySpaceObject
 })

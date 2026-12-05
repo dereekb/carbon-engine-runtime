@@ -875,26 +875,27 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   })(Rooted);
   meta.define({ name: "GraphValueRootedDerived", chainTo: Rooted })(Derived);
 
-  const object = Rooted.from({ name: "a" }, { mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS });
+  const options = { mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS };
+  const object = Rooted.from({ name: "a" }, options);
   assert.equal(object.constructor, Rooted);
   assert.equal(object.__cjs, null);
-  assert.deepEqual(object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), { name: "a", weight: 1 });
-  assert.deepEqual(object.SetValues({ weight: 2, name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), { weight: 2, name: "b" });
-  assert.equal(object.SetValues({ name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.deepEqual(object.GetValues(options), { _type: "GraphValueRooted", name: "a", weight: 1 });
+  assert.deepEqual(object.SetValues({ weight: 2, name: "b" }, options), new Map([[ object, [ "name", "weight" ] ]]));
+  assert.equal(object.SetValues({ name: "b" }, options), false);
   for (const gone of [ "CommitValues", "GetValue", "SetValue", "UpdateValues", "Copy", "Clone", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
 
   // The state is no member: values leave it out, and a clone or a copy starts with none.
   const state = CjsGraph.getState(object);
-  assert.equal("__cjs" in object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), false);
+  assert.equal("__cjs" in object.GetValues(options), false);
 
   const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(object);
   assert.notEqual(clone, object);
   assert.equal(clone.__cjs, null);
-  assert.deepEqual(clone.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }));
+  assert.deepEqual(clone.GetValues(options), object.GetValues(options));
 
   const target = new Rooted();
   assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(object, target), target);
-  assert.deepEqual(target.GetValues(), { name: "b", weight: 2 });
+  assert.deepEqual(target.GetValues(), { _type: "GraphValueRooted", name: "b", weight: 2 });
   assert.equal(target.__cjs, null);
   assert.equal(object.__cjs, state);
 

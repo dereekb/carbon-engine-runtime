@@ -8,8 +8,8 @@ import { TnySpaceObjectIdentity } from "./TnySpaceObjectIdentity.js";
 @meta.define({
   name: "TnyShipIdentity",
   members: [
-    [ meta.ATTR, "skin", meta.READ ],
-    [ meta.ATTR, "skinr", meta.READ ]
+    [ meta.ATTR, "skin", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "skinr", meta.READ | meta.PERSIST ]
   ],
   chainTo: TnySpaceObjectIdentity
 })

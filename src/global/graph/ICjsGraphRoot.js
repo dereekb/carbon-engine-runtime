@@ -8,7 +8,7 @@ import { BeClasses } from "../blueexposure/registry.js";
  * the formats and ClassInfo), with per-object state. It has no Carbon donor; its ownership is recorded in
  * the non-Carbon extension register, under ICjsGraphRoot.
  *
- * Creation routes through Blue's graph service; the remaining doors still use CjsGraph. This root owns our values,
+ * Creation and values route through Blue's graph service; the remaining doors still use CjsGraph. This root owns our values,
  * guid and destruct doors; {@link IRoot} owns Carbon's Blue behaviour.
  *
  * Planned: the OnModified(key | keys | undefined, opts) door lives here, including for classes that do not extend
@@ -74,24 +74,26 @@ export class ICjsGraphRoot
   }
 
   /**
-   * Returns this object's values.
-   * @param {object} [options] As CjsGraph.get.
-   * @returns {object} A plain bag.
+   * Returns this object's values through Blue's graph service.
+   * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Target and row/output options.
+   * @returns {object} Plain values with defaults and `_type`, unless an output option omits a member.
+   * @throws {TypeError} For an unsupported target.
    */
   GetValues(options)
   {
-    return CjsGraph.get(this, options);
+    return BeClasses.graph.GetValues(this, options);
   }
 
   /**
-   * Writes values into this object.
-   * @param {?object} values Plain values.
-   * @param {object} [options] As CjsGraph.set.
-   * @returns {object|false} What changed, or false.
+   * Writes plain values through Blue's graph service.
+   * @param {object} values Plain values; live objects are not values input.
+   * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Target and update options.
+   * @returns {Map<object, string[]>|false} Each changed object to its changed keys, or false for no change or refusal.
+   * @throws {TypeError} For a non-plain root, unsupported target or values a member refuses.
    */
   SetValues(values, options)
   {
-    return CjsGraph.set(this, values, options);
+    return BeClasses.graph.SetValues(this, values, options);
   }
 
 
