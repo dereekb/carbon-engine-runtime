@@ -181,6 +181,7 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   const invalid = new TriValueBinding();
   invalid.SetSource("value", withValue(EveSocketParameterString, "source"));
   invalid.SetDestination("value", withValue(EveSocketParameterString, "destination"));
+  invalid.Initialize();
   assert.equal(invalid.IsValid(), false);
 
   const matrix = mat4.create();
@@ -246,6 +247,7 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   int64Binding.SetDestination("start", int64Destination);
   int64Binding.scale = 2;
   int64Binding.offset[0] = 1;
+  int64Binding.Initialize();
   assert.equal(int64Binding.CopyValue(), true);
   assert.equal(int64Destination.start, 5n);
 });
@@ -294,6 +296,7 @@ test("TriValueBinding follows real vector and scalar shader reroutes", () =>
   const vectorBinding = new TriValueBinding();
   vectorBinding.SetSource("value", vectorSource);
   vectorBinding.SetDestination("value", vectorParameter);
+  vectorBinding.Initialize();
   vectorBinding.CopyValue();
   closeArray(vectorParameter.GetValue(new Float32Array(3)), [1, 2, 3]);
 
@@ -309,6 +312,7 @@ test("TriValueBinding follows real vector and scalar shader reroutes", () =>
   const scalarBinding = new TriValueBinding();
   scalarBinding.SetSource("value", scalarSource);
   scalarBinding.SetDestination("value", scalarParameter);
+  scalarBinding.Initialize();
   scalarBinding.CopyValue();
   assert.equal(scalarParameter.GetDestination().dest[0], 7);
   assert.equal(scalarParameter.GetValue(), 7);
@@ -499,6 +503,7 @@ test("TriValueBinding live endpoint edits rebuild and detach reroutes", () =>
   assert.equal(binding.destinationObject, null);
   binding.SetSource("value", source);
   binding.SetDestination("value", oldTarget);
+  binding.Initialize();
   binding.CopyValue();
   assert.equal(oldTarget.GetValue(), 7);
   binding.SetDestinationObject(nextTarget);

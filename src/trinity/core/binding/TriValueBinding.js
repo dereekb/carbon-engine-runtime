@@ -13,6 +13,7 @@ import { ITriReroutable } from "../ITriReroutable.js";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
 import { TriCurveSampler } from "../../curves/TriCurveSampler.js";
 import { vec4 } from "#math/vec4";
+/** @import { TriCurveSetTime } from "../../curves/TriCurveSetTime.js" */
 
 // CopyValueAt's local `Vector4 sampled` (TriValueBinding.cpp:89), allocated once; the copy reads it before notifying.
 const sampled = vec4.create();
@@ -237,9 +238,6 @@ export class TriValueBinding extends INotify
   /** Runtime copy plan state for the portable binding adapter. */
   _copyPlan = null;
 
-  /** Runtime callback ready state for the portable binding adapter. */
-  _callbackReady = false;
-
   /** Runtime notify destination state for the portable binding adapter. */
   _notifyDestination = false;
 
@@ -248,9 +246,6 @@ export class TriValueBinding extends INotify
 
   /** Runtime rerouted destination state for the portable binding adapter. */
   _reroutedDestination = null;
-
-  /** Cached portable copy-plan validity; callback-only bindings remain invalid. */
-  _isValid = false;
 
   /**
    * m_sampler (TriCurveSampler, TriValueBinding.h:97): set when the source is a curve bound through its
@@ -275,7 +270,11 @@ export class TriValueBinding extends INotify
    * destination is registered with and its rerouted buffer cached when it is
    * large enough for the plan. A source bound through a curve's currentValue
    * also gets a sampler for time offsets, and a time offset no sampler can
-   * honour is warned about.
+   * honour is warned about. Initialize warns when a source or
+   * destination attribute has no row ("Source attribute '…' not valid",
+   * "Destination attribute '…' not valid"), when a rerouted destination is
+   * smaller than the plan ("Rerouted destination too small!"), and when a time
+   * offset has no sampler.
    * Carbon: TriValueBinding::Initialize (trinity/trinity/TriValueBinding.cpp:350-477, trinity a0d47196)
    *
    * @adapted GetDestination returns the native pointer and size as a JavaScript record.
@@ -294,9 +293,7 @@ export class TriValueBinding extends INotify
     this._sourceOffset = -1;
     this._destinationOffset = -1;
     this._copyPlan = null;
-    this._callbackReady = false;
     this._notifyDestination = false;
-    this._isValid = false;
     this._sampler = emptySampler;
     this._sampleOffset = 0;
 
@@ -306,11 +303,7 @@ export class TriValueBinding extends INotify
     // TriValueBinding.cpp:368-372: all copy functions except the callback need both attribute names.
     if (typeof this.copyValueCallable !== "function" && (!this.sourceAttribute || !this.destinationAttribute)) return;
 
-    if (typeof this.copyValueCallable === "function")
-    {
-      this._callbackReady = true;
-    }
-    else
+    if (typeof this.copyValueCallable !== "function")
     {
       // TriValueBinding.cpp:416-417: each endpoint's row, by Carbon's FindEntry.
       const source = TriValueBinding._parseAttribute(this.sourceAttribute);
@@ -339,7 +332,6 @@ export class TriValueBinding extends INotify
           this._copyPlan = copyPlan;
           // TriValueBinding.cpp:447-450.
           this._notifyDestination = dstEntry.notify;
-          this._isValid = true;
 
           // TriValueBinding.cpp:425-433: a time offset only means something for the value a curve produces, so
           // only a typed curve bound through its currentValue can be sampled.
@@ -348,6 +340,18 @@ export class TriValueBinding extends INotify
             this._sampler = TriCurveSampler.find(sourceObject, srcEntry);
             this._sampleOffset = srcEntry.type === VARTYPE.FLOATARRAY ? -1 : 0;
           }
+        }
+      }
+      else
+      {
+        // TriValueBinding.cpp:435-445.
+        if (!srcEntry)
+        {
+          CcpLog.CCP_LOGWARN("TriValueBinding: Source attribute '%s' not valid", this.sourceAttribute);
+        }
+        if (!dstEntry)
+        {
+          CcpLog.CCP_LOGWARN("TriValueBinding: Destination attribute '%s' not valid", this.destinationAttribute);
         }
       }
     }
@@ -366,6 +370,10 @@ export class TriValueBinding extends INotify
         if (size >= this._copyPlan.requiredBytes)
         {
           this._reroutedDestination = dest;
+        }
+        else
+        {
+          CcpLog.CCP_LOGWARN("TriValueBinding: Rerouted destination too small!");
         }
       }
     }
@@ -386,7 +394,7 @@ export class TriValueBinding extends INotify
    * endpoints are still alive.
    * Carbon: TriValueBinding::CanCopy (trinity/trinity/TriValueBinding.cpp:38-45, trinity a0d47196)
    *
-   * @adapted first runs Initialize when neither a copy plan nor a callback is ready: JavaScript assignment to a NOTIFY member does not call OnModified, so a binding whose members were assigned directly builds its plan on first use.
+   * @implemented
    * @returns {boolean} Whether CopyValue and CopyValueAt copy.
    * @carbon
    */
@@ -395,10 +403,6 @@ export class TriValueBinding extends INotify
     if (!this.isEnabled)
     {
       return false;
-    }
-    if (!this._isValid && !this._callbackReady)
-    {
-      this.Initialize();
     }
     return !this.isWeak || Boolean(this._sourceObjectWeak.deref() && this._destinationObjectWeak.deref());
   }
@@ -468,7 +472,7 @@ export class TriValueBinding extends INotify
    * Carbon: TriValueBinding::CopyValueAt (trinity/trinity/TriValueBinding.cpp:73-91, trinity a0d47196)
    *
    * @adapted the sampled value stands for the whole source member, or its x for a scalar member (`_sampleOffset`), as the copy plan reads a bound component itself.
-   * @param {import("../../curves/TriCurveSetTime.js").TriCurveSetTime} time The curve set's time.
+   * @param {TriCurveSetTime} time The curve set's time.
    * @returns {void}
    * @carbon
    */
@@ -519,10 +523,11 @@ export class TriValueBinding extends INotify
   }
 
   /**
-   * Rebinds the source endpoint, drops weak and reroute state, and leaves the
-   * binding invalid until the next Initialize.
+   * Sets the source attribute and a strongly held source object; the binding
+   * uses them from the next Initialize.
+   * Carbon: TriValueBinding::SetSource (trinity/trinity/TriValueBinding.cpp:807-813, trinity a0d47196)
    *
-   * @adapted Normalizes JavaScript endpoint inputs, detaches any cached reroute and invalidates the copy plan; native SetSource only assigns its endpoint fields.
+   * @implemented
    * @param {string} sourceAttribute Source member name with an optional component.
    * @param {object|null} sourceObject Source endpoint.
    * @returns {void} No return value.
@@ -531,21 +536,18 @@ export class TriValueBinding extends INotify
 
   SetSource(sourceAttribute, sourceObject)
   {
-    this._GetReroutableDestination()?.UnregisterBinding(this);
-    this._reroutableDestination = null;
-    this._reroutedDestination = null;
-    this.isWeak = false;
+    this.sourceAttribute = sourceAttribute;
+    this._sourceObject = sourceObject;
     this._sourceObjectWeak = null;
-    this.sourceAttribute = String(sourceAttribute ?? "");
-    this._sourceObject = sourceObject ?? null;
-    this._isValid = false;
+    this.isWeak = false;
   }
 
   /**
-   * Rebinds the destination endpoint, unregistering from any reroutable
-   * destination, and leaves the binding invalid until the next Initialize.
+   * Sets the destination attribute and a strongly held destination object; the
+   * binding uses them from the next Initialize.
+   * Carbon: TriValueBinding::SetDestination (trinity/trinity/TriValueBinding.cpp:815-821, trinity a0d47196)
    *
-   * @adapted Normalizes JavaScript endpoint inputs, detaches any cached reroute and invalidates the copy plan; native SetDestination only assigns its endpoint fields.
+   * @implemented
    * @param {string} destinationAttribute Destination member name with an optional component.
    * @param {object|null} destinationObject Destination endpoint.
    * @returns {void} No return value.
@@ -554,14 +556,10 @@ export class TriValueBinding extends INotify
 
   SetDestination(destinationAttribute, destinationObject)
   {
-    this._GetReroutableDestination()?.UnregisterBinding(this);
-    this._reroutableDestination = null;
-    this._reroutedDestination = null;
-    this.isWeak = false;
+    this.destinationAttribute = destinationAttribute;
+    this._destinationObject = destinationObject;
     this._destinationObjectWeak = null;
-    this.destinationAttribute = String(destinationAttribute ?? "");
-    this._destinationObject = destinationObject ?? null;
-    this._isValid = false;
+    this.isWeak = false;
   }
 
   /**
@@ -603,7 +601,6 @@ export class TriValueBinding extends INotify
       !TriValueBinding._isReference(destination)
     )
     {
-      this._isValid = false;
       return false;
     }
     this.isWeak = true;
@@ -616,11 +613,12 @@ export class TriValueBinding extends INotify
     this.scale = Number(scale);
     for (let index = 0; index < 4; index++) this.offset[index] = Number(offset?.[index] ?? 0);
     this.Initialize();
-    return this._isValid;
+    return this.IsValid();
   }
 
   /**
-   * Whether the last Initialize produced a usable copy plan.
+   * Whether the last Initialize produced a copy plan.
+   * Carbon: TriValueBinding::IsValid (trinity/trinity/TriValueBinding.cpp:843-846, trinity a0d47196)
    *
    * @implemented
    * @returns {boolean} Binding result.
@@ -629,7 +627,7 @@ export class TriValueBinding extends INotify
 
   IsValid()
   {
-    return this._isValid;
+    return this._copyPlan !== null;
   }
 
   /**
@@ -871,6 +869,7 @@ export class TriValueBinding extends INotify
    * when the types are incompatible; the plan also records the byte size a
    * rerouted destination buffer must provide.
    * Custom: implements the existing portable value, path or endpoint adapter.
+   * @notImplemented DetermineCopyFunc's error logs (TriValueBinding.cpp:488,493,583,603,623,639,643,741,797,802) are not ported.
    * @param {*} source Source value or endpoint.
    * @param {number} sourceOffset Source component offset, or -1.
    * @param {*} destination Destination storage or endpoint.
