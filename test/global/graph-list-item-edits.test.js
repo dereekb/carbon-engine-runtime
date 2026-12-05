@@ -351,3 +351,45 @@ for (const target of ["values", "json"])
         assert.equal(JSON.stringify(input), before);
     });
 }
+
+/** An item that is not a graph root, as a character record's items (CjsCharacterAnimationOffset). */
+class PlainListItem
+{
+    name = "";
+    value = 0;
+}
+meta.decorateField(PlainListItem, "name", type.string);
+meta.decorateField(PlainListItem, "value", type.float64);
+meta.define({ name: "ListEditPlainItem", members: [
+    [meta.ATTR, "name", meta.READWRITE | meta.PERSIST],
+    [meta.ATTR, "value", meta.READWRITE | meta.PERSIST]
+] })(PlainListItem);
+class PlainListOwner extends IRoot
+{
+    items = [];
+}
+meta.decorateField(PlainListOwner, "items", type.list("ListEditPlainItem"));
+be.define({ name: "ListEditPlainOwner", inherit: [IRoot], chainTo: IRoot,
+    members: [[be.ATTR, "items", be.READWRITE | be.PERSIST]] })(PlainListOwner);
+
+for (const target of ["values", "json"])
+{
+    test(`${target}: a list of items that are not graph roots round-trips by position, keeping its length and order`, () =>
+    {
+        const owner = new PlainListOwner();
+        for (const [name, value] of [["a", 1], ["b", 2], ["c", 3]])
+        {
+            const item = new PlainListItem();
+            item.name = name;
+            item.value = value;
+            owner.items.push(item);
+        }
+        const held = [...owner.items];
+        const values = owner.GetValues({ target });
+        assert.equal(values.items.some(item => Object.hasOwn(item, "_guid")), false);
+
+        owner.SetValues(values, { target });
+        assert.deepEqual(owner.items.map(item => [item.name, item.value]), [["a", 1], ["b", 2], ["c", 3]]);
+        assert.ok(owner.items.every((item, i) => item === held[i]), "each held item is updated in place");
+    });
+}

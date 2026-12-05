@@ -984,6 +984,18 @@ export class GraphUpdater
   }
 
   /**
+   * Ours: whether a list member's declared item class is a graph root, so its items' values carry `_guid`
+   * (`_WriteList`) and the list is edited by item.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The list's member row.
+   * @returns {boolean} Whether its declared item class is a graph root.
+   */
+  static _HoldsGraphRoots(member)
+  {
+    return GraphUpdater._IsGraphRoot(getClassRegistration(member.edgeType[0]).type.prototype);
+  }
+
+  /**
    * Ours: the objects an object list's values give, in order: an item with `_guid` matches the first held item of that
    * guid, each held item once, so a guid given twice is matched once; an item without identity matches the held item
    * at its place.
@@ -1028,6 +1040,8 @@ export class GraphUpdater
    *
    * @adapted live IList item inference uses its own canonical IID metadata; optional CLSID and owning row item names do not select a factory.
    * @adapted Only Update of held lists and reference arrays selects item edits; other population paths are unchanged.
+   *   A list member whose declared item class is not a graph root carries no `_guid`s, so it is copied whole and
+   *   by position, as Carbon's Copier copies (blueexposure/Copier.cpp:138-191).
    * @param {object} object The declaring owner.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The list's member row.
    * @param {Iterable<?object>} list The list.
@@ -1052,7 +1066,8 @@ export class GraphUpdater
     }
 
     if (this._updateOperation !== null && !this._copying && !createdOwner
-      && (nativeList !== null || member.collection === "list" || (item !== null && item.type === VARTYPE.IROOTPTR)))
+      && (nativeList !== null || (member.collection === "list" && GraphUpdater._HoldsGraphRoots(member))
+        || (item !== null && item.type === VARTYPE.IROOTPTR)))
       return this._EditList(object, member, list, values, nativeList, names, item);
 
     const items = Array.from(list), next = this._UpdateItems(items, values, names, member.key);
