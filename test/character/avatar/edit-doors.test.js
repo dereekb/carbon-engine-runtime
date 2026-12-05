@@ -1,17 +1,15 @@
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-// The edit doors (character plan, layer 10a): the catalogue's `Has<Type>Data` doors the controller checks an edit
+// The edit doors: the catalogue's `Has<Type>Data` doors the controller checks an edit
 // with, as `EveSOFDNA::ValidateContent` checks a DNA's names (EveSOFDNA.cpp:130-199); the lists Graphene's panel
 // shows: the tuck states and sculpt limits, each equal to the old library's answers for the same
-// records, and the sculpt zones, equal to Graphene's own tables before the cutover (graphene 126c990^
-// sculptPicking.js:13-28, pinned below as literals); the controller handing each on to the avatar factory; and the
+// records, and the sculpt zones, equal to the literal tables pinned below; the controller handing each on to the avatar factory; and the
 // archetype part's sculpt map, round-tripping through the values a definition is read from and written to.
 //
-// Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
+// Game files are never committed. The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
-// The old library's answers
-// are a fixture, `fixtures/edit-doors/old-library.json.gz` (`CjsCharacterLibraryManager.FetchSculptingLimits`,
-// `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the tuck states Graphene's rule makes over
-// `FetchMeshDependants` and `FetchOptionPart`), captured at runtime cbde4be24 by `fixtures/capture/edit-doors.mjs`.
+// The old library's answers are a fixture, `fixtures/edit-doors/old-library.json.gz`
+// (`CjsCharacterLibraryManager.FetchSculptingLimits`, `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the
+// tuck states Graphene's rule makes over `FetchMeshDependants` and `FetchOptionPart`), written by
+// `fixtures/capture/edit-doors.mjs`.
 // No character library service is installed.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -20,6 +18,7 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, Copier, blue } from "../../../npm/dist/blue/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";

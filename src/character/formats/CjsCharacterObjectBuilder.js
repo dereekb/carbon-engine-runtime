@@ -14,6 +14,10 @@ import { createCharacterYamlTagHandlers, normalizeCharacterYamlValues } from "./
  * It does not build characters or acquire any referenced resource. It holds no table of its own: its caller hands it
  * the configuration that declares the files it reads, `{ kinds, sourceLists }` (the catalogue's
  * `CjsCharacterLibraryConfiguration`; the avatar factory's `CjsAvatarFactory.recipeConfiguration`).
+ *
+ * Ours: the client's paper doll is Python, so Carbon has no character source reader.
+ *
+ * Modelled on: IBlueObjectBuilder (blue/include/IBlueObjectBuilder.h:8-26)
  */
 export class CjsCharacterObjectBuilder
 {

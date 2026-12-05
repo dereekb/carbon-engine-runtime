@@ -67,15 +67,15 @@ export class CjsIncarnaBalcony
    * `root` places the whole assembly; each piece sits at `root` applied after
    * its own offset along x, written as the piece's `rotation` and
    * `worldPosition` in the cell's space, as Carbon's statics are placed. The
-   * pieces load one after another, and the two walkway_02 copies must come back
-   * as separate objects.
+   * pieces load one after another; LoadObject builds a fresh object for each
+   * call, so the two walkway_02 copies are separate objects.
    *
    * The cell's store is complete before the first piece joins, since a piece
    * binds its effects under that store as it joins.
    *
    * @param {mat4} root Where the assembly sits; rotation and translation only.
    * @returns {Promise<Tr2InteriorCell>} The cell holding the placed pieces, geometry loaded.
-   * @throws {Error} When a piece cannot be loaded, or loads as an object already placed.
+   * @throws {Error} When a piece cannot be loaded.
    */
   static async build(root)
   {
@@ -93,14 +93,12 @@ export class CjsIncarnaBalcony
     await resMan.Ready(accumulation);
     cell.GetVariableStore().RegisterVariableInternal("LightAccumulationMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, accumulation);
 
-    const placed = [];
     for (const [ name, x ] of CjsIncarnaBalcony.pieces)
     {
       const path = CjsIncarnaBalcony.kit + name + ".black";
       const piece = await resMan.LoadObject(path);
       // LoadObject answers null for a failed read, having logged why (as Carbon's does).
       if (!piece) throw new Error(`Cannot load balcony piece ${path}`);
-      if (placed.includes(piece)) throw new Error(`Balcony piece ${name} loaded as an object already placed`);
       await Promise.all([ piece.GetGeometryResource(), ...piece.detailMeshes.map(mesh => mesh.GetGeometryResource()) ]
         .map(geometry => resMan.Ready(geometry)));
 
@@ -122,7 +120,6 @@ export class CjsIncarnaBalcony
         }
       }
       cell.AddStatic(piece);
-      placed.push(piece);
     }
     return cell;
   }

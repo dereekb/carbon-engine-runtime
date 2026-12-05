@@ -931,7 +931,7 @@ export class Tr2SkinnedObject extends IRoot
    */
   GetPosition()
   {
-    return this.transform.subarray(12, 15);
+    return this.transform.subarray(12, 15); // alloc: the caller holds Carbon's reference into the matrix.
   }
 
   /**

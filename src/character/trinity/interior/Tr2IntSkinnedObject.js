@@ -594,10 +594,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @returns {boolean} False.
    * @carbon
+   * @delegates ITr2InteriorDynamic#IsStatic
    */
   IsStatic()
   {
-    return false;
+    return ITr2InteriorDynamic.prototype.IsStatic.call(this);
   }
 
   /**

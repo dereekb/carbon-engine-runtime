@@ -1,4 +1,3 @@
-
 import { exposure as be } from "#be";
 import { ITr2Scene } from "../../../trinity/core/ITr2Scene.js";
 // Source: trinity/trinity/Wod/WodBakingScene.h

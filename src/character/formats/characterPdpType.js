@@ -5,6 +5,8 @@
  * `recipeConfiguration`). `PART` is the catalogue's join of a part folder, which has no file of its own.
  *
  * Keeping the shape on the record lets writers choose the corresponding YAML layout.
+ *
+ * Ours: the client's paper doll is Python, so Carbon has no counterpart.
  */
 export const CjsCharacterPdpType = Object.freeze({
     /** Not read from a file, or not yet stored. */

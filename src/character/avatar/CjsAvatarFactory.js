@@ -2800,39 +2800,33 @@ export class CjsAvatarFactory
     {
         const resources = effect.resources, parameters = effect.parameters;
         effect.StartUpdate();
-        try
+        for (const [ name, path ] of Object.entries(setup.textures))
         {
-            for (const [ name, path ] of Object.entries(setup.textures))
+            const existing = resources.find(parameter => parameter.name === name);
+            let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, TriTextureParameter);
+            if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
+            if (parameter === null)
             {
-                const existing = resources.find(parameter => parameter.name === name);
-                let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, TriTextureParameter);
-                if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
-                if (parameter === null)
-                {
-                    parameter = new TriTextureParameter();
-                    parameter.name = name;
-                    resources.Append(parameter);
-                }
-                parameter.resourcePath = path;
+                parameter = new TriTextureParameter();
+                parameter.name = name;
+                resources.Append(parameter);
             }
-            for (const [ name, value ] of Object.entries(setup.parameters))
-            {
-                const existing = parameters.find(parameter => parameter.name === name);
-                let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, Tr2Vector4Parameter);
-                if (existing !== undefined && parameter === null) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
-                if (parameter === null)
-                {
-                    parameter = new Tr2Vector4Parameter();
-                    parameter.name = name;
-                    parameters.Append(parameter);
-                }
-                parameter.value.set(value);
-            }
+            parameter.resourcePath = path;
         }
-        finally
+        for (const [ name, value ] of Object.entries(setup.parameters))
         {
-            effect.EndUpdate();
+            const existing = parameters.find(parameter => parameter.name === name);
+            let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, Tr2Vector4Parameter);
+            if (existing !== undefined && parameter === null) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
+            if (parameter === null)
+            {
+                parameter = new Tr2Vector4Parameter();
+                parameter.name = name;
+                parameters.Append(parameter);
+            }
+            parameter.value.set(value);
         }
+        effect.EndUpdate();
     }
 
 }
