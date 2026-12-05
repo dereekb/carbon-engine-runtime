@@ -1,0 +1,37 @@
+import { meta, type } from "#schema";
+import { vec2 } from "#math/vec2";
+import { ICjsGraphRoot } from "../graph/ICjsGraphRoot.js";
+
+/**
+ * A saved name and a Vector2 value. One of the CjsData<Type> family: plain named values any layer saves as a list, one
+ * class per value type.
+ *
+ * Modelled on: Tr2Vector2Parameter (trinity/trinity/Shader/Parameter/Tr2Vector2Parameter.h:15-76), less its shader
+ * binding
+ */
+@meta.define({
+  name: "CjsDataVector2",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: ICjsGraphRoot
+})
+export class CjsDataVector2 extends ICjsGraphRoot
+{
+
+    /**
+     * The entry's name.
+     * @type {string}
+     */
+    @type.string
+    name = "";
+
+    /**
+     * Its value.
+     * @type {vec2}
+     */
+    @type.vec2
+    value = vec2.create();
+
+}
