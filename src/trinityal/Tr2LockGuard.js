@@ -37,13 +37,6 @@ import { meta } from "#schema";
 export class Tr2LockGuard
 {
   /**
-   * Registered name; `constructor.name` does not survive minification.
-   *
-   * @implemented
-   */
-  static className = "Tr2LockGuard";
-
-  /**
    * m_originalMemory: the real memory, written on unlock.
    *
    * @implemented

@@ -49,9 +49,6 @@ let resourcesMutated = false;
  */
 export class Tr2BaseDeviceResourceAL
 {
-  /** Registered name; `constructor.name` does not survive minification. */
-  static className = "Tr2BaseDeviceResourceAL";
-
   _registered = false;
 
   /** Registers the resource, as Carbon's constructor does. */

@@ -37,13 +37,6 @@ import { Tr2MsaaDesc } from "./Tr2HalHelperStructures/Tr2MsaaDesc.js";
 export class Tr2MemoryCounterAL
 {
   /**
-   * Registered name; `constructor.name` does not survive minification.
-   *
-   * @implemented
-   */
-  static className = "Tr2MemoryCounterAL";
-
-  /**
    * `Tr2MemoryCounterAL::MemoryType` (`Tr2MemoryCounterAL.h:10-17`).
    *
    * @implemented
