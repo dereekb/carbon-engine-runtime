@@ -1,5 +1,5 @@
-// Times the values doors against the old values path (DictReader, Copier) on real files:
-//   node scripts/graph/graph-corpus-bench.mjs timing | get | set | from | copy [every]
+// Times the values doors on real files, and Copy against Copier:
+//   node scripts/graph/graph-corpus-bench.mjs timing | get | set | from | copy [every] [old]
 // With --cpu-prof a named op loops alone, so the profile holds that op only. Hooks are called and do nothing.
 // Needs tools-core on 5510. CJS_GRAPH_DIST as in graph-corpus-proof.mjs. Writes timings only, never game bytes.
 import { readdirSync } from "node:fs";
@@ -29,7 +29,6 @@ await load("blue/index.js");
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
-const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 
 // Hooks are called and do nothing: timing the walk, not resource requests.
@@ -60,8 +59,6 @@ const files = wanted.filter((path, index) => index % every === 0);
 // Values for another object carry no guids, which are session numbers.
 const reading = { skipGUIDs: true };
 const events = { skipInitialize: true };
-// Blue's dictionary reader reading into a live object: ReadIRoot, without Initialize.
-const readQuiet = (target, values) => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).ReadIRoot(target, values);
 const rows = [];
 
 for (const path of files)
@@ -79,17 +76,17 @@ for (const path of files)
       root, values, newTarget,
       // set writes the target's own values, guids included, so its lists are updated in place.
       newValues: newTarget.GetValues(),
-      oldTarget: DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(values, root.constructor),
       copyNew: new root.constructor(), copyOld: new root.constructor()
     });
   }
   catch { /* the Black reader cannot read a few files; they count against nothing here */ }
 }
 
+// Each op: [ old, new ]; old is null where there is nothing to time against.
 const passes = {
   get: [ row => row.root.GetValues(reading), row => row.root.GetValues(process.env.BENCH_SKIP ? { skipGUIDs: true, skipDefaults: true } : reading) ],
-  set: [ row => readQuiet(row.oldTarget, row.values), row => row.newTarget.SetValues(row.newValues) ],
-  from: [ row => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(row.values, row.root.constructor), row => row.root.constructor.from(row.values, events) ],
+  set: [ null, row => row.newTarget.SetValues(row.newValues) ],
+  from: [ null, row => row.root.constructor.from(row.values, events) ],
   copy: [ row => new Copier().CopyTo(row.root, row.copyOld), row => row.copyNew.Copy(row.root) ]
 };
 
@@ -136,13 +133,16 @@ for (const [ name, runs ] of Object.entries(passes))
   {
     for (let turn = 0; turn < 2; turn++)
     {
-      const mode = (pass + turn) % 2, start = performance.now();
+      const mode = (pass + turn) % 2;
+      if (runs[mode] === null) continue;
+      const start = performance.now();
       for (const row of rows) runs[mode](row);
       if (pass >= 3) samples[mode].push(performance.now() - start);
     }
   }
   const [ old, neu ] = samples.map(sample => sample.sort((a, b) => a - b)[sample.length >> 1]);
-  result.push({ name, oldMs: +old.toFixed(1), newMs: +neu.toFixed(1), ratio: +(old / neu).toFixed(2) });
+  if (old === undefined) result.push({ name, newMs: +neu.toFixed(1) });
+  else result.push({ name, oldMs: +old.toFixed(1), newMs: +neu.toFixed(1), ratio: +(old / neu).toFixed(2) });
 }
 log(JSON.stringify({ node: process.version, files: rows.length, timing: result }));
 process.exit(0);

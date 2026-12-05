@@ -1,6 +1,6 @@
 // Compares two runs of the gate (scripts/graph/graph-round-trip.mjs, graph-corpus-proof.mjs, graph-character-proof.mjs)
 // and prints one JSON report: files whose round-trip hashes differ, by column, with the first 30; throws per column
-// on each side; probe totals (refused keys, embedded _ref, idem and diff not false) on each side; whether the corpus
+// on each side; probe totals (embedded _ref, idem and diff not false) on each side; whether the corpus
 // proof shards and the character proof are byte-identical; and the summed time per column.
 //   node scripts/graph/compare-round-trip.mjs <dir> <beforeTag> <afterTag>
 // <dir> holds rt-<tag>-<i>.jsonl, corpus-<mode>-<tag>-<i>.json (i 0..15, as many shards as ran) and char-<tag>.json.
@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 
 const [ dir, before, after ] = process.argv.slice(2);
-const COLUMNS = [ "yaml", "red", "back", "copy", "clone", "values", "valuesFull", "fromValues", "diff", "idem" ];
+const COLUMNS = [ "yaml", "red", "copy", "clone", "values", "valuesFull", "fromValues", "diff", "idem" ];
 const sha = text => createHash("sha256").update(text).digest("hex").slice(0, 16);
 const threw = value => typeof value === "string" && value.startsWith("threw");
 
@@ -28,11 +28,10 @@ function rows(tag)
 /** Probe and time totals for one run. */
 function totals(map)
 {
-  const sum = { threw: {}, refusedKeys: 0, refusedFiles: 0, embedRef: 0, idemNotFalse: 0, diffNotFalse: 0, ms: {} };
+  const sum = { threw: {}, embedRef: 0, idemNotFalse: 0, diffNotFalse: 0, ms: {} };
   for (const r of map.values())
   {
     for (const c of COLUMNS) if (threw(r[c])) sum.threw[c] = (sum.threw[c] ?? 0) + 1;
-    if (r.refused) { sum.refusedFiles++; for (const n of Object.values(r.refused)) sum.refusedKeys += n; }
     if (r.embedRef) for (const n of Object.values(r.embedRef)) sum.embedRef += n;
     if (r.idem !== undefined && r.idem !== false && !threw(r.idem)) sum.idemNotFalse++;
     if (r.diff !== undefined && r.diff !== false && !threw(r.diff)) sum.diffNotFalse++;
@@ -49,7 +48,7 @@ for (const [ path, x ] of a)
   if (!y) { report.onlyOne++; continue; }
   if (x.unreadable || x.notServed) { report.unreadable++; if (!(y.unreadable || y.notServed)) report.first.push(`${path} unreadable only before`); continue; }
   let same = true;
-  for (const c of [ ...COLUMNS, "refused", "embedRef" ])
+  for (const c of [ ...COLUMNS, "embedRef" ])
   {
     const p = JSON.stringify(x[c]), q = JSON.stringify(y[c]);
     if (p === q) continue;

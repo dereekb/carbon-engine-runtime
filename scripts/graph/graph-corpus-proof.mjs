@@ -1,8 +1,9 @@
-// Compares the values doors with the old values path (DictReader, Copier) on real content, from outside. One shard:
-//   node scripts/graph/graph-corpus-proof.mjs <target> <shard> <shards> <out.json> [scan|events|real] [every]
+// Checks the values doors on real content, from outside. One shard:
+//   node scripts/graph/graph-corpus-proof.mjs <target> <shard> <shards> <out.json> [scan|events|real|skip] [every]
 // scan: every .black file: key order, GetValues and a count of non-finite numbers.
 // events: every Nth file and all character and interior files: Initialize, OnModified and OnListModified
-// recorded and not run, for from, set and copy. real: the same files with real hooks, compared by value.
+// recorded and not run, for from, a set of an object's own values (which should tell no one anything), and Copy
+// against Copier. real: the same files built by from with real hooks, compared by value with the values.
 // skip: the same files, read back from a bag with defaults left out.
 // Needs tools-core on 5510. CJS_GRAPH_DIST points at a private copy of npm (with its package.json) so a long
 // run survives a shared build. Writes counts and res: paths only, never game bytes.
@@ -35,7 +36,6 @@ const { getRegisteredClassName } = await load("global/blueexposure/className.js"
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
-const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 const { getClassRegistrations } = await load("global/blueexposure/registry.js");
 
@@ -112,9 +112,8 @@ const stats = {
   order: { same: 0, differ: 0, first: {} }, get: { same: 0, differ: 0, first: {} }
 };
 const events = {
-  from: { same: 0, multisetDiffer: 0, orderDiffer: 0, oldThrew: 0, newThrew: 0, bothThrew: 0, first: {} },
+  from: { built: 0, threw: 0, first: {} },
   setSame: { same: 0, differ: 0, first: {} },
-  setChanged: { same: 0, differ: 0, threw: 0, first: {} },
   copy: { same: 0, differ: 0, valuesDiffer: 0, threw: 0, first: {} }
 };
 
@@ -193,18 +192,6 @@ function valueDiff(a, b, path = "", tolerance = 0)
   return null;
 }
 
-/** A copy of a bag with every number but a guid moved by one, for a set that changes things. */
-function bump(value, seen = new Map())
-{
-  if (typeof value === "number") return value + 1;
-  if (value === null || typeof value !== "object") return value;
-  if (ArrayBuffer.isView(value)) return Array.from(value, item => typeof item === "number" ? item + 1 : item);
-  if (Array.isArray(value)) return value.map(item => bump(item));
-  const copy = {};
-  for (const key of Object.keys(value)) copy[key] = key === "_id" || key === "_ref" || key === "_type" || key === "_guid" ? value[key] : bump(value[key]);
-  return copy;
-}
-
 const multiset = list =>
 {
   const counts = new Map();
@@ -254,28 +241,17 @@ function checkSkip(root, path)
   catch (error) { skip.threw++; note(skip, `threw ${String(error.message).slice(0, 80)}`, path); }
 }
 
-const real = { same: 0, differ: 0, oldThrew: 0, newThrew: 0, bothThrew: 0, first: {} };
+const real = { same: 0, differ: 0, threw: 0, first: {} };
 events.real = real;
 
-/** Real hooks on both sides, then the two results compared by value. */
+/** Real hooks: from builds the values, and its GetValues is compared with them. */
 function checkReal(root, values, path)
 {
-  const ctor = root.constructor;
-  let oldBuilt = null, newBuilt = null, oldError = null, newError = null;
-  try { oldBuilt = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(values, ctor); }
-  catch (error) { oldError = error; }
-  try { newBuilt = ctor.from(values); }
-  catch (error) { newError = error; }
+  let built;
+  try { built = root.constructor.from(values); }
+  catch (error) { real.threw++; note(real, `threw ${String(error.message).slice(0, 80)}`, path); return; }
 
-  if (oldError || newError)
-  {
-    if (oldError && newError) { real.bothThrew++; note(real, `both ${String(oldError.message).slice(0, 70)}`, path); }
-    else if (oldError) { real.oldThrew++; note(real, `oldThrew ${String(oldError.message).slice(0, 80)}`, path); }
-    else { real.newThrew++; note(real, `newThrew ${String(newError.message).slice(0, 80)}`, path); }
-    return;
-  }
-
-  const held = valueDiff(oldBuilt.GetValues(reading), newBuilt.GetValues(reading));
+  const held = valueDiff(built.GetValues(reading), values);
   if (held) { real.differ++; note(real, held.replace(/.d+/gu, "[]").slice(-80), path); }
   else real.same++;
 }
@@ -285,53 +261,15 @@ function checkEvents(root, values, path)
   const ctor = root.constructor;
 
   // from, with events on.
-  let oldBuilt = null, newBuilt = null, oldError = null, newError = null, oldTrace = [], newTrace = [];
-  try { oldTrace = traced(() => { oldBuilt = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(values, ctor); }); }
-  catch (error) { oldError = error; }
-  const midOld = trace;
-  try { newTrace = traced(() => { newBuilt = ctor.from(values); }); }
-  catch (error) { newError = error; }
+  let built;
+  try { traced(() => { built = ctor.from(values); }); events.from.built++; }
+  catch (error) { events.from.threw++; note(events.from, `threw ${String(error.message).slice(0, 80)}`, path); return; }
 
-  if (oldError || newError)
-  {
-    const bucket = events.from;
-    if (oldError && newError) bucket.bothThrew++;
-    else if (oldError) { bucket.oldThrew++; note(bucket, `oldThrew ${String(oldError.message).slice(0, 80)}`, path); }
-    else { bucket.newThrew++; note(bucket, `newThrew ${String(newError.message).slice(0, 80)}`, path); }
-    return;
-  }
-
-  const mismatch = mismatches(oldTrace, newTrace);
-  if (mismatch.length) { events.from.multisetDiffer++; for (const key of mismatch) note(events.from, key, path); }
-  else if (oldTrace.join("\n") !== newTrace.join("\n"))
-  {
-    events.from.orderDiffer++;
-    let i = 0;
-    while (oldTrace[i] === newTrace[i]) i++;
-    note(events.from, `order ${oldTrace[i]} vs ${newTrace[i]}`, path);
-  }
-  else events.from.same++;
-
-  // set, unchanged: each side given its own values, guids included, so lists are updated in place; neither side
-  // should tell anyone anything.
-  const ownOld = oldBuilt.GetValues(), ownNew = newBuilt.GetValues();
-  const quietOld = traced(() => oldBuilt.SetValues(ownOld));
-  const quietNew = traced(() => newBuilt.SetValues(ownNew));
-  const quietDiff = mismatches(quietOld, quietNew);
-  if (quietDiff.length) { events.setSame.differ++; for (const key of quietDiff) note(events.setSame, key, path); }
+  // set, unchanged: its own values, guids included, so lists are updated in place; it should tell no one anything.
+  const own = built.GetValues();
+  const quiet = traced(() => built.SetValues(own));
+  if (quiet.length) { events.setSame.differ++; for (const key of new Set(quiet)) note(events.setSame, key, path); }
   else events.setSame.same++;
-
-  // set, every number moved.
-  try
-  {
-    const movedOld = bump(ownOld), movedNew = bump(ownNew);
-    const changedOld = traced(() => oldBuilt.SetValues(movedOld));
-    const changedNew = traced(() => newBuilt.SetValues(movedNew));
-    const changedDiff = mismatches(changedOld, changedNew);
-    if (changedDiff.length) { events.setChanged.differ++; for (const key of changedDiff) note(events.setChanged, key, path); }
-    else events.setChanged.same++;
-  }
-  catch (error) { events.setChanged.threw++; note(events.setChanged, `threw ${String(error.message).slice(0, 80)}`, path); }
 
   // copy into a new target.
   try

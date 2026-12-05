@@ -5,15 +5,12 @@
 // Each .black file (shaders excluded) is read by BlackReader with no Initialize; then, each as a hash or "threw ...":
 //   yaml        YamlWriter text                      red         YamlReader of that text, written again
 //   valuesFull  root.GetValues(), defaults included
-//   back        DictReader (no Initialize) of valuesFull, the members Carbon's FindEntry finds, into a new object,
-//               written as YAML
 //   copy        Copier.CopyTo(root, null), as YAML   clone       root.Clone(), as YAML
 //   values      root.GetValues({ skipDefaults })     fromValues  Class.from(values), no Initialize, as YAML
 // Values are read without guids, which are session numbers. Probes, per file: idem (root.SetValues(root.GetValues()):
 // its result and the notifies it sent, which should be false and none), diff (GetValues before and after that
-// SetValues, deep-equal: false when equal), refused (bag keys Carbon's FindEntry would not find: ClassInfo.entries,
-// by class.key) and embedRef (an embedded member given a _ref, by class.key). ms holds the time per column. The SOF's
-// data.black is read and written but not read back (red, back, copy, clone, fromValues).
+// SetValues, deep-equal: false when equal) and embedRef (an embedded member given a _ref, by class.key). ms holds the
+// time per column. The SOF's data.black is read and written but not read back (red, copy, clone, fromValues).
 // Needs tools-core on 5510. Writes res: paths, class and member names, hashes and counts only.
 import { createHash } from "node:crypto";
 import { appendFileSync, writeFileSync, readdirSync } from "node:fs";
@@ -41,7 +38,6 @@ for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 const { YamlWriter } = await load("blue/formats/yaml/YamlWriter.js");
 const { YamlReader } = await load("blue/formats/yaml/YamlReader.js");
-const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
 const { getClassRegistrations, getRegisteredConstructor } = await load("global/blueexposure/registry.js");
@@ -97,29 +93,24 @@ function column(record, name, run)
   record.ms[name] = Math.round(performance.now() - started);
 }
 
-/**
- * Walks a values bag with the class each level names: counts keys Carbon's FindEntry would refuse (not in
- * ClassInfo.entries) and embedded members given a _ref.
- */
-function probeBag(bag, declared, refused, embedRef)
+/** Walks a values bag with the class each level names: counts embedded members given a _ref. */
+function probeBag(bag, declared, embedRef)
 {
   if (bag === null || typeof bag !== "object") return;
-  if (Array.isArray(bag)) { for (const item of bag) probeBag(item, declared, refused, embedRef); return; }
+  if (Array.isArray(bag)) { for (const item of bag) probeBag(item, declared, embedRef); return; }
   const ctor = typeof bag._type === "string" ? getRegisteredConstructor(bag._type) : declared;
   const info = ctor ? ClassInfo.getData(ctor) ?? (() => { try { return ClassInfo.exposeToBlue(ctor); } catch { return null; } })() : null;
   const name = info?.classId ?? "?";
-  const entries = info?.compiled ? ClassInfo.ready(info).entries : null;
   const members = info?.compiled?.members ?? [];
   for (const key of Object.keys(bag))
   {
     if (key === "_type" || key === "_id" || key === "_ref" || key === "__bluemetadata__") continue;
-    if (entries !== null && !entries.has(key)) refused[`${name}.${key}`] = (refused[`${name}.${key}`] ?? 0) + 1;
-    const row = members.find(member => member.name === key) ?? null;
+    const row = members.find(member => member.key === key) ?? null;
     const value = bag[key];
     if (row?.edgeKind === "embed" && row.collection === null && value !== null && typeof value === "object" && typeof value._ref === "string")
       embedRef[`${name}.${key}`] = (embedRef[`${name}.${key}`] ?? 0) + 1;
     const item = row?.edgeType?.[0] ?? null;
-    probeBag(value, typeof item === "function" ? item : null, refused, embedRef);
+    probeBag(value, typeof item === "function" ? item : null, embedRef);
   }
 }
 
@@ -149,9 +140,7 @@ for (let index = shard; index < wanted.length; index += shards)
   let text = null, values = null;
   column(record, "yaml", () => { text = new YamlWriter().WriteObjectToString(root); return hash(text); });
   if (text !== null && !big) column(record, "red", () => yamlOf(new YamlReader().CreateObjectFromString(text)));
-  let bagP = null;
-  column(record, "valuesFull", () => { bagP = root.GetValues({ skipGUIDs: true }); return hash(json(bagP)); });
-  if (bagP !== null && !big) column(record, "back", () => yamlOf(DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(bagP, root.constructor)));
+  column(record, "valuesFull", () => hash(json(root.GetValues({ skipGUIDs: true }))));
   if (!big) column(record, "copy", () => yamlOf(new Copier().CopyTo(root, null)));
   if (!big) column(record, "clone", () => yamlOf(root.Clone()));
   column(record, "values", () => { values = root.GetValues({ skipGUIDs: true, skipDefaults: true }); return hash(json(values)); });
@@ -159,9 +148,8 @@ for (let index = shard; index < wanted.length; index += shards)
 
   if (values !== null)
   {
-    const refused = {}, embedRef = {};
-    column(record, "probeBag", () => { probeBag(values, root.constructor, refused, embedRef); return "ok"; });
-    if (Object.keys(refused).length) record.refused = refused;
+    const embedRef = {};
+    column(record, "probeBag", () => { probeBag(values, root.constructor, embedRef); return "ok"; });
     if (Object.keys(embedRef).length) record.embedRef = embedRef;
     if (!big)
     {
