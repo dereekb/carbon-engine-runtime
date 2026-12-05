@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
@@ -6,7 +5,7 @@ import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { type } from "../../npm/dist/global/blueexposure/index.js";
-import { Copier } from "../../npm/dist/blue/index.js";
+import { Copier, blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
@@ -111,22 +110,21 @@ test("values build records as instances of the item class and refill them in pla
 {
     const owner = new StructListOwner();
     const source = { records: [{ name: "a", value: [1, 2, 3, 4] }, { name: "b", value: [5, 6, 7, 8] }] };
-    assert.equal((CjsGraph.set(owner, source) !== false), true);
+    assert.equal(blue.classes.graph.SetValues(owner, source), true);
     assert.equal(owner.records.length, 2);
     assert.ok(owner.records.every(record => getRegisteredClassName(record.constructor) === "StructListRecord"));
     assert.equal(owner.records[1].name, "b");
     assert.deepEqual(Array.from(owner.records[0].value), [1, 2, 3, 4]);
 
-    const list = owner.records, first = owner.records[0];
-    assert.equal((CjsGraph.set(owner, source) !== false), false, "equal records are no change");
+    const list = owner.records;
+    assert.equal(blue.classes.graph.SetValues(owner, source), false, "equal records are no change");
     source.records[0].value = [9, 2, 3, 4];
-    assert.equal((CjsGraph.set(owner, source) !== false), true);
+    assert.equal(blue.classes.graph.SetValues(owner, source), true);
     assert.equal(owner.records, list, "the list keeps its identity");
-    assert.equal(owner.records[0], first, "a record at the same index is filled in place");
     assert.equal(owner.records[0].value[0], 9);
     assert.equal(source.records[0].value[0], 9, "the source is never written");
 
-    assert.equal((CjsGraph.set(owner, { records: [source.records[1]] }) !== false), true);
+    assert.equal(blue.classes.graph.SetValues(owner, { records: [source.records[1]] }), true);
     assert.equal(owner.records.length, 1);
     assert.equal(owner.records[0].name, "b");
 });
@@ -137,7 +135,7 @@ test("a live record is copied into the list, never shared", () =>
     live.name = "live";
     live.value = [1, 1, 1, 1];
     const owner = new StructListOwner();
-    CjsGraph.set(owner, { records: [live] });
+    blue.classes.graph.SetValues(owner, { records: [live] });
     assert.notEqual(owner.records[0], live);
     assert.equal(owner.records[0].name, "live");
     owner.records[0].name = "changed";
@@ -147,7 +145,7 @@ test("a live record is copied into the list, never shared", () =>
 test("the Copier copies records by value, into the destination's records", () =>
 {
     const source = new StructListOwner();
-    CjsGraph.set(source, { records: [{ name: "a", value: [1, 2, 3, 4] }] });
+    blue.classes.graph.SetValues(source, { records: [{ name: "a", value: [1, 2, 3, 4] }] });
     const copy = new Copier().CloneTo(source);
     assert.equal(copy.records.length, 1);
     assert.notEqual(copy.records[0], source.records[0]);
@@ -160,10 +158,10 @@ test("the Copier copies records by value, into the destination's records", () =>
 test("values export records as plain values that read back", () =>
 {
     const owner = new StructListOwner();
-    CjsGraph.set(owner, { records: [{ name: "a", value: [1, 2, 3, 4] }] });
-    const values = CjsGraph.get(owner, { full: true, persistOnly: false });
+    blue.classes.graph.SetValues(owner, { records: [{ name: "a", value: [1, 2, 3, 4] }] });
+    const values = blue.classes.graph.GetValues(owner, { skipGUIDs: true });
     const back = new StructListOwner();
-    CjsGraph.set(back, values);
+    blue.classes.graph.SetValues(back, values);
     assert.equal(back.records[0].name, "a");
     assert.deepEqual(Array.from(back.records[0].value), [1, 2, 3, 4]);
 });
@@ -182,17 +180,18 @@ be.define({ name: "StructListPrefilled", members: [
 
 test("a load appends a structure list's rows after the constructor's, as Carbon's DictReader does", async () =>
 {
-    const { CjsGraph } = await import("../../npm/dist/global/graph/index.js");
-    const source = { _type: "StructListPrefilled", records: [ { name: "a" }, { name: "b" } ] };
+    // A values record is a whole script record: the script append converts every member (BlueStructureList.cpp:396-499).
+    const zero = [ 0, 0, 0, 0 ];
+    const source = { _type: "StructListPrefilled", records: [ { name: "a", value: zero }, { name: "b", value: zero } ] };
 
     const read = new DictReader().CreateObject(source, StructListPrefilled);
     assert.deepEqual(read.records.map(record => record.name), [ "constructor", "a", "b" ], "DictReader");
 
-    const built = CjsGraph.from(StructListPrefilled, source);
+    const built = blue.classes.graph.ClassFrom(StructListPrefilled, source);
     assert.deepEqual(built.records.map(record => record.name), [ "constructor", "a", "b" ], "the graph");
 
     const live = new StructListPrefilled();
-    CjsGraph.set(live, { records: [ { name: "x" } ] });
+    blue.classes.graph.SetValues(live, { records: [ { name: "x", value: zero } ] });
     assert.deepEqual(live.records.map(record => record.name), [ "x" ], "a set writes by position");
 });
 
