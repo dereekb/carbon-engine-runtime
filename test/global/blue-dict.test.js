@@ -246,60 +246,69 @@ test("AssignTo skips a failed child copy and clears the old destination first", 
   assert.deepEqual(dest.PyItems(), [ [ "b", copied ] ]);
 });
 
-test("a present-null dictionary entry can be replaced without releasing null", () =>
+test("CE-301: replacing a stored null throws after cache invalidation and before storing the object", () =>
 {
   const dict = BeClasses.CreateInstance("Dict"), value = transform(7);
   dict.insert([ "nil", null ]);
-  dict.GetKey(0);
-  assert.equal(dict.AssignSubscript("nil", value), true);
-  assert.deepEqual(dict.find("nil"), [ "nil", value ]);
+  assert.equal(dict.GetKey(0), "nil");
+  assert.equal(dict._iteratorsValid, true);
+  assert.throws(() => dict.AssignSubscript("nil", value), TypeError);
+  assert.deepEqual(dict.find("nil"), [ "nil", null ]);
   assert.equal(dict.GetLength(), 1);
   assert.equal(dict._iteratorsValid, false);
+  assert.deepEqual(dict._iterators, []);
   assert.equal(dict.find("absent"), dict.end());
 });
 
-test("native null assignment still deletes an entry whose stored value is null", () =>
+test("CE-301: null assignment to a stored null throws instead of deleting its key", () =>
 {
   const dict = BeClasses.CreateInstance("Dict");
   dict.insert([ "nil", null ]);
   assert.deepEqual(dict.find("nil"), [ "nil", null ]);
-  assert.equal(dict.AssignSubscript("nil", null), true);
-  assert.equal(dict.find("nil"), dict.end());
-  assert.equal(dict.GetLength(), 0);
+  assert.throws(() => dict.AssignSubscript("nil", null), TypeError);
+  assert.deepEqual(dict.find("nil"), [ "nil", null ]);
+  assert.equal(dict.GetLength(), 1);
 });
 
-test("clear releases non-null dictionary entries in order and empties stored nulls", () =>
+test("CE-301: clear releases the prefix then throws at null before releasing the suffix or clearing storage", () =>
 {
   const dict = BeClasses.CreateInstance("Dict"), a = transform(1), b = transform(2), calls = [];
-  a.Unlock = () => calls.push([ "a", dict.GetLength() ]);
-  b.Unlock = () => calls.push([ "b", dict.GetLength() ]);
-  dict.insert([ "firstNull", null ]);
+  a.Unlock = () =>
+  {
+    calls.push([ "a", dict.GetLength() ]);
+  };
+  b.Unlock = () =>
+  {
+    calls.push([ "b", dict.GetLength() ]);
+  };
   dict.AssignSubscript("a", a);
+  dict.insert([ "nil", null ]);
   dict.AssignSubscript("b", b);
-  dict.insert([ "lastNull", null ]);
-  assert.equal(dict.GetKey(0), "firstNull");
-  dict.clear();
-  assert.deepEqual(calls, [ [ "a", 4 ], [ "b", 4 ] ]);
-  assert.equal(dict.GetLength(), 0);
-  assert.equal(dict._iteratorsValid, false);
-  assert.deepEqual(dict._iterators, []);
-  assert.equal(dict.find("firstNull"), dict.end());
-  dict.clear();
-  assert.equal(calls.length, 2);
+  assert.equal(dict.GetKey(0), "a");
+  const iterators = dict._iterators;
+  assert.throws(() => dict.clear(), TypeError);
+  assert.deepEqual(calls, [ [ "a", 3 ] ]);
+  assert.equal(dict.GetLength(), 3);
+  assert.deepEqual(dict.find("a"), [ "a", a ]);
+  assert.deepEqual(dict.find("nil"), [ "nil", null ]);
+  assert.deepEqual(dict.find("b"), [ "b", b ]);
+  assert.equal(dict._iteratorsValid, true);
+  assert.equal(dict._iterators, iterators);
+  assert.deepEqual(dict._iterators, [ [ "a", a ], [ "nil", null ], [ "b", b ] ]);
 });
 
-test("FinalDelete clears mixed null dictionary entries through the native destructor once", () =>
+test("CE-301: the native dictionary destructor propagates clear's stored-null throw", () =>
 {
   const dict = BeClasses.CreateInstance("Dict"), value = transform(3), calls = [];
-  value.Unlock = () => calls.push(dict.Subscript("value"));
+  value.Unlock = () =>
+  {
+    calls.push("value");
+  };
   dict.insert([ "nil", null ]);
   dict.AssignSubscript("value", value);
-  const manager = new CjsBlueDesMan();
-  assert.equal(manager.FinalDelete(dict), true);
-  assert.equal(dict.IsDestructed(), true);
-  assert.equal(dict.GetLength(), 0);
-  assert.deepEqual(calls, [ value ]);
-  manager.FinalDelete(dict);
-  assert.deepEqual(calls, [ value ]);
-  assert.equal(value.IsDestructed(), false);
+  assert.throws(() => dict._Destructor(), TypeError);
+  assert.deepEqual(calls, []);
+  assert.equal(dict.GetLength(), 2);
+  assert.deepEqual(dict.find("nil"), [ "nil", null ]);
+  assert.equal(dict.Subscript("value"), value);
 });

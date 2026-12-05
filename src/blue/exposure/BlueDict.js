@@ -44,7 +44,7 @@ export class BlueDict extends IBlueDict
    *
    * @adapted a `Map` where Carbon has a `TrackableStdHashMap`, a `std::unordered_map` (core/include/TrackableContainer.h:209-216),
    *   whose order is unspecified; a `Map` keeps insertion order
-   * @type {Map<string, IRoot|null>}
+   * @type {Map<string, IRoot>}
    */
   _entries = new Map();
 
@@ -150,14 +150,17 @@ export class BlueDict extends IBlueDict
    *
    * Carbon: BlueDict::clear (blueexposure/include/BlueDict.h:67-76)
    *
-   * @adapted Values retain present-null entries; only stored objects have a reference to release.
+   * Bug (BlueDict.h:71; Carbon known defect CE-301): Unlock is called on a stored null; here it throws
+   * before the dictionary or iterator cache is cleared.
+   *
+   * @implemented
    * @returns {void}
    */
   clear()
   {
     for (const it of this._entries)
     {
-      if (it[1] !== null) it[1].Unlock();
+      it[1].Unlock();
     }
     this._entries.clear();
     this._iterators.length = 0;
@@ -248,7 +251,10 @@ export class BlueDict extends IBlueDict
    * Bug (BlueDict.h:117-133; Carbon known defect CE-264): null for a name the dictionary lacks erases `end()`,
    * which is undefined behaviour; here nothing is removed.
    *
-   * @adapted Values retain present-null entries; replacing or deleting one releases no object, while null assignment still deletes the key.
+   * Bug (BlueDict.h:120; Carbon known defect CE-301): replacing or deleting a stored null calls Unlock on it;
+   * here it throws after cache invalidation, before changing the entry.
+   *
+   * @implemented
    * @param {string} key The name.
    * @param {IRoot|null} value The object, or null to remove the name.
    * @returns {boolean} True.
@@ -262,7 +268,7 @@ export class BlueDict extends IBlueDict
     }
 
     const it = this._entries.get(key);
-    if (it !== undefined && it !== null)
+    if (it !== undefined)
     {
       it.Unlock();
     }
