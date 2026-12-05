@@ -1,0 +1,12 @@
+{
+  "className": "IBlueDict",
+  "status": "live-deprecated",
+  "deprecatedAt": "2026-12-05",
+  "removedAt": null,
+  "replacement": "Lists of name and value item classes, as SOF's EveSOFDataParameter* do.",
+  "reason": "Deprecated: do not use in new classes. Use a list of name and value item classes, as SOF's EveSOFDataParameter* do.",
+  "source": "blueexposure/include/IBlueDict.h",
+  "removalGate": [
+    "An explicit new disposition must authorize removal of this supported native dictionary identity; current reader/writer support and the selected values contract remain required."
+  ]
+}

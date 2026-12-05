@@ -1,15 +1,19 @@
 // Source: blueexposure/include/BlueDict.h:16-369 (BlueDict)
 // Source: blueexposure/InterfaceDefinitions.cpp:26 (GetDictClsid: blue.Dict)
 // Source: blue/src/blue.cpp:42-44 (BlueDict<IRoot>, registered as GenericDict under that class id)
-import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { ICopierCustomAssignment } from "../../npm/dist/blue/exposure/ICopierCustomAssignment.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { IRoot } from "./IRoot.js";
+import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
+import { exposure as be } from "#be";
 import { IBlueDict } from "./IBlueDict.js";
+
+// GetDictClsid() is blue.Dict (InterfaceDefinitions.cpp:26). EXPOSURE_BEGIN_IMP names the class's own table entry by
+// stringizing its first argument (BlueExposureMacrosPython.h:30), so Carbon's entry is "ClassDef" where the define
+// writes "Dict"; nothing asks a dictionary for either.
 
 /**
  * `BlueDict`: a dictionary of objects by name, which Python reads and writes as a dict.
  *
- * Deprecated: do not use. Use a list of name and value item classes, as SOF's `EveSOFDataParameter*` do.
+ * Deprecated: do not use in new classes. Use a list of name and value item classes, as SOF's `EveSOFDataParameter*` do.
  *
  * Carbon: BlueDict (blueexposure/include/BlueDict.h:18-369)
  *
@@ -20,6 +24,19 @@ import { IBlueDict } from "./IBlueDict.js";
  *   and Blue's factory creates by name. Carbon's T only types the stored pointers (:37, :62-65, :125-128, :353); no
  *   method checks it at run time, so no stand-in for T is taken.
  */
+@be.define({
+  name: "Dict",
+  inherit: [ IBlueDict, ICopierCustomAssignment ],
+  interfaces: [ IBlueDict, ICopierCustomAssignment ],
+  members: [
+    [ be.METHOD, "clear", undefined, "PyClear" ],
+    [ be.METHOD, "iterkeys", undefined, "PyIterKeys" ],
+    [ be.METHOD, "get", undefined, "PyGet" ],
+    [ be.METHOD, "items", undefined, "PyItems" ],
+    [ be.METHOD, "keys", undefined, "PyKeys" ],
+    [ be.METHOD, "values", undefined, "PyValues" ]
+  ]
+})
 export class BlueDict extends IBlueDict
 {
   /**
@@ -433,7 +450,7 @@ export class BlueDict extends IBlueDict
    * @adapted the copy is `ICopier.CopyTo`'s return value, null when it fails, where Carbon's writes it through an
    *   output pointer and returns a bool
    * @param {BlueDict} other The destination, of this class.
-   * @param {import("../../npm/dist/blue/exposure/ICopier.js").ICopier} copier The copier.
+   * @param {import("./ICopier.js").ICopier} copier The copier.
    * @returns {boolean} True.
    */
   AssignTo(other, copier)
@@ -457,20 +474,3 @@ export class BlueDict extends IBlueDict
     return true;
   }
 }
-
-// GetDictClsid() is blue.Dict (InterfaceDefinitions.cpp:26). EXPOSURE_BEGIN_IMP names the class's own table entry by
-// stringizing its first argument (BlueExposureMacrosPython.h:30), so Carbon's entry is "ClassDef" where the define
-// writes "Dict"; nothing asks a dictionary for either.
-be.define({
-  name: "Dict",
-  inherit: [ IBlueDict, ICopierCustomAssignment ],
-  interfaces: [ IBlueDict, ICopierCustomAssignment ],
-  members: [
-    [ be.METHOD, "clear", undefined, "PyClear" ],
-    [ be.METHOD, "iterkeys", undefined, "PyIterKeys" ],
-    [ be.METHOD, "get", undefined, "PyGet" ],
-    [ be.METHOD, "items", undefined, "PyItems" ],
-    [ be.METHOD, "keys", undefined, "PyKeys" ],
-    [ be.METHOD, "values", undefined, "PyValues" ]
-  ]
-})(BlueDict);

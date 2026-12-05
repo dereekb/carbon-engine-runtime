@@ -1,12 +1,12 @@
 // Source: blueexposure/include/IBlueDict.h:16-22 (IBlueDict)
-import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { meta } from "../../npm/dist/global/blueexposure/index.js";
-import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { IRoot } from "./IRoot.js";
+import { meta } from "../../global/blueexposure/index.js";
+import { exposure as be } from "../../global/blueexposure/be.js";
 
 /**
  * `IBlueDict`: a dictionary of objects by name.
  *
- * Deprecated: do not use. Use a list of name and value item classes, as SOF's `EveSOFDataParameter*` do.
+ * Deprecated: do not use in new classes. Use a list of name and value item classes, as SOF's `EveSOFDataParameter*` do.
  *
  * Carbon: IBlueDict (blueexposure/include/IBlueDict.h:16-22)
  */
