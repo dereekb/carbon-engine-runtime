@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Additional discovery: scenes_prs.yaml
 // Resource pattern: res:/graphics/character/*
@@ -34,9 +35,10 @@ import { vec4 } from "#math/vec4";
     [ meta.ATTR, "patternRotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "decalData", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "decalWeight", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterRecipeModifier
+export class CjsCharacterRecipeModifier extends ICjsGraphRoot
 {
 
     /** The modifier's category, as written. */

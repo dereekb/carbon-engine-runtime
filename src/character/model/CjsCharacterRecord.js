@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * Base for one character library item: a record read from a file, or a part folder's join the catalogue makes
@@ -12,9 +13,10 @@ import { meta, type } from "#schema";
   members: [
     [ meta.ATTR, "_pdpID", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "_pdpType", meta.READ | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterRecord
+export class CjsCharacterRecord extends ICjsGraphRoot
 {
 
     /**

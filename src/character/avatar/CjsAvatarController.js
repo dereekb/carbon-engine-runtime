@@ -219,10 +219,11 @@ export class CjsAvatarController
 
     /**
      * The door for a definition's values (`CjsAvatarDefinition.GetValues`): a new definition of them, its sex, its
-     * scale, each modifier and each part made of its values (`CjsGraph.from`), then as `Load`. The values are read as
-     * they are: a sex or part type the catalogue does not know fails where the load reads it. Values that hold no scale
-     * (saved before the scale was one of them) take the catalogue's default (`CjsAvatarFactory.GetDefaultScaleData`),
-     * as a part member the values do not hold keeps its default (`CjsGraph.from`).
+     * scale, each modifier made of its values (`CjsCharacterRecipeModifier.from`) and each part made of its values
+     * (`CjsGraph.from`), then as `Load`. The values are read as they are: a sex or part type the catalogue does not know
+     * fails where the load reads it. Values that hold no scale (saved before the scale was one of them) take the
+     * catalogue's default (`CjsAvatarFactory.GetDefaultScaleData`), as a part member the values do not hold keeps its
+     * default (`CjsGraph.from`).
      *
      * Ours: the load half of the definition's values; `ReadRecipe` makes a definition the same way from a recipe.
      * @adapted the records and models load through resMan, which answers a promise in the browser.
@@ -234,7 +235,7 @@ export class CjsAvatarController
         const definition = new CjsAvatarDefinition();
         definition.sex = values.sex;
         definition.scale = Object.hasOwn(values, "scale") ? values.scale : this._factory.GetDefaultScaleData();
-        for (const modifier of values.modifiers) definition.modifiers.push(CjsGraph.from(CjsCharacterRecipeModifier, modifier));
+        for (const modifier of values.modifiers) definition.modifiers.push(CjsCharacterRecipeModifier.from(modifier));
         for (const name in values.parts) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values.parts[name]));
         return this._Load(definition);
     }
@@ -437,8 +438,8 @@ export class CjsAvatarController
             for (const [ partTypeName, values ] of changes)
             {
                 const part = definition.GetPart(partTypeName);
-                if (part !== null) CjsGraph.set(part, values);
-                else definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, values));
+                if (part !== null) part.SetValues(values);
+                else definition.SetPart(partTypeName, CjsAvatarPart.from(values));
             }
         };
 
@@ -548,7 +549,7 @@ export class CjsAvatarController
 
         const secondary = this._GetSecondaryPalette(partTypeName, part.option, part.secondaryPalette);
         if (secondary !== part.secondaryPalette) values.secondaryPalette = secondary;
-        if (Object.keys(values).length > 0) CjsGraph.set(part, values);
+        if (Object.keys(values).length > 0) part.SetValues(values);
     }
 
     /**
@@ -2076,8 +2077,9 @@ export class CjsAvatarController
     }
 
     /**
-     * One part's values, for the panel's section: a plain copy of the definition's part (`CjsGraph.get`, every
-     * persisted member, defaults included), which the caller owns; null for a part type the definition has no part for.
+     * One part's values, for the panel's section: a plain copy of the definition's part (`GetValues`, every persisted
+     * member, defaults included, and its class as `_type`), which the caller owns; null for a part type the definition
+     * has no part for.
      * The panel reads a part through this, never the live definition (`GetDefinition`).
      * @param {string} partTypeName The part type's name.
      * @returns {?Object<string, *>} A new object; null for a part type the catalogue holds that the definition has no
@@ -2088,7 +2090,7 @@ export class CjsAvatarController
     {
         this._CheckPartType(partTypeName);
         const part = this._GetLoadedDefinition().GetPart(partTypeName);
-        return part === null ? null : CjsGraph.get(part, { full: true });
+        return part === null ? null : part.GetValues();
     }
 
     /**

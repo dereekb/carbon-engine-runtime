@@ -3,7 +3,6 @@ import { blue } from "#blue";
 import { normalizeResourcePath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
@@ -1362,7 +1361,7 @@ export class CjsAvatarFactory
             }
             else if (edit !== undefined) values = { ...base, ...edit.values };
 
-            definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values));
+            definition.SetPart(name, CjsAvatarPart.from(values));
         }
         return definition;
     }
@@ -1682,7 +1681,7 @@ export class CjsAvatarFactory
         definition.sex = sex;
         definition.scale = generic.defaultScale;
         const defaults = generic.defaults[sex].parts;
-        for (const name of Object.keys(defaults)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, defaults[name]));
+        for (const name of Object.keys(defaults)) definition.SetPart(name, CjsAvatarPart.from(defaults[name]));
         return definition;
     }
 

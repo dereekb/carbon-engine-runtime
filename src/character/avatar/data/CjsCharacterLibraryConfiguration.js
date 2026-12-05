@@ -1,7 +1,6 @@
 import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { CjsCharacterGeneric } from "./CjsCharacterGeneric.js";
 import { genericDefaults } from "./defaults/generic.js";
 
@@ -160,7 +159,7 @@ export class CjsCharacterLibraryConfiguration
      */
     static shippedGeneric()
     {
-        if (this._shippedGeneric === null) this._shippedGeneric = CjsGraph.from(CjsCharacterGeneric, genericDefaults);
+        if (this._shippedGeneric === null) this._shippedGeneric = CjsCharacterGeneric.from(genericDefaults);
         return this._shippedGeneric;
     }
 

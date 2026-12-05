@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import "./CjsCharacterDataCategory.js";
 import "./CjsCharacterDataShader.js";
 import "./CjsCharacterDataSex.js";
@@ -90,9 +91,10 @@ import "./CjsCharacterDataListFormRecords.js";
     [ meta.ATTR, "sourceTagNames", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "sourceStaticNames", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "sourceListForms", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterGeneric
+export class CjsCharacterGeneric extends ICjsGraphRoot
 {
 
     /** Accessory body target dimensions in pixels; [0, 0] uses the shipped size. */

@@ -29,6 +29,7 @@ import { vec4 } from "#math/vec4";
  */
 @meta.define({
     name: "CjsAvatarPart",
+    inherit: [ INotify ],
     interfaces: [ INotify ],
     members: [
         [ meta.ATTR, "enabled", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
@@ -53,7 +54,7 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "recipeVariation", meta.PERSIST | meta.NOTIFY ]
     ]
 })
-export class CjsAvatarPart
+export class CjsAvatarPart extends INotify
 {
 
     /** @type {CjsAvatarDefinition|null} The definition this part belongs to, set by `CjsAvatarDefinition.SetPart`. */
@@ -184,19 +185,6 @@ export class CjsAvatarPart
     /** The variation `recipePath` names, or empty for the folder itself. */
     @type.string
     recipeVariation = "";
-
-    /**
-     * Supplies the public graph notification door for this explicitly implemented interface.
-     * @delegates INotify#OnModified
-     * @adapted interface metadata does not install JavaScript methods on this plain class.
-     * @param {string|string[]} [keys] Explicit keys, or all declared NOTIFY members.
-     * @param {object} [options] Passed unchanged.
-     * @returns {*} The root notification result.
-     */
-    OnModified(keys, options)
-    {
-        return INotify.prototype.OnModified.call(this, keys, options);
-    }
 
     /**
      * Blue's notify: a `NOTIFY` member changed, set through the attribute set or written and notified with `OnModified`. A value its layers draw

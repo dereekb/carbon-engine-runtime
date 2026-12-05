@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { IRoot } from "#blue";
 import "./CjsAvatarDataGeneric.js";
 import "./CjsAvatarDataPartType.js";
 import "../../model/catalog/CjsCharacterPart.js";
@@ -20,13 +21,14 @@ import "../../model/catalog/CjsCharacterPart.js";
  */
 @meta.define({
     name: "CjsAvatarData",
+    inherit: [ IRoot ],
     members: [
         [ meta.ATTR, "generic", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "part", meta.READWRITE | meta.PERSIST ]
     ]
 })
-export class CjsAvatarData
+export class CjsAvatarData extends IRoot
 {
 
     /** @type {CjsAvatarDataGeneric|null} Facts that span part types: bake and target order, the sexes and their default DNA. */
