@@ -10,10 +10,13 @@
 // CjsWebgpuRenderContextAL reads `loadOp === "clear"` back out. A separate
 // state object holding them for the whole pass would be a second source of
 // truth for something the descriptor already owns.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's per-pass load/store/clear state; dropped because WebGPU carries the same fields on each attachment. */
-@meta.define({ className: "MetalClearState", carbon: "MetalClearState" })
+/**
+ * Carbon's per-pass load/store/clear state; dropped because WebGPU carries the same fields on each attachment.
+ *
+ * Carbon: MetalClearState (trinity/trinityal/metal/MetalWorkQueue.h:124)
+ */
 export class MetalClearState
 {
 

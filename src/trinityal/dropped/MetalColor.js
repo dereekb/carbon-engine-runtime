@@ -7,10 +7,13 @@
 //
 // Written down rather than ignored so the correspondence is recorded: a reader
 // meeting MetalColor in Carbon should land here and be told it is vec4.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's plain RGBA aggregate for Metal clear and blend colours; dropped because vec4 already is one. */
-@meta.define({ className: "MetalColor", carbon: "MetalColor" })
+/**
+ * Carbon's plain RGBA aggregate for Metal clear and blend colours; dropped because vec4 already is one.
+ *
+ * Carbon: MetalColor (trinity/trinityal/metal/MetalUtils.h:25)
+ */
 export class MetalColor
 {
 

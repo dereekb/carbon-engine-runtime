@@ -8,10 +8,13 @@
 //
 // Its hashValue member has a live counterpart too: the pipeline cache keys on
 // the whole PSO description rather than on blend state alone.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's hashable Metal blend record; dropped because WebGPU folds blending into the render pipeline. */
-@meta.define({ className: "MetalBlendState", carbon: "MetalBlendState" })
+/**
+ * Carbon's hashable Metal blend record; dropped because WebGPU folds blending into the render pipeline.
+ *
+ * Carbon: MetalBlendState (trinity/trinityal/metal/MetalWorkQueue.h:109)
+ */
 export class MetalBlendState
 {
 

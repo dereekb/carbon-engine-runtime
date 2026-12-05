@@ -9,10 +9,13 @@
 //
 // The four uint32 masks and the textureTypes array below are what that
 // vocabulary replaces, kept here so the correspondence is checkable.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's per-stage bind masks; dropped because WebGPU resolves binding validity in the bind group layout. */
-@meta.define({ className: "ShaderResourceMask", carbon: "ShaderResourceMask" })
+/**
+ * Carbon's per-stage bind masks; dropped because WebGPU resolves binding validity in the bind group layout.
+ *
+ * Carbon: ShaderResourceMask (trinity/trinityal/metal/MetalWorkQueue.h:139)
+ */
 export class ShaderResourceMask
 {
 

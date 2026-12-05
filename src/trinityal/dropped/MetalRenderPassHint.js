@@ -14,10 +14,13 @@
 //
 // Writing this class is what surfaced the flattening: a search for the NAME
 // finds nothing, and would have reported the concept as unported.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's deferred render-pass attachment record; ported as flattened colors/depth arguments rather than a struct. */
-@meta.define({ className: "MetalRenderPassHint", carbon: "MetalRenderPassHint" })
+/**
+ * Carbon's deferred render-pass attachment record; ported as flattened colors/depth arguments rather than a struct.
+ *
+ * Carbon: MetalRenderPassHint (trinity/trinityal/metal/MetalWorkQueue.h:156)
+ */
 export class MetalRenderPassHint
 {
 

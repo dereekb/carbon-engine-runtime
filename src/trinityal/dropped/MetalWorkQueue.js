@@ -17,10 +17,12 @@
 // Written because a modelled-on donor does not count as a port: until
 // this file existed, donor coverage reported MetalWorkQueue as covered only by a
 // class that declines to replicate it.
-import { meta } from "#schema";
 
-/** Carbon's Metal command recorder; its encoder-lifetime half is ported as CjsWebgpuWorkQueue and the rest is distributed across the WebGPU backend. */
-@meta.define({ className: "MetalWorkQueue", carbon: "MetalWorkQueue" })
+/**
+ * Carbon's Metal command recorder; its encoder-lifetime half is ported as CjsWebgpuWorkQueue and the rest is distributed across the WebGPU backend.
+ *
+ * Carbon: MetalWorkQueue (trinity/trinityal/metal/MetalWorkQueue.h:173)
+ */
 export class MetalWorkQueue
 {
 

@@ -25,10 +25,13 @@
 //
 // WebGL has no equivalent projection yet. When it needs one it comes from the
 // same Tr2RenderStateSetup and the same consts, not from this struct.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's Metal depth-bias triple; dropped because the authored render states already carry these values through Tr2RenderStateSetup into the pipeline. */
-@meta.define({ className: "MetalDepthBias", carbon: "MetalDepthBias" })
+/**
+ * Carbon's Metal depth-bias triple; dropped because the authored render states already carry these values through Tr2RenderStateSetup into the pipeline.
+ *
+ * Carbon: MetalDepthBias (trinity/trinityal/metal/MetalWorkQueue.h:102)
+ */
 export class MetalDepthBias
 {
 

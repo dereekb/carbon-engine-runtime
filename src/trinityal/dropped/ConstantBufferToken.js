@@ -8,10 +8,13 @@
 // and its comment cites Carbon's own `buffer.m_buffer->m_token`. The atomics are
 // plain numbers here because JavaScript uploads from one thread, which is the
 // whole reason the class did not need to come across.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 
-/** Carbon's atomic constant-arena token; dropped because the port carries it as a plain field on the constant buffer. */
-@meta.define({ className: "ConstantBufferToken", carbon: "ConstantBufferToken" })
+/**
+ * Carbon's atomic constant-arena token; dropped because the port carries it as a plain field on the constant buffer.
+ *
+ * Carbon: ConstantBufferToken (trinity/trinityal/metal/MetalUtils.h:59)
+ */
 export class ConstantBufferToken
 {
 
