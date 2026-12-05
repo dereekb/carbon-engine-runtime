@@ -222,6 +222,7 @@ test("Tny delegates canvas startup to Initialize and never acquires independentl
     const host = new Tny();
     await assert.rejects(host.Initialize({ canvas, alphaMode: "premultiplied", services: { sof: null } }), error => error === stopped);
     assert.equal(host.library, null);
+    assert.equal(Tny.instance, null);
 });
 
 test("Initialize joins an in-flight acquisition rather than selecting twice", async t =>
@@ -305,7 +306,10 @@ test("Tny attaches the selected stub and uses the handler's shader model", async
     await host.Initialize({ canvas: { width: 1, height: 1 }, services: services(),
         configuration: { backends: { request: Backend.GPU_FREE, decisionHandler: () => ({ backend: Backend.GPU_FREE,
             configuration: { effects: { shaderModel: "hi" } } }) } } });
+    assert.equal(Tny.instance, host);
     assert.equal(host.backend.name, Backend.GPU_FREE);
     assert.equal(host.library.GetBackendDecision().committed, true);
     assert.equal(shader.mock.calls.at(-1).arguments[0], TR2SHADERMODEL.TR2SM_3_0_HI);
+    await host.Close();
+    assert.equal(Tny.instance, null);
 });

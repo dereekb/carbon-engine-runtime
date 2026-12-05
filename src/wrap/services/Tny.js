@@ -9,6 +9,9 @@ import { TnyServices } from "./TnyServices.js";
 const SHADER_MODELS = { lo: "TR2SM_3_0_LO", low: "TR2SM_3_0_LO", hi: "TR2SM_3_0_HI", medium: "TR2SM_3_0_HI",
   high: "TR2SM_3_0_DEPTH", depth: "TR2SM_3_0_DEPTH" };
 
+/** The initialized client, or null. */
+let activeClient = null;
+
 /**
  * Our orchestration owner. Construction is inert and importable without Blue,
  * rendering or a browser; only `Initialize` loads the engine, by dynamic import.
@@ -139,6 +142,16 @@ export class Tny
     _engine = null;
 
     /**
+     * The initialized client, through which every Tny class reaches the services; null before Initialize succeeds
+     * and after Close. Published as CjsLibrary.instance is.
+     * @returns {Tny|null}
+     */
+    static get instance()
+    {
+        return activeClient;
+    }
+
+    /**
      * Construct inert storage, service and database owners from host options.
      * @param {object} [options] Options for this operation.
      */
@@ -251,6 +264,7 @@ export class Tny
             this._Start();
 
             this.SetScene(scene ? await engine.TnyScene.fetch(scene) : engine.TnyScene.fromWrapped(CreateEmptyScene(engine)));
+            activeClient = this;
             return this;
         }
         catch (error)
@@ -421,6 +435,7 @@ export class Tny
      */
     async _Close()
     {
+        if (activeClient === this) activeClient = null;
         const errors = [];
         try
         {

@@ -31,7 +31,7 @@ export class TnySkinIdentity extends ICjsGraphRoot
     name = "";
 
     /**
-     * The SOF material set it applies.
+     * The arguments of the DNA's material clause joined with ";", or "" without one.
      * @type {string}
      */
     @type.string

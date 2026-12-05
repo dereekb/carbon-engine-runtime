@@ -80,9 +80,11 @@ test("ship acquisition rejects null, incompatible graphs and provider/controller
     const loadFailure = new Error("catalog failed");
     t.mock.method(library, "Fetch", async () => { throw loadFailure; });
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), error => error === loadFailure);
-    await assert.rejects(TnyShip.fetch({}), /DNA or an object path/);
-    await assert.rejects(TnyShip.fetch({ dna: "a:b:c", resPath: "res:/a.black" }), /DNA or an object path/);
-    await assert.rejects(TnyShip.fetch({ dna: "a:b:c", typeID: 587 }), /does not take typeID/);
+    await assert.rejects(TnyShip.fetch({}), /exactly one of dna, resPath or typeID/);
+    await assert.rejects(TnyShip.fetch({ dna: "a:b:c", resPath: "res:/a.black" }), /exactly one of dna, resPath or typeID/);
+    await assert.rejects(TnyShip.fetch({ dna: "a:b:c", typeID: 587 }), /exactly one of dna, resPath or typeID/);
+    await assert.rejects(TnyShip.fetch({ dna: "a:b:c", skinID: 1 }), /skinID only with a typeID/);
+    await assert.rejects(TnyShip.fetch({ dna: "a:b:c", graphicID: 46 }), /does not take graphicID/);
     await library.Shutdown();
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), /initialized CjsLibrary/);
 });

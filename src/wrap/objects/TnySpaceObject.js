@@ -16,6 +16,28 @@ import { TnyOverlays } from "./TnyOverlays.js";
 import { TnyExternalParameter } from "./TnyExternalParameter.js";
 import { TnyControllerVariable } from "./TnyControllerVariable.js";
 import { TnySpaceObjectIdentity } from "./TnySpaceObjectIdentity.js";
+import { Tny } from "../services/Tny.js";
+
+/**
+ * What a fetch builds and sets: exactly one of `dna`, `resPath` or `typeID` (with `skinID` when given).
+ * @typedef {object} TnyFetchOptions
+ * @property {string} [dna] SOF DNA.
+ * @property {string} [resPath] Object resource path.
+ * @property {number} [typeID] Type ID, resolved to its DNA through the client's API service.
+ * @property {number} [skinID] Skin ID, with `typeID` only.
+ * @property {boolean|Function} [awaitResources=false] Wait for resources, optionally reporting progress.
+ * @property {string} [name] The user's name for it.
+ * @property {object} [values] Saved values set before the controllers start; scalar members only.
+ */
+
+/**
+ * What `fromWrapped` takes for a live object.
+ * @typedef {object} TnyWrapOptions
+ * @property {string|null} [name=null] The user's name for it.
+ * @property {string|null} [dna=null] The DNA it was built from.
+ * @property {object|null} [record=null] The API service's record for it (`TnySpaceObject.resolve`).
+ * @property {object|null} [values=null] Saved values set before the controllers start; scalar members only.
+ */
 
 /**
  * The dirt level for weeks since a ship was last cleaned. Ours, client
@@ -293,9 +315,10 @@ export class TnySpaceObject extends ICjsGraphRoot
      * facts are found once here; a skin change runs it again.
      *
      * @param {string|null} dna The DNA it was built from.
+     * @param {object|null} [record=null] The API service's record for what it was built from, or null.
      * @adapted Tny keeps object damage values present independently of overlay content.
      */
-    _Discover(dna)
+    _Discover(dna, record = null)
     {
         const object = this.wrapped;
         this._supported.clear();
@@ -315,7 +338,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         this.BindParameters(object);
         this.Propogate();
         this._BindControllerVariables(object);
-        this.identity = this._Identity(dna);
+        this.identity = this._Identity(dna, record);
     }
 
     /**
@@ -388,15 +411,22 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * What the object is, from its DNA through the SOF's own parser; SDE facts
-     * (typeID, typeName, graphicID) keep their unknown defaults until a service supplies them.
+     * What the object is: its type (typeID, typeName, graphicID) from the API service's record, and its hull, faction
+     * and race from its DNA through the SOF's own parser. Without a record the type keeps its unknown defaults.
      * @param {string|null} dna SOF DNA, or null when unknown.
+     * @param {object|null} [record=null] The API service's record for it (`TnyServiceAPI.FindByDna`, `FindByType`), or null.
      * @returns {TnySpaceObjectIdentity}
      * @adapted Tny identity strings retain empty unknown values.
      */
-    _Identity(dna)
+    _Identity(dna, record = null)
     {
         const identity = new this.constructor.identityClass();
+        if (record !== null)
+        {
+            identity.typeID = record.typeID;
+            identity.typeName = record.typeName;
+            identity.graphicID = record.graphicID;
+        }
         if (!dna) return identity;
         identity.dna = dna;
         // A library started without a SOF cannot parse DNA; the rest stays unknown.
@@ -615,37 +645,38 @@ export class TnySpaceObject extends ICjsGraphRoot
      * Acquires a fresh object through the library and wraps it in this class.
      * The library owns DNA hydration; its resource manager reports loading progress.
      *
-     * @param {object} options What to fetch.
-     * @param {string} [options.dna] DNA; give this or `resPath`.
-     * @param {string} [options.resPath] Object resource path; give this or `dna`.
-     * @param {boolean|Function} [options.awaitResources=false] Wait for resources, optionally reporting progress.
-     * @param {string} [options.name] The user's name for it.
+     * @param {TnyFetchOptions} options What to fetch.
      * @param {Function|null} [onProgress=null] Resource progress callback; overrides a callback in awaitResources.
      * @returns {Promise<TnySpaceObject>} An instance of the class it was called on.
      */
     static async fetch(options = {}, onProgress = null)
     {
-        return this.fromWrapped(await TnySpaceObject.acquire(options, onProgress), options);
+        const acquired = await TnySpaceObject.acquire(options, onProgress);
+        return this.fromWrapped(acquired.object, acquired.options);
     }
 
     /**
-     * Wraps a live object: discovers what it supports, then starts its controllers once.
+     * Wraps a live object: discovers what it supports and fills its identity, sets the saved values, then starts its
+     * controllers once.
      *
      * @param {object} object The live object.
-     * @param {{name?: string|null, dna?: string|null}} [options] Fetch options.
+     * @param {TnyWrapOptions} [options] What it was built from, and what to set on it.
      * @returns {TnySpaceObject} The wrapper.
-     * @throws {TypeError} When the object is not this class's native class.
+     * @throws {TypeError} When the object is not this class's native class, or the values carry a list member.
      */
-    static fromWrapped(object, { name = null, dna = null } = {})
+    static fromWrapped(object, { name = null, dna = null, record = null, values = null } = {})
     {
         const className = ClassInfo.exposeToBlue(this).classId;
         if (!BeClasses.DynamicCast(object, this.wrappedClass))
             throw new TypeError(`${className} requires a live ${ClassInfo.exposeToBlue(this.wrappedClass).classId}.`);
         const wrapper = new this();
         wrapper.wrapped = object;
-        wrapper._Discover(dna);
-        // Discovery comes first so that controller variables applied here reach the controllers before they start:
-        // a state machine's Start follows every transition they allow (Tr2StateMachine.cpp:153-167).
+        wrapper._Discover(dna, record);
+        // Discovery comes first, so the values reach the members it found supported, and both come before the
+        // controllers start, so the controller variables the object's own rows set (shield, armor, hull,
+        // activationStrength and the like) apply before the start: a state machine's Start follows every transition
+        // they allow (Tr2StateMachine.cpp:153-167).
+        if (values !== null) wrapper._SetSavedValues(values);
         object.StartControllers();
         if (name !== null)
         {
@@ -656,27 +687,85 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * Validates fetch options and acquires the object through the library.
-     *
-     * @param {object} options See `fetch`.
-     * @param {Function|null} [onProgress=null] Resource progress callback; implies waiting.
-     * @returns {Promise<object|null>} The live object.
+     * Sets saved values on a newly wrapped object. `dna` and `identity` are the load's, filled from what was built, so
+     * saved ones are left out: SetValues writes every persisted member, and would replace the identity and write the
+     * read-only `dna`. Only scalar members load for now: `GetValues` output carries the list members
+     * (externalParameters, controllerVariables, and slots on mobiles), which cannot yet be matched to the items
+     * discovery made, so a list member throws and that output cannot be loaded as is.
+     * @param {object} values Saved values: the scalar members of what `GetValues` gives.
+     * @throws {TypeError} When the values carry a list member.
      */
-    static async acquire({ dna = null, resPath = null, awaitResources = false, name = null, ...unknown } = {}, onProgress = null)
+    _SetSavedValues(values)
+    {
+        const { dna: _dna, identity: _identity, ...rest } = values;
+        const { classId, compiled } = ClassInfo.exposeToBlue(this.constructor);
+        for (const key of Object.keys(rest))
+        {
+            if (compiled.members.some(row => row.key === key && row.collection === "list"))
+                throw new TypeError(`${classId} cannot load the saved list ${key} yet.`);
+        }
+        this.SetValues(rest);
+    }
+
+    /**
+     * Validates fetch options, resolves them and acquires the object through the library.
+     *
+     * @param {TnyFetchOptions} options See `fetch`.
+     * @param {Function|null} [onProgress=null] Resource progress callback; implies waiting.
+     * @returns {Promise<{object: object|null, options: TnyWrapOptions}>} The live object, and what `fromWrapped`
+     *   takes for it.
+     */
+    static async acquire({ dna = null, resPath = null, typeID = null, skinID = null, awaitResources = false, name = null,
+        values = null, ...unknown } = {}, onProgress = null)
     {
         const className = ClassInfo.exposeToBlue(this).classId;
         const library = CjsLibrary.instance;
         if (!library) throw new Error(`${className} requires an initialized CjsLibrary.`);
         const extra = Object.keys(unknown);
         if (extra.length) throw new TypeError(`${className}.fetch does not take ${extra.join(", ")}.`);
+        if (name !== null && typeof name !== "string") throw new TypeError(`${className} name must be a string.`);
+
+        const resolved = await this.resolve({ dna, resPath, typeID, skinID });
+
+        const progress = onProgress ?? (typeof awaitResources === "function" ? awaitResources : null);
+        const object = await library.Fetch(resolved.dna ?? resolved.resPath, { awaitResources: progress ? false : awaitResources });
+        if (progress) await blue.resMan.Watch(object, progress);
+        return { object, options: { name, dna: resolved.dna, record: resolved.record, values } };
+    }
+
+    /**
+     * Turns what a caller names into what the library builds, and the client's API service's record for it: a type,
+     * or a type in one of its skins, resolves to its DNA and record (`FindByType`); a DNA is looked up for its record
+     * (`FindByDna`), which is null when no service is registered or the type is not known; a resource path is built as
+     * it is, with no record.
+     *
+     * @param {object} options One source.
+     * @param {string|null} [options.dna=null] SOF DNA.
+     * @param {string|null} [options.resPath=null] Object resource path.
+     * @param {number|null} [options.typeID=null] Type ID.
+     * @param {number|null} [options.skinID=null] Skin ID, with `typeID` only.
+     * @returns {Promise<{dna: string|null, resPath: string|null, record: object|null}>} The DNA or the resource path,
+     *   and the record.
+     * @throws {TypeError} Unless exactly one source is given.
+     * @throws {Error} For a type when the client has no API service.
+     */
+    static async resolve({ dna = null, resPath = null, typeID = null, skinID = null } = {})
+    {
+        const className = ClassInfo.exposeToBlue(this).classId;
+        const service = Tny.instance?.GetApiService() ?? null;
+        if (typeID !== null)
+        {
+            if (dna !== null || resPath !== null) throw new TypeError(`${className} takes exactly one of dna, resPath or typeID.`);
+            if (service === null) throw new Error(`${className} needs the client's API service to resolve a typeID.`);
+            const record = await service.FindByType({ typeID, skinID });
+            return { dna: record.dna, resPath: null, record };
+        }
+        if (skinID !== null) throw new TypeError(`${className} takes a skinID only with a typeID.`);
         const source = dna ?? resPath;
         if (typeof source !== "string" || !source || (dna !== null && resPath !== null))
-            throw new TypeError(`${className} requires DNA or an object path.`);
-        if (name !== null && typeof name !== "string") throw new TypeError(`${className} name must be a string.`);
-        const progress = onProgress ?? (typeof awaitResources === "function" ? awaitResources : null);
-        const object = await library.Fetch(source, { awaitResources: progress ? false : awaitResources });
-        if (progress) await blue.resMan.Watch(object, progress);
-        return object;
+            throw new TypeError(`${className} takes exactly one of dna, resPath or typeID.`);
+        if (resPath !== null) return { dna: null, resPath, record: null };
+        return { dna, resPath: null, record: service === null ? null : await service.FindByDna(dna) };
     }
 
     /**

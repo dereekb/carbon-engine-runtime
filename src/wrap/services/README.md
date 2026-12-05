@@ -3,7 +3,9 @@
 This is our orchestration extension, independent of Blue and rendering. Import
 `Tny` and `TnyService` from `@carbonenginejs/runtime/services`. Each constructed
 owner has one `storage` manager and one `services` registry. Nothing starts on
-import; there is no process-global singleton or automatic database selection.
+import, and there is no automatic database selection. A successful `Initialize`
+publishes the client as `Tny.instance`, which Tny classes use to reach its
+services; `Close` clears it.
 
 ```js
 const tny = new Tny({ storage: { namespace: "my-app", backend } });
@@ -105,6 +107,17 @@ response build must match the registered build; an older prepared fallback is
 never silently stored under the requested build. Cursor identity includes the
 source, build, table and filters. An exact full page may require one empty final
 request to establish exhaustion.
+
+TnyServiceAPI also answers the DNA lookups a fetch resolves through, over
+tools-core's `dna` routes at the `latest` build, uncached. They answer from the latest SDE,
+whatever build the library's resources come from. `FindByType({ typeID,
+skinID })` returns the record `dna/resolve` gives (typeID, typeName, graphicID,
+skinID, skinName, materialSetName, dna and the joined IDs, IDs as numbers) and
+rejects when the selection matches nothing or more than one type.
+`FindByDna(dna)` returns the same record for the type, and skin, a DNA belongs
+to (`dna/identify`), or null when the type is not known. A host hands the
+service to the client with `tny.SetApiService(service)`; wrappers read it with
+`Tny.instance.GetApiService()`.
 
 TnyServiceDatabase shares decoded-query caching and coalesces identical pending
 requests. Cache keys include provider configuration, table, build, representation

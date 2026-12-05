@@ -3,6 +3,9 @@ import { vec3 } from "#math/vec3";
 import { EveShip2 } from "../../trinity/eve/spaceObject/EveShip2.js";
 import { TnyMobile } from "./TnyMobile.js";
 import { TnyShipIdentity } from "./TnyShipIdentity.js";
+import { TnySkinIdentity } from "./TnySkinIdentity.js";
+import { EveSOFDNA } from "../../sof/EveSOFDNA.js";
+import { blue } from "../../blue/index.js";
 
 /** Members a UI writes and the wrapper hears. */
 const VALUE = meta.READWRITE | meta.NOTIFY | meta.PERSIST;
@@ -142,11 +145,12 @@ export class TnyShip extends TnyMobile
     /**
      * Finds the ship's own facts after the space object's.
      * @param {string|null} dna SOF DNA, or null when unknown.
+     * @param {object|null} [record=null] The API service's record for it, or null.
      * @adapted Tny exposes native kill count without content-dependent UI state rows.
      */
-    _Discover(dna)
+    _Discover(dna, record)
     {
-        super._Discover(dna);
+        super._Discover(dna, record);
         const ship = this.wrapped;
         const take = (member, value) =>
         {
@@ -165,6 +169,40 @@ export class TnyShip extends TnyMobile
             for (const member of BOOSTER_MEMBERS)
                 if (member !== "staticTrailLength" || ship.boosters.trails) take(member, ship.boosters[member]);
         }
+    }
+
+    /**
+     * Adds the skin the ship wears when the API service's record names one: its ID and name from the record, its
+     * material from the DNA it was built from (`_SkinMaterial`).
+     * @param {string|null} dna SOF DNA, or null when unknown.
+     * @param {object|null} [record=null] The API service's record for it, or null.
+     * @returns {TnyShipIdentity}
+     * @adapted Tny ship identity carries the skin only ships have.
+     */
+    _Identity(dna, record = null)
+    {
+        const identity = super._Identity(dna, record);
+        if (record === null || record.skinID === null) return identity;
+        const skin = new TnySkinIdentity();
+        skin.skinID = record.skinID;
+        skin.name = record.skinName;
+        skin.material = TnyShip._SkinMaterial(dna);
+        identity.skin = skin;
+        return identity;
+    }
+
+    /**
+     * The material a skin applies, as the DNA names it: the arguments of its material clause (`material?`, or the
+     * `mesh?` spelling skins are authored with), joined as the DNA writes them, through the SOF's own parser. Empty
+     * when the DNA has no such clause.
+     * @param {string} dna SOF DNA.
+     * @returns {string}
+     */
+    static _SkinMaterial(dna)
+    {
+        const parsed = new EveSOFDNA();
+        parsed.Setup(dna, blue.sof.dataMgr);
+        return parsed.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL)?.join(";") ?? "";
     }
 
     /**

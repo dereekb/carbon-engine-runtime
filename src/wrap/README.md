@@ -14,10 +14,33 @@ process from a shipped environment template, or restores the authored one.
 moves past the ego ball.
 
 **Objects.** `TnySpaceObject`, `TnyMobile`, `TnyShip` and `TnyStationary`
-mirror the native classes. `X.fetch({ dna | resPath, awaitResources, name })`
-acquires through `CjsLibrary.Fetch` and starts the controllers;
-`scene.Fetch(options)` picks the most specific wrapper and adds it.
-`AddObject`/`RemoveObject` use the scene's native list.
+mirror the native classes. `X.fetch({ dna | resPath | typeID [, skinID],
+awaitResources, name, values })` acquires through `CjsLibrary.Fetch` and starts
+the controllers; `scene.Fetch(options)` picks the most specific wrapper and
+adds it. `AddObject`/`RemoveObject` use the scene's native list.
+
+A `typeID`, with an optional `skinID`, resolves to its DNA through the client's
+API service (`Tny.instance.GetApiService().FindByType`); without a service it
+rejects. A `dna` is looked up with `FindByDna` when a service is registered. A
+`resPath` is built as it is. `TnySpaceObject.resolve(options)` does this
+resolution alone and returns `{ dna, resPath, record }`.
+
+**Identity.** `identity` is filled once, at load: `typeID`, `typeName` and
+`graphicID` from the service's record, `hull`, `faction` and `race` from the
+SOF's parse of the DNA, and `dna` as built. Without a record, or when the DNA's
+type is not known, the type stays at its unknown defaults. A ship's
+`identity.skin` (`TnySkinIdentity`) is filled when the record names a skin: its
+`skinID`, its `name`, and its `material`, the arguments of the DNA's material
+clause (`material?` or `mesh?`). `fromWrapped(object, { name, dna, record,
+values })` takes the same facts for an object built elsewhere.
+
+**Saved values.** The `values` option is set through `SetValues` after
+discovery and before the controllers start, so controller variables apply
+immediately. `dna` and `identity` in it are ignored: they come from the load.
+Only scalar members load for now. `GetValues` output carries the list members
+(`externalParameters`, `controllerVariables`, and `slots` on mobiles), which cannot
+be matched to the discovered items yet, so it cannot be loaded as is: a list
+member throws a `TypeError`.
 
 **Camera.** `tny.controls` (`TnyCameraControls` over the driver's camera),
 `tny.Focus(object, { animate, from })` and `tny.SetInteractive(on)`. The

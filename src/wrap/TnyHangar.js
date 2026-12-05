@@ -794,7 +794,8 @@ export class TnyHangar extends TnyScene
  */
 async function FetchHangar(dna, awaitResources)
 {
-    return TnyStationary.fromWrapped(await TnySpaceObject.acquire({ dna, awaitResources }), { dna });
+    const acquired = await TnySpaceObject.acquire({ dna, awaitResources });
+    return TnyStationary.fromWrapped(acquired.object, acquired.options);
 }
 
 /**

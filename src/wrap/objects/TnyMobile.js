@@ -28,10 +28,11 @@ export class TnyMobile extends TnySpaceObject
     /**
      * Finds the slots once, then the rest.
      * @param {string|null} dna SOF DNA, or null when unknown.
+     * @param {object|null} [record=null] The API service's record for it, or null.
      */
-    _Discover(dna)
+    _Discover(dna, record)
     {
-        super._Discover(dna);
+        super._Discover(dna, record);
         if (this.slots.length === 0) for (const slot of TnySlot.discover(this)) this.slots.Append(slot);
     }
 
