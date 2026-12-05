@@ -14,7 +14,6 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2GrannyStateRes, Tr2ImageRes } from "../../../npm/dist/resource/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -78,7 +77,7 @@ test("an option whose metadata holds an entry no rule reads throws out of the ru
 {
     const definition = new CjsAvatarDefinition();
     definition.sex = "female";
-    definition.SetPart("hair", CjsGraph.from(CjsAvatarPart, { enabled: true, option: "h" }));
+    definition.SetPart("hair", CjsAvatarPart.from({ enabled: true, option: "h" }));
     const partType = Object.assign(new CjsAvatarDataPartType(), { name: "hair", partCategory: "hair", category: "hair" });
     const metadata = CjsAvatarDataMgr.decodePartMetadata({ _pdpID: "r/hair/h/metadata.yaml", dependantModifiers: [],
         occludesModifiers: [ { path: "utilityshapes/../bad", weight: 1 } ] }, "utilityshapes");
@@ -139,7 +138,7 @@ test("a .type name several options share is told apart by its path; choosing the
 
     // Choosing the second reads the second's item: its folder, its palette and its maps.
     const definition = factory.ReadDefault("female");
-    definition.SetPart("earsLow", CjsGraph.from(CjsAvatarPart, { enabled: true, option: "earring02/stud02" }));
+    definition.SetPart("earsLow", CjsAvatarPart.from({ enabled: true, option: "earring02/stud02" }));
     await factory.LoadRecords(definition);
     const options = factory._GetOptionFolders(definition), generic = mgr.GetGenericData();
     const read = factory._ReadPartSource(definition, "earsLow", generic, options, null);

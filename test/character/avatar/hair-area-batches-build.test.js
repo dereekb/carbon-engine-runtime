@@ -11,7 +11,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -157,7 +156,7 @@ async function Wearing(factory, sex, options)
     {
         await factory.LoadOptionData(sex, name);
         assert.ok(factory.ListOptionNames(sex, name).includes(option), sex + " " + name + " offers " + option);
-        definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+        definition.SetPart(name, CjsAvatarPart.from({ enabled: true, option }));
     }
     assert.equal(await factory.LoadRecords(definition), true);
     await factory.LoadModels(definition);

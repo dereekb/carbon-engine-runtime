@@ -14,7 +14,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarPart } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -127,7 +126,7 @@ test("every bottom the catalogue offers replaces the legs carrier, both sexes; a
         let copied = 0;
         for (const option of controller.ListOptionNames("bottomOuter"))
         {
-            definition.SetPart("bottomOuter", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart("bottomOuter", CjsAvatarPart.from({ enabled: true, option }));
             await factory.LoadRecords(definition);
             const item = factory.ReadRulesData(definition).options.get("bottomOuter").part;
             if (seen.has(item)) continue;

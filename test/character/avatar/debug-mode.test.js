@@ -17,7 +17,6 @@ import assert from "node:assert/strict";
 import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
@@ -186,7 +185,7 @@ async function FeetHidingCarrier(factory, mgr, sex)
             if (mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation) === "") continue;
             const option = CjsAvatarDataMgr.optionName(type._pdpID);
             const definition = factory.ReadDefault(sex);
-            definition.SetPart("feet", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart("feet", CjsAvatarPart.from({ enabled: true, option }));
             await factory.LoadRecords(definition);
             if (factory.ApplyRules(definition).carriers.some(carrier => !carrier.shown && shown.includes(carrier.path))) return option;
         }

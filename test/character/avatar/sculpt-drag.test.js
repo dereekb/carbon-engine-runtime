@@ -11,7 +11,6 @@ import assert from "node:assert/strict";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { ITr2PickableScene } from "../../../npm/dist/trinity/index.js";
 
 /** Graphene's `DRAG_SCALE` (graphene 017e43f `sculptPicking.js:74`). */
@@ -244,7 +243,7 @@ function Picker(hits, zone, morphs)
     const controller = new CjsAvatarController();
     controller.SetFactory(factory);
     const definition = new CjsAvatarDefinition();
-    definition.SetPart("archetype", CjsGraph.from(CjsAvatarPart, { option: "archetypes/cdshape", sculpt: { nosetip_upshape: 0.5 } }));
+    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/cdshape", sculpt: { nosetip_upshape: 0.5 } }));
     controller._definition = definition;
     controller._avatar = avatar;
 

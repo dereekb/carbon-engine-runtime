@@ -22,7 +22,6 @@ import {
 } from "../../../npm/dist/character/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -340,7 +339,7 @@ test("the body draws SinglePassSkin_Double on exactly the areas the baked charac
         for (const [ name, option ] of Object.entries({ ...TOPS[sex], bottomOuter: TROUSERS[sex] }))
         {
             await factory.LoadOptionData(sex, name);
-            definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            definition.SetPart(name, CjsAvatarPart.from({ enabled: true, option }));
         }
         assert.equal(await factory.LoadRecords(definition), true);
         await factory.LoadModels(definition);

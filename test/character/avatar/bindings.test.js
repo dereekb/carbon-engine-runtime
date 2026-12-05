@@ -12,7 +12,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
@@ -354,7 +353,7 @@ async function WithTattoo(t, factory, mgr)
         {
             if (type._pdpID.lastIndexOf("/types/") !== item.length) continue;
             const definition = factory.ReadDefault("male");
-            definition.SetPart("tattoo", CjsGraph.from(CjsAvatarPart, { enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
+            definition.SetPart("tattoo", CjsAvatarPart.from({ enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
             await factory.LoadRecords(definition);
             await factory.LoadModels(definition);
             const doll = new CjsAvatarDoll();
