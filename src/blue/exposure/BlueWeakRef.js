@@ -1,4 +1,4 @@
-// Source: blueexposure/include/BlueSmartPtr.h:384-476 (BlueWeakRefBase)
+// Source: blueexposure/include/BlueSmartPtr.h:386-480 (BlueWeakRefBase)
 // Source: blueexposure/include/BlueSmartPtr.h:482-514 (BlueWeakRef<T>)
 // Source: blueexposure/include/BlueTypes.h:518-547 (IWeakRef, IWeakObject)
 //
@@ -20,7 +20,7 @@ import { BlueWeakHelper } from "../../global/blueexposure/BlueWeakHelper.js";
  * Every Blue class takes weak references unless it opts out (`TYPEDEF_BLUECLASS`,
  * blueexposure/include/BlueClass.h:249-253); the object's list lives in its graph state.
  *
- * Carbon: BlueWeakRefBase (blueexposure/include/BlueSmartPtr.h:384-476)
+ * Carbon: BlueWeakRefBase (blueexposure/include/BlueSmartPtr.h:386-480)
  * Carbon: BlueWeakRef (blueexposure/include/BlueSmartPtr.h:482-514)
  * @carbon
  */
@@ -34,7 +34,7 @@ export class BlueWeakRef
   _pointer = null;
 
   /**
-   * `BlueWeakRefBase(const Class& other)` (BlueSmartPtr.h:398-401): a new reference to what `other` refers to,
+   * `BlueWeakRefBase(const Class& other)` (BlueSmartPtr.h:401-404): a new reference to what `other` refers to,
    * registered on its own.
    *
    * @param {BlueWeakRef} other The reference to copy.
@@ -48,7 +48,7 @@ export class BlueWeakRef
   }
 
   /**
-   * `BlueWeakRefBase(IRoot* r)` (BlueSmartPtr.h:403-406), and `BlueWeakRef(T* r)` (:499-501): a new reference to
+   * `BlueWeakRefBase(IRoot* r)` (BlueSmartPtr.h:406-409), and `BlueWeakRef(T* r)` (:499-501): a new reference to
    * an object.
    *
    * @param {?object} r The object, or null.
@@ -62,9 +62,9 @@ export class BlueWeakRef
   }
 
   /**
-   * `~BlueWeakRefBase` (BlueSmartPtr.h:392-395): leaves the object's list.
+   * `~BlueWeakRefBase` (BlueSmartPtr.h:395-398): leaves the object's list.
    *
-   * Carbon: ~BlueWeakRefBase (blueexposure/include/BlueSmartPtr.h:392-395).
+   * Carbon: ~BlueWeakRefBase (blueexposure/include/BlueSmartPtr.h:395-398).
    * @implemented
    * @returns {void}
    */
@@ -74,7 +74,7 @@ export class BlueWeakRef
   }
 
   /**
-   * Carbon's `operator=(const Class& other)` (BlueSmartPtr.h:408-413), which JavaScript cannot overload: refers to
+   * Carbon's `operator=(const Class& other)` (BlueSmartPtr.h:411-416), which JavaScript cannot overload: refers to
    * what `other` refers to.
    *
    * @renamed operator=
@@ -88,7 +88,7 @@ export class BlueWeakRef
   }
 
   /**
-   * Carbon's `operator<` (BlueSmartPtr.h:421-424), which orders by address.
+   * Carbon's `operator<` (BlueSmartPtr.h:424-427), which orders by address.
    *
    * @renamed operator<
    * @notSupported JavaScript has no object addresses to order by.
@@ -101,7 +101,7 @@ export class BlueWeakRef
   }
 
   /**
-   * Carbon's `operator!` (BlueSmartPtr.h:426-430), which JavaScript cannot overload: whether it refers to nothing.
+   * Carbon's `operator!` (BlueSmartPtr.h:429-433), which JavaScript cannot overload: whether it refers to nothing.
    *
    * @renamed operator!
    * @returns {boolean} True when the pointer is null.
@@ -112,8 +112,8 @@ export class BlueWeakRef
   }
 
   /**
-   * Carbon's `operator IRoot*` (BlueSmartPtr.h:432-436) and `operator T*` (:503-506), which JavaScript cannot
-   * overload: the object, or null. `operator->` (:438-444, :508-514) also returns it; Carbon locks it for the call,
+   * Carbon's `operator IRoot*` (BlueSmartPtr.h:435-439) and `operator T*` (:503-506), which JavaScript cannot
+   * overload: the object, or null. `operator->` (:441-447, :508-514) also returns it; Carbon locks it for the call,
    * and JavaScript holds it for as long as the caller does.
    *
    * @renamed operator IRoot*
@@ -125,7 +125,7 @@ export class BlueWeakRef
   }
 
   /**
-   * `IWeakRef::WeakRefNotify` (BlueSmartPtr.h:446-450): the object is going, so the pointer is set to null. The
+   * `IWeakRef::WeakRefNotify` (BlueSmartPtr.h:449-453): the object is going, so the pointer is set to null. The
    * object's list has already dropped this reference.
    *
    * @implemented
@@ -138,12 +138,12 @@ export class BlueWeakRef
   }
 
   /**
-   * `Assign` (BlueSmartPtr.h:453-473): leaves the old object's list, then joins the new one's and refers to it.
+   * `Assign` (BlueSmartPtr.h:456-476): leaves the old object's list, then joins the new one's and refers to it.
    *
-   * @adapted Carbon's is private behind `operator=(IRoot*)` (:415-419), which only calls it; JavaScript cannot
+   * @adapted Carbon's is private behind `operator=(IRoot*)` (:418-422), which only calls it; JavaScript cannot
    *   overload `=`, so this is the door. An object that is being destructed, or has been, is not referred to: in
    *   C++ it no longer exists, and here its list is never notified again. Carbon registers only with an object
-   *   that answers `IWeakObject` (BlueSmartPtr.h:463-469) and otherwise refers to nothing; here every object
+   *   that answers `IWeakObject` (BlueSmartPtr.h:467-474) and otherwise refers to nothing; here every object
    *   answers, since its list is created on first use in its graph state.
    * @param {?object} p The object, or null.
    * @returns {void}
