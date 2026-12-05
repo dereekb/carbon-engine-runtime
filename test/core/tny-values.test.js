@@ -118,8 +118,7 @@ test("Tny graph values save names DNA identities and slot records", () =>
     {
         assert.equal(values.slots[0][key], slot[key], key);
     }
-    const changes = blue.classes.graph.SetValues(wrapper, { name: "Changed", age: 10 });
-    assert.ok(changes instanceof Map);
+    assert.equal(blue.classes.graph.SetValues(wrapper, { name: "Changed", age: 10 }), true);
     assert.equal(wrapper.name, "Changed");
     assert.equal(native.name, "Changed");
     assert.equal(wrapper.age, 10);
