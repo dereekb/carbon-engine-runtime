@@ -9,6 +9,7 @@ import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
+import { BlueClasses } from "#blue";
 import { TriValueBinding } from "./TriValueBinding.js";
 
 /**
@@ -36,10 +37,20 @@ import { TriValueBinding } from "./TriValueBinding.js";
 export class Tr2ExternalParameter extends IInitialize
 {
 
-  /** Resolved destination member name; rebuilt by Initialize. */
-  _destinationName = "";
+  /**
+   * m_destination: the destination member resolved by Initialize, or null. Here
+   * the object that held it, with the row's key naming the member.
+   *
+   * @carbon
+   */
+  _destination = null;
 
-  /** Resolved component offset, or -1 for the complete member. */
+  /**
+   * m_destItemOffset and m_useOffset: the resolved component offset, or -1 for
+   * the complete member.
+   *
+   * @carbon
+   */
   _destinationOffset = -1;
 
   /**
@@ -48,6 +59,13 @@ export class Tr2ExternalParameter extends IInitialize
    * @carbon
    */
   _destinationEntry = null;
+
+  /**
+   * m_notifyPtr: the destination resolved by Initialize, cast to INotify, or null.
+   *
+   * @carbon
+   */
+  _notifyPtr = null;
 
   /** Cached portable value category used for conversion. */
   _destinationType = null;
@@ -74,16 +92,18 @@ export class Tr2ExternalParameter extends IInitialize
   valid = false;
 
   /**
-   * Carbon method GetValue (MAP_METHOD_AND_WRAP).
+   * The destination's current value, or its component. An invalid parameter
+   * fails with "invalid binding"; it is never initialized here
+   * (Tr2ExternalParameter.cpp:171-193).
    *
-   * @adapted Returns a defensive JavaScript value copy in place of Carbon's BlueScriptValue conversion.
-   * @returns {*} Defensive copy for arrays, otherwise the bound value.
+   * @adapted Returns a JavaScript value copy for Carbon's BlueScriptValue conversion and throws the failed BlueStdResult, as the Python wrap raises it.
+   * @returns {*} Copy for arrays, otherwise the bound value.
    */
   GetValue()
   {
-    if (!this.valid) this.Initialize();
     if (!this.valid) throw new Error("invalid binding");
-    const value = this.destinationObject[this._destinationName];
+
+    const value = this._destination[this._destinationEntry.key];
     if (this._destinationOffset !== -1) return value[this._destinationOffset];
     if (ArrayBuffer.isView(value)) return value.slice();
     if (Array.isArray(value)) return value.slice();
@@ -91,17 +111,20 @@ export class Tr2ExternalParameter extends IInitialize
   }
 
   /**
-   * Carbon method SetValue (MAP_METHOD_AND_WRAP).
+   * Converts the value into the destination, or its component, then notifies
+   * the destination's INotify. An invalid parameter fails with "invalid
+   * binding"; it is never initialized here (Tr2ExternalParameter.cpp:137-169).
    *
-   * @adapted Validates and converts portable schema values before assignment instead of using Carbon's Python Blue conversion bridge.
+   * @adapted Converts portable schema values for Carbon's Python conversion and throws each failed BlueStdResult, as the Python wrap raises it; a member with no portable conversion accepts only its current value.
    * @param {*} value Value to convert and assign.
    * @returns {boolean} True after assignment and notification.
    */
   SetValue(value)
   {
-    if (!this.valid) this.Initialize();
     if (!this.valid) throw new Error("invalid binding");
-    const current = this.destinationObject[this._destinationName];
+
+    const key = this._destinationEntry.key;
+    const current = this._destination[key];
     const converted = Tr2ExternalParameter._convertValue(
       value,
       current,
@@ -124,49 +147,55 @@ export class Tr2ExternalParameter extends IInitialize
     }
     else
     {
-      this.destinationObject[this._destinationName] = converted.value;
+      this._destination[key] = converted.value;
     }
-    Tr2ExternalParameter._notify(this.destinationObject, this._destinationName);
+
+    // Tr2ExternalParameter.cpp:161-164; the member's key stands in for m_destination.
+    if (this._notifyPtr) this._notifyPtr.OnModified(key);
     return true;
   }
 
   /**
-   * Resolves destinationAttribute against the destination object, caching the
-   * schema field, component offset and value category; an unresolvable attribute
-   * leaves valid false and still returns true.
+   * Resolves destinationAttribute against the destination object, holding the
+   * object, row, component offset and INotify cast; an unresolvable attribute
+   * leaves valid false and still returns true (Tr2ExternalParameter.cpp:43-109).
    *
-   * @adapted The row's JavaScript key stands in for BLUEMAPMEMBEROFFSET, and the value category the conversion needs is cached beside the row.
+   * @adapted The held object and the row's JavaScript key stand in for BLUEMAPMEMBEROFFSET, and the value category the conversion needs is cached beside the row.
    * @returns {boolean} True, including when the destination is invalid.
    * @carbon
    */
 
   Initialize()
   {
-    this.valid = false;
-    this._destinationName = "";
-    this._destinationOffset = -1;
+    this._destination = null;
     this._destinationEntry = null;
+    this._destinationOffset = -1;
+    this._notifyPtr = null;
+    this.valid = false;
     this._destinationType = null;
+
     if (!this.destinationObject || !this.destinationAttribute) return true;
+
+    // Tr2ExternalParameter.cpp:59-86: the member name and its .xyzw/.rgba component.
     const parsed = Tr2ExternalParameter._parseAttribute(this.destinationAttribute);
     if (!parsed) return true;
+
     // Tr2ExternalParameter.cpp:88-94: the destination's row, by Carbon's FindEntry.
     const entry = Tr2ExternalParameter.findEntry(parsed.name, TriValueBinding._classTypeOf(this.destinationObject));
     if (!entry) return true;
-    const valueType = Tr2ExternalParameter._describeValue(entry);
-    if (!valueType) return true;
-    if (
-      parsed.offset !== -1 &&
-      (valueType.category !== "floatArray" || valueType.length <= parsed.offset)
-    )
-    {
-      return true;
-    }
-    this._destinationName = entry.key;
-    this._destinationOffset = parsed.offset;
+
+    // Bug (Tr2ExternalParameter.cpp:152,178; Carbon known defect CE-314): a component needs only a float array
+    // (Tr2ExternalParameter.cpp:95-104), never one long enough. Past a typed array's end the write is dropped and the
+    // read is undefined; past a plain array's end the write extends the array.
+    if (parsed.offset !== -1 && entry.type !== VARTYPE.FLOATARRAY) return true;
+
+    this._destination = this.destinationObject;
     this._destinationEntry = entry;
-    this._destinationType = valueType;
+    this._destinationOffset = parsed.offset;
+    this._destinationType = Tr2ExternalParameter._describeValue(entry);
     this.valid = true;
+    // Carbon BlueCastPtr( m_destinationObject ), a silent QueryThisInterface (Tr2ExternalParameter.cpp:107).
+    this._notifyPtr = BeClasses.QueryThisInterface(this.destinationObject, INotify, this.destinationObject.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
     return true;
   }
 
@@ -200,24 +229,24 @@ export class Tr2ExternalParameter extends IInitialize
   }
 
   /**
-   * Sets the exposed name, coercing null to an empty string.
+   * Sets the exposed name (Tr2ExternalParameter.cpp:122-125).
    *
-   * @adapted Normalizes JavaScript inputs to a string, including null to an empty name, before assignment.
-   * @param {*} name Name normalized by the portable string adapter.
+   * @implemented
+   * @param {string} name The name.
    * @returns {void}
    * @carbon
    */
 
   SetName(name)
   {
-    this.name = String(name ?? "");
+    this.name = name;
   }
 
   /**
-   * Rebinds the destination object and immediately re-resolves the cached entry,
-   * where Carbon defers that to its notify lifecycle.
+   * Sets the destination object; it is resolved only by the next Initialize
+   * (Tr2ExternalParameter.cpp:127-130).
    *
-   * @adapted Normalizes a nullish object and eagerly rebuilds the portable entry cache; Carbon assigns the pointer and uses its notify lifecycle.
+   * @implemented
    * @param {object|null} destinationObject Destination owner.
    * @returns {void}
    * @carbon
@@ -225,29 +254,26 @@ export class Tr2ExternalParameter extends IInitialize
 
   SetDestinationObject(destinationObject)
   {
-    this.destinationObject = destinationObject ?? null;
-    this.Initialize();
+    this.destinationObject = destinationObject;
   }
 
   /**
-   * Rebinds the destination attribute and immediately re-resolves the cached
-   * entry.
+   * Sets the destination attribute; it is resolved only by the next Initialize
+   * (Tr2ExternalParameter.cpp:132-135).
    *
-   * @adapted Normalizes the attribute to a string and eagerly rebuilds the portable entry cache; Carbon assigns the string and uses its notify lifecycle.
-   * @param {*} destinationAttribute Member name with an optional component.
+   * @implemented
+   * @param {string} attributeName Member name with an optional component.
    * @returns {void}
    * @carbon
    */
 
-  SetDestinationAttribute(destinationAttribute)
+  SetDestinationAttribute(attributeName)
   {
-    this.destinationAttribute = String(destinationAttribute ?? "");
-    this.Initialize();
+    this.destinationAttribute = attributeName;
   }
 
   /**
-   * Whether the destination attribute currently resolves to a supported value
-   * shape.
+   * Whether the last Initialize resolved the destination (m_valid).
    *
    * @implemented
    * @returns {boolean} Whether the destination resolved.
@@ -260,9 +286,9 @@ export class Tr2ExternalParameter extends IInitialize
   }
 
   /**
-   * The live value of the bound attribute, re-resolving first if needed; null
-   * when the binding cannot be resolved. Array values are the destination's own
-   * buffers, not copies.
+   * The live value of the member resolved by Initialize; null while invalid.
+   * Array values are the destination's own buffers, not copies
+   * (Tr2ExternalParameter.cpp:195-198).
    *
    * @adapted Returns the portable field value instead of Carbon's raw Be::Var pointer.
    * @returns {*} Live destination value, or null.
@@ -271,12 +297,12 @@ export class Tr2ExternalParameter extends IInitialize
 
   GetDestination()
   {
-    if (!this.valid) this.Initialize();
-    return this.valid ? this.destinationObject[this._destinationName] : null;
+    return this.valid ? this._destination[this._destinationEntry.key] : null;
   }
 
   /**
-   * The destination's row, or null while invalid.
+   * The destination's row, or null while invalid
+   * (Tr2ExternalParameter.cpp:200-203).
    *
    * @implemented
    * @returns {VarEntry|null} The row.
@@ -285,7 +311,7 @@ export class Tr2ExternalParameter extends IInitialize
 
   GetDestinationEntry()
   {
-    return this.valid ? this._destinationEntry : null;
+    return this._destinationEntry;
   }
 
   /**
@@ -463,12 +489,11 @@ export class Tr2ExternalParameter extends IInitialize
    * Splits `field` or `field.x` into a name plus a component index (x/r zero
    * through w/a three); null for an empty name or an unrecognized suffix.
    * Custom: parses the portable component-name adapter.
-   * @param {*} attribute Destination member expression.
+   * @param {string} value Destination member expression.
    * @returns {object|null} Member name and component offset.
    */
-  static _parseAttribute(attribute)
+  static _parseAttribute(value)
   {
-    const value = String(attribute ?? "");
     const dot = value.indexOf(".");
     if (dot === -1) return value ? { name: value, offset: -1 } : null;
     const offsets = { x: 0, r: 0, y: 1, g: 1, z: 2, b: 2, w: 3, a: 3 };
@@ -485,20 +510,6 @@ export class Tr2ExternalParameter extends IInitialize
   static _isArrayLike(value)
   {
     return Array.isArray(value) || ArrayBuffer.isView(value);
-  }
-
-  /**
-   * Notifies a destination that implements the native INotify contract.
-   * Source: trinity/trinity/Tr2ExternalParameter.cpp:107,161-164
-   * Custom: the JavaScript member name represents Carbon's destination member pointer.
-   * @param {object} object Destination owner.
-   * @param {string} name Changed member name.
-   * @returns {void} No return value.
-   */
-  static _notify(object, name)
-  {
-    const notify = BeClasses.DynamicCast(object, INotify);
-    if (notify) notify.OnModified(name);
   }
 
 }

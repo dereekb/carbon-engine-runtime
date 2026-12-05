@@ -123,29 +123,32 @@ test("external declared reader and Copier resolve each copied destination graph"
   assert.deepEqual(GetResources(copy, []), []);
 });
 
-test("external setters retain eager invalidation and portable normalization", () =>
+test("external setters only assign; Initialize resolves the binding (Tr2ExternalParameter.cpp:43-135)", () =>
 {
   const external = new Tr2ExternalParameter(), vector = new Tr2BindingVector3();
   vector.value.set([3, 4, 5]);
-  external.SetName(null);
-  assert.equal(external.GetName(), "");
-  external.SetName(7);
-  assert.equal(external.GetName(), "7");
-  assert.equal(MarkerTag("Tr2ExternalParameter", "SetName"), "adapted");
+  external.SetName("seven");
+  assert.equal(external.GetName(), "seven");
+  assert.equal(MarkerTag("Tr2ExternalParameter", "SetName"), "implemented");
   external.SetDestinationObject(vector);
   external.SetDestinationAttribute("value");
+  assert.equal(external.IsValid(), false);
+  external.Initialize();
   const snapshot = external.GetValue();
   snapshot[0] = 99;
   assert.equal(vector.value[0], 3);
   external.SetDestinationAttribute("missing");
+  assert.equal(external.IsValid(), true);
+  external.Initialize();
   assert.equal(external.IsValid(), false);
   assert.equal(external.GetDestinationEntry(), null);
   assert.throws(() => external.GetValue(), /invalid binding/);
   external.SetDestinationAttribute("value.z");
+  external.Initialize();
   assert.equal(external.GetValue(), 5);
   assert.throws(() => external.SetValue("bad"), /float value expected/);
-  external.SetDestinationObject(undefined);
-  assert.equal(external.destinationObject, null);
+  external.SetDestinationObject(null);
+  external.Initialize();
   assert.equal(external.IsValid(), false);
 });
 
@@ -156,6 +159,7 @@ test("external notifications invoke native INotify even for unchanged assignment
   const external = new Tr2ExternalParameter();
   external.SetDestinationObject(target);
   external.SetDestinationAttribute("scale");
+  external.Initialize();
   external.SetValue(1);
   external.SetValue(6);
   assert.equal(target.scale, 6);

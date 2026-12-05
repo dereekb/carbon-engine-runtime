@@ -8,6 +8,7 @@ function externalTo(destination, attribute = "scale")
   const binding = new Tr2ExternalParameter();
   binding.SetDestinationObject(destination);
   binding.SetDestinationAttribute(attribute);
+  binding.Initialize();
   return binding;
 }
 

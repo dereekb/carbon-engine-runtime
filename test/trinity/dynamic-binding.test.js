@@ -332,6 +332,7 @@ test("Tr2ExternalParameter validates types and exposes schema entries", () =>
   const external = new Tr2ExternalParameter();
   external.SetDestinationObject(target);
   external.SetDestinationAttribute("value");
+  external.Initialize();
   assert.equal(external.IsValid(), true);
   assert.equal(VarEntry.typeNameOf(external.GetDestinationEntry()), "vec3");
   external.SetValue([1, 2, 3]);
@@ -340,12 +341,14 @@ test("Tr2ExternalParameter validates types and exposes schema entries", () =>
   closeArray(target.value, [1, 2, 3]);
 
   external.SetDestinationAttribute("value.g");
+  external.Initialize();
   external.SetValue(9);
   assert.equal(target.value[1], 9);
 
   const invalid = new Tr2ExternalParameter();
   invalid.SetDestinationObject({ label: "value" });
   invalid.SetDestinationAttribute("label.x");
+  invalid.Initialize();
   assert.equal(invalid.IsValid(), false);
 });
 
@@ -358,6 +361,7 @@ test("Tr2ExternalParameter binds a path-typed member, as SOF's banner parameters
   const external = new Tr2ExternalParameter();
   external.SetDestinationObject(target);
   external.SetDestinationAttribute("resourcePath");
+  external.Initialize();
   assert.equal(external.IsValid(), true);
   external.SetValue("res:/ui/texture/alliance.png");
   assert.equal(target.resourcePath, "res:/ui/texture/alliance.png");

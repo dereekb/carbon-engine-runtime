@@ -163,6 +163,7 @@ test("external parameters and value bindings copy Carbon graph values", () =>
   external.SetName("green");
   external.SetDestinationObject(target);
   external.SetDestinationAttribute("color.g");
+  external.Initialize();
   assert.equal(external.IsValid(), true);
   assert.equal(external.GetValue(), 2);
   assert.equal(external.SetValue(9), true);
@@ -187,6 +188,7 @@ test("external parameters and value bindings copy Carbon graph values", () =>
   label.SetName("label");
   label.SetDestinationObject(target);
   label.SetDestinationAttribute("name");
+  label.Initialize();
   const socket = new EveSocketParameterString();
   socket.SetName("label");
   assert.equal(socket.BindToExternalParameter(label), true);
@@ -490,6 +492,7 @@ test("generated child wrappers propagate Carbon controller and socket calls", as
   external.SetName("label");
   external.SetDestinationObject(target);
   external.SetDestinationAttribute("name");
+  external.Initialize();
   const socketPlug = new EveChildPlug();
   socketPlug.externalParameters.push(external);
   const socket = new EveChildSocket();

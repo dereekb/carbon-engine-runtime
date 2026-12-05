@@ -74,6 +74,7 @@ function makeExternal(name, target, attribute)
   external.SetName(name);
   external.SetDestinationObject(target);
   external.SetDestinationAttribute(attribute);
+  external.Initialize();
   return external;
 }
 
@@ -413,6 +414,7 @@ test("BindParameters rebinds an existing parameter of the same name instead of a
   external.SetName("Label");
   external.SetDestinationObject(light);
   external.SetDestinationAttribute("name");
+  external.Initialize();
   const plug = new EveChildPlug();
   plug.AddExternalParameter(external);
 

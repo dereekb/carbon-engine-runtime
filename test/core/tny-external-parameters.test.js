@@ -24,6 +24,7 @@ function bannerShip()
         externalParameter.SetName(name);
         externalParameter.SetDestinationObject(map);
         externalParameter.SetDestinationAttribute("resourcePath");
+        externalParameter.Initialize();
         native.externalParameters.Append(externalParameter);
         maps.push(map);
     }
@@ -49,14 +50,17 @@ test("an invalid parameter, a number or a string that is not a path makes no ite
     const { native, maps } = bannerShip();
     const unbound = new Tr2ExternalParameter();
     unbound.SetName("AllianceLogoResPath");
+    unbound.Initialize();
     const scalar = new Tr2FloatParameter(), scaling = new Tr2ExternalParameter();
     scaling.SetName("Scale");
     scaling.SetDestinationObject(scalar);
     scaling.SetDestinationAttribute("value");
+    scaling.Initialize();
     const label = new Tr2ExternalParameter();
     label.SetName("Label");
     label.SetDestinationObject(new TriTextureParameter());
     label.SetDestinationAttribute("name");
+    label.Initialize();
     assert.ok(!unbound.IsValid(), "no destination");
     assert.ok(scaling.IsValid(), "a float destination");
     assert.ok(label.IsValid(), "a string that is not a path");
