@@ -1,11 +1,12 @@
 // Source: trinity/trinity/Resources/Tr2LoadPrepareFence.h
 // Dropped reference shape. BlueResMan.Wait replaces this native two-queue fence.
 // Verify fields against format-carbon resources/Tr2LoadPrepareFence.json.
-import { type, meta } from "#schema";
 
 /**
  * Dropped reference shape; BlueResMan.Wait polls the two queues directly.
  * @adapted No runtime destructor: this class is not exported or acquired. Native Resources/Tr2LoadPrepareFence.cpp:15-18,33-48 cancels two callback IDs and clears onPrepared; Wait creates neither fence callbacks nor those IDs.
+ *
+ * Carbon: Tr2LoadPrepareFence (trinity/trinity/Resources/Tr2LoadPrepareFence.h:10)
  */
 export class Tr2LoadPrepareFence
 {
@@ -20,12 +21,3 @@ export class Tr2LoadPrepareFence
   reached = true;
 
 }
-
-meta.define(Tr2LoadPrepareFence, {
-  className: "Tr2LoadPrepareFence",
-  fields: {
-    resourceLoadCbId: type.unknown,
-    resourcePrepCbId: type.unknown,
-    reached: type.boolean
-  }
-});

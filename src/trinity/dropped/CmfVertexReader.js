@@ -1,9 +1,12 @@
 // Source: trinity/trinity/Resources/TriGrannyRes.h
 // Dropped reference shape. JavaScript CMF channel decoding replaces this helper.
 // Verify fields against format-carbon resources/CmfVertexReader.json.
-import { type, meta } from "#schema";
 
-/** Retained-only reference shape mirroring Carbon's CMF vertex-element pointer-lookup helper, superseded by the JavaScript CMF format's channel decoding. */
+/**
+ * Retained-only reference shape mirroring Carbon's CMF vertex-element pointer-lookup helper, superseded by the JavaScript CMF format's channel decoding.
+ *
+ * Carbon: CmfVertexReader (trinity/trinity/Resources/TriGrannyRes.h:10)
+ */
 export class CmfVertexReader
 {
 
@@ -26,15 +29,3 @@ export class CmfVertexReader
   pkdLegElem = null;
 
 }
-
-meta.define(CmfVertexReader, {
-  className: "CmfVertexReader",
-  fields: {
-    posElem: type.rootRef("cmf::VertexElement"),
-    normElem: type.rootRef("cmf::VertexElement"),
-    tanElem: type.rootRef("cmf::VertexElement"),
-    binormElem: type.rootRef("cmf::VertexElement"),
-    pkdTanElem: type.rootRef("cmf::VertexElement"),
-    pkdLegElem: type.rootRef("cmf::VertexElement")
-  }
-});
