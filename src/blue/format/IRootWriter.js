@@ -2,12 +2,14 @@
 // Source: blue/src/IRootWriter.cpp:9-261
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
-import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
 import { exposure as be } from "#be";
 import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
+import { blue } from "../blue.js";
+import "../io/MemStream.js";
 import { IList } from "../exposure/IList.js";
 import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
@@ -35,16 +37,27 @@ export class IRootWriter extends IRoot
   allowedOrigins = ClassInfo.blueOrigins;
 
   /**
-   * Writes through Carbon's native resource-file service (IRootWriter.cpp:229-242).
-   * @notImplemented The runtime has no BlueResFile CreateW output adapter; callers provide a stream instead.
-   * @param {object} root The root to write.
-   * @param {string} fileName Destination path.
-   * @returns {never} Throws until the native file-output service is ported.
+   * `WriteObjectToFile(root, fileName)`: writes `root` to the file.
+   *
+   * Carbon: IRootWriter::WriteObjectToFile (blue/src/IRootWriter.cpp:223-235)
+   *
+   * @adapted the bytes are written to a MemStream and handed to Blue's outputs (`blue.outputs.Write`), which write
+   *   files; Carbon writes to a ResFile it creates. So it is async, and a missing output throws as `Write` does, where
+   *   Carbon returns "Couldn't create file". The file holds what was written whatever the result, as Carbon's does.
+   * @param {object} root The object.
+   * @param {string} fileName The file's path.
+   * @returns {Promise<string|null>} The writer's error message, or null.
    */
-  WriteObjectToFile(root, fileName)
+  async WriteObjectToFile(root, fileName)
   {
     this._fileName = fileName;
-    throw new Error("IRootWriter.WriteObjectToFile requires the unported BlueResFile output service.");
+
+    const file = BeClasses.CreateInstance("MemStream");
+
+    const result = this.WriteObjectToStream(root, file);
+    await blue.outputs.Write(fileName, file.LockData(file.GetSize()).slice(0, file.GetSize()));
+    file.UnlockData();
+    return result;
   }
 
   /**
