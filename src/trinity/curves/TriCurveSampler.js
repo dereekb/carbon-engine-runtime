@@ -1,6 +1,5 @@
 // Source: trinity/trinity/Curves/TriCurveSampler.h (trinity a0d47196)
 // Source: trinity/trinity/Curves/TriCurveSampler.cpp (trinity a0d47196)
-import { meta } from "#schema";
 import { blue, BlueClasses, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction } from "#blue";
 import { VARTYPE } from "#consts/blue";
 import { ITr2SampledCurve } from "./ITr2SampledCurve.js";
@@ -20,9 +19,6 @@ import { ITr2SampledCurve } from "./ITr2SampledCurve.js";
  *
  * @carbon
  */
-@meta.define({
-  name: "TriCurveSampler"
-})
 export class TriCurveSampler
 {
   /** m_kind (Kind, TriCurveSampler.h:49). */

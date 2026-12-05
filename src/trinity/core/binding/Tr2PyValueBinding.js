@@ -5,6 +5,7 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 import { INotify } from "#exposure/INotify";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
+/** @import { TriCurveSetTime } from "../../curves/TriCurveSetTime.js" */
 
 /**
  * Copies named JavaScript attributes through the portable Python-value adapter.
@@ -116,7 +117,7 @@ export class Tr2PyValueBinding extends INotify
    * (ITr2ValueBinding.h:14-19, trinity a0d47196).
    *
    * @implemented
-   * @param {import("../../curves/TriCurveSetTime.js").TriCurveSetTime} time The curve set's time.
+   * @param {TriCurveSetTime} time The curve set's time.
    * @returns {void}
    * @carbon
    * @delegates ITr2ValueBinding#CopyValueAt

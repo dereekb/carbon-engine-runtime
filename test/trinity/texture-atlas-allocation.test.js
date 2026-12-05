@@ -244,3 +244,31 @@ test('destruction unlocks a locked texture, except after Shutdown (CE-147)', t =
   assert.equal(shutDown._isLocked, true, 'CE-147: the unlock finds no texture');
   assert.equal(unlocked.Destruct(), false, 'a resource refuses graph Destruct');
 });
+
+test('returned and merged rectangles are copies, independent of the atlas and of the merge scratch', t =>
+{
+  stubDevice(t);
+  const atlas = new Tr2TextureAtlas();
+  atlas.Initialize(BGRA, 64, 64);
+
+  // GetUsedAreas copies each area's Tr2Rect (:1230-1245): writing a returned one leaves the atlas unchanged.
+  atlas.CreateTexture(8, 8);
+  atlas.CreateTexture(8, 8);
+  const used = atlas.GetUsedAreas();
+  assert.equal(used.length, 2);
+  used[0].left = 999;
+  assert.deepEqual(rects(atlas.GetUsedAreas()).sort(), [[0, 0, 16, 16], [16, 0, 32, 16]]);
+  assert.notEqual(atlas.GetFreeAreas()[0], atlas.GetFreeAreas()[0]);
+
+  // Two merges in one CollapseFreeAreas both fill the shared newRect scratch (:528-555). Each is copied into its own
+  // area's rect, so the first merge keeps its value after the second, and no area holds the scratch itself.
+  atlas._freeAreas = [
+    new Tr2TextureAtlasArea(0, 0, 16, 16),
+    new Tr2TextureAtlasArea(16, 0, 32, 16),
+    new Tr2TextureAtlasArea(0, 32, 16, 48),
+    new Tr2TextureAtlasArea(16, 32, 32, 48)
+  ];
+  atlas.CollapseFreeAreas();
+  assert.deepEqual(rects(atlas.GetFreeAreas()), [[0, 0, 32, 16], [0, 32, 32, 48]]);
+  assert.notEqual(atlas._freeAreas[0].rect, atlas._freeAreas[1].rect);
+});

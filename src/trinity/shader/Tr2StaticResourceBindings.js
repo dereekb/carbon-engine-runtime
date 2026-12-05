@@ -5,13 +5,6 @@ import { ALResult, Failed } from "../../trinityal/ALResult.js";
 import { Tr2SamplerStateAL } from "../../trinityal/Tr2SamplerStateAL/Tr2SamplerStateAL.js";
 import { MAX_RESOURCES_IN_STAGE } from "../../trinityal/Tr2RegisterMapAL/Tr2RegisterMapAL.js";
 
-const Kind = Object.freeze({
-  KIND_SAMPLER: 0,
-  KIND_SRV_HEAP_VIEW: 1,
-  KIND_UAV_HEAP_VIEW: 2,
-  KIND_SAMPLER_HEAP_VIEW: 3
-});
-
 /**
  * Retains a pass's static sampler and descriptor-heap bindings in insertion order.
  * Carbon: Tr2StaticResourceBindings (trinity/trinity/Shader/Tr2StaticResourceBindings.h:7-43)
@@ -56,44 +49,53 @@ export class Tr2StaticResourceBindings
    * Stores a sampler, replacing a sampler-heap entry at the same register.
    * Carbon: SetSampler (trinity/Shader/Tr2StaticResourceBindings.cpp:6-9; 1bcd480b).
    * @implemented
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The sampler register.
+   * @param {Tr2SamplerStateAL} sampler The sampler; a copy is stored.
    * @returns {boolean} Whether the bindings changed.
    */
   SetSampler(stage, registerIndex, sampler)
   {
-    return this._Set(Kind.KIND_SAMPLER, stage, registerIndex, sampler);
+    return this._Set(Tr2StaticResourceBindings._Kind.KIND_SAMPLER, stage, registerIndex, sampler);
   }
 
   /**
    * Stores an SRV heap view.
    * Carbon: SetSrvHeapView (trinity/Shader/Tr2StaticResourceBindings.cpp:11-14; 1bcd480b).
    * @implemented
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The SRV register.
    * @returns {boolean} Whether the bindings changed.
    */
   SetSrvHeapView(stage, registerIndex)
   {
-    return this._Set(Kind.KIND_SRV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
+    return this._Set(Tr2StaticResourceBindings._Kind.KIND_SRV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
   }
 
   /**
    * Stores a UAV heap view.
    * Carbon: SetUavHeapView (trinity/Shader/Tr2StaticResourceBindings.cpp:16-19; 1bcd480b).
    * @implemented
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The UAV register.
    * @returns {boolean} Whether the bindings changed.
    */
   SetUavHeapView(stage, registerIndex)
   {
-    return this._Set(Kind.KIND_UAV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
+    return this._Set(Tr2StaticResourceBindings._Kind.KIND_UAV_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
   }
 
   /**
    * Stores a sampler heap view, replacing a sampler at the same register.
    * Carbon: SetSamplerHeapView (trinity/Shader/Tr2StaticResourceBindings.cpp:21-24; 1bcd480b).
    * @implemented
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The sampler register.
    * @returns {boolean} Whether the bindings changed.
    */
   SetSamplerHeapView(stage, registerIndex)
   {
-    return this._Set(Kind.KIND_SAMPLER_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
+    return this._Set(Tr2StaticResourceBindings._Kind.KIND_SAMPLER_HEAP_VIEW, stage, registerIndex, new Tr2SamplerStateAL());
   }
 
   /**
@@ -123,6 +125,7 @@ export class Tr2StaticResourceBindings
    * Carbon: operator== (trinity/Shader/Tr2StaticResourceBindings.cpp:36-56; 1bcd480b).
    * @adapted JavaScript spells the C++ equality operator as a method.
    * @renamed operator==
+   * @param {Tr2StaticResourceBindings} other The bindings compared with these.
    * @returns {boolean} Whether the bindings are equal.
    */
   Equals(other)
@@ -142,10 +145,12 @@ export class Tr2StaticResourceBindings
    * Applies entries in order, returning the first backend failure.
    * Carbon: Apply (trinity/Shader/Tr2StaticResourceBindings.cpp:58-80; 1bcd480b).
    * @implemented
+   * @param {object} renderContext The render context the bindings are set on; Carbon's is a Tr2RenderContextAL.
    * @returns {number} An ALResult.
    */
   Apply(renderContext)
   {
+    const Kind = Tr2StaticResourceBindings._Kind;
     for (let i = 0; i < this._entries.length; i++)
     {
       const entry = this._entries[i];
@@ -174,13 +179,15 @@ export class Tr2StaticResourceBindings
    * Identifies kinds occupying the same native register namespace.
    * Carbon: SharesRegisterSpace (trinity/Shader/Tr2StaticResourceBindings.cpp:82-87; 1bcd480b).
    * @implemented
+   * @param {number} a A `Kind`.
+   * @param {number} b A `Kind`.
    * @returns {boolean} Whether the kinds share registers.
    */
   static _sharesRegisterSpace(a, b)
   {
-    const kind = Kind;
-    const aIsSampler = a === kind.KIND_SAMPLER || a === kind.KIND_SAMPLER_HEAP_VIEW;
-    const bIsSampler = b === kind.KIND_SAMPLER || b === kind.KIND_SAMPLER_HEAP_VIEW;
+    const Kind = Tr2StaticResourceBindings._Kind;
+    const aIsSampler = a === Kind.KIND_SAMPLER || a === Kind.KIND_SAMPLER_HEAP_VIEW;
+    const bIsSampler = b === Kind.KIND_SAMPLER || b === Kind.KIND_SAMPLER_HEAP_VIEW;
     return a === b || (aIsSampler && bIsSampler);
   }
 
@@ -188,6 +195,10 @@ export class Tr2StaticResourceBindings
    * Updates a matching entry or appends one, ignoring out-of-range registers.
    * Carbon: Set (trinity/Shader/Tr2StaticResourceBindings.cpp:89-117; 1bcd480b).
    * @adapted Copies sampler handles explicitly and applies the native uint32 register conversion.
+   * @param {number} kind A `Kind`.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The register.
+   * @param {Tr2SamplerStateAL} sampler The sampler; a copy is stored.
    * @returns {boolean} Whether the binding changed.
    */
   _Set(kind, stage, registerIndex, sampler)
@@ -206,4 +217,16 @@ export class Tr2StaticResourceBindings
     this._entries.push({ kind, stage, registerIndex, sampler: new Tr2SamplerStateAL({ copy: sampler }) });
     return true;
   }
+
+  /**
+   * Carbon's private `Kind` (`Tr2StaticResourceBindings.h:22-28`): what an entry binds.
+   *
+   * @carbon
+   */
+  static _Kind = {
+    KIND_SAMPLER: 0,
+    KIND_SRV_HEAP_VIEW: 1,
+    KIND_UAV_HEAP_VIEW: 2,
+    KIND_SAMPLER_HEAP_VIEW: 3
+  };
 }

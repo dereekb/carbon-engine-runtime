@@ -599,6 +599,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a buffer SRV by shader stage and register.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:95; 1bcd480b).
    * @adapted Explicit BufferAL overload replaces C++ static overload resolution.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The SRV register.
+   * @param {object} buffer A `Tr2BufferAL`.
    * @returns {number} An ALResult.
    */
   SetSrv__BufferAL(stage, registerIndex, buffer)
@@ -610,6 +613,10 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a texture SRV with its native colour-space selection.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:96-99; 1bcd480b).
    * @adapted Explicit TextureAL overload replaces C++ static overload resolution.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The SRV register.
+   * @param {object} texture A `Tr2TextureAL`.
+   * @param {number} [colorSpace] A `Tr2ColorSpace`; Carbon's default is COLOR_SPACE_LINEAR.
    * @returns {number} An ALResult.
    */
   SetSrv__TextureAL(stage, registerIndex, texture, colorSpace = Tr2ColorSpace.COLOR_SPACE_LINEAR)
@@ -621,6 +628,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a buffer UAV by shader stage and register.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:100; 1bcd480b).
    * @adapted Explicit BufferAL overload replaces C++ static overload resolution.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The UAV register.
+   * @param {object} buffer A `Tr2BufferAL`.
    * @returns {number} An ALResult.
    */
   SetUav__BufferAL(stage, registerIndex, buffer)
@@ -632,6 +642,10 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a texture UAV at the selected mip.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:101-104; 1bcd480b).
    * @adapted Explicit TextureAL overload replaces C++ static overload resolution.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The UAV register.
+   * @param {object} texture A `Tr2TextureAL`.
+   * @param {number} [mip] The mip level bound; Carbon's default is 0.
    * @returns {number} An ALResult.
    */
   SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
@@ -643,6 +657,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds an SRV descriptor heap view.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:105; 1bcd480b).
    * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The SRV register.
    * @returns {number} An ALResult.
    */
   SetSrvHeapView(stage, registerIndex)
@@ -654,6 +670,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a UAV descriptor heap view.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:106; 1bcd480b).
    * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The UAV register.
    * @returns {number} An ALResult.
    */
   SetUavHeapView(stage, registerIndex)
@@ -665,6 +683,8 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a sampler descriptor heap view.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:107; 1bcd480b).
    * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The sampler register.
    * @returns {number} An ALResult.
    */
   SetSamplerHeapView(stage, registerIndex)
@@ -676,6 +696,9 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Binds a sampler by shader stage and register.
    * Carbon: Tr2RenderContextAL (trinityal/metal/Tr2RenderContextMetal.h:108; 1bcd480b).
    * @adapted Delegates to the composed AL backend instead of C++ inheritance.
+   * @param {number} stage A `ShaderType`.
+   * @param {number} registerIndex The sampler register.
+   * @param {object} sampler A `Tr2SamplerStateAL`.
    * @returns {number} An ALResult.
    */
   SetSampler(stage, registerIndex, sampler)

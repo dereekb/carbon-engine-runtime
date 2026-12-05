@@ -18,8 +18,7 @@ import { TriDevice } from "./TriDevice.js";
  * Carbon Tr2DeviceResource (Tr2DeviceResource.h:27-63).
  *
  * Carbon's constructor registers with the device (Tr2DeviceResource.cpp:10-13). Ours has none: a resource
- * registers on its first KeepAlive (use-driven residency, non-carbon-extensions register, "Device resource
- * renewal and tick preparation"), so one built and never used never enters the registry.
+ * registers on its first KeepAlive, so one built and never used never enters the registry.
  */
 
 export class Tr2DeviceResource

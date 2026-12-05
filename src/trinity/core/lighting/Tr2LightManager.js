@@ -499,16 +499,13 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   /**
    * Carbon AddLight (cpp:412-462): takes a caller-built record, applies the
-   * same gates, premultiplies, and strips the shadow flag (cpp:451-458; always
-   * taken under the shipping pin). Carbon strips it on each view's copy since
-   * trinity 8122108a; this port, which has one view, still strips it on the
-   * caller's record, as before that change. The stored record is a by-value
+   * same gates, premultiplies, and strips the shadow flag from the stored copy
+   * (cpp:451-458). The stored record is a by-value
    * copy: every producer reuses a static scratch record, exactly as Carbon's
    * std::vector push copies. The fade scales by the radius only when
    * scaleBrightness is set (cpp:443-446).
    *
-   * @implemented
-   * @notImplemented The tags argument (Tr2LightManager.h:180) and its reflection-view filter (cpp:427-431) are trinity 8122108a.
+   * @notImplemented The tags argument (Tr2LightManager.h:180) and its reflection-view filter (cpp:427-431) are not ported.
    */
   AddLight(record, scaleBrightness = true)
   {
@@ -520,17 +517,21 @@ export class Tr2LightManager extends Tr2DeviceResource
     const dimming = this._CullAndDim(record.position, record.radius);
     if (dimming <= 0) return;
 
+    let flags = record.flags;
+
     // Carbon's conditional strip (cpp:451-458): shadows survive only when
     // the setting is on, the scene quality is not DISABLED, and a shadow-map
     // quality has an atlas actually sized for it (qualityUsedByAtlas lags a
-    // frame behind). Always taken under the shipping default.
+    // frame behind). Carbon's g_useDynamicLightsShadows is false (cpp:21), so
+    // the strip always runs. Like Carbon's per-view copy, it leaves the
+    // caller's record alone.
     const usingShadowMap = this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_LOW
       || this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_HIGH;
     if (this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_DISABLED
       || (usingShadowMap && this._shadowMap.qualityUsedByAtlas === ShadowQuality.SHADOW_DISABLED)
       || !Tr2LightManager.useDynamicLightsShadows)
     {
-      record.flags &= ~Tr2LightManager.FLAG_CASTS_SHADOWS;
+      flags &= ~Tr2LightManager.FLAG_CASTS_SHADOWS;
     }
 
     const scale = scaleBrightness ? record.radius * dimming : dimming;
@@ -544,7 +545,7 @@ export class Tr2LightManager extends Tr2DeviceResource
       color: vec3.fromValues(record.color[0] * scale, record.color[1] * scale, record.color[2] * scale),
       radius: record.radius,
       innerRadius: record.innerRadius ?? 0,
-      flags: record.flags,
+      flags,
       outerAngle: record.outerAngle ?? 0,
       innerAngle: record.innerAngle ?? 0,
       projectionPlaneDistance: record.projectionPlaneDistance ?? 0

@@ -235,10 +235,12 @@ export class Tr2RenderContextBase extends IRoot
     Tr2RingBuffer.prepareInstances(this);
     const objectId = this.GetObjectIdVariable();
     const area = this._GetPickingAreaVariable(TriVariableContentType.TRIVARIABLE_FLOAT);
-    const buffers = Array.from({ length: ConstantBufferSlot.CBUFFER_COUNT }, (_value, slot) => this.GetConstantBuffer(slot));
+    const buffers = this._perObjectConstantBuffers;
+    const list = batches.GetBatches();
     let currentObjectData = null, drawn = 0;
-    for (const batch of batches.GetBatches())
+    for (let i = 0; i < list.length; i++)
     {
+      const batch = list[i];
       const technique = batch.shader.GetTechniqueIndex(techniqueName);
       if (technique < 0) continue;
       if (batch.objectData)
@@ -278,11 +280,13 @@ export class Tr2RenderContextBase extends IRoot
     const low = store.RegisterVariableInternal("pickingObjectLowBits", TriVariableContentType.TRIVARIABLE_INT, 0);
     const high = store.RegisterVariableInternal("pickingObjectHighBits", TriVariableContentType.TRIVARIABLE_INT, 0);
     const area = this._GetPickingAreaVariable(TriVariableContentType.TRIVARIABLE_INT);
-    const buffers = Array.from({ length: ConstantBufferSlot.CBUFFER_COUNT }, (_value, slot) => this.GetConstantBuffer(slot));
+    const buffers = this._perObjectConstantBuffers;
+    const list = batches.GetBatches();
     let currentObjectData = null;
     let drawn = 0;
-    for (const batch of batches.GetBatches())
+    for (let i = 0; i < list.length; i++)
     {
+      const batch = list[i];
       const technique = batch.shader.GetTechniqueIndex(techniqueName);
       if (technique < 0) continue;
       if (batch.objectData)
@@ -294,6 +298,7 @@ export class Tr2RenderContextBase extends IRoot
           currentObjectData = batch.objectData;
         }
         const pointer = batch.objectData.GetPickingPointer();
+        // Carbon tests each variable (cpp:926-939): registration returns null on a type conflict (Tr2VariableStore.cpp:419-424).
         if (low) low.SetValue(Number(pointer & 0xffffffffn) | 0);
         if (high) high.SetValue(Number((pointer >> 32n) & 0xffffffffn) | 0);
         if (area) area.SetValue(batch.pickingData | 0);
@@ -340,11 +345,16 @@ export class Tr2RenderContextBase extends IRoot
     // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
     if (overrideMaterial && !overrideMaterial.IsGood()) return 0;
 
-    // Carbon's override walk substitutes the override material - and its
-    // shader - for every batch's (`RenderBatchesWithOverride`, cpp:810-814);
-    // the geometry and per-object data stay the batch's own.
-    const shaderOf = batch => (overrideMaterial ? overrideMaterial.GetShaderStateInterface() : batch.shader);
-    const materialOf = batch => overrideMaterial ?? batch.material;
+    // The override material and its shader stand in for every batch's (see
+    // the @adapted above); the geometry and per-object data stay the batch's
+    // own. The shader is asked once; without one, nothing is drawn (cpp:822-826).
+    const overrideShader = overrideMaterial ? overrideMaterial.GetShaderStateInterface() : null;
+    if (overrideMaterial && !overrideShader) return 0;
+
+    // Carbon's pointer array into m_perObjectConstantBuffers, filled once
+    // before the loop (cpp:371-375); ours holds the same objects.
+    const buffers = this._perObjectConstantBuffers;
+    const list = batches.GetBatches();
 
     let lastShader = null;
     let currentObjectData = null;
@@ -353,8 +363,10 @@ export class Tr2RenderContextBase extends IRoot
     let shaderMask = 0;
     let drawn = 0;
 
-    for (const batch of batches.GetBatches())
+    for (let i = 0; i < list.length; i++)
     {
+      const batch = list[i];
+
       // RM_ANY means "whatever is already set", so Carbon skips the apply
       // rather than applying a mode called any.
       if (batch.renderingMode !== RenderingMode.RM_ANY)
@@ -362,7 +374,8 @@ export class Tr2RenderContextBase extends IRoot
         this._esm.ApplyStandardStates(batch.renderingMode);
       }
 
-      const shader = shaderOf(batch);
+      const shader = overrideMaterial ? overrideShader : batch.shader;
+      const material = overrideMaterial ? overrideMaterial : batch.material;
 
       if (shader !== lastShader)
       {
@@ -395,14 +408,6 @@ export class Tr2RenderContextBase extends IRoot
 
       if (batch.objectData && batch.objectData !== currentObjectData)
       {
-        // Carbon fills an array of POINTERS into m_perObjectConstantBuffers
-        // before the loop, so every slot exists. Ours are created on demand by
-        // GetConstantBuffer, so the array is materialised the same way.
-        const buffers = Array.from(
-          { length: ConstantBufferSlot.CBUFFER_COUNT },
-          (_unused, slot) => this.GetConstantBuffer(slot)
-        );
-
         // Native instances need virtual dispatch: skinned area data writes a
         // partial palette and delegates the object's PS upload. The static
         // payload path remains for producers returning RawData or { vs, ps }.
@@ -416,7 +421,7 @@ export class Tr2RenderContextBase extends IRoot
       for (let passIndex = 0; passIndex < passCount; passIndex += 1)
       {
         shader.ApplyAllStateForPass(technique, passIndex, this);
-        materialOf(batch).ApplyMaterialDataForPass(technique, passIndex, this);
+        material.ApplyMaterialDataForPass(technique, passIndex, this);
 
         this.SubmitGeometry(batch);
 
@@ -462,9 +467,9 @@ export class Tr2RenderContextBase extends IRoot
   static TechniqueInBatch(batches, techniqueName)
   {
     let prevShader = null;
-    for (const batch of batches)
+    for (let i = 0; i < batches.length; i++)
     {
-      const shader = batch.shader;
+      const shader = batches[i].shader;
       if (shader === prevShader)
       {
         continue;
@@ -484,7 +489,7 @@ export class Tr2RenderContextBase extends IRoot
   }
 
   /**
-   * The per-object constant buffer for one slot, created on first use.
+   * The per-object constant buffer for one slot.
    *
    * Carbon `Tr2RenderContextBase::GetConstantBuffer` (`Tr2RenderContext.h:54-57`),
    * which returns a pointer into `m_perObjectConstantBuffers` - an array of

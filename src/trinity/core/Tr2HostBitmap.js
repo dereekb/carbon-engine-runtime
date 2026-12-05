@@ -237,7 +237,7 @@ export class Tr2HostBitmap extends IRoot
    */
   _Destructor()
   {
-    this.Destroy();
+    Tr2HostBitmap.prototype.Destroy.call(this);
   }
 
   /**
@@ -1603,7 +1603,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::CreateVolume (imageio/include/HostBitmap.h:29; HostBitmap.cpp:184-213).
    *
-   * @adapted height and depth are validated too, where Carbon checks the width only (issue 15).
+   * @adapted height and depth are validated too, where Carbon checks the width only (Carbon known defect CE-35).
    * @param {number} width Width of mip 0.
    * @param {number} height Height of mip 0.
    * @param {number} depth Depth of mip 0.
@@ -1736,7 +1736,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::Downsample2x2 (imageio/include/HostBitmap.h:48; HostBitmap.cpp:645-743).
    *
-   * @adapted the level count is the true mip count (issue 12).
+   * @adapted the level count is the true mip count (Carbon known defect CE-35).
    * @returns {boolean} Whether it was downsampled.
    * @carbon
    * @delegates HostBitmap#Downsample2x2
@@ -1752,7 +1752,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::Crop (imageio/include/HostBitmap.h:49; HostBitmap.cpp:745-781).
    *
-   * @adapted an empty rectangle returns false and leaves the bitmap, where Carbon destroys it and returns true (issue 14).
+   * @adapted an empty rectangle returns false and leaves the bitmap, where Carbon destroys it and returns true (Carbon known defect CE-35).
    * @param {number} left Left column.
    * @param {number} top Top row.
    * @param {number} right Right column, exclusive.
@@ -1771,7 +1771,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::RotateFaceClockwise (imageio/include/HostBitmap.h:51; HostBitmap.cpp:787-868).
    *
-   * @adapted it requires exactly one mip level, where Carbon lets a full-chain bitmap through (issue 17).
+   * @adapted it requires exactly one mip level, where Carbon lets a full-chain bitmap through (Carbon known defect CE-35).
    * @param {number} face Array element.
    * @param {number} times Quarter turns.
    * @returns {boolean} Whether it was rotated.
@@ -1804,7 +1804,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::ConvertToVolume (imageio/include/HostBitmap.h:53; HostBitmap.cpp:960-1023).
    *
-   * @adapted a block-compressed bitmap is refused, where Carbon's row pitch corrupts the volume (issue 16).
+   * @adapted a block-compressed bitmap is refused, where Carbon's row pitch corrupts the volume (Carbon known defect CE-35).
    * @returns {boolean} Whether it was converted.
    * @carbon
    * @delegates HostBitmap#ConvertToVolume
@@ -1835,7 +1835,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::GenerateMipMaps (imageio/include/HostBitmap.h:57; HostBitmap.cpp:1036-1130).
    *
-   * @adapted it checks validity and keeps the mip count when it refuses, where Carbon leaves it at 0 (issue 13).
+   * @adapted it checks validity and keeps the mip count when it refuses, where Carbon leaves it at 0 (Carbon known defect CE-35).
    * @param {number} [levels=0] Total levels to keep; 0 means the full chain.
    * @returns {boolean} Whether the mips were generated.
    * @carbon
@@ -1866,7 +1866,7 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: ImageIO::HostBitmap::ConvertFormat (imageio/include/HostBitmap.h:59; HostBitmap.cpp:270-403).
    *
-   * @adapted R8 output reads the red byte where Carbon keeps byte 0.
+   * @adapted R8 output reads the red byte where Carbon keeps byte 0 (Carbon known defect CE-35).
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether the conversion was done.
    * @carbon

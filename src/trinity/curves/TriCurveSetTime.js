@@ -1,5 +1,4 @@
 // Source: trinity/trinity/include/TriCurveSetTime.h (trinity a0d47196)
-import { meta } from "#schema";
 
 
 /**
@@ -10,9 +9,6 @@ import { meta } from "#schema";
  *
  * @carbon
  */
-@meta.define({
-  name: "TriCurveSetTime"
-})
 export class TriCurveSetTime
 {
   /** time (double, TriCurveSetTime.h:33). */

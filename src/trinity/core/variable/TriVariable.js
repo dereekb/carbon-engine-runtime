@@ -10,6 +10,7 @@ import { ITr2EffectValue, ResourceFlags } from "../../shader/parameter/ITr2Effec
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { RealizeTexture } from "../Tr2ImageIOHelpers.js";
 import { float32FromBits } from "#utils/bytes";
+/** @import { Tr2TextureReference } from "../Tr2TextureReference.js" */
 
 
 /**
@@ -56,7 +57,7 @@ export class TriVariable extends ITr2EffectValue
    * variable holds. Carbon's ITr2TextureProviderPtr m_texture (TriVariable.h:171) frees it when the value is replaced
    * or cleared; JavaScript has no reference count, so the variable ends it then (_ReleaseOwnedTexture).
    *
-   * @type {import("../Tr2TextureReference.js").Tr2TextureReference|null}
+   * @type {Tr2TextureReference|null}
    */
   _ownedTexture = null;
 

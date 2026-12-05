@@ -14,8 +14,9 @@ import "#consts/renderContext/upscaling";
  * Native 64-bit size 12; field names, offsets and storage types:
  * Tr2UpscalingTechniqueInfoDefinition (trinity/trinity/TriDevice.cpp:98-103),
  * installed on TriDevice::m_supportedUpscalingTechniques (TriDevice.cpp:179).
- * Each definition field is a meta.mapAttribute row: Carbon's definition carries
- * no edit flags, and its readers and writers take every field
+ * Each definition field is a field here with its meta.struct storage type and
+ * byte offset; the two choosers are the fields' type.enum. Carbon's definition
+ * carries no edit flags, and its readers and writers take every field
  * (blue/src/DictReader.cpp:586-587, YamlWriter::WriteStructureList).
  *
  * @carbon

@@ -34,15 +34,21 @@ import { Tr2UpscalingTechniqueInfo } from "./Tr2UpscalingTechniqueInfo.js";
 let Tr2GpuResourcePool, TriGeometryRes;
 let Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer;
 
+/** @typedef {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").Tr2GpuResourcePool} Tr2GpuResourcePoolClass */
+/** @typedef {typeof import("../../resources/geometry/TriGeometryRes.js").TriGeometryRes} TriGeometryResClass */
+/** @typedef {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext} Tr2RenderContextClass */
+/** @typedef {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext_GetMainThreadRenderContext} Tr2RenderContext_GetMainThreadRenderContextFunction */
+/** @typedef {typeof import("../Tr2Renderer.js").Tr2Renderer} Tr2RendererClass */
+
 /**
  * The classes and functions the Trinity index hands to TriDevice, under Carbon's names.
  *
  * @typedef {object} TriDeviceClasses
- * @property {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").Tr2GpuResourcePool} Tr2GpuResourcePool
- * @property {typeof import("../../resources/geometry/TriGeometryRes.js").TriGeometryRes} TriGeometryRes
- * @property {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext} Tr2RenderContext
- * @property {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext_GetMainThreadRenderContext} Tr2RenderContext_GetMainThreadRenderContext
- * @property {typeof import("../Tr2Renderer.js").Tr2Renderer} Tr2Renderer
+ * @property {Tr2GpuResourcePoolClass} Tr2GpuResourcePool
+ * @property {TriGeometryResClass} TriGeometryRes
+ * @property {Tr2RenderContextClass} Tr2RenderContext
+ * @property {Tr2RenderContext_GetMainThreadRenderContextFunction} Tr2RenderContext_GetMainThreadRenderContext
+ * @property {Tr2RendererClass} Tr2Renderer
  */
 
 /** TriDevice reasons for throttling; Carbon's chooser lists the first two and does not register the enum. */
@@ -166,7 +172,7 @@ export class TriDevice extends ITriDevice
    * The Tr2Renderer the Trinity index supplied, for Tr2DeviceResource.PrepareResources, which cannot import it
    * either.
    *
-   * @returns {typeof import("../Tr2Renderer.js").Tr2Renderer} The class.
+   * @returns {Tr2RendererClass} The class.
    */
   static get Tr2Renderer()
   {

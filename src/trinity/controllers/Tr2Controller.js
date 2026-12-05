@@ -57,12 +57,16 @@ import { Tr2ControllerEventHandler } from "./Tr2ControllerEventHandler.js";
 export class Tr2Controller extends ITr2ActionController
 {
   // Inherited from EveThrottleable (trinity/trinity/Eve/SpaceObject/Utils/EveThrottleable.h:17-21)
+  /** m_currentUpdateFrequency (float): approximate updates per second while throttled. @type {number} */
   currentUpdateFrequency = 10;
 
+  /** m_updateThrottle: whether frequency-based update throttling is on. @type {boolean} */
   updateThrottle = true;
 
+  /** m_maxUpdateFrequency (uint32): updates per second when the object is very close. @type {number} */
   maxUpdateFrequency = 20;
 
+  /** m_minUpdateFrequency (uint32): updates per second when the object is very far away. @type {number} */
   minUpdateFrequency = 2;
 
   /**
