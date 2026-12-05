@@ -515,20 +515,6 @@ export class Tr2RenderContextBase extends IRoot
   }
 
   /**
-   * Every per-object constant buffer, in slot order, for handing to a batch
-   * group. Carbon builds this array on the stack in `RenderBatchGroup`.
-   *
-   * @returns {Array<object>} One `Tr2ConstantBufferAL` per slot.
-   */
-  GetConstantBuffers()
-  {
-    return Array.from(
-      { length: ConstantBufferSlot.CBUFFER_COUNT },
-      (unused, slot) => this.GetConstantBuffer(slot)
-    );
-  }
-
-  /**
    * The global "objectId" TriVariable Carbon registers at context
    * construction and stamps per batch during picking in the donor before
    * 92483097. Retained for shipped primitive shaders using that scalar name.
