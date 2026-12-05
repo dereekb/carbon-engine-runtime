@@ -161,9 +161,10 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "plane"))
     {

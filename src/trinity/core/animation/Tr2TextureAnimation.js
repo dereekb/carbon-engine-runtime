@@ -88,9 +88,10 @@ export class Tr2TextureAnimation extends IInitialize
    * @implemented
    * @returns {boolean} True.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     this.ReadData();
     return true;

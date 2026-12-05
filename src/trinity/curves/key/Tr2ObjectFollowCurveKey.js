@@ -154,9 +154,10 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @param {string|null} propertyName Changed member name.
    * @returns {boolean} True.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName = null)
+  _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "object") || IsMatch(propertyName, "offsetLocatorName"))
     {

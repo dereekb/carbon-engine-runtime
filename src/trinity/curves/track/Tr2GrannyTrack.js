@@ -88,9 +88,10 @@ export class Tr2GrannyTrack extends ITriFunction
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "grannyResPath")) this.SetGrannyResource();
     if (IsMatch(propertyName, "name") || IsMatch(propertyName, "group"))

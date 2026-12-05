@@ -26,10 +26,10 @@ test("clearing ellipses disconnects dirty callbacks and empties the set", () =>
   let changes = 0;
   ellipse.SetDirtyFlag(() => changes++);
   Array.prototype.push.call(set.ellipses, ellipse);
-  ellipse.OnModified();
+  ellipse._OnNotifyMember();
   assert.equal(changes, 1);
   set.ClearEllipses();
-  ellipse.OnModified();
+  ellipse._OnNotifyMember();
   assert.equal(changes, 1);
   assert.equal(set.ellipses.length, 0);
   assert.doesNotThrow(() => set.ClearEllipses());

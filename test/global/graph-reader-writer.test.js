@@ -24,7 +24,7 @@ class Value extends IRoot
   child = null;
   other = null;
   items = [];
-  OnModified(name) { events.push([name, this.first, this.second, this.child]); }
+  _OnNotifyMember(name) { events.push([name, this.first, this.second, this.child]); }
 }
 meta.decorateField(Value, "first", type.int32);
 meta.decorateField(Value, "second", type.int32);
@@ -109,7 +109,7 @@ test("mapped Initialize suppresses NOTIFY even when initialization is disabled",
   {
     value = 4;
     Initialize() { events.push("initialize"); }
-    OnModified() { events.push("notify"); }
+    _OnNotifyMember() { events.push("notify"); }
   }
   meta.decorateField(Initialized, "value", type.int32);
   be.define({ name: "ValuesInitializedTest", interfaces: [ IInitialize, INotify ], members: [

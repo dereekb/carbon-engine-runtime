@@ -28,7 +28,7 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * updates the held item of that id, an item without one updates the held item at its place, and any other item is
  * made new.
  *
- * Each door hands its call to a new GraphUpdater, which holds nothing between calls. `BlueClasses` keeps Carbon's
+ * Each values or copy door uses a new GraphUpdater; notifications dispatch to the object. `BlueClasses` keeps Carbon's
  * own methods and meanings; these doors hold our names.
  *
  * @example
@@ -44,6 +44,24 @@ import { GraphUpdater } from "./GraphUpdater.js";
  */
 export class CjsBlueClassesGraph
 {
+
+  /**
+   * Tells one object about explicit keys or all its declared NOTIFY members.
+   * @adapted one native notification body call per supplied key, with ordered batch refusal aggregation.
+   * @param {object} object The object whose own members changed.
+   * @param {string|string[]} [keys] Explicit keys; omission asks ClassInfo for the NOTIFY keys.
+   * @param {object} [_options] Reserved caller options; no event or notification suppression is implemented.
+   * @returns {*} A single body's answer, or false only when one body in a batch answers false.
+   */
+  OnModified(object, keys, _options)
+  {
+    if (typeof keys === "string") return object._OnNotifyMember(keys);
+    if (keys === undefined) keys = ClassInfo.exposeToBlue(object.constructor).GetNotifyKeys();
+    let result = true;
+    for (const key of keys) if (object._OnNotifyMember(key) === false) result = false;
+    return result;
+  }
+
 
   /**
    * Reads an object's values.

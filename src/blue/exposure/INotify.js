@@ -32,11 +32,12 @@ export class INotify extends IRoot
    * @param {string|string[]|null} _propertyName The changed member's name in JavaScript.
    * @returns {boolean} False to halt the caller.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(_propertyName) {}
+  _OnNotifyMember(_propertyName) {}
 }
 
-meta.decorateMethod(INotify, "OnModified", meta.abstract);
+meta.decorateMethod(INotify, "_OnNotifyMember", meta.abstract);
 
 be.interface("INotify")(INotify);
 

@@ -239,9 +239,10 @@ export class EveChildCloud extends ITr2Renderable
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
    *   by its first use.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "preTesselationLevel"))
     {

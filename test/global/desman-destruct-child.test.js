@@ -342,7 +342,7 @@ class NotifyHolder extends INotify
 {
   child = null;
   changes = [];
-  OnModified(key) { this.changes.push([key, this.child]); return true; }
+  _OnNotifyMember(key) { this.changes.push([key, this.child]); return true; }
 }
 meta.decorateField(NotifyHolder, "child", type.object.ref(Child));
 be.define({ name: "DestructChildNotifyHolder", inherit: [INotify], interfaces: [INotify], members: [
@@ -375,7 +375,7 @@ test("a NOTIFY refusal or throw cannot cancel the already completed reference re
 class NotifyBoundary extends INotify
 {
   child = null;
-  OnModified() { return true; }
+  _OnNotifyMember() { return true; }
 }
 meta.decorateField(NotifyBoundary, "child", type.object.ref(Child));
 be.define({name: "DestructChildNotifyBoundary", inherit: [INotify], interfaces: [INotify],

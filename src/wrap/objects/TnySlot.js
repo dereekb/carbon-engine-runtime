@@ -123,8 +123,9 @@ export class TnySlot extends ICjsGraphRoot
      *
      * @param {string} name The member.
      * @returns {boolean} True.
+     * @adapted the graph root's OnModified dispatches to this per-member body.
      */
-    OnModified(name)
+    _OnNotifyMember(name)
     {
         if (name !== "resPath" && name !== "faction")
         {

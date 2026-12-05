@@ -75,9 +75,10 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (!IsMatch(propertyName, "animation")) return true;
     for (const material of this._materials)

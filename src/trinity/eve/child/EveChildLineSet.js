@@ -311,9 +311,10 @@ export class EveChildLineSet extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(name)
+  _OnNotifyMember(name)
   {
     if (IsMatch(name, "additiveBatches")) this.lineSet.SetAdditiveFlag(this.additiveBatches);
     this._updateLineSet = true;

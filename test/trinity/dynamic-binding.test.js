@@ -92,12 +92,12 @@ test("Tr2DynamicBinding resolves Carbon path forms and delay boundaries", t =>
 
   binding.bindingDelay = 0;
   binding.sourceObjectPath = "Source.children[-2]";
-  binding.OnModified();
+  binding._OnNotifyMember();
   binding.Update(101_000_000);
   assert.equal(destination.value, 8);
 
   binding.sourceObjectPath = "Source.children[wat]";
-  binding.OnModified();
+  binding._OnNotifyMember();
   assert.equal(binding.IsSourceValid(), false);
   assert.equal(binding.binding, null);
 });
@@ -143,7 +143,7 @@ test("Tr2DynamicBinding relinks from Blue's frame time at the relink", t =>
   destination.value = 0;
   frameTime = 201_000_000;
   binding.scale = 2;
-  binding.OnModified();
+  binding._OnNotifyMember();
   assert.equal(binding.Update(201_990_000), false);
   assert.equal(destination.value, 0);
   assert.equal(binding.Update(202_010_000), true);
@@ -275,13 +275,13 @@ test("Tr2PyValueBinding copies named portable object attributes", () =>
   binding.destinationObject = destination;
   binding.sourceAttribute = "sourceValue";
   binding.destinationAttribute = "destinationValue";
-  binding.OnModified();
+  binding._OnNotifyMember();
   assert.equal(binding.isValid, true);
   binding.CopyValue();
   assert.equal(destination.destinationValue, 9);
 
   binding.sourceAttribute = "missing";
-  binding.OnModified();
+  binding._OnNotifyMember();
   binding.CopyValue();
   assert.equal(destination.destinationValue, 9);
 });

@@ -88,9 +88,10 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(name)
+  _OnNotifyMember(name)
   {
     if (IsMatch(name, "value"))
     {

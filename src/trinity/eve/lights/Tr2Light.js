@@ -340,9 +340,10 @@ export class Tr2Light extends IInitialize
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "lightProfilePath")) this._ResolveLightProfile();
     return true;

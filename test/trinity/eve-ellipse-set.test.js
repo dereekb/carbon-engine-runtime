@@ -181,7 +181,7 @@ test("the segment count clamps to 16-512, the axes to 1e-4, and a second ellipse
   assert.deepEqual(indices.slice(96, 102), [ 32, 34, 33, 33, 34, 35 ], "the second ellipse starts at vertex 32");
 
   set.ribbonSegmentCount = 1000;
-  set.OnModified();
+  set._OnNotifyMember();
   set.UpdateSyncronous(new EveUpdateContext(), new EveChildUpdateParams());
   assert.equal(set._indexCount, 2 * 6 * 512, "1000 segments clamp down to 512");
 });
@@ -193,7 +193,7 @@ test("geometry rebuilds only while displayed and dirty; an emptied set drops its
   const ellipse = set.ellipses[0];
 
   ellipse.semiMajor = 8;
-  ellipse.OnModified();
+  ellipse._OnNotifyMember();
   assert.equal(set._geometryDirty, true, "an edited definition flags its set");
   set.display = false;
   set.UpdateSyncronous(new EveUpdateContext(), new EveChildUpdateParams());
@@ -206,7 +206,7 @@ test("geometry rebuilds only while displayed and dirty; an emptied set drops its
 
   set.ClearEllipses();
   assert.equal(set._geometryDirty, true);
-  ellipse.OnModified();
+  ellipse._OnNotifyMember();
   set.UpdateSyncronous(new EveUpdateContext(), new EveChildUpdateParams());
   assert.equal(set._indexCount, 0);
   assert.equal(set._vertexBuffer.IsValid(), false, "no ellipses, no vertex buffer");
@@ -391,11 +391,11 @@ test("the list binds, and Destruct unbinds, the definitions' dirty callbacks", (
   const ellipse = new EveEllipseDefinition();
   set.ellipses.Append(ellipse);
   set._geometryDirty = false;
-  ellipse.OnModified();
+  ellipse._OnNotifyMember();
   assert.equal(set._geometryDirty, true, "an inserted definition is bound");
 
   set.Destruct();
   set._geometryDirty = false;
-  ellipse.OnModified();
+  ellipse._OnNotifyMember();
   assert.equal(set._geometryDirty, false, "a destroyed set no longer hears its definitions");
 });

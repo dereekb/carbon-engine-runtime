@@ -11,8 +11,8 @@ import { BeClasses } from "../blueexposure/registry.js";
  * Creation and values route through Blue's graph service; the remaining doors still use CjsGraph. This root owns our values,
  * guid and destruct doors; {@link IRoot} owns Carbon's Blue behaviour.
  *
- * Planned: the OnModified(key | keys | undefined, opts) door lives here, including for classes that do not extend
- * IRoot. Carbon's OnModified bodies become _OnNotifyMember; this is not built yet.
+ * OnModified tells this object about selected keys through Blue's graph service. Native notification bodies
+ * are named _OnNotifyMember; classes without IRoot inheritance can use the same public door.
  */
 export class ICjsGraphRoot
 {
@@ -93,6 +93,18 @@ export class ICjsGraphRoot
   Clone(options)
   {
     return BeClasses.graph.Clone(this, options);
+  }
+
+  /**
+   * Tells this object of a member change or ordered batch through Blue's graph service.
+   * @adapted the graph supplies ordered JavaScript keys to the renamed native notification body.
+   * @param {string|string[]} [keys] Explicit keys, or all declared NOTIFY members when omitted.
+   * @param {object} [options] Passed to the graph service unchanged.
+   * @returns {*} The body's answer for one key; a batch returns false only when a body answers false.
+   */
+  OnModified(keys, options)
+  {
+    return BeClasses.graph.OnModified(this, keys, options);
   }
 
   /**

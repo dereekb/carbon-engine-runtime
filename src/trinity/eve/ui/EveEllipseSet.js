@@ -393,9 +393,10 @@ export class EveEllipseSet extends EveSpaceObjectChild
    * @param {*} [_value] The modified member.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this._MarkGeometryDirty();
     return true;

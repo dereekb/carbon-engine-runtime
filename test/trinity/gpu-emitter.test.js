@@ -63,7 +63,7 @@ test("GPU shared emitter preserves zeroed native colors and raw uint32 hash fiel
   other.Initialize();
   assert.equal(other._id, emitter._id);
   emitter.textureIndex = 0x80000001;
-  emitter.OnModified();
+  emitter._OnNotifyMember();
   assert.notEqual(emitter._paramsHash, hash);
 });
 
@@ -178,7 +178,7 @@ test("GPU unique emitter scales temporary structs, preserves local attractor and
   near(emitter.sizes, [1, 2, 3]);
   assert.equal(emitter._params.gravity, 3);
   assert.equal(emitter._paramsHash, requests[0].hash, "Carbon restores structs, not the scaled hash");
-  emitter.OnModified();
+  emitter._OnNotifyMember();
   assert.equal(emitter._id, id);
   args.parentTransform[12] = 100;
   emitter.SpawnParticles(args, null, null, 1);

@@ -449,9 +449,10 @@ export class Tr2ReflectionProbe extends INotify
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value)
+  _OnNotifyMember(_value)
   {
     this.DestroyRenderTargets();
     this.PrepareResources();

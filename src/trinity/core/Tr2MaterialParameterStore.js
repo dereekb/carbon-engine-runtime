@@ -83,9 +83,10 @@ export class Tr2MaterialParameterStore extends IInitialize
    * @param {string|null} propertyName Changed declaration name.
    * @returns {boolean} True after handling the notification.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "parentPath")) this._LoadParentResource();
     return true;

@@ -56,9 +56,10 @@ export class EveEllipseDefinition extends INotify
    * after any authored field changes.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this._dirtyFlag?.();
     return true;

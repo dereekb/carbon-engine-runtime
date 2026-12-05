@@ -487,10 +487,11 @@ export class Tr2LineSet extends IInitialize
    * @returns {boolean} True.
    * @delegates Tr2PrimitiveSet#OnModified
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(names)
+  _OnNotifyMember(names)
   {
-    return Tr2PrimitiveSet.prototype.OnModified.call(this, names);
+    return Tr2PrimitiveSet.prototype._OnNotifyMember.call(this, names);
   }
 
   /**

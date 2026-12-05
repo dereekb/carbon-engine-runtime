@@ -133,9 +133,10 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_name)
+  _OnNotifyMember(_name)
   {
     this._SetDirty();
     return true;

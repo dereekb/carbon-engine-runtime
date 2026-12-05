@@ -311,9 +311,10 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value)
+  _OnNotifyMember(value)
   {
     if (IsMatch(value, "reflectionMode") || IsMatch(value, "display"))
     {

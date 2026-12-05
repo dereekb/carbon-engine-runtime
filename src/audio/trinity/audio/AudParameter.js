@@ -56,9 +56,10 @@ export class AudParameter extends INotify
    * @param {string|null} propertyName Modified member name.
    * @returns {boolean} Always true when the calls complete.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "value") && AudGameObjResource.manager !== null
       && AudGameObjResource.manager.enabled && this._gameObjID)

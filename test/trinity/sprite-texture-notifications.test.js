@@ -38,7 +38,7 @@ test('atlas callbacks and explicit changed names use the same listener path',()=
   texture.AtlasTextureChanged({});texture.OnModified('rotation');
   texture.OnModified('scalingCenter');
   assert.deepEqual(seen,[texture,texture,texture]);
-  texture.OnModified(null);assert.deepEqual(seen,[texture,texture,texture,texture]);
+  texture._OnNotifyMember(null);assert.deepEqual(seen,[texture,texture,texture,texture]);
 });
 
 test('sprite texture notification requires the native callback contract',()=>{

@@ -86,8 +86,9 @@ export class Tr2GpuBuffer extends ITr2GpuBuffer
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(_names)
+  _OnNotifyMember(_names)
   {
     this.CreateBuffer(Tr2RenderContext_GetMainThreadRenderContext());
     return true;

@@ -500,8 +500,9 @@ export class BehaviorGroupBooster extends IInitialize
    * @param {string} value The modified member.
    * @returns {boolean} True.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(value)
+  _OnNotifyMember(value)
   {
     if (IsMatch(value, "haloFlareEffect"))
     {

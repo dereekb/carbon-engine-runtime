@@ -173,9 +173,10 @@ export class EveCircle extends IEveLineSetPath
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "completeness")) this.completeness = Math.min(2, Math.max(0, this.completeness));
     if (IsMatch(propertyName, "numSegments")) this.numSegments = Math.min(128, Math.max(1, this.numSegments));

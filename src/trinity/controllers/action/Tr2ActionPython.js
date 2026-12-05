@@ -202,9 +202,10 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {string} propertyName Modified authored member name.
    * @returns {boolean} True after successful notification.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (!IsMatch(propertyName, "module") && !IsMatch(propertyName, "className")) return true;
     const controller = this._controller;

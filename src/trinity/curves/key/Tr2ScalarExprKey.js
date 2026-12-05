@@ -194,9 +194,10 @@ export class Tr2ScalarExprKey extends IInitialize
    * @param {string} propertyName Modified property name; unused.
    * @returns {boolean} True after evaluation completes.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     const variables = this._expressionVariables();
     this.time = this.Evaluate(this.timeExpression, Number(this.time), variables);

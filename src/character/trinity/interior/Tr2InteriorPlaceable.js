@@ -375,9 +375,10 @@ export class Tr2InteriorPlaceable extends IRoot
    * @adapted changed declaration names replace native member addresses; the path
    *   branch retains precedence when a single notification contains both names.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "placeableResPath"))
     {

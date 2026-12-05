@@ -487,8 +487,9 @@ export class VideoPlayer extends INotify
    *
    * @adapted
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(_value = null) { this._serial++; return true; }
+  _OnNotifyMember(_value = null) { this._serial++; return true; }
 
   /**
    * Optional Carbon tick integration; decoded-frame notifications still own presentation timing.
@@ -501,7 +502,7 @@ export class VideoPlayer extends INotify
   /**
    * Carbon setter invalidates the upload cache when a target changes.
    *
-   * @adapted
+   * @adapted the public notification door receives the changed texture key to retain one invalidation.
    * @carbon
    */
   SetBgraTexture(texture)
@@ -511,7 +512,7 @@ export class VideoPlayer extends INotify
     this._texture = null;
     this._uploadedSource = null;
     this._bgraTexture = texture;
-    this.OnModified();
+    this.OnModified("_bgraTexture");
   }
 
   /**

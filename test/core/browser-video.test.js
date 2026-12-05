@@ -239,7 +239,7 @@ test("Carbon player methods use media nanoseconds, expose unknown alpha, clear a
   f.player.OnTick(1000000000,2000000000,null);assert.equal(f.counts.uploads,1);
   f.player.ClearTextures();assert.equal(f.texture.GetTexture(),first);
   assert.deepEqual(f.texture.GetAverageColor(),[0,0,0,0]);assert.equal(f.counts.uploads,2);
-  f.player.OnModified();f.player.OnTick(0,0,null);assert.equal(f.counts.uploads,3);
+  f.player._OnNotifyMember();f.player.OnTick(0,0,null);assert.equal(f.counts.uploads,3);
   const other=new TriTextureRes();other.Initialize("dynamic:/color/0,0,0,1", "");
   f.player.SetBgraTexture(other);assert.equal(f.player.GetBgraTexture(),other);
   assert.equal(f.texture.loadedBitmap,null);

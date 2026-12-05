@@ -140,9 +140,10 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "pickBufferID")) this.Rebuild();
     return true;

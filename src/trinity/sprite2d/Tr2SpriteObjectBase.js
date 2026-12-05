@@ -280,9 +280,10 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @param {string|null} _value Changed declaration name.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value)
+  _OnNotifyMember(_value)
   {
     this.SetDirty();
     return true;

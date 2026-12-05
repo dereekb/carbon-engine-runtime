@@ -81,12 +81,13 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "value") || IsMatch(propertyName, "invertReceivedValue")) this._ApplyValue();
-    super.OnModified(propertyName);
+    super._OnNotifyMember(propertyName);
     return true;
   }
 

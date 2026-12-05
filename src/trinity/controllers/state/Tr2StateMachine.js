@@ -150,9 +150,10 @@ export class Tr2StateMachine extends IListNotify
    * @param {string} propertyName Exposed member name.
    * @returns {boolean} True after the notification is handled.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "startState") && this.startState && this._controller) this.startState.Link(this);
     return true;

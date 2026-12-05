@@ -252,8 +252,9 @@ export class EveDistanceField extends IListNotify
    * @implemented
    * @carbon
    * @invalidates _updateDistanceCurve
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "minDistance") || IsMatch(propertyName, "maxDistance"))
     {

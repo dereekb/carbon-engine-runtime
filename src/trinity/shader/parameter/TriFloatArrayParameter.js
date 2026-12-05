@@ -89,9 +89,10 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_options = {})
+  _OnNotifyMember(_options = {})
   {
     this.RebuildEffectHandles(this._cachedEffect);
     return true;

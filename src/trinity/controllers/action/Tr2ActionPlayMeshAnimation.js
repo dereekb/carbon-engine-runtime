@@ -280,9 +280,10 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (this._controller && !this.HasDelayedBinding()
       && (IsMatch(propertyName, "destinationType") || IsMatch(propertyName, "path") || IsMatch(propertyName, "attribute")

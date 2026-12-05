@@ -127,7 +127,7 @@ test("locator cache selects the first locator and adds offset before normalized 
   assert.equal(queries, 1);
   set.locators.splice(0, 1);
   owner.InvalidateMergedLocators();
-  key.OnModified("offset"); key.OnModified(null);
+  key.OnModified("offset"); key._OnNotifyMember(null);
   key.GetValue(out); Near(out, [10, 23, 30]); assert.equal(queries, 1);
   key.OnModified("offsetLocatorName"); key.GetValue(out); Near(out, [112, 20, 30]); assert.equal(queries, 2);
   key.OnModified("object"); assert.equal(queries, 3);

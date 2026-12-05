@@ -265,9 +265,10 @@ export class SplineTunnelGroup extends IListNotify
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this.createSplineTunnels();
     return true;

@@ -19,7 +19,6 @@ import { ICustomPersist } from "./ICustomPersist.js";
 import { IInitialize } from "./IInitialize.js";
 import { IList } from "./IList.js";
 import { IRoot } from "./IRoot.js";
-import { INotify } from "./INotify.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 
@@ -624,6 +623,7 @@ export class GraphUpdater
    *   notifies every changed member inline. Native copying remains in Copier.js.
    *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
+   * @adapted graph changes notify one selected-key batch through the public root door, including plain graph classes.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
@@ -658,15 +658,8 @@ export class GraphUpdater
     // Carbon's Copier tells every changed member inline (Copier.cpp:141-146, :187).
     if (changed.length !== 0 && (this._copying ? init === null : !created))
     {
-      const notify = this._QueryThisInterface(dest, INotify);
-      if (notify !== null)
-      {
-        for (const key of new Set(changed))
-        {
-          if (entries.some(entry => entry.key === key && entry.notify)
-            && notify.OnModified(key) === false) throw GraphUpdater._FAILED;
-        }
-      }
+      const keys = [ ...new Set(changed) ].filter(key => entries.some(entry => entry.key === key && entry.notify));
+      if (keys.length !== 0 && dest.OnModified(keys) === false) throw GraphUpdater._FAILED;
     }
 
     if (this._copying)

@@ -778,8 +778,8 @@ test("model-free State labels native GetNextState and retained custom helpers", 
   const convenience = methodRow(Tr2StateMachineState, "CanTransition");
   assert.equal(Object.getPrototypeOf(Tr2StateMachineState.prototype), IListNotify.prototype);
   assert.equal(Object.getPrototypeOf(Tr2StateMachineTransition.prototype), INotify.prototype);
-  assert.equal(Object.hasOwn(Tr2StateMachineTransition.prototype, "OnModified"), true);
-  assert.notEqual(Tr2StateMachineTransition.prototype.OnModified, INotify.prototype.OnModified);
+  assert.equal(Object.hasOwn(Tr2StateMachineTransition.prototype, "_OnNotifyMember"), true);
+  assert.notEqual(Tr2StateMachineTransition.prototype._OnNotifyMember, INotify.prototype._OnNotifyMember);
 });
 
 /** Minimal authored Black framing; runtime declarations provide the schema. */

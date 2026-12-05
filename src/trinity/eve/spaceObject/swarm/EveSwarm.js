@@ -1005,11 +1005,12 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName = null)
+  _OnNotifyMember(propertyName = null)
   {
-    super.OnModified(propertyName);
+    super._OnNotifyMember(propertyName);
     if (IsMatch(propertyName, "debugShowForces"))
     {
       this.EnableSwarmForceDebug(this.debugShowForces);

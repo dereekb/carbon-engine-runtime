@@ -195,7 +195,7 @@ test("a per-frame brightness write does not throw away a light's profile", async
     assert.equal(light.lightProfile, profile, "a brightness write cleared the profile");
 
     light.SetBrightnessMultiplier(0.25);
-    light.OnModified();
+    light._OnNotifyMember();
     assert.equal(light.lightProfile, profile, "a bare settle cleared the profile");
 
     assert.deepEqual(stub.requests, [], "nothing should have been asked of the manager");

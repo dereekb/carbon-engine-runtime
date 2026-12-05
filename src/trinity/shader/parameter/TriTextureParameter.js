@@ -415,9 +415,10 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_propertyName)
+  _OnNotifyMember(_propertyName)
   {
     this._StopListening(this.resource);
     this._StopListening(this._lowResResource);

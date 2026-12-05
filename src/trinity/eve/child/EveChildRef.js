@@ -213,9 +213,10 @@ export class EveChildRef extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName = null)
+  _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "resPath") && this.loadChildAutomatically) this.LoadChild();
     if (IsMatch(propertyName, "display")) this.ReRegister();

@@ -14,7 +14,7 @@ test("Copier compares stored float bytes instead of AreEqual's tolerance", () =>
     value = 0;
     vector = new Float32Array(2);
     changes = [];
-    OnModified(name) { this.changes.push(name); return true; }
+    _OnNotifyMember(name) { this.changes.push(name); return true; }
   }
   meta.decorateField(FloatHost, "value", type.float32);
   meta.decorateField(FloatHost, "vector", type.vec2);
@@ -82,7 +82,7 @@ test("skipInitialize retains IInitialize's suppression of member notifications",
     value = 0;
     calls = [];
     Initialize() { this.calls.push("initialize"); return true; }
-    OnModified() { this.calls.push("notify"); return true; }
+    _OnNotifyMember() { this.calls.push("notify"); return true; }
   }
   meta.decorateField(Host, "value", type.int32);
   be.define({ name: "NativeCopierSkipInit", inherit: [ IRoot ], interfaces: [ IInitialize, INotify ], members: [

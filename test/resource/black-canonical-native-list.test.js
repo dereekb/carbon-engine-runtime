@@ -17,7 +17,7 @@ let setup, lastOwner;
 class Item extends IRoot {
     value = 0;
     parent = null;
-    OnModified() { setup.observe?.(this, lastOwner.items); }
+    _OnNotifyMember() { setup.observe?.(this, lastOwner.items); }
 }
 class WrongItem extends Item {}
 class Owner {

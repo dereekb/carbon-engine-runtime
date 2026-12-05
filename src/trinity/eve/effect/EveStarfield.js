@@ -208,9 +208,10 @@ export class EveStarfield extends INotify
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_name)
+  _OnNotifyMember(_name)
   {
     this._dirty = true;
     return true;

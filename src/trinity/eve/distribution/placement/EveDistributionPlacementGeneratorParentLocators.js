@@ -133,9 +133,10 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "locatorSetName")) this._regenerated = false;
     return true;

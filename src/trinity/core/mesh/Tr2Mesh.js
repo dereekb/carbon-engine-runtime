@@ -190,9 +190,10 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "geometryResPath"))
     {

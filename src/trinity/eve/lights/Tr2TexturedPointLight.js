@@ -126,12 +126,13 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "texturePath")) this.SetTexturePath(this._lightData.texturePath);
-    return super.OnModified(propertyName);
+    return super._OnNotifyMember(propertyName);
   }
 
   /**

@@ -28,13 +28,14 @@ export class Tr2BoundingLineSet extends Tr2LineSet
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(names)
+  _OnNotifyMember(names)
   {
     if (IsMatch(names, "minBounds") || IsMatch(names, "maxBounds"))
       this.UpdateBounds(this.minBounds, this.maxBounds);
     // Carbon calls Tr2PrimitiveSet::OnModified( value ) (Tr2BoundingLineSet.cpp:26).
-    return Tr2PrimitiveSet.prototype.OnModified.call(this, names);
+    return Tr2PrimitiveSet.prototype._OnNotifyMember.call(this, names);
   }
 
   /** m_maxBounds (Vector3) [READWRITE, NOTIFY, PERSIST] */

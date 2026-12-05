@@ -496,9 +496,10 @@ export class TriValueBinding extends INotify
    * @param {string|null} [_value] Changed member name.
    * @returns {boolean} Binding result.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this.Initialize();
     return true;

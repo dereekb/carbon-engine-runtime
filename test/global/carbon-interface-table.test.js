@@ -184,7 +184,7 @@ class InterfaceLifecycleParent extends ExposureRoot
   value = 0;
   calls = [];
   Initialize() { this.calls.push(["initialize", this.value]); return true; }
-  OnModified(name) { this.calls.push(["notify", name, this.value]); return true; }
+  _OnNotifyMember(name) { this.calls.push(["notify", name, this.value]); return true; }
 }
 meta.decorateField(InterfaceLifecycleParent, "value", type.int32);
 be.define({ name: "InterfaceTableLifecycleParent", interfaces: [ IInitialize, INotify ], members: [

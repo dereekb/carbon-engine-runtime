@@ -58,9 +58,10 @@ export class AudPosition extends IBluePlacementObserver
    * @implemented
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     return true;
   }

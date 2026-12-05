@@ -70,9 +70,10 @@ export class EveVirtualCameraBehaviourVector3Base extends INotify
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "name")) this.SetName(this.name);
     return true;

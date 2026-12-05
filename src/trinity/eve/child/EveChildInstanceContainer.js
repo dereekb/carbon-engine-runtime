@@ -313,9 +313,10 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
    * @param {*} [value=null] The modified member, by JavaScript key.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     // Blue's `locatorSet` is m_locatorSetName.
     if (IsMatch(value, "_source") || IsMatch(value, "locatorSet"))

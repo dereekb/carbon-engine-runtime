@@ -711,9 +711,10 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(names)
+  _OnNotifyMember(names)
   {
     if (IsMatch(names, "reflectionMode") || IsMatch(names, "display") || IsMatch(names, "reflectionEffect"))
       this.ReRegister();

@@ -150,7 +150,7 @@ test("SetRadius and OnModified both re-arm the parameter send", () =>
   denoiser.SetRadius(9);
 
   assert.equal(denoiser.radius, 9);
-  assert.equal(denoiser.OnModified(), true);
+  assert.equal(denoiser._OnNotifyMember(), true);
 });
 
 test("repeated denoising returns all local handles to the pool", () =>

@@ -36,7 +36,7 @@ class CopierNode extends IRoot
   byName = new Map();
   modified = [];
 
-  OnModified(name)
+  _OnNotifyMember(name)
   {
     this.modified.push(name);
     return true;
@@ -68,7 +68,7 @@ class CopierInitialized extends IRoot
     return true;
   }
 
-  OnModified()
+  _OnNotifyMember()
   {
     this.modified += 1;
     return true;
@@ -277,7 +277,7 @@ test("canonical members copy backing keys and indexes without invoking live prop
     changes = [];
     get label() { throw new Error("live getter must not run"); }
     set label(_value) { throw new Error("live setter must not run"); }
-    OnModified(name) { this.changes.push(name); return true; }
+    _OnNotifyMember(name) { this.changes.push(name); return true; }
   }
   meta.decorateField(CopierStoredSlots, "_slots", type.int32);
   meta.decorateField(CopierStoredSlots, "_slots", type.int32);
@@ -310,7 +310,7 @@ test("same-name inherited members copy derived first without merging declaration
   {
     baseValue = 0;
     changes = [];
-    OnModified(name) { this.changes.push([ name, this.derivedValue, this.baseValue ]); return true; }
+    _OnNotifyMember(name) { this.changes.push([ name, this.derivedValue, this.baseValue ]); return true; }
   }
   meta.decorateField(CopierStoredBase, "baseValue", type.int32);
   meta.define(CopierStoredBase, { name: "CopierStoredBase", interfaces: [ INotify ], members: [
@@ -394,7 +394,7 @@ test("false notification aborts after its member and before custom assignment", 
   {
     first = 0;
     second = 0;
-    OnModified(name) { calls.push(name); return false; }
+    _OnNotifyMember(name) { calls.push(name); return false; }
     AssignTo() { calls.push("assignment"); return true; }
   }
   meta.decorateField(CopierRejectNotification, "first", type.int32);
@@ -420,7 +420,7 @@ test("custom assignment precedes mapped initialization, which suppresses notific
     hidden = "";
     allowAssignment = true;
     allowInitialize = true;
-    OnModified() { throw new Error("IInitialize suppresses INotify"); }
+    _OnNotifyMember() { throw new Error("IInitialize suppresses INotify"); }
     AssignTo(dest)
     {
       calls.push([ "assignment", dest.value ]);

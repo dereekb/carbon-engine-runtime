@@ -5056,8 +5056,9 @@ export class EveSpaceObject2 extends IInitialize
    * @param {string|null} [propertyName] The changed member's exposed name.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(propertyName = null)
+  _OnNotifyMember(propertyName = null)
   {
     if (IsMatch(propertyName, "dirtLevel")) this.SetControllerVariable("DirtLevel", this.dirtLevel);
     if (IsMatch(propertyName, "clipSphereFactor") || IsMatch(propertyName, "clipSphereFactor2"))

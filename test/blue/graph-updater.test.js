@@ -301,12 +301,12 @@ function withoutGuids(values)
 }
 
 /** A class mapping INotify that counts what it is told; `a` has NOTIFY, `b` does not. */
-class NotifyNode
+class NotifyNode extends ICjsGraphRoot
 {
   a = 0;
   b = 0;
   modified = [];
-  OnModified(name) { this.modified.push(name); return true; }
+  _OnNotifyMember(name) { this.modified.push(name); return true; }
 }
 meta.decorateField(NotifyNode, "a", type.int32);
 meta.decorateField(NotifyNode, "b", type.int32);
@@ -734,11 +734,11 @@ test("a copy fails when an Initialize answers false, up through every nested cop
 });
 
 /** A class whose NOTIFY row's JavaScript key differs from its exposed name. */
-class DampingNode
+class DampingNode extends ICjsGraphRoot
 {
   dampingRatio = 1;
   modified = [];
-  OnModified(name) { this.modified.push(name); return true; }
+  _OnNotifyMember(name) { this.modified.push(name); return true; }
 }
 meta.decorateField(DampingNode, "dampingRatio", type.float32);
 meta.define(DampingNode, { name: "GraphUpdaterDampingNode", interfaces: [ INotify ], members: [
@@ -762,12 +762,12 @@ test("OnModified gets the member's JavaScript key from Update, a Copier copy and
 });
 
 /** A class whose OnModified refuses every change. */
-class RefusingNode
+class RefusingNode extends ICjsGraphRoot
 {
   a = 0;
   b = 0;
   modified = [];
-  OnModified(name) { this.modified.push(name); return false; }
+  _OnNotifyMember(name) { this.modified.push(name); return false; }
 }
 meta.decorateField(RefusingNode, "a", type.int32);
 meta.decorateField(RefusingNode, "b", type.int32);
@@ -824,13 +824,13 @@ test("an array whose elements Carbon names one by one is one member in values, t
 });
 
 /** A class whose NOTIFY members' hook reads both members, and one member without NOTIFY. */
-class HookNode
+class HookNode extends ICjsGraphRoot
 {
   a = 0;
   b = 0;
   quiet = 0;
   seen = [];
-  OnModified(name) { this.seen.push([ name, this.a, this.b ]); return true; }
+  _OnNotifyMember(name) { this.seen.push([ name, this.a, this.b ]); return true; }
 }
 meta.decorateField(HookNode, "a", type.int32);
 meta.decorateField(HookNode, "b", type.int32);
@@ -863,7 +863,7 @@ test("Update stores every member before notifying, so a hook sees the final stat
   assert.deepEqual(node.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
 });
 
-test("graph copy notifies after all values are set and stops on a false answer", () =>
+test("graph copy notifies every selected key after stores and fails if a body answers false", () =>
 {
   const source = new HookNode();
   source.a = 1;
@@ -873,8 +873,8 @@ test("graph copy notifies after all values are set and stops on a false answer",
   assert.equal(copy.quiet, 3);
   assert.deepEqual(copy.seen, [ [ "a", 1, 2 ], [ "b", 1, 2 ] ]);
   const refused = new HookNode();
-  refused.OnModified = name => { refused.seen.push(name); return false; };
+  refused._OnNotifyMember = name => { refused.seen.push(name); return false; };
   assert.equal(blue.classes.graph.Copy(refused, source), null);
-  assert.deepEqual(refused.seen, [ "a" ]);
+  assert.deepEqual(refused.seen, [ "a", "b" ]);
   assert.equal(refused.b, 2, "values were stored before the first notification");
 });

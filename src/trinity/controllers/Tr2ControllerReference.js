@@ -84,9 +84,10 @@ export class Tr2ControllerReference extends ITr2Controller
    * @param {string} propertyName Native exposed member name.
    * @returns {boolean} True after handling the notification.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "path"))
     {

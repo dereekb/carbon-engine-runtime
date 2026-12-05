@@ -734,6 +734,19 @@ export class BlueList extends Array
   }
 
   /**
+   * Tells this object about selected member changes through its explicit root base.
+   * @delegates IList#OnModified
+   * @adapted JavaScript declares the secondary root's notification door explicitly.
+   * @param {string|string[]} [keys] Explicit keys, or all declared NOTIFY members.
+   * @param {object} [options] Passed unchanged.
+   * @returns {*} The root notification result.
+   */
+  OnModified(keys, options)
+  {
+    return IList.prototype.OnModified.call(this, keys, options);
+  }
+
+  /**
    * Returns this object's values through its root interface.
    * @delegates IList#GetValues
    * @param {object} [options] The values options.

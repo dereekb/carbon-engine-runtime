@@ -353,9 +353,10 @@ export class EveChildContainer extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "display") || IsMatch(value, "displayFilter"))
     {

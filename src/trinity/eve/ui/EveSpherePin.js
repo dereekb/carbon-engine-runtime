@@ -283,9 +283,10 @@ export class EveSpherePin extends IInitialize
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(name)
+  _OnNotifyMember(name)
   {
     if (IsMatch(name, "geometryResPath")) this.InitializeGeometryResource();
     if (IsMatch(name, "pinEffectResPath")) this.pinEffect.SetEffectPathName(this.pinEffectResPath);

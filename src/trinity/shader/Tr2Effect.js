@@ -953,9 +953,10 @@ export class Tr2Effect extends Tr2Material
    * Re-runs Initialize after notified fields change; always returns true.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     this.Initialize();
     return true;

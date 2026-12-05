@@ -2031,9 +2031,10 @@ export class EveChildMesh extends EveSpaceObjectChild
    *   (cpp:198-217) and refreshes it only on notify or Initialize; ours keeps no
    *   cache and casts the mesh where the instanced interface is used.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "reflectionMode") || IsMatch(propertyName, "display")
       || IsMatch(propertyName, "mesh") || IsMatch(propertyName, "castShadow"))

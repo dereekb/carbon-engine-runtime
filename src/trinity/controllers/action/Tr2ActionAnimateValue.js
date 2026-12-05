@@ -232,9 +232,10 @@ export class Tr2ActionAnimateValue extends ITr2ControllerAction
    *   controller and its extra functions; ours drops the compiled program and
    *   recompiles through CjsControllerExpressionProgram with a Curve function.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (!this._runtime.controller) return true;
     if (IsMatch(propertyName, "path") || IsMatch(propertyName, "attribute") || IsMatch(propertyName, "destination") || IsMatch(propertyName, "delayBinding"))

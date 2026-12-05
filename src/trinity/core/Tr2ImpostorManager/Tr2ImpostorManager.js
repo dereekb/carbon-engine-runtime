@@ -196,9 +196,10 @@ export class Tr2ImpostorManager extends IInitialize
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     this.Initialize();
     return true;

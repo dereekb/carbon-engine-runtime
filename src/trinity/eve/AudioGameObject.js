@@ -154,9 +154,10 @@ export class AudioGameObject extends IWorldPosition
    * Applies a changed mute flag or name to the emitter after a model update.
    *
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "mute"))
     {

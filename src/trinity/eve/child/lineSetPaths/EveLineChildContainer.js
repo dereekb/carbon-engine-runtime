@@ -115,9 +115,10 @@ export class EveLineChildContainer extends IEveLineSetPath
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this._regenerate = true;
     return true;

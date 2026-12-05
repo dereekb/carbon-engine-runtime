@@ -186,16 +186,30 @@ export class CjsAvatarPart
     recipeVariation = "";
 
     /**
+     * Supplies the public graph notification door for this explicitly implemented interface.
+     * @delegates INotify#OnModified
+     * @adapted interface metadata does not install JavaScript methods on this plain class.
+     * @param {string|string[]} [keys] Explicit keys, or all declared NOTIFY members.
+     * @param {object} [options] Passed unchanged.
+     * @returns {*} The root notification result.
+     */
+    OnModified(keys, options)
+    {
+        return INotify.prototype.OnModified.call(this, keys, options);
+    }
+
+    /**
      * Blue's notify: a `NOTIFY` member changed, set through the attribute set or committed. A value its layers draw
      * marks the part's values changed (`SetValuesDirty`): the colours and specular colours, which its layers draw in
      * when they are its own, and the weight, a weighted part type's layers' strength; their layers take them without a
      * rebuild. Every other member marks the part dirty (`SetDirty`), as a sprite does for any member
      * (`Tr2SpriteObjectBase::OnModified`, `Tr2SpriteObject.cpp:124-128`). The members are matched by name, as
      * `EveBoosterSet2::OnModified` matches its colour members (`EveBoosterSet2.cpp:660-686`).
+     * @adapted the root public notification door dispatches each key to this body.
      * @param {string} value The member that changed.
      * @returns {boolean} True: the change is taken.
      */
-    OnModified(value)
+    _OnNotifyMember(value)
     {
         if (IsMatch(value, "color1") || IsMatch(value, "color2") || IsMatch(value, "color3")
             || IsMatch(value, "specularColor1") || IsMatch(value, "specularColor2") || IsMatch(value, "specularColor3")

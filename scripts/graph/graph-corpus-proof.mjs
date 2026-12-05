@@ -79,7 +79,7 @@ for (const { type } of getClassRegistrations())
 {
   for (let proto = type.prototype; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto))
   {
-    for (const method of [ "Initialize", "OnModified", "OnListModified" ])
+    for (const method of [ "Initialize", "_OnNotifyMember", "OnListModified" ])
     {
       const descriptor = Object.getOwnPropertyDescriptor(proto, method);
       if (!descriptor || typeof descriptor.value !== "function" || seenFns.has(descriptor.value)) continue;
@@ -88,7 +88,7 @@ for (const { type } of getClassRegistrations())
       {
         if (!tracing) return original.apply(this, args);
         const who = nameOf(this);
-        if (method === "OnModified")
+        if (method === "_OnNotifyMember")
         {
           const names = Array.isArray(args[0]) ? args[0] : args[0] instanceof Set ? [ ...args[0] ] : [ args[0] ];
           for (const name of names) trace.push(`${who}.OnModified(${String(name)})`);

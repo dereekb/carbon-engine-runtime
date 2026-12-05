@@ -184,7 +184,7 @@ test("shader TriFloatArrayParameter copies vector4 rows as graph data", () =>
   }));
   assert(parameter.usedByCurrentEffect);
   parameter.name = "Missing";
-  parameter.OnModified();
+  parameter._OnNotifyMember();
   assert(!parameter.usedByCurrentEffect);
 });
 test("promoted shader classes are skipped by generated shader barrels", async () =>

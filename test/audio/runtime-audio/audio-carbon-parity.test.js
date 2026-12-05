@@ -292,7 +292,7 @@ test("AudPosition retains Carbon placement-observer values without browser globa
   assert.deepEqual(Array.from(position.value.front), [ 1, 0, 0 ]);
   assert.deepEqual(Array.from(position.value.top), [ 0, 0, 1 ]);
   assert.deepEqual(Array.from(position.value.position), [ 4, 5, 6 ]);
-  assert.equal(position.OnModified(), true);
+  assert.equal(position._OnNotifyMember(), true);
 });
 
 test("SpatialAudioSettings and AudManager expose Carbon defaults and delegates", () =>

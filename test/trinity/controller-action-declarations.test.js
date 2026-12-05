@@ -44,15 +44,15 @@ const A = ITr2ControllerAction, U = ITr2Updateable, N = INotify, I = IInitialize
 const cases = [
   {
     name: "Tr2ActionAnimateCurveSet", Type: Tr2ActionAnimateCurveSet, modelFree: true, nominal: [A, U, N], query: [Tr2ActionAnimateCurveSet, A, U, N],
-    own: ["Link", "Unlink", "Start", "Stop", "RebaseSimTime", "Update", "OnModified"]
+    own: ["Link", "Unlink", "Start", "Stop", "RebaseSimTime", "Update", "_OnNotifyMember"]
   },
   {
     name: "Tr2ActionAnimateValue", Type: Tr2ActionAnimateValue, modelFree: true, nominal: [A, U, N], query: [Tr2ActionAnimateValue, A, U, N],
-    own: ["Link", "Unlink", "Start", "Stop", "RebaseSimTime", "Update", "OnModified"]
+    own: ["Link", "Unlink", "Start", "Stop", "RebaseSimTime", "Update", "_OnNotifyMember"]
   },
   {
     name: "Tr2ActionBindRTPC", Type: Tr2ActionBindRTPC, modelFree: true, nominal: [A, U, N], query: [Tr2ActionBindRTPC, A, U, N],
-    own: ["Link", "Unlink", "Start", "Stop", "Update", "OnModified"]
+    own: ["Link", "Unlink", "Start", "Stop", "Update", "_OnNotifyMember"]
   },
   {
     name: "Tr2ActionCallback", Type: Tr2ActionCallback, modelFree: true, nominal: [A], query: [Tr2ActionCallback, A],
@@ -72,7 +72,7 @@ const cases = [
   },
   {
     name: "Tr2ActionPlayMeshAnimation", Type: Tr2ActionPlayMeshAnimation, modelFree: true, nominal: [A, N], query: [Tr2ActionPlayMeshAnimation, A, N],
-    own: ["Link", "Unlink", "Start", "Stop", "OnModified"]
+    own: ["Link", "Unlink", "Start", "Stop", "_OnNotifyMember"]
   },
   {
     name: "Tr2ActionPlaySound", Type: Tr2ActionPlaySound, modelFree: true, nominal: [A], query: [Tr2ActionPlaySound, A],
@@ -80,7 +80,7 @@ const cases = [
   },
   {
     name: "Tr2ActionPython", Type: Tr2ActionPython, modelFree: true, nominal: [A, U, N, I, P], query: [Tr2ActionPython, A, U, N, I, P],
-    own: ["Initialize", "OnModified", "Link", "Unlink", "Start", "Stop", "Update",
+    own: ["Initialize", "_OnNotifyMember", "Link", "Unlink", "Start", "Stop", "Update",
       "GetWriteBufferAndSize", "ReleaseWriteBuffer", "AllocateReadBuffer", "SetBufferAndSize"]
   },
   {
@@ -101,7 +101,7 @@ const cases = [
   },
   {
     name: "Tr2ActionSetExternalControllerVariable", Type: Tr2ActionSetExternalControllerVariable, modelFree: true, nominal: [A, N], query: [Tr2ActionSetExternalControllerVariable, A, N],
-    own: ["Link", "Unlink", "Start", "OnModified"]
+    own: ["Link", "Unlink", "Start", "_OnNotifyMember"]
   },
   {
     name: "Tr2ActionSetShaderOption", Type: Tr2ActionSetShaderOption, modelFree: true, nominal: [A], query: [Tr2ActionSetShaderOption, A],
@@ -109,7 +109,7 @@ const cases = [
   },
   {
     name: "Tr2ActionSetValue", Type: Tr2ActionSetValue, modelFree: true, nominal: [A, N], query: [Tr2ActionSetValue, A, N],
-    own: ["Link", "Unlink", "Start", "OnModified"]
+    own: ["Link", "Unlink", "Start", "_OnNotifyMember"]
   },
   {
     name: "Tr2ActionSpawnParticles", Type: Tr2ActionSpawnParticles, modelFree: true, nominal: [A], query: [Tr2ActionSpawnParticles, A],

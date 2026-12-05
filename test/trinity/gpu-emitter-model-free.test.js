@@ -28,10 +28,10 @@ test("real pillar GPU emitter initializes and Setup hashes copied structs exactl
   assert.deepEqual(Array.from(emitter._emitter.positionPrevious), [7, 8, 9]);
   assert.deepEqual(Array.from(emitter._params.attractorPosition), [1, 2, 3]);
   assert.equal(emitter._params.attractorStrength, -125);
-  emitter.OnModified();
+  emitter._OnNotifyMember();
   assert.deepEqual(calls, ["hash", "id", "hash", "id"],
     "negative control: the old extra settle hashes and generates identity twice");
-  assert.equal("SetValues" in emitter, false);
+  assert.equal(emitter.SetValues, ExposureRoot.prototype.SetValues, "values use the inherited root door");
   assert.deepEqual(exposedInterfaces(Tr2GpuSharedEmitter), new Set([ExposureRoot, Tr2GpuSharedEmitter, IInitialize, INotify, ITr2GenericEmitter]));
   assert.deepEqual(exposedInterfaces(Tr2GpuUniqueEmitter), new Set([ExposureRoot, Tr2GpuUniqueEmitter, Tr2GpuSharedEmitter, IInitialize, INotify, ITr2GenericEmitter]));
 });

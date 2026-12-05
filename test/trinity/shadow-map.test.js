@@ -129,7 +129,7 @@ test("SetupShadowSplit keeps logical matrices and reverses Carbon compositions",
   const shadowMap = new core.Tr2ShadowMap();
   shadowMap.Setup(1024, 4, true);
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.DYNAMIC;
-  shadowMap.OnModified();
+  shadowMap._OnNotifyMember();
   shadowMap.UpdateSplitValues(25, 400);
   shadowMap.disableShimmer = false;
 
@@ -208,7 +208,7 @@ test("disableShimmer snaps each split to a texel-aligned cube", () =>
   const shadowMap = new core.Tr2ShadowMap();
   shadowMap.Setup(2048, 1, true);
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.MANUAL;
-  shadowMap.OnModified();
+  shadowMap._OnNotifyMember();
   shadowMap.SplitNr0 = 200;
   const setup = shadowMap.SetupShadowSplit(0, mat4.create(), [ 0.25, -1, 0.5 ], 2, -1, 1, 1, -1);
   const range = shadowMap.perSplitData.CascadeRanges[0];

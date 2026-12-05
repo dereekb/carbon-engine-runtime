@@ -369,9 +369,10 @@ export class EveChildTurret extends EveChildMesh
    * @adapted the firing effect loads asynchronously (_LoadFiringEffectFromPath)
    *   where Carbon's LoadObject is synchronous.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "impactSize") || IsMatch(value, "impactBehaviour"))
     {
@@ -381,7 +382,7 @@ export class EveChildTurret extends EveChildMesh
     {
       this._LoadFiringEffectFromPath();
     }
-    return super.OnModified(value);
+    return super._OnNotifyMember(value);
   }
 
   /**

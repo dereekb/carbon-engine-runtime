@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
+import { rejectStaleNotificationCalls } from "./lib/notification-lint.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRoot = path.join(root, "src");
@@ -106,7 +107,8 @@ for (const file of await sourceFiles(sourceRoot))
             ast: false,
             plugins: [
                 [ "@babel/plugin-proposal-decorators", { version: "2023-11" } ],
-                rejectReasonDecorator
+                rejectReasonDecorator,
+                rejectStaleNotificationCalls
             ]
         });
     }

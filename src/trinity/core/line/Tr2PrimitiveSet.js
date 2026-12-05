@@ -50,8 +50,9 @@ export class Tr2PrimitiveSet extends ITr2Renderable
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(names)
+  _OnNotifyMember(names)
   {
     if (IsMatch(names, "color")) this.SetCurrentColor(this.color);
     return true;

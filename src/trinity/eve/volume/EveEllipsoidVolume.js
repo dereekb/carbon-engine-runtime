@@ -290,9 +290,10 @@ export class EveEllipsoidVolume extends IEveVolume
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     this.Setup();
     return true;

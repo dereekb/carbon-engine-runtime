@@ -165,9 +165,10 @@ export class Tr2DistanceTracker extends ITriFunction
    * @param {string|null} [_value=null] Unused notified member identity.
    * @returns {boolean} True after updating the stored value.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this.UpdateValue(CcpTime.timeAsDouble(blue.os.GetCurrentFrameTime()));
     return true;

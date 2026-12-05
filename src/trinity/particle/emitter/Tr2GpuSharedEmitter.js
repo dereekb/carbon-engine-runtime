@@ -244,9 +244,10 @@ export class Tr2GpuSharedEmitter extends IInitialize
    * @adapted the Blue members are separate JS fields, so they are first copied
    *   into the packed parameter block Carbon maps them onto directly.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     this._ReadParameters();
     this.UpdateHash();

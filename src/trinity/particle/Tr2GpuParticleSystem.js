@@ -630,9 +630,10 @@ export class Tr2GpuParticleSystem extends IInitialize
    * @param {string} propertyName The Blue name that changed.
    * @returns {boolean} True.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     for (const slot of EFFECT_SLOTS)
     {

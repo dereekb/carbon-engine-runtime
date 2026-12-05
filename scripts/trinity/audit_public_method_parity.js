@@ -45,6 +45,7 @@ for (const entry of promoted)
 // Shared abstract declarations establish ancestry, but do not supply implementations to derived classes.
 const baseClasses = new Map([
   ...interfaceClasses,
+  ...await ReadJavaScriptClasses(path.join(root, "src", "global", "graph")),
   ...await ReadJavaScriptClasses(path.join(root, "src", "blue")),
   ...await ReadJavaScriptClasses(path.join(root, "src", "trinityal")),
   ...classes

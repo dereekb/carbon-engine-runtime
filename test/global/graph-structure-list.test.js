@@ -21,7 +21,7 @@ class StructureOwner extends IRoot
 {
   list = new BlueStructureList(ScalarRow);
   notifications = [];
-  OnModified(name) { this.notifications.push([name, this.list.GetSize()]); }
+  _OnNotifyMember(name) { this.notifications.push([name, this.list.GetSize()]); }
 }
 meta.decorateField(StructureOwner, "list", type.structList("GraphStructureScalarRowTest"));
 be.define({ name: "GraphStructureOwnerTest", interfaces: [INotify], members: [[be.ATTR, "list", be.PERSIST | be.NOTIFY]] })(StructureOwner);

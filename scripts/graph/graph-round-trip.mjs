@@ -59,7 +59,7 @@ for (const { type } of getClassRegistrations())
 {
   for (let proto = type.prototype; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto))
   {
-    for (const method of [ "Initialize", "OnModified", "OnListModified" ])
+    for (const method of [ "Initialize", "_OnNotifyMember", "OnListModified" ])
     {
       const descriptor = Object.getOwnPropertyDescriptor(proto, method);
       if (!descriptor || typeof descriptor.value !== "function" || wrapped.has(descriptor.value)) continue;

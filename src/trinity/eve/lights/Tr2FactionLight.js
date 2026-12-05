@@ -439,9 +439,10 @@ export class Tr2FactionLight extends Tr2Light
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "isSpotlight"))
     {
@@ -451,7 +452,7 @@ export class Tr2FactionLight extends Tr2Light
     {
       this.SetLightColorFromFactionColor();
     }
-    return super.OnModified(propertyName);
+    return super._OnNotifyMember(propertyName);
   }
 
   /**

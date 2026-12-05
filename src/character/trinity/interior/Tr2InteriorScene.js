@@ -1527,9 +1527,10 @@ export class Tr2InteriorScene extends IInitialize
    *
    * @adapted also registers the variables of our `backgroundCubemapVariableNames` when they change.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(name)
+  _OnNotifyMember(name)
   {
     if (IsMatch(name, "backgroundCubemapPath")) this.SetBackgroundCubemapResPath();
     if (IsMatch(name, "backgroundCubemapVariableNames")) this._RegisterBackgroundCubeMapVariables();

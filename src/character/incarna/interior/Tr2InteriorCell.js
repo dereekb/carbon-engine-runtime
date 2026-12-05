@@ -200,8 +200,9 @@ export class Tr2InteriorCell extends IRoot
    * @implemented
    * @param {string} name The changed member.
    * @returns {boolean} true.
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(name)
+  _OnNotifyMember(name)
   {
     if (IsMatch(name, "reflectionMapPath"))
     {

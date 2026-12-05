@@ -1337,9 +1337,10 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {*} value The modified Blue value.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value)
+  _OnNotifyMember(value)
   {
     if (IsMatch(value, "maxSpriteCount"))
     {

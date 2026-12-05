@@ -276,7 +276,7 @@ test("Sprite2D value helpers preserve Carbon vertices, transforms, and dirty sta
   sprite.SetDisplayHeight(32);
   assert.equal(sprite.isDirty, false);
   assert.equal(sprite.IsAuxMouseover(), false);
-  assert.equal(sprite.OnModified(null), true);
+  assert.equal(sprite._OnNotifyMember(null), true);
   assert.equal(sprite.isDirty, true);
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "display")), "boolean");
   assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "displayX")), "float32");
@@ -1465,7 +1465,7 @@ test("EveLineChildContainer owns portable child traversal and aggregate bounds",
 
   const container = new EveLineChildContainer();
   container.lines.push(makePath([0, 0, 0, 1], 2), makePath([4, 0, 0, 2], 3));
-  container.OnModified();
+  container._OnNotifyMember();
   assert.equal(container.Update({}, {}), true);
   assert.equal(container.GetPointCount(), 5);
   assert.deepEqual(Array.from(container.GetBoundingSphere(vec4.create())), [2, 0, 0, 4]);

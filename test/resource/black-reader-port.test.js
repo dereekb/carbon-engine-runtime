@@ -597,7 +597,7 @@ test("native IInitialize ancestry does not bypass an own exposure table that omi
         value = 0;
         calls = [];
         Initialize() { this.calls.push("initialize"); return true; }
-        OnModified(member) { this.calls.push(member); return true; }
+        _OnNotifyMember(member) { this.calls.push(member); return true; }
     }
     meta.decorateField(Host, "value", type.uint32);
     be.define({ name: "BlackPortNativeInitialize", interfaces: [ INotify ], members: [

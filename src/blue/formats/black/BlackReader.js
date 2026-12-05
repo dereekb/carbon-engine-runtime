@@ -1232,6 +1232,19 @@ export class BlackReader extends IRootReaderBase
   }
 
   /**
+   * Tells this object about selected member changes through its explicit root base.
+   * @delegates IBlueObjectBuilder#OnModified
+   * @adapted JavaScript declares the secondary root's notification door explicitly.
+   * @param {string|string[]} [keys] Explicit keys, or all declared NOTIFY members.
+   * @param {object} [options] Passed unchanged.
+   * @returns {*} The root notification result.
+   */
+  OnModified(keys, options)
+  {
+    return IBlueObjectBuilder.prototype.OnModified.call(this, keys, options);
+  }
+
+  /**
    * Returns this object's values through its root interface.
    * @delegates IBlueObjectBuilder#GetValues
    * @param {object} [options] The values options.

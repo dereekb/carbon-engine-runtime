@@ -304,7 +304,7 @@ test("a write that names nothing does not throw away the geometry", async () =>
     assert.equal(mesh.GetGeometryResource(), geometry, "an unrelated write cleared the geometry");
 
     // A bare settle must not either.
-    mesh.OnModified();
+    mesh._OnNotifyMember();
     assert.equal(mesh.GetGeometryResource(), geometry, "a bare settle cleared the geometry");
 
     assert.deepEqual(stub.requests, [], "nothing should have been asked of the manager");

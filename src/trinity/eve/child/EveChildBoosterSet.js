@@ -449,9 +449,10 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     if (this.glows && (IsMatch(value, "glowScale") || IsMatch(value, "haloScaleX") || IsMatch(value, "haloScaleY")
       || IsMatch(value, "symHaloScale") || IsMatch(value, "glowColor") || IsMatch(value, "warpGlowColor")

@@ -140,9 +140,10 @@ export class EveMultiEffectParameter extends INotify
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "object") && this._owner) this._owner.Rebind();
     return true;

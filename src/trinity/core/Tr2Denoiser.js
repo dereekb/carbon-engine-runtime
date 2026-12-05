@@ -334,9 +334,10 @@ export class Tr2Denoiser extends INotify
    * @implemented
    * @returns {boolean} True, as Carbon's does.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified()
+  _OnNotifyMember()
   {
     this._parametersDirty = true;
     return true;

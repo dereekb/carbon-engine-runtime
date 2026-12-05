@@ -109,9 +109,10 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(names)
+  _OnNotifyMember(names)
   {
     if (IsMatch(names, "multiplier") || IsMatch(names, "sourceObject") || IsMatch(names, "sourceLocatorSet"))
       this.Rebuild();

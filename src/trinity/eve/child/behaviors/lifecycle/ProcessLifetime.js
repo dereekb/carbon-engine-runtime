@@ -179,9 +179,10 @@ export class ProcessLifetime extends IBehavior
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this.UpdateTunnelRegistry();
     return true;

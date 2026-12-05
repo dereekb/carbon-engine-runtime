@@ -118,9 +118,10 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @param {string|null} _propertyName Unused modified member name.
    * @returns {boolean} Always true after both operations succeed.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_propertyName)
+  _OnNotifyMember(_propertyName)
   {
     this._writeDestination();
     this._markDirty();

@@ -367,9 +367,10 @@ export class EveChildEffectPropagator extends EveChildContainer
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(value = null)
+  _OnNotifyMember(value = null)
   {
     if (IsMatch(value, "_effect"))
     {
@@ -399,7 +400,7 @@ export class EveChildEffectPropagator extends EveChildContainer
       }
     }
 
-    return super.OnModified(value);
+    return super._OnNotifyMember(value);
   }
 
   /**

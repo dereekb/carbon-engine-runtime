@@ -244,9 +244,10 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_value = null)
+  _OnNotifyMember(_value = null)
   {
     this.RequestRegeneration();
     return true;

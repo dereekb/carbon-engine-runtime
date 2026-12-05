@@ -65,9 +65,10 @@ export class EveCloudVolumeBall extends INotify
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_names)
+  _OnNotifyMember(_names)
   {
     // JavaScript WeakRef replaces BlueWeakRef without keeping the editor alive.
     const owner = this._owner?.deref();

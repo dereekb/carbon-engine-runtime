@@ -1167,8 +1167,9 @@ export class Tr2ParticleSystem extends IInitialize
    * @adapted the useSimTimeRebase branch does not register: no TiDi sync reaches
    *   the browser (BlueOS.RegisterForSimTimeRebase).
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(names)
+  _OnNotifyMember(names)
   {
     if (IsMatch(names, "requiresSorting"))
       this._indexes = this.requiresSorting && this._maxParticleCount ? new Array(this._maxParticleCount) : [];

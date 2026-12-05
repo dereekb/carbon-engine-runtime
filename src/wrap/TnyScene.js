@@ -141,8 +141,9 @@ export class TnyScene extends ICjsGraphRoot
      * @adapted Tny forwards live scene writes and tells its UI listener.
      * @param {string} name Member or registration name.
      * @returns {boolean}
+     * @adapted the graph root's OnModified dispatches to this per-member body.
      */
-    OnModified(name)
+    _OnNotifyMember(name)
     {
         if (this._unavailable.has(name))
         {

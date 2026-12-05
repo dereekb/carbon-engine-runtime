@@ -145,9 +145,10 @@ export class EveCloudEditableVolume extends IInitialize
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(_names)
+  _OnNotifyMember(_names)
   {
     this.OnVolumeModified();
     return true;

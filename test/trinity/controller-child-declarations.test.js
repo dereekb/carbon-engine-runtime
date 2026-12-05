@@ -77,10 +77,10 @@ test("child declarations preserve their own concrete notification and initializa
 {
   for (const [Type, method, Interface] of [
     [Tr2StateMachine, "OnListModified", IListNotify],
-    [Tr2StateMachine, "OnModified", INotify],
+    [Tr2StateMachine, "_OnNotifyMember", INotify],
     [Tr2StateMachine, "OnSimClockRebase", ISimTimeRebaseNotify],
     [Tr2ControllerFloatVariable, "Initialize", IInitialize],
-    [Tr2ControllerFloatVariable, "OnModified", INotify],
+    [Tr2ControllerFloatVariable, "_OnNotifyMember", INotify],
     [Tr2ControllerEventHandler, "OnListModified", IListNotify]
   ])
   {

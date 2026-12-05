@@ -562,7 +562,7 @@ test("EveChildMesh acts on what changed, the way Carbon's three tests do", () =>
   // A notification without an identity matches no native member.
   calls.length = 0;
   owner.reasons.length = 0;
-  child.OnModified();
+  child._OnNotifyMember();
   assert.deepEqual(calls, []);
   assert.deepEqual(owner.reasons, []);
   CjsGraph.set(child, { translation: [1, 2, 3] });

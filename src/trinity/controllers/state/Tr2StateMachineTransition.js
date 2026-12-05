@@ -127,9 +127,10 @@ export class Tr2StateMachineTransition extends INotify
    * @param {string} propertyName Exposed authored member name.
    * @returns {boolean} True after the notification is handled.
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (!this._source) return true;
     if (IsMatch(propertyName, "condition"))

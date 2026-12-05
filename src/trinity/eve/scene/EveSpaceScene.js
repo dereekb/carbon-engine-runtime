@@ -2171,9 +2171,10 @@ export class EveSpaceScene extends ITr2Scene
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(property)
+  _OnNotifyMember(property)
   {
     if (IsMatch(property, "reflectionProbe") || IsMatch(property, "envMapResPath"))
     {

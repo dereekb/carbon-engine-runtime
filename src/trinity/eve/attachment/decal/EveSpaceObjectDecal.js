@@ -305,8 +305,9 @@ export class EveSpaceObjectDecal extends IInitialize
    * @implemented
    * @carbon
    * @invalidates _decalGeometry
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (IsMatch(propertyName, "position") || IsMatch(propertyName, "rotation") || IsMatch(propertyName, "scaling"))
     {

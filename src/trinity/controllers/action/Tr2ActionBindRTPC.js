@@ -205,9 +205,10 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *
    * @implemented
    * @carbon
+   * @adapted the graph root's OnModified dispatches to this per-member body.
    */
 
-  OnModified(propertyName)
+  _OnNotifyMember(propertyName)
   {
     if (this._runtime.controller && IsMatch(propertyName, "value"))
     {

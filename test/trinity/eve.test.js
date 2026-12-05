@@ -58,10 +58,10 @@ test("ellipse definitions keep Carbon defaults and dirty their owning set", () =
 
   let dirtied = 0;
   definition.SetDirtyFlag(() => dirtied++);
-  assertEquals(definition.OnModified(), true);
+  assertEquals(definition._OnNotifyMember(), true);
   assertEquals(dirtied, 1);
   definition.SetDirtyFlag(null);
-  definition.OnModified();
+  definition._OnNotifyMember();
   assertEquals(dirtied, 1);
 
   const set = new EveEllipseSet();

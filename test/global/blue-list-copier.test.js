@@ -160,7 +160,7 @@ test("array declarations preserve explicit storage and notify the owner after li
     items = new BlueList(ItemContract);
     modified = [];
 
-    OnModified(name)
+    _OnNotifyMember(name)
     {
       assert.equal(observer.events.at(-1).event, BELIST_LOADFINISHED);
       this.modified.push([ name, this.items, this.items[0].value ]);

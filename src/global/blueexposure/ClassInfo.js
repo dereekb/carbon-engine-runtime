@@ -455,6 +455,31 @@ export class ClassInfo
   }
 
   /**
+   * The JavaScript keys of this class's selected NOTIFY rows, without reading instance values.
+   * Compiled rows retain their primary same-name order; omitted properties follow within their owner.
+   * A nearer name claims its row before NOTIFY filtering, including a nearer quiet property.
+   * @adapted the graph batches native member notifications by JavaScript key, including unsaved accessors.
+   * @returns {string[]} The selected keys in declaration-chain order.
+   */
+  GetNotifyKeys()
+  {
+    ClassInfo.ready(this);
+    const keys = [], names = new Set();
+    for (const owner of this.compiled.chain)
+    {
+      const rows = owner.compiled.ownMembers.slice();
+      for (const row of owner.memberTable) if (!rows.includes(row)) rows.push(row);
+      for (const row of rows)
+      {
+        if (names.has(row.name)) continue;
+        names.add(row.name);
+        if (row.notify) keys.push(row.key);
+      }
+    }
+    return keys;
+  }
+
+  /**
    * Ours: enumerates rows of the selected origins, starting at the class and following `parentClassInfo`. Each name
    * takes its rows from the nearest class with a row of a selected origin. A class's own rows
    * of one name (an attribute beside a property) stay together, as its compiled rows hold them
