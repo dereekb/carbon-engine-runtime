@@ -1023,14 +1023,15 @@ export class BlueVariable
    * Carbon: ConvertFromPython<IROOTPTR> (blueexposure/BlueVariable.cpp:352-401): None clears the member; otherwise
    * an object, which must have the row's interface when the row names one.
    *
-   * @adapted Update retires an accepted replacement through its supplied manager before storing it; raw conversion keeps direct reference assignment.
+   * @adapted Update retires an accepted replacement, or a list item it converts to null, through its supplied manager before storing it; raw conversion keeps direct reference assignment.
    *   The interface test reads the object's compiled interfaces, Carbon's QueryInterface.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
    * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructChild(options): boolean,
-   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index.
+   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index or, when
+   *   the holder is the member's list, the item's position in it.
    * @returns {boolean} False for an invalid object or refused removal.
    * @throws {TypeError} When an update removes an existing pointer without its manager.
    */
@@ -1123,7 +1124,8 @@ export class BlueVariable
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
    * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructChild(options): boolean,
-   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index.
+   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index or, when
+   *   the holder is the member's list, the item's position in it.
    * @returns {boolean} False for anything else.
    */
   static convertFromValues__IROOTWEAKREF(entry, holder, key, value, options)

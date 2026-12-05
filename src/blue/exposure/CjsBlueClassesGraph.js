@@ -23,9 +23,10 @@ import { GraphUpdater } from "./GraphUpdater.js";
  *
  * Values are plain objects keyed by each member's JavaScript key. Every object carries its class as `_type`; an
  * object-list item that is a graph root carries its session id as `_guid`. An object met twice is written once
- * with an `_id`, then as `{ _ref }`. An object list's values give the whole list, in order: an item with a `_guid`
- * updates the held item of that id, an item without one updates the held item at its place, and any other item is
- * made new.
+ * with an `_id`, then as `{ _ref }`. SetValues edits a held object list by item: an item without `_guid` is appended,
+ * an item with a held `_guid` is updated in place, `{ _guid, _delete: true }` removes that item through the
+ * destruction manager, and a `_guid` the list does not hold throws. `null` on a pointer member releases it; an
+ * embedded object or list is never released or replaced. Creating from values fills each list with its items in order.
  *
  * Each values or copy door uses a new GraphUpdater; notifications dispatch to the object. `BlueClasses` keeps Carbon's
  * own methods and meanings; these doors hold our names.

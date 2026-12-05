@@ -116,6 +116,7 @@ export class CjsBlueDesMan
    * @adapted Scalar removal invokes the JavaScript setter directly so higher-level values conversion can delegate removal without recursion.
    * @adapted skipNotify suppresses only scalar notice for a caller that owns the final notification batch; clearing, release and native list notices remain.
    * @adapted Fixed element rows address their array storage while ownership and notification remain on the declaring parent (BlueUtil.cpp:70-82).
+   * @adapted A list member that stores a plain JavaScript array has no BlueList Remove; its item is spliced out as an array member's is.
    * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
    * @returns {boolean} Whether the link was removed; resources leave their slots but are never queued or ended.
    * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
@@ -146,8 +147,9 @@ export class CjsBlueDesMan
     }
     else
     {
-      const nativeList = row.collection === "list";
-      if (!nativeList && row.collection !== "array") throw new TypeError(`DestructChild: ${member} is not an object list or array.`);
+      if (row.collection !== "list" && row.collection !== "array") throw new TypeError(`DestructChild: ${member} is not an object list or array.`);
+      // A list member may store a plain array in place of a BlueList; its item leaves as an array's does.
+      const nativeList = row.collection === "list" && held.constructor !== Array;
       let position = index;
       if (position !== undefined)
       {
