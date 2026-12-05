@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
@@ -29,7 +28,6 @@ import {
   normalizeResourcePath
 } from "#utils/path";
 
-import { GetResources } from "../getResources.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { BlueCallbackMan } from "../services/BlueCallbackMan.js";
 import {
@@ -2353,8 +2351,9 @@ export class BlueResMan extends IBlueResMan
    * the object's resources alive until all of them are prepared. ccpwgl's
    * watch did not renew; loads usually finish within the expiry, which hid it.
    *
-   * The watch gathers the object's resources with `GetResources` into one flat
-   * array that it reuses. Every manager update (`UpdateWatched`) then reads only
+   * The watch gathers the object's resources with `blue.traversal.GetResources`
+   * into one flat array that it reuses. A resource is visited, never entered,
+   * so a resource's own resources are not watched. Every manager update (`UpdateWatched`) then reads only
    * their flags:
    *
    * - it gathers again only on the update after a resource finished, since only
@@ -2378,12 +2377,12 @@ export class BlueResMan extends IBlueResMan
    * pending; `Unwatch`, or the object's destruction, rejects it with
    * `CJS_RESOURCE_WATCH_CANCELLED`.
    *
-   * @param {object} root Object whose declared graph is watched.
+   * @param {IRoot} root Graph root whose declared graph is watched.
    * @param {?CjsResManWatchProgress} [onProgress=null] Told of the counts on the first update and whenever they change.
    * @param {object} [options={}] Watch limits.
    * @param {number} [options.timeoutMilliseconds=60000] Give up after this long.
    * @param {number} [options.stallMilliseconds=10000] Fail a resource still EMPTY after this long.
-   * @returns {Promise<{object: object, failed: BlueAsyncRes[]}>} The object, and the resources that failed.
+   * @returns {Promise<{object: IRoot, failed: BlueAsyncRes[]}>} The root, and the resources that failed.
    * @throws {TypeError} If the root is not an object, onProgress is not a function, or a limit is invalid.
    */
   Watch(root, onProgress = null, options = {})
@@ -2467,7 +2466,7 @@ export class BlueResMan extends IBlueResMan
    */
   _UpdateWatch(watch, time)
   {
-    if (CjsGraph.isDestructed(watch.root))
+    if (watch.root.IsDestructed())
     {
       this._EndWatch(watch);
       watch.reject(BlueResMan._watchError("CJS_RESOURCE_WATCH_CANCELLED", "watch target destructed", []));
@@ -2479,7 +2478,7 @@ export class BlueResMan extends IBlueResMan
     const gathered = watch.regather;
     if (gathered)
     {
-      GetResources(watch.root, resources);
+      blueService.traversal.GetResources(watch.root, resources);
       watch.regather = false;
     }
     if (gathered || time - watch.renewedAt >= this._GetWatchRenewalMilliseconds())

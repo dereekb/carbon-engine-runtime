@@ -7,7 +7,7 @@ import { CjsFormat } from "../../../resource/format/CjsFormat.js";
  * Resource adapter for Carbon's YamlReader.
  *
  * Returns a registered Blue object directly. Import the classes required by
- * the document before reading. For values, use CjsGraph.get on that
+ * the document before reading. For values, use GetValues on that
  * object; Red has no separate payload or raw
  * graph representation. Parsed JavaScript graphs are not Red input.
  */
@@ -40,7 +40,7 @@ export class CjsRedFormat extends CjsFormat
         const values = options || {};
         if (values.emit != null && values.emit !== "runtime")
         {
-            throw new TypeError("CjsRedFormat supports only runtime output; export values through CjsGraph.get.");
+            throw new TypeError("CjsRedFormat supports only runtime output; export values through GetValues.");
         }
 
         const text = CjsRedFormat._DecodeText(input);

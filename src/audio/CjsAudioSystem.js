@@ -1,4 +1,3 @@
-import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { BeClasses } from "../global/blueexposure/registry.js";
 // CarbonEngineJS original (no Carbon counterpart). The audio system
 // composition root: owns the AudManager + AudStaticDataRepository + WebAudio
@@ -512,7 +511,7 @@ export class CjsAudioSystem
         }
         delete values.prefix;
         delete values.attenuationScalingFactor;
-        const emitter = CjsGraph.from("AudEmitter", values);
+        const emitter = AudEmitter.from(values);
         if (position !== undefined) emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], position);
         return this.AdoptEmitter(emitter);
     }

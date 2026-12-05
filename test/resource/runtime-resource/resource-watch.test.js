@@ -14,7 +14,6 @@ import { Tr2Effect, TriTextureParameter } from "../../../npm/dist/trinity/index.
 import { TriTextureRes } from "../../../npm/dist/resource/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 
 /** Fixture completion uses the native flags and manager operation settlement. */
@@ -263,17 +262,18 @@ test("the manager's Update advances watches", async () =>
 
 
 
-/** Counts graph walks (GetResources is CjsGraph.select with the resource plan) until the test ends. */
+/** Counts the watch's resource gathers (blue.traversal.GetResources) until the test ends. */
 function countWalks(t)
 {
-  const select = CjsGraph.select;
+  const { traversal } = blue;
+  const GetResources = traversal.GetResources;
   const counter = { walks: 0 };
-  CjsGraph.select = function(...args)
+  traversal.GetResources = function(...args)
   {
     counter.walks += 1;
-    return select.apply(this, args);
+    return GetResources.apply(this, args);
   };
-  t.after(() => { CjsGraph.select = select; });
+  t.after(() => { delete traversal.GetResources; });
   return counter;
 }
 

@@ -36,6 +36,5 @@ Reference structure lists have a `structure` definition and positional `items`, 
 and the selected GraphReader. Black and Red retain their separate byte/text controls and native wire member
 names. The reference format is separate from the public values service's representation.
 
-`CjsGraph.getValues` and `CjsGraph.fromValues` are retired convenience doors. Use the root's `GetValues`
-and static `from` for values through the graph service. No compatibility alias or reader-option fallback is
-installed; native Copier and file-format readers remain separate operations.
+Use an object's `GetValues` and its class's static `from` (`Class.from(values)`) for values through the graph service. Native Copier and
+file-format readers remain separate operations.

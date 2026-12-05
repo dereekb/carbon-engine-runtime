@@ -7,8 +7,8 @@
 
 /**
  * A scene-content device resource's state: `NONE` (no device objects) or `PREPARED`
- * (its device objects exist). Whether its owner tore it down is not here: the graph
- * holds that (`CjsGraph.isDestructed`), and a destructed resource never prepares again.
+ * (its device objects exist). Whether its owner tore it down is not here: its graph
+ * state holds that (`IsDestructed()`), and a destructed resource never prepares again.
  *
  * @type {{ NONE: number, PREPARED: number }}
  */

@@ -892,7 +892,7 @@ export class TriDevice extends ITriDevice
       const index = this._resourcePrepareCursor % resources.length;
       this._resourcePrepareCursor = index + 1;
       const resource = resources[index], generation = generations[index];
-      if (resource._generation !== generation || CjsGraph.isDestructed(resource) ||
+      if (resource._generation !== generation ||
           resource._state === Tr2DeviceResourceState.PREPARED || now < resource._retryAt) continue;
       attempts++;
       let prepared = false;
@@ -902,7 +902,7 @@ export class TriDevice extends ITriDevice
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Device resource preparation failed: %s", error.message);
       }
       // A callback may destroy or unregister itself. Never resurrect it here.
-      if (resource._generation !== generation || CjsGraph.isDestructed(resource)) continue;
+      if (resource._generation !== generation) continue;
       resource._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
       resource._retryAt = prepared ? 0 : now + PREPARE_RETRY_SECONDS * TICKS_PER_SECOND;
     }

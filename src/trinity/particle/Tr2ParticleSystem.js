@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -134,7 +133,7 @@ export class Tr2ParticleSystem extends IInitialize
    */
   KeepAlive()
   {
-    if (!CjsGraph.isDestructed(this)) Tr2ParticleSystem.getAllSystems().add(this);
+    if (!this.IsDestructed()) Tr2ParticleSystem.getAllSystems().add(this);
     Tr2DeviceResource.prototype.KeepAlive.call(this);
   }
 

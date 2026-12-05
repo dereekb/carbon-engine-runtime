@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2TextureProvider } from "../ITr2TextureProvider.js";
 
@@ -178,7 +177,7 @@ export class Tr2TextureArray extends ITr2TextureProvider
         // build the new one.
         if (this.texture) this.texture.Destroy();
         this.texture = null;
-        if (!CjsGraph.isDestructed(this)) this._state = Tr2DeviceResourceState.NONE;
+        this._state = Tr2DeviceResourceState.NONE;
         this.KeepAlive();
 
         this.#revision += 1;
