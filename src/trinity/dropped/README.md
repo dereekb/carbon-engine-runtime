@@ -15,6 +15,10 @@ Every quarantined file has an explicit disposition:
 
 | File | Why it is not a runtime model | Replacement |
 |---|---|---|
+| `Tr2MaterialRes.js` | Incarna-era material dictionary owner; deliberately dropped from the runtime. | None. |
+| `Tr2MaterialMesh.js` | Incarna-era material dictionary owner; deliberately dropped from the runtime. | None. |
+| `Tr2MaterialArea.js` | Incarna-era material dictionary owner; deliberately dropped from the runtime. | None. |
+| `Tr2MaterialParameterStore.js` | Incarna-era material dictionary owner; deliberately dropped from the runtime. | None. |
 | `AreaBoundsInfo.js` | Native Granny extended-data record nested inside `MeshBoundsInfo`; it is neither Blue-exposed nor independently persisted. | Plain `{ bounds, vertexCount }` data owned by the GR2/geometry reader boundary. |
 | `BoundingBox.js` | Native `granny_real32[3]` min/max record used only while decoding Granny extended data; it is not a Blue graph class. | `@carbonenginejs/runtime/math/box3` or plain `{ min, max }` reader data. |
 | `CASConstants.js` | Native AMD sharpening constant struct nested in the post-process renderer; it is not Blue-exposed or independently persisted. | Plain pair of four-lane numeric/bit-pattern arrays produced by the renderer's CAS parameter builder. |
@@ -234,3 +238,7 @@ native lifetime concepts that do not apply in JavaScript. Replacement:
   needed, that is a scope decision for the requester first; the rationale
   above (from the 2026-07-17 trinity CPU-completion investigation) is the
   standing record of why they were dropped.
+
+### Historical material tests
+
+`test/material-stores.test.js` retains the former material assertions for explicit historical source replay. It is excluded from normal tests and builds with this directory. Its old Map, root-door and generated-ownership expectations describe the retained checkpoint, not current runtime acceptance. No active code imports these classes.

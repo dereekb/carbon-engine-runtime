@@ -13,7 +13,7 @@ import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
-import { EveChildEffectPropagator, EveBoosterSet2, EveLensflare, EveLocator2, EveLocatorSets, EveSpaceObject2, EveMultiEffectParameter, EveSceneStaticParticles, EveSocketParameterString, EveTurretFiringFX, EveUiObject, Tr2MaterialParameterStore, Tr2ExternalParameter, Tr2DynamicBinding, Tr2BindingVector3, Tr2PointLight, Tr2Vector3Parameter, Tr2CurveVector3, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2RuntimeInstanceData, Tr2Sprite2dContainerBase, Tr2Sprite2dLineTrace, Tr2Sprite2dPolygon, Tr2Sprite2dTransform, Tr2Sprite2dVertex, Tr2SpriteObjectBase, TriValueBinding } from "../../npm/dist/trinity/index.js";
+import { EveChildEffectPropagator, EveBoosterSet2, EveLensflare, EveLocator2, EveLocatorSets, EveSpaceObject2, EveMultiEffectParameter, EveSceneStaticParticles, EveSocketParameterString, EveTurretFiringFX, EveUiObject, Tr2ExternalParameter, Tr2DynamicBinding, Tr2BindingVector3, Tr2PointLight, Tr2Vector3Parameter, Tr2CurveVector3, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2RuntimeInstanceData, Tr2Sprite2dContainerBase, Tr2Sprite2dLineTrace, Tr2Sprite2dPolygon, Tr2Sprite2dTransform, Tr2Sprite2dVertex, Tr2SpriteObjectBase, TriValueBinding } from "../../npm/dist/trinity/index.js";
 import { Tr2ParticleDirectForce } from "../../npm/dist/trinity/particle/force/Tr2ParticleDirectForce.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
@@ -147,22 +147,7 @@ test("EveChildEffectPropagator.Stop resets playback and clears effect instances"
   assert.equal(MarkerTag("EveChildEffectPropagator", "Stop"), "implemented");
 });
 
-test("Tr2MaterialParameterStore resolves local overrides before parent values", () =>
-{
-  const parent = new Tr2MaterialParameterStore();
-  const child = new Tr2MaterialParameterStore();
-  const parentValue = { name: "Glow", value: 1 };
-  const childValue = { name: "Glow", value: 2 };
 
-  parent.parameters.set("Glow", parentValue);
-  child.parent = parent;
-  assert.equal(child.FindParameter("Glow"), parentValue);
-  child.parameters.set("Glow", childValue);
-  assert.equal(child.FindParameter("Glow"), childValue);
-  assert.equal(child.FindParameter("Missing"), null);
-  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2MaterialParameterStore, "parameters")), "map");
-  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2MaterialParameterStore, "parentPath")), "path");
-});
 
 test("external parameters and value bindings copy Carbon graph values", () =>
 {
@@ -1391,7 +1376,6 @@ test("low-hanging ports replace their generated staging files", () =>
     ["EveTurretFiringFX", "eve/attachment/turrets"],
     ["EveUiObject", "eve/ui"],
     ["EveChildEffectPropagator", "eve/child"],
-    ["Tr2MaterialParameterStore", "trinityCore"],
     ["Tr2Sprite2dLineTrace", "sprite2d"],
     ["Tr2Sprite2dContainerBase", "sprite2d"],
     ["Tr2Sprite2dPolygon", "sprite2d"],

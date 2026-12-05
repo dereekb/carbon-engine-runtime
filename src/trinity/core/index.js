@@ -1,4 +1,3 @@
-export * from "./Tr2MaterialParameterStore.js";
 export * from "./Tr2DxtCompressor.js";
 export * from "./Tr2DxtCompressControl.js";
 export * from "./ITr2Renderable.js";
