@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ImportDist } from "../support/allDistClasses.js";
 
-// The CjsData<Type> family (non-carbon-extensions.md, `CjsData<Type>` named values): each class saves a name and one
-// typed value, and a list of them reads back through DictReader as it was written.
+// The CjsData<Type> family: each class saves a name and one typed value, and a list of them reads back through
+// DictReader as it was written.
 const { type, meta } = await ImportDist("global/blueexposure/index.js");
 const { ClassInfo } = await ImportDist("global/blueexposure/ClassInfo.js");
 const { DictReader } = await ImportDist("blue/formats/graph/DictReader.js");
