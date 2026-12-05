@@ -19,6 +19,7 @@ import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
 import { ICustomPersist } from "./ICustomPersist.js";
 import { IInitialize } from "./IInitialize.js";
 import { IList } from "./IList.js";
+import { INotify } from "./INotify.js";
 import { IRoot } from "./IRoot.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
@@ -627,9 +628,11 @@ export class GraphUpdater
 
   /**
    * Ours: sets an object's members from its values: walked and compared as Copier::CopyToInternal walks and compares
-   * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live object, its changed members all
-   * stored, is then told per changed NOTIFY member; a false answer fails the walk, as it fails Carbon's attribute
-   * set (BluePyWrap.cpp:944-950). An object the walk made hears nothing and initializes when `_initialize` says.
+   * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live INotify object, its changed
+   * members all stored, is then told per changed NOTIFY member; a false answer fails the walk, as it fails Carbon's
+   * attribute set (BluePyWrap.cpp:944-950). An object without INotify is told nothing, as Carbon's cast finds none
+   * (Copier.cpp:140-145, BluePyWrap.cpp:944-945). An object the walk made hears nothing and initializes when
+   * `_initialize` says.
    *
    * Copies keep notification off for an IInitialize destination, then call the source's
    * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
@@ -637,7 +640,7 @@ export class GraphUpdater
    *   notifies every changed member inline. Native copying remains in Copier.js.
    *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
-   * @adapted graph changes notify one selected-key batch through the public root door, including plain graph classes.
+   * @adapted graph changes notify one selected-key batch through the public root door.
    * @adapted List-population ancestry reaches embedded members separately from their existing initialization and notification behavior.
    *
    * @param {object} dest The object.
@@ -672,7 +675,10 @@ export class GraphUpdater
 
     // @adapted graph copies and updates tell changed NOTIFY members after all values are set;
     // Carbon's Copier tells every changed member inline (Copier.cpp:141-146, :187).
-    if (changed.length !== 0 && (this._copying ? init === null : !created))
+    // Only an INotify destination is told: Carbon casts for it (Copier.cpp:140-145, BluePyWrap.cpp:944-945).
+    // Quirk (Copier.cpp:140-145; Carbon known defect CE-315): the cast reads the interface table only, so a class
+    // that inherits INotify without mapping it is never told.
+    if (changed.length !== 0 && (this._copying ? init === null : !created) && this._QueryThisInterface(dest, INotify) !== null)
     {
       const keys = [ ...new Set(changed) ].filter(key => entries.some(entry => entry.key === key && entry.notify));
       if (keys.length !== 0 && dest.OnModified(keys) === false) throw GraphUpdater._FAILED;

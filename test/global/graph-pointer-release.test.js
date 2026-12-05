@@ -18,7 +18,7 @@ class ChildBase extends INotify
   }
 }
 meta.decorateField(ChildBase, "value", type.int32);
-be.define({ name: "PointerReleaseBase", inherit: [INotify], chainTo: INotify,
+be.define({ name: "PointerReleaseBase", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
   members: [[be.ATTR, "value", be.PERSIST | be.NOTIFY]] })(ChildBase);
 class ChildA extends ChildBase
 {
@@ -51,7 +51,7 @@ class Owner extends INotify
 }
 meta.decorateField(Owner, "child", type.object.ref("PointerReleaseBase"));
 meta.decorateField(Owner, "other", type.int32);
-be.define({ name: "PointerReleaseOwner", inherit: [INotify], chainTo: INotify,
+be.define({ name: "PointerReleaseOwner", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
   members: [[be.ATTR, "child", be.PERSIST | be.NOTIFY], [be.ATTR, "other", be.PERSIST | be.NOTIFY]] })(Owner);
 
 class BoundaryOwner extends Owner
@@ -489,7 +489,7 @@ class IndexedPairOwner extends INotify
   }
 }
 meta.decorateField(IndexedPairOwner, "slots", type.object.ref.array("PointerReleaseBase", 2));
-be.define({ name: "PointerReleaseIndexedPair", inherit: [INotify], chainTo: INotify,
+be.define({ name: "PointerReleaseIndexedPair", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
   members: [[be.ATTR_INDEX, "first", be.PERSIST | be.NOTIFY, 0, "slots"],
     [be.ATTR_INDEX, "second", be.PERSIST | be.NOTIFY, 1, "slots"]] })(IndexedPairOwner);
 

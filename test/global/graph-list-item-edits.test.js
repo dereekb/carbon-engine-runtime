@@ -22,7 +22,7 @@ class EditLeaf extends INotify
     }
 }
 meta.decorateField(EditLeaf, "value", type.int32);
-be.define({ name: "ListEditLeaf", inherit: [INotify], chainTo: INotify,
+be.define({ name: "ListEditLeaf", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
     members: [[be.ATTR, "value", be.PERSIST | be.NOTIFY]] })(EditLeaf);
 
 class WrongLeaf extends IRoot
@@ -43,7 +43,7 @@ class ListOwner extends INotify
 }
 meta.decorateField(ListOwner, "items", type.list("ListEditLeaf"));
 meta.decorateField(ListOwner, "other", type.int32);
-be.define({ name: "ListEditOwner", inherit: [INotify], chainTo: INotify,
+be.define({ name: "ListEditOwner", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
     members: [[be.ATTR, "items", be.PERSIST | be.NOTIFY], [be.ATTR, "other", be.PERSIST | be.NOTIFY]] })(ListOwner);
 
 class ArrayOwner extends INotify
@@ -59,7 +59,7 @@ class ArrayOwner extends INotify
 }
 meta.decorateField(ArrayOwner, "items", type.object.ref.array("ListEditLeaf"));
 meta.decorateField(ArrayOwner, "other", type.int32);
-be.define({ name: "ListEditArrayOwner", inherit: [INotify], chainTo: INotify,
+be.define({ name: "ListEditArrayOwner", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
     members: [[be.ATTR, "items", be.PERSIST | be.NOTIFY], [be.ATTR, "other", be.PERSIST | be.NOTIFY]] })(ArrayOwner);
 
 class Observer extends IListNotify

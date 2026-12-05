@@ -14,7 +14,7 @@ class DeleteLeaf extends INotify
     }
 }
 meta.decorateField(DeleteLeaf, "value", type.int32);
-be.define({ name: "ListDeleteLeaf", inherit: [INotify], chainTo: INotify,
+be.define({ name: "ListDeleteLeaf", inherit: [INotify], interfaces: [INotify], chainTo: INotify,
     members: [[be.ATTR, "value", be.PERSIST | be.NOTIFY]] })(DeleteLeaf);
 
 class OtherLeaf extends DeleteLeaf
@@ -54,7 +54,7 @@ meta.decorateField(DeleteOwner, "refs", type.object.ref.array("ListDeleteLeaf"))
 meta.decorateField(DeleteOwner, "child", type.object.ref("ListDeleteLeaf"));
 meta.decorateField(DeleteOwner, "inner", type.object.embed("ListDeleteLeaf"));
 meta.decorateField(DeleteOwner, "other", type.int32);
-be.define({ name: "ListDeleteOwner", inherit: [INotify], chainTo: INotify, members: [
+be.define({ name: "ListDeleteOwner", inherit: [INotify], interfaces: [INotify], chainTo: INotify, members: [
     [be.ATTR, "items", be.PERSIST | be.NOTIFY],
     [be.ATTR, "plain", be.PERSIST | be.NOTIFY],
     [be.ATTR, "refs", be.PERSIST | be.NOTIFY],

@@ -152,7 +152,8 @@ for (const [ Base, suffix ] of [[ IRoot, "Native" ], [ ICjsGraphRoot, "Plain" ]]
         assert.deepEqual(object.calls, [ "duplicatePersisted", "second" ]);
     });
 
-    test(`${suffix}: values notify one selected batch after every store without native interface admission`, () =>
+    // Carbon tells only a destination whose interface table maps INotify (Copier.cpp:140-145; CE-315).
+    test(`${suffix}: values store every member and tell an object without INotify nothing`, () =>
     {
         class PatchRoot extends Base
         {
@@ -188,7 +189,8 @@ for (const [ Base, suffix ] of [[ IRoot, "Native" ], [ ICjsGraphRoot, "Plain" ]]
         })(PatchRoot);
         const object = new PatchRoot();
         assert.equal(object.SetValues({ first: 1, second: 2, quiet: 3 }), true);
-        assert.deepEqual(object.batches, [[ "first", "second" ]]);
-        assert.deepEqual(object.calls, [[ "first", 1, 2, 3 ], [ "second", 1, 2, 3 ]]);
+        assert.deepEqual([ object.first, object.second, object.quiet ], [ 1, 2, 3 ]);
+        assert.deepEqual(object.batches, []);
+        assert.deepEqual(object.calls, []);
     });
 }
