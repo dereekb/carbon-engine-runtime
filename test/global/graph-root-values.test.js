@@ -270,3 +270,33 @@ test("from keeps its concrete class contract; clone keeps the source's class", (
     assert.throws(() => Base.from({ _type: "GraphDoorDerived" }, options), /ClassFrom: values of GraphDoorDerived cannot make a GraphDoorBase/);
     assert.equal(derived.name, "d", "refused creation leaves the existing derived object unchanged");
 });
+
+test("a live object met in values is copied as its own class, not referenced", () =>
+{
+    // The member's declared class is an interface, which values must otherwise name with _type.
+    class LiveHolder extends ICjsGraphRoot { child = null; }
+    meta.decorateField(LiveHolder, "child", type.rootRef("IRoot"));
+    meta.define({
+        name: "GraphDoorLiveHolder",
+        members: [
+            [ meta.ATTR, "child", meta.READWRITE | meta.PERSIST ]
+        ]
+    })(LiveHolder);
+    const live = new NativeRoot(), item = new NativeRoot();
+    live.value = 5;
+    live.items.push(item);
+    live.GetGuid();
+
+    const holder = new LiveHolder();
+    assert.equal(blue.classes.graph.SetValues(holder, { child: live }), true);
+    assert.notEqual(holder.child, live);
+    assert.equal(holder.child.constructor, NativeRoot);
+    assert.equal(holder.child.value, 5);
+    assert.equal(holder.child.items.length, 1);
+    assert.notEqual(holder.child.items[0], item, "a live object below it is copied too");
+
+    const built = blue.classes.graph.ClassFrom(LiveHolder, { child: live });
+    assert.notEqual(built.child, live);
+    assert.equal(built.child.constructor, NativeRoot);
+    assert.equal(built.child.value, 5);
+});

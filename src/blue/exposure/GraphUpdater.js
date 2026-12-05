@@ -8,6 +8,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
 import { GRAPH_RESERVED_KEYS } from "../../global/blueexposure/graphTraits.js";
+import { isPlainObject } from "../../global/blueexposure/type.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
 import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { meta } from "#schema";
@@ -706,7 +707,8 @@ export class GraphUpdater
    */
   _CheckMemberKeys(object, values)
   {
-    if (this._copying) return;
+    // A live object's own keys are its class's fields, not values.
+    if (this._copying || !isPlainObject(values)) return;
     const info = ClassInfo.exposeToBlue(object.constructor);
     for (const key of Object.keys(values))
     {
@@ -858,7 +860,8 @@ export class GraphUpdater
    */
   _IndexValues(values)
   {
-    if (values === null || typeof values !== "object" || ArrayBuffer.isView(values)) return;
+    // A live object is not walked: its own references are copied through the walk, not indexed as definitions.
+    if (values === null || typeof values !== "object" || (!Array.isArray(values) && !isPlainObject(values))) return;
     if (Object.hasOwn(values, "_type") && Object.hasOwn(values, "_id")) this._definitions.set(values._id, values);
     for (const value of Object.values(values)) this._IndexValues(value);
   }
@@ -904,7 +907,8 @@ export class GraphUpdater
   /**
    * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
    * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
-   * `_type`, made through the registry and updated.
+   * `_type`, made through the registry and updated. A live object in place of values is read as values of its own
+   * class, so it is copied, never referenced.
    *
    * Carbon's Copier makes the destination with `CreateInstance` when it has none (Copier.cpp:84-94), and copies an
    * object a pointer holds into a new one (Copy<IROOTPTR>, BlueVariable.cpp:417-438).
@@ -939,8 +943,9 @@ export class GraphUpdater
       if (original !== value && original !== input) this._CheckMemberKeys(resolved, original);
       return resolved;
     }
-    const classId = !this._copying && names !== null && !Object.hasOwn(value, "_type")
-      ? this._MemberType(names, memberKey) : value._type;
+    // A live object met in values carries its class: it is copied as that class, member by member, not referenced.
+    const classId = !isPlainObject(value) ? ClassInfo.exposeToBlue(value.constructor).classId
+      : !this._copying && names !== null && !Object.hasOwn(value, "_type") ? this._MemberType(names, memberKey) : value._type;
     const source = this._copying ? this._sources.get(value) : null;
     if (this._copying && this._pointers.has(source)) return this._pointers.get(source);
     if (!this._copying && current !== null && this._Matches(current, value, classId))
