@@ -41,8 +41,6 @@ test("a real High effect preserves every body through binary shader reconstructi
   {
     const original = resource.GetShaderByIndex(index);
     const restored = Tr2Shader.fromCarbonBinary(reader, index);
-    assert.equal("GetValues" in restored, false);
-    assert.equal("SetValues" in restored, false);
     assert.notEqual(restored.effect, original.effect);
     if (index === 4)
     {

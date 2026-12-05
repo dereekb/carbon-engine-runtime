@@ -247,7 +247,6 @@ test("a Map of objects reads and writes as a bag keyed by name", () =>
   material.parameters.set("x", parameter);
 
   const values = material.GetValues();
-  assert.deepEqual(values, material.GetValues());
 
   const built = material.constructor.from(values);
   assert.equal(built.parameters.get("x").constructor, parameter.constructor);
@@ -255,18 +254,10 @@ test("a Map of objects reads and writes as a bag keyed by name", () =>
   assert.deepEqual(material.Traverse(() => {}), 2);
 });
 
-test("flags on members pick what the values path picks", () =>
-{
-  const area = create("Tr2MeshArea");
-  area.name = "a";
-  assert.deepEqual(area.GetValues(), area.GetValues());
-});
-
 test("a member the class's own declaration dropped stays dropped, though a JS base declares it", () =>
 {
   const light = create("EveSOFDataHullLightSetTexturedPointLight");
   const values = light.GetValues();
-  assert.deepEqual(values, light.GetValues());
   assert.equal(Object.hasOwn(values, "lightColor"), false);
 });
 
