@@ -85,3 +85,26 @@ test("from uses the registry's existing graph instance and passes options unchan
     graph.ClassFrom = original;
   }
 });
+
+/** A list item class, the one class its owner's list member declares. */
+class FromListItem
+{
+  name = "";
+}
+meta.decorateField(FromListItem, "name", type.string);
+meta.define({ name: "GraphFromListItem", members: [[ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]] })(FromListItem);
+
+class FromListOwner extends IRoot
+{
+  items = [];
+}
+meta.decorateField(FromListOwner, "items", type.list("GraphFromListItem"));
+be.define({ name: "GraphFromListOwner", members: [[ be.ATTR, "items", be.READWRITE | be.PERSIST ]] })(FromListOwner);
+
+test("from builds a list member's items of its declared class when they omit _type", () =>
+{
+  const owner = FromListOwner.from({ items: [{ name: "a" }, { name: "b" }] });
+  assert.equal(owner.items.length, 2);
+  assert.ok(owner.items.every(item => item.constructor === FromListItem));
+  assert.deepEqual(owner.items.map(item => item.name), [ "a", "b" ]);
+});

@@ -771,7 +771,7 @@ export class GraphUpdater
         if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(object, entry, current, value, null, null, createdOwner);
         if (entry.collection === "map") return this._UpdateDict(current, value);
         if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
-        if (entry.collection !== null) return this._UpdateList(object, entry, current, value, null, null, createdOwner);
+        if (entry.collection !== null) return this._UpdateList(object, entry, current, value, entry.edgeType, null, createdOwner);
         if (Object.hasOwn(value, "_guid") && !this._Matches(current, value))
           throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be replaced`);
         return this._CopyToInternal(current, value, false, createdOwner);
