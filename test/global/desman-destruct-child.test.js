@@ -637,3 +637,203 @@ test("skipNotify suppresses resource holder notice without queueing or ending th
   assert.equal(manager._pending.length, 0);
   assert.deepEqual(parent.changes, []);
 });
+
+class IndexedDestructHolder extends INotify
+{
+  slots = [null, null];
+  notices = [];
+
+  _OnNotifyMember(key)
+  {
+    this.notices.push([key, this.slots[0], this.slots[1]]);
+    return true;
+  }
+}
+meta.decorateField(IndexedDestructHolder, "slots", type.object.ref.array(Child, 2));
+be.define({name: "IndexedDestructHolder", inherit: [INotify], interfaces: [INotify], members: [
+  [be.ATTR_INDEX, "first", be.READWRITE | be.PERSIST | be.NOTIFY, 0, "slots"],
+  [be.ATTR_INDEX, "second", be.READWRITE | be.PERSIST, 1, "slots"]
+]})(IndexedDestructHolder);
+
+function indexedRows(Type)
+{
+  const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+  return ClassInfo.exposeToBlue(Type).GetAllObjectMembers(mask).filter(row => row.key === "slots");
+}
+
+test("fixed pointer exposure rows retain element identity and distinct NOTIFY flags", () =>
+{
+  assert.deepEqual(indexedRows(IndexedDestructHolder).map(row =>
+    [row.key, row.index, row.slot, row.collection, row.edgeKind, row.notify]), [
+    ["slots", 0, 0, null, "ref", true],
+    ["slots", 1, 1, null, "ref", false]
+  ]);
+});
+
+test("indexed removal uses the actual element setter without splicing or replacing its owner storage", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder(), child = new Child(), sibling = new Child();
+  const storage = parent.slots, writes = [];
+  let stored = child;
+  storage[1] = sibling;
+  Object.defineProperty(storage, "0", {
+    configurable: true,
+    get: () => stored,
+    set: value =>
+    {
+      writes.push([value, child.IsPendingDestruct()]);
+      stored = value;
+    }
+  });
+  assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0, skipNotify: true}), true);
+  assert.deepEqual(writes, [[null, false]]);
+  assert.equal(parent.slots, storage);
+  assert.equal(storage.length, 2);
+  assert.equal(storage[0], null);
+  assert.equal(storage[1], sibling);
+  assert.equal(child.IsPendingDestruct(), true);
+  assert.equal(sibling.IsPendingDestruct(), false);
+  assert.equal(manager._pending.length, 1);
+  assert.deepEqual(parent.notices, []);
+});
+
+test("indexed standalone scalar removal notifies the owning object with its JavaScript member key", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder();
+  const child = parent.slots[0] = new Child(), sibling = parent.slots[1] = new Child();
+  assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0}), true);
+  assert.deepEqual(parent.notices, [["slots", null, sibling]]);
+  assert.equal(child.IsPendingDestruct(), true);
+  assert.equal(parent.slots.length, 2);
+});
+
+test("indexed removal selects the exact second row instead of another row's NOTIFY flag", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder();
+  const sibling = parent.slots[0] = new Child(), child = parent.slots[1] = new Child();
+  assert.equal(manager.DestructChild({parent, member: "slots", child, index: 1}), true);
+  assert.deepEqual(parent.slots, [sibling, null]);
+  assert.deepEqual(parent.notices, []);
+  assert.equal(child.IsPendingDestruct(), true);
+});
+
+test("a throwing actual fixed-element setter prevents indexed release and owner notification", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder(), child = new Child();
+  const failure = new Error("fixed element setter"), writes = [], initial = child.__cjs;
+  Object.defineProperty(parent.slots, "0", {
+    get: () => child,
+    set: value =>
+    {
+      writes.push(value);
+      throw failure;
+    }
+  });
+  assert.throws(() => manager.DestructChild({parent, member: "slots", child, index: 0}), error => error === failure);
+  assert.deepEqual(writes, [null]);
+  assert.equal(parent.slots[0], child);
+  assert.equal(parent.slots.length, 2);
+  assert.equal(child.__cjs, initial);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.notices, []);
+});
+
+test("a declared fixed index holding another child refuses without searching another element", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder();
+  const child = parent.slots[0] = new Child(), other = parent.slots[1] = new Child();
+  assert.throws(() => manager.DestructChild({parent, member: "slots", child, index: 1}), RangeError);
+  assert.deepEqual(parent.slots, [child, other]);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(other.IsPendingDestruct(), false);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.notices, []);
+});
+
+test("an undeclared fixed index refuses without clearing a declared child", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder();
+  const child = parent.slots[0] = new Child();
+  assert.throws(() => manager.DestructChild({parent, member: "slots", child, index: 2}));
+  assert.deepEqual(parent.slots, [child, null]);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.notices, []);
+});
+
+class IndexedBorrowedHolder extends IRoot
+{
+  slots = [null];
+}
+meta.decorateField(IndexedBorrowedHolder, "slots", type.object.ref.array(Child, 1));
+be.define({name: "IndexedBorrowedHolder", inherit: [IRoot], notOwned: ["slots"],
+  members: [[be.ATTR_INDEX, "first", be.PERSIST, 0, "slots"]]})(IndexedBorrowedHolder);
+
+test("indexed removal preserves the declared row's borrowed ownership", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedBorrowedHolder(), child = parent.slots[0] = new Child();
+  assert.equal(indexedRows(IndexedBorrowedHolder)[0].notOwned, true);
+  assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0}), true);
+  assert.deepEqual(parent.slots, [null]);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(child.IsDestructed(), false);
+  assert.equal(manager._pending.length, 0);
+});
+
+class IndexedWeakHolder extends IRoot
+{
+  slots = [null];
+}
+meta.decorateField(IndexedWeakHolder, "slots", type.object.weak.array(Child, 1));
+be.define({name: "IndexedWeakHolder", inherit: [IRoot], members: [[be.ATTR_INDEX, "first", be.PERSIST, 0, "slots"]]})(IndexedWeakHolder);
+
+test("indexed removal preserves the declared row's weak ownership", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedWeakHolder(), child = parent.slots[0] = new Child();
+  assert.equal(indexedRows(IndexedWeakHolder)[0].edgeKind, "weak");
+  assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0}), true);
+  assert.deepEqual(parent.slots, [null]);
+  assert.equal(child.IsPendingDestruct(), false);
+  assert.equal(manager._pending.length, 0);
+});
+
+test("an indexed resource link clears without ending or queueing its target", async () =>
+{
+  class IndexedResource extends Child
+  {
+    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
+  }
+  const manager = await makeManager(), parent = new IndexedDestructHolder(), child = parent.slots[0] = new IndexedResource();
+  child.OnDestruct = () =>
+  {
+    throw new Error("resource must not end");
+  };
+  assert.equal(manager.DestructChild({parent, member: "slots", child, index: 0, skipNotify: true}), true);
+  assert.deepEqual(parent.slots, [null, null]);
+  assert.equal(child.__cjs, null);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.notices, []);
+});
+
+test("indexed release retains the supplied claims boundary and exact removal options", async () =>
+{
+  const manager = await makeManager(), parent = new IndexedDestructHolder(), child = parent.slots[0] = new Child();
+  const boundary = new ClaimsScope(), options = {parent, member: "slots", child, index: 0, boundary, skipNotify: true};
+  assert.equal(manager.DestructChild(options), true);
+  assert.equal(parent.slots[0], null);
+  assert.equal(manager._pending.length, 1);
+  assert.equal(manager._pending[0].boundary, boundary);
+  assert.equal(manager._pending[0].options, options);
+});
+
+test("the existing schema still refuses a boundaries flag on fixed ref-array storage", () =>
+{
+  class RefusedIndexedBoundary extends IRoot
+  {
+    slots = [null];
+  }
+  meta.decorateField(RefusedIndexedBoundary, "slots", type.object.ref.array(Child, 1));
+  assert.throws(() => be.define({name: "RefusedIndexedBoundary", inherit: [IRoot], boundaries: ["slots"],
+    members: [[be.ATTR_INDEX, "first", be.PERSIST, 0, "slots"]]})(RefusedIndexedBoundary),
+  /boundaries requires an own object BlueList or ref member/);
+});

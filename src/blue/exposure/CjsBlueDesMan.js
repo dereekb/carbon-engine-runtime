@@ -15,7 +15,7 @@ import { INotify } from "./INotify.js";
  * @property {object} parent The holder.
  * @property {string} member The JavaScript member key.
  * @property {?object} child The current target, or null for an already absent link.
- * @property {number} [index] Known list position; a mismatch throws rather than searching elsewhere.
+ * @property {number} [index] Known collection position or declared fixed element; a mismatch throws rather than searching elsewhere.
  * @property {object} [boundary] The exclusive tree within which remaining owners can exist.
  * @property {boolean} [skipNotify=false] Suppress scalar holder notification; native per-item list notification remains.
  */
@@ -115,6 +115,7 @@ export class CjsBlueDesMan
    * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132) and BlueList_Impl::Remove.
    * @adapted Scalar removal invokes the JavaScript setter directly so higher-level values conversion can delegate removal without recursion.
    * @adapted skipNotify suppresses only scalar notice for a caller that owns the final notification batch; clearing, release and native list notices remain.
+   * @adapted Fixed element rows address their array storage while ownership and notification remain on the declaring parent (BlueUtil.cpp:70-82).
    * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
    * @returns {boolean} Whether the link was removed; resources leave their slots but are never queued or ended.
    * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
@@ -126,12 +127,19 @@ export class CjsBlueDesMan
     if (child === null) return false;
     const info = ClassInfo.exposeToBlue(parent.constructor);
     const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
-    const row = info.GetAllObjectMembers(mask).find(entry => entry.key === member && entry.index === -1);
+    const rows = info.GetAllObjectMembers(mask);
+    const indexed = index !== undefined && rows.some(entry => entry.key === member && entry.index >= 0);
+    const row = rows.find(entry => entry.key === member && entry.index === (indexed ? index : -1));
     if (row === undefined) throw new TypeError(`DestructChild: ${member} is not an object member.`);
     // This is the one place to change if embeds may ever end independently: holders currently expect them to exist.
     if (row.edgeKind === "embed") throw new TypeError("DestructChild cannot remove an embedded member.");
     const held = parent[member];
-    if (row.collection === null)
+    if (row.index >= 0)
+    {
+      if (held[row.index] !== child) throw new RangeError("DestructChild index does not hold the supplied child.");
+      held[row.index] = null;
+    }
+    else if (row.collection === null)
     {
       if (held !== child) return false;
       parent[member] = null;
