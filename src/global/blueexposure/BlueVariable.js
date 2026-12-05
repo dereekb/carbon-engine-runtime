@@ -1023,22 +1023,31 @@ export class BlueVariable
    * Carbon: ConvertFromPython<IROOTPTR> (blueexposure/BlueVariable.cpp:352-401): None clears the member; otherwise
    * an object, which must have the row's interface when the row names one.
    *
-   * @adapted There is no count, so Unlock and Lock are dropping and holding the reference. The interface test reads
-   *   the object's compiled interfaces, Carbon's QueryInterface.
+   * @adapted Update retires an accepted replacement through its supplied manager before storing it; raw conversion keeps direct reference assignment.
+   *   The interface test reads the object's compiled interfaces, Carbon's QueryInterface.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
-   * @returns {boolean} False for anything else, or an object without the row's interface.
+   * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructChild(options): boolean,
+   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index.
+   * @returns {boolean} False for an invalid object or refused removal.
+   * @throws {TypeError} When an update removes an existing pointer without its manager.
    */
-  static convertFromValues__IROOTPTR(entry, holder, key, value)
+  static convertFromValues__IROOTPTR(entry, holder, key, value, options)
   {
-    if (value === null)
+    if (value !== null && (typeof value !== "object" || !BlueVariable._hasInterface(value, entry.iid))) return false;
+    if (options?.pointerUpdate !== undefined)
     {
-      holder[key] = null;
-      return true;
+      const old = holder[key];
+      if (old != null && old !== value)
+      {
+        const { desMan, parent, member, index } = options.pointerUpdate;
+        if (desMan === null || desMan === undefined) throw new TypeError(`Pointer update for ${member} requires a destruction manager.`);
+        if (!desMan.DestructChild({ parent, member, index, child: old, skipNotify: true })) return false;
+        if (value === null) return true;
+      }
     }
-    if (typeof value !== "object" || !BlueVariable._hasInterface(value, entry.iid)) return false;
     holder[key] = value;
     return true;
   }
@@ -1108,16 +1117,18 @@ export class BlueVariable
    * Carbon: ConvertFromPython<IROOTWEAKREF> (blueexposure/BlueVariable.cpp:817-851): None clears; an object must have
    * the row's interface.
    *
-   * @adapted The member holds its target itself; the weak holder (BlueWeakRef) is not wired.
+   * @adapted The member holds its target itself; the weak holder (BlueWeakRef) is not wired. Update forwards retirement context with weak ownership decided by the manager.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.
    * @param {*} value A live object, or null.
+   * @param {object} [options] Update-only context in pointerUpdate: desMan provides DestructChild(options): boolean,
+   *   parent is the declaring owner, member its JavaScript key, and index the optional fixed storage index.
    * @returns {boolean} False for anything else.
    */
-  static convertFromValues__IROOTWEAKREF(entry, holder, key, value)
+  static convertFromValues__IROOTWEAKREF(entry, holder, key, value, options)
   {
-    return BlueVariable.convertFromValues__IROOTPTR(entry, holder, key, value);
+    return BlueVariable.convertFromValues__IROOTPTR(entry, holder, key, value, options);
   }
 
   /**

@@ -97,6 +97,9 @@ export class GraphUpdater
    */
   _copying = false;
 
+  /** Update-only pointer retirement context; null for creation and copying. @type {?{desMan: ?import("./CjsBlueDesMan.js").CjsBlueDesMan}} */
+  _updateOperation = null;
+
   /** Ours: the rows' conversion values are written with, `ConvertToJSON` for `Target.JSON`. @type {string} */
   _convertTo = "ConvertToValues";
 
@@ -466,23 +469,25 @@ export class GraphUpdater
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
-   * @adapted partial JavaScript-keyed values use the existing member converters and return a change record.
+   * @adapted partial JavaScript-keyed values use member converters with operation-scoped pointer retirement and return a change record.
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
    * @param {{mask?: number, skipInitialize?: boolean}} [options={}] The rows
    *   walked (`ClassInfo.RowMask` bits), and whether
    *   the objects made are left for the caller to initialize.
+   * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when this update removes an existing pointer.
    * @returns {Map<object, string[]>|false} Each object changed to the keys of its changed members, or false when
    *   nothing changed or a container operation or OnModified answered false, which fails the update as it fails Carbon's attribute set
    *   (BluePyWrap.cpp:944-950).
    */
-  Update(object, values, options = {})
+  Update(object, values, options = {}, desMan = null)
   {
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
     this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
+      this._updateOperation = { desMan };
       this._IndexValues(values);
       this._CopyToInternal(object, values, false);
       return this._changes.size === 0 ? false : this._changes;
@@ -497,6 +502,7 @@ export class GraphUpdater
       this._changes = new Map();
       this._ids.clear();
       this._definitions.clear();
+      this._updateOperation = null;
     }
   }
 
@@ -702,7 +708,7 @@ export class GraphUpdater
    * its row's `AreEqual` against its `ConvertFromValues`, and our containers of values and a wrapped member, whose
    * `AreEqual` never answers equal, by their values.
    *
-   * @adapted JavaScript values convert through each member row; live lists carry the owning key to item inference instead of copying native storage.
+   * @adapted JavaScript values convert through each member row; pointers retain the declaring owner, and live lists carry the owning key to item inference.
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
@@ -724,7 +730,7 @@ export class GraphUpdater
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
         return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
-        return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
+        return this._Store(object, entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
       case VARTYPE.RAWSTRUCT:
         return this._CopyToInternal(current, value, false);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
@@ -800,7 +806,8 @@ export class GraphUpdater
    *
    * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438) stores what CopyTo made.
    *
-   * @adapted stores the object resolved from JavaScript values through its declared converter.
+   * @adapted Update passes the actual owner, member and element index to its converter for retirement; creation and copying do not.
+   * @param {object} object The declaring owner, including when an array holds the element.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
@@ -809,10 +816,13 @@ export class GraphUpdater
    * @returns {boolean} Whether it changed.
    * @throws {TypeError} When the row's variable refuses the object.
    */
-  _Store(entry, holder, slot, current, next)
+  _Store(object, entry, holder, slot, current, next)
   {
     if (next === (current ?? null)) return false;
-    if (!entry.variable[this._convertFrom](entry, holder, slot, next)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
+    const options = this._updateOperation !== null && !this._copying ? { pointerUpdate: {
+      desMan: this._updateOperation.desMan, parent: object, member: entry.key, index: entry.index >= 0 ? slot : undefined
+    } } : undefined;
+    if (!entry.variable[this._convertFrom](entry, holder, slot, next, options)) throw new TypeError(`GraphUpdater: ${entry.name} refuses a ${next.constructor.name}`);
     return true;
   }
 

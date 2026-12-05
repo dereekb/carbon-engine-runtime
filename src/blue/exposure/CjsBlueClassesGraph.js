@@ -6,9 +6,8 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * The options of the values doors. `target` picks the form; the rest are passed to GraphUpdater, and each applies
  * only where its description says.
  *
- * `skipNotify` and `skipEvents` are reserved and not built. `skipNotify` would skip Carbon's notify (`OnModified`,
- * `OnListModified`); `skipEvents` would skip the graph's own events for outside consumers. They never stand for
- * each other.
+ * `skipEvents` is reserved for graph events and is not built. SetValues always sends its final notification
+ * batch; its internal removals suppress only their own scalar notice, independently of caller options.
  *
  * @typedef {object} CjsBlueClassesGraphOptions
  * @property {string} [target="values"] A `CjsBlueClassesGraph.Target`: `"values"` or `"json"`. `"red"` and
@@ -44,6 +43,8 @@ import { GraphUpdater } from "./GraphUpdater.js";
  */
 export class CjsBlueClassesGraph
 {
+  /** Pointer retirement supplied by Blue composition, independently of caller options. @type {?import("./CjsBlueDesMan.js").CjsBlueDesMan} */
+  desMan = null;
 
   /**
    * Tells one object about explicit keys or all its declared NOTIFY members.
@@ -88,6 +89,7 @@ export class CjsBlueClassesGraph
    * Writes values into an object, whole or partial. Only the members named change; the object is told of its
    * changed members.
    *
+   * @adapted supplies the composed destruction manager to this update, independently of caller options.
    * @param {object} target The object written.
    * @param {object} values Plain-object values to write; the root's `_type` may be left out.
    * @param {CjsBlueClassesGraphOptions} [options={}] `target`, `mask` and `skipInitialize`.
@@ -102,7 +104,7 @@ export class CjsBlueClassesGraph
     {
       case CjsBlueClassesGraph.Target.VALUES:
       case CjsBlueClassesGraph.Target.JSON:
-        return new GraphUpdater().Update(target, values, options);
+        return new GraphUpdater().Update(target, values, options, this.desMan);
 
       default:
         throw new TypeError(`SetValues: no ${options.target} target`);

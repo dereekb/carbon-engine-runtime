@@ -169,6 +169,7 @@ import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
 blue.traversal = new CjsBlueTraversal();
 blue.desMan = new CjsBlueDesMan();
+blue.classes.graph.desMan = blue.desMan;
 export * from "./interfaces/Tr2DebugColor.js";
 export * from "./interfaces/Tr2DebugObjectReference.js";
 export * from "./interfaces/ITr2DebugRenderer2.js";
