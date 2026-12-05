@@ -107,10 +107,12 @@ export function findOwnedInstanceof(source, filename = "input.js")
         {
             if (p.node.operator !== "instanceof") return;
             // The approved cast home retains the native first-base check. This exemption belongs
-            // only to that method, not the file or a higher per-file baseline during migration.
+            // only to that method, not the file or a higher per-file baseline during migration, and to
+            // CjsGraph's deprecated cast, which repeats it while Blue is not loaded until Graphene moves.
             const method = p.getFunctionParent();
             const file = filename.replaceAll("\\", "/");
-            const home = file.endsWith("/src/blue/exposure/BlueClasses.js") && "BlueClasses#DynamicCast";
+            const home = (file.endsWith("/src/blue/exposure/BlueClasses.js") && "BlueClasses#DynamicCast")
+                || (file.endsWith("/src/global/graph/CjsGraph.js") && "CjsGraph.cast");
             if (home && method?.isClassMethod()
                 && `${method.parentPath.parentPath.node.id?.name}${method.node.static ? "." : "#"}${method.node.key.name}` === home
                 && p.node.left.type === "Identifier" && p.node.left.name === "value"
