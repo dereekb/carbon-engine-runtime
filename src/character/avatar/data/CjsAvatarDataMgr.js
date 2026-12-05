@@ -1,5 +1,6 @@
 import { CjsAvatarModelData } from "../CjsAvatarModelData.js";
-import { blue, Copier } from "#blue";
+import { blue, Copier, IRoot } from "#blue";
+import { meta } from "#schema";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
@@ -331,14 +332,18 @@ import { vec3 } from "#math/vec3";
  * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `GetLightListData`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropListData`, `GetBackdropData`, `GetReflectionListData`; `GetAnimationListData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
  * through resMan.
  *
- * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
+ * It is an `IRoot`, as `EveSOFDataMgr` is (`EveSOFDataMgr.h:16-17`). It declares no members, and no class holds it in a
+ * typed member, so no walk enters it.
+ *
+ * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:16-917)
  * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours (extensions register).
  */
-export class CjsAvatarDataMgr
+@meta.define({
+    name: "CjsAvatarDataMgr",
+    inherit: [ IRoot ]
+})
+export class CjsAvatarDataMgr extends IRoot
 {
-
-    /** The class's registered name; never `Function.name`. The catalogue is a manager, not on the graph. */
-    static className = "CjsAvatarDataMgr";
 
     /** @type {Map<string, CjsCharacterPart>} Every loaded part record by name. */
     _partData = new Map();

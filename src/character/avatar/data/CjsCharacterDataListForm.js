@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { IRoot } from "#blue";
 
 /**
  * One list form of the character library's reader (`CjsCharacterGeneric.sourceListForms`): how one key of a record
@@ -8,16 +9,17 @@ import { meta, type } from "#schema";
  * As SOF has one record class per value shape (EveSOFDataParameterFloat, EveSOFDataParameterVector4), each form here is
  * its own class.
  *
- * Modelled on: EveSOFDataParameter (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:16-34)
+ * Modelled on: EveSOFDataParameter (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:16-37)
  */
 @meta.define({
   name: "CjsCharacterDataListForm",
+  inherit: [ IRoot ],
   members: [
     [ meta.ATTR, "className", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "key", meta.READWRITE | meta.PERSIST ]
   ]
 })
-export class CjsCharacterDataListForm
+export class CjsCharacterDataListForm extends IRoot
 {
 
     /** The record class whose files the form reads (`CjsCharacterColorVariation`). */

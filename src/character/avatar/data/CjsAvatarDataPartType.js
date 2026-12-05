@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { IRoot } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 import "../../../global/data/CjsDataString.js";
@@ -31,6 +32,7 @@ import "./CjsAvatarDataAreaBatch.js";
  */
 @meta.define({
     name: "CjsAvatarDataPartType",
+    inherit: [ IRoot ],
     members: [
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partCategory", meta.READWRITE | meta.PERSIST ],
@@ -88,7 +90,7 @@ import "./CjsAvatarDataAreaBatch.js";
         [ meta.ATTR, "sectionFields", meta.READWRITE | meta.PERSIST ]
     ]
 })
-export class CjsAvatarDataPartType
+export class CjsAvatarDataPartType extends IRoot
 {
 
     /**

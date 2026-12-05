@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { IRoot } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -72,10 +73,11 @@ import "./CjsAvatarDataEffectSetup.js";
  * Catalogue facts that span part types. The engine reads these and trusts them; changing an order means editing
  * this data.
  *
- * Modelled on: EveSOFDataGeneric (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2392)
+ * Modelled on: EveSOFDataGeneric (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2337-2394)
  */
 @meta.define({
     name: "CjsAvatarDataGeneric",
+    inherit: [ IRoot ],
     members: [
         [ meta.ATTR, "buildOrder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeOrder", meta.READWRITE | meta.PERSIST ],
@@ -282,7 +284,7 @@ import "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "debugTextures", meta.READWRITE | meta.PERSIST ]
     ]
 })
-export class CjsAvatarDataGeneric
+export class CjsAvatarDataGeneric extends IRoot
 {
 
     /**

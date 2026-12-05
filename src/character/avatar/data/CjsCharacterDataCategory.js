@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { IRoot } from "#blue";
 
 /**
  * One paper doll category's rules: how the parts library finds its options, maps and palettes. The
@@ -11,6 +12,7 @@ import { meta, type } from "#schema";
  */
 @meta.define({
   name: "CjsCharacterDataCategory",
+  inherit: [ IRoot ],
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "options", meta.READWRITE | meta.PERSIST ],
@@ -26,7 +28,7 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "skipPatternedPalettes", meta.READWRITE | meta.PERSIST ]
   ]
 })
-export class CjsCharacterDataCategory
+export class CjsCharacterDataCategory extends IRoot
 {
 
     /** The category path below a sex's paper doll root (`topmiddle`, `makeup/eyeshadow`). */

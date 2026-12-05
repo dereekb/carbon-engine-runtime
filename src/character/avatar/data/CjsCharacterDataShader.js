@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { IRoot } from "#blue";
 import "./CjsCharacterDataString.js";
 import "../../../global/data/CjsDataVector4.js";
 import "../../../global/data/CjsDataPath.js";
@@ -15,6 +16,7 @@ import "./CjsCharacterDataShaderRule.js";
  */
 @meta.define({
   name: "CjsCharacterDataShader",
+  inherit: [ IRoot ],
   members: [
     [ meta.ATTR, "shader", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ],
@@ -23,7 +25,7 @@ import "./CjsCharacterDataShaderRule.js";
     [ meta.ATTR, "rules", meta.READWRITE | meta.PERSIST ]
   ]
 })
-export class CjsCharacterDataShader
+export class CjsCharacterDataShader extends IRoot
 {
 
     /** The shader's file name, lowercase (`skinnedavatarbrdflinear.fx`), by which areas find it. */
