@@ -50,7 +50,8 @@
         "global/logging",
         "global/audio",
         "trinityal",
-        "blue/exposure"
+        "blue/exposure",
+        "global/data"
       ]
     },
     "global/index.js": {
@@ -63,7 +64,8 @@
         "global/graph",
         "global/blueexposure",
         "global/logging",
-        "blue/exposure"
+        "blue/exposure",
+        "global/data"
       ]
     },
     "resource/index.js": {
@@ -179,6 +181,16 @@
         "Graph operations and handlers use Carbon exposure records and shared constants.",
         "Blue supplies its declarations and policy from outside; no schema or format imports.",
         "The graph root's guid door takes its guid from global/utils' guid(), a leaf."
+      ]
+    },
+    "global/data": {
+      "mayImport": [
+        "global/blueexposure",
+        "global/graph",
+        "global/math"
+      ],
+      "why": [
+        "The CjsData<Type> family: saved named values, each a graph root with its schema rows, that any layer saves as a list."
       ]
     },
     "blue/exposure/classes": {
