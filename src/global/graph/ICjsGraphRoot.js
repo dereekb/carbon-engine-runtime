@@ -74,6 +74,28 @@ export class ICjsGraphRoot
   }
 
   /**
+   * Copies a live source into this object through Blue's graph service.
+   * @param {object} source A live object of this object's class.
+   * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Copy row mask.
+   * @returns {?object} This object, or null when copying fails.
+   * @throws {TypeError} When source and destination have different classes.
+   */
+  Copy(source, options)
+  {
+    return BeClasses.graph.Copy(this, source, options);
+  }
+
+  /**
+   * Creates a copy of this live object through Blue's graph service, retaining shared topology.
+   * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Copy row mask.
+   * @returns {?object} A new object of this object's class, or null when copying fails.
+   */
+  Clone(options)
+  {
+    return BeClasses.graph.Clone(this, options);
+  }
+
+  /**
    * Returns this object's values through Blue's graph service.
    * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Target and row/output options.
    * @returns {object} Plain values with defaults and `_type`, unless an output option omits a member.
@@ -134,6 +156,18 @@ export class ICjsGraphRoot
   static from(values, options)
   {
     return BeClasses.graph.ClassFrom(this, values, options);
+  }
+
+  /**
+   * Creates a copy of a live source through Blue's graph service, retaining shared topology.
+   * The source determines the new object's class, not the constructor receiving this call.
+   * @param {object} source The live object copied.
+   * @param {import("../../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options] Copy row mask.
+   * @returns {?object} A new object of the source's class, or null when copying fails.
+   */
+  static clone(source, options)
+  {
+    return BeClasses.graph.Clone(source, options);
   }
 
   /** Stable class identity. */

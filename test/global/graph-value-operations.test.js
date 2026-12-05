@@ -882,19 +882,19 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   assert.deepEqual(object.GetValues(options), { _type: "GraphValueRooted", name: "a", weight: 1 });
   assert.deepEqual(object.SetValues({ weight: 2, name: "b" }, options), new Map([[ object, [ "name", "weight" ] ]]));
   assert.equal(object.SetValues({ name: "b" }, options), false);
-  for (const gone of [ "CommitValues", "GetValue", "SetValue", "UpdateValues", "Copy", "Clone", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
+  for (const gone of [ "CommitValues", "GetValue", "SetValue", "UpdateValues", "CopyValues", "CloneValues" ]) assert.equal(gone in object, false, `${gone} is gone`);
 
   // The state is no member: values leave it out, and a clone or a copy starts with none.
   const state = CjsGraph.getState(object);
   assert.equal("__cjs" in object.GetValues(options), false);
 
-  const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(object);
+  const clone = object.Clone(options);
   assert.notEqual(clone, object);
   assert.equal(clone.__cjs, null);
   assert.deepEqual(clone.GetValues(options), object.GetValues(options));
 
   const target = new Rooted();
-  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(object, target), target);
+  assert.equal(target.Copy(object, options), target);
   assert.deepEqual(target.GetValues(), { _type: "GraphValueRooted", name: "b", weight: 2 });
   assert.equal(target.__cjs, null);
   assert.equal(object.__cjs, state);
@@ -926,7 +926,10 @@ test("root classes have no static get or set; from keeps its concrete class cont
     assert.equal("set" in Constructor, false, "values are written through the instance door");
   }
   assert.equal("copy" in Base, false);
-  assert.equal("clone" in Base, false);
+  const clone = Base.clone(derived, options);
+  assert.notEqual(clone, derived);
+  assert.equal(clone.constructor, Derived);
+  assert.equal(clone.name, "d");
 
   assert.throws(() => Base.from({ _type: "GraphDoorDerived" }, options), /ClassFrom: values of GraphDoorDerived cannot make a GraphDoorBase/);
   assert.equal(derived.name, "d", "refused creation leaves the existing derived object unchanged");
