@@ -49,7 +49,7 @@ test("newBloom is unavailable and held off, whatever is requested or written", a
   t.after(() => library.Shutdown());
   await library.Initialize({ sof: null });
   const settings = Tr2Renderer.getSettings();
-  assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "Not fully supported in Carbon" });
+  assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "EVE's shaders support only the old bloom" });
   assert.equal(settings.GetValue("newBloom"), false);
   assert.equal(library.GetConfiguration().requested.settings.newBloom, true);
   settings.SetValue("newBloom", true);
