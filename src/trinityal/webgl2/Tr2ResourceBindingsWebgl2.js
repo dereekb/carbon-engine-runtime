@@ -38,10 +38,11 @@ export function placeWebgl2Units(program, readResource, readSampler)
     if (texture.localLightRole === "packed-texture")
     {
       // A pair that is incomplete, not two valid buffers, or not representable
-      // binds no texture, as dx11 binds a null SRV for a slot without a valid
-      // resource (Tr2ResourceBindingsDx11.cpp:321-341, :445-457). GL's unbound
-      // target reads (0,0,0,1) where the null SRV reads zero, so every fourth
-      // packed word reads 1. A register outside the program's map reads no slot.
+      // commits an empty unit, as dx11 binds a null SRV for a slot without a
+      // valid resource (Tr2ResourceBindingsDx11.cpp:321-341, :445-457). The null
+      // SRV reads zero and GL has no null binding, so the render context binds a
+      // texture of zeros to the empty unit. A register outside the program's map
+      // reads no slot.
       const indices = readResource(texture.stage, texture.lightIndexRegister);
       const data = readResource(texture.stage, texture.lightDataRegister);
       const packedLocalLights = texture.format === "RGBA32UI"

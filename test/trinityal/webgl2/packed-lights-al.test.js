@@ -250,9 +250,25 @@ function unitTexture(gl, calls, unit)
     return calls.slice(active + 1).findLast(call => call[0] === "bindTexture" && call[1] === gl.TEXTURE_2D)?.[2];
 }
 
-test("a draw after an incomplete pair binds no texture in the packed unit, not the previous draw's", t =>
+/**
+ * Asserts a texture is a complete 1x1 RGBA32UI texture nothing uploads to; WebGL
+ * initialises texture storage to zero, so every read is (0,0,0,0).
+ */
+function assertZeroTexture(gl, calls, uploads, texture)
 {
-    const { gl, calls, context } = device(t);
+    const created = calls.findIndex(call => call[0] === "createTexture" && call[1] === texture);
+    assert.notEqual(created, -1);
+    const setup = calls.slice(created + 1, created + 5);
+    assert.deepEqual(setup[0], [ "bindTexture", gl.TEXTURE_2D, texture ]);
+    assert.deepEqual(setup[1], [ "texStorage2D", gl.TEXTURE_2D, 1, gl.RGBA32UI, 1, 1 ], "one level of 1x1 RGBA32UI");
+    assert.deepEqual(setup[2], [ "texParameteri", gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST ]);
+    assert.deepEqual(setup[3], [ "texParameteri", gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST ]);
+    assert.equal(uploads.filter(upload => upload.texture === texture).length, 0, "the zero-initialised storage is never written");
+}
+
+test("a draw after an incomplete pair binds the texture of zeros in the packed unit, not the previous draw's", t =>
+{
+    const { gl, calls, context, uploads } = device(t);
     const indices = buffer(t, context, new Uint32Array(8)), data = buffer(t, context, new Uint32Array(8));
     const linked = program(t, context, { dataTexelBase: 2 });
     context.SetTopology(Topology.TOP_TRIANGLES);
@@ -266,7 +282,32 @@ test("a draw after an incomplete pair binds no texture in the packed unit, not t
     assert.equal(context.SetSrv__BufferAL(ShaderType.PIXEL_SHADER, 5, indices), ALResult.S_OK);
     start = calls.length;
     assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
-    assert.equal(unitTexture(gl, calls.slice(start), unit), null, "an incomplete pair unbinds the unit");
+    const zero = unitTexture(gl, calls.slice(start), unit);
+    assert.ok(zero, "an incomplete pair binds a texture");
+    assert.notEqual(zero, view.texture);
+    assertZeroTexture(gl, calls, uploads, zero);
+});
+
+test("a draw with no light buffers binds one texture of zeros, which Destroy deletes", t =>
+{
+    const { gl, calls, context, uploads } = device(t);
+    const linked = program(t, context);
+    context.SetTopology(Topology.TOP_TRIANGLES);
+    assert.equal(bindPair(context, linked, null, null), null, "no light buffers commit an empty unit");
+    const unit = context._resourceBindings.GetUnits()[0].unit;
+    let start = calls.length;
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK, "the draw happens");
+    const zero = unitTexture(gl, calls.slice(start), unit);
+    assert.ok(zero);
+    assertZeroTexture(gl, calls, uploads, zero);
+
+    start = calls.length;
+    assert.equal(context.DrawPrimitive(0, 1), ALResult.S_OK);
+    assert.equal(unitTexture(gl, calls.slice(start), unit), zero, "a later empty unit binds the same texture");
+    assert.equal(calls.slice(start).filter(call => call[0] === "createTexture").length, 0, "the second draw creates no texture");
+
+    context.Destroy();
+    assert.equal(calls.filter(call => call[0] === "deleteTexture" && call[1] === zero).length, 1, "Destroy deletes it");
 });
 
 test("native-capacity data base uploads only actual compact source ranges without a combined CPU image", t =>

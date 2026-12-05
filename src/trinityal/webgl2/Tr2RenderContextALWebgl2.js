@@ -295,6 +295,14 @@ export class Tr2RenderContextALWebgl2
   /** Scratch read and draw framebuffers for that copy. */
   _depthCopyFramebuffers = null;
 
+  /**
+   * The 1x1 RGBA32UI texture of zeros a packed local-light unit with no light
+   * buffers binds, or null until the first such draw.
+   * @adapted WebGL2 has no null texture binding; Carbon's unbound SRV reads zeros.
+   * @type {WebGLTexture|null}
+   */
+  _dummyPackedLocalLightsTexture = null;
+
   /** m_recodingFrame (sic) */
   _recordingFrame = 1;
 
@@ -1965,6 +1973,7 @@ export class Tr2RenderContextALWebgl2
    * @adapted Single-mip raw depth with the supported authored filter uses
    *   point fetches plus shader filtering; GLES forbids native linear depth sampling.
    * @adapted A null unit reads (0,0,0,1) from GL's unbound target; a dx11 null view reads (0,0,0,0).
+   * @adapted WebGL2 has no null texture binding; Carbon's unbound SRV reads zeros.
    * @param {Tr2ResourceBindingsWebgl2} resources The committed resource bindings.
    * @returns {void}
    */
@@ -1982,12 +1991,15 @@ export class Tr2RenderContextALWebgl2
       const resource = unit.resource;
       // Carbon binds retained buffer SRVs; the WebGL pair owns its one derived
       // texture and uploads dirty ranges only after either source was written.
+      // An empty packed unit (null, where other units have no such field) binds
+      // the texture of zeros, as dx11's null SRV reads zero.
       const packed = unit.packedLocalLights;
       const implementation = !packed && resource && resource.IsValid() ? resource.TrinityALImpl_GetObject() : null;
       const texture = packed
         ? packed.index ? packed.index._GetPackedShaderResourceTexture(packed) : null
-        : implementation === null ? null
-          : implementation === readOnlyDepth ? this._GetDepthCopy(implementation) : implementation.GetShaderResourceTexture(unit.colorSpace);
+        : packed === null ? this._GetDummyPackedLocalLightsTexture()
+          : implementation === null ? null
+            : implementation === readOnlyDepth ? this._GetDepthCopy(implementation) : implementation.GetShaderResourceTexture(unit.colorSpace);
       gl.bindTexture(unit.isBuffer || !resource || !resource.IsValid() ? gl.TEXTURE_2D : resource.TrinityALImpl_GetObject().GetTarget(), texture);
       // A null view reads zero in Carbon. A GL unit holds one texture per
       // target, so the other targets are cleared too, or an array, cube or 3D
@@ -2017,6 +2029,32 @@ export class Tr2RenderContextALWebgl2
       }
       gl.bindSampler(unit.unit, rawDepthSampler ?? (unit.sampler ? unit.sampler.GetGpuResource() : null));
     }
+  }
+
+  /**
+   * The texture of zeros an empty packed local-light unit binds, created on
+   * first use and kept until `Destroy`. Modelled on: MetalContext::GetDummyTexture
+   * (trinity/trinityal/metal/MetalContext.mm:306-320), which Tr2ResourceBindingsMetal
+   * binds to a slot nothing filled (Tr2ResourceBindingsMetal.mm:378-387); Metal's
+   * dummies hold a pattern, this one zeros. WebGL initialises texture storage to
+   * zero, so nothing is uploaded. An integer texture needs nearest filtering to be
+   * complete, and the packed unit binds no sampler.
+   *
+   * @adapted WebGL2 has no null texture binding; Carbon's unbound SRV reads zeros.
+   * @returns {WebGLTexture} The texture.
+   */
+  _GetDummyPackedLocalLightsTexture()
+  {
+    if (this._dummyPackedLocalLightsTexture) return this._dummyPackedLocalLightsTexture;
+
+    const gl = this._gl;
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, 1, 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    this._dummyPackedLocalLightsTexture = texture;
+    return texture;
   }
 
   /**
@@ -2964,6 +3002,7 @@ export class Tr2RenderContextALWebgl2
       if (this._depthCopyFramebuffers) for (const framebuffer of this._depthCopyFramebuffers) gl.deleteFramebuffer(framebuffer);
       if (this._presentFramebuffer) gl.deleteFramebuffer(this._presentFramebuffer);
       if (this._boneBlockBuffer) gl.deleteBuffer(this._boneBlockBuffer);
+      if (this._dummyPackedLocalLightsTexture) gl.deleteTexture(this._dummyPackedLocalLightsTexture);
     }
 
     this._defaultBackBuffer.Destroy();
@@ -2977,6 +3016,7 @@ export class Tr2RenderContextALWebgl2
     this._framebuffer = null;
     this._depthCopyFramebuffers = null;
     this._depthCopySource = null;
+    this._dummyPackedLocalLightsTexture = null;
     this._drawBuffers = [];
     this._presentFramebuffer = null;
     this._boneBlockBuffer = null;
