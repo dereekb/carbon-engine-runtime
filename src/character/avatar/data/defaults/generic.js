@@ -298,8 +298,8 @@ export const genericDefaults = {
             shader: "skinnedavatarbrdf.fx",
             parameters: [],
             defaultTextures: [
-                { name: "FresnelLookupMap", resFilePath: "res:/texture/global/brdflibrary.dds" },
-                { name: "ColorNdotLLookupMap", resFilePath: "res:/texture/global/ndotllibrary.png" }
+                { _type: "CjsDataPath", name: "FresnelLookupMap", resFilePath: "res:/texture/global/brdflibrary.dds" },
+                { _type: "CjsDataPath", name: "ColorNdotLLookupMap", resFilePath: "res:/texture/global/ndotllibrary.png" }
             ],
             defaultParameters: [],
             rules: [
@@ -315,8 +315,8 @@ export const genericDefaults = {
             shader: "skinnedavatarbrdflinear.fx",
             parameters: [],
             defaultTextures: [
-                { name: "FresnelLookupMap", resFilePath: "res:/texture/global/brdflibrary.dds" },
-                { name: "ColorNdotLLookupMap", resFilePath: "res:/texture/global/ndotllibrary.png" }
+                { _type: "CjsDataPath", name: "FresnelLookupMap", resFilePath: "res:/texture/global/brdflibrary.dds" },
+                { _type: "CjsDataPath", name: "ColorNdotLLookupMap", resFilePath: "res:/texture/global/ndotllibrary.png" }
             ],
             defaultParameters: [],
             rules: [
@@ -338,8 +338,8 @@ export const genericDefaults = {
             shader: "skinnedavatarbrdfdoublelinear.fx",
             parameters: [],
             defaultTextures: [
-                { name: "FresnelLookupMap", resFilePath: "res:/texture/global/brdflibrary.dds" },
-                { name: "ColorNdotLLookupMap", resFilePath: "res:/texture/global/ndotllibrary.png" }
+                { _type: "CjsDataPath", name: "FresnelLookupMap", resFilePath: "res:/texture/global/brdflibrary.dds" },
+                { _type: "CjsDataPath", name: "ColorNdotLLookupMap", resFilePath: "res:/texture/global/ndotllibrary.png" }
             ],
             defaultParameters: [],
             rules: [
@@ -439,7 +439,7 @@ export const genericDefaults = {
             name: "female",
             root: "res:/graphics/character/female/paperdoll/",
             skeleton: "res:/graphics/character/female/skeleton/masterskeletonfemale.gr2",
-            defaultMorphs: [ { name: "BothEyeMissingShape", value: 0.2 } ],
+            defaultMorphs: [ { _type: "CjsDataFloat", name: "BothEyeMissingShape", value: 0.2 } ],
             genericHead: "head/head_generic",
             headSkinMeshes: [ { str: "meshShape" } ],
             headEyeMeshes: [ { str: "Eyeball_Right_GeoShape" }, { str: "Eyeball_Left_GeoShape" } ],
@@ -460,7 +460,7 @@ export const genericDefaults = {
             name: "male",
             root: "res:/graphics/character/male/paperdoll/",
             skeleton: "res:/graphics/character/male/skeleton/masterskeletonmale.gr2",
-            defaultMorphs: [ { name: "LeftEyeMissingShape", value: 0.05 }, { name: "RightEyeMissingShape", value: 0.05 } ],
+            defaultMorphs: [ { _type: "CjsDataFloat", name: "LeftEyeMissingShape", value: 0.05 }, { _type: "CjsDataFloat", name: "RightEyeMissingShape", value: 0.05 } ],
             genericHead: "head/head_generic",
             headSkinMeshes: [ { str: "meshShape" } ],
             headEyeMeshes: [ { str: "Eyeball_Right_GeoShape" }, { str: "Eyeball_Left_GeoShape" } ],
