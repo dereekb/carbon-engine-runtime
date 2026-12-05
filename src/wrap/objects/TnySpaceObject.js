@@ -28,9 +28,6 @@ export function dirtLevelFromWeeks(weeks)
     return Math.max(0.7 - 1 / (Math.pow(Math.max(weeks, 0), 0.65) + 1 / 2.7), 0);
 }
 
-/** The module animations on the impact overlay, by their native names (EveSpaceObject2.SetImpactAnimation). */
-const ANIMATIONS = [ "shieldboost", "shieldhardening", "armorhardening", "armorrepair", "hullrepair" ];
-
 /** Members a UI writes and the wrapper hears, as a member flag set. */
 const VALUE = meta.READWRITE | meta.NOTIFY | meta.PERSIST;
 
@@ -51,9 +48,9 @@ let wrapperCount = 0;
  * reads only the wrapper: its type info, its values and its notifications.
  * Ours, after ccpwgl's TnySpaceObject (our own code there).
  *
- * Every declared member is always present; null means the object does not
- * support it, writes to it are ignored and a UI does not draw it. Hull facts
- * are discovered once, after the object is built.
+ * Scalar defaults are concrete; object links can be null. Existing unsupported
+ * writes can still set a scalar to null. Hull facts are discovered once, after
+ * the object is built.
  */
 @meta.define({
   name: "TnySpaceObject",
@@ -67,11 +64,6 @@ let wrapperCount = 0;
     [ meta.ATTR, "shield", VALUE ],
     [ meta.ATTR, "armor", VALUE ],
     [ meta.ATTR, "hull", VALUE ],
-    [ meta.ATTR, "shieldboost", VALUE ],
-    [ meta.ATTR, "shieldhardening", VALUE ],
-    [ meta.ATTR, "armorhardening", VALUE ],
-    [ meta.ATTR, "armorrepair", VALUE ],
-    [ meta.ATTR, "hullrepair", VALUE ],
     [ meta.ATTR, "cloak", VALUE ]
   ],
   chainTo: ICjsGraphRoot
@@ -116,75 +108,40 @@ export class TnySpaceObject extends ICjsGraphRoot
 
     /**
      * EveSpaceObject2.activationStrength.
-     * @type {number|null}
+     * @type {number}
      */
     @type.float32
-    activationStrength = null;
+    activationStrength = 1;
 
     /**
      * Shield left, 1 full to 0 gone: SetImpactDamageState's `shield`, which
      * drives the core damage overlays and the ShieldDamage controller variable
      * (Carbon gives that variable what remains, despite its name).
-     * @type {number|null}
+     * @type {number}
      */
     @type.float32
-    shield = null;
+    shield = 1;
 
     /**
      * Armour left, 1 to 0 (SetImpactDamageState `armor`).
-     * @type {number|null}
+     * @type {number}
      */
     @type.float32
-    armor = null;
+    armor = 1;
 
     /**
      * Hull left, 1 to 0 (SetImpactDamageState `hull`).
-     * @type {number|null}
+     * @type {number}
      */
     @type.float32
-    hull = null;
-
-    /**
-     * Shield booster animation (SetImpactAnimation).
-     * @type {boolean|null}
-     */
-    @type.boolean
-    shieldboost = null;
-
-    /**
-     * Shield hardener animation.
-     * @type {boolean|null}
-     */
-    @type.boolean
-    shieldhardening = null;
-
-    /**
-     * Armour hardener animation.
-     * @type {boolean|null}
-     */
-    @type.boolean
-    armorhardening = null;
-
-    /**
-     * Armour repairer animation.
-     * @type {boolean|null}
-     */
-    @type.boolean
-    armorrepair = null;
-
-    /**
-     * Hull repairer animation.
-     * @type {boolean|null}
-     */
-    @type.boolean
-    hullrepair = null;
+    hull = 1;
 
     /**
      * The client's cloak: res:/fisfx/cloaking/cloaking(_skinned).black as an overlay (TnyOverlays).
-     * @type {boolean|null}
+     * @type {boolean}
      */
     @type.boolean
-    cloak = null;
+    cloak = false;
 
     /**
      * The borrowed native object; a UI never reads it.
@@ -281,6 +238,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      * facts are found once here; a skin change runs it again.
      *
      * @param {string|null} dna The DNA it was built from.
+     * @adapted Tny keeps object damage values present independently of overlay content.
      */
     _Discover(dna)
     {
@@ -296,20 +254,17 @@ export class TnySpaceObject extends ICjsGraphRoot
         take("age", 0);
         take("activationStrength", object.activationStrength);
         take("cloak", false);
-        // Every hull has the core damage overlays; an object without an impact overlay has none.
-        if (object.impactOverlay)
-        {
-            for (const member of [ "shield", "armor", "hull" ]) take(member, 1);
-            for (const member of ANIMATIONS) take(member, false);
-        }
+        // Carbon sends damage state to controller variables even without an impact overlay.
+        for (const member of [ "shield", "armor", "hull" ]) take(member, 1);
         this.identity = this._Identity(dna);
     }
 
     /**
      * What the object is, from its DNA through the SOF's own parser; SDE facts
-     * (typeID, typeName, graphicID) stay null until a service supplies them.
+     * (typeID, typeName, graphicID) keep their unknown defaults until a service supplies them.
      * @param {string|null} dna SOF DNA, or null when unknown.
      * @returns {TnySpaceObjectIdentity}
+     * @adapted Tny identity strings retain empty unknown values.
      */
     _Identity(dna)
     {
@@ -322,9 +277,9 @@ export class TnySpaceObject extends ICjsGraphRoot
         parsed.Setup(dna, blue.sof.dataMgr);
         if (parsed.IsValid())
         {
-            identity.hull = parsed.GetHullNames()[0] ?? null;
-            identity.faction = parsed.GetFactionName() || null;
-            identity.race = parsed.GetRaceName() || null;
+            identity.hull = parsed.GetHullNames()[0] ?? "";
+            identity.faction = parsed.GetFactionName() || "";
+            identity.race = parsed.GetRaceName() || "";
         }
         return identity;
     }
@@ -354,6 +309,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Writes one supported member to its native owner.
      * @param {string} name Member or registration name.
+     * @adapted Tny stores object data; impact actions are not persisted rows.
      */
     _Push(name)
     {
@@ -367,8 +323,6 @@ export class TnySpaceObject extends ICjsGraphRoot
                 object.SetImpactDamageState(this.shield, this.armor, this.hull, true);
                 return;
             case "cloak": this._SetCloak(this.cloak); return;
-            default:
-                if (ANIMATIONS.includes(name)) object.SetImpactAnimation(name, this[name], TnySpaceObject.animationDuration);
         }
     }
 
@@ -619,12 +573,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {object}
      */
     static ranges = { age: [ 0, 260 ], activationStrength: [ 0, 1 ], shield: [ 0, 1 ], armor: [ 0, 1 ], hull: [ 0, 1 ] };
-
-    /**
-     * Seconds a module animation fades over (a quarter of it); Graphene's demo value.
-     * @type {number}
-     */
-    static animationDuration = 4;
 
     /**
      * Stable identity for diagnostics and registration.

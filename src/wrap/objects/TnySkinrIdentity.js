@@ -3,7 +3,7 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * A SKINR design a ship wears, read-only. Ours. Its look (pattern and mesh
- * colours) is DNA and values, not identity. Null where it is not known.
+ * colours) is DNA and values, not identity. Unknown strings are empty.
  */
 @meta.define({
   name: "TnySkinrIdentity",
@@ -20,31 +20,31 @@ export class TnySkinrIdentity extends ICjsGraphRoot
 
     /**
      * The design's name.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    name = null;
+    name = "";
 
     /**
      * Who designed it.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    author = null;
+    author = "";
 
     /**
      * The design line it belongs to.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    line = null;
+    line = "";
 
     /**
      * Who sells it.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    seller = null;
+    seller = "";
 
     /**
      * Stable identity for diagnostics and registration.

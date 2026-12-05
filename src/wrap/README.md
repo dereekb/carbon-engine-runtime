@@ -27,11 +27,13 @@ camera follows a focused object. Wheel and keys need the canvas focusable
 **Values.** A wrapper declares what its object exposes. `GetTypeInfo()` has
 Carbon's shape, made for this instance (class `TnyShip_<id>`, its Tny layers and
 capabilities as interfaces, supported members with flags, ranges and
-choices). `GetValues()` returns every member; null means unsupported.
-`SetValues(values)` pushes changes to the native owners and calls
-`_onModified(name)`. Ships add speed (driving a Destiny ball given with `SetBall`), states, stance,
-kill marks and booster members. `controllers` and `overlays` show what those
-owners expose.
+choices). `GetValues()` returns every saved member. Identity uses -1 IDs and
+empty strings; object references can be null. Existing unsupported writes and
+ball detach can still set scalar nulls. `SetValues(values)` pushes changes to
+the native owners and calls `_onModified(name)`. Ships add speed (driving a
+Destiny ball given with `SetBall`), `killCount` and booster members. UI
+controller-state and impact-animation rows are absent; their replacement
+surface is pending. `controllers` and `overlays` show what those owners expose.
 
 **Hangars.** `TnyHangar.fetch({ dna, scene })` builds a hangar (`TnyHangar.defaults`
 lists the known ones) and its bays: layout placements, a capital

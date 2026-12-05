@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
- * A CCP skin a ship wears, read-only. Ours. Null where it is not known.
+ * A CCP skin a ship wears, read-only. Ours. Unknown IDs are -1 and unknown strings are empty.
  */
 @meta.define({
   name: "TnySkinIdentity",
@@ -18,24 +18,24 @@ export class TnySkinIdentity extends ICjsGraphRoot
 
     /**
      * The SDE skin ID.
-     * @type {number|null}
+     * @type {number}
      */
     @type.int32
-    skinID = null;
+    skinID = -1;
 
     /**
      * The skin's name.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    name = null;
+    name = "";
 
     /**
      * The SOF material set it applies.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    material = null;
+    material = "";
 
     /**
      * Stable identity for diagnostics and registration.

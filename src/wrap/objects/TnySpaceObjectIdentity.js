@@ -3,7 +3,7 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * What a space object is, filled in by the library and read-only to a UI:
- * separate from the user's writable `name`. Ours. Null where it is not known.
+ * separate from the user's writable `name`. Ours. Unknown IDs are -1 and unknown strings are empty.
  */
 @meta.define({
   name: "TnySpaceObjectIdentity",
@@ -23,52 +23,52 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
 
     /**
      * The DNA the object was built from.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    dna = null;
+    dna = "";
 
     /**
      * The SDE type ID.
-     * @type {number|null}
+     * @type {number}
      */
     @type.int32
-    typeID = null;
+    typeID = -1;
 
     /**
      * The SDE type name.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    typeName = null;
+    typeName = "";
 
     /**
      * The SDE graphic ID.
-     * @type {number|null}
+     * @type {number}
      */
     @type.int32
-    graphicID = null;
+    graphicID = -1;
 
     /**
      * The SOF hull.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    hull = null;
+    hull = "";
 
     /**
      * The SOF faction.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    faction = null;
+    faction = "";
 
     /**
      * The SOF race.
-     * @type {string|null}
+     * @type {string}
      */
     @type.string
-    race = null;
+    race = "";
 
     /**
      * Stable identity for diagnostics and registration.

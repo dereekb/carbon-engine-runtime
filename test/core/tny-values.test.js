@@ -52,15 +52,16 @@ for (const [ key, expected ] of Object.entries({
     });
 }
 
-test("Tny unrelated scalar defaults remain unchanged", () =>
+test("Tny selected identity and ship rows replace scalar null defaults", () =>
 {
     const ship = new TnyShip();
+    assert.equal(ship.killCount, 0);
     for (const key of [ "displayKillCounterValue", "warp", "dock", "siege", "attack", "stance" ])
     {
-        assert.equal(ship[key], null, key);
+        assert.equal(Object.hasOwn(ship, key), false, key);
     }
-    assert.equal(new TnySkinIdentity().name, null);
-    assert.equal(new TnySkinrIdentity().name, null);
+    assert.equal(new TnySkinIdentity().name, "");
+    assert.equal(new TnySkinrIdentity().name, "");
 });
 
 test("Tny forwarding getters expose defaults before a native object is attached", () =>

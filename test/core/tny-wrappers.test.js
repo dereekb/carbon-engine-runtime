@@ -249,7 +249,7 @@ test("scene Fetch wraps each object in its most specific wrapper and adds it", a
     await assert.rejects(TnyShip.fetch({ dna: "station:a:b" }), /TnyShip requires a live EveShip2/);
 });
 
-test("ship values: discovered once, null where unsupported, pushed to native owners and announced", t =>
+test("ship values: object data stays present and writes to native owners are announced", t =>
 {
     const native = new EveShip2(), controller = new Tr2Controller();
     const variable = (name, variableType = 2, enumValues = "") =>
@@ -281,18 +281,19 @@ test("ship values: discovered once, null where unsupported, pushed to native own
     const ship = TnyShip.fromWrapped(native, { name: "Probe" });
     const values = ship.GetValues();
     assert.equal(values.name, "Probe");
-    assert.deepEqual([ values.warp, values.dock, values.siege, values.attack ], [ false, false, false, null ], "each state its own value; no attack flag here");
-    assert.equal(values.shield, null, "no impact overlay, no shield, armour or hull");
+    for (const key of [ "warp", "dock", "siege", "attack", "stance" ]) assert.ok(!Object.hasOwn(values, key), key);
+    assert.deepEqual([ values.shield, values.armor, values.hull ], [ 1, 1, 1 ], "damage data stays present without an impact overlay");
     assert.equal(values.alwaysOn, true, "the wrapper starts with boosters lit even without a native set");
-    assert.equal(values.displayKillCounterValue, null, "no kill-counter decal");
+    assert.equal(values.killCount, 0, "kill count is independent of a decal");
+    assert.ok(!Object.hasOwn(values, "displayKillCounterValue"));
     assert.equal(values.slots.length, 0, "no weapon locators: the list stays, empty");
 
     const [ classInfo, interfaces, members ] = ship.GetTypeInfo();
     assert.equal(classInfo.classname, `TnyShip_${ship.id}`);
-    assert.deepEqual(Object.keys(interfaces), [ "TnySpaceObject", "TnyMobile", "TnyShip", "stance", "boosters" ]);
-    assert.ok(!("shield" in members) && "age" in members && !("dirtLevel" in members), "age is the value; dirtLevel stays internal");
-    assert.deepEqual(members.stance.choosers, [ [ 1, "Defence" ], [ 2, "Speed" ], [ 3, "Sniper" ] ]);
-    assert.ok(!("state" in members) && members.warp.type === "boolean" && "siege" in members && !("attack" in members));
+    assert.deepEqual(Object.keys(interfaces), [ "TnySpaceObject", "TnyMobile", "TnyShip", "boosters", "killmarks" ]);
+    assert.ok("shield" in members && "age" in members && !("dirtLevel" in members), "age is the value; dirtLevel stays internal");
+    assert.ok(!Object.hasOwn(members, "stance"));
+    for (const key of [ "state", "warp", "dock", "siege", "attack" ]) assert.ok(!Object.hasOwn(members, key), key);
     assert.deepEqual(ship.controllers.GetActions().map(action => [ action.name, action.kind ]), [ [ "StopShipRequested", "trigger" ] ]);
     assert.match(ship.GetTypeInfo()[3].Trigger, /StopShipRequested/, "actions are methods, not values");
     assert.ok(!ship.controllers.GetVariableNames().includes("_private"), "a leading _ is private");
@@ -300,27 +301,28 @@ test("ship values: discovered once, null where unsupported, pushed to native own
     const heard = [], written = {};
     ship._onModified = name => heard.push(name);
     t.mock.method(native, "SetControllerVariable", (name, value) => { written[name] = value; });
-    ship.SetValues({ age: 10, siege: true, stance: 2, shield: 0.5 });
+    ship.SetValues({ age: 10, killCount: 7, shield: 0.5 });
     assert.ok(Math.abs(native.dirtLevel - dirtLevelFromWeeks(10)) < 1e-6, "age writes the native dirtLevel");
     // EveSpaceObject2 mirrors dirtLevel into its DirtLevel controller variable when notified.
-    assert.deepEqual(written, { DirtLevel: written.DirtLevel, InSiegeMode: 1, hullMode: 2 }, "siege alone; WarpTopSpeed is no state flag");
-    assert.equal(ship.shield, null, "a write to an unsupported value is ignored");
+    assert.deepEqual(written, { DirtLevel: written.DirtLevel, ShieldDamage: 0.5, ArmorDamage: 1, HullDamage: 1 }, "only object data writes native controller variables");
+    assert.equal(ship.shield, 0.5);
+    assert.equal(native.displayKillCounterValue, 7);
     // UpdateValues notifies in member-table order (derived first); the test checks which, not the order.
-    assert.deepEqual([ ...heard ].sort(), [ "age", "siege", "stance" ]);
+    assert.deepEqual([ ...heard ].sort(), [ "age", "killCount", "shield" ]);
 
-    // The content turns warp on by itself: Sync reads it back and announces it.
-    // (SetControllerVariable is mocked above, so the native siege and stance are set by hand to match.)
+    // Native controller state remains available without recreating retired wrapper rows.
+    const heardBeforeSync = heard.slice();
     inSiegeMode.value = 1;
     hullMode.value = 2;
     isWarping.value = 1;
     ship.Sync();
-    assert.equal(ship.warp, true);
-    assert.equal(heard.at(-1), "warp");
+    for (const key of [ "warp", "dock", "siege", "attack", "stance" ]) assert.ok(!Object.hasOwn(ship, key), key);
+    assert.deepEqual(heard, heardBeforeSync);
 
     ship.Destruct();
     ship.SetValues({ age: 20 });
     assert.equal(heard.includes("age"), true);
-    assert.equal(heard.at(-1), "warp", "after Destruct nothing is announced");
+    assert.deepEqual(heard, heardBeforeSync, "after Destruct nothing is announced");
 });
 
 test("speed is supported only with a Destiny ball, and drives the ball through its park", t =>
