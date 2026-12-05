@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CjsGraph } from '../../npm/dist/global/graph/CjsGraph.js';
 import { BlueList } from '../../npm/dist/blue/index.js';
 import { BLUELISTEVENT as Event } from '../../npm/dist/global/consts/blue.js';
 import { PixelFormat } from '../../npm/dist/global/consts/renderContext/index.js';
@@ -89,7 +88,7 @@ test('animated cloud samples four curve times into native channels and restores 
 });
 
 test('cloud loading initializes real list identities and asynchronous work publishes only on Update', async t => {
-  const cloud = CjsGraph.from('EveCloudEditableVolume', {width:2,height:2,depth:2,
+  const cloud = EveCloudEditableVolume.from({width:2,height:2,depth:2,
     balls:[{_type:'EveCloudVolumeBall',radius:.25,opacity:1,selfIllumination:[1,0,0,1]}]});
   t.after(() => cloud.Destruct());
   assert.equal(cloud.balls.constructor, BlueList); assert.equal(cloud.balls[0]._owner.deref(), cloud);

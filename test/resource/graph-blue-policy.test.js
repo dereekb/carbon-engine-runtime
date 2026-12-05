@@ -362,7 +362,7 @@ test("a live set edits a mapped list item by item; a quiet values read keeps Rea
 
 test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its areas", () =>
 {
-  const Mesh = blue.classes.GetClassRegistration("Tr2Mesh")?.type ?? null;
+  const Mesh = blue.classes.GetClassRegistration("Tr2Mesh").type;
   const events = [];
   const original = Mesh.prototype.OnListModified;
 
@@ -374,7 +374,7 @@ test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its ar
 
   try
   {
-    const mesh = CjsGraph.from(Mesh, { opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" } ] }, { initialize: false });
+    const mesh = Mesh.from({ opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" } ] }, { skipInitialize: true });
     assert.deepEqual(events, [ BLUELISTEVENT.BELIST_LOADFINISHED ], "DictReader.cpp:472-475");
     assert.equal(mesh.opaqueAreas.length, 1);
   }

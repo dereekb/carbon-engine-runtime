@@ -9,7 +9,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
 import { GRAPH_RESERVED_KEYS } from "../../global/blueexposure/graphTraits.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
-import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { BLUELISTEVENT, EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { meta } from "#schema";
 import { BeClasses, createInstance, getClassRegistration, getClassRegistrations } from "./classes/registry.js";
 import { BlueClasses } from "./BlueClasses.js";
@@ -1041,10 +1041,14 @@ export class GraphUpdater
 
   /**
    * Ours: held native lists, list members that store a plain array, and reference arrays receive item edits during
-   * Update. Creation, copying and other collections retain full population: IList Remove(-1)/Append
-   * (BlueListUtil.h:594-660), or array/Set storage.
+   * Update. A native list of an object being made (`FromValues`, or an object `Update` makes) is filled as Carbon's
+   * readers fill a new object's list: emptied with Remove(-1), its items appended with its notify off, then its
+   * notify given back and told LOADFINISHED once (DictReader::ReadList, blue/src/DictReader.cpp:428-477;
+   * BlackReader::ReadList, blue/src/BlackReader.cpp:483-511), so its owner hears no INSERTED before its other
+   * members are set. Other collections are replaced whole in their array or Set storage.
    *
    * @adapted live IList item inference uses its own canonical IID metadata; optional CLSID and owning row item names do not select a factory.
+   * @adapted A refused Remove or Append fails the walk, where ReadList ignores both answers.
    * @adapted Only Update of held lists and reference arrays selects item edits; other population paths are unchanged.
    *   A list member whose declared item class is not a graph root carries no `_guid`s, so it is copied whole and
    *   by position, as Carbon's Copier copies (blueexposure/Copier.cpp:138-191).
@@ -1077,14 +1081,24 @@ export class GraphUpdater
       return this._EditList(object, member, list, values, nativeList, names, item);
 
     const items = Array.from(list), next = this._UpdateItems(items, values, names, member.key);
-    if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
+    const same = next.length === items.length && next.every((item, i) => item === items[i]);
 
     if (nativeList !== null)
     {
+      // ReadList (DictReader.cpp:440-476, BlackReader.cpp:487-510): emptied, filled with its notify off, then its
+      // notify back and one LOADFINISHED, sent for a list present in the values even when it is unchanged or empty.
       if (list.Remove(-1) === false) throw GraphUpdater._FAILED;
+      const info = {};
+      list.GetInfo(info);
+      list.SetNotify(null);
       for (const item of next) if (list.Append(item) === false) throw GraphUpdater._FAILED;
+      list.SetNotify(info.notify);
+      if (info.notify) info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
+      return !same;
     }
-    else if (list instanceof Set)
+
+    if (same) return false;
+    if (list instanceof Set)
     {
       list.clear();
       for (const item of next) list.add(item);
