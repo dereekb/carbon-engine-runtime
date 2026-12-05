@@ -4,6 +4,7 @@ import { blue, IRoot } from "../../src/blue/index.js";
 import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 class NativeRoot extends IRoot
 {
@@ -194,3 +195,78 @@ for (const target of [ "values", "json" ])
         assert.equal(object.rows.GetSize(), 0);
     });
 }
+
+test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
+{
+    class Rooted extends ICjsGraphRoot
+    {
+        name = "";
+        weight = 1;
+    }
+    class Derived extends Rooted {}
+    meta.decorateField(Rooted, "name", type.string);
+    meta.decorateField(Rooted, "weight", type.float32);
+    meta.define({
+        name: "GraphValueRooted",
+        members: [
+            [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+            [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
+        ]
+    })(Rooted);
+    meta.define({ name: "GraphValueRootedDerived", chainTo: Rooted })(Derived);
+
+    const options = { mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS };
+    const object = Rooted.from({ name: "a" }, options);
+    assert.equal(object.constructor, Rooted);
+    assert.equal(object.__cjs, null);
+    assert.deepEqual(object.GetValues(options), { _type: "GraphValueRooted", name: "a", weight: 1 });
+    assert.equal(object.SetValues({ weight: 2, name: "b" }, options), true);
+    assert.deepEqual(object.GetValues(options), { _type: "GraphValueRooted", name: "b", weight: 2 });
+    assert.equal(object.SetValues({ name: "b" }, options), false);
+
+    // The state is no member: values leave it out, and a clone or a copy starts with none.
+    object.GetGuid();
+    const state = object.__cjs;
+    assert.equal("__cjs" in object.GetValues(options), false);
+
+    const clone = object.Clone(options);
+    assert.notEqual(clone, object);
+    assert.equal(clone.__cjs, null);
+    assert.deepEqual(clone.GetValues(options), object.GetValues(options));
+
+    const target = new Rooted();
+    assert.equal(target.Copy(object, options), target);
+    assert.deepEqual(target.GetValues(), { _type: "GraphValueRooted", name: "b", weight: 2 });
+    assert.equal(target.__cjs, null);
+    assert.equal(object.__cjs, state);
+
+    const visited = [];
+    assert.equal(object.Traverse(visited.push.bind(visited)), 1);
+    assert.equal(visited[0], object);
+});
+
+test("from keeps its concrete class contract; clone keeps the source's class", () =>
+{
+    class Base extends ICjsGraphRoot { name = ""; }
+    class Derived extends Base {}
+    meta.decorateField(Base, "name", type.string);
+    meta.define({
+        name: "GraphDoorBase",
+        members: [
+            [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
+        ]
+    })(Base);
+    meta.define({ name: "GraphDoorDerived", chainTo: Base })(Derived);
+    const options = { mask: ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS };
+    const base = Base.from({ name: "a" }, options), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" }, options);
+    assert.equal(base.constructor, Base);
+    assert.equal(derived.constructor, Derived);
+
+    const clone = Base.clone(derived, options);
+    assert.notEqual(clone, derived);
+    assert.equal(clone.constructor, Derived);
+    assert.equal(clone.name, "d");
+
+    assert.throws(() => Base.from({ _type: "GraphDoorDerived" }, options), /ClassFrom: values of GraphDoorDerived cannot make a GraphDoorBase/);
+    assert.equal(derived.name, "d", "refused creation leaves the existing derived object unchanged");
+});

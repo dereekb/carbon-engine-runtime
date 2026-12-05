@@ -12,6 +12,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
+import { BlueVariable } from "../../src/global/blueexposure/BlueVariable.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { exposure as be } from "#be";
 const { memberRows } = classRows(ClassInfo);
@@ -176,56 +177,58 @@ meta.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", members: [
 
 test("a std::vector is the graph's array, and its item row says what it holds", () =>
 {
-  const handlers = [ "embedded", "counted", "raw" ].map(name => [ name, CjsGraph._handlerOf(graphRow(name)).constructor.className, CjsGraph._handlerOf(graphRow(name).item).constructor.className, graphRow(name).item.edgeType ]);
-  assert.deepEqual(handlers, [
-    [ "embedded", "CjsGraphTypeArray", "CjsGraphTypeIRoot", [ "ObjectArrayItem" ] ],
-    [ "counted", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ],
-    [ "raw", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ]
-  ]);
-  const colors = ClassInfo.exposeToBlue(ObjectArrayValuesOwner).compiled.members.find(member => member.name === "colors");
-  assert.equal(CjsGraph._handlerOf(colors).constructor.className, "CjsGraphTypeArray");
+  const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
+  const info = ClassInfo.exposeToBlue(ObjectArrayOwner);
+  for (const [ name, item ] of [ [ "embedded", VARTYPE.IROOT ], [ "counted", VARTYPE.IROOTPTR ], [ "raw", VARTYPE.IROOTWEAKREF ] ])
+  {
+    const row = info.GetEntry(name, mask);
+    assert.equal(row.variable, BlueVariable.getBlueVariableFromVarType(VARTYPE.STD_VECTOR), name);
+    assert.equal(row.item.variable, BlueVariable.getBlueVariableFromVarType(item), name);
+    assert.deepEqual(row.item.edgeType, [ "ObjectArrayItem" ], name);
+  }
+  const colors = ClassInfo.exposeToBlue(ObjectArrayValuesOwner).GetEntry("colors", mask);
+  assert.equal(colors.variable, BlueVariable.getBlueVariableFromVarType(VARTYPE.STD_VECTOR));
   assert.equal(colors.edgeKind, null);
   assert.equal(colors.type, VARTYPE.STD_VECTOR);
 });
 
-test("a vector of references reads each bag into the object at its position when its _type names that class", () =>
+test("a vector of references appends each item without _guid and keeps the items it holds", () =>
 {
   const owner = new ObjectArrayOwner();
   const first = Object.assign(new ObjectArrayItem(), { value: 1 }), second = Object.assign(new ObjectArrayItem(), { value: 2 });
   owner.counted = [ first, second ];
   const list = owner.counted;
 
-  CjsGraph.set(owner, { counted: [ { _type: "ObjectArrayItem", value: 7 }, { _type: "ObjectArrayOtherItem", value: 8 }, { value: 9 } ] });
+  assert.equal(blue.classes.graph.SetValues(owner, { counted: [ { _type: "ObjectArrayItem", value: 7 }, { _type: "ObjectArrayOtherItem", value: 8 } ] }), true);
   assert.equal(owner.counted, list, "the array is kept");
-  assert.equal(owner.counted[0], first, "same _type: read in place");
-  assert.equal(first.value, 7);
-  assert.notEqual(owner.counted[1], second, "another _type: a new object");
-  assert.ok(owner.counted[1] instanceof ObjectArrayOtherItem);
-  assert.ok(owner.counted[2] instanceof ObjectArrayItem, "a new position creates the declared class");
-  assert.deepEqual(owner.counted.map(item => item.value), [ 7, 8, 9 ]);
+  assert.equal(owner.counted[0], first, "a held item keeps its place");
+  assert.equal(owner.counted[1], second);
+  assert.equal(owner.counted[2].constructor, ObjectArrayItem);
+  assert.equal(owner.counted[3].constructor, ObjectArrayOtherItem);
+  assert.deepEqual(owner.counted.map(item => item.value), [ 1, 2, 7, 8 ]);
 
-  assert.equal(CjsGraph.set(owner, { counted: [ { value: 7 }, { _type: "ObjectArrayOtherItem", value: 8 }, { value: 9 } ] }).counted, undefined, "a matching value is no change");
-  CjsGraph.set(owner, { counted: [ { value: 3 } ] });
-  assert.deepEqual([ owner.counted.length, owner.counted[0] ], [ 1, first ]);
+  assert.throws(() => blue.classes.graph.SetValues(owner, { counted: [ { value: 9 } ] }), /counted requires _type/,
+    "an item class with a registered subclass needs _type");
+  assert.equal(owner.counted.length, 4);
 });
 
 test("a vector of embedded objects reads each bag into the object at its position, and refuses another _type", () =>
 {
   const owner = new ObjectArrayOwner();
-  CjsGraph.set(owner, { embedded: [ { value: 1 }, { value: 2 } ] });
+  blue.classes.graph.SetValues(owner, { embedded: [ { _type: "ObjectArrayItem", value: 1 }, { _type: "ObjectArrayItem", value: 2 } ] });
   const held = owner.embedded.slice();
-  CjsGraph.set(owner, { embedded: [ { value: 3 }, { value: 4 } ] });
+  blue.classes.graph.SetValues(owner, { embedded: [ { _type: "ObjectArrayItem", value: 3 }, { _type: "ObjectArrayItem", value: 4 } ] });
   assert.deepEqual([ owner.embedded[0] === held[0], owner.embedded[1] === held[1] ], [ true, true ]);
   assert.deepEqual(owner.embedded.map(item => item.value), [ 3, 4 ]);
-  assert.throws(() => CjsGraph.set(owner, { embedded: [ { _type: "ObjectArrayOtherItem", value: 5 } ] }), /Expected ObjectArrayItem but got _type ObjectArrayOtherItem/);
+  assert.throws(() => blue.classes.graph.SetValues(owner, { embedded: [ { _type: "ObjectArrayOtherItem", value: 5 } ] }), TypeError);
 });
 
 test("a vector of values writes each element into the storage it holds", () =>
 {
   const owner = new ObjectArrayValuesOwner();
-  CjsGraph.set(owner, { colors: [ [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ] ] });
+  blue.classes.graph.SetValues(owner, { colors: [ [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ] ] });
   const held = owner.colors.slice();
-  CjsGraph.set(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] });
+  blue.classes.graph.SetValues(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] });
   assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "no new typed array per write");
   assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
 });
@@ -301,7 +304,7 @@ test("a vector of values given its own elements in another order keeps every val
   owner.colors = [ new Float32Array([ 1, 1, 1, 1 ]), new Float32Array([ 2, 2, 2, 2 ]) ];
   new DictReader().ReadIRoot(owner, { colors: reorder() });
   assert.deepEqual(owner.colors.map(color => color[0]), [ 2, 1 ], "DictReader");
-  CjsGraph.set(owner, { colors: reorder() });
+  blue.classes.graph.SetValues(owner, { colors: reorder() });
   assert.deepEqual(owner.colors.map(color => color[0]), [ 1, 2 ], "the graph");
   const source = new ObjectArrayValuesOwner();
   source.colors = reorder();
@@ -316,10 +319,10 @@ test("a class's defaults keep their own element storage, so an in-place write do
   meta.define(DefaultColorsOwner, { name: "ObjectArrayDefaultColorsOwner", members: [
     [ meta.ATTR, "colors", be.PERSIST ]
   ] });
-  const first = CjsGraph.from(DefaultColorsOwner, { colors: [ [ 9, 9, 9, 9 ] ] });
+  const first = blue.classes.graph.ClassFrom(DefaultColorsOwner, { colors: [ [ 9, 9, 9, 9 ] ] });
   assert.deepEqual(Array.from(first.colors[0]), [ 9, 9, 9, 9 ]);
-  assert.deepEqual(CjsGraph.get(first).colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ] ], "differs from the default");
-  assert.equal(CjsGraph.get(new DefaultColorsOwner()).colors, undefined, "a fresh instance is at its default");
+  assert.deepEqual(blue.classes.graph.GetValues(first, { skipDefaults: true }).colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ] ], "differs from the default");
+  assert.deepEqual(blue.classes.graph.GetValues(new DefaultColorsOwner(), { skipDefaults: true }), { _type: "ObjectArrayDefaultColorsOwner" }, "a fresh instance is at its default");
 });
 
 test("Blue's own row holds an object array's count, before the graph writes", () =>

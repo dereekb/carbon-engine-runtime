@@ -38,7 +38,6 @@ async function importDecoratedSource(path)
 
 const { type, meta } = await import("../../src/global/blueexposure/index.js");
 const { exposure: be } = await import("../../src/global/blueexposure/be.js");
-const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
 const { blue } = await import("../../src/blue/index.js");
 const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
 const { BlueClasses } = await import("../../src/blue/exposure/BlueClasses.js");
@@ -89,9 +88,9 @@ await test("registered legacy materials satisfy the effect edge without acquirin
   assert.equal(query(IInitialize), null);
   assert.equal(query(INotify), null);
   assert.equal(material.IsGood(), false);
-  const values = CjsGraph.get(area, { full: true, typeTags: true });
+  const values = area.GetValues({ skipGUIDs: true });
   assert.equal(values.effect._type, "Tr2ShaderMaterial");
-  const copy = CjsGraph.from(Tr2MeshArea, values, { skipEvents: true });
+  const copy = Tr2MeshArea.from(values);
   assert.equal(copy.effect.constructor, Tr2ShaderMaterial);
 });
 

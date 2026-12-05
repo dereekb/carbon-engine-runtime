@@ -3,15 +3,16 @@ import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { meta } from "../../src/global/blueexposure/index.js";
-import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
+import { createInstance, unregisterClass } from "../../src/blue/exposure/classes/registry.js";
+import { blue } from "../../src/blue/index.js";
 
 test("a defined class registers its ordinary constructor as its factory", () =>
 {
   class Record { value = 7; }
   meta.define({ name: "FactoryGraphOnly" })(Record);
   assert.equal(typeof ClassInfo.getData(Record).createFn, "function");
-  assert.equal(CjsGraph.from(Record, {}).value, 7);
-  assert.equal(Object.getPrototypeOf(CjsGraph.from(null, { _type: "FactoryGraphOnly" })), Record.prototype);
+  assert.equal(blue.classes.graph.ClassFrom(Record, {}).value, 7);
+  assert.equal(Object.getPrototypeOf(createInstance("FactoryGraphOnly")), Record.prototype);
 });
 
 test("the graph uses the registered factory, independently of registration flags", () =>
@@ -23,7 +24,7 @@ test("the graph uses the registered factory, independently of registration flags
   ClassInfo.registerClassInfo({ name: "FactoryCustomAlias", type: Record, flags: 1, createFn: () => { called++; return made; } });
   try
   {
-    assert.equal(CjsGraph.from(null, { _type: "FactoryCustomAlias" }), made);
+    assert.equal(createInstance("FactoryCustomAlias"), made);
     assert.equal(called, 1);
     assert.equal(constructed, 0);
   }
@@ -42,8 +43,8 @@ test("abstract and interface declaration factories refuse graph creation without
     const name = `FactoryRefused${flag}`;
     meta.define(Record, { name, [flag]: true });
     assert.equal(ClassInfo.getData(Record).createFn(), null);
-    assert.equal(CjsGraph._create(name), null);
-    assert.throws(() => CjsGraph.from(Record, {}), TypeError);
+    assert.equal(createInstance(name), null);
+    assert.throws(() => blue.classes.graph.ClassFrom(Record, {}), TypeError);
     assert.equal(constructed, 0);
   }
 });
@@ -57,7 +58,7 @@ test("a registered factory exception propagates without constructor fallback", (
   ClassInfo.registerClassInfo({ name: "FactoryThrowsAlias", type: Record, createFn: () => { throw failure; } });
   try
   {
-    assert.throws(() => CjsGraph.from(null, { _type: "FactoryThrowsAlias" }), error => error === failure);
+    assert.throws(() => createInstance("FactoryThrowsAlias"), error => error === failure);
     assert.equal(constructed, 0);
   }
   finally
@@ -71,17 +72,18 @@ test("the graph reads late registration and the first remaining factory from the
   class Record {}
   meta.define({ name: "FactoryLate" })(Record);
   const info = ClassInfo.exposeToBlue(Record);
-  assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
+  assert.equal(Object.getPrototypeOf(blue.classes.graph.ClassFrom(Record, {})), Record.prototype);
   const second = new Record();
   ClassInfo.registerClassInfo({ name: "FactoryLateAlias", type: Record, createFn: () => second });
   try
   {
-    assert.notEqual(CjsGraph.from(Record, {}), second, "the define's registration is the first");
+    assert.notEqual(blue.classes.graph.ClassFrom(Record, {}), second, "the define's registration is the first");
     unregisterClass("FactoryLate");
-    assert.equal(CjsGraph.from(Record, {}), second);
+    assert.equal(info.createFn(), second, "the record holds the first remaining factory");
+    assert.throws(() => blue.classes.graph.ClassFrom(Record, {}), /no registered class FactoryLate/);
     unregisterClass("FactoryLateAlias");
     assert.equal(info.createFn, null);
-    assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
+    assert.throws(() => blue.classes.graph.ClassFrom(Record, {}), /no registered class FactoryLate/);
     assert.equal(ClassInfo.exposeToBlue(Record), info);
   }
   finally
@@ -102,21 +104,20 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
   assert.equal(ClassInfo.registerClassInfo({ name: alias, type: Record, createFn: () => aliasFactory() }), true);
   try
   {
-    assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
-    assert.equal(CjsGraph.from(null, { _type: alias }), special);
+    assert.equal(Object.getPrototypeOf(blue.classes.graph.ClassFrom(Record, {})), Record.prototype);
+    assert.equal(createInstance(alias), special);
     assert.equal(CjsGraph.isType(special, alias), true);
 
     aliasFactory = () => null;
-    assert.equal(CjsGraph._create(alias), null);
-    assert.throws(() => CjsGraph.from(null, { _type: alias }), TypeError);
+    assert.equal(createInstance(alias), null);
 
     aliasFactory = () => { throw failure; };
-    assert.throws(() => CjsGraph.from(null, { _type: alias }), error => error === failure);
+    assert.throws(() => createInstance(alias), error => error === failure);
 
     assert.equal(unregisterClass(alias), true);
-    assert.throws(() => CjsGraph.from(null, { _type: alias }), /Unknown graph class: FactoryExactAlias/);
+    assert.equal(createInstance(alias), null);
     assert.throws(() => CjsGraph.isType(special, alias), /Unknown graph class: FactoryExactAlias/);
-    assert.equal(Object.getPrototypeOf(CjsGraph.from(Record, {})), Record.prototype);
+    assert.equal(Object.getPrototypeOf(blue.classes.graph.ClassFrom(Record, {})), Record.prototype);
   }
   finally
   {

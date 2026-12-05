@@ -40,12 +40,6 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
     assert.ok(!info.memberTable.includes(byName.get("privateValue")));
     assert.equal(byName.get("value").ui.label, "Value", "the bag is on the row");
     assert.equal(byName.get("saved").ui, null);
-
-    const host = CjsGraph.from(Host, { value: 7, saved: 4 });
-    assert.equal(host.saved, 4);
-    assert.equal(CjsGraph.set(host, { value: 8 }).value, 8);
-    assert.deepEqual(CjsGraph.get(host), { value: 8, saved: 4 });
-    assert.deepEqual(CjsGraph.get(CjsGraph.from(Host, CjsGraph.get(host, { full: true }))), { value: 8, saved: 4 });
     assert.equal(BeClasses, null);
 });
 
