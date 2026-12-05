@@ -4,7 +4,7 @@
 // Carbon's deferred-action queue. Callers enqueue work with
 // ContinueOnMainThread and the frame drains it with ExecuteMainThreadActions,
 // from TriDevice::OnTick (TriDevice.cpp:844) and from EveSpaceScene::Update
-// after the asynchronous object pass (EveSpaceScene.cpp:584). JavaScript has a
+// after the asynchronous object pass (EveSpaceScene.cpp:624). JavaScript has a
 // single thread, so the mutex has no equivalent; the deferral itself is kept
 // because it is observable ordering: controller action Start/Stop and
 // updateable Update run at the drain, not at the call that queued them.

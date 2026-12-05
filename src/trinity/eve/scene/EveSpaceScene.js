@@ -1057,7 +1057,7 @@ export class EveSpaceScene extends ITr2Scene
       object?.UpdateAsyncronous(context);
     }
 
-    // Drain the actions the updates queued (EveSpaceScene.cpp:584), after the
+    // Drain the actions the updates queued (EveSpaceScene.cpp:624), after the
     // async pass and before the post-process combine and the sun read.
     ExecuteMainThreadActions();
 
