@@ -427,18 +427,26 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: a structure list's records through its owner's selected JSON or script converter.
+   * Ours: a structure list's records through its owner's selected JSON or script converter, each carrying its item
+   * class as `_type`, as every object values write does (graph-methods-review.md § 7, rule 3).
    * Carbon's script form is BlueStructureList.cpp:352-394; its YamlWriter uses positional items instead.
    *
    * @param {BlueStructureList} list The structure list.
    * @param {boolean} [json] Whether to write JSON; defaults to the current output target.
+   * @param {boolean} [types=true] Whether each record carries `_type`; the comparison in `_UpdateStructureList` leaves
+   *   it out.
    * @returns {object[]} The records.
    */
-  _WriteStructureList(list, json = this._convertTo === "ConvertToJSON")
+  _WriteStructureList(list, json = this._convertTo === "ConvertToJSON", types = true)
   {
     const records = [];
     const convert = json ? BlueStructureList.blueStructureList_StructureJSONObject : BlueStructureList.blueStructureList_StructurePyObject;
-    for (let i = 0; i < list.GetSize(); i++) records.push(convert(list, list.GetAt(i)));
+    const classId = ClassInfo.exposeToBlue(list.GetItemLayout().Item).classId;
+    for (let i = 0; i < list.GetSize(); i++)
+    {
+      const record = convert(list, list.GetAt(i));
+      records.push(types ? { _type: classId, ...record } : record);
+    }
     return records;
   }
 
@@ -1196,18 +1204,24 @@ export class GraphUpdater
    * Ours: replaces differing structure records through the owner's conversion and append doors.
    * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
    * @adapted Graph rejects unknown structure field names before equality and mutation; converter bodies are unchanged.
+   * @adapted A record may carry `_type`, which must name the list's item class (rule 3); it is taken off before the
+   *   comparison and the converters, which read only the definition's members.
    *
    * @param {BlueStructureList} list The structure list.
    * @param {object[]} values Its script or JSON records.
    * @returns {boolean} Whether its records changed.
+   * @throws {TypeError} When a record's `_type` names another class, or it holds a key that is not a field.
    */
   _UpdateStructureList(list, values)
   {
     const json = this._convertFrom === "ConvertFromJSON";
-    if (!this._copying)
+    const classId = ClassInfo.exposeToBlue(list.GetItemLayout().Item).classId;
+    const fields = json ? list.GetItemLayout().fields : list.GetStructureDefinition();
+    const records = [];
+    for (const { _type = classId, ...record } of values)
     {
-      const fields = json ? list.GetItemLayout().fields : list.GetStructureDefinition();
-      for (const record of values)
+      if (_type !== classId) throw new TypeError(`GraphUpdater: values of ${_type} cannot go into a ${classId}`);
+      if (!this._copying)
       {
         for (const key of Object.keys(record))
         {
@@ -1215,11 +1229,12 @@ export class GraphUpdater
             throw new TypeError(`GraphUpdater: unknown structure key ${key}`);
         }
       }
+      records.push(record);
     }
-    if (GraphUpdater._SameValues(this._WriteStructureList(list, json), values)) return false;
+    if (GraphUpdater._SameValues(this._WriteStructureList(list, json, false), records)) return false;
 
     list.PyClear();
-    for (const record of values)
+    for (const record of records)
     {
       if (json)
       {

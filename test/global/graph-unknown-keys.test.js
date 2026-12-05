@@ -315,14 +315,20 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.rows.GetAt(0), held);
     });
 
-    for (const key of [ "amount", "_type" ])
+    test(`${target}: structure amount is not its layout field name`, () =>
     {
-        test(`${target}: structure ${key} is not its layout field name`, () =>
-        {
-            const owner = new KeyStructure();
-            assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 2, [key]: 3 }] }, options), key);
-        });
-    }
+        const owner = new KeyStructure();
+        assertUnknown(() => graph.SetValues(owner, { rows: [{ wireValue: 2, amount: 3 }] }, options), "amount");
+    });
+
+    test(`${target}: structure _type names the item class or is refused`, () =>
+    {
+        const owner = new KeyStructure();
+        assert.equal(graph.SetValues(owner, { rows: [{ _type: "UnknownKeyRow", wireValue: 2 }] }, options), true);
+        assert.equal(owner.rows.GetAt(0).amount, 2);
+        assert.throws(() => graph.SetValues(owner, { rows: [{ _type: "UnknownKeyNode", wireValue: 3 }] }, options), /values of UnknownKeyNode cannot go into a UnknownKeyRow/);
+        assert.equal(owner.rows.GetAt(0).amount, 2);
+    });
 
     test(`${target}: control structure layout names and equal-value behavior remain`, () =>
     {

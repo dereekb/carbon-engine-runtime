@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, IRoot } from "../../src/blue/index.js";
+import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js";
 import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 
@@ -146,4 +147,50 @@ for (const [ Constructor, classId ] of [
             assert.equal(object.value, 1);
         });
     }
+}
+
+class DoorRow
+{
+    name = "";
+    weight = 0;
+}
+meta.decorateField(DoorRow, "name", meta.struct.SHAREDSTRING_1(0));
+meta.decorateField(DoorRow, "weight", meta.struct.FLOAT32_1(8));
+meta.struct.define({ size: 16 })(DoorRow);
+meta.define({ name: "GraphDoorRow" })(DoorRow);
+
+class DoorStructures extends ICjsGraphRoot
+{
+    rows = new BlueStructureList(DoorRow);
+}
+meta.decorateField(DoorStructures, "rows", type.structList("GraphDoorRow"));
+meta.define({
+    name: "GraphDoorStructures",
+    members: [
+        [ meta.ATTR, "rows", meta.PERSIST ]
+    ]
+})(DoorStructures);
+
+for (const target of [ "values", "json" ])
+{
+    test(`${target}: structure-list items carry _type out and accept it in`, () =>
+    {
+        const object = DoorStructures.from({ rows: [ { _type: "GraphDoorRow", name: "a", weight: 2 } ] }, { target });
+        assert.equal(object.rows.GetSize(), 1);
+        assert.equal(object.rows.GetAt(0).weight, 2);
+
+        const values = object.GetValues({ target });
+        assert.deepEqual(values.rows, [ { _type: "GraphDoorRow", name: "a", weight: 2 } ]);
+        assert.equal(object.SetValues(values, { target }), false);
+        assert.equal(object.SetValues({ rows: [ { name: "a", weight: 2 } ] }, { target }), false);
+        assert.equal(DoorStructures.from(values, { target }).rows.GetAt(0).name, "a");
+    });
+
+    test(`${target}: a structure-list item whose _type names another class is refused`, () =>
+    {
+        const object = new DoorStructures();
+        assert.throws(() => object.SetValues({ rows: [ { _type: "GraphDoorStructures", name: "a", weight: 2 } ] }, { target }),
+            /values of GraphDoorStructures cannot go into a GraphDoorRow/);
+        assert.equal(object.rows.GetSize(), 0);
+    });
 }
