@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
@@ -36,9 +35,8 @@ for(const [Class,components,Base,interfaces] of cases)
         assert.equal(curve.Reset(),undefined);
         assert.equal(reset.mock.calls.length,1);
         assert.equal(reset.mock.calls[0].this,curve);
-        for(const method of ["SetValues","GetValues","OnEvent","Clone"])
+        for(const method of ["OnEvent"])
             assert.equal(method in curve,false);
-        assert.equal("from" in Class,false);
         assert.equal(new Set(components.map(key=>curve[key])).size,components.length);
         for(const key of components) assert.equal(curve[key].constructor,Tr2CurveScalar);
         const children=[];
@@ -75,7 +73,7 @@ for(const [Class,components,Base,interfaces] of cases)
         });
         copy.UpdateValue(1);
         assert.deepEqual(Array.from(copy.currentValue),components.map(()=>4));
-        const persisted=CjsGraph.get(copy, { full: true, persistOnly:true });
+        const persisted=copy.GetValues();
         assert.equal(Object.hasOwn(persisted,"currentValue"),false);
         assert.equal(persisted.name,"shared");
         for(const key of components)

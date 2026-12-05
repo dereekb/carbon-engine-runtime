@@ -21,7 +21,6 @@ import { classRows } from "../support/classRows.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue as blueService } from "../../npm/dist/blue/index.js";
 import { TriGrannyRes } from "../../npm/dist/resource/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
@@ -353,7 +352,7 @@ test("Granny JSON tracks bind the first matching group and sample values", t =>
   assert(pathBound.TracksReady());
   pathBound.UpdateValue(3.5);
   assertEquals(pathBound.value, 40);
-  CjsGraph.set(pathBound, { grannyResPath: "" });
+  pathBound.SetValues({ grannyResPath: "" });
   assertEquals(pathBound.grannyRes, null);
   assertEquals(pathBound.TracksReady(), false);
   assertEquals(pathBound.Length(), 0);

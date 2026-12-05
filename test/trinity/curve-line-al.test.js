@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { random as carbonRandom } from "../../npm/dist/global/math/random.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
@@ -52,9 +51,9 @@ test('width notification updates mapped bytes once and a suppressed callback lea
   setup(t);const lines=new EveCurveLineSet();straight(lines);lines.SubmitChanges();
   assert.equal(BeClasses.DynamicCast(lines,INotify),lines);
   const original=bytes(lines),fill=t.mock.method(lines,'FillVertexBuffer');
-  CjsGraph.set(lines, {lineWidthFactor:3,lineEffect:null});assert.equal(fill.mock.calls.length,1);
+  lines.SetValues({lineWidthFactor:3,lineEffect:null});assert.equal(fill.mock.calls.length,1);
   assert.equal(floats(bytes(lines),24,1)[0],-6);assert.notDeepEqual(bytes(lines),original);
-  const inert=t.mock.method(lines,'OnModified',()=>true);CjsGraph.set(lines, {lineWidthFactor:5});
+  const inert=t.mock.method(lines,'OnModified',()=>true);lines.SetValues({lineWidthFactor:5});
   assert.equal(floats(bytes(lines),24,1)[0],-6,'negative control must preserve stale bytes');
   inert.mock.restore();lines.OnModified('lineWidthFactor');assert.equal(floats(bytes(lines),24,1)[0],-10);
   const calls=fill.mock.calls.length;lines.OnModified('pickEffect');assert.equal(fill.mock.calls.length,calls);

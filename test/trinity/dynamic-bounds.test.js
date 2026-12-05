@@ -1,5 +1,4 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFile} from "node:fs/promises";
@@ -93,7 +92,7 @@ test("real Svipul dynamic bounds survive stance animation and GR2/CMF rebinding"
   const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
   const sof=(await new EveSOF().Register({lazyData:{source:async path=>{assert.ok(files.has(path),path);return files.get(path);}},resources:{exists:async path=>files.has(path)}}));
   const values=await sof.BuildValuesFromDNA("mde3_t3:minmatarbase:minmatar");
-  const ship=CjsGraph.from("EveShip2", values);assert.equal(ship.dynamicBoundingSphereEnabled,true);
+  const ship=EveShip2.from(values);assert.equal(ship.dynamicBoundingSphereEnabled,true);
   const geometry=new TriGeometryRes();geometry.ReadGrannyFile(bytes);prepareResourceFixture(geometry);
   ship.mesh.SetGeometryRes(geometry);ship.PrepareForAnimation();
   assert.equal(ship.animationUpdater.GetMeshBoneCount(),30);

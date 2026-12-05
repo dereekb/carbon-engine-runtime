@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
@@ -37,9 +36,8 @@ for (const [name,Class,Base,table] of cases)
         assert.equal(BeClasses.DynamicCast(instance,Base),instance);
         assert.equal(instance.Reset,ITriFunction.prototype.Reset);
         assert.equal(instance.Reset(),undefined);
-        for (const method of ["SetValues","GetValues","OnEvent","Clone","Traverse","GetResources"])
+        for (const method of ["OnEvent","GetResources"])
             assert.equal(method in instance,false);
-        assert.equal("from" in Class,false);
         const typed = new BlueList(Base);
         assert.equal(typed.Append(instance),true);
         assert.equal(typed[0],instance);
@@ -86,14 +84,14 @@ for (const [Class,size] of [[Tr2TranslationAdapter,3],[Tr2RotationAdapter,4]])
 
 test("declared and values-door hydration use live adapter pointers while Copier copies persisted children",()=>
 {
-    const child=new Tr2CurveConstant();
-    child.value.set([1,2,3,4]);
     for(const [Class,size] of [[Tr2TranslationAdapter,3],[Tr2RotationAdapter,4]])
     {
         const adapter=new Class();
         const value=Array(size).fill(0.5);
-        CjsGraph.set(adapter, {curve:child,value});
-        assert.equal(adapter.curve,child);
+        adapter.SetValues({curve:{_type:"Tr2CurveConstant",value:[1,2,3,4]},value});
+        const child=adapter.curve;
+        assert.equal(child.constructor,Tr2CurveConstant);
+        assert.deepEqual([...child.value],[1,2,3,4]);
         assert.deepEqual([...adapter.value],value);
         const children=[];blue.EnumerateChildren(adapter,item=>children.push(item));
         assert.equal(children.length,1);assert.equal(children[0],child);
@@ -104,7 +102,7 @@ test("declared and values-door hydration use live adapter pointers while Copier 
         assert.notEqual(copy.curve,child);
         assert.equal(copy.curve.constructor,Tr2CurveConstant);
         assert.deepEqual([...copy.curve.value],[1,2,3,4]);
-        const persisted=CjsGraph.get(adapter, { full: true, persistOnly:true });
+        const persisted=adapter.GetValues();
         assert.equal(Object.hasOwn(persisted,"currentValue"),false);
         assert.deepEqual([...persisted.value],value);
         const read=new Class();
@@ -162,7 +160,7 @@ test("modifier fields use native order and remain transient through shared copy 
     assert.deepEqual(memberRows(Tr2VectorFunctionModifier).map(f=>f.name),names);
     const child=new Tr2TranslationAdapter();
     const source=new Tr2VectorFunctionModifier();
-    CjsGraph.set(source, {clientBall:child,offsetPosition:[1,2,3],scaleModifier:4,useViewSpace:true,useSystemCoordinates:true});
+    source.clientBall=child;source.offsetPosition.set([1,2,3]);source.scaleModifier=4;source.useViewSpace=true;source.useSystemCoordinates=true;
     assert.equal(source.clientBall,child);assert.deepEqual([...source.offsetPosition],[1,2,3]);assert.equal(source.scaleModifier,4);
     assert.equal(source.useViewSpace,true);assert.equal(source.useSystemCoordinates,true);
     const destination=new Tr2VectorFunctionModifier();
@@ -171,6 +169,6 @@ test("modifier fields use native order and remain transient through shared copy 
     assert.equal(blue.classes.CopyTo(source,destination),destination);
     assert.equal(destination.clientBall,null);assert.equal(destination.scaleModifier,9);assert.equal(destination.offsetPosition,offset);assert.deepEqual([...offset],[7,8,9]);
     assert.equal(destination.useViewSpace,false);assert.equal(destination.useSystemCoordinates,false);
-    const persisted=CjsGraph.get(source, { full: true, persistOnly:true });
+    const persisted=source.GetValues();
     for(const name of names)assert.equal(Object.hasOwn(persisted,name),false);
 });

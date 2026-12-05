@@ -20,7 +20,6 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import "../../npm/dist/audio/index.js";
@@ -70,7 +69,7 @@ async function load(t)
   blue.os.GetActualTime = () => clock.ticks;
   blue.os.GetCurrentFrameTime = () => clock.ticks;
   blue.resMan = new StubResMan();
-  const root = CjsGraph.from("EveChildContainer", CjsBlackFormat.readPayload(data).object);
+  const root = CjsBlackFormat.readRuntime(data).root;
   return { root, clock };
 }
 
