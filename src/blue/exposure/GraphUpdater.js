@@ -1115,7 +1115,9 @@ export class GraphUpdater
    * Ours: edits a held list by GUID: an item without one is appended, an item with a held one is updated in place,
    * `{ _guid, _delete: true }` removes that item, and every omitted item keeps its place. A removal is the item slot's
    * IROOTPTR conversion of null, which hands the item to the destruction manager's DestructChild without a notice of
-   * its own; the owner hears of the list once, in the walk's final OnModified batch.
+   * its own; the owner hears of the list once, in the walk's final OnModified batch. Values that name every item the
+   * list holds after the edits also give its order: an item out of place is moved, a native list through its own
+   * Move (BlueListUtil.h:739-768); values that name only some items leave the order as it is.
    * @adapted Values item edits use session identity; Carbon supplies native Append admission and insertion notices
    *   (BlueListUtil.h:594-615). Plain arrays admit through the row's item interfaces, as _copyObjectList does; a
    *   reference array stores through its item row's converter, a list member's plain array by push.
@@ -1126,7 +1128,7 @@ export class GraphUpdater
    * @param {?IList} nativeList The list's native interface, or null for plain array storage.
    * @param {string[]|null} names Declared array or live IID type names.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} item The actual reference-array item row, or null for a list member.
-   * @returns {boolean} Whether an item was appended or removed; nested object changes record themselves.
+   * @returns {boolean} Whether an item was appended, removed or moved; nested object changes record themselves.
    * @throws {TypeError} When a GUID is not held, or a declared interface name is unregistered.
    */
   _EditList(object, member, list, values, nativeList, names, item)
@@ -1139,7 +1141,7 @@ export class GraphUpdater
       if (!byGuid.has(guid)) byGuid.set(guid, held);
     }
 
-    const row = item ?? member, slot = BlueVariable.getBlueVariableFromVarType(VARTYPE.IROOTPTR);
+    const row = item ?? member, slot = BlueVariable.getBlueVariableFromVarType(VARTYPE.IROOTPTR), order = [];
     let changed = false;
     for (let i = 0; i < values.length; i++)
     {
@@ -1151,6 +1153,7 @@ export class GraphUpdater
         if (value._delete !== true)
         {
           this._UpdateObject(held, value, values[i], names, member.key);
+          order.push(held);
           continue;
         }
 
@@ -1166,6 +1169,7 @@ export class GraphUpdater
       if (nativeList !== null)
       {
         if (nativeList.Append(next) === false) throw GraphUpdater._FAILED;
+        order.push(next);
       }
       else
       {
@@ -1185,7 +1189,20 @@ export class GraphUpdater
         // A plain array standing in for a BlueList appends as BlueList's Append stores, after the same admission.
         if (item === null) list.push(admitted);
         else if (!slot[this._convertFrom](item, list, list.length, admitted)) throw GraphUpdater._FAILED;
+        order.push(admitted);
       }
+      changed = true;
+    }
+
+    // Values naming every item give the list's order: each item out of place moves to its index, a native list by
+    // its own Move, which tells its notify BELIST_MOVED (BlueListUtil.h:739-768). Values naming only some are a patch.
+    if (order.length !== (nativeList !== null ? nativeList.GetSize() : list.length)) return changed;
+    for (let i = 0; i < order.length; i++)
+    {
+      const from = nativeList !== null ? nativeList.FindKey(order[i], i) : list.indexOf(order[i], i);
+      if (from === i) continue;
+      if (nativeList !== null) nativeList.Move(from, i);
+      else list.splice(i, 0, list.splice(from, 1)[0]);
       changed = true;
     }
     return changed;

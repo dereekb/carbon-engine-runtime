@@ -146,6 +146,19 @@ for (const target of ["values", "json"])
             assert.deepEqual(a.notices, []);
         });
 
+        test(`${prefix}: items named in another order reorder only when every item is named`, () => withoutRemoval(() =>
+        {
+            const { owner, a, b, storage } = filled(Owner), c = new EditLeaf();
+            if (Owner === ListOwner) assert.equal(owner.items.Append(c), true);
+            else owner.items.push(c);
+            const named = item => ({ _type: "ListEditLeaf", _guid: item.GetGuid(), value: item.value });
+            assert.equal(owner.SetValues({ items: [named(c), named(a)] }, options), false, "a patch keeps the order");
+            assert.deepEqual(Array.from(owner.items), [a, b, c]);
+            assert.equal(owner.SetValues({ items: [named(c), named(a), named(b)] }, options), true);
+            assert.equal(owner.items, storage);
+            assert.deepEqual(Array.from(owner.items), [c, a, b]);
+        }));
+
         test(`${prefix}: unknown guid names member and never constructs an item`, () =>
         {
             const { owner, a, b } = filled(Owner), count = leafConstructions;
