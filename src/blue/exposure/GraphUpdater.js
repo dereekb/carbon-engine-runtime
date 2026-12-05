@@ -10,7 +10,7 @@ import { GRAPH_RESERVED_KEYS } from "../../global/blueexposure/graphTraits.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { meta } from "#schema";
-import { BeClasses, createInstance } from "./classes/registry.js";
+import { BeClasses, createInstance, getClassRegistration, getClassRegistrations } from "./classes/registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { BlueStructureList } from "./BlueStructureList.js";
 import { IBlueStructureList } from "./IBlueStructureList.js";
@@ -724,11 +724,11 @@ export class GraphUpdater
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
         return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
-        return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value));
+        return this._Store(entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry, entry.key));
       case VARTYPE.RAWSTRUCT:
         return this._CopyToInternal(current, value, false);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
-        if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value);
+        if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value, entry.item, entry.key);
         return this._UpdateByValues(entry, holder, slot, current, value);
       case VARTYPE.VALUESMAP:
         return this._UpdateByValues(entry, holder, slot, current, value);
@@ -844,6 +844,31 @@ export class GraphUpdater
   }
 
   /**
+   * Infers one concrete declared member type without instantiating candidates or selecting an alias factory.
+   * @adapted values may omit a member type only when its declaration admits one registered concrete class.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The pointer or object-item row.
+   * @param {string} memberKey The owning JavaScript member key for diagnostics.
+   * @returns {string} The exact declared registration name.
+   * @throws {TypeError} When the member needs an explicit type.
+   */
+  _MemberType(entry, memberKey)
+  {
+    const names = entry.edgeType;
+    if (names.length !== 1) throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
+    const name = names[0], info = ClassInfo.getData(name), declared = getClassRegistration(name);
+    if (info === null || info.interface || declared === null)
+      throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
+    for (const candidate of getClassRegistrations())
+    {
+      if (candidate.type === declared.type) continue;
+      const other = ClassInfo.findNearest(candidate.type);
+      if (other !== null && other.HasInterface(name))
+        throw new TypeError(`GraphUpdater: ${memberKey} requires _type`);
+    }
+    return name;
+  }
+
+  /**
    * Ours: the object an object member's values give: null; the object an `_id` names (`{ _ref }`); the object
    * held, updated, when the values match it (`_Matches`) and the walk is not copying; else a new one of the values'
    * `_type`, made through the registry and updated.
@@ -854,11 +879,14 @@ export class GraphUpdater
    * @adapted original alias keys are checked against the existing resolved destination, without changing reference resolution.
    * @param {?object} current The object held.
    * @param {?object} value Its values.
+   * @adapted omitted concrete pointer/item types use their declaration for matching and exact factory routing.
    * @param {?object} [original=value] The original list-item alias, before list matching resolves it.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [entry=null] Declared member/item context.
+   * @param {string|null} [memberKey=null] The owning member key.
    * @returns {?object} The object.
    * @throws {TypeError} When the values name no registered class.
    */
-  _UpdateObject(current, value, original = value)
+  _UpdateObject(current, value, original = value, entry = null, memberKey = null)
   {
     if (value === null) return null;
     const input = value;
@@ -878,9 +906,11 @@ export class GraphUpdater
       if (original !== value && original !== input) this._CheckMemberKeys(resolved, original);
       return resolved;
     }
+    const classId = !this._copying && entry !== null && !Object.hasOwn(value, "_type")
+      ? this._MemberType(entry, memberKey) : value._type;
     const source = this._copying ? this._sources.get(value) : null;
     if (this._copying && this._pointers.has(source)) return this._pointers.get(source);
-    if (!this._copying && current !== null && this._Matches(current, value))
+    if (!this._copying && current !== null && this._Matches(current, value, classId))
     {
       if (input !== value) this._CheckMemberKeys(current, input);
       if (original !== value && original !== input) this._CheckMemberKeys(current, original);
@@ -888,8 +918,8 @@ export class GraphUpdater
       return current;
     }
 
-    const created = createInstance(value._type);
-    if (created === null) throw new TypeError(`GraphUpdater: no registered class ${value._type}`);
+    const created = createInstance(classId);
+    if (created === null) throw new TypeError(`GraphUpdater: no registered class ${classId}`);
     if (input !== value) this._CheckMemberKeys(created, input);
     if (original !== value && original !== input) this._CheckMemberKeys(created, original);
     if (this._copying) this._pointers.set(source, created);
@@ -904,13 +934,14 @@ export class GraphUpdater
    *
    * @param {object} current The object held.
    * @param {object} value Its values.
+   * @param {string} [classId=value._type] Explicit or inferred type, without changing the caller's input.
    * @returns {boolean} Whether they match.
    */
-  _Matches(current, value)
+  _Matches(current, value, classId = value._type)
   {
     if (Object.hasOwn(value, "_guid"))
       return GraphUpdater._IsGraphRoot(current) && current.GetGuid() === value._guid;
-    return ClassInfo.exposeToBlue(current.constructor).classId === value._type;
+    return ClassInfo.exposeToBlue(current.constructor).classId === classId;
   }
 
   /**
@@ -933,9 +964,11 @@ export class GraphUpdater
    *
    * @param {Array<?object>} items The items held.
    * @param {Array<?object>} values The items' values.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [entry=null] Object-array item context only.
+   * @param {string|null} [memberKey=null] The owning member key.
    * @returns {Array<?object>} The items.
    */
-  _UpdateItems(items, values)
+  _UpdateItems(items, values, entry = null, memberKey = null)
   {
     const byGuid = new Map();
     for (const item of items)
@@ -956,7 +989,7 @@ export class GraphUpdater
         byGuid.delete(value._guid);
       }
       else if (i < items.length) held = items[i];
-      next.push(this._UpdateObject(held, value, values[i]));
+      next.push(this._UpdateObject(held, value, values[i], entry, memberKey));
     }
     return next;
   }
@@ -969,11 +1002,13 @@ export class GraphUpdater
    * @adapted JavaScript values resolve list identities before using the native list mutation doors.
    * @param {Iterable<?object>} list The list.
    * @param {Array<?object>} values Its items' values.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [entry=null] Object-array item context only.
+   * @param {string|null} [memberKey=null] The owning member key.
    * @returns {boolean} Whether its items or their order changed.
    */
-  _UpdateList(list, values)
+  _UpdateList(list, values, entry = null, memberKey = null)
   {
-    const items = Array.from(list), next = this._UpdateItems(items, values);
+    const items = Array.from(list), next = this._UpdateItems(items, values, entry, memberKey);
     if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
 
     if (this._QueryThisInterface(list, IList) !== null)
@@ -1002,18 +1037,20 @@ export class GraphUpdater
    * @param {string|number} slot Its slot.
    * @param {?Array<?object>} current The array held, or null.
    * @param {?Array<?object>} values Its items' values, or null.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The object-item row.
+   * @param {string} memberKey The owning member key.
    * @returns {boolean} Whether it changed.
    */
-  _UpdateObjectArray(holder, slot, current, values)
+  _UpdateObjectArray(holder, slot, current, values, entry, memberKey)
   {
     if (values === null || current === null)
     {
-      const next = values === null ? null : this._UpdateItems([], values);
+      const next = values === null ? null : this._UpdateItems([], values, entry, memberKey);
       if (next === current) return false;
       holder[slot] = next;
       return true;
     }
-    return this._UpdateList(current, values);
+    return this._UpdateList(current, values, entry, memberKey);
   }
 
   /**

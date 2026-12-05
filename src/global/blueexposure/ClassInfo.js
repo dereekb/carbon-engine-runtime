@@ -519,6 +519,18 @@ export class ClassInfo
   }
 
   /**
+   * Whether this exposure's compiled interface table and parent chain contain an IID.
+   * Carbon: QueryThisInterface (blueexposure/BlueClasses.cpp:376-400).
+   * @adapted metadata-only membership without constructing or locking an object.
+   * @param {string} iid The requested interface name.
+   * @returns {boolean} Whether the exposure accepts the interface.
+   */
+  HasInterface(iid)
+  {
+    return ClassInfo.ready(this).compiled.interfaces.has(iid);
+  }
+
+  /**
    * Whether the declaration ancestry contains a JavaScript data-member key, regardless of write selection.
    * Method names and aliases alone are not member keys. This reads metadata only; it does not read storage.
    *
