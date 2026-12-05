@@ -18,20 +18,21 @@ const url = path => new URL(path, import.meta.url);
 /**
  * Loads the shipped class from its source, its decorators compiled, against this test's runtime copy.
  *
- * @returns {Promise<Function>} CjsCharacterDataNamedValue.
+ * @returns {Promise<Function>} CjsDataString.
  */
 async function loadNamedValue()
 {
-  const source = readFileSync(url("../../src/character/model/source/CjsCharacterDataNamedValue.js"), "utf8")
-    .replace(`from "#schema"`, `from ${JSON.stringify(url("../../src/global/blueexposure/index.js").href)}`);
+  const source = readFileSync(url("../../src/global/data/CjsDataString.js"), "utf8")
+    .replace(`from "#schema"`, `from ${JSON.stringify(url("../../src/global/blueexposure/index.js").href)}`)
+    .replace(`from "../graph/ICjsGraphRoot.js"`, `from ${JSON.stringify(url("../../src/global/graph/ICjsGraphRoot.js").href)}`);
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
-  return (await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)).CjsCharacterDataNamedValue;
+  return (await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`)).CjsDataString;
 }
 
-const CjsCharacterDataNamedValue = await loadNamedValue();
+const CjsDataString = await loadNamedValue();
 
 class NamedValueOwner { values = []; }
-meta.decorateField(NamedValueOwner, "values", type.list("CjsCharacterDataNamedValue"));
+meta.decorateField(NamedValueOwner, "values", type.list("CjsDataString"));
 meta.define({ name: "ExposureOwnTableNamedValueOwner", members: [
   [ meta.ATTR, "values", meta.READWRITE | meta.PERSIST ]
 ] })(NamedValueOwner);
@@ -49,19 +50,19 @@ meta.define({ name: "ExposureOwnTableRequiringOwner", members: [
   [ meta.ATTR, "held", meta.READWRITE | meta.PERSIST ]
 ] })(RequiringOwner);
 
-test("CjsCharacterDataNamedValue's rows give it its table, so a type.list of it admits it by QueryInterface", () =>
+test("CjsDataString's rows give it its table, so a type.list of it admits it by QueryInterface", () =>
 {
-  assert.deepEqual(ClassInfo.getData(CjsCharacterDataNamedValue).interfaceTable, [ "IRoot", "CjsCharacterDataNamedValue" ]);
-  const value = new CjsCharacterDataNamedValue();
-  assert.equal(new BlueClasses().QueryThisInterface(value, CjsCharacterDataNamedValue, CjsCharacterDataNamedValue, BlueClasses.BLUEQIOPT.BEQI_SILENT), value);
+  assert.deepEqual(ClassInfo.getData(CjsDataString).interfaceTable, [ "IRoot", "CjsDataString" ]);
+  const value = new CjsDataString();
+  assert.equal(new BlueClasses().QueryThisInterface(value, CjsDataString, CjsDataString, BlueClasses.BLUEQIOPT.BEQI_SILENT), value);
 
   const made = new DictReader().CreateObject({
     _type: "ExposureOwnTableNamedValueOwner",
-    values: [ { _type: "CjsCharacterDataNamedValue", name: "a", value: "1" }, { _type: "CjsCharacterDataNamedValue", name: "a", value: "2" } ]
+    values: [ { _type: "CjsDataString", name: "a", value: "1" }, { _type: "CjsDataString", name: "a", value: "2" } ]
   });
   assert.deepEqual(made.values.map(item => [ item.constructor, item.name, item.value ]), [
-    [ CjsCharacterDataNamedValue, "a", "1" ],
-    [ CjsCharacterDataNamedValue, "a", "2" ]
+    [ CjsDataString, "a", "1" ],
+    [ CjsDataString, "a", "2" ]
   ]);
 });
 
@@ -79,9 +80,9 @@ test("a name-only class is refused for a member typed as an interface it lacks, 
   {
     const listed = new DictReader().CreateObject({
       _type: "ExposureOwnTableNamedValueOwner",
-      values: [ { _type: "ExposureOwnTableNameOnly" }, { _type: "CjsCharacterDataNamedValue", name: "kept" } ]
+      values: [ { _type: "ExposureOwnTableNameOnly" }, { _type: "CjsDataString", name: "kept" } ]
     });
-    assert.deepEqual(listed.values.map(item => [ item.constructor, item.name ]), [ [ CjsCharacterDataNamedValue, "kept" ] ], "DictReader");
+    assert.deepEqual(listed.values.map(item => [ item.constructor, item.name ]), [ [ CjsDataString, "kept" ] ], "DictReader");
   }
 });
 

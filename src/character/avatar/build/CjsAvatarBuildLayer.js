@@ -213,7 +213,7 @@ export class CjsAvatarBuildLayer
      * @param {CjsAvatarBuildData} data What the factory read for the build: the generic's `swapEffectSetups`.
      * @param {CjsAvatarDollSlot} slot The slot that holds the effects' meshes and maps.
      * @param {Tr2Effect[]} effects The effects.
-     * @param {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue[]} replacements
+     * @param {import("../../../global/data/CjsDataString.js").CjsDataString[]} replacements
      *   Each authored effect path, normalised (`name`), and the path drawn in its place (`value`).
      * @returns {void}
      */

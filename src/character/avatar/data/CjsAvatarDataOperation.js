@@ -1,11 +1,11 @@
 import { meta, type } from "#schema";
-import "../../model/source/CjsCharacterDataNamedValue.js";
-import "./CjsCharacterDataParameterFloat.js";
+import "../../../global/data/CjsDataString.js";
+import "../../../global/data/CjsDataFloat.js";
 import "./CjsAvatarDataOperationTexture.js";
 
 /**
- * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
- * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
+ * @typedef {import("../../../global/data/CjsDataFloat.js").CjsDataFloat} CjsDataFloat
  * @typedef {import("./CjsAvatarDataOperationTexture.js").CjsAvatarDataOperationTexture} CjsAvatarDataOperationTexture
  */
 
@@ -74,32 +74,32 @@ export class CjsAvatarDataOperation
     /**
      * The vector parameters (`name`) that take the cutout (x, y, width, height) of the texture bound to a texture
      * parameter (`value`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     cutouts = [];
 
     /**
      * The vector parameters (`name`) that take the bounds (x0, y0, x1, y1) of the cutout of the texture bound to a
      * texture parameter (`value`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bounds = [];
 
     /**
      * The encoding flag prefixes (`name`, as `texture` in `texture_L8`) set from the pixel format of the texture bound
      * to a texture parameter (`value`), by the generic's `textureEncodings`.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     encodings = [];
 
     /**
      * The float parameters set as they are.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     floats = [];
 
     /** The vector parameters a layer's colours for areas 1 to 3 write; an area without a colour leaves its unset. */

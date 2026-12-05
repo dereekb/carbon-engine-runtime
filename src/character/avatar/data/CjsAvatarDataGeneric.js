@@ -12,9 +12,9 @@ import "./CjsCharacterDataMeshDependant.js";
 import "./CjsCharacterDataBodyCarrier.js";
 import "./CjsCharacterDataString.js";
 import "./CjsCharacterDataTextureRole.js";
-import "../../model/source/CjsCharacterDataNamedValue.js";
-import "./CjsCharacterDataParameter.js";
-import "./CjsCharacterDataParameterFloat.js";
+import "../../../global/data/CjsDataString.js";
+import "../../../global/data/CjsDataVector4.js";
+import "../../../global/data/CjsDataFloat.js";
 import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
@@ -50,15 +50,15 @@ import "./CjsAvatarDataEffectSetup.js";
  * @typedef {import("./CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
  * @typedef {import("./CjsCharacterDataString.js").CjsCharacterDataString} CjsCharacterDataString
  * @typedef {import("./CjsCharacterDataTextureRole.js").CjsCharacterDataTextureRole} CjsCharacterDataTextureRole
- * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
  * @typedef {import("./CjsAvatarDataSculptControl.js").CjsAvatarDataSculptControl} CjsAvatarDataSculptControl
  * @typedef {import("./CjsAvatarDataSculptGroup.js").CjsAvatarDataSculptGroup} CjsAvatarDataSculptGroup
  * @typedef {import("./CjsAvatarDataSculptDragAxis.js").CjsAvatarDataSculptDragAxis} CjsAvatarDataSculptDragAxis
  * @typedef {import("./CjsAvatarDataValueRange.js").CjsAvatarDataValueRange} CjsAvatarDataValueRange
  * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
  * @typedef {import("./CjsAvatarDataSectionNode.js").CjsAvatarDataSectionNode} CjsAvatarDataSectionNode
- * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
- * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("../../../global/data/CjsDataVector4.js").CjsDataVector4} CjsDataVector4
+ * @typedef {import("../../../global/data/CjsDataFloat.js").CjsDataFloat} CjsDataFloat
  */
 
 /**
@@ -390,9 +390,9 @@ export class CjsAvatarDataGeneric
     /**
      * Where each region sits in the character atlas, as an area's `TransformUV0` places it: [u0, v0, u1, v1] by region.
      * Today's generic's.
-     * @type {CjsCharacterDataParameter[]}
+     * @type {CjsDataVector4[]}
      */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     textureAtlas = [];
 
     /** How far an authored rect may lie outside an atlas region and still be placed in it. Today's generic's. */
@@ -402,9 +402,9 @@ export class CjsAvatarDataGeneric
     /**
      * The garment map names, by the map they give (`detail`, `zone`, `normal`, `twist`, `specular`, `cutMask`), one name
      * per entry, searched in order. Today's generic's.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     textureGarmentMaps = [];
 
     /**
@@ -412,17 +412,17 @@ export class CjsAvatarDataGeneric
      * as the entry for its map whose suffix ends its name (`comp_body_mn`, a masked normal), else as that map's first
      * (`detail` is `l`, colourised through `zone`, `z`; `normal`, `specular` and `cutMask` are `n`, `s` and `m`;
      * `twist` is `tn`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     textureGarmentRoles = [];
 
     /**
      * The colour areas a palette file sets, by the ending of its name: the first entry whose `name` ends the file's
      * name, its `value` a mask of areas 1 to 3 in x, y and z. An entry named "" is the rest.
-     * @type {CjsCharacterDataParameter[]}
+     * @type {CjsDataVector4[]}
      */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     paletteAreas = [];
 
     /** The palette names an option takes, in order, when none is chosen and its colour variants name none. */
@@ -436,9 +436,9 @@ export class CjsAvatarDataGeneric
     /**
      * What a part type that clears under its coverage (`CjsAvatarDataPartType.coverageClear`) draws first into each
      * channel: the texture by channel name.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     coverageClears = [];
 
     /** The operation a coverage clear (`coverageClears`) draws with. */
@@ -448,9 +448,9 @@ export class CjsAvatarDataGeneric
     /**
      * What an output marked `neutral` draws, over the whole output, when no layer draws into it: the texture by channel
      * name.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     neutralLayers = [];
 
     /** The operation a neutral layer (`neutralLayers`) draws with. */
@@ -492,9 +492,9 @@ export class CjsAvatarDataGeneric
      * The encoding flag suffixes a compositing effect reads (`name`, as `_L8`) and the pixel formats, by
      * `PixelFormat` name (`value`), that set each: a flag is 1 for a texture of a listed format, else 0. A suffix
      * repeats for each of its formats.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     textureEncodings = [];
 
     /** The grid step, in texels, over which an output's base takes the median alpha of a layer's texture. */
@@ -525,9 +525,9 @@ export class CjsAvatarDataGeneric
     /**
      * The foundation's maps: each role (`region.Channel`, `name`) and the file name ending that holds it (`value`).
      * Today's generic's (`CjsCharacterGeneric.foundationMaps`), read in place.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     foundationMaps = [];
 
     /**
@@ -545,17 +545,17 @@ export class CjsAvatarDataGeneric
     /**
      * The foundation maps a character binds, each a region (`name`) and channel (`value`), its role `region.Channel`:
      * the archetype's own, else its sex's fallback part's (`CjsCharacterDataSex.bodyFallbacks`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     foundationBindings = [];
 
     /**
      * The generic head's maps the foundation hands on as support maps, each a channel (`name`) and the generic head's
      * foundation role that holds it (`value`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     foundationSupportMaps = [];
 
     /** The folder prefix, below the sex's root, of the foundation's one brow carrier. Today's generic's, read in place. */
@@ -614,16 +614,16 @@ export class CjsAvatarDataGeneric
 
     /**
      * Textures the body's areas take by parameter name, over the foundation's body maps.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bodyMaps = [];
 
     /**
      * Textures the head's eye meshes take by parameter name, in place of the support maps other head meshes take.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     eyeMaps = [];
 
     /** The batch type (a `TriBatchType` name) of the eye-wet area the generic head borrows. */
@@ -633,17 +633,17 @@ export class CjsAvatarDataGeneric
     /**
      * The eyelash option's maps by use (`detail`, `zones`, `specular`, the `name`): each the composed map whose family,
      * region and suffix, joined by `_`, are the `value`.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     eyelashMaps = [];
 
     /**
      * The textures the head's lash meshes take over the support maps, by parameter (`name`): each the sex's eyelash map
      * of a use (`value`, an `eyelashMaps` name).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     lashMaps = [];
 
     /** The file name of a beard style's fur effect in its folders. */
@@ -725,9 +725,9 @@ export class CjsAvatarDataGeneric
     /**
      * The effect path a mesh dependant's area draws with (`value`) in place of the one it authors (`name`), compared
      * exactly, both normalised as Carbon normalises a res path (`normalizeResPath`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     meshDependantEffects = [];
 
     /**
@@ -735,18 +735,18 @@ export class CjsAvatarDataGeneric
      * place of the one it authors (`name`), compared exactly, both normalised as Carbon normalises a res path
      * (`normalizeResPath`). Ours: the effects the client's baked characters build those areas on (each `unique.black`
      * below `unique/characterselect/`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bodyEffects = [];
 
     /**
      * The effect path a meshed part's area (`CjsAvatarBuildGarment`) draws with (`value`) in place of the one it authors
      * (`name`), compared as `bodyEffects` is. Ours: the bakes swap a garment's DoubleLinear areas as the body's, and
      * keep its Linear ones.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     garmentEffects = [];
 
     /**
@@ -908,9 +908,9 @@ export class CjsAvatarDataGeneric
     /**
      * Values the highlight effects take over the effect's authored ones, each a Vector4 parameter by name. Empty: the
      * shipped effect draws with its authored values.
-     * @type {CjsCharacterDataParameter[]}
+     * @type {CjsDataVector4[]}
      */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     sculptOverlayParameters = [];
 
     /**
@@ -1039,9 +1039,9 @@ export class CjsAvatarDataGeneric
 
     /**
      * Each sex's label (`CjsAvatarDataMgr.GetSexListData`); a sex they do not label is its own.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     sexLabels = [];
 
     /**
@@ -1065,16 +1065,16 @@ export class CjsAvatarDataGeneric
     /**
      * The label of each skin shade a palette's name ends in (`<bloodline>_<shade>`), by the shade (`CjsAvatarDataPartType`
      * `paletteLabel` `shade`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     paletteShadeLabels = [];
 
     /**
      * The label of a skin palette by its whole name, which wins over its shade's (`default` is "Neutral").
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     paletteNameLabels = [];
 
     /**
@@ -1091,9 +1091,9 @@ export class CjsAvatarDataGeneric
     /**
      * The light sets, each a name (`name`) and the folder, with its trailing slash, whose rigs it lists (`value`)
      * (`CjsAvatarDataMgr.ListLightNames`). Today's generic's, read in place.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     lightSets = [];
 
     /** The folder, with its trailing slash, the character creator's backdrops are listed from (`CjsAvatarDataMgr.ListBackdropNames`). */
@@ -1155,9 +1155,9 @@ export class CjsAvatarDataGeneric
      * `characterShadowQuality` setting, by its `CjsAvatarShadowQuality` member name (`CjsAvatarFactory.GetShadowSizeData`,
      * `CjsAvatarController.ApplyShadowQuality`); a size of 0 casts no shadows. Ours: Carbon's scene takes one size
      * (`m_shadowSize`, 1024 by default, `Tr2InteriorScene.cpp:119`) and has no quality ladder.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     stageShadowSizes = [];
 
     /**
@@ -1180,9 +1180,9 @@ export class CjsAvatarDataGeneric
     /**
      * The reflection maps the stage offers first, each its `res:` path (`name`) and label (`value`), before those
      * listed from `stageReflectionMapFolder` (`CjsAvatarDataMgr.GetReflectionListData`), the default first.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     stageReflectionMaps = [];
 
     /** The folder, with its trailing slash, the stage's further reflection maps are listed from through `blue.paths`. */
@@ -1414,9 +1414,9 @@ export class CjsAvatarDataGeneric
 
     /**
      * The Vector4 parameters a backdrop's effect is given as it is made, in order (`BackgroundTint`, white).
-     * @type {CjsCharacterDataParameter[]}
+     * @type {CjsDataVector4[]}
      */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     backdropParameters = [];
 
     /** The backdrop effect's texture parameter that takes the backdrop's texture. */
@@ -1437,30 +1437,30 @@ export class CjsAvatarDataGeneric
 
     /**
      * The fit modes a backdrop's placement names, each with the value the effect takes for it.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     backdropFits = [];
 
     /**
      * The wrap modes outside the image a backdrop's placement names, each with the value the effect takes for it.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     backdropWraps = [];
 
     /**
      * Each fit mode's label, by its name (`backdropFits`; `CjsAvatarFactory.GetBackdropPlacementData`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     backdropFitLabels = [];
 
     /**
      * Each wrap mode's label, by its name (`backdropWraps`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     backdropWrapLabels = [];
 
     /**
@@ -1490,16 +1490,16 @@ export class CjsAvatarDataGeneric
      * (`CjsAvatarFactory.GetDebugModeListData`, `CjsAvatarController.SetDebugMode`). Ours (extensions register: the
      * avatar's debug draw), named as Carbon's chooser rows name `bloomDebugMode`'s (`Tr2PostProcessRenderer_Blue.cpp:9-19`).
      * Each value must be one of `CjsAvatar.DebugMode`'s: the doll draws every value but `DEBUG_NONE` as `DEBUG_FLAT`.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     debugModes = [];
 
     /**
      * Each debug mode's label, by its name (`debugModes`); a name they do not label is its own label.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     debugModeLabels = [];
 
     /**
@@ -1517,17 +1517,17 @@ export class CjsAvatarDataGeneric
      * What a slot's colour is scaled by, RGB only, on an area whose effect is a file these rows name, each the effect's
      * `res:` path in the catalogue's form (`normalizeResPath`) and the scale; an area no row names takes the colour
      * whole.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     debugColorScales = [];
 
     /**
      * The other texture parameters the flat debug mode binds on every drawn area's effect that has them, each the
      * parameter's name and the `res:` path it binds.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     debugTextures = [];
 
 }

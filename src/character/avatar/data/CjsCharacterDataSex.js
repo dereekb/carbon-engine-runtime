@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
-import "../../model/source/CjsCharacterDataNamedValue.js";
-import "./CjsCharacterDataParameterFloat.js";
+import "../../../global/data/CjsDataString.js";
+import "../../../global/data/CjsDataFloat.js";
 import "./CjsCharacterDataString.js";
 
 /**
@@ -83,11 +83,11 @@ export class CjsCharacterDataSex
     body = "";
 
     /** By foundation texture `name` (`region.Channel`), the folder below the root that supplies it when an archetype ships none. */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bodyFallbacks = [];
 
     /** The morph weights every character of the sex starts from, by morph `name`, under any sculpt. */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     defaultMorphs = [];
 
     /**

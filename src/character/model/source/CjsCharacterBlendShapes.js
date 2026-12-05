@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataParameterDouble.js";
+import "../../../global/data/CjsDataDouble.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 // Resource pattern: res:/graphics/character/unique/characterselect/*
@@ -24,7 +24,7 @@ export class CjsCharacterBlendShapes extends CjsCharacterRecord
     name = "";
 
     /** The blend shapes' weights, each named by its shape, the key in the file. */
-    @type.list("CjsCharacterDataParameterDouble")
+    @type.list("CjsDataDouble")
     value = [];
 
 }

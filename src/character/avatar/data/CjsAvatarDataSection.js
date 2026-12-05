@@ -1,8 +1,8 @@
 import { meta, type } from "#schema";
-import "../../model/source/CjsCharacterDataNamedValue.js";
+import "../../../global/data/CjsDataString.js";
 
 /**
- * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
  */
 
 /**
@@ -39,9 +39,9 @@ export class CjsAvatarDataSection
     /**
      * The section's title for a sex whose creator names it otherwise, each the sex's name and its title (the male
      * `Eye Details` for `Eye Shadow`); a sex not listed takes `title`.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     sexTitles = [];
 
     /** Whether its palette menu offers a neutral, unpainted choice. */

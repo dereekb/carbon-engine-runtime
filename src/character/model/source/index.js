@@ -14,8 +14,6 @@ export { CjsCharacterCamera } from "./CjsCharacterCamera.js";
 export { CjsCharacterColorVariation } from "./CjsCharacterColorVariation.js";
 export { CjsCharacterCurveCacheList } from "./CjsCharacterCurveCacheList.js";
 export { CjsCharacterCurveSetMetadata } from "./CjsCharacterCurveSetMetadata.js";
-export { CjsCharacterDataNamedValue } from "./CjsCharacterDataNamedValue.js";
-export { CjsCharacterDataParameterDouble } from "./CjsCharacterDataParameterDouble.js";
 export { CjsCharacterFaceMapping } from "./CjsCharacterFaceMapping.js";
 export { CjsCharacterFaceMappingEntry } from "./CjsCharacterFaceMappingEntry.js";
 export { CjsCharacterFaceTweakSettings } from "./CjsCharacterFaceTweakSettings.js";

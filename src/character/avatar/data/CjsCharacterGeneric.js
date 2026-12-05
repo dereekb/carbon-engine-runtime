@@ -5,8 +5,8 @@ import "./CjsCharacterDataShader.js";
 import "./CjsCharacterDataSex.js";
 import "./CjsCharacterDataTextureRole.js";
 import "./CjsCharacterDataString.js";
-import "../../model/source/CjsCharacterDataNamedValue.js";
-import "./CjsCharacterDataParameter.js";
+import "../../../global/data/CjsDataString.js";
+import "../../../global/data/CjsDataVector4.js";
 import "./CjsCharacterDataMorphCorrection.js";
 import "./CjsCharacterDataMeshDependant.js";
 import "./CjsCharacterDataPartGroup.js";
@@ -209,11 +209,11 @@ export class CjsCharacterGeneric
     sexes = [];
 
     /** Named light-rig folders; an installed entry replaces the shipped set of the same name. */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     lightSets = [];
 
     /** Foundation texture roles and filename endings; empty uses the shipped list as a whole. */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     foundationMaps = [];
 
     /** Texture roles required to offer a foundation; empty uses the shipped list. */
@@ -263,7 +263,7 @@ export class CjsCharacterGeneric
     textureRegions = [];
 
     /** The character atlas's regions, as an area's `TransformUV0` places them: each region `name` and its [u0, v0, u1, v1]. */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     textureAtlas = [];
 
     /** How far an authored rect may lie outside an atlas region and still be placed in it. */
@@ -271,7 +271,7 @@ export class CjsCharacterGeneric
     textureAtlasTolerance = 0;
 
     /** The garment map names: each map they give (`name`: `detail`, `normal`) with one name per entry, searched in order. */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     textureGarmentMaps = [];
 
     /**
@@ -375,7 +375,7 @@ export class CjsCharacterGeneric
     sourceBlackPatterns = [];
 
     /** Python class tags the content writes for a class registered under another name: name the tag's, value the registered. */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     sourceTagNames = [];
 
     /** The `res:/staticdata/<name>.fsdbinary` files it indexes by path. */

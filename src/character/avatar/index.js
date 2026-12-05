@@ -48,8 +48,6 @@ export { CjsCharacterDataMeshDependant } from "./data/CjsCharacterDataMeshDepend
 export { CjsCharacterDataMirrorRegion } from "./data/CjsCharacterDataMirrorRegion.js";
 export { CjsCharacterDataMorphCorrection } from "./data/CjsCharacterDataMorphCorrection.js";
 export { CjsCharacterDataMorphCorrectionMesh } from "./data/CjsCharacterDataMorphCorrectionMesh.js";
-export { CjsCharacterDataParameter } from "./data/CjsCharacterDataParameter.js";
-export { CjsCharacterDataParameterFloat } from "./data/CjsCharacterDataParameterFloat.js";
 export { CjsCharacterDataPartGroup } from "./data/CjsCharacterDataPartGroup.js";
 export { CjsCharacterDataSex } from "./data/CjsCharacterDataSex.js";
 export { CjsCharacterDataShader } from "./data/CjsCharacterDataShader.js";
@@ -57,7 +55,6 @@ export { CjsCharacterDataShaderRule } from "./data/CjsCharacterDataShaderRule.js
 export { CjsCharacterDataSourceRow } from "./data/CjsCharacterDataSourceRow.js";
 export { CjsCharacterDataSourceType } from "./data/CjsCharacterDataSourceType.js";
 export { CjsCharacterDataString } from "./data/CjsCharacterDataString.js";
-export { CjsCharacterDataTexture } from "./data/CjsCharacterDataTexture.js";
 export { CjsCharacterDataTextureRole } from "./data/CjsCharacterDataTextureRole.js";
 export { CjsCharacterDataTupleShape } from "./data/CjsCharacterDataTupleShape.js";
 export { CjsCharacterLibraryConfiguration } from "./data/CjsCharacterLibraryConfiguration.js";

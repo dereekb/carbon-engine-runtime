@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import "./CjsCharacterDataString.js";
-import "./CjsCharacterDataParameter.js";
-import "./CjsCharacterDataTexture.js";
+import "../../../global/data/CjsDataVector4.js";
+import "../../../global/data/CjsDataPath.js";
 import "./CjsCharacterDataShaderRule.js";
 
 /**
@@ -39,11 +39,15 @@ export class CjsCharacterDataShader
     parameters = [];
 
     /** The textures an area starts from, each filling only a slot the area leaves empty. */
-    @type.list("CjsCharacterDataTexture")
+    @type.list("CjsDataPath")
     defaultTextures = [];
 
-    /** The parameters an area starts from. */
-    @type.list("CjsCharacterDataParameter")
+    /**
+     * The parameters an area starts from, each set as a Vector4 parameter: a one-component shader constant takes only
+     * the first value, as Carbon's `AddParameterFloat` stores a float in every component (`Tr2Effect.AddParameterFloat`),
+     * so a one-component value may also be written [ value, 0, 0, 0 ].
+     */
+    @type.list("CjsDataVector4")
     defaultParameters = [];
 
     /** The rules that set more parameters on some of its areas. */

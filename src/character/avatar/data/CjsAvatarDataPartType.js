@@ -1,17 +1,17 @@
 import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
-import "../../model/source/CjsCharacterDataNamedValue.js";
-import "./CjsCharacterDataParameter.js";
-import "./CjsCharacterDataParameterFloat.js";
+import "../../../global/data/CjsDataString.js";
+import "../../../global/data/CjsDataVector4.js";
+import "../../../global/data/CjsDataFloat.js";
 import "./CjsAvatarDataBakeValue.js";
 import "./CjsAvatarDataAreaConsumer.js";
 import "./CjsAvatarDataAreaBatch.js";
 
 /**
- * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
- * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
- * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
+ * @typedef {import("../../../global/data/CjsDataVector4.js").CjsDataVector4} CjsDataVector4
+ * @typedef {import("../../../global/data/CjsDataFloat.js").CjsDataFloat} CjsDataFloat
  * @typedef {import("./CjsAvatarDataBakeValue.js").CjsAvatarDataBakeValue} CjsAvatarDataBakeValue
  * @typedef {import("./CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer} CjsAvatarDataAreaConsumer
  * @typedef {import("./CjsAvatarDataAreaBatch.js").CjsAvatarDataAreaBatch} CjsAvatarDataAreaBatch
@@ -327,17 +327,17 @@ export class CjsAvatarDataPartType
      * The regions its layers draw into, each the output region (`name`) and the region of the maps drawn there
      * (`value`): the eyes draw their `head` maps into `eyes`, an accessory each map region into its own outputs' region.
      * Empty: each map draws into its own region (the decals).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     regions = [];
 
     /**
      * The operations its maps of a channel draw with, in place of their texture role's own: one layer per entry of the
      * channel (`name`), in order, each drawn with the operation (`value`). Empty: each map's role's operation.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     channelOperations = [];
 
     /**
@@ -380,31 +380,31 @@ export class CjsAvatarDataPartType
 
     /**
      * The bake effect's vector parameters that are not the projection's own, by name.
-     * @type {CjsCharacterDataParameter[]}
+     * @type {CjsDataVector4[]}
      */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     bakeVectors = [];
 
     /**
      * The bake effect's float parameters that are not the projection's own, by name.
-     * @type {CjsCharacterDataParameterFloat[]}
+     * @type {CjsDataFloat[]}
      */
-    @type.list("CjsCharacterDataParameterFloat")
+    @type.list("CjsDataFloat")
     bakeFloats = [];
 
     /**
      * The bake effect's textures that are not the projection's own: the texture path (`value`) by parameter (`name`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bakeTextures = [];
 
     /**
      * The bake effect's textures that are the projection's own: the projection's path field (`value`, a
      * `CjsProjectedDecal` member) by parameter (`name`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bakeDecalTextures = [];
 
     /**
@@ -417,9 +417,9 @@ export class CjsAvatarDataPartType
     /**
      * The bake effect's float parameters that are a projection field: the field (`value`, a `CjsProjectedDecal` member)
      * by parameter (`name`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     bakeDecalFloats = [];
 
     /**

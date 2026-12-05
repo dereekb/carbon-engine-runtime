@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataParameterDouble.js";
+import "../../../global/data/CjsDataDouble.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -23,7 +23,7 @@ export class CjsCharacterFieldVertexData
     index = 0;
 
     /** Its named values, in file order. */
-    @type.list("CjsCharacterDataParameterDouble")
+    @type.list("CjsDataDouble")
     parameters = [];
 
 }

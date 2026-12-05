@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import "./CjsCharacterDataString.js";
-import "./CjsCharacterDataParameter.js";
+import "../../../global/data/CjsDataVector4.js";
 
 /**
  * Parameters a generic area shader sets on the areas a condition picks (`CjsCharacterDataShader.rules`). An area is
@@ -35,7 +35,7 @@ export class CjsCharacterDataShaderRule
     regions = [];
 
     /** The parameters it sets. */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     parameters = [];
 
 }

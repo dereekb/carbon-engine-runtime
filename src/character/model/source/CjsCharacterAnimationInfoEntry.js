@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataParameterDouble.js";
+import "../../../global/data/CjsDataDouble.js";
 
 // Resource pattern: res:/animation/*
 
@@ -32,7 +32,7 @@ export class CjsCharacterAnimationInfoEntry
     Category = "";
 
     /** Its control parameters, each named by its key in the file. */
-    @type.list("CjsCharacterDataParameterDouble")
+    @type.list("CjsDataDouble")
     ControlParameters = [];
 
     /** Authored string, retained without normalization of spelling. */

@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 import "./CjsCharacterDataString.js";
-import "../../model/source/CjsCharacterDataNamedValue.js";
+import "../../../global/data/CjsDataString.js";
 
 /**
  * One paper doll texture role: what a map whose name ends in a suffix is (`CjsCharacterTextureRoles.lookup`). The
@@ -46,7 +46,7 @@ export class CjsCharacterDataTextureRole
     property = "";
 
     /** What each of the file's channels holds, by channel `name` (`rgb`, `a`). */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     channels = [];
 
     /** The generic's operation (`CjsAvatarDataOperation`) that draws it; empty for an input of another role's. */

@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataTexture.js";
-import "./CjsCharacterDataParameter.js";
+import "../../../global/data/CjsDataPath.js";
+import "../../../global/data/CjsDataVector4.js";
 
 /**
  * The setup an area takes when a build class swaps its effect for another (`CjsAvatarBuildLayer.swapEffects`): the
@@ -28,11 +28,11 @@ export class CjsAvatarDataEffectSetup
     effect = "";
 
     /** The textures set on the effect by path, each replacing a binding of its name. */
-    @type.list("CjsCharacterDataTexture")
+    @type.list("CjsDataPath")
     textures = [];
 
     /** The Vector4 parameters set on the effect, each replacing the authored value of its name. */
-    @type.list("CjsCharacterDataParameter")
+    @type.list("CjsDataVector4")
     parameters = [];
 
 }

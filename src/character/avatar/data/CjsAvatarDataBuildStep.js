@@ -1,8 +1,8 @@
 import { meta, type } from "#schema";
-import "../../model/source/CjsCharacterDataNamedValue.js";
+import "../../../global/data/CjsDataString.js";
 
 /**
- * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
  */
 
 /**
@@ -63,9 +63,9 @@ export class CjsAvatarDataBuildStep
      * `parts.<part type>`), and its `name` the slots it applies to: "" for the step's own slots, or a slot role its build
      * class names (the body's `head` and `brow`, the drape's `dependants`). An update rebuilds a slot whose reads differ
      * from those the doll was built with (`CjsAvatarFactory.UpdateSlots`); empty for none.
-     * @type {CjsCharacterDataNamedValue[]}
+     * @type {CjsDataString[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsDataString")
     reads = [];
 
 }
