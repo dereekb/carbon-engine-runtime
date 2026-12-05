@@ -255,7 +255,7 @@ export class Tr2SkinnedModel extends Tr2Model
   {
     this.ReleaseCachedData(resource);
     if (this.geometryRes === resource) this.geometryRes = null;
-    // The link goes with the data, so a holder releases a resource in one place (Destruct and expiry alike).
+    // The link goes with the expired data; ending the model unlinks in _Destructor, as Carbon's destructor does.
     resource.RemoveNotifyTarget(this);
   }
 
@@ -269,9 +269,10 @@ export class Tr2SkinnedModel extends Tr2Model
   _Destructor()
   {
     this._destroyed = true;
-    // Carbon ~Tr2SkinnedModel (Tr2SkinnedModel.cpp:23-30): ReleaseCachedData( m_geometryRes ), then
-    // RemoveNotifyTarget. With no geometry, RemoveCachedData(null) still releases, as Carbon does.
-    this.RemoveCachedData(this.geometryRes);
+    // Carbon ~Tr2SkinnedModel (Tr2SkinnedModel.cpp:23-30): ReleaseCachedData( m_geometryRes ), then the unlink only
+    // when the geometry is set.
+    this.ReleaseCachedData(this.geometryRes);
+    if (this.geometryRes) this.geometryRes.RemoveNotifyTarget(this);
   }
 
   /**
