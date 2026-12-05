@@ -30,7 +30,6 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
 const { fieldRow } = classRows(ClassInfo);
@@ -59,8 +58,8 @@ test("real turret geometry remains READ-accessible and collected but is excluded
   assert.equal(Object.hasOwn(values,"geometryResource"),false,"Values must not serialize the loaded handle");
   assert.equal(values.geometryResPath,geometryPath,"the authored resource path remains serializable");
   assert.ok(Object.hasOwn(values,"turretEffect"),"ordinary owned graph references remain Values data");
-  const incoming=Object.defineProperty({},"geometryResource",{enumerable:true,get(){throw new Error("runtime resource input must not be read");}});
-  CjsGraph.set(set, incoming);assert.ok(set.geometryResource===resource);
+  assert.equal(set.SetValues({geometryResource:null}),false,"a non-PERSIST row is not stored");
+  assert.ok(set.geometryResource===resource);
   // A plain field: the shim shadows it for the copy, then puts the field back as it was.
   const held=Object.getOwnPropertyDescriptor(set,"geometryResource");
   Object.defineProperty(set,"geometryResource",{configurable:true,get(){throw new Error("Copier must not read the source runtime handle");}});
