@@ -505,3 +505,135 @@ test("a throwing actual scalar setter preserves the child and prevents release a
   assert.equal(manager._pending.length, 0);
   assert.deepEqual(parent.changes, []);
 });
+
+test("skipNotify suppresses scalar notice after the real setter clears and release queues", async () =>
+{
+  const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+  let stored = child;
+  const writes = [];
+  Object.defineProperty(parent, "child", {
+    get: () => stored,
+    set: value =>
+    {
+      writes.push([value, child.IsPendingDestruct()]);
+      stored = value;
+    }
+  });
+  assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
+  assert.deepEqual(writes, [[null, false]]);
+  assert.equal(parent.child, null);
+  assert.equal(child.IsPendingDestruct(), true);
+  assert.equal(manager._pending.length, 1);
+  assert.deepEqual(parent.changes, []);
+});
+
+test("explicit skipNotify false retains standalone scalar notification", async () =>
+{
+  const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+  assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: false }), true);
+  assert.deepEqual(parent.changes, [["child", null]]);
+  assert.equal(child.IsPendingDestruct(), true);
+});
+
+test("skipNotify still ends a scalar boundary after clearing without notifying its holder", async () =>
+{
+  const manager = await makeManager(), parent = new NotifyBoundary(), child = parent.child = new Child();
+  const calls = [];
+  child.OnDestruct = () =>
+  {
+    assert.equal(parent.child, null);
+    calls.push("end");
+    return true;
+  };
+  parent.OnModified = key =>
+  {
+    calls.push(key);
+    return true;
+  };
+  assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
+  assert.equal(parent.child, null);
+  assert.equal(child.IsDestructed(), true);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(calls, ["end"]);
+});
+
+for (const throws of [false, true])
+{
+  test(`skipNotify does not invoke a scalar notifier that would ${throws ? "throw" : "refuse"}`, async () =>
+  {
+    const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+    let notices = 0;
+    parent.OnModified = () =>
+    {
+      notices++;
+      if (throws) throw new Error("suppressed scalar notice");
+      return false;
+    };
+    assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
+    assert.equal(parent.child, null);
+    assert.equal(child.IsPendingDestruct(), true);
+    assert.equal(manager._pending.length, 1);
+    assert.equal(notices, 0);
+  });
+}
+
+for (const throws of [false, true])
+{
+  test(`skipNotify retains native list notification and release when its observer ${throws ? "throws" : "returns"}`, async () =>
+  {
+    const manager = await makeManager(), parent = new Holder(), child = new Child();
+    parent.list.Append(child);
+    const observer = new IListNotify(), calls = [], failure = new Error("native list notice");
+    observer.OnListModified = (_event, _key, _a, removed) =>
+    {
+      calls.push([removed, parent.list.GetSize(), child.IsPendingDestruct()]);
+      if (throws) throw failure;
+    };
+    parent.list.SetNotify(observer);
+    const remove = () => manager.DestructChild({ parent, member: "list", child, skipNotify: true });
+    if (throws) assert.throws(remove, error => error === failure);
+    else assert.equal(remove(), true);
+    assert.deepEqual(calls, [[child, 0, false]]);
+    assert.equal(parent.list.GetSize(), 0);
+    assert.equal(child.IsPendingDestruct(), true);
+    assert.equal(manager._pending.length, 1);
+  });
+}
+
+test("skipNotify cannot bypass a throwing actual scalar setter", async () =>
+{
+  const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Child();
+  const failure = new Error("setter still fails"), writes = [], initialState = child.__cjs;
+  Object.defineProperty(parent, "child", {
+    get: () => child,
+    set: value =>
+    {
+      writes.push(value);
+      throw failure;
+    }
+  });
+  assert.throws(() => manager.DestructChild({ parent, member: "child", child, skipNotify: true }), error => error === failure);
+  assert.deepEqual(writes, [null]);
+  assert.equal(parent.child, child);
+  assert.equal(child.__cjs, initialState);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.changes, []);
+});
+
+test("skipNotify suppresses resource holder notice without queueing or ending the resource", async () =>
+{
+  class Resource extends Child
+  {
+    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
+  }
+  const manager = await makeManager(), parent = new NotifyHolder(), child = parent.child = new Resource();
+  child.OnDestruct = () =>
+  {
+    throw new Error("resource ending is not the manager's");
+  };
+  assert.equal(manager.DestructChild({ parent, member: "child", child, skipNotify: true }), true);
+  assert.equal(parent.child, null);
+  assert.equal(child.__cjs, null);
+  assert.equal(manager._pending.length, 0);
+  assert.deepEqual(parent.changes, []);
+});

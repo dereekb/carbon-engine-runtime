@@ -17,6 +17,7 @@ import { INotify } from "./INotify.js";
  * @property {?object} child The current target, or null for an already absent link.
  * @property {number} [index] Known list position; a mismatch throws rather than searching elsewhere.
  * @property {object} [boundary] The exclusive tree within which remaining owners can exist.
+ * @property {boolean} [skipNotify=false] Suppress scalar holder notification; native per-item list notification remains.
  */
 
 /**
@@ -113,6 +114,7 @@ export class CjsBlueDesMan
    * An exclusive child boundary ends immediately; other owned targets wait for claims after the removal.
    * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132) and BlueList_Impl::Remove.
    * @adapted Scalar removal invokes the JavaScript setter directly so higher-level values conversion can delegate removal without recursion.
+   * @adapted skipNotify suppresses only scalar notice for a caller that owns the final notification batch; clearing, release and native list notices remain.
    * @param {CjsDestructChildOptions} options The exact link and optional claims boundary.
    * @returns {boolean} Whether the link was removed; resources leave their slots but are never queued or ended.
    * @throws {TypeError} For a member that cannot hold removable references, or a refused member write.
@@ -120,7 +122,7 @@ export class CjsBlueDesMan
    */
   DestructChild(options)
   {
-    const { parent, member, child, index, boundary = null } = options;
+    const { parent, member, child, index, boundary = null, skipNotify = false } = options;
     if (child === null) return false;
     const info = ClassInfo.exposeToBlue(parent.constructor);
     const mask = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
@@ -163,7 +165,7 @@ export class CjsBlueDesMan
       this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
     // BlueVariable.cpp:353-361 releases the old pointer during conversion, before BluePyWrap.cpp:937-952
     // tells INotify. A false/throwing notification therefore cannot cancel a successfully removed reference.
-    if (row.collection === null && row.notify)
+    if (row.collection === null && row.notify && !skipNotify)
     {
       const notify = BeClasses.QueryThisInterface(parent, INotify, parent.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (notify !== null && notify.OnModified(member) === false) throw new TypeError(member);
