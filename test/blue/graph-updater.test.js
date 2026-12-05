@@ -799,7 +799,11 @@ test("values are keyed by JavaScript key: a JSON file, another object's values a
     assert.equal(object.dampingRatio, 2);
     assert.deepEqual(object.modified, [ "dampingRatio" ]);
   }
-  assert.equal(blue.classes.graph.SetValues(new DampingNode(), { damping: 2 }), false, "an exposed name is not a values key");
+  const refused = new DampingNode();
+  assert.throws(() => blue.classes.graph.SetValues(refused, { damping: 2 }),
+    error => error instanceof TypeError && error.message.includes("damping"), "an exposed name is not a values key");
+  assert.equal(refused.dampingRatio, 1);
+  assert.deepEqual(refused.modified, []);
 });
 
 test("an array whose elements Carbon names one by one is one member in values, the whole array under its key", () =>
