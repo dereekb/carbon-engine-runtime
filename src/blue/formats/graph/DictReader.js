@@ -3,8 +3,8 @@
 // Source: blue/src/DictReader_Blue.cpp
 //
 // Carbon's DictReader on Carbon's reader base (IRootReaderBase, blue/format): it reads a values bag as Carbon's reads
-// a Python dict. The base finds each member and calls the handler for its VARTYPE; the reader converts nothing itself:
-// each value goes to the row's variable in values form (`_Assign`, `ConvertFromValues`) with `{ extractArgument: true }`,
+// a Python dict. DictReader selects its values handlers and delegates common native primitives; conversion stays in BlueVariable:
+// each value goes to the row's variable in values form (`_Store`, `ConvertFromValues`) with `{ extractArgument: true }`,
 // the option that gives Carbon's dict path where it differs from setattr (BlueExtractArgument).
 //
 // Values use `_type` for the class, `_id` for a definition and `{ _ref }` for a reference. Forward references and
@@ -20,6 +20,10 @@ import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { EDITFLAGS, BLUELISTEVENT, VARTYPE } from "../../../global/consts/blue.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
+import { BlueClasses } from "../../exposure/BlueClasses.js";
+import { ICustomPersist } from "../../exposure/ICustomPersist.js";
+import { IList } from "../../exposure/IList.js";
+import { IBlueStructureList } from "../../exposure/IBlueStructureList.js";
 import { INotify } from "../../exposure/INotify.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
@@ -37,9 +41,6 @@ const ON_MODIFIED = 1;
 
 /** A queued LOADFINISHED. */
 const LOAD_FINISHED = 2;
-
-/** The table of a values reader: the shared one, with the embedded-object handler replaced. */
-const HANDLERS = IRootReaderBase.propertyHandlers.slice();
 
 /**
  * Builds Blue objects from values bags, and reads a bag into an object.
@@ -97,26 +98,11 @@ export class DictReader extends IRoot
    */
   allowedOrigins = ClassInfo.valuesOrigins;
 
-  /**
-   * IRootReaderBase's: the handler table, `s_propertyHandlers` (IRootReader.cpp:14-45), with HandlePropertyIRoot
-   * replaced by this class's.
-   *
-   * @type {Array<Function|null>}
-   */
-  _propertyHandlers = HANDLERS;
-
   /** IRootReaderBase's: the file named in messages; a dict has none. */
   _filename = "";
 
   /** IRootReaderBase's: whether this read has logged a non-finite number. */
   _loggedNonFinite = false;
-
-  /**
-   * IRootReaderBase's: a stream reader's reusable float arrays; a values reader returns its source instead.
-   *
-   * @type {Float32Array[]}
-   */
-  _floatArrays = [];
 
   /**
    * Ours: the references waiting for an `_id` not read yet, four slots each: holder, key, the member's row to check
@@ -143,6 +129,101 @@ export class DictReader extends IRoot
 
   /** The option every conversion of this reader passes: Carbon's dict path, which extracts through BlueExtractArgument. */
   static _extractArgument = { extractArgument: true };
+
+  /** Existing dictionary float-conversion scratch storage, formerly held by the shared reader base. */
+  static _floatSlot = { value: 0 };
+
+  /**
+   * Selects the retained dictionary values path for an attribute or structure field; common native primitives delegate explicitly.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {number} type Existing VARTYPE.
+   * @returns {Function|null} The explicit dictionary handler, or null.
+   */
+  _GetPropertyHandler(type)
+  {
+    switch (type)
+    {
+      case VARTYPE.LONG: return this._HandlePropertyLong;
+      case VARTYPE.ULONG: return this._HandlePropertyULong;
+      case VARTYPE.FLOAT: return this._HandlePropertyFloat;
+      case VARTYPE.DOUBLE: return this._HandlePropertyDouble;
+      case VARTYPE.BOOL: return this._HandlePropertyBool;
+      case VARTYPE.IROOT: return this._HandlePropertyIRoot;
+      case VARTYPE.IROOTPTR: return this._HandlePropertyIRootPtr;
+      case VARTYPE.IROOTWEAKREF: return this._HandlePropertyIRootWeakRef;
+      case VARTYPE.CSTRING: return this._HandlePropertyCString;
+      case VARTYPE.REFERENCE: return this._HandlePropertyCString;
+      case VARTYPE.INT64: return this._HandlePropertyInt64;
+      case VARTYPE.UINT64: return this._HandlePropertyUInt64;
+      case VARTYPE.WCSTRING: return this._HandlePropertyWCString;
+      case VARTYPE.WREFERENCE: return this._HandlePropertyWCString;
+      case VARTYPE.FLOATARRAY: return this._HandlePropertyFloatArray;
+      case VARTYPE.STDSTRING: return this._HandlePropertyStdString;
+      case VARTYPE.STDWSTRING: return this._HandlePropertyStdWString;
+      case VARTYPE.BYTE: return this._HandlePropertyByte;
+      case VARTYPE.SHORT: return this._HandlePropertyShort;
+      case VARTYPE.SHAREDSTRING: return this._HandlePropertySharedString;
+      case VARTYPE.SHAREDSTRINGW: return this._HandlePropertySharedStringW;
+      case VARTYPE.STD_VECTOR: return this._HandlePropertyStdVector;
+      case VARTYPE.PYOBJECTPTR:
+      case VARTYPE.DOUBLEARRAY:
+      case VARTYPE.INTARRAY:
+      case VARTYPE.INT8ARRAY:
+      case VARTYPE.UINT8ARRAY:
+      case VARTYPE.UINT8CLAMPEDARRAY:
+      case VARTYPE.INT16ARRAY:
+      case VARTYPE.UINT16ARRAY:
+      case VARTYPE.UINT32ARRAY:
+      case VARTYPE.VALUES:
+      case VARTYPE.VALUESMAP:
+        return this.ReadVariable;
+      default: return null;
+    }
+  }
+
+  /**
+   * Implements the native embedded-object hook through the existing dictionary operation; ReadIRoot also owns the external values-bag entry.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} instance Existing dictionary input or destination.
+   * @returns {*} The handler result.
+   */
+  _ReadIRoot(instance)
+  {
+    return this.ReadIRoot(instance);
+  }
+
+  /**
+   * Reads the dictionary flat wrapped-value form through its existing variable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} entry Existing dictionary input or destination.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @returns {*} The handler result.
+   */
+  _ReadWrapped(entry, holder, key)
+  {
+    return this._HandlePropertyFloatArray(holder, key, entry);
+  }
+
+  /**
+   * Fills the supplied native-handler buffer from dictionary input; the common handler stores through BlueVariable.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} values Existing dictionary input or destination.
+   * @param {*} count Existing dictionary input or destination.
+   * @returns {*} The handler result.
+   */
+  _ReadFloatArray(values, count)
+  {
+    const source = this._ReadFloatValues(values, count);
+    for (let i = 0; i < count; i++)
+    {
+      values[i] = source[i];
+    }
+  }
 
   /**
    * Configures the reader from an options bag. `skipInitialize`
@@ -241,7 +322,7 @@ export class DictReader extends IRoot
     if (this._doInitialize)
     {
       // Call Initialize, if IInitialize is provided
-      const init = IRootReaderBase._QueryInterface(instance, IInitialize);
+      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (init !== null) this._completions.push(INITIALIZE, init, null);
     }
 
@@ -312,7 +393,7 @@ export class DictReader extends IRoot
     if (this._doInitialize)
     {
       // Call Initialize, if IInitialize is provided
-      const init = IRootReaderBase._QueryInterface(instance, IInitialize);
+      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (init !== null) this._completions.push(INITIALIZE, init, null);
     }
   }
@@ -330,9 +411,9 @@ export class DictReader extends IRoot
     // instance->ClassType(), as BlackReader.CreateObject explains.
     const definition = ClassInfo.exposeToBlue(instance.constructor);
 
-    const init = IRootReaderBase._QueryInterface(instance, IInitialize);
+    const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
     // If IInitialize is provided, don't do individual notifications
-    const notify = init === null ? IRootReaderBase._QueryInterface(instance, INotify) : null;
+    const notify = init === null ? BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
     const queued = notify === null ? null : { OnModified: name => this._completions.push(ON_MODIFIED, notify, name) }; // alloc: one per notified object.
     const ownValues = instance.constructor.ownValues === true;
 
@@ -349,12 +430,12 @@ export class DictReader extends IRoot
       {
         this.ReadMetadata(instance, sourceDict[name]);
       }
-      else if (!ownValues || this.FindEntry(name, definition) !== null)
+      else if (!ownValues || this._FindEntry(name, definition) !== null)
       {
         this._currentSource = sourceDict[name];
         this._contextStack.push(name);
 
-        this.HandleAttribute(name, instance, definition, queued);
+        this._HandleAttribute(name, instance, definition, queued);
         this._contextStack.pop();
       }
     }
@@ -390,20 +471,19 @@ export class DictReader extends IRoot
   }
 
   /**
-   * IRootReaderBase's: stores a value read into a member through the member's variable, in values form, with Carbon's
-   * dict path (`extractArgument`); a value the type refuses fails with the message Carbon's `ReadValue` for the
-   * member's C++ type throws (`_expected`).
+   * Stores dictionary values with the existing native extraction option and errors.
    *
-   * @adapted Carbon's ReadValue checks and writes the member itself (DictReader.cpp:228-318); here the variable converts
-   *   and stores, and this reader throws Carbon's message for the type
-   * @param {object} entry The member's row.
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {*} value The values-form source.
-   * @throws {IRootReaderException} When the member's type does not take the value.
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {object} entry Member or structure field.
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {*} value Values input.
+   * @throws {IRootReaderException} When extraction refuses the value.
+   * @returns {*} The handler result.
    */
-  _Assign(entry, holder, key, value)
+  _Store(entry, holder, key, value)
   {
+
     if (!entry.variable.ConvertFromValues(entry, holder, key, value, DictReader._extractArgument))
     {
       this.ThrowError(DictReader._expected.get(entry.type) ?? `Invalid value for ${entry.name}`);
@@ -442,52 +522,65 @@ export class DictReader extends IRoot
   ]);
 
   /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
+   * Returns the dictionary input for the common handler's BlueVariable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
    */
-  ReadValue__UInt64(entry) { return this._currentSource; }
+  _ReadValue__UInt64()
+  {
+    return this._currentSource;
+  }
 
   /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
+   * Returns the dictionary input for the common handler's BlueVariable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
    */
-  ReadValue__Int64(entry) { return this._currentSource; }
+  _ReadValue__Int64()
+  {
+    return this._currentSource;
+  }
 
   /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
+   * Returns the dictionary input for the common handler's BlueVariable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
    */
-  ReadValue__Int32(entry) { return this._currentSource; }
+  _ReadValue__Int32()
+  {
+    return this._currentSource;
+  }
 
   /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
+   * Returns the dictionary input for the common handler's BlueVariable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
    */
-  ReadValue__UInt32(entry) { return this._currentSource; }
+  _ReadValue__UInt32()
+  {
+    return this._currentSource;
+  }
 
   /**
    * Bug (BlueExtractArgument.cpp:382-400; Carbon known defect CE-257): Carbon's dict path keeps only a uint16's low
    * byte; the row's variable reproduces it under `extractArgument` (BlueVariable.convertFromValues__truncated).
    *
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
+   * @adapted The source is converted by the row's BlueVariable in `_Store`.
    * @returns {*} The values-form source.
-   * @carbon
    */
-  ReadValue__UInt16(entry) { return this._currentSource; }
+  _ReadValue__UInt16()
+  {
+    return this._currentSource;
+  }
 
   /**
    * Carbon extracts an int and casts it (DictReader.cpp:300-308).
    *
-   * @adapted the source as it is; the row's variable converts it (`_Assign`), casting to the row's width
+   * @adapted the source as it is; the row's variable converts it (`_Store`), casting to the row's width
    * @param {object} entry The member's row.
    * @returns {*} The values-form source.
    * @carbon
@@ -495,18 +588,20 @@ export class DictReader extends IRoot
   ReadValue__Int16(entry) { return this._currentSource; }
 
   /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`), and under `extractArgument` refuses a
-   *   value above 255, as Carbon's dict path does (BlueExtractArgument.cpp:361-380)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
+   * Returns the dictionary input for the common handler's BlueVariable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
    */
-  ReadValue__UInt8(entry) { return this._currentSource; }
+  _ReadValue__UInt8()
+  {
+    return this._currentSource;
+  }
 
   /**
    * Carbon extracts an int and casts it (DictReader.cpp:310-318).
    *
-   * @adapted the source as it is; the row's variable converts it (`_Assign`), casting to the row's width
+   * @adapted the source as it is; the row's variable converts it (`_Store`), casting to the row's width
    * @param {object} entry The member's row.
    * @returns {*} The values-form source.
    * @carbon
@@ -514,64 +609,66 @@ export class DictReader extends IRoot
   ReadValue__Int8(entry) { return this._currentSource; }
 
   /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
+   * @adapted the source as it is; the row's variable converts it (`_Store`)
    * @param {object} entry The member's row.
    * @returns {*} The values-form source.
    * @carbon
    */
-  ReadValue__Float(entry) { return this._currentSource; }
-
-  /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
-   */
-  ReadValue__Double(entry) { return this._currentSource; }
-
-  /**
-   * @adapted the source as it is; the row's variable converts it (`_Assign`)
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
-   */
-  ReadValue__Bool(entry) { return this._currentSource; }
-
-  /**
-   * The current source, for a string member.
-   *
-   * @adapted The row's variable rejects a non-string in `_Assign`, where Carbon returns nullptr
-   *   (DictReader.cpp:346-355). A string is cut at its first NUL before the row checks it.
-   * @param {object} entry The member's row.
-   * @returns {*} The values-form source.
-   * @carbon
-   */
-  ReadString(entry)
+  _ReadValue__Float(entry)
   {
     return this._currentSource;
   }
 
   /**
-   * The current source, for a wide string member, retaining the current JavaScript string behavior.
-   * Not implemented: Carbon's PyUnicode_AsWideCharString(source, NULL) rejects embedded NUL in Python 3.12
-   * (DictReader.cpp:357-368), unlike ReadString's UTF8 path. The STDWSTRING handler leaves its prior value
-   * on that null result (IRootReader.cpp:260-268); this path currently keeps the input string instead.
-   *
-   * @adapted A non-string fails the read in the row's variable, as in `ReadString`,
-   *   where Carbon returns nullptr (DictReader.cpp:357-368) and its STDWSTRING handler then skips the member
-   *   (IRootReader.cpp:260-268)
+   * @adapted the source as it is; the row's variable converts it (`_Store`)
    * @param {object} entry The member's row.
    * @returns {*} The values-form source.
    * @carbon
    */
-  ReadWString(entry)
+  _ReadValue__Double(entry)
   {
-    return this.ReadString(entry);
+    return this._currentSource;
+  }
+
+  /**
+   * Returns the dictionary input for the common handler's BlueVariable store.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
+   */
+  _ReadValue__Bool()
+  {
+    return this._currentSource;
+  }
+
+  /**
+   * Returns values-form string input; existing NUL behavior is owned by BlueVariable.
+   *
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @returns {*} The handler result.
+   */
+  _ReadString()
+  {
+    return this._currentSource;
+  }
+
+  /**
+   * Forwards the current source to the common wide-string handler.
+   * Not implemented: Carbon's PyUnicode_AsWideCharString(source, NULL) rejects embedded NUL in Python 3.12
+   * (DictReader.cpp:357-368), unlike ReadString's UTF8 path. This forwarding hook does not implement that refusal.
+   *
+   * @adapted The common STDWSTRING handler skips null without changing the member. Non-null invalid inputs
+   *   reach the row's BlueVariable conversion through `_Store`.
+   * @returns {*} The values-form source.
+   */
+  _ReadWString()
+  {
+    return this._ReadString();
   }
 
   /**
    * The current source, a sequence of exactly the member's count, for the member's variable to fill the member's
-   * storage in place (`_Assign`).
+   * storage in place (`_Store`).
    *
    * @adapted returns the sequence; the elements go through the row's variable, which writes the member's storage
    * @param {Float32Array} values The member's array.
@@ -580,7 +677,7 @@ export class DictReader extends IRoot
    * @returns {ArrayLike<*>} The values-form source.
    * @carbon
    */
-  ReadFloatArray(values, numValues, entry)
+  _ReadFloatValues(values, numValues, entry)
   {
     const source = this._currentSource;
     if (!Array.isArray(source) && !ArrayBuffer.isView(source))
@@ -611,7 +708,7 @@ export class DictReader extends IRoot
    * @returns {object|null} The object, or null.
    * @carbon
    */
-  ReadIRootClass(holder, key, entry)
+  _ReadIRootClass(holder, key, entry)
   {
     const source = this._currentSource;
     if (source === null) return null;
@@ -643,7 +740,7 @@ export class DictReader extends IRoot
    * @param {object} entry The member's row.
    * @carbon
    */
-  ReadList(list, entry)
+  _ReadList(list, entry)
   {
     if (!Array.isArray(this._currentSource))
     {
@@ -712,7 +809,7 @@ export class DictReader extends IRoot
       this._contextStack.push(`${ctx} [${i}]`);
 
       this._currentSource = sourceList[i];
-      items[i] = this.ReadIRootClass(items, i, entry);
+      items[i] = this._ReadIRootClass(items, i, entry);
 
       this._contextStack.pop();
     }
@@ -753,7 +850,7 @@ export class DictReader extends IRoot
 
       const waiting = this._pending.length;
       this._currentSource = sourceList[i];
-      const p = this.ReadIRootClass(result, result.length, entry);
+      const p = this._ReadIRootClass(result, result.length, entry);
       if (p !== null && !this.IsAccepted(p, entry)) CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Incorrect type: %s item dropped", entry.name);
       else if (p !== null || entry.keepsNulls || this._pending.length !== waiting) result.push(p);
 
@@ -790,7 +887,7 @@ export class DictReader extends IRoot
    * @param {object} entry The member's row.
    * @carbon
    */
-  ReadDict(holder, key, entry)
+  _ReadDict(holder, key, entry)
   {
     const sourceList = this._currentSource;
     if (!isPlainObject(sourceList) && !(sourceList instanceof Map))
@@ -809,7 +906,7 @@ export class DictReader extends IRoot
       this._contextStack.push(`${ctx} ['${name}' - ${i * 2}]`);
 
       this._currentSource = entries[i][1];
-      const p = this.ReadIRootClass(dict, name, entry);
+      const p = this._ReadIRootClass(dict, name, entry);
       if (p !== null)
       {
         if (this.IsAccepted(p, entry)) dict.set(name, p);
@@ -834,7 +931,7 @@ export class DictReader extends IRoot
    * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
    * @carbon
    */
-  ReadStructureList(structureList)
+  _ReadStructureList(structureList)
   {
     const items = this._currentSource;
     if (!Array.isArray(items))
@@ -843,7 +940,6 @@ export class DictReader extends IRoot
     }
 
     const { fields, Item } = structureList.GetItemLayout();
-    const handlers = this._propertyHandlers;
 
     const notify = structureList.SetNotify(null);
     try
@@ -868,8 +964,8 @@ export class DictReader extends IRoot
           }
 
           this._currentSource = itemObj[name];
-          if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
-          else handlers[field.type].call(this, record, field.key, field);
+          if (field.index >= 0) this._GetPropertyHandler(field.type).call(this, record[field.key], field.index, field);
+          else this._GetPropertyHandler(field.type).call(this, record, field.key, field);
         }
         structureList.Append(record);
       }
@@ -936,22 +1032,9 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Reads a wrapped member's embedded object as a record. Not reached: HandlePropertyIRoot reads a wrapped member's
-   * Values form, its storage's flat float array.
-   *
-   * @param {object} entry The member's compiled entry.
-   * @returns {object} The record.
-   * @delegates IRootReaderBase#ReadEmbeddedRecord
-   */
-  ReadEmbeddedRecord(entry)
-  {
-    return IRootReaderBase.prototype.ReadEmbeddedRecord.call(this, entry);
-  }
-
-  /**
    * A member of one of the VARTYPEs only values carry, through the row's variable.
    *
-   * Ours: see IRootReaderBase.HandlePropertyVariable; a non-finite number it stores is then replaced
+   * Ours: values-only member handling stays in this reader; a non-finite number it stores is then replaced
    * (`_ReplaceNonFiniteVariable`).
    *
    * @param {object} holder The object holding the member.
@@ -960,7 +1043,7 @@ export class DictReader extends IRoot
    */
   ReadVariable(holder, key, entry)
   {
-    this._Assign(entry, holder, key, this._currentSource);
+    this._Store(entry, holder, key, this._currentSource);
     this._ReplaceNonFiniteVariable(entry, holder[key]);
   }
 
@@ -972,7 +1055,7 @@ export class DictReader extends IRoot
    * @param {string} propertyName The block's member name.
    * @carbon
    */
-  ReadBinaryBlock(instance, propertyName)
+  _ReadBinaryBlock(instance, propertyName)
   {
     this.ThrowError("DictReader does not support binary blocks");
   }
@@ -1032,7 +1115,7 @@ export class DictReader extends IRoot
    * @returns {object|null} The member's row, or null.
    * @carbon
    */
-  FindEntry(name, type)
+  _FindEntry(name, type)
   {
     const imposters = ClassInfo.allowsImposters(this.allowedOrigins);
     // Loop over all entries - this double loop covers chaining
@@ -1119,459 +1202,548 @@ export class DictReader extends IRoot
   }
 
   /**
-   * The value that replaces a non-finite number read from a file, logged once per file.
-   * `value - value` is 0 for every finite number and NaN otherwise, so callers test it before calling this.
+   * Keeps the existing once-per-reader values diagnostic and replacement.
    *
-   * Not Carbon: these are authoring errors, 19 values in 4 client files
-   *
-   * @param {string} memberName The member that held it.
-   * @returns {number} 0.
-   * @delegates IRootReaderBase#_ReplaceNonFinite
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} memberName Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
   _ReplaceNonFinite(memberName)
   {
-    return IRootReaderBase.prototype._ReplaceNonFinite.call(this, memberName);
+    if (!this._loggedNonFinite)
+    {
+      this._loggedNonFinite = true;
+      CcpLog.CCP_LOGWARN("%s", (this._filename || "Object file") + ": non-finite number in " + memberName + ", read as 0");
+    }
+    return 0;
   }
 
   /**
-   * Stores a float or double value read, with a non-finite number replaced, once.
+   * Retains the existing dictionary post-conversion float normalization; BlueVariable performs both stores.
    *
-   * Not Carbon: see `_ReplaceNonFinite`
-   *
-   * @param {object} entry The member's row.
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {*} value The values-form source.
-   * @returns {void}
-   * @delegates IRootReaderBase#_AssignFinite
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} entry Existing dictionary input or destination.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} value Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
   _AssignFinite(entry, holder, key, value)
   {
-    return IRootReaderBase.prototype._AssignFinite.call(this, entry, holder, key, value);
+    const slot = DictReader._floatSlot;
+    this._Store(entry, slot, "value", value);
+    this._Store(entry, holder, key, Number.isFinite(slot.value) ? slot.value : this._ReplaceNonFinite(entry.name));
   }
 
   /**
-   * Replaces the non-finite numbers in a member of a VARTYPE only values carry, once its variable has stored it.
+   * Preserves existing values-only container normalization after BlueVariable stores it.
    *
-   * Not Carbon: see `_ReplaceNonFinite`
-   *
-   * @param {object} entry The member's or item's row.
-   * @param {*} value What the variable stored.
-   * @returns {void}
-   * @delegates IRootReaderBase#_ReplaceNonFiniteVariable
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} entry Existing dictionary input or destination.
+   * @param {*} value Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
   _ReplaceNonFiniteVariable(entry, value)
   {
-    return IRootReaderBase.prototype._ReplaceNonFiniteVariable.call(this, entry, value);
+    switch (entry.type)
+    {
+      case VARTYPE.FLOATARRAY:
+      case VARTYPE.DOUBLEARRAY:
+        this._ReplaceNonFiniteElements(value, value.length, entry.name);
+        return;
+      case VARTYPE.VALUES:
+      case VARTYPE.STD_VECTOR:
+        if (entry.item.type === VARTYPE.FLOAT || entry.item.type === VARTYPE.DOUBLE)
+        {
+          this._ReplaceNonFiniteElements(value, value.length, entry.name);
+        }
+        else
+        {
+          for (const element of value)
+          {
+            if (element !== null)
+            {
+              this._ReplaceNonFiniteVariable(entry.item, element);
+            }
+          }
+        }
+        return;
+      case VARTYPE.VALUESMAP:
+        for (const [name, element] of value)
+        {
+          if (element === null)
+          {
+            continue;
+          }
+          if (entry.item.type !== VARTYPE.FLOAT && entry.item.type !== VARTYPE.DOUBLE)
+          {
+            this._ReplaceNonFiniteVariable(entry.item, element);
+          }
+          else if (!Number.isFinite(element))
+          {
+            value.set(name, this._ReplaceNonFinite(entry.name));
+          }
+        }
+    }
   }
 
   /**
-   * Ours: the reader's reusable float array of a count. Not reached: ReadFloatArray returns its source.
+   * Normalizes existing converted values-array storage in place.
    *
-   * @param {number} count Number of floats.
-   * @returns {Float32Array} The array.
-   * @delegates IRootReaderBase#_FloatArray
-   */
-  _FloatArray(count)
-  {
-    return IRootReaderBase.prototype._FloatArray.call(this, count);
-  }
-
-  /**
-   * Replaces any non-finite number in a member's array.
-   *
-   * Not Carbon: see `_ReplaceNonFinite`
-   *
-   * @param {Float32Array|number[]} value The array.
-   * @param {number} count Elements to check.
-   * @param {string} memberName The member.
-   * @delegates IRootReaderBase#_ReplaceNonFiniteElements
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} value Existing dictionary input or destination.
+   * @param {*} count Existing dictionary input or destination.
+   * @param {*} memberName Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
   _ReplaceNonFiniteElements(value, count, memberName)
   {
-    return IRootReaderBase.prototype._ReplaceNonFiniteElements.call(this, value, count, memberName);
+    for (let i = 0; i < count; i++)
+    {
+      if (!Number.isFinite(value[i]))
+      {
+        value[i] = this._ReplaceNonFinite(memberName);
+      }
+    }
   }
 
   /**
-   * Handles one attribute of an object: finds its member, reads its value, and notifies.
+   * Dispatches existing dictionary values, including plain records which have no native ClassType.
    *
-   * @adapted `definition` stands in for `instance->ClassType()`, which the reader already holds; a persisted
-   * property is written through its setter, which Fixes CE-179
-   * @param {string} attributeName The attribute's name.
-   * @param {object} instance The object being read.
-   * @param {object} definition The object's compiled class.
-   * @param {object|null} notify The object as INotify, or null to send no notification.
-   * @throws {InvalidAttributeException} When the class has no PERSIST member of that name.
-   * @throws {IRootReaderException} When the member has no handler, or its value cannot be read.
-   * @delegates IRootReaderBase#HandleAttribute
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {string} attributeName Exposed member name.
+   * @param {object} instance Destination object or plain record.
+   * @param {object} definition Existing ClassInfo.
+   * @param {object|null} notify Queued notification target.
+   * @throws {IRootReaderException} When the member or value is refused.
+   * @returns {*} The handler result.
    */
-  HandleAttribute(attributeName, instance, definition, notify)
+  _HandleAttribute(attributeName, instance, definition, notify)
   {
-    return IRootReaderBase.prototype.HandleAttribute.call(this, attributeName, instance, definition, notify);
+    const entry = this._FindEntry(attributeName, definition);
+    if (entry === null)
+    {
+      throw new InvalidAttributeException("Invalid attribute: " + attributeName);
+    }
+    const holder = entry.index >= 0 ? instance[entry.key] : instance;
+    const key = entry.index >= 0 ? entry.index : entry.key;
+    if (entry.type === VARTYPE.BINARYBLOCK)
+    {
+      const persist = BeClasses.QueryThisInterface(instance, ICustomPersist, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (persist !== null)
+      {
+        this._ReadBinaryBlock(persist, attributeName);
+      }
+    }
+    else
+    {
+      const handler = this._GetPropertyHandler(entry.type);
+      if (handler === null)
+      {
+        throw new IRootReaderException("Invalid attribute type: " + attributeName);
+      }
+      try
+      {
+        handler.call(this, holder, key, entry);
+      }
+      catch (error)
+      {
+        if (!(error instanceof IRootReaderException))
+        {
+          throw error;
+        }
+        throw new IRootReaderException(attributeName + ": " + error.message);
+      }
+    }
+    if (notify !== null && entry.notify)
+    {
+      notify.OnModified(entry.key);
+    }
   }
 
   /**
-   * Whether a reference member, or a list or dict item, may hold the object read: QueryInterface against the row's
-   * `mIID` (IRootReader.cpp:190-238), the one check every reader asks.
+   * Preserves existing dictionary reference admission through registered interfaces.
    *
-   * @param {object} obj The object read.
-   * @param {object} entry The member's row.
-   * @returns {boolean} True when the member may hold it.
-   * @delegates IRootReaderBase#IsAccepted
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {object} obj Referenced object or record.
+   * @param {object} entry Declared member.
+   * @returns {*} The handler result.
    */
   IsAccepted(obj, entry)
   {
-    return IRootReaderBase.prototype.IsAccepted.call(this, obj, entry);
+    for (const iid of entry.iids)
+    {
+      if (BeClasses.QueryThisInterface(obj, iid, obj.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
+      {
+        return true;
+      }
+    }
+    return entry.iids.length === 0;
   }
 
   /**
-   * Reads a signed 32-bit member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyLong
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyLong
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyLong(holder, key, entry)
+  _HandlePropertyLong(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyLong.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyLong.call(this, holder, key, entry);
   }
 
   /**
-   * Reads an unsigned 32-bit member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyULong
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyULong
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyULong(holder, key, entry)
+  _HandlePropertyULong(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyULong.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyULong.call(this, holder, key, entry);
   }
 
   /**
-   * Reads an 8-bit member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; Carbon reads the bits into a member whose C++ type gives
-   * the sign, and JavaScript takes the sign from the entry
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyByte
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyByte
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyByte(holder, key, entry)
+  _HandlePropertyByte(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyByte.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyByte.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a 16-bit member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; Carbon reads the bits into a member whose C++ type gives
-   * the sign, and JavaScript takes the sign from the entry
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyShort
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyShort
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyShort(holder, key, entry)
+  _HandlePropertyShort(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyShort.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyShort.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a float member.
+   * Keeps dictionary validation before post-conversion non-finite replacement.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; a non-finite number reads as 0, because those in client files are authoring errors
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyFloat
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} entry Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
-  HandlePropertyFloat(holder, key, entry)
+  _HandlePropertyFloat(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyFloat.call(this, holder, key, entry);
+    this._AssignFinite(entry, holder, key, this._currentSource);
   }
 
   /**
-   * Fills a float array member in place.
+   * Keeps exact-count values extraction for wrapped storage and plain structure field descriptors.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; the member's array is its storage, and a property gets it
-   * back through its setter; a non-finite number reads as 0, because those in client files are authoring errors; the
-   * count is `entry.length`, not `GetFloatArraySize()`, because struct field records reach here as plain objects
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyFloatArray
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} entry Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
-  HandlePropertyFloatArray(holder, key, entry)
+  _HandlePropertyFloatArray(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyFloatArray.call(this, holder, key, entry);
+    this._Store(entry, holder, key, this._ReadFloatValues(holder[key], entry.length, entry));
+    const value = holder[key];
+    this._ReplaceNonFiniteElements(value, entry.length, entry.name);
+    if (entry.isProperty)
+    {
+      holder[key] = value;
+    }
   }
 
   /**
-   * Reads a double member.
+   * Keeps dictionary validation before post-conversion non-finite replacement.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; a non-finite number reads as 0, because those in client files are authoring errors
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyDouble
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} entry Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
-  HandlePropertyDouble(holder, key, entry)
+  _HandlePropertyDouble(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyDouble.call(this, holder, key, entry);
+    this._AssignFinite(entry, holder, key, this._currentSource);
   }
 
   /**
-   * Reads a boolean member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyBool
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyBool
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyBool(holder, key, entry)
+  _HandlePropertyBool(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyBool.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyBool.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a member stored inside its owner: a list, a dictionary, a structure list or an embedded object.
+   * Retains values-form arrays, Maps, structure lists and wrapped storage instead of native-object-only casts.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; the entry says what the member is, because a member may hold
-   * plain JavaScript storage that cannot be cast, and every reader's IROOT handling lands here
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @throws {IRootReaderException} When an embedded object has no existing storage.
-   * @adapted Values hold a wrapped member as its storage's flat float array, which fills the storage in place; every
-   *   other member delegates to IRootReaderBase#HandlePropertyIRoot
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} entry Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
-  HandlePropertyIRoot(holder, key, entry)
+  _HandlePropertyIRoot(holder, key, entry)
   {
-    if (entry.wrappedClass !== null) return this.HandlePropertyFloatArray(holder, key, entry);
-    return IRootReaderBase.prototype.HandlePropertyIRoot.call(this, holder, key, entry);
+    const value = holder[key];
+    if (entry.wrappedClass !== null)
+    {
+      return this._HandlePropertyFloatArray(holder, key, entry);
+    }
+    if (entry.iid === "IList")
+    {
+      if (value == null || BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
+      {
+        return this.ReadArray(holder, key, entry);
+      }
+      this._ReadList(value, entry);
+    }
+    else if (entry.iid === "IBlueDict")
+    {
+      return this._ReadDict(holder, key, entry);
+    }
+    else if (entry.collection === "set")
+    {
+      return this.ReadSet(holder, key, entry);
+    }
+    else if (value != null && BeClasses.QueryThisInterface(value, IBlueStructureList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
+    {
+      this._ReadStructureList(value);
+    }
+    else
+    {
+      if (value == null)
+      {
+        throw new IRootReaderException("Embedded " + entry.name + " has no existing storage");
+      }
+      this.ReadIRoot(value);
+    }
+    if (entry.isProperty)
+    {
+      holder[key] = value;
+    }
   }
 
   /**
-   * Reads a ported std::vector, a member Carbon does not expose, so only a reader told to read our rows reaches it:
-   * a vector of objects as a list, a vector of values as one value (`ReadVariable`).
+   * Keeps values-only vectors on their existing record or value route.
    *
-   * VARTYPE.STD_VECTOR is ours.
-   *
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyStdVector
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} entry Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
-  HandlePropertyStdVector(holder, key, entry)
+  _HandlePropertyStdVector(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyStdVector.call(this, holder, key, entry);
+    if (entry.edgeKind === null)
+    {
+      this.ReadVariable(holder, key, entry);
+    }
+    else
+    {
+      this.ReadArray(holder, key, entry);
+    }
   }
 
   /**
-   * Reads a member of a VARTYPE Carbon's readers have no handler for: DOUBLEARRAY, INTARRAY and ours (the typed
-   * arrays, the value containers, PYOBJECTPTR). Only values carry them, on our rows.
+   * Keeps declared plain-record and deferred-reference destination context.
    *
-   * Ours: Carbon's table holds no handler for these (IRootReader.cpp:22-43), so its HandleAttribute throws.
-   *
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyVariable
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {object} holder Destination.
+   * @param {string|number} key Slot.
+   * @param {object} entry Row.
+   * @returns {*} The handler result.
    */
-  HandlePropertyVariable(holder, key, entry)
+  _HandlePropertyIRootPtr(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyVariable.call(this, holder, key, entry);
+    const obj = this._ReadIRootClass(holder, key, entry);
+    if (obj !== null && !this.IsAccepted(obj, entry))
+    {
+      throw new IRootReaderException("Incorrect type for member");
+    }
+    holder[key] = obj;
   }
 
   /**
-   * Reads a reference member, checked against the class it declares.
+   * Weak dictionary references retain the same existing values assignment and context.
    *
-   * @adapted a holder and key stand in for `Be::Var*`, and there is no reference count to release
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @throws {IRootReaderException} When the object is not of the declared class.
-   * @delegates IRootReaderBase#HandlePropertyIRootPtr
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @param {*} holder Existing dictionary input or destination.
+   * @param {*} key Existing dictionary input or destination.
+   * @param {*} entry Existing dictionary input or destination.
+   * @returns {*} The handler result.
    */
-  HandlePropertyIRootPtr(holder, key, entry)
+  _HandlePropertyIRootWeakRef(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyIRootPtr.call(this, holder, key, entry);
+    return this._HandlePropertyIRootPtr(holder, key, entry);
   }
 
   /**
-   * Reads a weak reference member, checked against the class it declares.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`, and a weak member is a plain reference
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @throws {IRootReaderException} When the object is not of the declared class.
-   * @delegates IRootReaderBase#HandlePropertyIRootWeakRef
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyCString
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyIRootWeakRef(holder, key, entry)
+  _HandlePropertyCString(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyIRootWeakRef.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyCString.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a string member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyCString
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyStdString
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyCString(holder, key, entry)
+  _HandlePropertyStdString(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyCString.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyStdString.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a string member.
+   * Uses the selected native common wide-string handler, including its null-pointer skip.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyStdString
-   * @returns {void}
+   * @adapted BlueVariable stores non-null strings; native DictReader::ReadWString and the common handler
+   *   leave the destination unchanged when the extracted wide-string pointer is null.
+   * @delegates IRootReaderBase#_HandlePropertyStdWString
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyStdString(holder, key, entry)
+  _HandlePropertyStdWString(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyStdString.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyStdWString.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a wide string member; a null string leaves the member as it was.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyStdWString
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyWCString
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyStdWString(holder, key, entry)
+  _HandlePropertyWCString(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyStdWString.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyWCString.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a wide string member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyWCString
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyInt64
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyWCString(holder, key, entry)
+  _HandlePropertyInt64(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyWCString.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyInt64.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a signed 64-bit member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; JavaScript stores it as a number while it is exact
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyInt64
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyUInt64
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyInt64(holder, key, entry)
+  _HandlePropertyUInt64(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyInt64.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyUInt64.call(this, holder, key, entry);
   }
 
   /**
-   * Reads an unsigned 64-bit member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; JavaScript stores it as a number while it is exact
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyUInt64
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertyBinaryBlock
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyUInt64(holder, key, entry)
+  _HandlePropertyBinaryBlock(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyUInt64.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertyBinaryBlock.call(this, holder, key, entry);
   }
 
   /**
-   * Empty in Carbon too (IRootReader.cpp:285-288): HandleAttribute handles a binary block itself.
+   * Uses the selected native common handler.
    *
-   * @implemented
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertyBinaryBlock
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertySharedString
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertyBinaryBlock(holder, key, entry)
+  _HandlePropertySharedString(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertyBinaryBlock.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertySharedString.call(this, holder, key, entry);
   }
 
   /**
-   * Reads a shared string member.
+   * Uses the selected native common handler.
    *
-   * @adapted a holder and key stand in for `Be::Var*`; JavaScript strings are already shared
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertySharedString
-   * @returns {void}
+   * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @delegates IRootReaderBase#_HandlePropertySharedStringW
+   * @param {object} holder Destination storage.
+   * @param {string|number} key Destination slot.
+   * @param {object} entry Member or structure field.
+   * @returns {*} The handler result.
    */
-  HandlePropertySharedString(holder, key, entry)
+  _HandlePropertySharedStringW(holder, key, entry)
   {
-    return IRootReaderBase.prototype.HandlePropertySharedString.call(this, holder, key, entry);
-  }
-
-  /**
-   * Reads a shared wide string member.
-   *
-   * @adapted a holder and key stand in for `Be::Var*`; JavaScript strings are already shared
-   * @param {object} holder The object or array holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's compiled entry.
-   * @delegates IRootReaderBase#HandlePropertySharedStringW
-   * @returns {void}
-   */
-  HandlePropertySharedStringW(holder, key, entry)
-  {
-    return IRootReaderBase.prototype.HandlePropertySharedStringW.call(this, holder, key, entry);
+    return IRootReaderBase.prototype._HandlePropertySharedStringW.call(this, holder, key, entry);
   }
 }
-
-HANDLERS[VARTYPE.IROOT] = DictReader.prototype.HandlePropertyIRoot;
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (DictReader_Blue.cpp:50-84).
 meta.decorateField(DictReader, "_doInitialize", type.boolean);

@@ -1,108 +1,114 @@
-// Source: blue/src/YamlWriter.h
-// Source: blue/src/YamlWriter.cpp:322-382,442-635
-import { IRootWriter } from "../../format/IRootWriter.js";
-import { Base64 } from "../../format/Base64.js";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { meta } from "../../../global/blueexposure/meta.js";
-import { getGraphObjectInfo } from "../../../global/graph/graphClassInfo.js";
+// Modelled on: YamlWriter (blue/src/YamlWriter.h, YamlWriter.cpp, YamlWriter_Blue.cpp), through next/blue/YamlWriter.js,
+// of which this file is a copy.
+//
+// Graph's writer: YamlWriter.js copied, changed only where Graph's shape allows. Each event is
+// a JSON value, made where Red makes the yaml package's node, and the root's value is written once as JSON text.
+import { IRoot } from "../../exposure/IRoot.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { VARTYPE } from "../../../global/consts/blue.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { meta, type } from "../../../global/blueexposure/index.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
+import { BlueMemberIterator } from "../../../global/blueexposure/BlueMemberIterator.js";
+import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
+import { BlueStructureDataType, VARTYPE } from "../../../global/consts/blue.js";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { IRootWriter } from "../../format/IRootWriter.js";
+import { toBase64 } from "../../format/Base64.js";
+import "../../io/MemStream.js";
 
-/** The native YAML port's public-safe metadata keys, retained by its values adaptation. */
-const METADATA_KEYS = new Set(["nodePosition", "typeID", "SofDna", "SofParentHullName", "sof_source_id"]);
+const {
+  DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
+  DT_TYPE_MASK, DT_UNSIGNED_BIT, DT_SIZE_OFFSET, DT_SIZE_MASK
+} = BlueStructureDataType;
 
 /**
- * Writes declared members to values bags, with definitions at first encounter and aliases thereafter.
- * Modelled on: YamlWriter (blue/src/YamlWriter.h:16-100).
- * @adapted Plain records replace YAML events; strings, numbers and booleans retain their JavaScript values.
+ * `GraphWriter`: writes an object, and what it holds, as Graph's JSON text.
+ *
+ * Modelled on: YamlWriter (blue/src/YamlWriter.h, YamlWriter.cpp)
+ *
+ * Carbon's constructor calls Cleanup (YamlWriter.cpp:15-18), which sets what the fields start as.
+ *
+ * Ours: Red's YamlWriter with JSON for YAML (Graph's shape). Each event is a JSON value (an
+ * object, an array, a string, a number, a boolean or null), added where Red adds the yaml package's node; Red's `type`
+ * is `_type`, an anchor is `_id` on the object and an alias `{ "_ref": <id> }`; the values are JSON's; and our rows
+ * are written. `_meta` and `_guid` are reserved and never written.
  */
 export class GraphWriter extends IRootWriter
 {
   /**
-   * IRootWriter's: the name of the variable's method that gives the values the primitives take. Each public door sets
-   * it: `ConvertToValues` for a bag (`WriteObject`), `ConvertToJSON` for a Graph file (`WriteObjectToString`).
+   * IRootWriter's: Graph writes values in the JSON form, which the member's BlueVariable gives by `ConvertToJSON`.
    *
    * @type {string}
    */
-  _convertToName = "ConvertToValues";
+  _convertToName = "ConvertToJSON";
 
-  /** Source identities to their first output mappings, as YamlWriter's m_classEventMap. */
-  _classEventMap = new Map();
+  /**
+   * `m_dataStream`: the stream written to, while a write runs.
+   *
+   * @type {object|null}
+   */
+  _dataStream = null;
 
-  /** Next operation-local anchor. */
+  /**
+   * `m_anchorNumber`: the next anchor's number.
+   *
+   * @type {number}
+   */
   _anchorNumber = 0;
 
-  /** Mapping/sequence frames replacing the YAML event stack. */
+  /**
+   * `m_events`: the events added, in order.
+   *
+   * @adapted the events are JSON values, which hold one another: this holds the document (an array that takes the
+   *   root) and the objects and arrays open in it, innermost last, where the next value goes; a key waiting for its
+   *   value is above its object.
+   * @type {Array<object|Array|string>}
+   */
   _events = [];
 
-  /** Root output of the current write. */
-  _output = null;
-  /** Current document root; a later reference to it is unsupported. */
-  _root = null;
-  /** Writer options for this operation. */
-  _options = null;
-  /** Declared targets of the member currently being written. */
-  _types = [];
-  /** Source objects on the current recursion path when aliases are disabled. */
-  _active = new Set();
-
-  /** Values include the explicitly authored rows. */
-  allowedOrigins = ClassInfo.valuesOrigins;
+  /**
+   * `m_classEventMap`: each object written to its mapping's start event, which gets an anchor when the object is
+   * written again.
+   *
+   * @type {Map<object, object>}
+   */
+  _classEventMap = new Map();
 
   /**
-   * Writes one operation's values, its members by `ConvertToValues`.
-   * @adapted YamlWriter::WriteObjectToString returns a values bag instead of YAML text.
-   * @param {object} root Object to write.
-   * @param {object} [options={}] skipDefaults defaults to true; allowedOrigins selects declared rows.
-   * @returns {object|null} The independent values graph.
+   * Releases the state held by our Graph writer before graph ending.
+   *
+   * @adapted GraphWriter is ours; its JSON event cleanup belongs in OnDestruct, not a Carbon destructor.
+   * @param {object} [options] Passed unchanged to the root ending hook.
+   * @returns {boolean} The root ending result.
    */
-  WriteObject(root, options = {})
+  OnDestruct(options)
   {
-    this._convertToName = "ConvertToValues";
-    return this._WriteObject(root, options);
+    this._Cleanup();
+    return super.OnDestruct(options);
   }
 
   /**
-   * Serializes at the format boundary, its members written by `ConvertToJSON`.
-   * @adapted JSON text replaces YamlWriter's libyaml output.
-   * @param {object} root Object to write.
-   * @param {object} [options={}] Writer options.
-   * @returns {string} JSON text.
+   * `WriteToStreamStatic(data, buffer, size)`: the emitter's output callback, routed to the writer.
+   *
+   * Carbon: YamlWriter::WriteToStreamStatic (blue/src/YamlWriter.cpp:25-28)
+   *
+   * @implemented
+   * @param {GraphWriter} data The writer.
+   * @param {Uint8Array} buffer The bytes.
+   * @param {number} size How many.
+   * @returns {boolean} Whether they were all written.
    */
-  WriteObjectToString(root, options = {})
+  static writeToStreamStatic(data, buffer, size)
   {
-    this._convertToName = "ConvertToJSON";
-    return GraphWriter.stringifyJSON(this._WriteObject(root, options));
-  }
-
-  /**
-   * Writes one operation in the form `_convertToName` names, which each public door sets, releasing its identity map
-   * even on failure.
-   * @adapted YamlWriter::WriteObjectToString returns a decoded bag instead of YAML text.
-   * @param {object} root Object to write.
-   * @param {object} options skipDefaults defaults to true; allowedOrigins selects declared rows.
-   * @returns {object|null} The independent graph.
-   */
-  _WriteObject(root, options)
-  {
-    if (options.allowedOrigins !== undefined && !Array.isArray(options.allowedOrigins)) throw new TypeError("allowedOrigins must be an array");
-    if (options.persistOnly === false || options.roundTrip === true) throw new TypeError("GraphWriter writes native persisted members; legacy selection options require caller migration");
-    this._skipDefaults = options.full !== true && options.skipDefaults !== false;
-    this.allowedOrigins = options.allowedOrigins ?? ClassInfo.valuesOrigins;
-    this._root = root;
-    this._options = options;
-    try
-    {
-      this._WriteIRoot__Reference(root, null);
-      return this._output;
-    }
-    finally { this._Cleanup(); }
+    return data._WriteToStream(buffer, size);
   }
 
   /**
    * The one `JSON.stringify` of Graph files: a bigint is written as its decimal text, which its declared integer row
-   * reads back.
+   * reads back. A negative zero is written 0, so Graph loses a zero's sign, an accepted loss (cppctamber, 29 November;
+   * the plan's known departures). The library's GraphWriter has the same static, which this one replaces.
    *
    * Ours: Carbon's YamlWriter writes YAML (YamlWriter.cpp).
    *
@@ -111,331 +117,833 @@ export class GraphWriter extends IRootWriter
    */
   static stringifyJSON(value)
   {
-    return JSON.stringify(value, (_key, item) => typeof item === "bigint" ? item.toString() : item);
+    return JSON.stringify(value, (key, item) => typeof item === "bigint" ? item.toString() : item);
   }
 
   /**
-   * Writes UTF-8 through the existing stream contract.
-   * @adapted One JSON buffer replaces libyaml's output callback.
-   * @param {object} root Object to write.
-   * @param {object} stream Sink with Write(bytes, size).
-   * @returns {void}
+   * `WriteToStream(buffer, size)`: writes the bytes to the stream.
+   *
+   * Carbon: YamlWriter::WriteToStream (blue/src/YamlWriter.cpp:30-34)
+   *
+   * @adapted the result is a boolean where Carbon returns 1 or 0
+   * @param {Uint8Array} buffer The bytes.
+   * @param {number} size How many.
+   * @returns {boolean} Whether they were all written.
+   */
+  _WriteToStream(buffer, size)
+  {
+    const written = this._dataStream.Write(buffer, size);
+    return written === size;
+  }
+
+  /**
+   * `WriteObjectToStream(root, stream)`: writes `root` as one JSON value to the stream.
+   *
+   * Carbon: YamlWriter::WriteObjectToStream (blue/src/YamlWriter.cpp:36-89)
+   *
+   * Bug (YamlWriter.cpp:74-79, 86-88; Carbon known defect CE-201): a failed emit is logged and the result is still
+   * success.
+   *
+   * @adapted Graph: the stream and document events are an array that takes the root's value, which is written once
+   *   as compact JSON text by `GraphWriter.stringifyJSON` (a bigint as its decimal text), as UTF-8,
+   *   through WriteToStreamStatic. A failed emit writes nothing. The result is null, Carbon's empty `Be::Result`.
+   * @param {object} root The object.
+   * @param {object} stream The stream (IBlueStream).
+   * @returns {null} Success, always.
    */
   WriteObjectToStream(root, stream)
   {
-    const bytes = new TextEncoder().encode(this.WriteObjectToString(root));
-    if (stream.Write(bytes, bytes.length) !== bytes.length) throw new Error("GraphWriter: short write");
-  }
+    this._Cleanup();
 
-  /**
-   * Appends an output value to the current mapping or sequence.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _AddEvent(value)
-  {
-    const frame = this._events.at(-1);
-    if (!frame) this._output = value;
-    else if (Array.isArray(frame.value)) frame.value.push(value);
-    else
-    {
-      Object.defineProperty(frame.value, frame.key, { value, enumerable: true, writable: true, configurable: true });
-      frame.key = null;
-    }
-    return value;
-  }
+    this._dataStream = stream;
 
-  /**
-   * Selects the next declared mapping key.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteMemberName(key) { this._events.at(-1).key = key; }
+    // Wrapper events to properly enclose the JSON document:
+    this._events.push([]);
 
-  /**
-   * Writes the typed numeric value without YAML formatting.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteInt8(value) { this._AddEvent(value); }
-  /**
-   * Writes the typed numeric value without YAML formatting.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteInt16(value) { this._AddEvent(value); }
-  /**
-   * Writes the typed numeric value without YAML formatting.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteInt32(value) { this._AddEvent(value); }
-  /**
-   * Writes the typed numeric value without YAML formatting.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteUInt32(value) { this._AddEvent(value); }
-  /**
-   * Retains the exact integer; text serialization handles BigInt at its boundary.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteInt64(value) { this._AddEvent(value); }
-  /**
-   * Retains the exact integer; text serialization handles BigInt at its boundary.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteUInt64(value) { this._AddEvent(value); }
-  /**
-   * Retains the float without decimal rounding: a number, or in JSON the text of a non-finite one.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteFloat(value) { this._AddEvent(value); }
-  /**
-   * Retains the double without decimal rounding: a number, or in JSON the text of a non-finite one.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteDouble(value) { this._AddEvent(value); }
-  /**
-   * Retains a values string, including embedded NUL characters.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteChar(value) { this._AddEvent(value); }
-  /**
-   * Retains a values wide string or null.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteWChar(value) { this._AddEvent(value); }
+    this._WriteIRoot__DefaultInstance(root, null);
 
-  /**
-   * Starts a values sequence in place of a YAML sequence event.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteVectorBegin(_size)
-  {
-    const value = this._AddEvent([]);
-    this._events.push({ value, key: null });
-  }
+    // Terminate JSON document properly
+    const document = this._events.pop();
 
-  /**
-   * Ends the current values sequence.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteVectorEnd(_size) { this._events.pop(); }
-
-  /**
-   * Adds the sequence the variable gave, which is already the caller's own array.
-   * @adapted Values mappings and sequences replace YAML output events; the sequence carries its own length.
-   * @param {Array<number|string>} values The elements, in JSON a non-finite one as its text.
-   * @param {number} _numValues Carbon's count, which the sequence already has.
-   * @returns {void}
-   */
-  _WriteFloatArray(values, _numValues) { this._AddEvent(values); }
-
-  /**
-   * Records a definition before its members, as YamlWriter::WriteIRoot (YamlWriter.cpp:322-345).
-   * @adapted _type and ordinary mapping keys replace YAML type/scalar events.
-   * @param {object} instance Source object.
-   * @param {object|null} defaultInstance Embedded comparison defaults.
-   * @returns {void}
-   */
-  _WriteIRoot__Reference(instance, defaultInstance)
-  {
-    if (instance === null) { this._AddEvent(null); return; }
-    const info = getGraphObjectInfo(instance, this._types);
-    const value = this._AddEvent({});
-    if (this._options.forceTypeTags === true || this._options.typeTags === undefined ||
-      (this._options.typeTags === true && (this._types.length === 0 || ClassInfo.getData(info.ctor).classId !== (typeof this._types[0] === "string" ? this._types[0] : ClassInfo.getData(this._types[0]).classId)))) value._type = info.classId;
-    if (this._options.refs !== false) this._classEventMap.set(instance, value);
-    if (this._active.has(instance)) throw new TypeError("GraphWriter: cycle requires references");
-    this._active.add(instance);
-    this._events.push({ value, key: null });
-    const metadata = BeObjectMetadata.GetMetadata(instance);
-    if (metadata !== null && this._options.metadata !== false)
-    {
-      const output = {};
-      for (const key of Object.keys(metadata)) if (METADATA_KEYS.has(key)) output[key] = metadata[key];
-      if (Object.keys(output).length)
-      {
-        this._WriteMemberName(BLUE_OBJECT_METADATA_KEY);
-        this._AddEvent(output);
-      }
-    }
-    this._WriteMembers(instance, defaultInstance);
-    if (info.ctor.ownValues === true) Object.assign(value, instance.GetOwnValues());
-    this._events.pop();
-    this._active.delete(instance);
-  }
-
-  /**
-   * Anchors the first definition when an alias is needed, including a cycle.
-   * @adapted _id/_ref replace YamlWriter's mapping anchor and alias event (YamlWriter.cpp:349-382).
-   * @param {object|null} instance Source object.
-   * @returns {void}
-   */
-  _WriteIRoot__Pointer(instance)
-  {
-    if (instance === null) { this._AddEvent(null); return; }
-    this._Lock(instance);
+    let text = "";
     try
     {
-      if (this._options.copyOverride)
-      {
-        const value = this._options.copyOverride(instance);
-        if (value !== undefined) { this._AddEvent(value); return; }
-      }
-      const written = this._classEventMap.get(instance);
-      if (written)
-      {
-        if (instance === this._root) throw new TypeError("Reference to document root is unsupported");
-        written._id ??= this._anchorNumber++;
-        this._AddEvent({ _ref: written._id });
-      }
-      else this._WriteIRoot__Reference(instance, null);
+      text = GraphWriter.stringifyJSON(document[0]);
     }
-    finally { this._Unlock(instance); }
-  }
-
-  /**
-   * Writes each record as a bag of every layout field by name, each value in its row's values form.
-   * @adapted Values hold the records as an array of bags by field name, where Red writes the structure definition and
-   *   positional items (YamlWriter.cpp:440-639); every field of the layout goes with each record.
-   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
-   * @returns {void}
-   */
-  _WriteStructureList(list)
-  {
-    const { fields } = list.GetItemLayout();
-    const values = [];
-    for (let i = 0; i < list.GetSize(); i++)
+    catch (error)
     {
-      const item = list.GetAt(i), record = {};
-      for (const field of fields)
-      {
-        const stored = item[field.key];
-        const value = field.index < 0 ? stored : stored[field.index];
-        record[field.name] = field.variable[this._convertToName](field, value);
-      }
-      values.push(record);
+      CcpLog.CCP_LOGERR(error.message);
     }
-    this._AddEvent(values);
+
+    const output = new TextEncoder().encode(text);
+    if (!GraphWriter.writeToStreamStatic(this, output, output.length))
+    {
+      // The stream took less than the whole text.
+      CcpLog.CCP_LOGERR("write error");
+    }
+
+    this._Cleanup();
+
+    return null;
   }
 
   /**
-   * Writes custom persistence as the base64 string Red writes (YamlWriter.cpp:154-183).
-   * @adapted Takes the owner's returned Uint8Array in place of C++ output pointers.
-   * @param {object} persist ICustomPersist owner.
-   * @param {string} propertyName Persisted member name.
+   * `WriteObjectToString(root, output)`: `root` as Graph's JSON text, written to a MemStream.
+   *
+   * Carbon: YamlWriter::WriteObjectToString (blue/src/YamlWriter.cpp:92-107)
+   *
+   * @adapted the text is the return value, as Python's wrap returns it, in place of Carbon's output parameter and its
+   *   empty `Be::Result`; it is the stream's UTF-8 bytes decoded
+   * @param {object} root The object.
+   * @returns {string} The text.
+   */
+  WriteObjectToString(root)
+  {
+    const ms = BeClasses.CreateInstance("MemStream");
+
+    this.WriteObjectToStream(root, ms);
+
+    const size = ms.GetSize();
+    const data = ms.LockData(size);
+
+    const output = new TextDecoder().decode(data.subarray(0, size));
+    ms.UnlockData();
+
+    return output;
+  }
+
+  /**
+   * `WriteFloat(value)`: the value.
+   *
+   * Carbon: YamlWriter::WriteFloat (blue/src/YamlWriter.cpp:144-152)
+   *
+   * @adapted Graph: the JSON value, a number or a non-finite one's text, is handed on, where Red prints `%.7f`
+   * @param {number|string} value The value.
    * @returns {void}
    */
-  _WriteBinaryBlock(persist, propertyName)
+  _WriteFloat(value)
   {
-    const buffer = persist.GetWriteBufferAndSize(propertyName);
-    const size = buffer.byteLength;
-    // Bug (YamlWriter.cpp:157-162; Carbon known defect CE-200): an empty buffer is skipped and never released.
-    if (size === 0) return;
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteBinaryBlock(cPersist, propertyName)`: the member's name and its bytes in base 64, when it has any.
+   *
+   * Carbon: YamlWriter::WriteBinaryBlock (blue/src/YamlWriter.cpp:154-184)
+   *
+   * Bug (YamlWriter.cpp:158-162; Carbon known defect CE-200): an empty buffer returns without ReleaseWriteBuffer.
+   *
+   * Fixes CE-199 (YamlWriter.cpp:155-175): the base 64 buffer is twice the bytes, and one byte needs four characters,
+   * so ToBase64 fails for a block of one byte and Carbon writes the member's name without a value; here it throws
+   * (a known departure that stays).
+   *
+   * @adapted the buffer is GetWriteBufferAndSize's return value, its length the size. Graph: the base 64 text is a
+   *   JSON string; the characters are ASCII, so the text is their codes decoded.
+   * @param {object} cPersist The object's ICustomPersist.
+   * @param {string} propertyName The member's name.
+   * @returns {void}
+   */
+  _WriteBinaryBlock(cPersist, propertyName)
+  {
+    const buffer = cPersist.GetWriteBufferAndSize(propertyName);
+    const bufferSize = buffer.length;
+    if (bufferSize === 0)
+    {
+      return;
+    }
     this._WriteMemberName(propertyName);
 
-    // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug emits a key without a value for a one-byte block.
-    if (size === 1)
+    let nLenOut = bufferSize * 2;
+    // the outputted size is roughly 1.37 the original size
+    // bytes = (string_length(encoded_string) - 814) / 1.37
+    // We just play it safe and make it 2x the size.
+    const outBuffer = new Uint8Array(nLenOut);
+    nLenOut = toBase64(buffer, bufferSize, outBuffer, nLenOut);
+    if (nLenOut > 0)
     {
-      persist.ReleaseWriteBuffer(buffer);
-      throw new Error("GraphWriter: Carbon's one-byte binary block produces a member without a value.");
+      this._AddScalarEvent(new TextDecoder().decode(outBuffer.subarray(0, nLenOut)));
     }
-    this._AddEvent(Base64.ToBase64(buffer));
-
-    persist.ReleaseWriteBuffer(buffer);
+    else
+    {
+      // Fixes CE-199 (YamlWriter.cpp:155-175): Carbon leaves the name without a value. The buffer is released first,
+      // as Carbon releases it whatever ToBase64 gives (:181-182).
+      cPersist.ReleaseWriteBuffer(buffer);
+      throw new Error("GraphWriter: Carbon's one-byte binary block produces malformed JSON.");
+    }
+    cPersist.ReleaseWriteBuffer(buffer);
   }
 
   /**
-   * Writes null as null, then the native writer's dispatch, which fetches each plain value in values form.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
-   * @param {*} value Stored value.
-   * @param {*} defaults Comparison storage for an embedded object.
-   * @returns {boolean} False for a native unsupported type.
-   */
-  _WriteMember(entry, value, defaults)
-  {
-    if (value === null) { this._AddEvent(null); return true; }
-    const types = this._types;
-    this._types = entry.edgeType ?? [];
-    try
-    {
-      if (value instanceof Set)
-      {
-        this._WriteVectorBegin(value.size);
-        for (const item of value) this._WriteIRoot__Pointer(item);
-        this._WriteVectorEnd(value.size);
-        return true;
-      }
-      if (entry.type === VARTYPE.RAWSTRUCT) { this._WriteIRoot__Reference(value, defaults); return true; }
-      return super._WriteMember(entry, value, defaults);
-    }
-    finally { this._types = types; }
-  }
-
-  /**
-   * Writes a wrapped member as the value its storage holds, a flat sequence, as GraphReader reads it; any other
-   * embedded member as the native writer does.
-   * @adapted The writer emits a wrapped member's flat storage sequence so the reader can refill its existing storage.
-   * @param {object} value The embedded storage.
-   * @param {?object} defaults Its comparison instance.
-   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * `WriteDouble(value)`: the value.
+   *
+   * Carbon: YamlWriter::WriteDouble (blue/src/YamlWriter.cpp:186-194)
+   *
+   * @adapted Graph: the JSON value, a number or a non-finite one's text, is handed on, where Red prints `%.12f`
+   *   (and Red's CE-274, the 64-byte buffer, does not arise)
+   * @param {number|string} value The value.
    * @returns {void}
    */
-  _WriteEmbedded(value, defaults, entry)
+  _WriteDouble(value)
   {
-    if (entry.wrappedClass !== null) return this._WriteFloatArray(entry.variable[this._convertToName](entry, value), entry.length);
-    super._WriteEmbedded(value, defaults, entry);
+    this._AddScalarEvent(value);
   }
 
   /**
-   * Writes a values map as named entries rather than alternating YAML sequence items.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
+   * `WriteInt8(value)`: as WriteInt32.
+   *
+   * Carbon: YamlWriter::WriteInt8 (blue/src/YamlWriter.cpp:196-199)
+   *
+   * @adapted Graph: the JSON value is handed on, a boolean as a boolean; Red's `int8_t` narrowing makes Red's text,
+   *   so its CE-275 does not arise
+   * @param {number|boolean} value The value.
+   * @returns {void}
    */
-  _WriteValuesMap(value, item)
+  _WriteInt8(value)
   {
-    const output = this._AddEvent({});
-    this._events.push({ value: output, key: null });
-    for (const [key, child] of value instanceof Map ? value : Object.entries(value))
-    {
-      this._WriteMemberName(key);
-      if (!this._WriteMember(item, child, null)) throw new TypeError(`GraphWriter: unsupported map value ${key}`);
-    }
+    this._WriteInt32(value);
+  }
+
+  /**
+   * `WriteInt16(value)`: as WriteInt32.
+   *
+   * Carbon: YamlWriter::WriteInt16 (blue/src/YamlWriter.cpp:201-204)
+   *
+   * @adapted Graph: the JSON value is handed on; Red's `int16_t` narrowing makes Red's text, so its CE-275 does not
+   *   arise
+   * @param {number} value The value.
+   * @returns {void}
+   */
+  _WriteInt16(value)
+  {
+    this._WriteInt32(value);
+  }
+
+  /**
+   * `WriteInt32(value)`: the value.
+   *
+   * Carbon: YamlWriter::WriteInt32 (blue/src/YamlWriter.cpp:206-211)
+   *
+   * @adapted Graph: the JSON value is handed on, where Red prints `%d`
+   * @param {number|boolean} value The value.
+   * @returns {void}
+   */
+  _WriteInt32(value)
+  {
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteUInt32(value)`: the value.
+   *
+   * Carbon: YamlWriter::WriteUInt32 (blue/src/YamlWriter.cpp:213-218)
+   *
+   * @adapted Graph: the JSON value is handed on, where Red prints `%u`
+   * @param {number} value The value.
+   * @returns {void}
+   */
+  _WriteUInt32(value)
+  {
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteInt64(value)`: the value.
+   *
+   * Carbon: YamlWriter::WriteInt64 (blue/src/YamlWriter.cpp:220-231)
+   *
+   * @adapted Graph: the JSON value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
+   *   `%I64d`; WriteObjectToStream writes a bigint as its decimal text
+   * @param {number|bigint} value The value.
+   * @returns {void}
+   */
+  _WriteInt64(value)
+  {
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteUInt64(value)`: the value.
+   *
+   * Carbon: YamlWriter::WriteUInt64 (blue/src/YamlWriter.cpp:233-244)
+   *
+   * @adapted Graph: the JSON value, a number, or a bigint beyond a safe integer, is handed on, where Red prints
+   *   `%I64u`; WriteObjectToStream writes a bigint as its decimal text
+   * @param {number|bigint} value The value.
+   * @returns {void}
+   */
+  _WriteUInt64(value)
+  {
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteWChar(value)`: the string, or null for none.
+   *
+   * Carbon: YamlWriter::WriteWChar (blue/src/YamlWriter.cpp:246-265)
+   *
+   * @adapted a JavaScript string is already its characters, which become UTF-8 when the document is written; Carbon
+   *   converts the wide string to UTF-8 here. Graph: the string, or none as JSON's null, is handed on in one call, where
+   *   Red writes YAML's plain `null` for none and a quoted scalar for a string.
+   * @param {string|null} value The string.
+   * @returns {void}
+   */
+  _WriteWChar(value)
+  {
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteChar(value)`: the string.
+   *
+   * Carbon: YamlWriter::WriteChar (blue/src/YamlWriter.cpp:267-270)
+   *
+   * @adapted Graph: the string is a JSON string, and a null one JSON's null, so Red's CE-276 (libyaml refuses the
+   *   unchecked null) does not arise
+   * @param {string|null} value The string.
+   * @returns {void}
+   */
+  _WriteChar(value)
+  {
+    this._AddScalarEvent(value);
+  }
+
+  /**
+   * `WriteVectorBegin(size)`: starts an array.
+   *
+   * Carbon: YamlWriter::WriteVectorBegin (blue/src/YamlWriter.cpp:272-276)
+   *
+   * @adapted Graph: the event is a JSON array
+   * @param {number} size The number of items; unused, as in Carbon.
+   * @returns {void}
+   */
+  _WriteVectorBegin(size)
+  {
+    const evt = [];
+    this._AddEvent(evt);
+  }
+
+  /**
+   * `WriteVectorEnd(size)`: ends the sequence.
+   *
+   * Carbon: YamlWriter::WriteVectorEnd (blue/src/YamlWriter.cpp:278-282)
+   *
+   * @adapted the sequence node is complete, so it is no longer where the next events go
+   * @param {number} size The number of items; unused, as in Carbon.
+   * @returns {void}
+   */
+  _WriteVectorEnd(size)
+  {
     this._events.pop();
   }
 
   /**
-   * Writes dictionary names and references using the values mapping representation.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
-   */
-  _WriteDict(dict)
-  {
-    const value = this._AddEvent({});
-    this._events.push({ value, key: null });
-    if (dict instanceof Map)
-    {
-      for (const [key, child] of dict) { this._WriteMemberName(key); this._WriteIRoot__Pointer(child); }
-    }
-    else for (let i = 0; i < dict.GetLength(); i++)
-    {
-      const key = dict.GetKey(i);
-      this._WriteMemberName(key);
-      this._WriteIRoot__Pointer(dict.Subscript(key));
-    }
-    this._events.pop();
-  }
-
-  /**
-   * Releases this operation's output and source identity bookkeeping.
-   * @adapted Values mappings and sequences replace YAML output events; native member selection remains inherited.
+   * `Cleanup()`: drops the stream, the events and the objects written, and restarts the anchors.
+   *
+   * Carbon: YamlWriter::Cleanup (blue/src/YamlWriter.cpp:284-294)
+   *
+   * @adapted JavaScript frees the events
+   * @returns {void}
    */
   _Cleanup()
   {
+    this._dataStream = null;
+    this._anchorNumber = 0;
     this._events.length = 0;
     this._classEventMap.clear();
-    this._active.clear();
-    this._types = [];
-    this._options = null;
-    this._anchorNumber = 0;
-    this._output = null;
-    this._root = null;
+  }
+
+  /**
+   * `AddEvent()`: adds an event, in order.
+   *
+   * Carbon: YamlWriter::AddEvent (blue/src/YamlWriter.cpp:296-301)
+   *
+   * @adapted Carbon's AddEvent makes an empty event for its caller to fill; here the caller makes the event's value and
+   *   it goes where the JSON document holds it. Graph: an item of the open array (the document's is the root), or
+   *   the open object's next key or value, a key waiting on `_events` above its object. A start event's value, an
+   *   object or an array, is then where the next values go, until its end event pops it from `_events`.
+   * @param {object|Array|string|number|boolean|null} node The event's value.
+   * @returns {void}
+   */
+  _AddEvent(node)
+  {
+    const parent = this._events[this._events.length - 1];
+    if (Array.isArray(parent))
+    {
+      parent.push(node);
+    }
+    else if (typeof parent === "string")
+    {
+      this._events.pop();
+      this._events[this._events.length - 1][parent] = node;
+    }
+    else
+    {
+      this._events.push(node);
+    }
+
+    if (node !== null && typeof node === "object")
+    {
+      this._events.push(node);
+    }
+  }
+
+  /**
+   * `AddScalarEvent(value)`: a scalar.
+   *
+   * Carbon: YamlWriter::AddScalarEvent (blue/src/YamlWriter.cpp:303-313)
+   *
+   * @adapted Graph: the scalar is the JSON value itself, and has no style. A whole value that is an object or an
+   *   array (an alias, a JSON float array) is complete as it is given, so it is not left open.
+   * @param {string|number|boolean|null|object|Array} value The value.
+   * @returns {void}
+   */
+  _AddScalarEvent(value)
+  {
+    this._AddEvent(value);
+    if (value !== null && typeof value === "object")
+    {
+      this._events.pop();
+    }
+  }
+
+  /**
+   * `AddMappingStartEvent()`: starts an object.
+   *
+   * Carbon: YamlWriter::AddMappingStartEvent (blue/src/YamlWriter.cpp:315-320)
+   *
+   * @adapted Graph: the event is a JSON object, which the next events go into until AddMappingEndEvent. Its first key
+   *   is `_id`, the event's anchor, undefined (Carbon's NULL) until WriteIRoot sets it; JSON.stringify writes no
+   *   undefined value, and a set `_id` keeps the first place, where Red writes the anchor.
+   * @returns {object} The event.
+   */
+  _AddMappingStartEvent()
+  {
+    const event = { _id: undefined };
+    this._AddEvent(event);
+    return event;
+  }
+
+  /**
+   * `WriteIRoot(const IRoot& instance, IRoot* defaultInstance)`: the object as an object: its `_type`, its metadata,
+   * then its members.
+   *
+   * Carbon: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
+   *
+   * @adapted every JavaScript object is weakly holdable, so Carbon's IWeakObject cast passes (a known departure that stays);
+   *   the metadata's order is the store's, where Carbon's is its unordered map's.
+   *   Graph: Red's `type` key is `_type`.
+   * @param {object} instance The object.
+   * @param {object|null} defaultInstance The object it is compared with, or null.
+   * @returns {void}
+   */
+  _WriteIRoot__DefaultInstance(instance, defaultInstance)
+  {
+    this._classEventMap.set(instance, this._AddMappingStartEvent());
+
+    this._AddScalarEvent("_type");
+    this._AddScalarEvent(instance.ClassType().classId);
+
+    const metadata = BeObjectMetadata.GetMetadata(instance);
+    if (metadata !== null)
+    {
+      this._AddScalarEvent(BLUE_OBJECT_METADATA_KEY);
+      this._AddMappingStartEvent();
+      for (const key of Object.keys(metadata))
+      {
+        this._AddScalarEvent(key);
+        this._AddScalarEvent(metadata[key]);
+      }
+      this._AddMappingEndEvent();
+    }
+    this._WriteMembers(instance, defaultInstance);
+
+    this._AddMappingEndEvent();
+  }
+
+  /**
+   * `WriteIRoot(const IRoot* instance)`: null, an alias of the object when it was written before, or the object.
+   *
+   * Carbon: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:348-382)
+   *
+   * @adapted the anchor is set on the object when it is written a second time, as Carbon sets it on the mapping's
+   *   start event. Graph: the anchor is `_id` on the object, and null is JSON's null.
+   * @param {object|null} instance The object.
+   * @returns {void}
+   */
+  _WriteIRoot(instance)
+  {
+    // Note that we never add NULL to the class-anchor map because that would be just silly.
+    if (instance === null)
+    {
+      this._AddScalarEvent(null);
+      return;
+    }
+
+    const theRawRoot = instance.QueryInterface(IRoot);
+
+    const event = this._classEventMap.get(theRawRoot);
+    if (event !== undefined)
+    {
+      // We've already written this class, use alias.
+      // First determine if we have an anchor already:
+      if (event._id === undefined)
+      {
+        // Create anchor
+        event._id = "ID" + this._anchorNumber++;
+      }
+
+      this._AddAliasEvent(event._id);
+    }
+    else
+    {
+      this._WriteIRoot__DefaultInstance(theRawRoot, null);
+    }
+  }
+
+  /**
+   * `ReportError(message)`: logs the message with the file's name. Carbon does not call it.
+   *
+   * Carbon: YamlWriter::ReportError (blue/src/YamlWriter.cpp:384-387)
+   *
+   * @implemented
+   * @param {string} message The message.
+   * @returns {void}
+   */
+  _ReportError(message)
+  {
+    CcpLog.CCP_LOGERR("%s : %s", this._fileName, message);
+  }
+
+  /**
+   * `WriteFloatSequence(values, count)`: an array of the values.
+   *
+   * Carbon: YamlWriter::WriteFloatSequence (blue/src/YamlWriter.cpp:389-399)
+   *
+   * @adapted Graph: the JSON value, an array of the values (a non-finite one as its text), is handed on as JSON, where
+   *   Red starts a sequence and prints each `%g`
+   * @param {Array<number|string>|null} values The values.
+   * @param {number} count How many; the array has them.
+   * @returns {void}
+   */
+  _WriteFloatSequence(values, count)
+  {
+    this._AddScalarEvent(values);
+  }
+
+  /**
+   * `AddMappingEndEvent()`: ends the mapping.
+   *
+   * Carbon: YamlWriter::AddMappingEndEvent (blue/src/YamlWriter.cpp:401-404)
+   *
+   * @adapted the mapping node is complete, so it is no longer where the next events go
+   * @returns {void}
+   */
+  _AddMappingEndEvent()
+  {
+    this._events.pop();
+  }
+
+  /**
+   * `AddAliasEvent(anchor)`: an alias of the anchored object.
+   *
+   * Carbon: YamlWriter::AddAliasEvent (blue/src/YamlWriter.cpp:406-409)
+   *
+   * @adapted Graph: the event is the object `{ "_ref": <id> }`, a whole value, as AddScalarEvent adds one
+   * @param {string} anchor The anchor.
+   * @returns {void}
+   */
+  _AddAliasEvent(anchor)
+  {
+    this._AddScalarEvent({ _ref: anchor });
+  }
+
+  /**
+   * `WriteMemberName(key)`: the name, a plain scalar.
+   *
+   * Carbon: YamlWriter::WriteMemberName (blue/src/YamlWriter.cpp:411-414)
+   *
+   * @implemented
+   * @param {string} key The name.
+   * @returns {void}
+   */
+  _WriteMemberName(key)
+  {
+    this._AddScalarEvent(key);
+  }
+
+  /**
+   * `WriteFloatArray(values, numValues)`: the values.
+   *
+   * Carbon: YamlWriter::WriteFloatArray (blue/src/YamlWriter.cpp:416-428)
+   *
+   * @adapted Graph: the JSON value, an array of the floats (a non-finite one as its text), is handed on as JSON, where
+   *   Red starts a sequence and writes each with WriteFloat
+   * @param {Array<number|string>} values The values.
+   * @param {number} numValues How many; the array has them.
+   * @returns {void}
+   */
+  _WriteFloatArray(values, numValues)
+  {
+    this._AddScalarEvent(values);
+  }
+
+  /**
+   * `WriteFloatMatrix(values, numRows, numColumns)`: a block sequence of the rows, each a WriteFloatArray. Carbon does
+   * not call it: a matrix member is written flat, as a float array (IRootWriter.cpp:96-98).
+   *
+   * Carbon: YamlWriter::WriteFloatMatrix (blue/src/YamlWriter.cpp:430-440)
+   *
+   * @adapted a row is the values from its first index, where Carbon steps a pointer
+   * @param {ArrayLike<number>} values The values, row by row.
+   * @param {number} numRows The number of rows.
+   * @param {number} numColumns The number of columns.
+   * @returns {void}
+   */
+  _WriteFloatMatrix(values, numRows, numColumns)
+  {
+    this._WriteVectorBegin(numRows);
+    let currentRow = 0;
+    for (let i = 0; i < numRows; ++i)
+    {
+      this._WriteFloatArray(values.slice(currentRow, currentRow + numColumns), numColumns);
+      currentRow += numColumns;
+    }
+    this._WriteVectorEnd(numRows);
+  }
+
+  /**
+   * `WriteStructureList(structureList)`: a mapping of the structure definition, a flow sequence of `[ name, dataType,
+   * offset ]` for each member, and the items, a flow sequence of each item's members.
+   *
+   * Carbon: YamlWriter::WriteStructureList (blue/src/YamlWriter.cpp:442-616)
+   *
+   * @adapted the definition's length ends each walk, where Carbon stops at the record with no name. A member's value is
+   *   its field's in the item class's layout (ClassInfoCompile.structureLayout), through the field's variable
+   *   (`ConvertToJSON`), where Carbon reads the item at `m_offset`: a value, or an array of its components (a
+   *   FLOAT32x4 component is four of its floats). The layout has no FLOAT16 or FLOAT32x4 field yet, so those cases
+   *   are not reached. Graph: a start event is a JSON array, and its end pops it.
+   * @param {object} structureList The structure list (IBlueStructureList).
+   * @returns {void}
+   */
+  _WriteStructureList(structureList)
+  {
+    const n = structureList.GetSize();
+    const sd = structureList.GetStructureDefinition();
+
+    //
+    // Write structure definition to allow validation on load
+    //
+
+    this._AddMappingStartEvent();
+
+    this._WriteMemberName("structure");
+
+    let evt = [];
+    this._AddEvent(evt);
+
+    for (let ix = 0; ix < sd.length; ++ix)
+    {
+      const memberDef = sd[ix];
+      evt = [];
+      this._AddEvent(evt);
+
+      this._WriteChar(memberDef.name);
+      this._WriteInt32(memberDef.dataType);
+      this._WriteInt32(memberDef.offset);
+
+      this._events.pop();
+    }
+
+    this._events.pop();
+
+    //
+    // Write the vector of structures
+    //
+
+    this._WriteMemberName("items");
+
+    this._WriteVectorBegin(n);
+
+    for (let i = 0; i < n; ++i)
+    {
+      evt = [];
+      this._AddEvent(evt);
+
+      const item = structureList.GetAt(i);
+      const fields = ClassInfoCompile.structureLayout(item.constructor).fields;
+
+      for (let ix = 0; ix < sd.length; ++ix)
+      {
+        const memberDef = sd[ix];
+        const type = memberDef.dataType & DT_TYPE_MASK;
+        const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+        const field = fields[ix];
+        const holder = field.index < 0 ? item : item[field.key];
+        const member = field.variable.ConvertToJSON(field, holder[field.index < 0 ? field.key : field.index]);
+
+        if (size > 1)
+        {
+          evt = [];
+          this._AddEvent(evt);
+        }
+
+        switch (type)
+        {
+          case DT_INT8:
+            if (memberDef.dataType & DT_UNSIGNED_BIT)
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            else
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt8(Component(member, size, compIx));
+              }
+            }
+            break;
+          case DT_INT16:
+            if (memberDef.dataType & DT_UNSIGNED_BIT)
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            else
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            break;
+          case DT_INT32:
+            if (memberDef.dataType & DT_UNSIGNED_BIT)
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt64(Component(member, size, compIx));
+              }
+            }
+            else
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            break;
+          case DT_FLOAT32:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteFloat(Component(member, size, compIx));
+            }
+            break;
+          case DT_FLOAT16:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              // Graph: the field's JSON value is handed on, as GraphReader's ReadFloat16 takes it; Red's text is
+              // the half float's bits made a float (BlueFloat16To32).
+              this._WriteFloat(Component(member, size, compIx));
+            }
+            break;
+          case DT_SHAREDSTRING:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteChar(Component(member, size, compIx));
+            }
+            break;
+          case DT_FLOAT32x4:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteFloatSequence(member.slice(compIx * 4, compIx * 4 + 4), 4);
+            }
+            break;
+          case DT_BOOL8:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteInt8(Component(member, size, compIx));
+            }
+            break;
+        }
+
+        if (size > 1)
+        {
+          this._events.pop();
+        }
+      }
+
+      this._events.pop();
+    }
+
+    this._WriteVectorEnd(n);
+
+    this._AddMappingEndEvent();
+  }
+
+  /**
+   * Ours (IRootWriter's seam): a wrapped math member, written in its wrapped (storage) form, the flat array of its
+   * storage's elements, as the JSON value.
+   *
+   * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling). Graph: Graph writes the wrapped (storage) form,
+   *   never a TriMatrix record (Graph's shape: matrices are written flat), where Red writes the wrapper's record as an
+   *   embedded object; the storage is written whole, as a FLOATARRAY member is, so skipDefaults leaves out the member
+   *   or nothing of it
+   * @param {object} entry The member's row (`entry.wrapped` is the wrapper class).
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage; unused, as the storage is written whole.
+   * @returns {void}
+   */
+  _WriteWrapped(entry, member, defaultMember)
+  {
+    // The FLOATARRAY variable is the type system's storage form for a wrapped row (27 November ruling).
+    this._AddScalarEvent(BlueVariable.getBlueVariableFromVarType(VARTYPE.FLOATARRAY).ConvertToJSON(entry, member));
+  }
+
+  /**
+   * Ours: the member iterator, over Carbon's rows and ours (`ClassInfo.valuesOrigins`), so our rows are written
+   * (Graph's lookups add our rows). Overrides IRootWriter's seam.
+   *
+   * @param {object} instance The object.
+   * @returns {BlueMemberIterator} The iterator.
+   */
+  _CreateMemberIterator(instance)
+  {
+    return new BlueMemberIterator(instance, ClassInfo.valuesOrigins);
   }
 }
 
-meta.define({ name: "GraphWriter", inherit: [ IRootWriter ] })(GraphWriter);
+// m_skipDefaults is IRootWriter's (IRootWriter.h:87-89); GraphWriter exposes it, as YamlWriter does (YamlWriter_Blue.cpp:15-21).
+meta.decorateField(GraphWriter, "_skipDefaults", type.boolean);
+// Graph is ours, so its class and rows are declared with `meta` where Red's, a Carbon class, use `be`.
+meta.define({
+  name: "GraphWriter",
+  inherit: [ IRootWriter ],
+  interfaces: [ GraphWriter ],
+  members: [
+    [ meta.ATTR, "skipDefaults", meta.READWRITE, "_skipDefaults" ],
+    [ meta.METHOD, "WriteObjectToString", meta.WRAP ],
+    [ meta.METHOD, "WriteObjectToStream", meta.WRAP ],
+    [ meta.METHOD, "WriteObjectToFile", meta.WRAP ]
+  ],
+})(GraphWriter);
+
+/**
+ * Ours: a structure member's component at `compIx`, of the value its layout field's variable gives: a member of one
+ * component is the value, one of more an array of them. Carbon reads each at `m_offset`, stepping by its size.
+ *
+ * @param {*} member The member.
+ * @param {number} size The number of components.
+ * @param {number} compIx The component's index.
+ * @returns {*} The component.
+ */
+function Component(member, size, compIx)
+{
+  return size > 1 ? member[compIx] : member;
+}

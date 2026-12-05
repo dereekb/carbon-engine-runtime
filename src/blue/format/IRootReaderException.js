@@ -1,13 +1,19 @@
-// Source: blue/src/IRootReader.h
+// Source: blue/src/IRootReader.h:27-44 (IRootReaderException)
 
-/** `IRootReaderException` - a reader could not read a value (IRootReader.h:21-38). */
-export class IRootReaderException extends TypeError
+/**
+ * `IRootReaderException`: a reader's failure, with its message.
+ *
+ * Carbon: IRootReaderException (blue/src/IRootReader.h:27-44)
+ *
+ * @adapted it extends `Error`, JavaScript's `std::exception`; Carbon's `what()` is the error's `message`.
+ */
+export class IRootReaderException extends Error
 {
-  /** Error name reported by the stack header and `String(error)`. */
-  name = "IRootReaderException";
-
   /**
-   * @param {string} message What went wrong.
+   * `IRootReaderException(message)`.
+   *
+   * @implemented
+   * @param {string} message The message.
    */
   constructor(message)
   {

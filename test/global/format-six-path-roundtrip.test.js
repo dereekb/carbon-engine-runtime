@@ -6,23 +6,25 @@ import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
-import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { Tr2InteriorLightSource } from "../../npm/dist/character/trinity/interior/Tr2InteriorLightSource.js";
 import { Tr2InteriorPlaceable } from "../../npm/dist/character/trinity/interior/Tr2InteriorPlaceable.js";
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
 import { Tr2CurveScalarKey } from "../../npm/dist/trinity/curves/key/Tr2CurveScalarKey.js";
 
-// Writers: object -> bytes / text / values (crossed through JSON).
+// Writers: object -> Black bytes / Red text / Graph text.
 const toBlack = object =>
 {
-  const out = new CjsByteWriter();
-  new BlackWriter().WriteObjectToStream(object, { Write(bytes) { out.bytes(bytes); return true; } });
-  return out.toBytes();
+  const out = new MemStream();
+  new BlackWriter().WriteObjectToStream(object, out);
+  const bytes = out.LockData().slice(0, out.GetSize());
+  out.UnlockData();
+  return bytes;
 };
 const toRed = object => new YamlWriter().WriteObjectToString(object);
-const toGraph = object => JSON.parse(JSON.stringify(new GraphWriter().WriteObject(object)));
+const toGraph = object => new GraphWriter().WriteObjectToString(object);
 
-// Readers: bytes / text / values -> fresh object.
+// Readers: bytes / text -> fresh object.
 const fromBlack = bytes =>
 {
   const reader = new BlackReader();
@@ -32,7 +34,7 @@ const fromBlack = bytes =>
   return object;
 };
 const fromRed = text => new YamlReader().CreateObjectFromString(text);
-const fromGraph = values => new GraphReader().CreateObject(values);
+const fromGraph = text => new GraphReader().CreateObjectFromString(text);
 
 const sources = { Black: toBlack, Red: toRed, Graph: toGraph };
 const readers = { Black: fromBlack, Red: fromRed, Graph: fromGraph };

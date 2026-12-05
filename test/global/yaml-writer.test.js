@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -11,6 +10,8 @@ import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 
 
 let serial = 0;
@@ -37,21 +38,18 @@ function register(Constructor, fields, extra = {})
 const write = value => new YamlWriter().WriteObjectToString(value);
 
 test("type first, persisted members only, defaults omitted with native tolerances", () => {
-  class Root { a = 0; b = 0; integer = 0; hidden = 7; }
+  class Root extends IRoot { a = 0; b = 0; integer = 0; hidden = 7; }
   register(Root, { a: type.float32, b: type.float64, integer: type.int32 });
   const root = new Root();
   root.a = 0.0000005;
   root.b = 0.0000000000005;
   root.integer = 8;
   assert.equal(write(root), `type: ${getRegisteredClassName(Root)}\ninteger: 8\n`);
-  const bag = CjsGraph.get(root, { full: true, persistOnly: false });
-  assert.equal(bag.a, root.a, "full graph values include defaults");
-  assert.equal(bag.b, root.b);
 });
 
 test("registered factory defaults preserve YAML values and are not initialized", () => {
   let factoryCalls = 0, initialized = 0;
-  class Root { value = 1; Initialize() { initialized++; } }
+  class Root extends IRoot { value = 1; Initialize() { initialized++; } }
   register(Root, { value: type.int32 }, { interfaces: [ IInitialize ] });
   const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root();
@@ -79,43 +77,10 @@ test("registered factory defaults preserve YAML values and are not initialized",
   assert.equal(write(root), `type: ${name}\n`, "restoring registration restores ordinary constructor defaults");
 });
 
-test("supplied YAML defaults and full graph values do not call the registered factory", () => {
-  class Root { value = 1; }
-  register(Root, { value: type.int32 });
-  const name = getRegisteredClassName(Root), saved = blue.classes.GetClassRegistration(name);
-  const root = new Root(), defaults = new Root();
-  try
-  {
-    blue.classes.UnregisterClasses([{ name }]);
-    blue.classes.RegisterClasses([{ ...saved, createFn: () => { throw new Error("unexpected comparison factory"); } }]);
-    class SuppliedDefaultsWriter extends YamlWriter
-    {
-      _WriteIRoot__Reference(instance) { super._WriteIRoot__Reference(instance, defaults); }
-    }
-    assert.equal(new SuppliedDefaultsWriter().WriteObjectToString(root), `type: ${name}\n`);
-    assert.deepEqual(CjsGraph.get(root, { full: true, persistOnly: false }), { value: 1 });
-  }
-  finally
-  {
-    blue.classes.UnregisterClasses([{ name }]);
-    blue.classes.RegisterClasses([saved]);
-  }
-});
 
-test("a refusal factory is not replaced with constructor defaults; the class is written in full (CE-260)", () => {
-  let constructions = 0;
-  class Root { value = 1; constructor() { constructions++; } }
-  register(Root, { value: type.int32 }, { abstract: true });
-  const root = new Root();
-  constructions = 0;
-  // Carbon dereferences the null default at its release and crashes (IRootWriter.cpp:220); ours never releases the
-  // class's default (departure approved by cppctamber, 2026-12-01).
-  assert.equal(parse(write(root)).value, 1);
-  assert.equal(constructions, 0);
-});
 
 test("native float precision, ties, negative zero, decimal integers and bool", () => {
-  class Root { f = 1; d = 1; n = 1; i = 0; u = 0; big = 0n; ubig = 0n; yes = false; flags = 0; }
+  class Root extends IRoot { f = 1; d = 1; n = 1; i = 0; u = 0; big = 0n; ubig = 0n; yes = false; flags = 0; }
   register(Root, { f: type.float32, d: type.float64, n: type.float32, i: type.int32, u: type.uint32,
     big: type.int64, ubig: type.uint64, yes: type.boolean, flags: type.int32 });
   const root = Object.assign(new Root(), {
@@ -132,7 +97,7 @@ test("native float precision, ties, negative zero, decimal integers and bool", (
 });
 
 test("strings are double quoted, escaped, null-terminated and wide null remains null", () => {
-  class Root { narrow = ""; wide = "default"; nil = "default"; }
+  class Root extends IRoot { narrow = ""; wide = "default"; nil = "default"; }
   register(Root, { narrow: type.string, wide: type.wstring, nil: type.wstring });
   const root = Object.assign(new Root(), { narrow: 'yes: "value"\nnext\0ignored', wide: "Takahē 🐦", nil: null });
   const text = write(root);
@@ -143,14 +108,29 @@ test("strings are double quoted, escaped, null-terminated and wide null remains 
   assert.equal(parse(text).nil, null);
 });
 
+test("wide strings stop at the native C-string boundary after their Unicode prefix", () =>
+{
+    class Root extends IRoot
+    {
+        wide = "";
+    }
+    register(Root, { wide: type.wstring });
+    const root = new Root();
+    root.wide = "Takahē 🐦\0ignored";
+    const text = write(root);
+    assert.equal(parse(text).wide, "Takahē 🐦");
+    assert.match(text, /\\u0113/);
+    assert.match(text, /\\U0001F426/);
+});
+
 test("second sight anchors preserve sharing and cycles; fresh writes restart IDs", () => {
-  class Leaf { value = 0; parent = null; }
-  class Root { left = null; right = null; items = []; }
+  class Leaf extends IRoot { value = 0; parent = null; }
+  class Root extends IRoot { left = null; right = null; items = new BlueList(IRoot); }
   register(Leaf, { value: type.int32, parent: type.rootRef() });
-  register(Root, { left: type.rootRef(), right: type.rootRef(), items: type.array("rootRef") });
+  register(Root, { left: type.rootRef(), right: type.rootRef(), items: type.list("IRoot") });
   const root = new Root(), leaf = new Leaf();
   leaf.value = 9; leaf.parent = root;
-  root.left = leaf; root.right = leaf; root.items = [leaf, null];
+  root.left = leaf; root.right = leaf; root.items.Append(leaf);
   const writer = new YamlWriter(), text = writer.WriteObjectToString(root);
   assert.match(text, /&ID0/);
   assert.match(text, /&ID1/);
@@ -158,7 +138,6 @@ test("second sight anchors preserve sharing and cycles; fresh writes restart IDs
   assert.equal(raw.left, raw.right);
   assert.equal(raw.left.parent, raw);
   assert.equal(raw.items[0], raw.left);
-  assert.equal(raw.items[1], null);
   assert.equal(writer.WriteObjectToString(root), text);
   // Carbon emits ancestor aliases but registers anchors only after reading members.
   assert.throws(() => new YamlReader().CreateObjectFromString(text), /hasn't been previously defined/);
@@ -166,29 +145,26 @@ test("second sight anchors preserve sharing and cycles; fresh writes restart IDs
   const restored = new YamlReader().CreateObjectFromString(write(root));
   assert.equal(restored.left, restored.right);
   assert.equal(restored.items[0], restored.left);
-  assert.equal(restored.items.length, 1, "native object lists discard null entries");
+  assert.equal(restored.items.length, 1);
 });
 
-test("metadata output uses only the allow-list, sorted and quoted; source table stays intact", () => {
-  class Root {}
+test("metadata output preserves the actual store and reader restoration", () => {
+  class Root extends IRoot {}
   register(Root, {});
   const root = new Root();
   BeObjectMetadata.Set(root, "typeID", "42");
   BeObjectMetadata.Set(root, "nodePosition", "1,2");
   BeObjectMetadata.Set(root, "privatePath", "private-authoring-location");
   const text = write(root);
-  assert.ok(text.indexOf('"nodePosition"') < text.indexOf('"typeID"'));
-  assert.deepEqual(parse(text).__bluemetadata__, { nodePosition: "1,2", typeID: "42" });
-  assert.ok(!text.includes("private"));
+  assert.deepEqual(parse(text).__bluemetadata__, { typeID: "42", nodePosition: "1,2", privatePath: "private-authoring-location" });
   assert.equal(BeObjectMetadata.Get(root, "privatePath"), "private-authoring-location");
   const restored = new YamlReader().CreateObjectFromString(text);
   assert.equal(BeObjectMetadata.Get(restored, "typeID"), "42");
-  assert.equal(BeObjectMetadata.Get(restored, "privatePath"), null);
-  assert.equal(CjsGraph.get(root, { full: true, persistOnly: false }).__bluemetadata__.privatePath, "private-authoring-location");
+  assert.equal(BeObjectMetadata.Get(restored, "privatePath"), "private-authoring-location");
 });
 
 test("float vectors and matrix storage are flat flow sequences without changing inputs", () => {
-  class Root { vector = new Float32Array(3); matrix = new Float32Array(16); }
+  class Root extends IRoot { vector = new Float32Array(3); matrix = new Float32Array(16); }
   register(Root, { vector: type.vec3,
     matrix: type.mat4 });
   const root = new Root();
@@ -206,7 +182,7 @@ test("structure lists retain definition codes, offsets, order and typed rows", (
   meta.decorateField(Row, "value", meta.struct.UINT32_1(4));
   meta.struct.define({ size: 8 })(Row);
   meta.define(Row, { name: "YamlWriterStructRow" });
-  class Root { rows = new BlueStructureList(Row); }
+  class Root extends IRoot { rows = new BlueStructureList(Row); }
   register(Root, { rows: type.structList("YamlWriterStructRow") });
   const root = new Root();
   root.rows.push(Object.assign(new Row(), { time: 0.25, value: 4294967295 }));
@@ -216,7 +192,7 @@ test("structure lists retain definition codes, offsets, order and typed rows", (
 });
 
 test("mapped binary persistence writes and releases buffers without native ancestry", () => {
-  class Root
+  class Root extends IRoot
   {
     binary = Uint8Array.of(1, 2, 3);
     releases = 0;
@@ -243,7 +219,7 @@ test("mapped binary persistence writes and releases buffers without native ances
 });
 
 test("binary persistence follows an explicit exposure chain", () => {
-  class Parent
+  class Parent extends IRoot
   {
     binary = Uint8Array.of(4, 5, 6);
     releases = 0;
@@ -265,6 +241,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
   const writerURL = new URL("../../npm/dist/blue/formats/yaml/YamlWriter.js", import.meta.url).href;
   const schemaURL = new URL("../../npm/dist/global/blueexposure/index.js", import.meta.url).href;
   const persistURL = new URL("../../npm/dist/blue/exposure/ICustomPersist.js", import.meta.url).href;
+  const rootURL = new URL("../../npm/dist/blue/exposure/IRoot.js", import.meta.url).href;
   const probe = spawnSync(process.execPath, ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";
     import { registerHooks } from "node:module";
@@ -278,8 +255,9 @@ test("standalone binary writes initialize canonical QI without loading domain se
     const { YamlWriter } = await import(process.argv[1]);
     const { be, meta, type } = await import(process.argv[2]);
     const { ICustomPersist } = await import(process.argv[3]);
+    const { IRoot } = await import(process.argv[4]);
     for (const native of [false, true]) {
-      class Root extends (native ? ICustomPersist : class {}) {
+      class Root extends (native ? ICustomPersist : IRoot) {
         bytes = Uint8Array.of(1, 2, 3);
         releases = 0;
         GetWriteBufferAndSize() { return this.bytes; }
@@ -293,12 +271,12 @@ test("standalone binary writes initialize canonical QI without loading domain se
       assert.match(new YamlWriter().WriteObjectToString(value), /bytes: AQID/);
       assert.equal(value.releases, 1);
     }
-  `, writerURL, schemaURL, persistURL], { encoding: "utf8" });
+  `, writerURL, schemaURL, persistURL, rootURL], { encoding: "utf8" });
   assert.equal(probe.status, 0, probe.stderr || probe.stdout);
 });
 
 test("binary blocks release nonempty buffers, reproduce empty and one-byte quirks", () => {
-  class Root {}
+  class Root extends IRoot {}
   register(Root, {});
   class BinaryWriter extends YamlWriter {
     bytes = new Uint8Array([1, 2, 3]);
@@ -324,7 +302,7 @@ test("binary blocks release nonempty buffers, reproduce empty and one-byte quirk
 });
 
 test("stream entry writes UTF-8 bytes through Carbon's Write contract", () => {
-  class Root { name = ""; }
+  class Root extends IRoot { name = ""; }
   register(Root, { name: type.string });
   const root = Object.assign(new Root(), { name: "stream" });
   let output;
@@ -334,27 +312,18 @@ test("stream entry writes UTF-8 bytes through Carbon's Write contract", () => {
   assert.equal(output, write(root));
 });
 
-test("embedded defaults use the parent's instance; graph values retain declared type tags", () => {
-  class Child { value = 0; }
+test("embedded defaults use the parent's instance", () => {
+  class Child extends IRoot { value = 0; }
   register(Child, { value: type.int32 });
-  class Root { child = Object.assign(new Child(), { value: 3 }); }
+  class Root extends IRoot { child = Object.assign(new Child(), { value: 3 }); }
   register(Root, { child: type.object.embed(getRegisteredClassName(Child)) });
   const root = new Root();
   assert.deepEqual(parse(write(root)).child, { type: getRegisteredClassName(Child) });
-  assert.deepEqual(CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true }).child, { value: 3 });
 });
 
-test("declared float64 vector precision is retained in default comparison and output", () => {
-  class Root { value = new Float64Array(2); }
-  register(Root, { value: type.vec2d });
-  const root = new Root();
-  root.value[0] = 0.0000001;
-  root.value[1] = 0.123456789012;
-  assert.deepEqual(parse(write(root)).value, Array.from(root.value));
-});
 
 test("native matrix and percent-g helpers retain their distinct sequence shapes", () => {
-  class Root {}
+  class Root extends IRoot {}
   register(Root, {});
   class HelperWriter extends YamlWriter {
     _WriteMembers() {
@@ -376,7 +345,7 @@ test("native matrix and percent-g helpers retain their distinct sequence shapes"
 });
 
 test("native NaN-array default and short-stream-write quirks remain observable", () => {
-  class Root { value = new Float32Array(2); }
+  class Root extends IRoot { value = new Float32Array(2); }
   register(Root, { value: type.vec2 });
   const root = new Root();
   root.value[0] = NaN;

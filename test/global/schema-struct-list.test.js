@@ -19,7 +19,7 @@ import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
-import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 const { fieldRow } = classRows(ClassInfo);
 
@@ -93,17 +93,18 @@ test("a structure-list member is a BlueStructureList of item instances and round
         assert.deepEqual(copy.records.map(record => [ record.name, Array.from(record.value) ]), [ [ "a", [ 1, 2, 3, 4 ] ], [ "b", [ 5, 6, 7, 8 ] ] ], label);
     };
 
-    const blackOut = new CjsByteWriter();
-    new BlackWriter().WriteObjectToStream(source, { Write(bytes, size) { blackOut.bytes(bytes); return size; } });
+    const blackOut = new MemStream();
+    new BlackWriter().WriteObjectToStream(source, blackOut);
+    const bytes = blackOut.LockData().slice(0, blackOut.GetSize());
+    blackOut.UnlockData();
     const blackReader = new BlackReader();
     blackReader.SetDoInitialize(false);
-    check(blackReader.ReadFromStream(blackOut.toBytes()), "Black");
+    check(blackReader.ReadFromStream(bytes), "Black");
 
     check(new YamlReader().CreateObjectFromString(new YamlWriter().WriteObjectToString(source)), "Red");
 
-    const values = new GraphWriter().WriteObject(source);
-    assert.deepEqual(values.records, [ { name: "a", value: [ 1, 2, 3, 4 ] }, { name: "b", value: [ 5, 6, 7, 8 ] } ]);
-    check(new GraphReader().CreateObject(values), "Graph");
+    const text = new GraphWriter().WriteObjectToString(source);
+    check(new GraphReader().CreateObjectFromString(text), "Graph");
 });
 
 test("values build records as instances of the item class and refill them in place", () =>

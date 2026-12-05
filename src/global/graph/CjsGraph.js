@@ -534,19 +534,6 @@ export class CjsGraph
   }
 
   /**
-   * Writes through Blue's registered GraphWriter. Compose Blue before calling this door.
-   * @param {object} object Source object.
-   * @param {object} [options={}] Values writer options.
-   * @returns {object} Values bag.
-   */
-  static getValues(object, options = {})
-  {
-    const Writer = getRegisteredConstructor("GraphWriter");
-    if (Writer === null) throw new Error("Graph values writing requires Blue GraphWriter composition");
-    return new Writer().WriteObject(object, options);
-  }
-
-  /**
    * Writes values into an existing object: IsEqual skips what already matches, and each changed
    * member is recorded. A nested object read in place records a nested bag, a replaced reference
    * records the live object, and a changed list records its whole new plain array, so the
@@ -689,22 +676,6 @@ export class CjsGraph
     }
   }
 
-
-  /**
-   * Creates through Blue's registered GraphReader; live updates remain a separate operation.
-   * @param {Function|string|null} type Declared root class when the bag omits _type.
-   * @param {object|null} values Values bag; null means constructor defaults.
-   * @param {object} [options={}] Values reader options.
-   * @returns {object} Constructed root.
-   */
-  static fromValues(type, values, options = {})
-  {
-    if (!this._isValues(values, "from")) values = {};
-    if (values._ref !== undefined) throw new TypeError("Graph from cannot construct a root from _ref.");
-    const Reader = getRegisteredConstructor("GraphReader");
-    if (Reader === null) throw new Error("Graph values reading requires Blue GraphReader composition");
-    return new Reader().CreateObject(values, type, options);
-  }
 
   /**
    * Writes one object, or an alias to one already written, inside a running get.

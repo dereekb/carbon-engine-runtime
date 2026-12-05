@@ -1,1417 +1,2010 @@
-// Source: blue/src/BlackReader.h
-// Source: blue/src/BlackReader.cpp
-// Source: blue/src/BlackReader_Blue.cpp
+// Source: blue/src/BlackReader.h:17-160 (BlackReader)
+// Source: blue/src/BlackReader.cpp:1-879
+// Source: blue/src/BlackReader_Blue.cpp:8-45 (BLUE_DEFINE, the exposure)
 //
-// The port of Carbon's BlackReader, and the live one: CjsBlackFormat reads every .black file through it. Our
-// CjsBlackReader is retired and deleted.
-//
-// A declared class is read because its definition exists: nothing here names a
-// class, and no class supplies reader code. It asks the injected Blue for each
-// class and its ClassInfo, and reads no schema.
-//
-// Yielding is not ported: there are no tasklets, so CreateObjectWithYield is
-// CreateObject and a read runs to the end.
-import { exposure as be } from "#be";
-import { IRootReader } from "../../format/IRootReader.js";
-import { IRootReaderException } from "../../format/IRootReaderException.js";
+// Carbon's reader of Black files, the binary format: a header, a string table, a wide string table, then the objects.
 import { IBlueObjectBuilder } from "../../interfaces/IBlueObjectBuilder.js";
+import { ICacheable } from "../../interfaces/ICacheable.js";
+import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
+import { BlueResFileSystemForm } from "../../interfaces/IBlueResFileSystem.js";
+import { IRootReader } from "../../format/IRootReader.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
-import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
-import { ICacheable } from "../../interfaces/ICacheable.js";
-import { BLUELISTEVENT } from "#consts/blue";
-import { BeClasses } from "../../exposure/classes/registry.js";
+import { BlueClasses } from "../../exposure/BlueClasses.js";
+import { blue } from "../../blue.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
+import { exposure as be } from "../../../global/blueexposure/be.js";
+import { BLUELISTEVENT, VARTYPE, BlueStructureDataType } from "../../../global/consts/blue.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
+import { IRootReaderException } from "../../format/IRootReaderException.js";
+import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 
-/** The file's magic value (BlackReader.cpp:54). */
-const BLACK_MAGIC = 0xb1acf11e;
+const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
-/** Decodes the string table. */
-const UTF8 = new TextDecoder("utf-8");
-
-/** Decodes the wide string table. */
-const UTF16 = new TextDecoder("utf-16le");
+const {
+  DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
+  DT_TYPE_MASK, DT_UNSIGNED_BIT, DT_SIZE_OFFSET, DT_SIZE_MASK
+} = BlueStructureDataType;
 
 /**
- * Splits a decoded table on its terminators, as FillStringTable walks them.
+ * Ours: a narrow string's bytes as text. Carbon keeps them as `char`s, which Python's exposure reads as UTF-8; a BOM is
+ * kept as a character, as Carbon keeps the bytes, and an invalid sequence reads as U+FFFD, so it is not written back
+ * as its bytes (BlackWriter writes U+FFFD's three).
  *
- * @param {string} text The decoded table.
- * @param {number} count The strings it should hold.
- * @returns {string[]|null} The strings, or null when the table does not hold exactly that many.
+ * @type {TextDecoder}
  */
-function splitTable(text, count)
-{
-    if (count === 0) return text.length === 0 ? [] : null;
-    const strings = text.split("\0");
-    if (strings.length !== count + 1 || strings[count] !== "") return null;
-    strings.length = count;
-    return strings;
-}
+const UTF8 = new TextDecoder("utf-8", { ignoreBOM: true });
 
 /**
- * Constructs Blue objects from Black files.
+ * Ours: the size in bytes of one component of each `Be::BlueStructureDataType` (IBlueStructureList.h:17-24), by
+ * `DT_TYPE_MASK`; a shared string is `sizeof( BlueSharedString )`, its pointer and padding (BlueSharedString.h:42-46).
+ *
+ * @type {number[]}
+ */
+const COMPONENT_SIZE = [];
+COMPONENT_SIZE[DT_INT8] = 1;
+COMPONENT_SIZE[DT_INT16] = 2;
+COMPONENT_SIZE[DT_INT32] = 4;
+COMPONENT_SIZE[DT_FLOAT16] = 2;
+COMPONENT_SIZE[DT_FLOAT32] = 4;
+COMPONENT_SIZE[DT_SHAREDSTRING] = 8;
+COMPONENT_SIZE[DT_FLOAT32x4] = 16;
+COMPONENT_SIZE[DT_BOOL8] = 1;
+
+/**
+ * `BlackReader`: constructs Blue objects from Black files, and builds the objects proxies stand for, later, from the
+ * file it read.
  *
  * Carbon: BlackReader (blue/src/BlackReader.h:17-160)
+ *
+ * @adapted the loader holds the whole file, so a stream is the file's bytes (a Uint8Array), read in place: the string
+ *   tables and the data (`m_stringData`, `m_wstringData`, `m_data`) are views of them where Carbon copies each from
+ *   an IBlueStream, and the stream's position is `_streamPosition`. Values are little-endian, as Carbon's memory. A
+ *   value read goes to the member's BlueVariable (the base's handlers), and so does each member of a structure record,
+ *   through its item class's layout field (ReadStructureList). There are no tasklets, so the `CCP_STACKLESS`
+ *   code is not ported: nothing yields, and nothing waits for another tasklet reading the same file. No
+ *   BLUE_STATS_ZONE is ported: it times a zone for Carbon's profiler, and JavaScript has none.
  */
-export class BlackReader extends IRootReaderBase
+export class BlackReader extends IBlueObjectBuilder
 {
-    /** Runtime state required by the secondary root interface, allocated on first use. @type {?import("../../../global/graph/CjsGraphState.js").CjsGraphState} */
-    __cjs = null;
+  /**
+   * `YR_YIELD_BEHAVIOR`: whether `CreateObjectHelper` may yield the tasklet.
+   *
+   * Carbon: BlackReader::YR_YIELD_BEHAVIOR (blue/src/BlackReader.h:58)
+   */
+  static YR_YIELD_BEHAVIOR = {
+    YR_DONT_ALLOW_YIELD: 0,
+    YR_ALLOW_YIELD: 1
+  };
 
-    /** Registered name; `constructor.name` does not survive minification. */
-    static className = "BlackReader";
+  /**
+   * IRootReaderBase's (ours): the name of the BlueVariable method that stores a value read, for the form the values
+   * read are in. Declared here, as nothing copies a second base's fields.
+   *
+   * @type {string}
+   */
+  _convertFromName = "ConvertFromCarbon";
 
-    /**
-     * `m_errorMessage`: the last error.
-     *
-     * @carbon
-     */
-    _errorMessage = "";
+  /**
+   * IRootReaderBase's (ours): the name of the BlueVariable method that gives a member's stored value in that form.
+   * Declared here, as nothing copies a second base's fields.
+   *
+   * @type {string}
+   */
+  _convertToName = "ConvertToCarbon";
 
-    /**
-     * `m_doInitialize`: whether Initialize is called on objects created.
-     *
-     * @carbon
-     */
-    _doInitialize = true;
+  /**
+   * `m_filename`: the file read, for messages (BlackReader.h:103).
+   *
+   * @type {string}
+   */
+  _filename = "";
 
-    /**
-     * `m_timeSlice`: kept for SetTimeSlice; there is nothing to yield to.
-     *
-     * @carbon
-     */
-    _timeSlice = Math.fround(0.005);
+  /**
+   * `m_errorMessage`: the last error (BlackReader.h:106).
+   *
+   * @type {string}
+   */
+  _errorMessage = "";
 
-    /**
-     * `m_strings`: the string table. @type {string[]}
-     *
-     * @carbon
-     */
-    _strings = [];
+  /**
+   * `m_doInitialize`: whether objects read are initialized (BlackReader.h:109).
+   *
+   * @type {boolean}
+   */
+  _doInitialize = true;
 
-    /**
-     * `m_stringDataSize`: bytes in the string table.
-     *
-     * @carbon
-     */
-    _stringDataSize = 0;
+  /**
+   * `m_timeSlice`: the most CreateObjectWithYield runs before yielding, in seconds (BlackReader.h:112); only the
+   * Stackless build reads it.
+   *
+   * @type {number}
+   */
+  _timeSlice = 0.005;
 
-    /**
-     * `m_wstrings`: the wide string table. @type {string[]}
-     *
-     * @carbon
-     */
-    _wstrings = [];
+  /**
+   * `m_strings`: the string table (BlackReader.h:115).
+   *
+   * @type {string[]}
+   */
+  _strings = [];
 
-    /**
-     * `m_wstringDataSize`: bytes in the wide string table.
-     *
-     * @carbon
-     */
-    _wstringDataSize = 0;
+  /**
+   * `m_stringData`: the string table's bytes (BlackReader.h:118), a view of the file's, or null.
+   *
+   * @type {Uint8Array|null}
+   */
+  _stringData = null;
 
-    /**
-     * `m_data`, as a view of the whole file: nothing needs a copy.
-     *
-     * @type {DataView|null}
-     * @carbon
-     */
-    _data = null;
+  /**
+   * `m_stringDataSize` (BlackReader.h:121).
+   *
+   * @type {number}
+   */
+  _stringDataSize = 0;
 
-    /**
-     * `m_dataSize`: bytes after the string tables.
-     *
-     * @carbon
-     */
-    _dataSize = 0;
+  /**
+   * `m_wstrings`: the wide string table (BlackReader.h:124).
+   *
+   * @type {string[]}
+   */
+  _wstrings = [];
 
-    /** Where `m_data` starts in the view. */
-    _dataStart = 0;
+  /**
+   * `m_wstringData`: the wide string table's bytes (BlackReader.h:127), a view of the file's, or null.
+   *
+   * @type {Uint8Array|null}
+   */
+  _wstringData = null;
 
-    /**
-     * `m_curData`: the cursor, as an offset in the view.
-     *
-     * @carbon
-     */
-    _curData = 0;
+  /**
+   * `m_wstringDataSize` (BlackReader.h:130).
+   *
+   * @type {number}
+   */
+  _wstringDataSize = 0;
 
-    /**
-     * `m_objectMarkers`: where each buildable object starts. @type {number[]}
-     *
-     * @carbon
-     */
-    _objectMarkers = [];
+  /**
+   * `m_data`: the objects' bytes (BlackReader.h:133), a view of the file's after the string tables, or null.
+   *
+   * @type {DataView|null}
+   */
+  _data = null;
 
-    /**
-     * `m_referenceMap`: objects by reference index, for one build. @type {Map<number, object|null>}
-     *
-     * @carbon
-     */
-    _referenceMap = new Map();
+  /**
+   * `m_dataSize` (BlackReader.h:136).
+   *
+   * @type {number}
+   */
+  _dataSize = 0;
 
-    /**
-     * Checks the header. `stream` is the file's view, and the cursor moves past the header.
-     *
-     * @adapted a loader already holds the file's bytes, so the cursor stands in for the stream
-     * @param {DataView} stream The file.
-     * @returns {boolean} Whether this is a Black file of a version we read.
-     * @carbon
-     */
-    IsHeaderValid(stream)
+  /**
+   * `m_curData`: the read position (BlackReader.h:139), an offset in `_data`; Carbon's null pointer is 0.
+   *
+   * @type {number}
+   */
+  _curData = 0;
+
+  /**
+   * `m_objectMarkers`: where each object a builder can create starts (BlackReader.h:142), offsets in `_data`.
+   *
+   * @type {number[]}
+   */
+  _objectMarkers = [];
+
+  /**
+   * `m_referenceMap`: the objects read so far, by reference index, for instancing (BlackReader.h:144-148); null for a
+   * proxied object.
+   *
+   * @type {Map<number, object|null>}
+   */
+  _referenceMap = new Map();
+
+  /**
+   * Ours: the position in the stream being read, which Carbon's IBlueStream keeps itself.
+   *
+   * @type {number}
+   */
+  _streamPosition = 0;
+
+  /**
+   * Frees the tables and the data.
+   *
+   * Carbon: ~BlackReader (blue/src/BlackReader.cpp:39-42).
+   *
+   * @implemented
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this._Cleanup();
+  }
+
+  /**
+   * `IsHeaderValid(stream)`: whether the stream starts with Black's magic value and version 1; it cleans up when not.
+   *
+   * Carbon: BlackReader::IsHeaderValid (blue/src/BlackReader.cpp:44-76)
+   *
+   * @adapted the stream is the file's bytes, read from their start (`_streamPosition`), as a stream is given at its start
+   * @param {Uint8Array} stream The file.
+   * @returns {boolean} Whether the header is valid.
+   */
+  IsHeaderValid(stream)
+  {
+    this._streamPosition = 0;
+
+    const magicValue = this._ReadValueFromStream__Int32(stream);
+    if (magicValue === null)
     {
-        if (stream.byteLength < 8 || stream.getUint32(0, true) !== BLACK_MAGIC)
+      this._Cleanup();
+      return false;
+    }
+
+    // C++ compares the int32_t with the unsigned literal as unsigned.
+    if ((magicValue >>> 0) !== 0xb1acf11e)
+    {
+      this._Cleanup();
+      return false;
+    }
+
+    const version = this._ReadValueFromStream__Int32(stream);
+    if (version === null)
+    {
+      this._Cleanup();
+      return false;
+    }
+
+    if (version !== 1)
+    {
+      // Note - keep the PyGetVersionsSupported up to date if this version
+      // changes, or newer versions are added.
+      this._Cleanup();
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * `ReadFromStream(stream)`: reads the file and creates its root object.
+   *
+   * Carbon: BlackReader::ReadFromStream (blue/src/BlackReader.cpp:78-88)
+   *
+   * @implemented
+   * @param {Uint8Array} stream The file.
+   * @returns {object|null} The root object, or null; GetErrorMessage then says why, when it was an error.
+   */
+  ReadFromStream(stream)
+  {
+    this._Cleanup();
+
+    if (!this.ReadForCachingFromStream(stream))
+    {
+      return null;
+    }
+
+    return this.CreateObject(0, null);
+  }
+
+  /**
+   * `ReadForCachingFromStream(stream)`: reads the header and the string tables and keeps the objects' bytes, from which
+   * CreateObject builds objects later.
+   *
+   * Carbon: BlackReader::ReadForCachingFromStream (blue/src/BlackReader.cpp:90-129)
+   *
+   * Bug (BlackReader.cpp:90-129; Carbon known defect CE-273): it does not clean up first, so a second read on the
+   * same reader leaks the first file's data and keeps its marker 0, from which `CreateObject( 0 )` reads the first
+   * file's bytes against the second file's tables. Not reproduced: Carbon's bounds check (:146) then compares a
+   * pointer into the first buffer with the second's end, so whether it reads or throws depends on where the allocator
+   * put the two, which JavaScript has no form for. Here a marker is an offset in `_data`, so it reads the second file.
+   *
+   * @adapted the objects' bytes are the stream's own, in place (`m_data`); JavaScript catches every error, and testing
+   *   its class is C++'s catch of IRootReaderException
+   * @param {Uint8Array} stream The file.
+   * @returns {boolean} Whether the file was read.
+   */
+  ReadForCachingFromStream(stream)
+  {
+    this._errorMessage = "";
+
+    try
+    {
+      if (!this.IsHeaderValid(stream))
+      {
+        this._Cleanup();
+        throw new IRootReaderException("Invalid file");
+      }
+
+      if (!this._FillStringTable(stream))
+      {
+        this._Cleanup();
+        throw new IRootReaderException("String table is invalid");
+      }
+
+      if (!this._FillWStringTable(stream))
+      {
+        this._Cleanup();
+        throw new IRootReaderException("Wide string table is invalid");
+      }
+
+      this._dataSize = stream.length - this._streamPosition;
+      const data = this._StreamRead(stream, this._dataSize);
+      this._data = new DataView(data.buffer, data.byteOffset, data.byteLength);
+
+      this._objectMarkers.push(0);
+
+      return true;
+    }
+    catch (e)
+    {
+      if (!(e instanceof IRootReaderException)) throw e;
+      this._errorMessage = e.message;
+      return false;
+    }
+  }
+
+  /**
+   * `ReadValueFromStream<int32_t>(stream, value)`: an int32_t from the stream.
+   *
+   * Carbon: BlackReader::ReadValueFromStream (blue/src/BlackReader.cpp:131-140)
+   *
+   * @adapted JavaScript has no templates, so each T Carbon reads has its overload; the value is the return value in
+   *   place of Carbon's output reference, and null is Carbon's false
+   * @param {Uint8Array} stream The file.
+   * @returns {number|null} The value, or null when fewer than 4 bytes are left.
+   */
+  _ReadValueFromStream__Int32(stream)
+  {
+    const value = this._StreamRead(stream, 4);
+    if (value.length === 4)
+    {
+      return new DataView(value.buffer, value.byteOffset, 4).getInt32(0, true);
+    }
+
+    return null;
+  }
+
+  /**
+   * `ReadValueFromStream<uint32_t>(stream, value)`: a uint32_t from the stream.
+   *
+   * Carbon: BlackReader::ReadValueFromStream (blue/src/BlackReader.cpp:131-140)
+   *
+   * @adapted JavaScript has no templates, so each T Carbon reads has its overload; the value is the return value in
+   *   place of Carbon's output reference, and null is Carbon's false
+   * @param {Uint8Array} stream The file.
+   * @returns {number|null} The value, or null when fewer than 4 bytes are left.
+   */
+  _ReadValueFromStream__UInt32(stream)
+  {
+    const value = this._StreamRead(stream, 4);
+    if (value.length === 4)
+    {
+      return new DataView(value.buffer, value.byteOffset, 4).getUint32(0, true);
+    }
+
+    return null;
+  }
+
+  /**
+   * `ReadValueFromStream<uint16_t>(stream, value)`: a uint16_t from the stream.
+   *
+   * Carbon: BlackReader::ReadValueFromStream (blue/src/BlackReader.cpp:131-140)
+   *
+   * @adapted JavaScript has no templates, so each T Carbon reads has its overload; the value is the return value in
+   *   place of Carbon's output reference, and null is Carbon's false
+   * @param {Uint8Array} stream The file.
+   * @returns {number|null} The value, or null when fewer than 2 bytes are left.
+   */
+  _ReadValueFromStream__UInt16(stream)
+  {
+    const value = this._StreamRead(stream, 2);
+    if (value.length === 2)
+    {
+      return new DataView(value.buffer, value.byteOffset, 2).getUint16(0, true);
+    }
+
+    return null;
+  }
+
+  /**
+   * Ours: Carbon's `stream->Read( dest, count )` on the file's bytes: the next `count` bytes, fewer at the end, as a
+   * view, and the position past them, as a stream reads (MemStream::Read, BlueMemStream.cpp:110-126).
+   *
+   * @param {Uint8Array} stream The file.
+   * @param {number} count The number of bytes.
+   * @returns {Uint8Array} The bytes read, in place.
+   */
+  _StreamRead(stream, count)
+  {
+    const bytes = stream.subarray(this._streamPosition, this._streamPosition + count);
+    this._streamPosition += bytes.length;
+    return bytes;
+  }
+
+  /**
+   * `ReadValueImpl<T>(value)`: checks that `sizeof( T )` bytes are left, and moves past them.
+   *
+   * Carbon: BlackReader::ReadValueImpl (blue/src/BlackReader.cpp:142-152)
+   *
+   * @adapted JavaScript has no templates, so T is its size; the offset of its bytes in `_data` is the return value,
+   *   which each ReadValue decodes as its type, where Carbon copies them into the output reference
+   * @param {number} toCopy `sizeof( T )`.
+   * @returns {number} The offset of the value's bytes in `_data`.
+   * @throws {IRootReaderException} When fewer bytes are left.
+   */
+  _ReadValueImpl(toCopy)
+  {
+    if (this._curData + toCopy > this._dataSize)
+    {
+      throw new IRootReaderException("Reading out of bounds");
+    }
+    const at = this._curData;
+    this._curData += toCopy;
+    return at;
+  }
+
+  /**
+   * `ReadValue(int64_t& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:154-157)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference, a bigint, JavaScript's 64-bit integer
+   * @returns {bigint} The value.
+   */
+  _ReadValue__Int64()
+  {
+    return this._data.getBigInt64(this._ReadValueImpl(8), true);
+  }
+
+  /**
+   * `ReadValue(uint64_t& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:159-162)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference, a bigint, JavaScript's 64-bit integer
+   * @returns {bigint} The value.
+   */
+  _ReadValue__UInt64()
+  {
+    return this._data.getBigUint64(this._ReadValueImpl(8), true);
+  }
+
+  /**
+   * `ReadValue(int32_t& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:164-167)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {number} The value.
+   */
+  _ReadValue__Int32()
+  {
+    return this._data.getInt32(this._ReadValueImpl(4), true);
+  }
+
+  /**
+   * `ReadValue(uint32_t& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:169-172)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {number} The value.
+   */
+  _ReadValue__UInt32()
+  {
+    return this._data.getUint32(this._ReadValueImpl(4), true);
+  }
+
+  /**
+   * `ReadValue(uint16_t& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:174-177)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {number} The value.
+   */
+  _ReadValue__UInt16()
+  {
+    return this._data.getUint16(this._ReadValueImpl(2), true);
+  }
+
+  /**
+   * `ReadValue(uint8_t& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:179-182)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {number} The value.
+   */
+  _ReadValue__UInt8()
+  {
+    return this._data.getUint8(this._ReadValueImpl(1));
+  }
+
+  /**
+   * `ReadValue(bool& dst)`: a byte, which C++ copies into the bool.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:184-187)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference; a byte other than 0 is true
+   * @returns {boolean} The value.
+   */
+  _ReadValue__Bool()
+  {
+    return this._data.getUint8(this._ReadValueImpl(1)) !== 0;
+  }
+
+  /**
+   * `ReadValue(float& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:189-192)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {number} The value.
+   */
+  _ReadValue__Float()
+  {
+    return this._data.getFloat32(this._ReadValueImpl(4), true);
+  }
+
+  /**
+   * `ReadValue(double& dst)`.
+   *
+   * Carbon: BlackReader::ReadValue (blue/src/BlackReader.cpp:194-197)
+   *
+   * @adapted the value is the return value in place of Carbon's output reference
+   * @returns {number} The value.
+   */
+  _ReadValue__Double()
+  {
+    return this._data.getFloat64(this._ReadValueImpl(8), true);
+  }
+
+  /**
+   * `CreateObjectWithYield(objectMarker, callingProxy)`: creates the object at the marker, yielding the tasklet as it
+   * goes.
+   *
+   * Carbon: BlackReader::CreateObjectWithYield (blue/src/BlackReader.cpp:199-202)
+   *
+   * @adapted there are no tasklets, so it builds to the end without yielding: YR_ALLOW_YIELD is read only by the
+   *   `CCP_STACKLESS` code, which is not ported
+   * @param {number} objectMarker The marker: 0 for the root object, or the one a proxy was given.
+   * @param {object|null} callingProxy The proxy asking, or null.
+   * @returns {object|null} The object, or null; GetErrorMessage then says why, when it was an error.
+   */
+  CreateObjectWithYield(objectMarker, callingProxy)
+  {
+    return this._CreateObjectHelper(objectMarker, callingProxy, BlackReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD);
+  }
+
+  /**
+   * `CreateObject(objectMarker, callingProxy)`: creates the object at the marker.
+   *
+   * Carbon: BlackReader::CreateObject (blue/src/BlackReader.cpp:204-207)
+   *
+   * @implemented
+   * @param {number} objectMarker The marker: 0 for the root object, or the one a proxy was given.
+   * @param {object|null} callingProxy The proxy asking, or null.
+   * @returns {object|null} The object, or null; GetErrorMessage then says why, when it was an error.
+   */
+  CreateObject(objectMarker, callingProxy)
+  {
+    return this._CreateObjectHelper(objectMarker, callingProxy, BlackReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD);
+  }
+
+  /**
+   * `CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)`: reads the object at the marker; an error is
+   * kept, and the object is null.
+   *
+   * Carbon: BlackReader::CreateObjectHelper (blue/src/BlackReader.cpp:209-306)
+   *
+   * @adapted the `CCP_STACKLESS` code (:217-278, :301-304) is not ported: there are no tasklets to yield, to wait for,
+   *   or to be killed (TaskletKilledException, :293-297), so `callingProxy` and `yieldBehavior` are unused.
+   *   JavaScript catches every error, and testing its class is C++'s catch of IRootReaderException
+   * @param {number} objectMarker The marker.
+   * @param {object|null} callingProxy The proxy asking, or null.
+   * @param {number} yieldBehavior A `BlackReader.YR_YIELD_BEHAVIOR`.
+   * @returns {object|null} The object, or null.
+   */
+  _CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
+  {
+    // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
+
+    this._errorMessage = "";
+
+    this._curData = this._objectMarkers[objectMarker];
+
+    let ret = null;
+
+    try
+    {
+      ret = this._ReadIRootClass();
+    }
+    catch (exc)
+    {
+      if (!(exc instanceof IRootReaderException)) throw exc;
+      this._errorMessage = exc.message;
+      ret = null;
+    }
+
+    this._referenceMap.clear();
+
+    return ret;
+  }
+
+  /**
+   * `ReadIRootClass()`: the object the file holds next: null, one read before, or a new one of the class it names,
+   * created through Blue's class factory, read, and initialized. A proxy's object is not read: the proxy is given
+   * this reader and a marker, to build it later.
+   *
+   * Carbon: BlackReader::ReadIRootClass (blue/src/BlackReader.cpp:308-409)
+   *
+   * @adapted `BlueCastPtr` is `QueryInterface` with BEQI_SILENT (BlueSmartPtr.h:278-288); the reference map's key is an
+   *   int (BlackReader.h:148), so a proxied object's unsigned index is converted to one
+   * @returns {object|null} The object, or null.
+   * @throws {IRootReaderException} When the class cannot be created, a proxy holds another member than its object, or
+   *   the bytes do not read.
+   */
+  _ReadIRootClass()
+  {
+    const referenceIx = this._ReadValue__Int32();
+
+    if (referenceIx === 0)
+    {
+      // Object is a nullptr - this can happen if the default value is non-null
+      // but the saved object had it explicitly nulled out.
+      return null;
+    }
+
+    const foundIt = this._referenceMap.get(referenceIx);
+
+    if (foundIt !== undefined)
+    {
+      // We've seen this object before
+      const existingInstance = foundIt;
+      if (existingInstance !== null)
+      {
+        existingInstance.Lock();
+      }
+      return existingInstance;
+    }
+
+    const dataSize = this._ReadValue__UInt32();
+
+    const startPos = this._curData;
+
+    const typeName = this._ReadString();
+
+    // need to create our own using the factory
+    const instance = BeClasses.CreateInstanceFromName(typeName);
+    if (instance === null)
+    {
+      throw new IRootReaderException("Failed to create an instance of " + typeName);
+    }
+
+    const proxy = instance.QueryInterface(IBlueObjectProxy, BEQI_SILENT);
+
+    if (proxy !== null)
+    {
+      // Note that the proxy might be empty
+      if (this._curData < startPos + dataSize)
+      {
+        const propertyName = this._ReadString();
+
+        if (propertyName === "object")
         {
-            this.Cleanup();
-            return false;
-        }
+          const objectMarker = this._objectMarkers.length;
+          this._objectMarkers.push(this._curData);
 
-        if (stream.getInt32(4, true) !== 1)
-        {
-            // Note - keep GetVersionsSupported up to date if this version changes.
-            this.Cleanup();
-            return false;
-        }
+          const proxiedObjReferenceIx = this._ReadValue__UInt32();
 
-        this._curData = 8;
-        return true;
-    }
+          this._referenceMap.set(proxiedObjReferenceIx | 0, null);
 
-    /**
-     * Reads a file and builds its root object.
-     *
-     * @adapted takes the file's bytes, which a loader already holds
-     * @param {Uint8Array|ArrayBuffer|DataView} stream The file.
-     * @returns {object|null} The root object, or null with GetErrorMessage set.
-     * @carbon
-     */
-    ReadFromStream(stream)
-    {
-        this.Cleanup();
+          const dataSize = this._ReadValue__UInt32();
 
-        if (!this.ReadForCachingFromStream(stream))
-        {
-            return null;
-        }
+          this._curData += dataSize;
 
-        return this.CreateObject(0, null);
-    }
-
-    /**
-     * Reads a file's tables so that objects can be built from it later.
-     *
-     * @adapted takes the file's bytes, which a loader already holds
-     * @param {Uint8Array|ArrayBuffer|DataView} stream The file.
-     * @returns {boolean} Whether the file is readable.
-     * @carbon
-     */
-    ReadForCachingFromStream(stream)
-    {
-        this._errorMessage = "";
-
-        try
-        {
-            const view = ArrayBuffer.isView(stream)
-                ? new DataView(stream.buffer, stream.byteOffset, stream.byteLength)
-                : new DataView(stream);
-
-            if (!this.IsHeaderValid(view))
-            {
-                this.Cleanup();
-                throw new IRootReaderException("Invalid file");
-            }
-
-            if (!this.FillStringTable(view))
-            {
-                this.Cleanup();
-                throw new IRootReaderException("String table is invalid");
-            }
-
-            if (!this.FillWStringTable(view))
-            {
-                this.Cleanup();
-                throw new IRootReaderException("Wide string table is invalid");
-            }
-
-            this._data = view;
-            this._dataStart = this._curData;
-            this._dataSize = view.byteLength - this._curData;
-
-            this._objectMarkers.push(this._dataStart);
-
-            return true;
-        }
-        catch (exc)
-        {
-            if (!(exc instanceof IRootReaderException)) throw exc;
-            this._errorMessage = exc.message;
-            return false;
-        }
-    }
-
-    /**
-     * Reads a signed 64-bit value.
-     *
-     * @implemented
-     * @returns {bigint} The value.
-     * @carbon
-     */
-    ReadValue__Int64()
-    {
-        const value = this._data.getBigInt64(this._curData, true);
-        this._curData += 8;
-        return value;
-    }
-
-    /**
-     * Reads an unsigned 64-bit value.
-     *
-     * @implemented
-     * @returns {bigint} The value.
-     * @carbon
-     */
-    ReadValue__UInt64()
-    {
-        const value = this._data.getBigUint64(this._curData, true);
-        this._curData += 8;
-        return value;
-    }
-
-    /**
-     * Reads a signed 32-bit value.
-     *
-     * @implemented
-     * @returns {number} The value.
-     * @carbon
-     */
-    ReadValue__Int32()
-    {
-        const value = this._data.getInt32(this._curData, true);
-        this._curData += 4;
-        return value;
-    }
-
-    /**
-     * Reads an unsigned 32-bit value.
-     *
-     * @implemented
-     * @returns {number} The value.
-     * @carbon
-     */
-    ReadValue__UInt32()
-    {
-        const value = this._data.getUint32(this._curData, true);
-        this._curData += 4;
-        return value;
-    }
-
-    /**
-     * Reads an unsigned 16-bit value.
-     *
-     * @implemented
-     * @returns {number} The value.
-     * @carbon
-     */
-    ReadValue__UInt16()
-    {
-        const value = this._data.getUint16(this._curData, true);
-        this._curData += 2;
-        return value;
-    }
-
-    /**
-     * Reads the same bits as signed: Carbon's member type gives the sign.
-     *
-     * @returns {number} The value.
-     */
-    ReadValue__Int16()
-    {
-        const value = this._data.getInt16(this._curData, true);
-        this._curData += 2;
-        return value;
-    }
-
-    /**
-     * Reads an unsigned 8-bit value.
-     *
-     * @implemented
-     * @returns {number} The value.
-     * @carbon
-     */
-    ReadValue__UInt8()
-    {
-        const value = this._data.getUint8(this._curData);
-        this._curData += 1;
-        return value;
-    }
-
-    /**
-     * Reads the same bits as signed: Carbon's member type gives the sign.
-     *
-     * @returns {number} The value.
-     */
-    ReadValue__Int8()
-    {
-        const value = this._data.getInt8(this._curData);
-        this._curData += 1;
-        return value;
-    }
-
-    /**
-     * Reads a boolean.
-     *
-     * @implemented
-     * @returns {boolean} The value.
-     * @carbon
-     */
-    ReadValue__Bool()
-    {
-        const value = this._data.getUint8(this._curData) !== 0;
-        this._curData += 1;
-        return value;
-    }
-
-    /**
-     * Reads a float.
-     *
-     * @implemented
-     * @returns {number} The value.
-     * @carbon
-     */
-    ReadValue__Float()
-    {
-        const value = this._data.getFloat32(this._curData, true);
-        this._curData += 4;
-        return value;
-    }
-
-    /**
-     * Reads a double.
-     *
-     * @implemented
-     * @returns {number} The value.
-     * @carbon
-     */
-    ReadValue__Double()
-    {
-        const value = this._data.getFloat64(this._curData, true);
-        this._curData += 8;
-        return value;
-    }
-
-    /**
-     * Builds an object from the file. There is nothing to yield to.
-     *
-     * @adapted no tasklets, so it is CreateObject
-     * @param {number} objectMarker Which object to build.
-     * @param {object|null} callingProxy The proxy asking, if any.
-     * @returns {object|null} The object, or null with GetErrorMessage set.
-     * @carbon
-     */
-    CreateObjectWithYield(objectMarker, callingProxy = null)
-    {
-        return this.CreateObjectHelper(objectMarker, callingProxy);
-    }
-
-    /**
-     * Builds an object from the file.
-     *
-     * @implemented
-     * @param {number} [objectMarker] Which object to build.
-     * @param {object|null} [callingProxy] The proxy asking, if any.
-     * @returns {object|null} The object, or null with GetErrorMessage set.
-     * @carbon
-     */
-    CreateObject(objectMarker = 0, callingProxy = null)
-    {
-        return this.CreateObjectHelper(objectMarker, callingProxy);
-    }
-
-    /**
-     * Builds an object from a marker.
-     *
-     * @adapted no tasklets; DataView throws RangeError where ReadValueImpl throws "Reading out of bounds"
-     * @param {number} objectMarker Which object to build.
-     * @param {object|null} callingProxy The proxy asking, if any.
-     * @returns {object|null} The object, or null with GetErrorMessage set.
-     * @carbon
-     */
-    CreateObjectHelper(objectMarker, callingProxy)
-    {
-        this._errorMessage = "";
-
-        this._curData = this._objectMarkers[objectMarker];
-
-        let ret = null;
-
-        try
-        {
-            ret = this.ReadIRootClass();
-        }
-        catch (exc)
-        {
-            if (exc.name === "RangeError") this._errorMessage = "Reading out of bounds";
-            else if (exc instanceof IRootReaderException) this._errorMessage = exc.message;
-            else
-            {
-                this._referenceMap.clear();
-                throw exc;
-            }
-            ret = null;
-        }
-
-        this._referenceMap.clear();
-
-        return ret;
-    }
-
-    /**
-     * Reads a referenced object: null, one already read, or a new one.
-     *
-     * @adapted a new object comes from the compiled definition, and there is no reference count
-     * @returns {object|null} The object.
-     * @throws {IRootReaderException} When the class cannot be created, or a proxy's property is not `object`.
-     * @carbon
-     */
-    ReadIRootClass()
-    {
-        const referenceIx = this.ReadValue__Int32();
-
-        if (referenceIx === 0)
-        {
-            // Object is a nullptr - this can happen if the default value is non-null
-            // but the saved object had it explicitly nulled out.
-            return null;
-        }
-
-        const existingInstance = this._referenceMap.get(referenceIx);
-        if (existingInstance !== undefined)
-        {
-            // We've seen this object before
-            return existingInstance;
-        }
-
-        const dataSize = this.ReadValue__UInt32();
-
-        const startPos = this._curData;
-
-        const typeName = this.ReadString();
-
-        // Carbon creates through the injected registry (BlackReader.cpp:348); without Blue there is no library.
-        const instance = BeClasses.CreateInstanceFromName(typeName);
-
-        if (instance === null)
-        {
-            throw new IRootReaderException(`Failed to create an instance of ${typeName}`);
-        }
-
-        // Carbon reads the instance's class record through ClassType (IRootReader.cpp:59). Resolve the same record
-        // from the constructor here because some registered Blue classes do not implement IRoot yet.
-        const definition = ClassInfo.exposeToBlue(instance.constructor);
-
-        const proxy = BlackReader._QueryInterface(instance, IBlueObjectProxy);
-        if (proxy !== null)
-        {
-            // Note that the proxy might be empty
-            if (this._curData < startPos + dataSize)
-            {
-                const propertyName = this.ReadString();
-
-                if (propertyName === "object")
-                {
-                    const objectMarker = this._objectMarkers.length;
-                    this._objectMarkers.push(this._curData);
-
-                    const proxiedObjReferenceIx = this.ReadValue__UInt32();
-
-                    this._referenceMap.set(proxiedObjReferenceIx, null);
-
-                    const proxiedDataSize = this.ReadValue__UInt32();
-
-                    this._curData += proxiedDataSize;
-
-                    proxy.SetBuilder(this, objectMarker);
-                }
-                else
-                {
-                    throw new IRootReaderException(`Invalid property: ${propertyName}`);
-                }
-            }
+          proxy.SetBuilder(this, objectMarker);
         }
         else
         {
-            this.ReadMembers(instance, definition, startPos + dataSize);
+          throw new IRootReaderException("Invalid property: " + propertyName);
         }
-
-        if (this._doInitialize)
-        {
-            const initialize = BlackReader._QueryInterface(instance, IInitialize);
-            if (initialize !== null) initialize.Initialize();
-        }
-
-        this._referenceMap.set(referenceIx, instance);
-
-        return instance;
+      }
     }
-
-    /**
-     * Reads attributes up to the end of an object's data.
-     *
-     * @adapted `definition` stands in for `instance->ClassType()`, which the reader already holds
-     * @param {object} instance The object.
-     * @param {object} definition Its compiled class.
-     * @param {number} streamEnd Where its data ends.
-     * @carbon
-     */
-    ReadMembers(instance, definition, streamEnd)
+    else
     {
-        // Unless IInitialize is present, we look for INotify to pass down
-        // to HandleProperty, to issue notifications to the object.
-        const initialize = BlackReader._QueryInterface(instance, IInitialize);
-        const notify = initialize === null ? BlackReader._QueryInterface(instance, INotify) : null;
-
-        while (this._curData < streamEnd)
-        {
-            const attributeName = this.ReadString();
-            this.HandleAttribute(attributeName, instance, definition, notify);
-        }
+      this._ReadMembers(instance, startPos + dataSize);
     }
 
-    /**
-     * Reads a float array for a member, which the member's variable then stores.
-     *
-     * @adapted Carbon copies bytes over the member; ours decodes into the reader's array (`_FloatArray`) and replaces a
-     * non-finite float with 0 (authoring errors) and returns it. The member's array is checked because nothing guarantees what a JavaScript member holds
-     * @param {Float32Array} dest The member's array.
-     * @param {number} count Number of floats.
-     * @param {object} entry The member's compiled entry, named when a non-finite float is replaced.
-     * @returns {Float32Array} The floats read.
-     * @throws {IRootReaderException} When the member does not hold a typed array of that length.
-     * @carbon
-     */
-    ReadFloatArray(dest, count, entry)
+    if (this._doInitialize)
     {
-        if (!ArrayBuffer.isView(dest) || dest.length !== count)
-        {
-            throw new IRootReaderException(`Member does not hold ${count} floats`);
-        }
-
-        const values = this._FloatArray(count);
-        for (let i = 0; i < count; i++)
-        {
-            values[i] = this._data.getFloat32(this._curData, true);
-            this._curData += 4;
-        }
-        this._ReplaceNonFiniteElements(values, count, entry.name);
-        return values;
+      // Call Initialize, if IInitialize is provided
+      const init = instance.QueryInterface(IInitialize, BEQI_SILENT);
+      if (init !== null)
+      {
+        init.Initialize();
+      }
     }
 
-    /**
-     * Reads a string table index, looks it up and returns the string.
-     *
-     * @implemented
-     * @returns {string} The string.
-     * @throws {IRootReaderException} When the index is out of range.
-     * @carbon
-     */
-    ReadString()
-    {
-        const stringIndex = this.ReadValue__UInt16();
+    this._referenceMap.set(referenceIx, instance);
 
-        if (stringIndex < this._strings.length)
-        {
-            return this._strings[stringIndex];
-        }
-
-        throw new IRootReaderException("Invalid string index");
-    }
-
-    /**
-     * Reads a wide string table index, looks it up and returns the string.
-     *
-     * @implemented
-     * @returns {string} The string.
-     * @throws {IRootReaderException} When the index is out of range.
-     * @carbon
-     */
-    ReadWString()
-    {
-        const stringIndex = this.ReadValue__UInt16();
-
-        if (stringIndex < this._wstrings.length)
-        {
-            return this._wstrings[stringIndex];
-        }
-
-        throw new IRootReaderException("Invalid string index");
-    }
-
-    /**
-     * Reads a list through its own methods.
-     *
-     * @adapted no reference count; GetInfo returns its record in the object it is given
-     * @param {object} list The object as IList.
-     * @carbon
-     */
-    ReadList(list)
-    {
-        list.Remove(-1);
-
-        const numEntries = this.ReadValue__Int32();
-
-        const info = {};
-        list.GetInfo(info);
-        list.SetNotify(null);
-
-        for (let i = 0; i < numEntries; ++i)
-        {
-            const p = this.ReadIRootClass();
-            if (p !== null)
-            {
-                list.Append(p);
-            }
-        }
-
-        list.SetNotify(info.notify);
-        if (info.notify)
-        {
-            info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
-        }
-    }
-
-    /**
-     * Reads a list member that holds a plain array, for members not yet on BlueList.
-     *
-     * Carbon's list members are all IList; these are the ones still being converted
-     *
-     * @param {object} holder The object holding the member.
-     * @param {string|number} key The member's place in the holder.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
-     * @throws {IRootReaderException} When the member holds something else.
-     */
-    ReadArray(holder, key, entry)
-    {
-        const numEntries = this.ReadValue__Int32();
-
-        const items = [];
-        for (let i = 0; i < numEntries; ++i)
-        {
-            const p = this.ReadIRootClass();
-            if (p !== null || entry.keepsNulls) items.push(p);
-        }
-
-        const current = holder[key];
-        const result = current === null || current === undefined ? [] : current;
-        if (!Array.isArray(result))
-        {
-            throw new IRootReaderException(`Member ${entry.name} has incompatible array storage`);
-        }
-
-        result.length = 0;
-        for (let i = 0; i < items.length; ++i)
-        {
-            result.push(items[i]);
-        }
-
-        if (entry.isProperty || result !== current) holder[key] = result;
-    }
-
-    /**
-     * Reads a list member that holds a JavaScript Set.
-     *
-     * Carbon has no set member
-     *
-     * @param {object} holder The object holding the member.
-     * @param {string|number} key The member's place in the holder.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
-     * @throws {IRootReaderException} When the member holds something else.
-     */
-    ReadSet(holder, key, entry)
-    {
-        const numEntries = this.ReadValue__Int32();
-
-        const items = [];
-        for (let i = 0; i < numEntries; ++i)
-        {
-            const p = this.ReadIRootClass();
-            if (p !== null) items.push(p);
-        }
-
-        const current = holder[key];
-        const result = current === null || current === undefined ? new Set() : current;
-        if (typeof result.clear !== "function" || typeof result.add !== "function")
-        {
-            throw new IRootReaderException(`Member ${entry.name} has incompatible set storage`);
-        }
-
-        result.clear();
-        for (let i = 0; i < items.length; ++i)
-        {
-            result.add(items[i]);
-        }
-
-        if (entry.isProperty || result !== current) holder[key] = result;
-    }
-
-    /**
-     * Reads a dictionary. Old entries stay, as Carbon's do, and nulls are skipped.
-     *
-     * @adapted a member's dictionary is a JavaScript Map, created if the member holds none
-     * @param {object} holder The object holding the member.
-     * @param {string|number} key The member's place in the holder.
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
-     * @throws {IRootReaderException} When the member holds something else.
-     * @carbon
-     */
-    ReadDict(holder, key, entry)
-    {
-        const numEntries = this.ReadValue__Int32();
-
-        const current = holder[key];
-        const dict = current === null || current === undefined ? new Map() : current;
-        if (typeof dict.set !== "function" || typeof dict.get !== "function")
-        {
-            throw new IRootReaderException(`Member ${entry.name} has incompatible map storage`);
-        }
-
-        for (let i = 0; i < numEntries; ++i)
-        {
-            const name = this.ReadString();
-            const p = this.ReadIRootClass();
-
-            if (p !== null)
-            {
-                dict.set(name, p);
-            }
-        }
-
-        if (entry.isProperty || dict !== current) holder[key] = dict;
-    }
-
-    /**
-     * Resizes the list to the file's count, then reads each record over the list's, one field at a time
-     * (BlackReader.cpp:574-598), so the list holds exactly the file's records (CE-240).
-     *
-     * @adapted Carbon copies packed records over the list's and patches their strings; ours are objects, so each field
-     * goes through its handler at its offset. Not Carbon: a record may also end on a member boundary, for data written
-     * before Carbon appended members (Locator.partTag, trinity a9a60056). The rest keep the record's values.
-     * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} structureList The list the member holds.
-     * @throws {IRootReaderException} When the records do not fit the layout.
-     * @carbon
-     */
-    ReadStructureList(structureList)
-    {
-        const numItems = this.ReadValue__Int32();
-        structureList.Resize(numItems);
-
-        const structureSize = this.ReadValue__UInt16();
-
-        const { fields, boundaries } = structureList.GetItemLayout();
-        const size = structureList.GetStructureSize();
-        const short = structureSize < size && boundaries.includes(structureSize);
-
-        if (numItems < 0 || (structureSize !== size && !short))
-        {
-            throw new IRootReaderException("Structure is not compatible with data in file");
-        }
-
-        const handlers = this._propertyHandlers;
-        const start = this._curData;
-
-        for (let i = 0; i < numItems; ++i)
-        {
-            const record = structureList[i];
-            const base = start + i * structureSize;
-
-            for (let j = 0; j < fields.length; ++j)
-            {
-                const field = fields[j];
-                if (short && boundaries[j] > structureSize) continue;
-                this._curData = base + field.offset;
-                if (field.index >= 0) handlers[field.type].call(this, record[field.key], field.index, field);
-                else handlers[field.type].call(this, record, field.key, field);
-            }
-        }
-
-        this._curData = start + numItems * structureSize;
-    }
-
-    /**
-     * Reads a block of bytes and hands it to the object.
-     *
-     * @adapted a typed array cannot overrun, so at most the allocation's bytes are copied
-     * @param {object} cPersist The object as ICustomPersist.
-     * @param {string} propertyName The block's member name.
-     * @carbon
-     */
-    ReadBinaryBlock(cPersist, propertyName)
-    {
-        const size = this.ReadValue__Int32();
-
-        const data = cPersist.AllocateReadBuffer(propertyName, size);
-        data.set(new Uint8Array(this._data.buffer, this._data.byteOffset + this._curData, Math.min(size, data.byteLength))); // alloc: byte view
-
-        // The persist class needs to handles the data from here.
-        cPersist.SetBufferAndSize(propertyName, data, size);
-
-        this._curData += size;
-    }
-
-    /**
-     * Reads a wrapped member's embedded class record (its byte size, class name, then name and value pairs) into a
-     * plain record, each value by the wrapper class's row for it.
-     *
-     * Ours: Carbon reads the record into the wrapper object itself (ReadIRoot, above); ours holds the wrapper's storage.
-     *
-     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
-     * @returns {object} The record, member name to value.
-     * @throws {IRootReaderException} When the file holds another class, or a member the class does not have.
-     */
-    ReadEmbeddedRecord(entry)
-    {
-        const dataSize = this.ReadValue__UInt32();
-        const streamEnd = this._curData + dataSize;
-
-        const typeName = this.ReadString();
-        if (typeName !== entry.iid)
-        {
-            throw new IRootReaderException(`Member declares ${entry.iid} but holds ${typeName}`);
-        }
-
-        const definition = ClassInfo.exposeToBlue(entry.wrapped);
-        const record = {};
-        while (this._curData < streamEnd)
-        {
-            this.HandleAttribute(this.ReadString(), record, definition, null);
-        }
-        return record;
-    }
-
-    /**
-     * Reads an embedded object into the one already there; the name in the file is not used.
-     *
-     * @adapted the object's definition stands in for its `ClassType()`
-     * @param {object} obj The embedded object.
-     * @carbon
-     */
-    ReadIRoot(obj)
-    {
-        const dataSize = this.ReadValue__UInt32();
-
-        const startPos = this._curData;
-
-        this.ReadString();
-
-        // obj->ClassType(), as in CreateObject above.
-        const definition = ClassInfo.exposeToBlue(obj.constructor);
-
-        this.ReadMembers(obj, definition, startPos + dataSize);
-
-        if (this._doInitialize)
-        {
-            const initialize = BlackReader._QueryInterface(obj, IInitialize);
-            if (initialize !== null) initialize.Initialize();
-        }
-    }
-
-    /**
-     * Sets whether objects built are initialized.
-     *
-     * @implemented
-     * @param {boolean} b Whether to call Initialize.
-     * @carbon
-     */
-    SetDoInitialize(b)
-    {
-        this._doInitialize = b;
-    }
-
-    /**
-     * Sets the time slice, which has no effect here: there are no tasklets.
-     *
-     * @adapted kept for the interface; nothing reads it
-     * @param {number} t Seconds.
-     * @carbon
-     */
-    SetTimeSlice(t)
-    {
-        this._timeSlice = t < 0 ? 0 : t;
-    }
-
-    /**
-     * Whether GetMemoryUsage can be asked.
-     *
-     * @implemented
-     * @returns {boolean} True.
-     */
-    IsMemoryUsageKnown()
-    {
-        return true;
-    }
-
-    /**
-     * The bytes this reader holds.
-     *
-     * @adapted `sizeof( this )` has no JavaScript meaning, so it is left out
-     * @returns {number} Bytes.
-     */
-    GetMemoryUsage()
-    {
-        return this._dataSize + this._stringDataSize + this._wstringDataSize;
-    }
-
-    /**
-     * Sets the file name reported in errors.
-     *
-     * @implemented
-     * @param {string} name The file name.
-     * @carbon
-     */
-    SetFileName(name)
-    {
-        this._filename = name;
-    }
-
-    /**
-     * Reads the string table.
-     *
-     * @adapted the table is decoded whole and split on its terminators, which is where Carbon's walk stops
-     * @param {DataView} stream The file, with the cursor at the table.
-     * @returns {boolean} Whether the table is valid.
-     * @carbon
-     */
-    FillStringTable(stream)
-    {
-        const stringTableDataSize = stream.getUint32(this._curData, true);
-        this._curData += 4;
-
-        // Guard against bogus values - file could be corrupt
-        if (stringTableDataSize > stream.byteLength || stringTableDataSize < 2)
-        {
-            return false;
-        }
-
-        const numStrings = stream.getUint16(this._curData, true);
-        const size = stringTableDataSize - 2;
-        const bytes = new Uint8Array(stream.buffer, stream.byteOffset + this._curData + 2, size); // alloc: byte view
-        const strings = splitTable(UTF8.decode(bytes), numStrings);
-        this._curData += stringTableDataSize;
-
-        if (strings === null)
-        {
-            return false;
-        }
-
-        this._strings = strings;
-        this._stringDataSize = size;
-        return true;
-    }
-
-    /**
-     * Reads the wide string table.
-     *
-     * @adapted the table is decoded whole and split on its terminators, which is where Carbon's walk stops
-     * @param {DataView} stream The file, with the cursor at the table.
-     * @returns {boolean} Whether the table is valid.
-     * @carbon
-     */
-    FillWStringTable(stream)
-    {
-        const wstringTableDataSize = stream.getUint32(this._curData, true);
-        this._curData += 4;
-
-        // Guard against bogus values - file could be corrupt
-        if (wstringTableDataSize > stream.byteLength || wstringTableDataSize < 2)
-        {
-            return false;
-        }
-
-        const numWStrings = stream.getUint16(this._curData, true);
-        const size = wstringTableDataSize - 2;
-        const bytes = new Uint8Array(stream.buffer, stream.byteOffset + this._curData + 2, size); // alloc: byte view
-        const wstrings = splitTable(UTF16.decode(bytes), numWStrings);
-        this._curData += wstringTableDataSize;
-
-        if (wstrings === null)
-        {
-            return false;
-        }
-
-        this._wstrings = wstrings;
-        this._wstringDataSize = size;
-        return true;
-    }
-
-    /**
-     * Releases everything read.
-     *
-     * @implemented
-     * @carbon
-     */
-    Cleanup()
-    {
-        this._strings = [];
-        this._stringDataSize = 0;
-
-        this._wstrings = [];
-        this._wstringDataSize = 0;
-
-        this._data = null;
-        this._dataSize = 0;
-
-        this._curData = 0;
-        this._loggedNonFinite = false;
-        this._objectMarkers.length = 0;
-        this._referenceMap.clear();
-    }
-
-    /**
-     * The last error.
-     *
-     * @adapted a C++ output reference becomes the return value
-     * @returns {string} The message.
-     * @carbon
-     */
-    GetErrorMessage()
-    {
-        return this._errorMessage;
-    }
-
-    /**
-     * The Black versions this reader reads.
-     *
-     * @implemented
-     * @returns {number[]} The versions.
-     */
-    GetVersionsSupported()
-    {
-        return [ 1 ];
-    }
-
-    /**
-     * The synchronous native BePaths stream API is not ported; no host filesystem is invented.
-     *
-     * @notImplemented
-     * @param {string} _filename The res path.
-     */
-    CreateObjectFromFile(_filename)
-    {
-        throw new Error("BlackReader.CreateObjectFromFile requires BePaths.GetStreamFromPathW.");
-    }
-
-    /**
-     * Builds the root object of a file.
-     *
-     * @adapted a C++ output pointer becomes the return value, and a failed native Result becomes a reader exception
-     * @param {Uint8Array|ArrayBuffer|DataView} stream The file.
-     * @returns {object} The root object.
-     * @throws {IRootReaderException} When it cannot be built.
-     */
-    CreateObjectFromStream(stream)
-    {
-        const res = this.ReadFromStream(stream);
-        if (res !== null) return res;
-        throw new IRootReaderException(this._errorMessage);
-    }
+    return instance;
+  }
 
   /**
-   * `OnObjectDestroyed` - the proxy is about to drop the object this builder
-   * made, so an asynchronous build for it can stop. Empty in Carbon.
+   * `ReadMembers(instance, streamEnd)`: each attribute up to `streamEnd`, by name. An object without IInitialize is
+   * told of each NOTIFY member through its INotify.
+   *
+   * Carbon: BlackReader::ReadMembers (blue/src/BlackReader.cpp:411-440)
+   *
+   * @adapted the `CCP_STACKLESS` yield (:426-435) is not ported: there are no tasklets; `BlueCastPtr` is
+   *   `QueryInterface` with BEQI_SILENT
+   * @param {object} instance The object.
+   * @param {number} streamEnd The offset in `_data` where its members end.
+   * @returns {void}
+   * @throws {IRootReaderException} When an attribute does not read; InvalidAttributeException for a name the class
+   *   does not persist.
+   */
+  _ReadMembers(instance, streamEnd)
+  {
+    // Unless IInitialize is present, we look for INotify to pass down
+    // to HandleProperty, to issue notifications to the object.
+    let notify = null;
+    const init = instance.QueryInterface(IInitialize, BEQI_SILENT);
+    if (init === null)
+    {
+      notify = instance.QueryInterface(INotify, BEQI_SILENT);
+    }
+
+    while (this._curData < streamEnd)
+    {
+      const attributeName = this._ReadString();
+      this._HandleAttribute(attributeName, instance, notify);
+    }
+  }
+
+  /**
+   * `ReadFloatArray(dest, count)`: `count` floats, into the first `count` of `dest`.
+   *
+   * Carbon: BlackReader::ReadFloatArray (blue/src/BlackReader.cpp:442-447)
+   *
+   * Bug (BlackReader.cpp:442-447; Carbon known defect CE-271): it does not check that the floats are within the
+   * data, so a corrupt file reads past it; here the DataView throws a RangeError.
+   *
+   * @adapted `memcpy` is each float decoded from the data into `dest`, the copy of the member's floats the base gives
+   * @param {Float32Array|number[]} dest The floats filled.
+   * @param {number} count The number of floats.
+   * @returns {void}
+   */
+  _ReadFloatArray(dest, count)
+  {
+    const toCopy = 4 * count;
+    for (let i = 0; i < count; ++i)
+    {
+      dest[i] = this._data.getFloat32(this._curData + i * 4, true);
+    }
+    this._curData += toCopy;
+  }
+
+  /**
+   * `ReadString()`: a string table index, and its string.
+   *
+   * Carbon: BlackReader::ReadString (blue/src/BlackReader.cpp:449-464)
    *
    * @implemented
-   * @param {number} _objectMarker Marker of the object being dropped.
-   * @param {object} _callingProxy The proxy dropping it.
-   * @returns {void}
-   * @carbon
-   * @delegates IBlueObjectBuilder#OnObjectDestroyed
+   * @returns {string} The string.
+   * @throws {IRootReaderException} When the index is out of range.
    */
-  OnObjectDestroyed(_objectMarker, _callingProxy)
+  _ReadString()
   {
-    return IBlueObjectBuilder.prototype.OnObjectDestroyed.call(this, _objectMarker, _callingProxy);
+    const stringIndex = this._ReadValue__UInt16();
+
+    if (stringIndex < this._strings.length)
+    {
+      return this._strings[stringIndex];
+    }
+    else
+    {
+      throw new IRootReaderException("Invalid string index");
+    }
   }
 
   /**
-   * `OnSelected` - the proxy's object is now the active level of detail. Empty
-   * in Carbon.
+   * `ReadWString()`: a wide string table index, and its string.
+   *
+   * Carbon: BlackReader::ReadWString (blue/src/BlackReader.cpp:466-481)
    *
    * @implemented
-   * @param {number} _objectMarker Marker of the selected object.
-   * @param {object} _callingProxy The proxy that was selected.
+   * @returns {string} The string.
+   * @throws {IRootReaderException} When the index is out of range.
+   */
+  _ReadWString()
+  {
+    const stringIndex = this._ReadValue__UInt16();
+
+    if (stringIndex < this._wstrings.length)
+    {
+      return this._wstrings[stringIndex];
+    }
+    else
+    {
+      throw new IRootReaderException("Invalid string index");
+    }
+  }
+
+  /**
+   * `ReadList(list)`: empties the list, fills it without telling its observer, then tells it once, LOADFINISHED.
+   *
+   * Carbon: BlackReader::ReadList (blue/src/BlackReader.cpp:483-511)
+   *
+   * @adapted `ListInfo` (IList.h:29-35) is the record the list's GetInfo fills, its `mNotify` the `notify` key
+   * @param {object} list The list (IList).
    * @returns {void}
-   * @carbon
-   * @delegates IBlueObjectBuilder#OnSelected
    */
-  OnSelected(_objectMarker, _callingProxy)
+  _ReadList(list)
   {
-    return IBlueObjectBuilder.prototype.OnSelected.call(this, _objectMarker, _callingProxy);
+    list.Remove(-1);
+
+    const numEntries = this._ReadValue__Int32();
+
+    const info = {};
+    list.GetInfo(info);
+    list.SetNotify(null);
+
+    for (let i = 0; i < numEntries; ++i)
+    {
+      const p = this._ReadIRootClass();
+      if (p !== null)
+      {
+        list.Append(p);
+        p.Unlock(); // List now owns the object
+      }
+    }
+
+    list.SetNotify(info.notify);
+    if (info.notify !== null)
+    {
+      info.notify.OnListModified(BLUELISTEVENT.BELIST_LOADFINISHED, 0, 0, null, list);
+    }
   }
 
   /**
-   * Ends this object, once: its OnDestruct, then its C++ destruction.
+   * `ReadDict(dict)`: each entry's name and object.
    *
-   * Thin forward to the graph, which holds the steps and the state.
+   * Carbon: BlackReader::ReadDict (blue/src/BlackReader.cpp:513-533)
    *
-   * @param {*} [options] Handed to OnDestruct unchanged.
-   * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
-   * @delegates IBlueObjectBuilder#Destruct
-   */
-  Destruct(options)
-  {
-    return IBlueObjectBuilder.prototype.Destruct.call(this, options);
-  }
-
-  /**
-   * Whether this object is being destructed or has been.
-   *
-   * Thin forward to the graph.
-   *
-   * @returns {boolean} False for an object with no state.
-   * @delegates IBlueObjectBuilder#IsDestructed
-   */
-  IsDestructed()
-  {
-    return IBlueObjectBuilder.prototype.IsDestructed.call(this);
-  }
-
-  /**
-   * Whether this reader is waiting for the destruction manager's claims check.
-   * @returns {boolean} Whether it is pending.
-   * @delegates IBlueObjectBuilder#IsPendingDestruct
-   */
-  IsPendingDestruct()
-  {
-    return IBlueObjectBuilder.prototype.IsPendingDestruct.call(this);
-  }
-
-  /**
-   * This object's guid, as a graph root's (IRoot.GetGuid).
-   *
-   * @returns {number} The guid, 1 or more.
-   * @delegates IBlueObjectBuilder#GetGuid
-   */
-  GetGuid()
-  {
-    return IBlueObjectBuilder.prototype.GetGuid.call(this);
-  }
-
-  /**
-   * Copies a live source into this object through its root base.
-   * @adapted explicit root delegation because the Carbon base is outside the JavaScript superclass chain
-   * @delegates IBlueObjectBuilder#Copy
-   * @param {object} source A live object of this object's class.
-   * @param {object} [options] Graph copy row mask.
-   * @returns {?object} This object, or null when copying fails.
-   */
-  Copy(source, options)
-  {
-    return IBlueObjectBuilder.prototype.Copy.call(this, source, options);
-  }
-
-  /**
-   * Creates a copy through this object's root base.
-   * @adapted explicit root delegation because the Carbon base is outside the JavaScript superclass chain
-   * @delegates IBlueObjectBuilder#Clone
-   * @param {object} [options] Graph copy row mask.
-   * @returns {?object} A new object of this object's class, or null when copying fails.
-   */
-  Clone(options)
-  {
-    return IBlueObjectBuilder.prototype.Clone.call(this, options);
-  }
-
-  /**
-   * Creates a copy of the supplied live source through the root base.
-   * @adapted explicit static root delegation because the Carbon base is outside the JavaScript superclass chain
-   * @param {object} source The live source; its class determines the new object.
-   * @param {object} [options] Graph copy row mask.
-   * @returns {?object} A new object of the source's class, or null when copying fails.
-   */
-  static clone(source, options)
-  {
-    return IBlueObjectBuilder.clone(source, options);
-  }
-
-  /**
-   * Tells this object about selected member changes through its explicit root base.
-   * @delegates IBlueObjectBuilder#OnModified
-   * @adapted JavaScript declares the secondary root's notification door explicitly.
-   * @param {string|string[]} [keys] Explicit keys, or all declared NOTIFY members.
-   * @param {object} [options] Passed unchanged.
-   * @returns {*} The root notification result.
-   */
-  OnModified(keys, options)
-  {
-    return IBlueObjectBuilder.prototype.OnModified.call(this, keys, options);
-  }
-
-  /**
-   * Returns this object's values through its root interface.
-   * @delegates IBlueObjectBuilder#GetValues
-   * @param {object} [options] The values options.
-   * @returns {object} The values.
-   */
-  GetValues(options)
-  {
-    return IBlueObjectBuilder.prototype.GetValues.call(this, options);
-  }
-
-  /**
-   * Writes values through this object's root interface.
-   * @delegates IBlueObjectBuilder#SetValues
-   * @param {?object} values Plain values.
-   * @param {object} [options] The values options.
-   * @returns {object|false} The changes, or false.
-   */
-  SetValues(values, options)
-  {
-    return IBlueObjectBuilder.prototype.SetValues.call(this, values, options);
-  }
-
-  /**
-   * Visits this object and its declared children through its root interface.
-   * @delegates IBlueObjectBuilder#Traverse
-   * @param {Function} visit The visit callback.
-   * @param {object} [options] The traversal options.
-   * @returns {number} The number of objects visited.
-   */
-  Traverse(visit, options)
-  {
-    return IBlueObjectBuilder.prototype.Traverse.call(this, visit, options);
-  }
-
-  /**
-   * `ClassType()`: the class's Blue type information, from the class-info
-   * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the
-   * `Be::ClassInfo` its exposure macros built.
-   *
-   * @carbon
-   * @adapted Carbon's is generated per class by `EXPOSE_TO_BLUE`; one body
-   *   serves every class here, keyed by the object's constructor.
-   * @returns {ClassInfo} The concrete class's information.
-   * @delegates IBlueObjectBuilder#ClassType
-   */
-  ClassType()
-  {
-    return IBlueObjectBuilder.prototype.ClassType.call(this);
-  }
-
-  /**
-   * `QueryInterface( riid, ppv, options )`: `RootQIImpl` forwards to
-   * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )`
-   * (BlueClass.h:38-40), and so does this.
-   *
-   * @carbon
-   * @adapted the object or null is the return value in place of Carbon's
-   *   out-pointer and bool, and the class itself stands for `ClassType_()`, as
-   *   `BlueClasses.QueryThisInterface` takes it.
-   * @param {Function} riid Requested interface identity.
-   * @param {number} [options=0] `BLUEQIOPT` flags; `BEQI_SILENT` suppresses the miss log.
-   * @returns {object|null} The object, or null.
-   * @delegates IBlueObjectBuilder#QueryInterface
-   */
-  QueryInterface(riid, options = 0)
-  {
-    return IBlueObjectBuilder.prototype.QueryInterface.call(this, riid, options);
-  }
-
-  /**
-   * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * @implemented
+   * @param {object} dict The dictionary (IBlueDict).
    * @returns {void}
-   * @delegates IBlueObjectBuilder#Lock
    */
-  Lock()
+  _ReadDict(dict)
   {
-    return IBlueObjectBuilder.prototype.Lock.call(this);
+    const numEntries = this._ReadValue__Int32();
+
+    for (let i = 0; i < numEntries; ++i)
+    {
+      const key = this._ReadString();
+      const p = this._ReadIRootClass();
+
+      if (p !== null)
+      {
+        dict.AssignSubscript(key, p);
+
+        // The dictionary now owns the object
+        p.Unlock();
+      }
+    }
   }
 
   /**
-   * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
-   * zero (BlueClass.h:91-98).
+   * `PatchStringsInStructureList(structureList)`: gives each shared string member of each record the string its string
+   * table index names.
    *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
+   * Carbon: BlackReader::PatchStringsInStructureList (blue/src/BlackReader.cpp:535-572)
+   *
+   * @adapted the string goes to the member's BlueVariable, through the item class's layout field
+   *   (`ClassInfoCompile.structureLayout`), whose order is the definition's; the definition is an array, which ends at
+   *   its length where Carbon's ends at the record with no name. The index is read from the record's bytes in the data,
+   *   which Carbon's memcpy copied into the list (`listData`), since the member's variable takes a string, not an index.
+   *   `structureSize` is the size of a record in the file, which equals the list's in Carbon, which throws otherwise; a
+   *   member past it was not read, in the registered short-record case (non-carbon-extensions.md, "Black struct lists
+   *   from class layouts, including earlier Carbon revisions")
+   * @param {object} structureList The list (IBlueStructureList).
+   * @param {number} listData The offset of the records in `_data`.
+   * @param {number} structureSize The size of a record in the file.
    * @returns {void}
-   * @delegates IBlueObjectBuilder#Unlock
+   * @throws {IRootReaderException} When an index is out of range, or a member's type does not take the string.
    */
-  Unlock()
+  _PatchStringsInStructureList(structureList, listData, structureSize)
   {
-    return IBlueObjectBuilder.prototype.Unlock.call(this);
+    // Changes string table indexes stored in structure list data to actual
+    // BlueSharedString instances
+    if (structureList.GetSize() === 0)
+    {
+      return;
+    }
+    const memberDef = ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
+    for (let m = 0; m < memberDef.length; ++m)
+    {
+      const field = memberDef[m];
+      const type = field.dataType & DT_TYPE_MASK;
+      if (type === DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
+      {
+        const size = ((field.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+        for (let i = 0; i < structureList.GetSize(); ++i)
+        {
+          let value = size > 1 ? new Array(size) : null; // alloc: a member of more than one string
+          for (let j = 0; j < size; ++j)
+          {
+            const stringIndex = this._data.getUint16(listData + structureSize * i + field.offset + COMPONENT_SIZE[type] * j, true);
+            if (stringIndex >= this._strings.length)
+            {
+              throw new IRootReaderException("Invalid string index");
+            }
+            if (size > 1)
+            {
+              value[j] = this._strings[stringIndex];
+            }
+            else
+            {
+              value = this._strings[stringIndex];
+            }
+          }
+          const item = structureList.GetAt(i);
+          this._Store(field, field.index < 0 ? item : item[field.key], field.index < 0 ? field.key : field.index, value);
+        }
+      }
+    }
   }
 
   /**
-   * `GetFlags()`: the reference-lock flags (BlueClass.h:100-103).
+   * `ReadStructureList(structureList)`: the list's records, each `structureSize` bytes, which must be the list's.
    *
-   * @carbon
-   * @notSupported the flags belong to the reference count, which garbage
-   *   collection replaces.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IBlueObjectBuilder#GetFlags
+   * Carbon: BlackReader::ReadStructureList (blue/src/BlackReader.cpp:574-598)
+   *
+   * Bug (BlackReader.cpp:591-595; Carbon known defect CE-271): it does not check that the records are within the
+   * data, so a corrupt file reads past it; here the DataView throws a RangeError.
+   *
+   * @adapted a record is its item, an instance of the list's item class: `memcpy` is each member decoded from the
+   *   record's bytes (`ReadMember`) and given to its BlueVariable, through the item class's layout field
+   *   (`ClassInfoCompile.structureLayout`), as the base's handlers give a member's value; a shared string member is
+   *   given its string by PatchStringsInStructureList. Ours, registered (non-carbon-extensions.md, "Black struct lists
+   *   from class layouts, including earlier Carbon revisions"): a record that ends where a member of the list's
+   *   definition ends is read too, and the members after it keep the values the item was constructed with; any other
+   *   size throws, as Carbon's every one does
+   * @param {object} structureList The list (IBlueStructureList).
+   * @returns {void}
+   * @throws {IRootReaderException} When the records' size is not one the list reads, a member's type does not take its
+   *   value, or a string index is out of range.
    */
-  GetFlags()
+  _ReadStructureList(structureList)
   {
-    return IBlueObjectBuilder.prototype.GetFlags.call(this);
+    const numItems = this._ReadValue__Int32();
+    structureList.Resize(numItems);
+
+    const structureSize = this._ReadValue__UInt16();
+
+    if (structureList.GetStructureSize() !== structureSize &&
+      !EndsOnMember(structureList.GetStructureDefinition(), structureSize))
+    {
+      throw new IRootReaderException("Structure is not compatible with data in file");
+    }
+
+    const dataSize = numItems * structureSize;
+    const src = this._curData;
+    // Every item is of the list's one item class.
+    const fields = numItems === 0 ? [] : ClassInfoCompile.structureLayout(structureList.GetAt(0).constructor).fields;
+    for (let i = 0; i < numItems; ++i)
+    {
+      const dst = structureList.GetAt(i);
+      for (let m = 0; m < fields.length; ++m)
+      {
+        const field = fields[m];
+        if ((field.dataType & DT_TYPE_MASK) !== DT_SHAREDSTRING && MemberEnd(field) <= structureSize)
+        {
+          const value = ReadMember(this._data, src + i * structureSize + field.offset, field);
+          this._Store(field, field.index < 0 ? dst : dst[field.key], field.index < 0 ? field.key : field.index, value);
+        }
+      }
+    }
+    this._curData += dataSize;
+
+    this._PatchStringsInStructureList(structureList, src, structureSize);
   }
 
   /**
-   * `GetRefCount()` (BlueClass.h:105-108).
+   * `ReadBinaryBlock(cPersist, propertyName)`: a block of bytes, handed to the object's ICustomPersist.
    *
-   * @carbon
-   * @notSupported JavaScript garbage collection decides an object's lifetime
-   *   and reports no reference count.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IBlueObjectBuilder#GetRefCount
+   * Carbon: BlackReader::ReadBinaryBlock (blue/src/BlackReader.cpp:600-614)
+   *
+   * Bug (BlackReader.cpp:604-613; Carbon known defect CE-271): it does not check that the block is within the
+   * data, so a corrupt size reads past it; here too, up to the end of the buffer the file's bytes are a view of, and a
+   * RangeError past that.
+   *
+   * @adapted `memcpy` is the buffer's `set` from the block's bytes
+   * @param {object} cPersist The object's ICustomPersist.
+   * @param {string} propertyName The member's name.
+   * @returns {void}
    */
-  GetRefCount()
+  _ReadBinaryBlock(cPersist, propertyName)
   {
-    return IBlueObjectBuilder.prototype.GetRefCount.call(this);
+    const size = this._ReadValue__Int32();
+
+    const data = cPersist.AllocateReadBuffer(propertyName, size);
+    data.set(new Uint8Array(this._data.buffer, this._data.byteOffset + this._curData, size));
+
+    // The persist class needs to handles the data from here.
+    cPersist.SetBufferAndSize(propertyName, data, size);
+
+    this._curData += size;
   }
 
   /**
-   * `GetRootObject()`: the object's base pointer (BlueClass.h:42-45).
+   * `ReadIRoot(obj)`: an embedded object's members, read into it; the class name the file holds is not checked.
    *
-   * @carbon
-   * @adapted JavaScript has one object identity, without base-pointer offsets.
-   * @returns {IRoot} This object.
-   * @delegates IBlueObjectBuilder#GetRootObject
+   * Carbon: BlackReader::ReadIRoot (blue/src/BlackReader.cpp:617-639)
+   *
+   * @adapted `BlueCastPtr` is `QueryInterface` with BEQI_SILENT
+   * @param {object} obj The object.
+   * @returns {void}
    */
-  GetRootObject()
+  _ReadIRoot(obj)
   {
-    return IBlueObjectBuilder.prototype.GetRootObject.call(this);
+    const dataSize = this._ReadValue__UInt32();
+
+    const startPos = this._curData;
+
+    this._ReadString();
+
+    this._ReadMembers(obj, startPos + dataSize);
+
+    if (this._doInitialize)
+    {
+      // Call Initialize, if IInitialize is provided
+      const init = obj.QueryInterface(IInitialize, BEQI_SILENT);
+      if (init !== null)
+      {
+        init.Initialize();
+      }
+    }
   }
 
   /**
-   * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a
-   * reference count reaches zero (BlueClass.h:146-161).
+   * Ours: a wrapped math member, read as Carbon's embedded wrapper object and given to the wrapper's `readWrapped`.
    *
-   * @carbon
-   * @notSupported JavaScript garbage collection frees objects; nothing reaches
-   *   a zero count to delete.
-   * @returns {never}
-   * @throws {Error} Always.
-   * @delegates IBlueObjectBuilder#_FinalDelete
+   * Modelled on: IRootReaderBase::HandlePropertyIRoot's ReadIRoot of the embedded object (blue/src/IRootReader.cpp:184)
+   *
+   * @adapted the member holds our storage, so the wrapper puts the record read into it (27 November ruling: the
+   *   wrapper class is never instantiated)
+   * @param {object} entry The wrapped member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @returns {void}
    */
-  _FinalDelete()
+  _ReadWrapped(entry, holder, key)
   {
-    return IBlueObjectBuilder.prototype._FinalDelete.call(this);
+    entry.wrapped.readWrapped(this._ReadEmbeddedRecord(entry), holder[key]);
+  }
+
+  /**
+   * Ours: a wrapped math member's embedded object, framed as ReadIRoot frames one (its size, its class name, unchecked,
+   * then its members to its end), read as a record of its members' values by exposed name. Each member's row is found
+   * in the wrapper class as HandleAttribute finds it, and its value read as that type's handler reads it, with
+   * HandleAttribute's errors.
+   *
+   * Modelled on: BlackReader::ReadIRoot (blue/src/BlackReader.cpp:617-639), BlackReader::ReadMembers (:411-440),
+   * IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
+   *
+   * @adapted 27 November ruling: the wrapper class (`entry.wrapped`) is never instantiated, so its record is read in
+   *   place of Carbon's ReadIRoot into it, and `_ReadWrapped` gives it to the wrapper's `readWrapped`.
+   *   With no object there is no INotify to tell, and no Initialize: Carbon's wrappers map no IInitialize (TriMatrix,
+   *   trinity/trinity/TriMatrix_Blue.cpp:12-15)
+   * @param {object} entry The wrapped member's row.
+   * @returns {Object<string, number|boolean|bigint>} The record.
+   * @throws {IRootReaderException} When a member does not read; InvalidAttributeException for a name the wrapper class
+   *   does not persist.
+   */
+  _ReadEmbeddedRecord(entry)
+  {
+    const record = {};
+    const type = ClassInfo.exposeToBlue(entry.wrapped);
+
+    const dataSize = this._ReadValue__UInt32();
+
+    const startPos = this._curData;
+
+    this._ReadString();
+
+    while (this._curData < startPos + dataSize)
+    {
+      const attributeName = this._ReadString();
+
+      const memberEntry = this._FindEntry(attributeName, type);
+      if (memberEntry === null)
+      {
+        throw new InvalidAttributeException("Invalid attribute: " + attributeName);
+      }
+
+      const read = embeddedReaders[memberEntry.type];
+      if (read === undefined)
+      {
+        throw new IRootReaderException("Invalid attribute type: " + attributeName);
+      }
+      try
+      {
+        record[attributeName] = read.call(this);
+      }
+      catch (exc)
+      {
+        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+        if (!(exc instanceof IRootReaderException)) throw exc;
+        throw new IRootReaderException(attributeName + ": " + exc.message);
+      }
+    }
+
+    return record;
+  }
+
+  /**
+   * `SetDoInitialize(b)`.
+   *
+   * Carbon: BlackReader::SetDoInitialize (blue/src/BlackReader.cpp:641-644)
+   *
+   * @implemented
+   * @param {boolean} b Whether objects read are initialized.
+   * @returns {void}
+   */
+  SetDoInitialize(b)
+  {
+    this._doInitialize = b;
+  }
+
+  /**
+   * `SetTimeSlice(t)`: never below 0.
+   *
+   * Carbon: BlackReader::SetTimeSlice (blue/src/BlackReader.cpp:646-654)
+   *
+   * @implemented
+   * @param {number} t Seconds.
+   * @returns {void}
+   */
+  SetTimeSlice(t)
+  {
+    this._timeSlice = t;
+
+    if (this._timeSlice < 0.0)
+    {
+      this._timeSlice = 0.0;
+    }
+  }
+
+  /**
+   * `IsMemoryUsageKnown()`.
+   *
+   * Carbon: BlackReader::IsMemoryUsageKnown (blue/src/BlackReader.cpp:656-659)
+   *
+   * @implemented
+   * @returns {boolean} True.
+   */
+  IsMemoryUsageKnown()
+  {
+    return true;
+  }
+
+  /**
+   * `GetMemoryUsage()`: the data and the string tables, in bytes.
+   *
+   * Carbon: BlackReader::GetMemoryUsage (blue/src/BlackReader.cpp:661-664)
+   *
+   * Bug (BlackReader.cpp:663; Carbon known defect CE-272): it adds `sizeof( this )`, the size of a pointer, 8 on
+   * x64, not of the reader.
+   *
+   * @implemented
+   * @returns {number} Bytes.
+   */
+  GetMemoryUsage()
+  {
+    return this._dataSize + this._stringDataSize + this._wstringDataSize + 8;
+  }
+
+  /**
+   * `SetFileName(name)`: the file read, for messages.
+   *
+   * Carbon: BlackReader::SetFileName (blue/src/BlackReader.cpp:666-669)
+   *
+   * @adapted a JavaScript string is both a narrow and a wide one, so CW2A's conversion is not made
+   * @param {string} name The file's path.
+   * @returns {void}
+   */
+  SetFileName(name)
+  {
+    this._filename = name;
+  }
+
+  /**
+   * `FillStringTable(stream)`: the string table: its size, its count, then each string and its terminator, which must
+   * fill it exactly.
+   *
+   * Carbon: BlackReader::FillStringTable (blue/src/BlackReader.cpp:671-730)
+   *
+   * Bug (BlackReader.cpp:675-699; Carbon known defect CE-271): the two reads' results are not checked, so a stream
+   * that ends inside the table's header leaves its size or count unset; the size is checked against the whole stream,
+   * not what is left of it, and the table's read is not checked either, so a table longer than the rest of the stream
+   * is partly unset bytes. Here an unread value is null, and an unread byte undefined. Each string's scan reads a byte
+   * before checking that it is within the table (:709), so it reads one byte past an unterminated last string, and
+   * Carbon's string, a pointer into the table, then runs on to the next NUL past it; here it ends at the table's end.
+   *
+   * @adapted the table is the stream's own bytes, in place (`m_stringData`), and each string is decoded from them
+   *   (UTF8), where Carbon points into them; an allocation that fails throws in JavaScript, so `!m_stringData` is not
+   *   checked
+   * @param {Uint8Array} stream The file.
+   * @returns {boolean} Whether the table is valid.
+   */
+  _FillStringTable(stream)
+  {
+    // Read and process the regular string table
+    let stringTableDataSize = this._ReadValueFromStream__UInt32(stream);
+
+    // Guard against bogus values - file could be corrupt
+    if (stringTableDataSize > stream.length)
+    {
+      return false;
+    }
+
+    if (stringTableDataSize < 2)
+    {
+      return false;
+    }
+
+    const numStrings = this._ReadValueFromStream__UInt16(stream);
+    stringTableDataSize -= 2;
+
+    this._stringData = this._StreamRead(stream, stringTableDataSize);
+
+    this._strings.length = numStrings;
+
+    let p = 0;
+    const stringEnd = stringTableDataSize;
+    let i;
+    for (i = 0; (i < numStrings) && (p < stringEnd); ++i)
+    {
+      const start = p;
+      while (this._stringData[p] !== 0 && p < stringEnd)
+      {
+        ++p;
+      }
+      this._strings[i] = UTF8.decode(this._stringData.subarray(start, p));
+      if (p < stringEnd)
+      {
+        // Skip the zero terminator
+        ++p;
+      }
+    }
+
+    if (i < numStrings || p !== stringEnd)
+    {
+      this._strings.length = 0;
+      this._stringData = null;
+      return false;
+    }
+
+    this._stringDataSize = stringTableDataSize;
+    return true;
+  }
+
+  /**
+   * `FillWStringTable(stream)`: the wide string table, as FillStringTable reads the string table, in 2-byte
+   * characters.
+   *
+   * Carbon: BlackReader::FillWStringTable (blue/src/BlackReader.cpp:732-816)
+   *
+   * Bug (BlackReader.cpp:736-761; Carbon known defect CE-271): as FillStringTable's (:675-699), its reads are not
+   * checked and its size is checked against the whole stream; each string's scan reads a character before checking
+   * that it is within the table (:795).
+   *
+   * @adapted a JavaScript string is UTF-16 code units, so `wchar_t` is 2 bytes, as on Windows, and the table is the
+   *   stream's own bytes, in place (`m_wstringData`); the branch for a 4-byte `wchar_t` (:763-785) is not taken. Each
+   *   string is made of its code units, where Carbon points into them
+   * @param {Uint8Array} stream The file.
+   * @returns {boolean} Whether the table is valid.
+   */
+  _FillWStringTable(stream)
+  {
+    // Read and process the wide string table
+    let wstringTableDataSize = this._ReadValueFromStream__UInt32(stream);
+
+    // Guard against bogus values - file could be corrupt
+    if (wstringTableDataSize > stream.length)
+    {
+      return false;
+    }
+
+    if (wstringTableDataSize < 2)
+    {
+      return false;
+    }
+
+    const numWStrings = this._ReadValueFromStream__UInt16(stream);
+    wstringTableDataSize -= 2;
+
+    this._wstringData = this._StreamRead(stream, wstringTableDataSize);
+
+    this._wstrings.length = numWStrings;
+
+    let wp = 0;
+    const wstringEnd = wstringTableDataSize;
+    let i;
+    for (i = 0; (i < numWStrings) && (wp < wstringEnd); ++i)
+    {
+      let s = "";
+      while (WChar(this._wstringData, wp) !== 0 && wp < wstringEnd)
+      {
+        s += String.fromCharCode(WChar(this._wstringData, wp));
+        wp += 2;
+      }
+      this._wstrings[i] = s;
+      if (wp < wstringEnd)
+      {
+        // Skip the zero terminator
+        wp += 2;
+      }
+    }
+
+    if (i < numWStrings || wp !== wstringEnd)
+    {
+      this._wstrings.length = 0;
+      this._wstringData = null;
+      return false;
+    }
+
+    this._wstringDataSize = wstringTableDataSize;
+    return true;
+  }
+
+  /**
+   * `Cleanup()`: drops the tables' bytes, the data, the markers and the objects read; the string tables themselves
+   * stay, as in Carbon.
+   *
+   * Carbon: BlackReader::Cleanup (blue/src/BlackReader.cpp:818-835)
+   *
+   * @adapted the bytes are views of the file's, so `CCP_FREE` is dropping them; JavaScript frees them
+   * @returns {void}
+   */
+  _Cleanup()
+  {
+    this._stringData = null;
+    this._stringDataSize = 0;
+
+    this._wstringData = null;
+    this._wstringDataSize = 0;
+
+    this._data = null;
+    this._dataSize = 0;
+
+    this._curData = 0;
+    this._objectMarkers.length = 0;
+    this._referenceMap.clear();
+  }
+
+  /**
+   * `GetErrorMessage(msg)`: why the last read or CreateObject returned null.
+   *
+   * Carbon: BlackReader::GetErrorMessage (blue/src/BlackReader.cpp:837-840)
+   *
+   * @adapted the message is the return value in place of Carbon's output reference
+   * @returns {string} The message, empty for none.
+   */
+  GetErrorMessage()
+  {
+    return this._errorMessage;
+  }
+
+  /**
+   * `GetVersionsSupported()`: the Black versions read.
+   *
+   * Carbon: BlackReader::GetVersionsSupported (blue/src/BlackReader.cpp:842-848)
+   *
+   * @implemented
+   * @returns {number[]} The versions.
+   */
+  _GetVersionsSupported()
+  {
+    const versions = [];
+    versions.push(1);
+
+    return versions;
+  }
+
+  /**
+   * `CreateObjectFromFile(filename, obj)`: the root object of a file Blue's paths supply.
+   *
+   * Carbon: BlackReader::CreateObjectFromFile (blue/src/BlackReader.cpp:850-865)
+   *
+   * @adapted Blue's paths read asynchronously (`blue.paths.GetStreamFromPath`, Carbon's `BePaths->GetStreamFromPathW`),
+   *   so this is async, and the file is asked for as bytes (`accept: BlueResFileSystemForm.BYTES`, how `blue.paths`, our
+   *   stand-in for BePaths, gives a binary stream). It is the method Python calls (MAP_METHOD_AND_WRAP, BlackReader_Blue.cpp:27-35): the object is
+   *   the return value in place of Carbon's output parameter, and a failed `Be::Result<std::string>` is thrown as an
+   *   Error with its message, as the wrapper raises RuntimeError (StringBeResult.h:35-37)
+   * @param {string} filename The file's res path.
+   * @returns {Promise<object|null>} The root object, or null for a file whose root is null.
+   * @throws {Error} With the error message, when the file cannot be opened or read.
+   */
+  async CreateObjectFromFile(filename)
+  {
+    const stream = await blue.paths.GetStreamFromPath(filename, { accept: [ BlueResFileSystemForm.BYTES ] });
+
+    if (stream === null)
+    {
+      throw new Error("Couldn't open file " + filename);
+    }
+
+    this.SetFileName(filename);
+
+    return this.CreateObjectFromStream(stream.data);
+  }
+
+  /**
+   * `CreateObjectFromStream(stream, obj)`: the root object of the file.
+   *
+   * Carbon: BlackReader::CreateObjectFromStream (blue/src/BlackReader.cpp:867-879)
+   *
+   * @adapted it is the method Python calls (MAP_METHOD_AND_WRAP, BlackReader_Blue.cpp:18-26): the object is the return
+   *   value in place of Carbon's output parameter, and a failed `Be::Result<std::string>` is thrown as an Error with its
+   *   message, as the wrapper raises RuntimeError (StringBeResult.h:35-37); an empty message is success
+   *   (StringBeResult.h:23-27), so a file whose root is null returns null
+   * @param {Uint8Array} stream The file.
+   * @returns {object|null} The root object, or null.
+   * @throws {Error} With the error message, when the file cannot be read.
+   */
+  CreateObjectFromStream(stream)
+  {
+    const res = this.ReadFromStream(stream);
+    if (res !== null)
+    {
+      return res;
+    }
+    else if (this._errorMessage !== "")
+    {
+      throw new Error(this._errorMessage);
+    }
+    return null;
+  }
+
+  // IRootReaderBase, the fourth base: its methods that BlackReader does not override.
+
+  /**
+   * `HandleAttribute(attributeName, instance, notify)`: reads one attribute of `instance`, then tells `notify` when
+   * the row has NOTIFY.
+   *
+   * Carbon: IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
+   *
+   * @adapted as IRootReaderBase's: the member's BlueVariable stores the value, and `notify.OnModified` takes the
+   *   member's name
+   * @param {string} attributeName The attribute's name.
+   * @param {object} instance The object.
+   * @param {object|null} notify The object's INotify, or null.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandleAttribute
+   */
+  _HandleAttribute(attributeName, instance, notify)
+  {
+    return IRootReaderBase.prototype._HandleAttribute.call(this, attributeName, instance, notify);
+  }
+
+  /**
+   * `HandlePropertyInt64(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyInt64 (blue/src/IRootReader.cpp:275-278)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyInt64
+   */
+  _HandlePropertyInt64(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyInt64.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyUInt64(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyUInt64 (blue/src/IRootReader.cpp:280-283)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyUInt64
+   */
+  _HandlePropertyUInt64(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyUInt64.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyWCString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyWCString (blue/src/IRootReader.cpp:270-273)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyWCString
+   */
+  _HandlePropertyWCString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyWCString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyStdWString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyStdWString (blue/src/IRootReader.cpp:260-268)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyStdWString
+   */
+  _HandlePropertyStdWString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyStdWString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyStdString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyStdString (blue/src/IRootReader.cpp:253-258)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyStdString
+   */
+  _HandlePropertyStdString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyStdString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyCString(var, entry)`, also REFERENCE's handler.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyCString (blue/src/IRootReader.cpp:248-251)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyCString
+   */
+  _HandlePropertyCString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyCString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyIRootPtr(var, entry)`: the object a member points to, which must have the row's interface.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:190-214)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value, and the row's IID is its interface's registered name
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @throws {IRootReaderException} When the object does not have the row's interface.
+   * @delegates IRootReaderBase#_HandlePropertyIRootPtr
+   */
+  _HandlePropertyIRootPtr(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyIRootPtr.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyIRootWeakRef(var, entry)`: the object a weak member refers to, which must have the row's interface.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyIRootWeakRef (blue/src/IRootReader.cpp:216-246)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value, and the row's IID is its interface's registered name
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @throws {IRootReaderException} When the object does not have the row's interface.
+   * @delegates IRootReaderBase#_HandlePropertyIRootWeakRef
+   */
+  _HandlePropertyIRootWeakRef(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyIRootWeakRef.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyIRoot(var, entry)`: an embedded member, read as a list, a dictionary, a structure list or an object.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyIRoot (blue/src/IRootReader.cpp:161-188)
+   *
+   * @adapted as IRootReaderBase's: `BlueCastPtr` is `QueryThisInterface` on the member
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyIRoot
+   */
+  _HandlePropertyIRoot(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyIRoot.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyBool(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyBool (blue/src/IRootReader.cpp:156-159)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyBool
+   */
+  _HandlePropertyBool(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyBool.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyDouble(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyDouble (blue/src/IRootReader.cpp:151-154)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value, and a non-finite number reads as 0
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyDouble
+   */
+  _HandlePropertyDouble(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyDouble.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyFloatArray(var, entry)`: the row's count of floats.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyFloatArray (blue/src/IRootReader.cpp:146-149)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the values, and a non-finite number reads as 0
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyFloatArray
+   */
+  _HandlePropertyFloatArray(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyFloatArray.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyFloat(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyFloat (blue/src/IRootReader.cpp:141-144)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value, and a non-finite number reads as 0
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyFloat
+   */
+  _HandlePropertyFloat(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyFloat.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyShort(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyShort (blue/src/IRootReader.cpp:136-139)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyShort
+   */
+  _HandlePropertyShort(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyShort.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyByte(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyByte (blue/src/IRootReader.cpp:131-134)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyByte
+   */
+  _HandlePropertyByte(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyByte.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyLong(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyLong (blue/src/IRootReader.cpp:121-124)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyLong
+   */
+  _HandlePropertyLong(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyLong.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyULong(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyULong (blue/src/IRootReader.cpp:126-129)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyULong
+   */
+  _HandlePropertyULong(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyULong.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertyBinaryBlock(var, entry)`: empty in Carbon; HandleAttribute handles a binary block itself.
+   *
+   * Carbon: IRootReaderBase::HandlePropertyBinaryBlock (blue/src/IRootReader.cpp:285-288)
+   *
+   * @adapted IRootReaderBase's method, declared here because IRootReaderBase is not the JavaScript parent
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertyBinaryBlock
+   */
+  _HandlePropertyBinaryBlock(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertyBinaryBlock.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertySharedString(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertySharedString (blue/src/IRootReader.cpp:290-295)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertySharedString
+   */
+  _HandlePropertySharedString(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertySharedString.call(this, holder, key, entry);
+  }
+
+  /**
+   * `HandlePropertySharedStringW(var, entry)`.
+   *
+   * Carbon: IRootReaderBase::HandlePropertySharedStringW (blue/src/IRootReader.cpp:297-302)
+   *
+   * @adapted as IRootReaderBase's: BlueVariable stores the value
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @returns {void}
+   * @delegates IRootReaderBase#_HandlePropertySharedStringW
+   */
+  _HandlePropertySharedStringW(holder, key, entry)
+  {
+    return IRootReaderBase.prototype._HandlePropertySharedStringW.call(this, holder, key, entry);
+  }
+
+  /**
+   * `FindEntry(name, type, offs)`: the first persisted row of that name, in the class and then each class it chains
+   * to.
+   *
+   * Carbon: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-321)
+   *
+   * @adapted as IRootReaderBase's: ClassInfo's table of persisted rows by name; `offs` goes, and `includeImposters` is
+   *   ours, for Graph's reader
+   * @param {string} name The member's name.
+   * @param {object} type The class's ClassInfo.
+   * @param {boolean} [includeImposters=false] Whether our exposed rows (BLUE_IMPOSTER) are found too.
+   * @returns {object|null} The row, or null.
+   * @delegates IRootReaderBase#_FindEntry
+   */
+  _FindEntry(name, type, includeImposters = false)
+  {
+    return IRootReaderBase.prototype._FindEntry.call(this, name, type, includeImposters);
+  }
+
+  /**
+   * IRootReaderBase's (ours): gives a value read to the member's BlueVariable, which stores it.
+   *
+   * @param {object} entry The member's row.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {*} value The value, in the form `_convertFromName` names.
+   * @returns {void}
+   * @throws {IRootReaderException} When the member's type does not take the value.
+   * @delegates IRootReaderBase#_Store
+   */
+  _Store(entry, holder, key, value)
+  {
+    return IRootReaderBase.prototype._Store.call(this, entry, holder, key, value);
   }
 }
 
-// Explicit registration keeps the public Blue source importable without a decorator transform.
-// IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
+/**
+ * Ours: one wide character of a wide string table, 2 bytes, little-endian.
+ *
+ * @param {Uint8Array} data The table's bytes.
+ * @param {number} at The character's offset.
+ * @returns {number} The character's code unit.
+ */
+function WChar(data, at)
+{
+  return data[at] | (data[at + 1] << 8);
+}
+
+/**
+ * Ours: where a member of a structure definition ends in its record: its offset and its components' size.
+ *
+ * @param {object} memberDef The member (BlueStructureDefinition).
+ * @returns {number} The offset in the record after it.
+ */
+function MemberEnd(memberDef)
+{
+  const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+  return memberDef.offset + COMPONENT_SIZE[memberDef.dataType & DT_TYPE_MASK] * size;
+}
+
+/**
+ * Ours, registered (non-carbon-extensions.md, "Black struct lists from class layouts, including earlier Carbon
+ * revisions"): whether a record of `structureSize` bytes ends where a member of the definition ends.
+ *
+ * @param {object[]} sd The definition (BlueStructureDefinition).
+ * @param {number} structureSize The size of a record in the file.
+ * @returns {boolean} Whether it ends on a member.
+ */
+function EndsOnMember(sd, structureSize)
+{
+  for (let m = 0; m < sd.length; ++m)
+  {
+    if (MemberEnd(sd[m]) === structureSize)
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Ours: ReadStructureList's `memcpy` for one member of a record, as format work: the member's value decoded from the
+ * record's bytes as its data type lays them out, for its BlueVariable. A member of one component is its value, one of
+ * more an array of them, and a FLOAT32x4 member its Vector4s' floats, flat, as the bytes lie. A FLOAT16 is the half
+ * float's bits, as the record holds them. A non-finite float reads as 0 (non-carbon-extensions.md, "Non-finite numbers
+ * read as 0").
+ *
+ * @param {DataView} data The objects' bytes.
+ * @param {number} at The member's offset in them.
+ * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition.
+ * @returns {*} The value.
+ */
+function ReadMember(data, at, memberDef)
+{
+  const type = memberDef.dataType & DT_TYPE_MASK;
+  const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+  // A Vector4 is four floats.
+  const count = type === DT_FLOAT32x4 ? size * 4 : size;
+  const step = type === DT_FLOAT32x4 ? 4 : COMPONENT_SIZE[type];
+
+  if (count === 1)
+  {
+    return ReadComponent(data, at, memberDef);
+  }
+  const value = new Array(count); // alloc: the member's components, which its BlueVariable copies into its storage
+  for (let j = 0; j < count; ++j)
+  {
+    value[j] = ReadComponent(data, at + step * j, memberDef);
+  }
+  return value;
+}
+
+/**
+ * Ours: one component of a structure member, decoded from its bytes by the member's data type; a FLOAT32x4's component
+ * is one of its floats. A shared string's index is read by PatchStringsInStructureList, as Carbon's.
+ *
+ * @param {DataView} data The objects' bytes.
+ * @param {number} at The component's offset in them.
+ * @param {object} memberDef The member: its layout field, or its BlueStructureDefinition.
+ * @returns {number|boolean} The component.
+ */
+function ReadComponent(data, at, memberDef)
+{
+  const unsigned = (memberDef.dataType & DT_UNSIGNED_BIT) !== 0;
+  switch (memberDef.dataType & DT_TYPE_MASK)
+  {
+    case DT_INT8:
+      return unsigned ? data.getUint8(at) : data.getInt8(at);
+    case DT_INT16:
+      return unsigned ? data.getUint16(at, true) : data.getInt16(at, true);
+    case DT_INT32:
+      return unsigned ? data.getUint32(at, true) : data.getInt32(at, true);
+    case DT_FLOAT16:
+      return data.getUint16(at, true);
+    case DT_FLOAT32:
+    case DT_FLOAT32x4:
+      return IRootReaderBase.finiteOrZero(data.getFloat32(at, true), memberDef);
+    case DT_BOOL8:
+      return data.getUint8(at) !== 0;
+  }
+}
+
+// BlackReader_Blue.cpp:10-45, in Carbon's order. MAP_INTERFACE( BlackReader ) is the class's own entry.
 be.define({
   name: "BlackReader",
   // BlackReader.h:17-21: the C++ base list, in Carbon's order.
   inherit: [ IBlueObjectBuilder, ICacheable, IRootReader, IRootReaderBase ],
-  interfaces: [ IRootReader, IBlueObjectBuilder, ICacheable ],
+  interfaces: [ BlackReader, IRootReader, IBlueObjectBuilder, ICacheable ],
   members: [
     [ be.METHOD, "CreateObjectFromStream", be.WRAP ],
     [ be.METHOD, "CreateObjectFromFile", be.WRAP ],
-    [ be.METHOD, "GetVersionsSupported", be.WRAP ],
-    [ be.ICACHEABLE_METHODS ]
-  ]
+    [ be.METHOD, "GetVersionsSupported", be.WRAP, "_GetVersionsSupported" ]
+  ],
 })(BlackReader);
+
+/**
+ * Ours: the reader's method for a member of an embedded record, by the VARTYPE of the wrapper class's row: the method
+ * IRootReaderBase's handler for that type calls (blue/src/IRootReader.cpp:121-159, 275-283).
+ *
+ * @type {Object<number, function(): *>}
+ */
+const embeddedReaders = {
+  [VARTYPE.LONG]: BlackReader.prototype._ReadValue__Int32,
+  [VARTYPE.ULONG]: BlackReader.prototype._ReadValue__UInt32,
+  [VARTYPE.BYTE]: BlackReader.prototype._ReadValue__UInt8,
+  [VARTYPE.SHORT]: BlackReader.prototype._ReadValue__UInt16,
+  [VARTYPE.FLOAT]: BlackReader.prototype._ReadValue__Float,
+  [VARTYPE.DOUBLE]: BlackReader.prototype._ReadValue__Double,
+  [VARTYPE.BOOL]: BlackReader.prototype._ReadValue__Bool,
+  [VARTYPE.INT64]: BlackReader.prototype._ReadValue__Int64,
+  [VARTYPE.UINT64]: BlackReader.prototype._ReadValue__UInt64
+};

@@ -15,9 +15,11 @@ test("Incarna placeable static flag is read/write/persisted without notification
   const row = CjsGraph.getClassInfo(Tr2InteriorPlaceable).memberTable.find(row => row.name === "isStatic");
   const expected = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
   assert.equal(row.flags & (expected | EDITFLAGS.NOTIFY), expected);
-  const values = new GraphWriter().WriteObject(object);
-  assert.equal(values.isStatic, true);
-  const restored = new GraphReader().CreateObject(values, null, { skipInitialize: true });
+  const text = new GraphWriter().WriteObjectToString(object);
+  assert.equal(JSON.parse(text).isStatic, true);
+  const reader = new GraphReader();
+  reader.doInitialize = false;
+  const restored = reader.CreateObjectFromString(text);
   assert.equal(restored.constructor, Tr2InteriorPlaceable);
   assert.equal(restored.IsStatic(), true);
   restored.isStatic = false;

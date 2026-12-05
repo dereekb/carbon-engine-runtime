@@ -1441,7 +1441,7 @@ export class CjsSOFUpdater
 }
 
 /**
- * The row the leaf reader finds for a name (`DictReader.FindEntry`, DictReader.cpp:687-717, with `LEAF_READING`): a
+ * The row the leaf reader finds for a name (`DictReader._FindEntry`, DictReader.cpp:687-717, with `LEAF_READING`): a
  * PERSIST row, or a WRITE row with no getter, Carbon's or ours, along the class's exposure chain. The patch is written
  * through that reader, so a name it would refuse has no row here. Conversion and comparison use the row's BlueVariable.
  *
@@ -1451,7 +1451,7 @@ export class CjsSOFUpdater
  */
 function FindEntry(Constructor, name)
 {
-  return LEAF_READER.FindEntry(name, ClassInfo.exposeToBlue(Constructor));
+  return LEAF_READER._FindEntry(name, ClassInfo.exposeToBlue(Constructor));
 }
 
 /**

@@ -1,58 +1,41 @@
-# Graph values reader and writer
+# Graph reference format
 
-GraphReader and GraphWriter adapt the Carbon-shaped YAML reader/writer to values bags. They inherit
-`IRootReaderBase` member handlers and `IRootWriter` member selection, default comparison, proxy and lock scopes.
-Scalar conversion uses the existing row's BlueVariable. They introduce no shared variable-handler system.
+GraphWriter is the near-Red JSON reference writer. Production values/JSON doors use `blue.classes.graph`
+and GraphUpdater with JavaScript keys; files load through their extension's reader. Reference writer member
+names remain the exposed names; this writer is not a substitute values service.
 
-`GraphReader.CreateObject(bag, Declared, options)` accepts `_type`, operation-local `_id`/`_ref`, and declared
-member names. `Declared` supplies an omitted root type. Supplied persisted members are read in declaration
-order, regardless of bag key order; omitted members keep construction defaults. Each supplied value is written
-without comparing old values. NOTIFY runs after its member; an IInitialize class instead initializes after its
-members when enabled. There is no completion traversal. Packed structure lists append as native Red does.
+`GraphReader.CreateObjectFromString(text)` reads JSON text; `CreateObjectFromStream(bytes)` reads UTF-8
+bytes, and async `CreateObjectFromFile(path)` obtains those bytes through Blue's paths service. These doors
+return the object or throw. `ReadFromStream(bytes)` returns null for caught read errors; parsing can throw
+before that handler. `GetErrorMessage()` supplies the recorded read diagnostic. `CreateObject(objectMarker, callingProxy)` is the builder's
+marker operation, not a plain-object values API. There is no old third-argument options object.
 
-Input definitions are indexed for forward references. Reading a forward alias recursively completes its
-definition, including one nested inside a binding endpoint. Completed aliases reuse identity. References to
-the document root or to any definition still being read are rejected. Borrowed registered objects and entries
-supplied in `idMap` are not populated or initialized. Constructor-owned embedded storage retains its identity;
-an embedded member requires a definition rather than an alias.
+The reader follows the selected Red-style file contract: `_type` precedes members, names are exposed names,
+and scalar input uses JSON conversion. Definitions and `_ref` aliases follow file order; an alias before its
+definition fails. The retained anchor-length and active-reference limitations are exercised by the fresh
+reader tests. Set the native `doInitialize` property to control initialization; no old `skipEvents`, `idMap`,
+`onCreated`, `allowedOrigins` or `skipInitialize` compatibility options are supplied.
 
-Reader options are `allowedOrigins`, `initialize`/`skipInitialize`, `skipEvents`, `idMap` and `onCreated`.
-Origins default to `ClassInfo.valuesOrigins`; rows still require PERSIST. `onCreated` observes fresh allocation
-before population. `valuesMode` and `importContext` are unsupported legacy creation options and throw.
-`skipEvents` suppresses member and reader-issued list notifications, not Initialize. It does not change callbacks inside native
-constructors or collection operations themselves.
+`GraphWriter.WriteObjectToString(object)` returns JSON text. `WriteObjectToStream` writes UTF-8 and returns
+null on success; `WriteObjectToFile` awaits Blue's output service. There is no `WriteObject` bag API and no
+writer options bag. Set `_skipDefaults` on the writer to control native default omission. Every object is
+compared with a fresh uninitialized factory instance, even when defaults are included; an embedded object
+uses its supplied default. This is distinct from the values service's cached defaults.
 
-`GraphWriter.WriteObject(object, options)` returns a bag in declaration order. The first occurrence contains a
-definition; later pointers use `_ref`, adding `_id` to that definition. This maintained writer compares against
-cached class defaults when omitting defaults; embedded members use their supplied default. `full: true` or
-`skipDefaults: false` includes defaults without constructing a comparison instance. `allowedOrigins`, `refs`, `typeTags`,
-`forceTypeTags`, `metadata` and `copyOverride` control their named representation features. `copyOverride`
-applies to pointer members, not the document root, whose entry uses the native reference overload. Native persisted
-member selection remains authoritative: `persistOnly: false` and `roundTrip: true` throw pending caller migration.
-Disabling references cannot serialize cycles. Emitting a non-root cycle with references enabled does not make
-that document readable; active aliases are unsupported by the reader.
+The writer follows Red's events: `_type` names the class; a repeated pointer adds `_id` to its first definition
+and writes `{ "_ref": id }` thereafter. Null pointers stay null. An emitted cycle does not establish that a
+reader accepts active aliases. Blue metadata remains `bluemetadata`; `_meta` and `_guid` are not written.
 
-Values use named packed-record fields and ordinary numeric sequences for declared math/typed storage.
-Custom binary members are the base64 string Red writes, through the ICustomPersist buffer methods. Native
-zero-size binary output is omitted without releasing its buffer (CE-200). A structure-list member holds a
-`BlueStructureList` of item-class instances, whose layout is the item class's `meta.struct` table; Values hold it
-as an array of named records, every layout field of each record by its name. The reader appends to the rows the list
-holds (CE-240) with the list observer suspended, restoring it even after failure; already appended rows survive
-failure. This is not a new binary format.
+Scalar values pass through their row's `ConvertToJSON`. Nonfinite floats become strings, exact 64-bit integers
+are decimal strings, and JSON loses negative zero's sign. Wrapped math stays flat. Custom binary members use
+the native Base64 free functions: empty output omits the member without releasing its buffer (CE-200), and
+one byte releases its buffer before the retained malformed-output refusal (CE-199). Reader binary calls use
+the same byte-buffer decoder, including the selected CE-268 incomplete-group/capacity behavior.
 
-Structure fields use the existing Graph variable conversions of the item class's rows, including integer width
-coercion and boolean integer inputs; the stricter list script converter is not used.
-The maintained Red reader and writer also handle owner-held structure lists. Earlier proofs that covered only
-declared-row reads remain limited to that coverage; they do not establish a later implementation's round trip.
+Reference structure lists have a `structure` definition and positional `items`, like Red, in both the writer
+and the selected GraphReader. Black and Red retain their separate byte/text controls and native wire member
+names. The reference format is separate from the public values service's representation.
 
-`CreateObjectFromString` and `WriteObjectToString` handle JSON at the boundary (`GraphReader.parseJSON`,
-`GraphWriter.stringifyJSON`) and convert members with each row variable's `ConvertFromJSON` and `ConvertToJSON`;
-`CreateObject` and `WriteObject` use `ConvertFromValues` and `ConvertToValues`, whose floats are plain numbers, NaN
-and the infinities included. Exact 64-bit integers become decimal strings in JSON and return through their declared
-integer converter. In JSON a float member's non-finite number is the text `String` gives it ("NaN", "Infinity",
-"-Infinity"); a read converts it back, then the reader's rule replaces it with 0 and logs it. Blue metadata remains
-`bluemetadata`, distinct from document-format metadata.
-
-The explicit `CjsGraph.fromValues/getValues` doors resolve these registered classes. The old `from/get` callers
-have not yet migrated; no legacy algorithm is used as fallback by these new doors. Live updates and Copier are
-separate operations and are unchanged by this format.
+`CjsGraph.getValues` and `CjsGraph.fromValues` are retired convenience doors. Use the root's `GetValues`
+and static `from` for values through the graph service. No compatibility alias or reader-option fallback is
+installed; native Copier and file-format readers remain separate operations.

@@ -1,766 +1,1281 @@
-// Source: blue/src/YamlWriter.h
-// Source: blue/src/YamlWriter.cpp
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BlueStructureDataType } from "../../../global/consts/blue.js";
-import { BlueStructureList } from "../../exposure/BlueStructureList.js";
+// Source: blue/src/YamlWriter.h:16-84 (YamlWriter)
+// Source: blue/src/YamlWriter.cpp:15-616
+// Source: blue/src/YamlWriter_Blue.cpp:8-51 (BLUE_DEFINE, the exposure)
+//
+// Red's writer. Carbon adds libyaml emitter events and libyaml writes them as text; here each event is the `yaml`
+// package's node for it, made where Carbon adds the event, and the package writes the document once. A double-quoted
+// scalar's text is libyaml's, from one function of ours (DoubleQuotedScalarText).
+import { Document, YAMLMap, YAMLSeq, Scalar, Alias, Pair, isDocument, isSeq, isCollection } from "yaml";
+import { IRoot } from "../../exposure/IRoot.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
-import { exposure as be } from "#be";
-import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
-import { IRootWriter } from "../../format/IRootWriter.js";
-import { Base64 } from "../../format/Base64.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { meta, type } from "../../../global/blueexposure/index.js";
+import { exposure as be } from "../../../global/blueexposure/be.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
+import { BlueMemberIterator } from "../../../global/blueexposure/BlueMemberIterator.js";
+import { BlueStructureDataType, VARTYPE } from "../../../global/consts/blue.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { IRootWriter } from "../../format/IRootWriter.js";
+import { BlueStructureList } from "../../exposure/BlueStructureList.js";
+import { toBase64 } from "../../format/Base64.js";
+import "../../io/MemStream.js";
+
+const {
+  DT_INT8, DT_INT16, DT_INT32, DT_FLOAT16, DT_FLOAT32, DT_SHAREDSTRING, DT_FLOAT32x4, DT_BOOL8,
+  DT_TYPE_MASK, DT_UNSIGNED_BIT, DT_SIZE_OFFSET, DT_SIZE_MASK
+} = BlueStructureDataType;
 
 /**
- * Authoring metadata safe to publish. Adapted from YamlWriter.cpp:333:
- * Carbon emits every key; private authoring paths can identify a person's
- * machine, so output takes an explicit allow-list.
- * Reading metadata is unrestricted; this policy applies only to writing.
+ * libyaml's `YAML_ANY_SCALAR_STYLE`: the emitter chooses, plain where it can. A scalar node's format, for which the
+ * package's own string tag writes the text.
  */
-const YAML_WRITER_METADATA_KEYS = new Set([
-  "nodePosition", "typeID", "SofDna", "SofParentHullName", "sof_source_id"
-]);
+const YAML_ANY_SCALAR_STYLE = null;
 
-/** Carbon's YAML writer, using buffered yaml nodes in place of libyaml events. */
+/** libyaml's `YAML_DOUBLE_QUOTED_SCALAR_STYLE`: a scalar node's format, for which YAML_DOUBLE_QUOTED_SCALAR_TAG writes the text. */
+const YAML_DOUBLE_QUOTED_SCALAR_STYLE = "YAML_DOUBLE_QUOTED_SCALAR_STYLE";
 
+/** libyaml's `YAML_ANY_SEQUENCE_STYLE`: block, or `[]` when empty; a sequence node without a style. */
+const YAML_ANY_SEQUENCE_STYLE = null;
+
+/** libyaml's `YAML_FLOW_SEQUENCE_STYLE`. */
+const YAML_FLOW_SEQUENCE_STYLE = true;
+
+/**
+ * Ours: the string tag for a scalar of YAML_DOUBLE_QUOTED_SCALAR_STYLE, whose text is libyaml's
+ * (DoubleQuotedScalarText). It is the default string tag, so no tag is written.
+ */
+const YAML_DOUBLE_QUOTED_SCALAR_TAG = {
+  tag: "tag:yaml.org,2002:str",
+  default: true,
+  format: YAML_DOUBLE_QUOTED_SCALAR_STYLE,
+  identify: value => typeof value === "string",
+  stringify: scalar => DoubleQuotedScalarText(scalar.value)
+};
+
+/**
+ * The document's options. The failsafe schema resolves no tags, so the package writes Carbon's number text and `null`
+ * as plain scalars, as libyaml writes any text Carbon gives it, where the core schema would quote them.
+ */
+const YAML_DOCUMENT_OPTIONS = { schema: "failsafe", customTags: [ YAML_DOUBLE_QUOTED_SCALAR_TAG ] };
+
+/**
+ * The emitter's settings (YamlWriter.cpp:57-67): an indent of 4; canonical and unicode stay off (unicode off is in
+ * DoubleQuotedScalarText). As the package takes them: a sequence that is a mapping's value is indented as little as
+ * the package allows (`indentSeq`), where libyaml gives it the mapping's indent; flow sequences without inner spaces;
+ * and no line is folded (`lineWidth`), where libyaml breaks a flow sequence or a quoted scalar past column 80.
+ */
+const YAML_EMITTER_OPTIONS = {
+  indent: 4,
+  indentSeq: false,
+  flowCollectionPadding: false,
+  lineWidth: 0
+};
+
+/**
+ * `YamlWriter`: writes an object, and what it holds, as Red text.
+ *
+ * Carbon: YamlWriter (blue/src/YamlWriter.h:16-84)
+ *
+ * Carbon's constructor calls Cleanup (YamlWriter.cpp:15-18), which sets what the fields start as.
+ *
+ * @adapted Carbon hands libyaml emitter events and libyaml writes the text (YamlWriter.cpp:52-84); JavaScript has no
+ *   libyaml, so each event is the `yaml` package's node for it, added where Carbon adds the event, and the package
+ *   writes the document once, with the options that come closest to libyaml's output for Carbon's settings.
+ */
 export class YamlWriter extends IRootWriter
 {
-  /** m_classEventMap: source identities to their first mapping events. @carbon */
-  _classEventMap = new Map();
-
-  /** @carbon */
+  /**
+   * `m_dataStream`: the stream written to, while a write runs.
+   *
+   * @type {object|null}
+   */
   _dataStream = null;
-  /** @carbon */
+
+  /**
+   * `m_anchorNumber`: the next anchor's number.
+   *
+   * @type {number}
+   */
   _anchorNumber = 0;
-  _document = null;
-  /** @carbon */
+
+  /**
+   * `m_events`: the events added, in order.
+   *
+   * @adapted the events are the yaml package's nodes, which hold one another: this holds the document and the
+   *   collections open in it, innermost last, where the next node goes.
+   * @type {Array<Document|YAMLMap|YAMLSeq>}
+   */
   _events = [];
 
   /**
-   * Emits UTF-8 through IBlueStream.Write. Adapted: yaml emits one buffered
-   * string rather than calling a native output callback for each chunk.
-   * Carbon's Result<void> success is represented by undefined.
+   * `m_classEventMap`: each object written to its mapping's start event, which gets an anchor when the object is
+   * written again.
    *
-   * @adapted
-   * @param {object} root Root object.
-   * @param {object} stream Host IBlueStream-shaped sink with Write(bytes, size).
-   * @returns {void}
+   * @type {Map<object, YAMLMap>}
    */
-
-  WriteObjectToStream(root, stream)
-  {
-    const text = this.WriteObjectToString(root);
-    this._dataStream = stream;
-    try
-    {
-      const bytes = new TextEncoder().encode(text);
-      // CE-201, YamlWriter.cpp:67-76 quirk: failed output is logged, but the method
-      // still returns success. Do not turn a short write into an exception.
-      if (!this._WriteToStream(bytes, bytes.byteLength)) this._ReportError("write error");
-    }
-    finally { this._Cleanup(); }
-  }
+  _classEventMap = new Map();
 
   /**
-   * Returns the C++ output string. Adapted: yaml owns AST nodes rather than
-   * libyaml events; its flow wrapping and escaping may differ from libyaml.
+   * Cleanup, as Carbon's.
    *
-   * @adapted
-   * @param {object} root Root object.
-   * @returns {string} Red text.
+   * Carbon: ~YamlWriter (blue/src/YamlWriter.cpp:20-23).
+   *
+   * @implemented
+   * @returns {void}
    */
-
-  WriteObjectToString(root)
+  _Destructor()
   {
     this._Cleanup();
+  }
+
+  /**
+   * `WriteToStreamStatic(data, buffer, size)`: the emitter's output callback, routed to the writer.
+   *
+   * Carbon: YamlWriter::WriteToStreamStatic (blue/src/YamlWriter.cpp:25-28)
+   *
+   * @implemented
+   * @param {YamlWriter} data The writer.
+   * @param {Uint8Array} buffer The bytes.
+   * @param {number} size How many.
+   * @returns {boolean} Whether they were all written.
+   */
+  static writeToStreamStatic(data, buffer, size)
+  {
+    return data._WriteToStream(buffer, size);
+  }
+
+  /**
+   * `WriteToStream(buffer, size)`: writes the bytes to the stream.
+   *
+   * Carbon: YamlWriter::WriteToStream (blue/src/YamlWriter.cpp:30-34)
+   *
+   * @adapted the result is a boolean where Carbon returns 1 or 0
+   * @param {Uint8Array} buffer The bytes.
+   * @param {number} size How many.
+   * @returns {boolean} Whether they were all written.
+   */
+  _WriteToStream(buffer, size)
+  {
+    const written = this._dataStream.Write(buffer, size);
+    return written === size;
+  }
+
+  /**
+   * `WriteObjectToStream(root, stream)`: writes `root` as one YAML document to the stream.
+   *
+   * Carbon: YamlWriter::WriteObjectToStream (blue/src/YamlWriter.cpp:36-89)
+   *
+   * Bug (YamlWriter.cpp:74-79, 86-88; Carbon known defect CE-201): a failed emit is logged and the result is still
+   * success.
+   *
+   * @adapted the stream and document events are the yaml package's document, which writes itself once, as UTF-8,
+   *   through WriteToStreamStatic; Carbon feeds libyaml one event at a time. A failed emit writes nothing, where
+   *   libyaml has written the text before the failure: the package builds the text whole, so it has none to write.
+   *   The result is null, Carbon's empty `Be::Result`.
+   * @param {object} root The object.
+   * @param {object} stream The stream (IBlueStream).
+   * @returns {null} Success, always.
+   */
+  WriteObjectToStream(root, stream)
+  {
+    this._Cleanup();
+
+    this._dataStream = stream;
+
+    // Wrapper events to properly enclose the YAML document:
+    this._events.push(new Document(undefined, YAML_DOCUMENT_OPTIONS));
+
+    this._WriteIRoot__DefaultInstance(root, null);
+
+    // Terminate YAML document properly
+    const document = this._events.pop();
+
+    let text = "";
     try
     {
-      this._document = new Document(undefined, { customTags: [
-        { tag: "tag:yaml.org,2002:float", default: true, format: "CARBON",
-          identify: value => typeof value === "number", test: /^(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)|[-+]?(?:inf|nan))$/,
-          stringify: node => node.source },
-        { tag: "tag:yaml.org,2002:str", default: true, format: "CARBON_QUOTED",
-          identify: value => typeof value === "string", stringify: node => YamlWriter._Quote(node.value) },
-        { tag: "tag:yaml.org,2002:str", default: true, format: "CARBON_PLAIN",
-          identify: value => typeof value === "string", stringify: node => node.value }
-      ] });
-      this._WriteIRoot__Reference(root, null);
-      return this._document.toString({
-        indent: 4, indentSeq: false, lineWidth: 80,
-        flowCollectionPadding: false, directives: false
-      });
+      text = document.toString(YAML_EMITTER_OPTIONS);
     }
-    finally { this._Cleanup(); }
+    catch (error)
+    {
+      CcpLog.CCP_LOGERR(error.message);
+    }
+
+    const output = new TextEncoder().encode(text);
+    if (!YamlWriter.writeToStreamStatic(this, output, output.length))
+    {
+      // libyaml's problem when its output callback fails.
+      CcpLog.CCP_LOGERR("write error");
+    }
+
+    this._Cleanup();
+
+    return null;
   }
 
   /**
-   * Writes an unquoted member name; yaml may quote syntactically ambiguous names.
+   * `WriteObjectToString(root, output)`: `root` as Red text, written to a MemStream.
    *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteMemberName(key) { this._AddScalarEvent(key); }
-
-  /**
-   * Emits a signed byte after C++ argument conversion.
+   * Carbon: YamlWriter::WriteObjectToString (blue/src/YamlWriter.cpp:92-107)
    *
-   * @implemented
-   * @carbon
+   * @adapted the text is the return value, as Python's wrap returns it, in place of Carbon's output parameter and its
+   *   empty `Be::Result`; it is the stream's UTF-8 bytes decoded
+   * @param {object} root The object.
+   * @returns {string} The text.
    */
-
-  _WriteInt8(value) { this._WriteInt32((Number(value) << 24) >> 24); }
-
-  /**
-   * Emits a signed short after C++ argument conversion.
-   *
-   * @implemented
-   * @carbon
-   */
-
-  _WriteInt16(value) { this._WriteInt32((Number(value) << 16) >> 16); }
-
-  /**
-   * Emits signed decimal int32.
-   *
-   * @implemented
-   * @carbon
-   */
-
-  _WriteInt32(value) { this._AddScalarEvent(Number(value) | 0); }
-
-  /**
-   * Emits unsigned decimal uint32.
-   *
-   * @implemented
-   * @carbon
-   */
-
-  _WriteUInt32(value) { this._AddScalarEvent(Number(value) >>> 0); }
-
-  /**
-   * BigInt replaces native int64 storage without passing through Number.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteInt64(value) { this._AddScalarEvent(BigInt.asIntN(64, BigInt(value))); }
-
-  /**
-   * BigInt replaces native uint64 storage without passing through Number.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteUInt64(value) { this._AddScalarEvent(BigInt.asUintN(64, BigInt(value))); }
-
-  /**
-   * Emits %.7f, retaining one fraction digit; BigInt arithmetic replaces printf.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteFloat(value) { this._AddScalarEvent(Math.fround(value), "number", YamlWriter._Fixed(Math.fround(value), 7)); }
-
-  /**
-   * Emits %.12f, retaining one fraction digit; BigInt arithmetic replaces printf.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteDouble(value) { this._AddScalarEvent(value, "number", YamlWriter._Fixed(value, 12)); }
-
-  /**
-   * JS strings already hold Unicode; output is quoted and non-ASCII escaped.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteChar(value) { this._AddScalarEvent(String(value).split("\0", 1)[0], "quoted"); }
-
-  /**
-   * A native null wide pointer becomes null; JS strings replace wchar_t storage.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteWChar(value)
+  WriteObjectToString(root)
   {
-    if (value === null) this._AddScalarEvent(null);
-    else this._WriteChar(value);
+    const ms = BeClasses.CreateInstance("MemStream");
+
+    this.WriteObjectToStream(root, ms);
+
+    const size = ms.GetSize();
+    const data = ms.LockData(size);
+
+    const output = new TextDecoder().decode(data.subarray(0, size));
+    ms.UnlockData();
+
+    return output;
   }
 
   /**
-   * Takes the owner's returned Uint8Array in place of C++ output pointers.
-   * Base64 bytes stay one scalar, as Carbon emits them.
-   * A one-byte block cannot form a yaml AST: report that native malformed-event
-   * bug as an error instead of silently producing a repaired block.
+   * `WriteFloat(value)`: `%.7f`, its trailing zeroes trimmed.
    *
-   * @adapted
-   * @carbon
+   * Carbon: YamlWriter::WriteFloat (blue/src/YamlWriter.cpp:144-152)
+   *
+   * @adapted the parameter is a float, so the number is rounded to one first (`Math.fround`), as C++ converts the
+   *   argument; `sprintf_s` is FormatFixed
+   * @param {number} value The value.
+   * @returns {void}
    */
-
-  _WriteBinaryBlock(persist, propertyName)
+  _WriteFloat(value)
   {
-    const buffer = persist.GetWriteBufferAndSize(propertyName);
-    const size = buffer.byteLength;
-    // Bug (YamlWriter.cpp:157-162; Carbon known defect CE-200): an empty buffer is skipped and never released.
-    if (size === 0) return;
+    const buffer = TrimTrailingZeroes(FormatFixed(Math.fround(value), 7));
+
+    this._AddScalarEvent(buffer);
+  }
+
+  /**
+   * `WriteBinaryBlock(cPersist, propertyName)`: the member's name and its bytes in base 64, when it has any.
+   *
+   * Carbon: YamlWriter::WriteBinaryBlock (blue/src/YamlWriter.cpp:154-184)
+   *
+   * Bug (YamlWriter.cpp:158-162; Carbon known defect CE-200): an empty buffer returns without ReleaseWriteBuffer.
+   *
+   * Fixes CE-199 (YamlWriter.cpp:155-175): the base 64 buffer is twice the bytes, and one byte needs four characters,
+   * so ToBase64 fails for a block of one byte and Carbon writes the member's name without a value; here it throws
+   * (a known departure that stays).
+   *
+   * @adapted the buffer is GetWriteBufferAndSize's return value, its length the size. Carbon's scalar carries the tag
+   *   `!!binary` with plain_implicit set, and libyaml writes no tag for such an event, so the scalar is
+   *   AddScalarEvent's for YAML_ANY_SCALAR_STYLE; the characters are ASCII, so the text is their codes decoded.
+   * @param {object} cPersist The object's ICustomPersist.
+   * @param {string} propertyName The member's name.
+   * @returns {void}
+   */
+  _WriteBinaryBlock(cPersist, propertyName)
+  {
+    const buffer = cPersist.GetWriteBufferAndSize(propertyName);
+    const bufferSize = buffer.length;
+    if (bufferSize === 0)
+    {
+      return;
+    }
     this._WriteMemberName(propertyName);
 
-    // Fixes CE-199: Carbon's YamlWriter.cpp:167 / Base64.cpp:39 bug allocates
-    // two bytes for four base64 characters and emits a key without a value;
-    // ours throws explicitly because yaml's AST cannot emit that broken stream. Carbon still releases the buffer
-    // there (YamlWriter.cpp:181-182), so ours releases it before throwing.
-    if (size === 1)
+    let nLenOut = bufferSize * 2;
+    // the outputted size is roughly 1.37 the original size
+    // bytes = (string_length(encoded_string) - 814) / 1.37
+    // We just play it safe and make it 2x the size.
+    const outBuffer = new Uint8Array(nLenOut);
+    nLenOut = toBase64(buffer, bufferSize, outBuffer, nLenOut);
+    if (nLenOut > 0)
     {
-      persist.ReleaseWriteBuffer(buffer);
+      this._AddScalarEvent(new TextDecoder().decode(outBuffer.subarray(0, nLenOut)));
+    }
+    else
+    {
+      // Fixes CE-199 (YamlWriter.cpp:155-175): Carbon leaves the name without a value. The buffer is released first,
+      // as Carbon releases it whatever ToBase64 gives (:181-182).
+      cPersist.ReleaseWriteBuffer(buffer);
       throw new Error("YamlWriter: Carbon's one-byte binary block produces malformed YAML.");
     }
-    // YamlWriter.cpp:176 sets plain_implicit=1: the !!binary tag is omitted
-    // when the encoded value can be emitted in plain style.
-    this._AddScalarEvent(Base64.ToBase64(buffer), "raw");
-
-    persist.ReleaseWriteBuffer(buffer);
+    cPersist.ReleaseWriteBuffer(buffer);
   }
 
   /**
-   * Begins a block sequence using an AST node in place of a sequence-start event.
+   * `WriteDouble(value)`: `%.12f`, its trailing zeroes trimmed.
    *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteVectorBegin(_size)
-  {
-    const node = new YAMLSeq(this._document.schema);
-    this._AddEvent(node);
-    this._events.push({ node, key: null });
-  }
-
-  /**
-   * Ends the current sequence; AST ownership replaces the native end event.
+   * Carbon: YamlWriter::WriteDouble (blue/src/YamlWriter.cpp:186-194)
    *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteVectorEnd(_size) { this._events.pop(); }
-
-  /**
-   * Flow scalar sequence, with each value rounded as a native float.
+   * Bug (YamlWriter.cpp:188-189; Carbon known defect CE-274): the buffer is 64 bytes, and a double of 10^50 or
+   * more, or -10^49 or less, prints longer, so `sprintf_s` calls the invalid parameter handler; here the digits are
+   * written, as JavaScript has no fixed buffer to overrun.
    *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteFloatArray(values, numValues)
-  {
-    this._WriteVectorBegin(numValues);
-    this._events.at(-1).node.flow = true;
-    for (let i = 0; i < numValues; ++i) this._WriteFloat(values[i]);
-    this._WriteVectorEnd(numValues);
-  }
-
-  /**
-   * Emits rows without allocating numeric scratch; JS indexes replace pointer increments.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteFloatMatrix(values, numRows, numColumns)
-  {
-    this._WriteVectorBegin(numRows);
-    for (let row = 0; row < numRows; ++row)
-    {
-      this._WriteVectorBegin(numColumns);
-      this._events.at(-1).node.flow = true;
-      for (let column = 0; column < numColumns; ++column) this._WriteFloat(values[row * numColumns + column]);
-      this._WriteVectorEnd(numColumns);
-    }
-    this._WriteVectorEnd(numRows);
-  }
-
-  /**
-   * Native %g six-significant-digit spelling for packed FLOAT32x4 values.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteFloatSequence(values, count)
-  {
-    this._WriteVectorBegin(count);
-    this._events.at(-1).node.flow = true;
-    for (let i = 0; i < count; ++i)
-    {
-      const value = Math.fround(values[i]);
-      this._AddScalarEvent(value, "number", YamlWriter._General(value));
-    }
-    this._WriteVectorEnd(count);
-  }
-
-  /**
-   * Records the first mapping before writing its type, metadata and native members (YamlWriter.cpp:322-345).
-   *
-   * @adapted metadata output is restricted to YAML_WRITER_METADATA_KEYS to
-   *   avoid publishing machine-identifying authoring paths.
-   * @carbon
-   */
-
-  _WriteIRoot__Reference(instance, defaultInstance)
-  {
-    const mapping = this._AddMappingStartEvent();
-    this._classEventMap.set(instance, mapping);
-    this._WriteMemberName("type");
-    this._AddScalarEvent(ClassInfo.exposeToBlue(instance.constructor).classId);
-    const metadata = BeObjectMetadata.GetMetadata(instance);
-    if (metadata)
-    {
-      const keys = Object.keys(metadata).filter(key => YAML_WRITER_METADATA_KEYS.has(key)).sort();
-      if (keys.length)
-      {
-        this._WriteMemberName(BLUE_OBJECT_METADATA_KEY);
-        this._AddMappingStartEvent();
-        for (const key of keys)
-        {
-          this._WriteChar(key);
-          this._WriteChar(metadata[key]);
-        }
-        this._AddMappingEndEvent();
-      }
-    }
-    this._WriteMembers(instance, defaultInstance);
-    this._AddMappingEndEvent();
-  }
-
-  /**
-   * Anchors are retrofitted on second sight (YamlWriter.cpp:349-382).
-   *
-   * @adapted JavaScript identity replaces adjusted native IRoot pointers; Lock/Unlock retain its temporary scope.
-   * @carbon
-   */
-
-  _WriteIRoot__Pointer(instance)
-  {
-    if (instance === null || instance === undefined) return this._AddScalarEvent(null);
-    this._Lock(instance);
-    try
-    {
-      const written = this._classEventMap.get(instance);
-      if (written)
-      {
-        written.anchor ??= "ID" + this._anchorNumber++;
-        this._AddAliasEvent(written.anchor);
-      }
-      else this._WriteIRoot__Reference(instance, null);
-    }
-    finally { this._Unlock(instance); }
-  }
-
-  /**
-   * Writes the native structure definition and each component by its data-type code (YamlWriter.cpp:440-639).
-   * @adapted Each field is read from the record's field for it (its key and index) in place of its byte offset;
-   *   FLOAT16 members hold their half bits.
-   * @param {import("../../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
+   * @adapted `sprintf_s` is FormatFixed
+   * @param {number} value The value.
    * @returns {void}
    */
-  _WriteStructureList(list)
+  _WriteDouble(value)
   {
-    const { fields } = list.GetItemLayout();
-    const size = list.GetSize();
-    this._AddMappingStartEvent();
-    this._WriteMemberName("structure");
-    this._WriteVectorBegin(fields.length);
-    this._events.at(-1).node.flow = true;
-    for (const field of fields)
-    {
-      this._WriteVectorBegin(3);
-      this._events.at(-1).node.flow = true;
-      this._WriteChar(field.name);
-      this._WriteInt32(field.dataType);
-      this._WriteInt32(field.offset);
-      this._WriteVectorEnd(3);
-    }
-    this._WriteVectorEnd(fields.length);
-    this._WriteMemberName("items");
-    this._WriteVectorBegin(size);
-    for (let i = 0; i < size; ++i)
-    {
-      const item = list.GetAt(i);
-      this._WriteVectorBegin(fields.length);
-      this._events.at(-1).node.flow = true;
-      for (const field of fields)
-      {
-        const storage = item[field.key];
-        const value = field.index >= 0 ? storage[field.index] : storage;
-        this._WriteStructureMember(value, field.dataType);
-      }
-      this._WriteVectorEnd(fields.length);
-    }
-    this._WriteVectorEnd(size);
-    this._AddMappingEndEvent();
+    const buffer = TrimTrailingZeroes(FormatFixed(value, 12));
+
+    this._AddScalarEvent(buffer);
   }
 
   /**
-   * Dispatches the native packed member loop, including unsigned promotion and half-bit conversion.
-   * @adapted Component indices replace native pointer increments (YamlWriter.cpp:497-630).
-   * @param {*} value The member's scalar or component storage.
-   * @param {number} dataType BlueStructureDataType bits.
+   * `WriteInt8(value)`: as WriteInt32.
+   *
+   * Carbon: YamlWriter::WriteInt8 (blue/src/YamlWriter.cpp:196-199)
+   *
+   * Bug (IRootWriter.cpp:84-85; Carbon known defect CE-275): a BYTE member's value is a `uint8_t`
+   * (BlueTypes.h:269) and the parameter an `int8_t`, so 128 to 255 is written as -128 to -1; the reader casts it back.
+   *
+   * @adapted the parameter is an `int8_t`, so the number is cast to one first, as C++ converts the argument (a bool is
+   *   1 or 0)
+   * @param {number|boolean} value The value.
    * @returns {void}
    */
-  _WriteStructureMember(value, dataType)
+  _WriteInt8(value)
   {
-    const T = BlueStructureDataType;
-    const kind = dataType & T.DT_TYPE_MASK;
-    const count = ((dataType & T.DT_SIZE_MASK) >> T.DT_SIZE_OFFSET) + 1;
-    const unsigned = (dataType & T.DT_UNSIGNED_BIT) !== 0;
-    if (count > 1)
-    {
-      this._WriteVectorBegin(count);
-      this._events.at(-1).node.flow = true;
-    }
-    for (let i = 0; i < count; ++i)
-    {
-      const component = count === 1 ? value : kind === T.DT_FLOAT32x4 ? value.subarray(i * 4, i * 4 + 4) : value[i];
-      switch (kind)
-      {
-        case T.DT_INT8:
-          if (unsigned) this._WriteInt32(Number(component) & 0xff);
-          else this._WriteInt8(component);
-          break;
-        case T.DT_INT16: this._WriteInt32(unsigned ? Number(component) & 0xffff : (Number(component) << 16) >> 16); break;
-        case T.DT_INT32:
-          if (unsigned) this._WriteInt64(Number(component) >>> 0);
-          else this._WriteInt32(component);
-          break;
-        case T.DT_FLOAT32: this._WriteFloat(component); break;
-        case T.DT_FLOAT16: this._WriteFloat(BlueStructureList.blueFloat16To32(component)); break;
-        case T.DT_SHAREDSTRING: this._WriteChar(component); break;
-        case T.DT_FLOAT32x4: this._WriteFloatSequence(component, 4); break;
-        case T.DT_BOOL8: this._WriteInt8(component ? 1 : 0); break;
-      }
-    }
-    if (count > 1) this._WriteVectorEnd(count);
+    this._WriteInt32((value << 24) >> 24);
   }
 
   /**
-   * Releases AST and reference state.
+   * `WriteInt16(value)`: as WriteInt32.
    *
-   * @adapted Garbage collection replaces native event deletion; the class-event map keeps no old objects.
-   * @carbon
+   * Carbon: YamlWriter::WriteInt16 (blue/src/YamlWriter.cpp:201-204)
+   *
+   * Bug (IRootWriter.cpp:88-89; Carbon known defect CE-275): a SHORT member's value is a `uint16_t`
+   * (BlueTypes.h:270) and the parameter an `int16_t`, so 32768 to 65535 is written as -32768 to -1; the reader casts it
+   * back.
+   *
+   * @adapted the parameter is an `int16_t`, so the number is cast to one first, as C++ converts the argument
+   * @param {number} value The value.
+   * @returns {void}
    */
+  _WriteInt16(value)
+  {
+    this._WriteInt32((value << 16) >> 16);
+  }
 
+  /**
+   * `WriteInt32(value)`: `%d`.
+   *
+   * Carbon: YamlWriter::WriteInt32 (blue/src/YamlWriter.cpp:206-211)
+   *
+   * @implemented
+   * @param {number} value The value.
+   * @returns {void}
+   */
+  _WriteInt32(value)
+  {
+    const buffer = String(value);
+    this._AddScalarEvent(buffer);
+  }
+
+  /**
+   * `WriteUInt32(value)`: `%u`.
+   *
+   * Carbon: YamlWriter::WriteUInt32 (blue/src/YamlWriter.cpp:213-218)
+   *
+   * @implemented
+   * @param {number} value The value.
+   * @returns {void}
+   */
+  _WriteUInt32(value)
+  {
+    const buffer = String(value);
+    this._AddScalarEvent(buffer);
+  }
+
+  /**
+   * `WriteInt64(value)`: `%I64d`.
+   *
+   * Carbon: YamlWriter::WriteInt64 (blue/src/YamlWriter.cpp:220-231)
+   *
+   * @adapted the value is a number, or a bigint beyond a safe integer, as a 64-bit member holds it
+   * @param {number|bigint} value The value.
+   * @returns {void}
+   */
+  _WriteInt64(value)
+  {
+    const buffer = String(value);
+    this._AddScalarEvent(buffer);
+  }
+
+  /**
+   * `WriteUInt64(value)`: `%I64u`.
+   *
+   * Carbon: YamlWriter::WriteUInt64 (blue/src/YamlWriter.cpp:233-244)
+   *
+   * @adapted the value is a number, or a bigint beyond a safe integer, as a 64-bit member holds it
+   * @param {number|bigint} value The value.
+   * @returns {void}
+   */
+  _WriteUInt64(value)
+  {
+    const buffer = String(value);
+    this._AddScalarEvent(buffer);
+  }
+
+  /**
+   * `WriteWChar(value)`: the string double-quoted, or a plain `null` for none.
+   *
+   * Carbon: YamlWriter::WriteWChar (blue/src/YamlWriter.cpp:246-265)
+   *
+   * @adapted a JavaScript string is already its characters, which become UTF-8 when the document is written; Carbon
+   *   converts the wide string to UTF-8 here
+   * @param {string|null} value The string.
+   * @returns {void}
+   */
+  _WriteWChar(value)
+  {
+    if (value !== null)
+    {
+      this._AddScalarEvent(value, YAML_DOUBLE_QUOTED_SCALAR_STYLE);
+    }
+    else
+    {
+      this._AddScalarEvent("null");
+    }
+  }
+
+  /**
+   * `WriteChar(value)`: the string double-quoted.
+   *
+   * Carbon: YamlWriter::WriteChar (blue/src/YamlWriter.cpp:267-270)
+   *
+   * Bug (YamlWriter.cpp:267-270; Carbon known defect CE-276): unlike WriteWChar, a null string is not checked, and
+   * libyaml asserts on a null value, then reads it; here the emitter fails at the end, which WriteObjectToStream logs.
+   *
+   * @implemented
+   * @param {string|null} value The string.
+   * @returns {void}
+   */
+  _WriteChar(value)
+  {
+    this._AddScalarEvent(value, YAML_DOUBLE_QUOTED_SCALAR_STYLE);
+  }
+
+  /**
+   * `WriteVectorBegin(size)`: starts a block sequence.
+   *
+   * Carbon: YamlWriter::WriteVectorBegin (blue/src/YamlWriter.cpp:272-276)
+   *
+   * @adapted the event is a sequence node; libyaml uses `implicit` only to write a tag, and there is none
+   * @param {number} size The number of items; unused, as in Carbon.
+   * @returns {void}
+   */
+  _WriteVectorBegin(size)
+  {
+    const evt = new YAMLSeq();
+    evt.flow = YAML_ANY_SEQUENCE_STYLE;
+    this._AddEvent(evt);
+  }
+
+  /**
+   * `WriteVectorEnd(size)`: ends the sequence.
+   *
+   * Carbon: YamlWriter::WriteVectorEnd (blue/src/YamlWriter.cpp:278-282)
+   *
+   * @adapted the sequence node is complete, so it is no longer where the next events go
+   * @param {number} size The number of items; unused, as in Carbon.
+   * @returns {void}
+   */
+  _WriteVectorEnd(size)
+  {
+    this._events.pop();
+  }
+
+  /**
+   * `Cleanup()`: drops the stream, the events and the objects written, and restarts the anchors.
+   *
+   * Carbon: YamlWriter::Cleanup (blue/src/YamlWriter.cpp:284-294)
+   *
+   * @adapted JavaScript frees the events
+   * @returns {void}
+   */
   _Cleanup()
   {
     this._dataStream = null;
-    this._document = null;
     this._anchorNumber = 0;
     this._events.length = 0;
     this._classEventMap.clear();
   }
 
   /**
-   * Appends a node; AST parent/key state replaces libyaml's event stream.
+   * `AddEvent()`: adds an event, in order.
    *
-   * @adapted
-   * @carbon
+   * Carbon: YamlWriter::AddEvent (blue/src/YamlWriter.cpp:296-301)
+   *
+   * @adapted Carbon's AddEvent makes an empty event for its caller to fill; here the caller makes the event's node and
+   *   it goes where libyaml's emitter puts the event: the document's value, an item of the open sequence, or the open
+   *   mapping's next key or value, a key waiting as a pair with no value. A start event's node, a mapping or a
+   *   sequence, is then where the next nodes go, until its end event pops it from `_events`.
+   * @param {YAMLMap|YAMLSeq|Scalar|Alias} node The event's node.
+   * @returns {void}
    */
-
   _AddEvent(node)
   {
-    const parent = this._events.at(-1);
-    if (!parent) this._document.contents = node;
-    else if (isSeq(parent.node)) parent.node.items.push(node);
-    else if (parent.key === null) parent.key = node;
+    const parent = this._events[this._events.length - 1];
+    if (isDocument(parent))
+    {
+      parent.contents = node;
+    }
+    else if (isSeq(parent))
+    {
+      parent.items.push(node);
+    }
     else
     {
-      parent.node.items.push(new Pair(parent.key, node));
-      parent.key = null;
+      const pair = parent.items[parent.items.length - 1];
+      if (pair !== undefined && pair.value === null)
+      {
+        pair.value = node;
+      }
+      else
+      {
+        parent.items.push(new Pair(node, null));
+      }
     }
-    return node;
-  }
 
-  /**
-   * Scalar AST node; custom formats preserve printf lexemes and forced quoting.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _AddScalarEvent(value, style = "plain", source = null)
-  {
-    const node = new Scalar(value);
-    if (style === "quoted") node.format = "CARBON_QUOTED";
-    if (style === "raw") node.format = "CARBON_PLAIN";
-    if (style === "number")
+    if (isCollection(node))
     {
-      node.format = "CARBON";
-      node.source = source;
+      this._events.push(node);
     }
-    return this._AddEvent(node);
   }
 
   /**
-   * Begins a block mapping; AST node replaces the native event pointer.
+   * `AddScalarEvent(value, style = YAML_ANY_SCALAR_STYLE)`: a scalar.
    *
-   * @adapted
-   * @carbon
+   * Carbon: YamlWriter::AddScalarEvent (blue/src/YamlWriter.cpp:303-313)
+   *
+   * @adapted the style is the node's format, which picks the tag that writes its text; the node carries no implicit
+   *   flags: libyaml uses them only to write a tag, and Carbon's scalars have none. JavaScript strings are cut at
+   *   their first NUL, matching libyaml's length=-1 C-string input; null still reaches the emitter (CE-276).
+   * @param {string|null} value The text.
+   * @param {string|null} [style=YAML_ANY_SCALAR_STYLE] The style.
+   * @returns {void}
    */
+  _AddScalarEvent(value, style = YAML_ANY_SCALAR_STYLE)
+  {
+    if (value !== null)
+    {
+      const end = value.indexOf("\0");
+      if (end !== -1)
+      {
+        value = value.slice(0, end);
+      }
+    }
+    const scalar = new Scalar(value);
+    scalar.format = style;
+    this._AddEvent(scalar);
+  }
 
+  /**
+   * `AddMappingStartEvent()`: starts a block mapping.
+   *
+   * Carbon: YamlWriter::AddMappingStartEvent (blue/src/YamlWriter.cpp:315-320)
+   *
+   * @adapted the event is a mapping node, which the next events go into until AddMappingEndEvent
+   * @returns {YAMLMap} The event.
+   */
   _AddMappingStartEvent()
   {
-    const node = this._AddEvent(new YAMLMap(this._document.schema));
-    this._events.push({ node, key: null });
-    return node;
+    const event = new YAMLMap();
+    this._AddEvent(event);
+    return event;
   }
 
   /**
-   * Ends a mapping; AST ownership replaces the native event.
+   * `WriteIRoot(const IRoot& instance, IRoot* defaultInstance)`: the object as a mapping: its type, its metadata,
+   * then its members.
    *
-   * @adapted
-   * @carbon
-   */
-
-  _AddMappingEndEvent() { this._events.pop(); }
-
-  /**
-   * Emits an alias AST node in place of a native alias event.
+   * Carbon: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
    *
-   * @adapted
-   * @carbon
+   * @adapted every JavaScript object is weakly holdable, so Carbon's IWeakObject cast passes (a known departure that stays);
+   *   the metadata's order is the store's, where Carbon's is its unordered map's
+   * @param {object} instance The object.
+   * @param {object|null} defaultInstance The object it is compared with, or null.
+   * @returns {void}
    */
-
-  _AddAliasEvent(anchor) { this._AddEvent(new Alias(anchor)); }
-
-  /**
-   * Routes the native callback shape to the member using a JS receiver.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  static _writeToStreamStatic(data, buffer, size) { return data._WriteToStream(buffer, size); }
-
-  /**
-   * The host supplies IBlueStream.Write; no filesystem policy is introduced.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _WriteToStream(buffer, size) { return Number(this._dataStream.Write(buffer, size) === size); }
-
-  /**
-   * Logs through the runtime's Carbon logging port; filenames are not held by this base yet.
-   *
-   * @adapted
-   * @carbon
-   */
-
-  _ReportError(message) { CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "%s", message); }
-
-  /**
-   * Formats fixed-point scalar text with one fractional digit retained, including signed zero and nonfinite values.
-   *
-   * @adapted RangeError replaces the native invalid-parameter abort when YamlWriter.cpp:185-193 exceeds its 64-byte buffer.
-   * @param {number} value Scalar to format.
-   * @param {number} digits Fractional precision.
-   * @returns {string} Scalar text.
-   */
-  static _Fixed(value, digits)
+  _WriteIRoot__DefaultInstance(instance, defaultInstance)
   {
-    if (!Number.isFinite(value)) return Number.isNaN(value) ? "nan" : value < 0 ? "-inf" : "inf";
-    const negative = value < 0 || Object.is(value, -0);
-    const rounded = YamlWriter._RoundScaled(value, digits);
-    const text = rounded.toString().padStart(digits + 1, "0");
-    const result = text.slice(0, -digits) + "." + text.slice(-digits).replace(/0+$/, "").padEnd(1, "0");
-    // YamlWriter.cpp:191 uses a 64-byte printf buffer. JS cannot reproduce a
-    // native invalid-parameter abort; do not quietly emit an oversized number.
-    if (result.length + Number(negative) >= 64) throw new RangeError("YamlWriter: native printf buffer exceeded.");
-    return (negative ? "-" : "") + result;
-  }
+    this._classEventMap.set(instance, this._AddMappingStartEvent());
 
-  /** Rounds abs(value) * 10^digits exactly, including negative decimal scales. */
-  static _RoundScaled(value, digits)
-  {
-    FLOAT_BITS.setFloat64(0, Math.abs(value), false);
-    const bits = FLOAT_BITS.getBigUint64(0, false);
-    const exponent = Number((bits >> 52n) & 2047n);
-    const mantissa = (bits & ((1n << 52n) - 1n)) | (exponent ? 1n << 52n : 0n);
-    const power = (exponent ? exponent - 1023 : -1022) - 52;
-    let numerator = mantissa;
-    let denominator = 1n;
-    if (digits >= 0) numerator *= 10n ** BigInt(digits);
-    else denominator *= 10n ** BigInt(-digits);
-    if (power >= 0) numerator <<= BigInt(power);
-    else denominator <<= BigInt(-power);
-    let rounded = numerator / denominator;
-    const remainder = numerator % denominator;
-    if (remainder * 2n > denominator || (remainder * 2n === denominator && (rounded & 1n))) ++rounded;
-    return rounded;
-  }
+    this._AddScalarEvent("type");
+    this._AddScalarEvent(instance.ClassType().classId);
 
-  /** %g is used only by Carbon's packed float4 structure members. */
-  static _General(value)
-  {
-    if (!Number.isFinite(value)) return Number.isNaN(value) ? "nan" : value < 0 ? "-inf" : "inf";
-    if (value === 0) return Object.is(value, -0) ? "-0" : "0";
-    let power = Math.floor(Math.log10(Math.abs(value)));
-    let rounded = YamlWriter._RoundScaled(value, 5 - power);
-    if (rounded >= 1000000n) { ++power; rounded /= 10n; }
-    const digits = rounded.toString().padStart(6, "0");
-    const sign = value < 0 ? "-" : "";
-    if (power < -4 || power >= 6)
+    const metadata = BeObjectMetadata.GetMetadata(instance);
+    if (metadata !== null)
     {
-      const fraction = digits.slice(1).replace(/0+$/, "");
-      return sign + digits[0] + (fraction ? "." + fraction : "") +
-        "e" + (power < 0 ? "-" : "+") + String(Math.abs(power)).padStart(2, "0");
-    }
-    const point = power + 1;
-    let text = point <= 0 ? "0." + "0".repeat(-point) + digits
-      : point >= digits.length ? digits + "0".repeat(point - digits.length)
-      : digits.slice(0, point) + "." + digits.slice(point);
-    if (text.includes(".")) text = text.replace(/0+$/, "").replace(/\.$/, "");
-    return sign + text;
-  }
-
-  /**
-   * A double-quoted scalar as libyaml's yaml_emitter_write_double_quoted writes it with unicode=false: a code point
-   * that is not printable ASCII, a quote or a backslash is escaped, by its short form where libyaml has one, else as
-   * `\x`, `\u` or `\U` with uppercase hex.
-   *
-   * @adapted libyaml (the emitter Carbon's YamlWriter drives) is not linked; its escape table is reproduced here.
-   * @param {string} value The text.
-   * @returns {string} The quoted scalar.
-   */
-  static _Quote(value)
-  {
-    let text = "\"";
-    for (const character of value)
-    {
-      const code = character.codePointAt(0);
-      if (code >= 0x20 && code <= 0x7e && code !== 0x22 && code !== 0x5c)
+      this._AddScalarEvent(BLUE_OBJECT_METADATA_KEY);
+      this._AddMappingStartEvent();
+      for (const key of Object.keys(metadata))
       {
-        text += character;
-        continue;
+        this._AddScalarEvent(key, YAML_DOUBLE_QUOTED_SCALAR_STYLE);
+        this._AddScalarEvent(metadata[key], YAML_DOUBLE_QUOTED_SCALAR_STYLE);
       }
-      const short = YAML_SHORT_ESCAPES.get(code);
-      text += short !== undefined ? "\\" + short
-        : code <= 0xff ? "\\x" + code.toString(16).toUpperCase().padStart(2, "0")
-        : code <= 0xffff ? "\\u" + code.toString(16).toUpperCase().padStart(4, "0")
-        : "\\U" + code.toString(16).toUpperCase().padStart(8, "0");
+      this._AddMappingEndEvent();
     }
-    return text + "\"";
-  }
+    this._WriteMembers(instance, defaultInstance);
 
-  /**
-   * Writes an authored values map using its existing item row, rather than a schema descriptor.
-   * @param {Map|object} value The entries.
-   * @param {object} item Their compiled value row.
-   * @returns {void}
-   */
-  _WriteValuesMap(value, item)
-  {
-    const entries = value instanceof Map ? value : Object.entries(value);
-    const size = value instanceof Map ? value.size : entries.length;
-    this._WriteVectorBegin(size * 2);
-    for (const [key, child] of entries)
-    {
-      this._WriteChar(key);
-      if (!this._WriteMember(item, child, null)) this._WriteChar("Error");
-    }
-    this._WriteVectorEnd(size * 2);
-  }
-
-  /**
-   * Emits the existing opaque JavaScript record representation; registered objects retain YAML identity.
-   * @param {*} value The raw value.
-   * @returns {void}
-   */
-  _WriteRawValue(value)
-  {
-    if (value === null || value === undefined) return this._AddScalarEvent(null);
-    if (typeof value === "string") return this._WriteChar(value);
-    if (typeof value === "boolean") return this._WriteInt8(value ? 1 : 0);
-    if (typeof value === "bigint") return this._WriteInt64(value);
-    if (typeof value === "number") return this._WriteDouble(value);
-    if (Array.isArray(value) || ArrayBuffer.isView(value) || value instanceof Set)
-    {
-      const size = value.length ?? value.size;
-      this._WriteVectorBegin(size);
-      for (const child of value) this._WriteRawValue(child);
-      this._WriteVectorEnd(size);
-      return;
-    }
-    for (let ctor = value.constructor; typeof ctor === "function"; ctor = Object.getPrototypeOf(ctor))
-      if (ClassInfo.getData(ctor) !== null) return this._WriteIRoot__Pointer(value);
-    if (value instanceof Map)
-    {
-      this._WriteVectorBegin(value.size * 2);
-      for (const [key, child] of value) { this._WriteChar(key); this._WriteRawValue(child); }
-      this._WriteVectorEnd(value.size * 2);
-      return;
-    }
-    this._AddMappingStartEvent();
-    for (const key of Object.keys(value))
-    {
-      if (key.startsWith("_")) continue;
-      this._WriteMemberName(key);
-      this._WriteRawValue(value[key]);
-    }
     this._AddMappingEndEvent();
   }
 
   /**
-   * Writes a wrapped member's record as an embedded object's mapping: its `type`, then its members, as
-   * _WriteIRoot__Reference writes an object.
+   * `WriteIRoot(const IRoot* instance)`: `null`, an alias of the object when it was written before, or the object.
    *
-   * Ours: see IRootWriter#_WriteEmbeddedRecord.
-   * @param {string} className The wrapper class's registered name.
-   * @param {object} record Member name to value, in write order.
-   * @param {object} definition The wrapper class's compiled class.
+   * Carbon: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:348-382)
+   *
+   * @adapted the anchor is the mapping node's, set when the object is written a second time, as Carbon sets it on the
+   *   mapping's start event
+   * @param {object|null} instance The object.
+   * @returns {void}
+   */
+  _WriteIRoot(instance)
+  {
+    // Note that we never add NULL to the class-anchor map because that would be just silly.
+    if (instance === null)
+    {
+      this._AddScalarEvent("null");
+      return;
+    }
+
+    const theRawRoot = instance.QueryInterface(IRoot);
+
+    const event = this._classEventMap.get(theRawRoot);
+    if (event !== undefined)
+    {
+      // We've already written this class, use alias.
+      // First determine if we have an anchor already:
+      if (event.anchor === undefined)
+      {
+        // Create anchor
+        event.anchor = "ID" + this._anchorNumber++;
+      }
+
+      this._AddAliasEvent(event.anchor);
+    }
+    else
+    {
+      this._WriteIRoot__DefaultInstance(theRawRoot, null);
+    }
+  }
+
+  /**
+   * `ReportError(message)`: logs the message with the file's name. Carbon does not call it.
+   *
+   * Carbon: YamlWriter::ReportError (blue/src/YamlWriter.cpp:384-387)
+   *
+   * @implemented
+   * @param {string} message The message.
+   * @returns {void}
+   */
+  _ReportError(message)
+  {
+    CcpLog.CCP_LOGERR("%s : %s", this._fileName, message);
+  }
+
+  /**
+   * `WriteFloatSequence(values, count)`: a flow sequence of the floats, `%g` each.
+   *
+   * Carbon: YamlWriter::WriteFloatSequence (blue/src/YamlWriter.cpp:389-399)
+   *
+   * @adapted the values are floats, so each is rounded to one (`Math.fround`); `sprintf_s` is FormatGeneral; the start
+   *   event is a sequence node, and the end pops it
+   * @param {ArrayLike<number>} values The values.
+   * @param {number} count How many.
+   * @returns {void}
+   */
+  _WriteFloatSequence(values, count)
+  {
+    const evt = new YAMLSeq();
+    evt.flow = YAML_FLOW_SEQUENCE_STYLE;
+    this._AddEvent(evt);
+    for (let i = 0; i < count; ++i)
+    {
+      const buffer = FormatGeneral(Math.fround(values[i]));
+      this._AddScalarEvent(buffer);
+    }
+    this._events.pop();
+  }
+
+  /**
+   * `AddMappingEndEvent()`: ends the mapping.
+   *
+   * Carbon: YamlWriter::AddMappingEndEvent (blue/src/YamlWriter.cpp:401-404)
+   *
+   * @adapted the mapping node is complete, so it is no longer where the next events go
+   * @returns {void}
+   */
+  _AddMappingEndEvent()
+  {
+    this._events.pop();
+  }
+
+  /**
+   * `AddAliasEvent(anchor)`: an alias of the anchored object.
+   *
+   * Carbon: YamlWriter::AddAliasEvent (blue/src/YamlWriter.cpp:406-409)
+   *
+   * @adapted the event is an alias node
+   * @param {string} anchor The anchor.
+   * @returns {void}
+   */
+  _AddAliasEvent(anchor)
+  {
+    this._AddEvent(new Alias(anchor));
+  }
+
+  /**
+   * `WriteMemberName(key)`: the name, a plain scalar.
+   *
+   * Carbon: YamlWriter::WriteMemberName (blue/src/YamlWriter.cpp:411-414)
+   *
+   * @implemented
+   * @param {string} key The name.
+   * @returns {void}
+   */
+  _WriteMemberName(key)
+  {
+    this._AddScalarEvent(key);
+  }
+
+  /**
+   * `WriteFloatArray(values, numValues)`: a flow sequence of the floats, WriteFloat each.
+   *
+   * Carbon: YamlWriter::WriteFloatArray (blue/src/YamlWriter.cpp:416-428)
+   *
+   * @adapted the start event is a sequence node, and the end pops it
+   * @param {ArrayLike<number>} values The values.
+   * @param {number} numValues How many.
+   * @returns {void}
+   */
+  _WriteFloatArray(values, numValues)
+  {
+    const evt = new YAMLSeq();
+    evt.flow = YAML_FLOW_SEQUENCE_STYLE;
+    this._AddEvent(evt);
+
+    for (let i = 0; i < numValues; ++i)
+    {
+      this._WriteFloat(values[i]);
+    }
+
+    this._events.pop();
+  }
+
+  /**
+   * `WriteFloatMatrix(values, numRows, numColumns)`: a block sequence of the rows, each a WriteFloatArray. Carbon does
+   * not call it: a matrix member is written flat, as a float array (IRootWriter.cpp:96-98).
+   *
+   * Carbon: YamlWriter::WriteFloatMatrix (blue/src/YamlWriter.cpp:430-440)
+   *
+   * @adapted a row is the values from its first index, where Carbon steps a pointer
+   * @param {ArrayLike<number>} values The values, row by row.
+   * @param {number} numRows The number of rows.
+   * @param {number} numColumns The number of columns.
+   * @returns {void}
+   */
+  _WriteFloatMatrix(values, numRows, numColumns)
+  {
+    this._WriteVectorBegin(numRows);
+    let currentRow = 0;
+    for (let i = 0; i < numRows; ++i)
+    {
+      this._WriteFloatArray(values.slice(currentRow, currentRow + numColumns), numColumns);
+      currentRow += numColumns;
+    }
+    this._WriteVectorEnd(numRows);
+  }
+
+  /**
+   * `WriteStructureList(structureList)`: a mapping of the structure definition, a flow sequence of `[ name, dataType,
+   * offset ]` for each member, and the items, a flow sequence of each item's members.
+   *
+   * Carbon: YamlWriter::WriteStructureList (blue/src/YamlWriter.cpp:442-616)
+   *
+   * @adapted the definition's length ends each walk, where Carbon stops at the record with no name. A member's value is
+   *   its field's in the item class's layout (ClassInfoCompile.structureLayout), through the field's variable
+   *   (`ConvertToCarbon`), where Carbon reads the item at `m_offset`: a value, or an array of its components (a
+   *   FLOAT32x4 component is four of its floats). The layout has no FLOAT16 or FLOAT32x4 field yet, so those cases
+   *   are not reached. A start event is a sequence node, and its end pops it.
+   * @param {object} structureList The structure list (IBlueStructureList).
+   * @returns {void}
+   */
+  _WriteStructureList(structureList)
+  {
+    const n = structureList.GetSize();
+    const sd = structureList.GetStructureDefinition();
+
+    //
+    // Write structure definition to allow validation on load
+    //
+
+    this._AddMappingStartEvent();
+
+    this._WriteMemberName("structure");
+
+    let evt = new YAMLSeq();
+    evt.flow = YAML_FLOW_SEQUENCE_STYLE;
+    this._AddEvent(evt);
+
+    for (let ix = 0; ix < sd.length; ++ix)
+    {
+      const memberDef = sd[ix];
+      evt = new YAMLSeq();
+      evt.flow = YAML_FLOW_SEQUENCE_STYLE;
+      this._AddEvent(evt);
+
+      this._WriteChar(memberDef.name);
+      this._WriteInt32(memberDef.dataType);
+      this._WriteInt32(memberDef.offset);
+
+      this._events.pop();
+    }
+
+    this._events.pop();
+
+    //
+    // Write the vector of structures
+    //
+
+    this._WriteMemberName("items");
+
+    this._WriteVectorBegin(n);
+
+    for (let i = 0; i < n; ++i)
+    {
+      evt = new YAMLSeq();
+      evt.flow = YAML_FLOW_SEQUENCE_STYLE;
+      this._AddEvent(evt);
+
+      const item = structureList.GetAt(i);
+      const fields = ClassInfoCompile.structureLayout(item.constructor).fields;
+
+      for (let ix = 0; ix < sd.length; ++ix)
+      {
+        const memberDef = sd[ix];
+        const type = memberDef.dataType & DT_TYPE_MASK;
+        const size = ((memberDef.dataType & DT_SIZE_MASK) >> DT_SIZE_OFFSET) + 1;
+        const field = fields[ix];
+        const holder = field.index < 0 ? item : item[field.key];
+        const member = field.variable.ConvertToCarbon(field, holder[field.index < 0 ? field.key : field.index]);
+
+        if (size > 1)
+        {
+          evt = new YAMLSeq();
+          evt.flow = YAML_FLOW_SEQUENCE_STYLE;
+          this._AddEvent(evt);
+        }
+
+        switch (type)
+        {
+          case DT_INT8:
+            if (memberDef.dataType & DT_UNSIGNED_BIT)
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            else
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt8(Component(member, size, compIx));
+              }
+            }
+            break;
+          case DT_INT16:
+            if (memberDef.dataType & DT_UNSIGNED_BIT)
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            else
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            break;
+          case DT_INT32:
+            if (memberDef.dataType & DT_UNSIGNED_BIT)
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt64(Component(member, size, compIx));
+              }
+            }
+            else
+            {
+              for (let compIx = 0; compIx < size; ++compIx)
+              {
+                this._WriteInt32(Component(member, size, compIx));
+              }
+            }
+            break;
+          case DT_FLOAT32:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteFloat(Component(member, size, compIx));
+            }
+            break;
+          case DT_FLOAT16:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteFloat(BlueStructureList.blueFloat16To32(Component(member, size, compIx)));
+            }
+            break;
+          case DT_SHAREDSTRING:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteChar(Component(member, size, compIx));
+            }
+            break;
+          case DT_FLOAT32x4:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteFloatSequence(member.slice(compIx * 4, compIx * 4 + 4), 4);
+            }
+            break;
+          case DT_BOOL8:
+            for (let compIx = 0; compIx < size; ++compIx)
+            {
+              this._WriteInt8(Component(member, size, compIx));
+            }
+            break;
+        }
+
+        if (size > 1)
+        {
+          this._events.pop();
+        }
+      }
+
+      this._events.pop();
+    }
+
+    this._WriteVectorEnd(n);
+
+    this._AddMappingEndEvent();
+  }
+
+  /**
+   * Ours (IRootWriter's seam): a wrapped math member, written as Carbon writes the member's embedded wrapper object
+   * (IRootWriter.cpp:108-139, `WriteIRoot( *var, defaultVar )`): the wrapper's record, as an embedded object of the
+   * wrapper class (WriteEmbeddedRecord).
+   *
+   * Modelled on: IRootWriter::WriteMembers, its IROOT case (blue/src/IRootWriter.cpp:108-139)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling): the member holds the storage, and the wrapper's
+   *   static `writeWrapped` gives the record of its members, less those equal to the default's when defaults are skipped
+   * @param {object} entry The member's row (`entry.wrapped` is the wrapper class).
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage.
+   * @returns {void}
+   */
+  _WriteWrapped(entry, member, defaultMember)
+  {
+    // The embedded object's own class name, as WriteIRoot writes `instance.ClassType()`'s.
+    const definition = ClassInfo.exposeToBlue(entry.wrapped);
+    this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
+      definition);
+  }
+
+  /**
+   * Ours: a wrapped math member's record, written as Carbon writes the member's embedded wrapper object, WriteIRoot of
+   * it: a mapping of the wrapper's `type`, then each member the record holds, in the wrapper's row order, written as
+   * WriteMembers writes its type (IRootWriter.cpp:71-218), as YamlReader's `embeddedReaders` reads it.
+   *
+   * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-346)
+   *
+   * @adapted the wrapper is never instantiated (27 November ruling): the record its `writeWrapped` gives stands for the
+   *   embedded object, its members less those equal to the default's when defaults are skipped, as WriteMembers skips
+   *   them. The object has no metadata, and nothing refers to it, so it has no place in `_classEventMap`. A value
+   *   comes from its row's BlueVariable (`ConvertToCarbon`), as WriteMembers' do. The failure log names the class
+   *   without a module, which a JavaScript class does not have.
+   * @param {string} className The wrapper class's name.
+   * @param {Object<string, number>} record The members to write, by exposed name.
+   * @param {object} definition The wrapper class's ClassInfo.
    * @returns {void}
    */
   _WriteEmbeddedRecord(className, record, definition)
   {
     this._AddMappingStartEvent();
-    this._WriteMemberName("type");
+
+    this._AddScalarEvent("type");
     this._AddScalarEvent(className);
-    this._WriteRecordMembers(record, definition);
+
+    for (const it = BlueMemberIterator.create__ClassInfo(definition); !it.Eof(); it.Next())
+    {
+      const entry = it.Entry();
+      if (!(entry.name in record))
+      {
+        continue;
+      }
+      this._WriteMemberName(entry.name);
+
+      const value = entry.variable.ConvertToCarbon(entry, record[entry.name]);
+      let ok = true;
+      switch (entry.type)
+      {
+        case VARTYPE.LONG:
+          this._WriteInt32(value);
+          break;
+        case VARTYPE.ULONG:
+          this._WriteUInt32(value);
+          break;
+        case VARTYPE.BYTE:
+        case VARTYPE.BOOL:
+          this._WriteInt8(value);
+          break;
+        case VARTYPE.SHORT:
+          this._WriteInt16(value);
+          break;
+        case VARTYPE.FLOAT:
+          this._WriteFloat(value);
+          break;
+        case VARTYPE.DOUBLE:
+          this._WriteDouble(value);
+          break;
+        case VARTYPE.INT64:
+          this._WriteInt64(value);
+          break;
+        case VARTYPE.UINT64:
+          this._WriteUInt64(value);
+          break;
+        default:
+          CcpLog.CCP_LOGERR("Unknown blue type in member %s", entry.name);
+
+          ok = false;
+          break;
+      }
+
+      if (!ok)
+      {
+        CcpLog.CCP_LOGERR("Writer writing member '%s' of class %s", entry.name, className);
+        this._WriteChar("Error");
+        break;
+      }
+    }
+
     this._AddMappingEndEvent();
   }
-
 }
 
-// Explicit registration keeps the public Blue source importable without a decorator transform.
+// m_skipDefaults is IRootWriter's (IRootWriter.h:87-89); YamlWriter exposes it (YamlWriter_Blue.cpp:15-21).
+meta.decorateField(YamlWriter, "_skipDefaults", type.boolean);
 be.define({
   name: "YamlWriter",
-  // YamlWriter.h:16-17: the C++ base list, in Carbon's order.
   inherit: [ IRootWriter ],
+  interfaces: [ YamlWriter ],
   members: [
+    [ be.ATTR, "skipDefaults", be.READWRITE, "_skipDefaults" ],
+    [ be.METHOD, "WriteObjectToString", be.WRAP ],
     [ be.METHOD, "WriteObjectToStream", be.WRAP ],
-    [ be.METHOD, "WriteObjectToString", be.WRAP ]
-  ]
+    [ be.METHOD, "WriteObjectToFile", be.WRAP ]
+  ],
 })(YamlWriter);
 
 /**
- * Exact binary64 -> fixed decimal, rounding ties to even as modern printf.
- * This typed scratch holds bit representation only; no numeric plain arrays.
+ * `TrimTrailingZeroes(buffer)`: drops the zeroes after the last decimal point, keeping one digit after it. Carbon
+ * prints floats with `%f`, as `e` notation troubles Python's yaml module, and `%f` has no maximum number of digits.
+ *
+ * Carbon: TrimTrailingZeroes (blue/src/YamlWriter.cpp:109-142)
+ *
+ * @adapted a JavaScript string is immutable, so the trimmed text is returned where Carbon writes the terminator into
+ *   the buffer
+ * @param {string} buffer The text.
+ * @returns {string} The text, trimmed.
  */
-const FLOAT_BITS = new DataView(new ArrayBuffer(8));
+function TrimTrailingZeroes(buffer)
+{
+  let decimalPoint = -1;
+  let p;
+  for (p = 0; p < buffer.length; ++p)
+  {
+    if (buffer[p] === ".")
+    {
+      decimalPoint = p;
+    }
+  }
 
-/** libyaml's short escapes in a double-quoted scalar (yaml_emitter_write_double_quoted), by code point. */
-const YAML_SHORT_ESCAPES = new Map([
-  [ 0x00, "0" ], [ 0x07, "a" ], [ 0x08, "b" ], [ 0x09, "t" ], [ 0x0a, "n" ], [ 0x0b, "v" ], [ 0x0c, "f" ],
-  [ 0x0d, "r" ], [ 0x1b, "e" ], [ 0x22, "\"" ], [ 0x5c, "\\" ], [ 0x85, "N" ], [ 0xa0, "_" ], [ 0x2028, "L" ],
-  [ 0x2029, "P" ]
+  // p is now at the zero terminator
+  if (decimalPoint !== -1)
+  {
+    --p;
+    while (p > decimalPoint + 1)
+    {
+      if (buffer[p] === "0")
+      {
+        --p;
+      }
+      else
+      {
+        break;
+      }
+    }
+    return buffer.substring(0, p + 1);
+  }
+  return buffer;
+}
+
+/**
+ * Ours: a structure member's component at `compIx`, of the value its layout field's variable gives: a member of one
+ * component is the value, one of more an array of them. Carbon reads each at `m_offset`, stepping by its size.
+ *
+ * @param {*} member The member.
+ * @param {number} size The number of components.
+ * @param {number} compIx The component's index.
+ * @returns {*} The component.
+ */
+function Component(member, size, compIx)
+{
+  return size > 1 ? member[compIx] : member;
+}
+
+/** libyaml's short escapes in a double-quoted scalar, by code point. */
+const DOUBLE_QUOTED_ESCAPES = new Map([
+  [ 0x00, "0" ], [ 0x07, "a" ], [ 0x08, "b" ], [ 0x09, "t" ], [ 0x0A, "n" ], [ 0x0B, "v" ], [ 0x0C, "f" ], [ 0x0D, "r" ],
+  [ 0x1B, "e" ], [ 0x22, "\"" ], [ 0x5C, "\\" ], [ 0x85, "N" ], [ 0xA0, "_" ], [ 0x2028, "L" ], [ 0x2029, "P" ]
 ]);
 
+/**
+ * Ours: the text libyaml writes for a double-quoted scalar with unicode off, as Carbon's emitter has it
+ * (YamlWriter.cpp:62-65). libyaml escapes a character that is not printable, not ASCII while unicode is off, a byte
+ * order mark, a line break, `"` or `\`: with unicode off, every character outside 0x20-0x7E, and `"` and `\`. The
+ * escape is its short one where it has one (DOUBLE_QUOTED_ESCAPES), else `\x`, `\u` or `\U` and the code in two, four
+ * or eight upper-case hex digits. libyaml also breaks the text at a space past column 80, which this does not
+ * (YAML_EMITTER_OPTIONS, `lineWidth`).
+ *
+ * Modelled on: yaml_emitter_write_double_quoted_scalar (libyaml 0.2.5, src/emitter.c)
+ *
+ * @param {string} value The string.
+ * @returns {string} The scalar's text, its quotes included.
+ */
+function DoubleQuotedScalarText(value)
+{
+  let text = "\"";
+  for (const character of value)
+  {
+    const code = character.codePointAt(0);
+    if (code >= 0x20 && code <= 0x7E && code !== 0x22 && code !== 0x5C)
+    {
+      text += character;
+    }
+    else if (DOUBLE_QUOTED_ESCAPES.has(code))
+    {
+      text += "\\" + DOUBLE_QUOTED_ESCAPES.get(code);
+    }
+    else
+    {
+      const [ prefix, width ] = code <= 0xFF ? [ "x", 2 ] : code <= 0xFFFF ? [ "u", 4 ] : [ "U", 8 ];
+      text += "\\" + prefix + code.toString(16).toUpperCase().padStart(width, "0");
+    }
+  }
+  return text + "\"";
+}
+
+/**
+ * Ours: stands for the C runtime's `sprintf_s( buffer, "%.<precision>f", value )`: the exact value in fixed notation,
+ * rounded to `precision` decimals, a halfway value to even; `inf`, `-inf` and `nan` as the Microsoft runtime prints them
+ * (a NaN's sign is not kept). JavaScript's toFixed rounds a halfway value up and gives exponents from 10^21.
+ *
+ * @param {number} value The value.
+ * @param {number} precision The number of decimals.
+ * @returns {string} The text.
+ */
+function FormatFixed(value, precision)
+{
+  if (Number.isNaN(value))
+  {
+    return "nan";
+  }
+  const sign = value < 0 || Object.is(value, -0) ? "-" : "";
+  const magnitude = Math.abs(value);
+  if (magnitude === Infinity)
+  {
+    return sign + "inf";
+  }
+  const text = magnitude < 1e21 ? magnitude.toFixed(precision) : BigInt(magnitude).toString() + "." + "0".repeat(precision);
+  return sign + RoundTieToEven(text, magnitude, -precision);
+}
+
+/**
+ * Ours: stands for the C runtime's `sprintf_s( buffer, "%g", value )`: six significant digits, in `e` notation (an
+ * exponent of at least two digits) when the exponent is below -4 or above 5, otherwise fixed, without trailing zeroes
+ * or a bare decimal point; a halfway value rounds to even.
+ *
+ * @param {number} value The value.
+ * @returns {string} The text.
+ */
+function FormatGeneral(value)
+{
+  if (Number.isNaN(value))
+  {
+    return "nan";
+  }
+  const sign = value < 0 || Object.is(value, -0) ? "-" : "";
+  const magnitude = Math.abs(value);
+  if (magnitude === Infinity)
+  {
+    return sign + "inf";
+  }
+  const [ digits, exponentText ] = magnitude.toExponential(5).split("e");
+  const exponent = Number(exponentText);
+  if (exponent < -4 || exponent >= 6)
+  {
+    const mantissa = DropZeroes(RoundTieToEven(digits, magnitude, exponent - 5));
+    return sign + mantissa + "e" + (exponent < 0 ? "-" : "+") + String(Math.abs(exponent)).padStart(2, "0");
+  }
+  return sign + DropZeroes(FormatFixed(magnitude, 5 - exponent));
+}
+
+/**
+ * Ours: `%g`'s trimming: the zeroes after a decimal point, and the point when nothing follows it.
+ *
+ * @param {string} text The digits.
+ * @returns {string} The digits, trimmed.
+ */
+function DropZeroes(text)
+{
+  return text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text;
+}
+
+/**
+ * Ours: `text`, `magnitude` rounded at the digit worth 10^`exponent` by JavaScript, with a halfway value rounded to even
+ * as the C runtime rounds it, where JavaScript rounds it up. Exactly halfway, the value is an odd multiple of half that
+ * digit; rounded up, its last digit is odd unless the rounding carried, so the even one is one less.
+ *
+ * @param {string} text The rounded digits.
+ * @param {number} magnitude The value, not negative.
+ * @param {number} exponent The power of ten of the last digit.
+ * @returns {string} The digits.
+ */
+function RoundTieToEven(text, magnitude, exponent)
+{
+  let halfway = false;
+  if (exponent <= 0)
+  {
+    // An odd multiple of 10^exponent / 2 has exactly 1 - exponent binary fraction digits.
+    const scaled = magnitude * 2 ** (1 - exponent);
+    halfway = Number.isInteger(scaled) && scaled % 2 === 1;
+  }
+  else if (Number.isInteger(magnitude))
+  {
+    const unit = 10n ** BigInt(exponent);
+    const twice = BigInt(magnitude) * 2n;
+    halfway = twice % unit === 0n && (twice / unit) % 2n === 1n;
+  }
+
+  const last = text.charCodeAt(text.length - 1) - 48;
+  return halfway && last % 2 === 1 ? text.slice(0, -1) + String(last - 1) : text;
+}

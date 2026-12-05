@@ -24,7 +24,7 @@ test("GraphWriter releases a one-byte custom buffer before refusing it", () =>
   })(OneByteOwner);
 
   const owner = new OneByteOwner();
-  assert.throws(() => new GraphWriter().WriteObject(owner), /one-byte binary block/u);
+  assert.throws(() => new GraphWriter().WriteObjectToString(owner), /one-byte binary block/u);
   assert.equal(owner.released.length, 1);
   assert.equal(owner.released[0], owner.bytes);
 });

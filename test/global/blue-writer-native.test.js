@@ -28,7 +28,7 @@ class TriMatrix
 for(const name of MATRIX_ELEMENTS) meta.decorateField(TriMatrix,name,type.float32);
 be.define({name:"TriMatrix",members:MATRIX_ELEMENTS.map(name=>[be.ATTR,name,be.PERSIST])})(TriMatrix);
 
-test("with comparison disabled the writer makes no defaults, where Carbon makes and releases one", () =>
+test("with comparison disabled the writer still creates and releases a native comparison instance", () =>
 {
   const calls = [];
   class Root extends IRoot
@@ -43,11 +43,11 @@ test("with comparison disabled the writer makes no defaults, where Carbon makes 
   const writer = new YamlWriter();
   writer._skipDefaults = false;
   assert.equal(parse(writer.WriteObjectToString(new Root())).value, 3);
-  // Carbon creates and releases one regardless (IRootWriter.cpp:25-30, :220); nothing reads it with comparison off.
-  assert.deepEqual(calls, []);
+  // Carbon creates and releases one regardless (IRootWriter.cpp:25-30, :220).
+  assert.deepEqual(calls, ["factory", "release default"]);
 });
 
-test("native writer realizes a proxy and releases supplied defaults before its acquired proxy", () =>
+test("native writer realizes the queried proxy and locks and releases supplied defaults", () =>
 {
   const calls = [];
   class Root extends IRoot
@@ -63,7 +63,7 @@ test("native writer realizes a proxy and releases supplied defaults before its a
   const root=new Root(),defaults=new Root(); defaults.label="defaults";
   const writer=new IRootWriter();
   writer._WriteMembers(root,defaults);
-  assert.deepEqual(calls,["source lock","resident","defaults lock","defaults unlock","source unlock"]);
+  assert.deepEqual(calls,["resident","defaults lock","defaults unlock"]);
 });
 
 test("CE-260 unsupported member writes Error and skips default release and later members", () =>
@@ -84,7 +84,7 @@ test("CE-260 unsupported member writes Error and skips default release and later
   class Writer extends YamlWriter
   {
     _skipDefaults=false;
-    _WriteIRoot__Reference(value) {super._WriteIRoot__Reference(value,defaults);}
+    _WriteIRoot__DefaultInstance(value) {super._WriteIRoot__DefaultInstance(value,defaults);}
   }
   assert.deepEqual(parse(new Writer().WriteObjectToString(root)),{type:"NativeWriterUnsupported",unsupported:"Error"});
   assert.deepEqual(calls,["lock"],"the raw default pointer is not released at Carbon's early return");
@@ -105,7 +105,7 @@ test("native member tables visit a repeated persisted base name independently", 
     _WriteMemberName(name) {this.events.push(name);}
     _WriteInt32(value) {this.events.push(value);}
   }
-  const writer=new Writer();writer._WriteMembers(new Child());
+  const writer=new Writer();writer._WriteMembers(new Child(), null);
   assert.deepEqual(writer.events,["same",4,"same",2]);
 });
 

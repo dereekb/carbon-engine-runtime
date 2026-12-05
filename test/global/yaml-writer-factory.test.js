@@ -42,13 +42,12 @@ test("writer defaults come from the factory registered for the instance's class 
         assert.equal(reader.CreateObjectFromString(serialized).value, 1);
         const written = factoryCalls; // the reader creates through the factory too
 
-        // Carbon calls the factory on every write; ours keeps the class's default until a definition or a
-        // registration changes (ClassInfo.getDefaults), so what the factory returns later is not asked for.
+        // Each write calls the current factory; a missing comparison instance is not replaced by a cached one.
         factory = () => null;
-        assert.equal(write(source), all);
-        assert.equal(factoryCalls, written);
+        assert.throws(() => write(source), TypeError);
+        assert.equal(factoryCalls, written + 1);
 
-        // A registration asks the factory again.
+        // A registration supplies the next comparison instance.
         const register = () => assert.equal(ClassInfo.registerClassInfo({ name, type: Source, createFn()
         {
             factoryCalls++;
@@ -58,12 +57,12 @@ test("writer defaults come from the factory registered for the instance's class 
         unregisterClass(name);
         register();
         assert.equal(write(source), `type: ${name}\n`);
-        assert.equal(factoryCalls, written + 1);
+        assert.equal(factoryCalls, written + 2);
 
         // An unexposed subclass's ClassType() is its parent's, so the parent's default serves it.
         class Child extends Source {}
         assert.equal(write(new Child()), `type: ${name}\n`);
-        assert.equal(factoryCalls, written + 1);
+        assert.equal(factoryCalls, written + 3);
 
         // A factory's exception leaves the writer, and nothing is kept.
         const failure = new Error("canonical defaults failed");
@@ -76,7 +75,7 @@ test("writer defaults come from the factory registered for the instance's class 
         const beforeOverrides = factoryCalls;
         class SuppliedDefaultsWriter extends YamlWriter
         {
-            _WriteIRoot__Reference(instance) { super._WriteIRoot__Reference(instance, new Source()); }
+            _WriteIRoot__DefaultInstance(instance) { super._WriteIRoot__DefaultInstance(instance, new Source()); }
         }
         assert.equal(new SuppliedDefaultsWriter().WriteObjectToString(source), `type: ${name}\n`);
         assert.deepEqual(CjsGraph.get(source, { full: true, persistOnly: false }), { value: 1 });

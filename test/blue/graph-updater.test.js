@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/index.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
-import { BeClasses, createInstance, getClassRegistrations, getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { BeClasses, createInstance, getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { GraphWriter as LibraryGraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
@@ -20,11 +20,8 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { YamlReader as LibraryYamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
-// GraphUpdater's values out (graph-methods-review.md § 5, the port map's "Values out" row), reached for tests through
-// blue.classes.graph.GetValues. These are npm/dist library comparisons, not the fresh next/blue oracle. See
-// next/test/graph-updater-fresh-readers.test.js for explicit fresh constructor identities and overlap checks. Values
-// carry binary bytes and graph-root `_guid`; the library writer uses base64 and omits empty blocks and guids.
-// `asGraphWriter` adapts those documented representation differences for these library comparisons only.
+// Public values and copy assertions are independent of file-format representation.
+// The shipped-file update case also exercises the selected Graph text reader.
 
 await ImportAllDistModules();
 
@@ -45,63 +42,6 @@ meta.define(GuidNode, { name: "GraphUpdaterGuidNode", members: [
     [ be.ATTR, "child", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "items", be.READWRITE | be.PERSIST ]
   ] });
-
-/**
- * The library GraphWriter's values in the shape values have: each member under its JavaScript
- * key, not its exposed name; two names on one member once; the elements Carbon names one by one (`ATTR_INDEX` rows)
- * folded into the whole array, unless a row of the whole member persists. GraphWriter writes only the elements Carbon
- * names, where values carry the whole array, so a folded array starts as the matching values' and takes the named
- * elements over it.
- * @param {*} values The library GraphWriter's values.
- * @param {*} mine The matching GetValues values, for the elements Carbon does not name.
- * @returns {*} The values keyed by JavaScript key.
- */
-function byKey(values, mine)
-{
-  if (values === null || typeof values !== "object" || ArrayBuffer.isView(values)) return values;
-  if (Array.isArray(values)) return values.map((value, i) => byKey(value, mine?.[i]));
-  if (!Object.hasOwn(values, "_type")) return Object.fromEntries(Object.entries(values).map(([ key, value ]) => [ key, byKey(value, mine?.[key]) ]));
-
-  const info = ClassInfo.exposeToBlue(getRegisteredConstructor(values._type)), mask = BLUE | BLUE_IMPOSTER;
-  const out = {}, elements = [];
-  for (const [ name, value ] of Object.entries(values))
-  {
-    const row = name.startsWith("_") ? null : info.GetEntry(name, mask);
-    if (row === null) out[name] = byKey(value, mine?.[name]);
-    else if (row.index >= 0) elements.push([ row, value ]);
-    else if (!Object.hasOwn(out, row.key)) out[row.key] = byKey(value, mine?.[row.key]);
-  }
-  const whole = new Set(Object.keys(out));
-  for (const [ row, value ] of elements)
-  {
-    if (whole.has(row.key)) continue;
-    out[row.key] ??= Array.isArray(mine?.[row.key]) ? mine[row.key].slice() : [];
-    out[row.key][row.index] = byKey(value, mine?.[row.key]?.[row.index]);
-  }
-  return out;
-}
-
-/**
- * Values in the library GraphWriter's form: each binary block base64, an empty block left out, and no `_guid`.
- * @param {*} values Values from GetValues.
- * @returns {*} The same values, converted in place.
- */
-function asGraphWriter(values)
-{
-  if (values === null || typeof values !== "object") return values;
-  delete values._guid;
-  for (const key of Object.keys(values))
-  {
-    const value = values[key];
-    if (value instanceof Uint8Array)
-    {
-      if (value.byteLength === 0) delete values[key];
-      else values[key] = Buffer.from(value).toString("base64");
-    }
-    else asGraphWriter(value);
-  }
-  return values;
-}
 
 /**
  * A new instance of a registered class with persisted rows, or null for a registration without rows or one that
@@ -145,7 +85,6 @@ test("values are full: every persisted member with its default, and _type", () =
   assert.deepEqual(values.scaling, [ 1, 1, 1 ], "a member at its default is written");
   assert.equal(values.display, true);
   assert.deepEqual(values.children, []);
-  assert.deepEqual(values, byKey(new LibraryGraphWriter().WriteObject(new EveTransform(), { skipDefaults: false })));
 });
 
 test("skipDefaults leaves out each member equal to the class's default", () =>
@@ -154,7 +93,6 @@ test("skipDefaults leaves out each member equal to the class's default", () =>
   transform.name = "a";
   transform.scaling[1] = 2;
   assert.deepEqual(blue.classes.graph.GetValues(transform, { skipDefaults: true }), { _type: "EveTransform", name: "a", scaling: [ 1, 2, 1 ] });
-  assert.deepEqual(blue.classes.graph.GetValues(transform, { skipDefaults: true }), byKey(new LibraryGraphWriter().WriteObject(transform)));
 });
 
 test("an object met twice is written once, given _id, then as { _ref }", () =>
@@ -167,8 +105,6 @@ test("an object met twice is written once, given _id, then as { _ref }", () =>
   assert.equal(a.children[0]._id, 0, "anchored when first aliased");
   assert.deepEqual(b, { _ref: 0 });
   assert.equal("_id" in a, false, "an object met once has no _id");
-  assert.deepEqual(asGraphWriter(values), byKey(new LibraryGraphWriter().WriteObject(scene, { skipDefaults: false })));
-  assert.deepEqual(asGraphWriter(blue.classes.graph.GetValues(scene, { skipDefaults: true })), byKey(new LibraryGraphWriter().WriteObject(scene)));
 });
 
 test("an object list's graph-root items carry their guids, kept between asks; nothing else does; skipGUIDs leaves them out", () =>
@@ -227,72 +163,7 @@ test("the mask names the rows: Carbon's alone leave out our mapped rows", () =>
   assert.equal(checked, 10);
 });
 
-test("every registered class's new instance gives the library GraphWriter's full values", () =>
-{
-  const differ = [];
-  let count = 0;
-  for (const registration of getClassRegistrations())
-  {
-    const object = newInstance(registration), name = registration.name;
-    if (object === null) continue;
-    count++;
-    try
-    {
-      const values = asGraphWriter(blue.classes.graph.GetValues(object));
-      assert.deepEqual(values, byKey(new LibraryGraphWriter().WriteObject(object, { skipDefaults: false }), values));
-    }
-    catch (error)
-    {
-      differ.push(`${name}: ${String(error.message).slice(0, 200)}`);
-    }
-  }
-  assert.ok(count > 700, `${count} classes`);
-  assert.deepEqual(differ, []);
-});
 
-test("shipped files give the library GraphWriter's values, full and skipping defaults", { timeout: 600000 }, async t =>
-{
-  const resources = await clientResources();
-  if (resources.skip) return t.skip(resources.skip);
-
-  const differ = [];
-  let read = 0, aliased = 0;
-  for (const path of resources.Sample(".black", 150))
-  {
-    let root;
-    try
-    {
-      root = readBlack(await resources.Read(path), { initialize: false });
-    }
-    catch
-    {
-      continue;
-    }
-    read++;
-    const full = blue.classes.graph.GetValues(root);
-    if (JSON.stringify(full, (key, value) => typeof value === "bigint" ? 0 : value).includes("\"_ref\"")) aliased++;
-    for (const [ values, written ] of [
-      [ full, new LibraryGraphWriter().WriteObject(root, { skipDefaults: false }) ],
-      [ blue.classes.graph.GetValues(root, { skipDefaults: true }), new LibraryGraphWriter().WriteObject(root) ]
-    ])
-    {
-      try
-      {
-        const mine = asGraphWriter(values);
-        assert.deepEqual(mine, byKey(written, mine));
-      }
-      catch (error)
-      {
-        differ.push(`${path}: ${String(error.message).slice(0, 200)}`);
-      }
-    }
-  }
-  assert.ok(read > 100, `${read} files read`);
-  assert.ok(aliased > 0, "some files share objects");
-  assert.deepEqual(differ, []);
-});
-
-// ---- Values in: Update (the port map's "Values in" row), reached through blue.classes.graph.SetValues.
 
 /** Values without `_guid`, which a new object cannot share with the one written. */
 function withoutGuids(values)
@@ -417,7 +288,9 @@ test("shipped files: values out, then Update a new object or FromValues, then va
       assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(fresh)), withoutGuids(values), "round trip");
       assert.deepEqual(withoutGuids(blue.classes.graph.GetValues(blue.classes.graph.ClassFrom(root.constructor, values, { skipInitialize: true }))), withoutGuids(values), "fromValues");
 
-      const read = new LibraryGraphReader().CreateObject(new LibraryGraphWriter().WriteObject(root, { skipDefaults: false }));
+      const writer = new LibraryGraphWriter();
+      writer._skipDefaults = false;
+      const read = new LibraryGraphReader().CreateObjectFromString(writer.WriteObjectToString(root));
       const before = withoutGuids(blue.classes.graph.GetValues(read));
       // A file carries no guids (skipGUIDs), so its lists match the read object's items by place.
       if (blue.classes.graph.SetValues(read, blue.classes.graph.GetValues(root, { skipGUIDs: true })) === false) unchanged++;

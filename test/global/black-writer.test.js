@@ -6,7 +6,9 @@ import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
-import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
+import { BlueDict } from "../../npm/dist/blue/exposure/BlueDict.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { Fixture, concat, i32, u16 } from "../support/blackFixture.js";
@@ -22,9 +24,11 @@ function register(Constructor, fields, extra = {})
 
 function write(root, writer = new BlackWriter())
 {
-  const out = new CjsByteWriter();
-  writer.WriteObjectToStream(root, { Write(bytes, size) { assert.equal(bytes.byteLength, size); out.bytes(bytes); return size; } });
-  return out.toBytes();
+  const out = new MemStream();
+  writer.WriteObjectToStream(root, out);
+  const bytes = out.LockData().slice(0, out.GetSize());
+  out.UnlockData();
+  return bytes;
 }
 
 function read(bytes)
@@ -93,9 +97,10 @@ test("native numeric widths, signed limits, unsigned64 and raw non-finite float 
   const root=Object.assign(new BlackWriterNumbers(),{byte:-128,short:-32768,int:-2147483648,uint:4294967295,big:-9223372036854775808n,ubig:18446744073709551615n,float:1.25,double:1.234567890123,yes:true});
   const copy=read(write(root));
   for(const key of Object.keys(root)) assert.equal(copy[key],root[key],key);
-  const writer=new BlackWriter();writer._outputStream=new CjsByteWriter();
+  const writer=new BlackWriter();writer._outputStream=new MemStream();
   writer._WriteFloat(NaN);writer._WriteFloat(-0);writer._WriteDouble(Infinity);writer._WriteDouble(-Infinity);
-  const bytes=writer._outputStream.toBytes(),view=new DataView(bytes.buffer);
+  const bytes=writer._outputStream.LockData().slice(0,writer._outputStream.GetSize()),view=new DataView(bytes.buffer);
+  writer._outputStream.UnlockData();
   assert.ok(Number.isNaN(view.getFloat32(0,true)));
   assert.equal(view.getUint32(4,true),0x80000000);
   assert.equal(view.getFloat64(8,true),Infinity);assert.equal(view.getFloat64(16,true),-Infinity);
@@ -105,10 +110,10 @@ test("shared references, null pointers, nested lists and embedded parent default
 {
   class BlackWriterLeaf extends IRoot { value=1; }
   register(BlackWriterLeaf,{value:type.int32});
-  class BlackWriterTopology extends IRoot { left=null; right=null; nil=null; items=[]; embedded=Object.assign(new BlackWriterLeaf(),{value:7}); }
-  register(BlackWriterTopology,{left:type.rootRef(),right:type.rootRef(),nil:type.rootRef(),items:type.array("rootRef"),embedded:type.object.embed("BlackWriterLeaf")});
+  class BlackWriterTopology extends IRoot { left=null; right=null; nil=null; items=new BlueList(IRoot); embedded=Object.assign(new BlackWriterLeaf(),{value:7}); }
+  register(BlackWriterTopology,{left:type.rootRef(),right:type.rootRef(),nil:type.rootRef(),items:type.list("IRoot"),embedded:type.object.embed("BlackWriterLeaf")});
   const root=new BlackWriterTopology(),leaf=Object.assign(new BlackWriterLeaf(),{value:8});
-  root.left=leaf;root.right=leaf;root.items=[leaf,new BlackWriterLeaf()];
+  root.left=leaf;root.right=leaf;root.items.Append(leaf);root.items.Append(new BlackWriterLeaf());
   root.embedded.value=9;
   const writer=new BlackWriter();writer._skipDefaults=false;
   const copy=read(write(root,writer));
@@ -129,7 +134,7 @@ test("writer emits cycles as aliases; native reader cannot resolve an unfinished
   assert.equal(reader.ReadFromStream(bytes),null);
   // BlackReader.cpp:327-339 checks only completed references, inserted after ReadMembers.
   // This alias is misread as a fresh definition and runs beyond this minimal file.
-  assert.equal(reader.GetErrorMessage(),"Reading out of bounds");
+  assert.equal(reader.GetErrorMessage(),"next: Reading out of bounds");
 });
 
 test("packed rows honour native stride, mixed widths, vectors and column-major string interning order", () =>
@@ -184,8 +189,8 @@ test("custom binary blocks preserve uint32 decal indices and write and release e
   assert.equal(read(write(root,writer)).indices.length,0);
   assert.equal(root.releases.length,2);assert.equal(root.releases[1].byteLength,0);
   const emptyOwner={GetWriteBufferAndSize(){return new Uint8Array(0);},ReleaseWriteBuffer(value){assert.equal(value.byteLength,0);this.released=true;}};
-  writer._outputStream=new CjsByteWriter();writer._WriteBinaryBlock(emptyOwner,"empty");
-  assert.equal(emptyOwner.released,true);assert.equal(writer._outputStream.length,6);
+  writer._outputStream=new MemStream();writer._WriteBinaryBlock(emptyOwner,"empty");
+  assert.equal(emptyOwner.released,true);assert.equal(writer._outputStream.GetSize(),6);
 });
 
 test("repeated inherited member names remain independently emitted in Carbon chain order", () =>
@@ -217,26 +222,34 @@ test("writer declaration exposes Carbon methods and currentVersion", () =>
   assert.ok(info.memberTable.some(row=>row.name==="currentVersion"));
 });
 
-test("dictionary identity and declared array/list null policies survive the native encoding", () =>
+test("dictionary identity and native list null omission survive the native encoding", () =>
 {
   class BlackWriterDictLeaf extends IRoot { value=3; }
   register(BlackWriterDictLeaf,{value:type.int32});
-  class BlackWriterDict extends IRoot { values=new Map(); items=[]; nativeItems=[]; }
-  register(BlackWriterDict,{values:type.map("rootRef"),items:type.array("rootRef"),nativeItems:type.list("rootRef")});
+  class BlackWriterDict extends IRoot
+  {
+    values = new BlueDict();
+    nativeItems = new BlueList(IRoot);
+  }
+  register(BlackWriterDict,{values:type.object.embed("IBlueDict"),nativeItems:type.list("IRoot")});
   const root=new BlackWriterDict(),leaf=new BlackWriterDictLeaf();
-  root.values.set("one",leaf);root.values.set("two",leaf);root.items=[null,leaf];root.nativeItems=[null,leaf];
+  root.values.AssignSubscript("one",leaf);root.values.AssignSubscript("two",leaf);
+  assert.equal(root.nativeItems.Append(null), false, "native admission refuses null");
+  assert.equal(root.nativeItems.length, 0);
+  // Deliberate raw storage fixture: exercise a stored null in the file, not Append admission.
+  Array.prototype.push.call(root.nativeItems, null, leaf);
+  assert.equal(root.nativeItems.length, 2);
+  assert.equal(root.nativeItems[0], null);
   const copy=read(write(root));
-  assert.equal(copy.values.get("one"),copy.values.get("two"));
-  assert.equal(copy.items.length,2,"the existing JS array declaration explicitly keeps nulls");
-  assert.equal(copy.items[0],null);assert.equal(copy.items[1],copy.values.get("one"));
+  assert.equal(copy.values.Subscript("one"),copy.values.Subscript("two"));
   assert.equal(copy.nativeItems.length,1,"Carbon list semantics drop null entries");
-  assert.equal(copy.nativeItems[0],copy.values.get("one"));
+  assert.equal(copy.nativeItems[0],copy.values.Subscript("one"));
 });
 
 test("Carbon ignores false stream writes and wraps string indices instead of extending the format", () =>
 {
   const writer=new BlackWriter();
-  assert.equal(writer.WriteObjectToStream(null,{Write(){return false;}}),undefined);
+  assert.equal(writer.WriteObjectToStream(null,{Write(){return false;}}),null);
   assert.equal(writer._outputStream,null);
   for(let i=0;i<=65536;++i) assert.equal(writer._GetStringIndex(String(i)),i&0xffff);
   assert.equal(writer.GetStrings().length,65537);

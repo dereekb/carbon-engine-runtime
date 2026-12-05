@@ -12,7 +12,6 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { IRootReaderException } from "../../src/blue/format/IRootReaderException.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { GraphReader } from "../../src/blue/formats/graph/GraphReader.js";
 
 const url = path => new URL(path, import.meta.url);
 
@@ -77,20 +76,13 @@ test("a name-only class is refused for a member typed as an interface it lacks, 
   );
   // A list item is checked against the item type, and a refused one is dropped, as BlueList_Impl::Append drops it
   // (BlueListUtil.h:592-602).
-  // GraphReader, Red's values form, does the same (graph-plan: Graph is Red with JSON as its text form).
-  for (const Reader of [ DictReader, GraphReader ])
   {
-    const listed = new Reader().CreateObject({
+    const listed = new DictReader().CreateObject({
       _type: "ExposureOwnTableNamedValueOwner",
       values: [ { _type: "ExposureOwnTableNameOnly" }, { _type: "CjsCharacterDataNamedValue", name: "kept" } ]
     });
-    assert.deepEqual(listed.values.map(item => [ item.constructor, item.name ]), [ [ CjsCharacterDataNamedValue, "kept" ] ], Reader.name);
+    assert.deepEqual(listed.values.map(item => [ item.constructor, item.name ]), [ [ CjsCharacterDataNamedValue, "kept" ] ], "DictReader");
   }
-  assert.throws(
-    () => new GraphReader().CreateObject({ _type: "ExposureOwnTableRequiringOwner", held: { _type: "ExposureOwnTableNameOnly" } }),
-    error => error instanceof IRootReaderException && /Incorrect type for member/u.test(error.message),
-    "a member, unlike an item, fails the read"
-  );
 });
 
 test("a class with no define of its own answers as its nearest declared ancestor", () =>

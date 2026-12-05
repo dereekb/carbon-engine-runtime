@@ -1,40 +1,60 @@
-// Source: blue/src/IRootWriter.h:18-91
-// Source: blue/src/IRootWriter.cpp:9-261
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
-import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { VARTYPE } from "../../global/consts/blue.js";
-import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
-import { exposure as be } from "#be";
-import { meta } from "#schema";
+// Source: blue/src/IRootWriter.h:18-90 (IRootWriter)
+// Source: blue/src/IRootWriter.cpp:9-261 (the constructor, WriteMembers, WriteObjectToFile, WriteList, WriteDict)
+// Source: blue/src/IRootWriter_Blue.cpp:6-12 (BLUE_DEFINE_ABSTRACT, the exposure)
+//
+// The base every writer shares: it decides what to write, and each writer says how. Always the Python build, so
+// WriteStructureList is ported (BLUE_WITH_PYTHON, IRootWriter.h:76-78).
 import { IRoot } from "../exposure/IRoot.js";
-import { blue } from "../blue.js";
-import "../io/MemStream.js";
 import { IList } from "../exposure/IList.js";
 import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
+import { BlueClasses } from "../exposure/BlueClasses.js";
 import { IBlueObjectProxy } from "../interfaces/IBlueObjectProxy.js";
+import { blue } from "../blue.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
+import { meta } from "../../global/blueexposure/index.js";
+import { exposure as be } from "../../global/blueexposure/be.js";
+import { VARTYPE } from "../../global/consts/blue.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+import { IBlueDict } from "../exposure/IBlueDict.js";
+// WriteObjectToFile creates a MemStream by name, which this registers.
+import "../io/MemStream.js";
 
-/** Carbon's persisted-member writer, dispatching shared rows to the concrete format's primitives. */
+const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
+
+/**
+ * `IRootWriter`: writes an object and what it holds to a stream; a writer says how each value is written.
+ *
+ * Carbon: IRootWriter (blue/src/IRootWriter.h:18-90)
+ *
+ * @adapted the values written come from the member's BlueVariable (the method `_convertToName` names), where Carbon's
+ *   writer reads the member's storage; a `Be::Result<std::string>` is its message, null on success.
+ */
 export class IRootWriter extends IRoot
 {
-  /** m_fileName: the destination used in diagnostics. @carbon */
+  /**
+   * `m_fileName`: the file written, for messages.
+   *
+   * @type {string}
+   */
   _fileName = "";
 
-  /** m_skipDefaults: compare against an uninitialized factory instance. @carbon */
+  /**
+   * `m_skipDefaults`: when set (the default), members that equal the class's defaults are not written
+   * (IRootWriter.cpp:9-12).
+   *
+   * @type {boolean}
+   */
   _skipDefaults = true;
 
   /**
-   * Ours: the name of the variable's method that gives a member's value to the primitives. Carbon's writers read
-   * members natively, so `ConvertToCarbon`; GraphWriter's doors name the values or JSON pair.
+   * Ours: the name of the BlueVariable method that gives a member's value in the form a writer writes. Carbon's
+   * writers read storage directly.
    *
    * @type {string}
    */
   _convertToName = "ConvertToCarbon";
-
-  /** Ours: native rows by default; values mode explicitly admits authored rows. */
-  allowedOrigins = ClassInfo.blueOrigins;
 
   /**
    * `WriteObjectToFile(root, fileName)`: writes `root` to the file.
@@ -61,491 +81,470 @@ export class IRootWriter extends IRoot
   }
 
   /**
-   * Writes the root to the supplied stream (IRootWriter.h:32).
+   * `WriteObjectToStream(obj, stream)`: writes `obj` to the stream.
+   *
    * @abstract
-   * @param {object} root The root.
-   * @param {object} stream The IBlueStream sink.
-   * @returns {void}
+   * @param {object} obj The object.
+   * @param {object} stream The stream (IBlueStream).
+   * @returns {string|null} The error message, or null.
    */
-  WriteObjectToStream(root, stream) {}
+  WriteObjectToStream(obj, stream) {}
 
   /**
-   * Walks BlueMemberIterator, skipping equal defaults and dispatching each VARTYPE (IRootWriter.cpp:14-221).
-   * @adapted Shared rows and JavaScript storage replace native offsets; runtime-only resource rows are omitted.
-   *   Native smart-pointer scopes call Lock/Unlock. Plain authored classes have no reference-count API. Members
-   *   compare against the class's cached default (ClassInfo.getDefaults), which the writer never releases, where
-   *   Carbon creates one per object and releases it (:25-30, :220); with defaults not skipped nothing compares, so
-   *   none is made.
-   * @param {object} instance The source.
-   * @param {?object} [defaultInstance=null] Embedded defaults, or null for the class's.
-   * @returns {void}
-   */
-  _WriteMembers(instance, defaultInstance = null)
-  {
-    const proxy = this._QueryInterface(instance, IBlueObjectProxy);
-    try
-    {
-      if (proxy !== null) proxy.GetObject();
-      const embedded = defaultInstance !== null;
-      if (embedded) this._Lock(defaultInstance);
-      else if (this._skipDefaults) defaultInstance = ClassInfo.getDefaults(instance.constructor);
-
-      for (const it = new BlueMemberIterator(instance, this.allowedOrigins); ; it.Next())
-      {
-        if (this._skipDefaults) it.SkipEquals(defaultInstance);
-        if (it.Eof()) break;
-        const entry = it.Entry();
-        if ((entry.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
-        if (entry.type === VARTYPE.BINARYBLOCK)
-        {
-          const persist = this._QueryInterface(instance, ICustomPersist);
-          if (persist !== null)
-          {
-            try { this._WriteBinaryBlock(persist, entry.name); }
-            finally { this._Unlock(persist); }
-          }
-          continue;
-        }
-
-        const value = it.Var()[entry.slot];
-        const defaults = defaultInstance === null ? null : it.Var(defaultInstance)[entry.slot];
-        this._WriteMemberName(entry.name);
-        if (!this._WriteMember(entry, value, defaults))
-        {
-          CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"),
-            "Writer writing member '%s' of class %s", entry.name, it.Type().classId);
-          this._WriteChar("Error");
-          // Bug (IRootWriter.cpp:213-220; Carbon known defect CE-260): this return skips a passed-in default's Unlock.
-          // Ours unlocks only a passed-in default, so a class with no factory is written without comparison where Carbon
-          // crashes. A wrapped member still requires a default for the comparison.
-          return;
-        }
-      }
-      if (embedded) this._Unlock(defaultInstance);
-    }
-    finally
-    {
-      if (proxy !== null) this._Unlock(proxy);
-    }
-  }
-
-  /**
-   * Dispatches the native WriteMembers switch; extra numeric/container storage keeps the existing JS adaptation.
-   * @adapted Shared VarEntry fields replace native union reads, and a plain value is fetched through the row's
-   *   variable by the method this writer's `_convertToName` names before its primitive: the type system is the one
-   *   place a value leaves JavaScript storage, and each format only encodes. Values containers recurse through their
-   *   item rows; objects, lists and dictionaries stay with the writer.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
-   * @param {*} value Stored value.
-   * @param {*} defaults Comparison storage for an embedded object.
-   * @returns {boolean} False for a native unsupported type.
-   */
-  _WriteMember(entry, value, defaults)
-  {
-    const variable = entry.variable, convertTo = this._convertToName;
-    switch (entry.type)
-    {
-      case VARTYPE.LONG: this._WriteInt32(variable[convertTo](entry, value)); break;
-      case VARTYPE.ULONG: this._WriteUInt32(variable[convertTo](entry, value)); break;
-      case VARTYPE.BYTE: this._WriteInt8(variable[convertTo](entry, value)); break;
-      case VARTYPE.SHORT: this._WriteInt16(variable[convertTo](entry, value)); break;
-      case VARTYPE.FLOAT: this._WriteFloat(variable[convertTo](entry, value)); break;
-      case VARTYPE.FLOATARRAY: this._WriteFloatArray(variable[convertTo](entry, value), entry.GetFloatArraySize()); break;
-      case VARTYPE.DOUBLE: this._WriteDouble(variable[convertTo](entry, value)); break;
-      case VARTYPE.BOOL: this._WriteInt8(variable[convertTo](entry, value)); break;
-      case VARTYPE.IROOT: this._WriteEmbedded(value, defaults, entry); break;
-      case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF: this._WriteIRoot__Pointer(value); break;
-      case VARTYPE.CSTRING: case VARTYPE.REFERENCE: case VARTYPE.STDSTRING: case VARTYPE.SHAREDSTRING:
-        this._WriteChar(variable[convertTo](entry, value)); break;
-      case VARTYPE.WCSTRING: case VARTYPE.WREFERENCE: case VARTYPE.STDWSTRING: case VARTYPE.SHAREDSTRINGW:
-        this._WriteWChar(variable[convertTo](entry, value)); break;
-      case VARTYPE.INT64: this._WriteInt64(variable[convertTo](entry, value)); break;
-      case VARTYPE.UINT64: this._WriteUInt64(variable[convertTo](entry, value)); break;
-      case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR: return false;
-      default: return this._WriteValuesMember(entry, value);
-    }
-    return true;
-  }
-
-  /**
-   * Selects native list/dictionary/structure interfaces before the embedded-object overload (IRootWriter.cpp:103-134).
-   * @adapted A list's plain array or a dictionary's Map is the existing JavaScript equivalent of native member storage;
-   *   a wrapped member holds its wrapper's storage, so its wrapper class gives the record to write.
-   * @param {object} value The embedded storage.
-   * @param {?object} defaults Its comparison instance.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
-   * @returns {void}
-   */
-  _WriteEmbedded(value, defaults, entry)
-  {
-    // A wrapped member: the wrapper class gives the record its storage holds, written as an embedded object of it.
-    if (entry.wrapped !== null)
-      return this._WriteEmbeddedRecord(entry.iid, entry.wrapped.writeWrapped(value, defaults, this._skipDefaults), ClassInfo.exposeToBlue(entry.wrapped));
-    // A list held as a plain array and a dictionary held as a Map cannot be cast.
-    if (value.constructor === Array) return this._WriteList(value);
-    if (value instanceof Map) return this._WriteDict(value);
-    const list = this._QueryInterface(value, IList);
-    if (list !== null)
-    {
-      try { this._WriteList(list); } finally { this._Unlock(list); }
-      return;
-    }
-    const dict = this._QueryInterface(value, getRegisteredConstructor("IBlueDict"));
-    if (dict !== null)
-    {
-      try { this._WriteDict(dict); } finally { this._Unlock(dict); }
-      return;
-    }
-    const structures = this._QueryInterface(value, IBlueStructureList);
-    if (structures !== null)
-    {
-      try { this._WriteStructureList(structures); } finally { this._Unlock(structures); }
-      return;
-    }
-    this._WriteIRoot__Reference(value, defaults);
-  }
-
-  /**
-   * Writes IList's object pointers in order (IRootWriter.cpp:244-254).
-   * @adapted A plain array is the declared native-list storage adaptation.
-   * @param {object|Array} list The list.
-   * @returns {void}
-   */
-  _WriteList(list)
-  {
-    const plain = Array.isArray(list), size = plain ? list.length : list.GetSize();
-    this._WriteVectorBegin(size);
-    for (let i = 0; i < size; ++i) this._WriteIRoot__Pointer(plain ? list[i] : list.GetAt(i));
-    this._WriteVectorEnd(size);
-  }
-
-  /**
-   * Writes alternating dictionary keys and object pointers (IRootWriter.cpp:256-268).
-   * @adapted Map entries replace native GetKey/Subscript for JavaScript dictionary storage.
-   * @param {object|Map} dict The dictionary.
-   * @returns {void}
-   */
-  _WriteDict(dict)
-  {
-    const plain = dict instanceof Map, size = plain ? dict.size : dict.GetLength();
-    this._WriteVectorBegin(size);
-    if (plain)
-    {
-      for (const [key, value] of dict) { this._WriteChar(key); this._WriteIRoot__Pointer(value); }
-    }
-    else
-    {
-      for (let i = 0; i < size; ++i)
-      {
-        const key = dict.GetKey(i);
-        this._WriteChar(key);
-        this._WriteIRoot__Pointer(dict.Subscript(key));
-      }
-    }
-    this._WriteVectorEnd(size);
-  }
-
-  /**
-   * Writes the already-supported JavaScript typed-array and values-container rows without schema descriptors.
-   * A typed array is fetched through the row's variable in this writer's form, as _WriteMember fetches a value.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
-   * @param {*} value Its storage.
-   * @returns {boolean} Whether this is a supported JavaScript storage type.
-   */
-  _WriteValuesMember(entry, value)
-  {
-    switch (entry.type)
-    {
-      case VARTYPE.DOUBLEARRAY: case VARTYPE.INTARRAY:
-      case VARTYPE.INT8ARRAY: case VARTYPE.UINT8ARRAY: case VARTYPE.UINT8CLAMPEDARRAY:
-      case VARTYPE.INT16ARRAY: case VARTYPE.UINT16ARRAY: case VARTYPE.UINT32ARRAY:
-      {
-        const values = entry.variable[this._convertToName](entry, value);
-        this._WriteVectorBegin(values.length);
-        for (const item of values)
-        {
-          if (entry.type === VARTYPE.DOUBLEARRAY) this._WriteDouble(item);
-          else if (entry.type === VARTYPE.UINT32ARRAY) this._WriteUInt32(item);
-          else this._WriteInt32(item);
-        }
-        this._WriteVectorEnd(values.length);
-        return true;
-      }
-      case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
-        if (value === null) { this._WriteIRoot__Pointer(null); return true; }
-        this._WriteVectorBegin(value.length ?? value.size);
-        for (const item of value)
-          if (!this._WriteMember(entry.item, item, null)) this._WriteChar("Error");
-        this._WriteVectorEnd(value.length ?? value.size);
-        return true;
-      case VARTYPE.RAWSTRUCT:
-        this._WriteRawValue(value);
-        return true;
-      case VARTYPE.VALUESMAP:
-        this._WriteValuesMap(value, entry.item);
-        return true;
-      default:
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Unknown blue type in member %s", entry.name);
-        return false;
-    }
-  }
-
-  /**
-   * Queries the registered interface table, retaining the native smart-pointer result.
-   * @adapted Shared constructor/IID identity replaces native offsets and works without initializing Blue services.
-   *   A class with no define of its own answers as its nearest declared ancestor, as QueryThisInterface does.
-   * @param {object} value The object.
-   * @param {?Function} Interface The interface, or null for an unported interface.
-   * @returns {?object} The acquired object, or null.
-   */
-  _QueryInterface(value, Interface)
-  {
-    if (Interface === null) return null;
-    const name = ClassInfo.getData(Interface).classId;
-    if (getRegisteredConstructor(name) !== Interface || !ClassInfo.exposeToBlue(value.constructor).compiled.interfaces.has(name)) return null;
-    this._Lock(value);
-    return value;
-  }
-
-  /**
-   * Acquires a supplied native comparison object or interface.
-   * @adapted Plain authored classes have no IRoot counter; the IRoot methods remain deferred no-ops.
-   * @param {object} value The object.
-   * @returns {void}
-   */
-  _Lock(value)
-  {
-    const info = ClassInfo.exposeToBlue(value.constructor);
-    if (info.blue || info.compiled.bases.includes(IRoot)) value.Lock();
-  }
-
-  /**
-   * Releases the native reference at Carbon's release point.
-   * @adapted Plain authored classes have no IRoot counter; this supplies no destruction policy.
-   * @param {object} value The object.
-   * @returns {void}
-   */
-  _Unlock(value)
-  {
-    const info = ClassInfo.exposeToBlue(value.constructor);
-    if (info.blue || info.compiled.bases.includes(IRoot)) value.Unlock();
-  }
-  /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteMemberName(key)`.
+   *
    * @abstract
-   * @param {string} key Primitive input.
+   * @param {string} key The member's name.
    * @returns {void}
    */
   _WriteMemberName(key) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteInt8(value)`.
+   *
    * @abstract
-   * @param {number} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteInt8(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteInt16(value)`.
+   *
    * @abstract
-   * @param {number} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteInt16(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteInt32(value)`.
+   *
    * @abstract
-   * @param {number} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteInt32(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteUInt32(value)`.
+   *
    * @abstract
-   * @param {number} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteUInt32(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteInt64(value)`.
+   *
    * @abstract
-   * @param {number|bigint} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteInt64(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteUInt64(value)`.
+   *
    * @abstract
-   * @param {number|bigint} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteUInt64(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteFloat(value)`.
+   *
    * @abstract
-   * @param {number} value Primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
   _WriteFloat(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteFloatArray(values, numValues)`.
+   *
    * @abstract
-   * @param {number} value Primitive input.
-   * @returns {void}
-   */
-  _WriteDouble(value) {}
-
-  /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
-   * @abstract
-   * @param {?string} value Primitive input.
-   * @returns {void}
-   */
-  _WriteChar(value) {}
-
-  /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
-   * @abstract
-   * @param {?string} value Primitive input.
-   * @returns {void}
-   */
-  _WriteWChar(value) {}
-
-  /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
-   * @abstract
-   * @param {ArrayLike<number>} values Primitive input.
-   * @param {number} numValues Additional primitive input.
+   * @param {*} values The values.
+   * @param {number} numValues How many.
    * @returns {void}
    */
   _WriteFloatArray(values, numValues) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteBinaryBlock(cPersist, propertyName)`: writes the bytes an ICustomPersist gives for a member.
+   *
    * @abstract
-   * @param {object} persist Primitive input.
-   * @param {string} propertyName Additional primitive input.
+   * @param {object} cPersist The object's ICustomPersist.
+   * @param {string} propertyName The member's name.
    * @returns {void}
    */
-  _WriteBinaryBlock(persist, propertyName) {}
+  _WriteBinaryBlock(cPersist, propertyName) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteDouble(value)`.
+   *
    * @abstract
-   * @param {object} instance Primitive input.
-   * @param {?object} defaultInstance Additional primitive input.
+   * @param {*} value The value.
    * @returns {void}
    */
-  _WriteIRoot__Reference(instance, defaultInstance) {}
+  _WriteDouble(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteWChar(value)`: a wide string.
+   *
    * @abstract
-   * @param {?object} instance Primitive input.
+   * @param {*} value The string.
    * @returns {void}
    */
-  _WriteIRoot__Pointer(instance) {}
+  _WriteWChar(value) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteChar(value)`: a string.
+   *
    * @abstract
-   * @param {number} size Primitive input.
+   * @param {*} value The string.
+   * @returns {void}
+   */
+  _WriteChar(value) {}
+
+  /**
+   * `WriteIRoot(const IRoot& instance, IRoot* defaultInstance)`: an embedded object, against its default.
+   *
+   * @abstract
+   * @param {object} instance The object.
+   * @param {object|null} defaultInstance The object it is compared with, or null.
+   * @returns {void}
+   */
+  _WriteIRoot__DefaultInstance(instance, defaultInstance) {}
+
+  /**
+   * `WriteIRoot(const IRoot* instance)`: an object pointed to, which may be aliased.
+   *
+   * @abstract
+   * @param {object|null} instance The object.
+   * @returns {void}
+   */
+  _WriteIRoot(instance) {}
+
+  /**
+   * `WriteVectorBegin(size)`.
+   *
+   * @abstract
+   * @param {number} size The number of items.
    * @returns {void}
    */
   _WriteVectorBegin(size) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
+   * `WriteVectorEnd(size)`.
+   *
    * @abstract
-   * @param {number} size Primitive input.
+   * @param {number} size The number of items.
    * @returns {void}
    */
   _WriteVectorEnd(size) {}
 
   /**
-   * Concrete format primitive declared by IRootWriter.h:39-73.
-   * @abstract
-   * @param {import("../exposure/BlueStructureList.js").BlueStructureList} list The structure list.
-   * @returns {void}
-   */
-  _WriteStructureList(list) {}
-
-  /**
-   * Writes a JavaScript values container through the concrete format.
-   * @abstract
-   * @param {Map|object} value Primitive input.
-   * @param {object} item Additional primitive input.
-   * @returns {void}
-   */
-  _WriteValuesMap(value, item) {}
-
-  /**
-   * Writes a JavaScript values container through the concrete format.
-   * @abstract
-   * @param {*} value Primitive input.
-   * @returns {void}
-   */
-  _WriteRawValue(value) {}
-  /**
-   * Writes a wrapped member's record as an embedded object of its class, in the format's own framing; its members
-   * go through _WriteRecordMembers.
+   * `WriteStructureList(structureList)` (BLUE_WITH_PYTHON).
    *
-   * Ours: Carbon writes the wrapper object itself (_WriteIRoot__Reference); ours holds the wrapper's storage.
    * @abstract
-   * @param {string} className The wrapper class's registered name.
-   * @param {object} record Member name to value, in write order.
-   * @param {object} definition The wrapper class's compiled class.
+   * @param {object} structureList The structure list.
    * @returns {void}
    */
-  _WriteEmbeddedRecord(className, record, definition) {}
+  _WriteStructureList(structureList) {}
 
   /**
-   * Writes each member of a record, its name then its value by the class's row for it, as _WriteMembers does.
+   * Ours: writes a wrapped math member, which holds our storage in place of Carbon's embedded wrapper object, as the
+   * format holds it: Black and Red write the wrapper's record (`writeWrapped`) as an embedded object of the wrapper
+   * class; Graph writes the storage form through the type system (27 November ruling: the wrapper class is never
+   * instantiated, and Graph writes matrices flat).
    *
-   * Ours: see _WriteEmbeddedRecord.
-   * @param {object} record Member name to value, in write order.
-   * @param {object} definition The record's compiled class.
+   * @abstract
+   * @param {object} entry The wrapped member's row (`entry.wrapped` is the wrapper class).
+   * @param {*} member The member's storage.
+   * @param {*} defaultMember The default instance's storage, which `skipDefaults` compares with.
    * @returns {void}
    */
-  _WriteRecordMembers(record, definition)
+  _WriteWrapped(entry, member, defaultMember) {}
+
+  /**
+   * `WriteMembers(instance, defaultInstance)`: writes each persisted member of `instance`, skipping those equal to
+   * `defaultInstance`'s when `m_skipDefaults` is set.
+   *
+   * Carbon: IRootWriter::WriteMembers (blue/src/IRootWriter.cpp:14-221)
+   *
+   * Bug (IRootWriter.cpp:213-220; Carbon known defect CE-260): a member it cannot write writes "Error" and returns
+   * before the only `Unlock` of the comparison instance.
+   *
+   * @adapted a value comes from the member's BlueVariable (`_convertToName`) where Carbon reads the member; an
+   *   object member is the object itself, by `ConvertToCarbon` in every form; a wrapped math member, which holds our
+   *   storage in place of Carbon's embedded wrapper object, is written as its wrapper's record (27 November ruling).
+   *   The error log names the class without a module, which a JavaScript class does not have.
+   * @param {object} instance The object.
+   * @param {object|null} defaultInstance The object it is compared with, or null for a new instance of its class.
+   * @returns {void}
+   */
+  _WriteMembers(instance, defaultInstance)
   {
-    for (const name of Object.keys(record))
+    const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
+    if (proxy !== null)
     {
-      this._WriteMemberName(name);
-      this._WriteMember(definition.entries.get(name), record[name], null);
+      // Ensure the object behind the proxy is resident
+      proxy.GetObject();
     }
+
+    const classInfo = instance.ClassType();
+
+    // An instance for the default values, not initialized: it is only compared with (:25-26).
+    if (defaultInstance === null)
+    {
+      defaultInstance = BeClasses.CreateInstance(classInfo.classId);
+    }
+    else
+    {
+      defaultInstance.Lock();
+    }
+
+    const it = this._CreateMemberIterator(instance);
+
+    for (; ; it.Next())
+    {
+      if (this._skipDefaults)
+      {
+        it.SkipEquals(defaultInstance);
+      }
+
+      if (it.Eof())
+      {
+        break;
+      }
+
+      const holder = it.Var();
+      const entry = it.Entry();
+      const type = it.Type();
+      const key = entry.slot;
+
+      const defaultHolder = it.Var(defaultInstance);
+      if (entry.type === VARTYPE.BINARYBLOCK)
+      {
+        // Support for generic binary blocks: the instance encodes them, when it implements the interface (:58-61).
+        const customPersist = instance.QueryInterface(ICustomPersist, BEQI_SILENT);
+        if (customPersist !== null)
+        {
+          this._WriteBinaryBlock(customPersist, entry.name);
+        }
+        continue;
+      }
+      else
+      {
+        this._WriteMemberName(entry.name);
+      }
+
+      let ok = true;
+      switch (entry.type)
+      {
+        case VARTYPE.LONG:
+          this._WriteInt32(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+        case VARTYPE.ULONG:
+          this._WriteUInt32(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+        case VARTYPE.BYTE:
+          this._WriteInt8(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.SHORT:
+          this._WriteInt16(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.FLOAT:
+          this._WriteFloat(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.FLOATARRAY:
+          this._WriteFloatArray(entry.variable[this._convertToName](entry, holder[key]), entry.GetFloatArraySize());
+          break;
+
+        case VARTYPE.DOUBLE:
+          this._WriteDouble(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.BOOL:
+          this._WriteInt8(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.IROOT:
+          {
+            const member = holder[key];
+            const list = BeClasses.QueryThisInterface(member, IList, member.constructor, BEQI_SILENT);
+            if (list !== null)
+            {
+              this._WriteList(list);
+            }
+            else
+            {
+              const dict = BeClasses.QueryThisInterface(member, IBlueDict, member.constructor, BEQI_SILENT);
+              if (dict !== null)
+              {
+                this._WriteDict(dict);
+              }
+              else
+              {
+                const structureList = BeClasses.QueryThisInterface(member, IBlueStructureList, member.constructor, BEQI_SILENT);
+                if (structureList !== null)
+                {
+                  this._WriteStructureList(structureList);
+                }
+                else if (entry.wrapped !== null)
+                {
+                  // A wrapped math member, which holds our storage in place of Carbon's embedded wrapper object: the
+                  // format writes it as it holds it (27 November ruling).
+                  this._WriteWrapped(entry, member, defaultHolder[key]);
+                }
+                else
+                {
+                  this._WriteIRoot__DefaultInstance(member, defaultHolder[key]);
+                }
+              }
+            }
+          }
+          break;
+
+        case VARTYPE.IROOTWEAKREF:
+          this._WriteIRoot(entry.variable.ConvertToCarbon(entry, holder[key]));
+          break;
+
+        case VARTYPE.IROOTPTR:
+          this._WriteIRoot(entry.variable.ConvertToCarbon(entry, holder[key]));
+          break;
+
+        case VARTYPE.CHARARRAY:
+          ok = false; // WriteChar((const char*)var);
+          break;
+
+        case VARTYPE.CSTRING:
+        case VARTYPE.REFERENCE:
+          this._WriteChar(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.STDSTRING:
+          this._WriteChar(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.STDWSTRING:
+          this._WriteWChar(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.WCSTRING:
+        case VARTYPE.WREFERENCE:
+          this._WriteWChar(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.INT64:
+          this._WriteInt64(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.UINT64:
+          this._WriteUInt64(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.PYOBJECTPTR:
+          ok = false; // WritePythonObject(var->mPyObject);
+          break;
+
+        case VARTYPE.SHAREDSTRING:
+          this._WriteChar(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        case VARTYPE.SHAREDSTRINGW:
+          this._WriteWChar(entry.variable[this._convertToName](entry, holder[key]));
+          break;
+
+        default:
+          CcpLog.CCP_LOGERR("Unknown blue type in member %s", entry.name);
+
+          ok = false;
+          break;
+      }
+
+      if (!ok)
+      {
+        CcpLog.CCP_LOGERR("Writer writing member '%s' of class %s", entry.name, type.classId);
+        this._WriteChar("Error");
+        // CE-260: returns without the comparison instance's Unlock, as Carbon's.
+        return;
+      }
+    }
+    defaultInstance.Unlock();
+  }
+
+  /**
+   * Ours: the member iterator `WriteMembers` walks, over Carbon's rows. Graph's writer overrides it to walk our rows
+   * too; it is the one seam Graph needs.
+   *
+   * @adapted `WriteMembers` constructs `BlueMemberIterator it( instance )` itself (IRootWriter.cpp:37)
+   * @param {object} instance The object.
+   * @returns {BlueMemberIterator} The iterator.
+   */
+  _CreateMemberIterator(instance)
+  {
+    return new BlueMemberIterator(instance);
+  }
+
+  /**
+   * `WriteList(list)`: the list's objects, each of which may be aliased.
+   *
+   * Carbon: IRootWriter::WriteList (blue/src/IRootWriter.cpp:237-247)
+   *
+   * @implemented
+   * @param {object} list The list (IList).
+   * @returns {void}
+   */
+  _WriteList(list)
+  {
+    const n = list.GetSize();
+    this._WriteVectorBegin(n);
+    for (let i = 0; i < n; ++i)
+    {
+      const p = list.GetAt(i);
+      this._WriteIRoot(p);
+    }
+    this._WriteVectorEnd(n);
+  }
+
+  /**
+   * `WriteDict(dict)`: each entry's name, then its object.
+   *
+   * Carbon: IRootWriter::WriteDict (blue/src/IRootWriter.cpp:249-261)
+   *
+   * @implemented
+   * @param {object} dict The dictionary (IBlueDict).
+   * @returns {void}
+   */
+  _WriteDict(dict)
+  {
+    const n = dict.GetLength();
+    this._WriteVectorBegin(n);
+    for (let i = 0; i < n; ++i)
+    {
+      const key = dict.GetKey(i);
+      const p = dict.Subscript(key);
+      this._WriteChar(key);
+      this._WriteIRoot(p);
+    }
+    this._WriteVectorEnd(n);
   }
 }
 
-be.define({ name: "IRootWriter", abstract: true, inherit: [ IRoot ] })(IRootWriter);
-meta.decorateMethod(IRootWriter, "WriteObjectToStream", meta.abstract);
-
-meta.decorateMethod(IRootWriter, "_WriteMemberName", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteInt8", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteInt16", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteInt32", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteUInt32", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteInt64", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteUInt64", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteFloat", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteDouble", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteChar", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteWChar", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteFloatArray", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteBinaryBlock", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteIRoot__Reference", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteIRoot__Pointer", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteVectorBegin", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteVectorEnd", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteStructureList", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteValuesMap", meta.abstract);
-meta.decorateMethod(IRootWriter, "_WriteRawValue", meta.abstract);
-
-meta.decorateMethod(IRootWriter, "_WriteEmbeddedRecord", meta.abstract);
+for (const method of [
+  "WriteObjectToStream", "_WriteMemberName", "_WriteInt8", "_WriteInt16", "_WriteInt32", "_WriteUInt32", "_WriteInt64",
+  "_WriteUInt64", "_WriteFloat", "_WriteFloatArray", "_WriteBinaryBlock", "_WriteDouble", "_WriteWChar", "_WriteChar",
+  "_WriteIRoot__DefaultInstance", "_WriteIRoot", "_WriteVectorBegin", "_WriteVectorEnd", "_WriteStructureList",
+  "_WriteWrapped"
+])
+{
+  meta.decorateMethod(IRootWriter, method, be.abstract);
+}
+be.define({ name: "IRootWriter", abstract: true, inherit: [ IRoot ], members: [] })(IRootWriter);

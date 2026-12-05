@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
-import { YamlWriter } from "../../npm/dist/blue/index.js";
+import { YamlWriter, BlueList } from "../../npm/dist/blue/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { be, meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
-// The writer compares each object with its class's cached default (ClassInfo.getDefaults), where Carbon's makes one
-// per written object (IRootWriter.cpp:25-30), and makes none when it does not skip defaults.
+// Writers create comparison instances per written object (IRootWriter.cpp:25-30), including when defaults are
+// written. ClassInfo.getDefaults remains a separate values-service cache.
 
 function register(Constructor, fields)
 {
@@ -32,7 +32,7 @@ function rootOf(Item, Root, count)
   return root;
 }
 
-test("one default per class across writes and writers, not one per object", () =>
+test("writers construct one comparison default per object, independently of the values cache", () =>
 {
   class CachedDefaultsLeaf extends IRoot { value = 1; }
   register(CachedDefaultsLeaf, { value: type.int32 });
@@ -49,24 +49,24 @@ test("one default per class across writes and writers, not one per object", () =
     }
   }
   register(CachedDefaultsItem, { value: type.int32, leaf: type.object.embed("CachedDefaultsLeaf") });
-  class CachedDefaultsRoot extends IRoot { items = []; }
-  register(CachedDefaultsRoot, { items: type.array("rootRef") });
+  class CachedDefaultsRoot extends IRoot { items = new BlueList(IRoot); }
+  register(CachedDefaultsRoot, { items: type.list("IRoot") });
 
   const root = rootOf(CachedDefaultsItem, CachedDefaultsRoot, 100);
   let before = CachedDefaultsItem.made;
   writeBlack(root);
-  assert.equal(CachedDefaultsItem.made - before, 1, "Black: one default for 100 items");
+  assert.equal(CachedDefaultsItem.made - before, 100, "Black: one comparison default per item");
 
   before = CachedDefaultsItem.made;
   new YamlWriter().WriteObjectToString(root);
-  assert.equal(CachedDefaultsItem.made - before, 0, "Red: the cached default again");
+  assert.equal(CachedDefaultsItem.made - before, 100, "Red: one comparison default per item again");
 
   const defaults = ClassInfo.getDefaults(CachedDefaultsItem);
   assert.equal(defaults.value, 0);
   assert.equal(defaults.leaf.value, 1, "the embedded default is read, never written");
 });
 
-test("a writer that does not skip defaults makes none", () =>
+test("writers still construct comparison defaults when all members are written", () =>
 {
   class UncachedDefaultsItem extends IRoot
   {
@@ -80,8 +80,8 @@ test("a writer that does not skip defaults makes none", () =>
     }
   }
   register(UncachedDefaultsItem, { value: type.int32 });
-  class UncachedDefaultsRoot extends IRoot { items = []; }
-  register(UncachedDefaultsRoot, { items: type.array("rootRef") });
+  class UncachedDefaultsRoot extends IRoot { items = new BlueList(IRoot); }
+  register(UncachedDefaultsRoot, { items: type.list("IRoot") });
 
   const root = rootOf(UncachedDefaultsItem, UncachedDefaultsRoot, 10);
   const before = UncachedDefaultsItem.made;
@@ -91,5 +91,5 @@ test("a writer that does not skip defaults makes none", () =>
   const red = new YamlWriter();
   red._skipDefaults = false;
   red.WriteObjectToString(root);
-  assert.equal(UncachedDefaultsItem.made - before, 0);
+  assert.equal(UncachedDefaultsItem.made - before, 20);
 });

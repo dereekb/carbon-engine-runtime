@@ -170,6 +170,7 @@ export class CjsBlackFormat extends CjsFormat
     /**
      * The header and string tables, without building an object.
      *
+     * @adapted The file-relative header length is the input view size minus the fresh reader's object-data size.
      * @param {ArrayBuffer|ArrayBufferView} input Black bytes.
      * @param {{emit?: string}} [options] Format values.
      * @returns {{format: {id: string, version: number}, byteLength: number, dataOffset: number, strings: string[], wideStrings: string[]}} The summary.
@@ -182,7 +183,7 @@ export class CjsBlackFormat extends CjsFormat
         return {
             format: { id: FORMAT_ID, version: VERSION },
             byteLength: view.byteLength,
-            dataOffset: reader._dataStart,
+            dataOffset: view.byteLength - reader._dataSize,
             strings: [ ...reader._strings ],
             wideStrings: [ ...reader._wstrings ]
         };
