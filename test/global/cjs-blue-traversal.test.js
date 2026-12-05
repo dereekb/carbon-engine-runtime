@@ -8,7 +8,7 @@ import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
 import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
 import { CjsBlueTraversalWalk } from "../../src/blue/services/CjsBlueTraversalWalk.js";
 import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { CjsGraph, ICjsGraphRoot } from "../../src/global/graph/index.js";
+import { CjsGraphState, ICjsGraphRoot } from "../../src/global/graph/index.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
@@ -373,7 +373,7 @@ test("a resumable walk skips what ended between its slices", () =>
     assert.equal(walk.Run(5), false);
     const before = TravResource.renewed.length;
     // Between frames the rest of the chain ends.
-    for (const node of nodes) if (!TravResource.renewed.includes(node.resource)) CjsGraph.getState(node).state = CjsBlueDesMan.State.DESTRUCTED;
+    for (const node of nodes) if (!TravResource.renewed.includes(node.resource)) (node.__cjs ??= new CjsGraphState()).state = CjsBlueDesMan.State.DESTRUCTED;
     while (!walk.Run(5));
     assert.equal(TravResource.renewed.length, before, "nothing beneath an ended object is renewed");
   }
@@ -441,7 +441,7 @@ test("a plan's stop states are its own", () =>
   const root = new TravNode("root");
   root.child = new TravNode("child");
   root.child.child = new TravNode("grandchild");
-  CjsGraph.getState(root.child).state = CjsBlueDesMan.State.INDESTRUCTIBLE;
+  new CjsBlueDesMan().SetIndestructible(root.child);
   const traversal = new CjsBlueTraversal();
   assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false })), 1);
   assert.equal(traversal.Walk(root, new CjsBlueTraversalPlan({ mask: ALL, match: () => false, stopStates: [] })), 3);
@@ -475,7 +475,8 @@ test("the claims walk neither visits nor enters a resource, and the desMan never
   const resource = root.resource;
   desMan.DestructChild({parent: root, member: "resource", child: resource});
   assert.equal(root.resource, null);
-  assert.equal(CjsGraph.getState(resource).state, CjsBlueDesMan.State.ACTIVE);
+  assert.equal(resource.IsDestructed(), false);
+  assert.equal(resource.IsPendingDestruct(), false);
   assert.equal(desMan._pending.length, 0);
 });
 

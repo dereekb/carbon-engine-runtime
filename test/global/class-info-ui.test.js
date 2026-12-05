@@ -7,7 +7,6 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { ClassInfoUI } from "../../src/global/blueexposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/global/blueexposure/VarEntryUI.js";
 import * as graph from "../../src/global/graph/index.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { Tr2EffectParameterAnnotation } from "../../src/resource/shader/reflection/Tr2EffectParameterAnnotation.js";
 import { Tr2EffectParameterAnnotationType } from "../../src/global/consts/shader/index.js";
 
@@ -75,8 +74,6 @@ test("the records hold every field at null, the old classes are gone, and the gr
   assert.equal(graph.ClassInfoUI, ClassInfoUI);
   assert.equal(graph.VarEntryUI, VarEntryUI);
   assert.equal(graph.CjsGraphClassUIInfo, undefined);
-  assert.equal(CjsGraph.getClassUIInfo, undefined);
-  assert.equal(CjsGraph.defineUI, undefined);
   assert.equal(existsSync(fileURLToPath(new URL("../../src/global/graph/CjsGraphClassUIInfo.js", import.meta.url))), false);
   assert.equal(new ClassInfo(class Probe {}, { name: "ClassInfoUIProbe" }).ui, null);
 });

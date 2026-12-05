@@ -6,7 +6,7 @@ import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js"
 import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { CjsGraph, CjsGraphState } from "../../src/global/graph/index.js";
+import { CjsGraphState } from "../../src/global/graph/index.js";
 
 class StateRecord { value = 0; }
 meta.decorateField(StateRecord, "value", meta.struct.INT32_1(0));
@@ -24,12 +24,11 @@ for (const [name, create] of [
   ["YamlReader", () => new YamlReader()]
 ])
 {
-  test(`${name} declares lazy state and reads pending/ended independently of the legacy graph`, t =>
+  test(`${name} declares lazy state and reads pending/ended independently of the legacy graph`, () =>
   {
     const object = create();
     assert.equal(Object.hasOwn(object, "__cjs"), true);
     assert.equal(object.__cjs, null);
-    t.mock.method(CjsGraph, "isDestructed", () => { throw new Error("legacy state query"); });
     assert.equal(object.IsDestructed(), false);
     assert.equal(object.IsPendingDestruct(), false);
     assert.equal(object.__cjs, null, "queries do not allocate state");

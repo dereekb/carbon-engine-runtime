@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { be } from "../../src/global/blueexposure/index.js";
@@ -18,7 +17,6 @@ const identity = () => `DictionaryDeclarations${++sequence}`;
 const int32 = (Constructor, ...keys) => { for (const key of keys) meta.decorateField(Constructor, key, type.int32); };
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
 const read = (target, values) => new DictReader().ReadIRoot(target, values);
-const write = (target, options = {}) => CjsGraph.get(target, { full: true, persistOnly: false, ...options });
 // The reader tells a notify target only through a cast to INotify (Carbon DictReader.cpp:162-168).
 const notifier = calls =>
 {

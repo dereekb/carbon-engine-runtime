@@ -1,5 +1,4 @@
 import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { transformSync } from "@babel/core";
@@ -318,14 +317,10 @@ test("wrapper creation retains state identity and calls setup only for the first
   assert.deepEqual(calls, [ "IncType", "TraceBack" ]);
 });
 
-test("wrapper creation allocates state without the legacy Graph helper", t =>
+test("wrapper creation allocates state without the legacy Graph helper", () =>
 {
   const owner = new Owner();
   assert.equal(owner.__cjs, null);
-  t.mock.method(CjsGraph, "getState", () =>
-  {
-    throw new Error("legacy getState reached by BlueWrapper.create");
-  });
   const wrapper = BlueWrapper.create(owner);
   assert.equal(owner.__cjs.constructor, CjsGraphState);
   assert.equal(owner.__cjs.wrapper, wrapper);

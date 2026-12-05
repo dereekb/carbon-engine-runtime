@@ -1,7 +1,7 @@
 import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, ICjsGraphRoot } from "../../src/global/graph/index.js";
+import { ICjsGraphRoot } from "../../src/global/graph/index.js";
 import { BlueWeakHelper } from "../../src/global/blueexposure/BlueWeakHelper.js";
 import { BlueWeakRef } from "../../src/blue/exposure/BlueWeakRef.js";
 import { meta } from "../../src/global/blueexposure/index.js";
@@ -195,27 +195,19 @@ test("weak assignment keeps pending targets and ignores ended targets without al
   assert.equal(endedState.weak, null);
 });
 
-test("weak assignment allocates state without the legacy Graph helper", t =>
+test("weak assignment allocates state without the legacy Graph helper", () =>
 {
   const target = new Target(), ref = new BlueWeakRef();
-  t.mock.method(CjsGraph, "getState", () =>
-  {
-    throw new Error("legacy getState reached by BlueWeakRef.Assign");
-  });
   ref.Assign(target);
   assert.equal(ref.Get(), target);
   assert.deepEqual(refsOf(target), [ ref ]);
 });
 
-test("weak assignment checks ended state without the legacy Graph helper", t =>
+test("weak assignment checks ended state without the legacy Graph helper", () =>
 {
   const target = new Target(), ref = new BlueWeakRef();
   target.__cjs = new CjsGraphState();
   target.__cjs.state = CjsGraphState.State.DESTRUCTED;
-  t.mock.method(CjsGraph, "isDestructed", () =>
-  {
-    throw new Error("legacy isDestructed reached by BlueWeakRef.Assign");
-  });
   ref.Assign(target);
   assert.equal(ref.Get(), null);
   assert.equal(target.__cjs.weak, null);

@@ -1,5 +1,4 @@
 import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ICjsGraphRoot } from "../../src/global/graph/index.js";
@@ -182,30 +181,22 @@ test("state allocation stays behind scheduler early returns and preserves existi
   assert.equal(untouched.__cjs.walkCost, 0.5);
 });
 
-test("GetWalkTime reads its root state without the legacy Graph helper", t =>
+test("GetWalkTime reads its root state without the legacy Graph helper", () =>
 {
   const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
   const plan = { resumable: false };
   scheduler.AddWalk(plan, 2, 100);
   scheduler.BeginFrame();
-  t.mock.method(CjsGraph, "getState", () =>
-  {
-    throw new Error("legacy getState reached by GetWalkTime");
-  });
   assert.equal(scheduler.GetWalkTime(plan, root), Infinity);
   assert.equal(root.__cjs.constructor, CjsGraphState);
 });
 
-test("RecordWalk writes its root state without the legacy Graph helper", t =>
+test("RecordWalk writes its root state without the legacy Graph helper", () =>
 {
   const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
   const plan = { resumable: false };
   scheduler.AddWalk(plan, 2, 100);
   scheduler.BeginFrame();
-  t.mock.method(CjsGraph, "getState", () =>
-  {
-    throw new Error("legacy getState reached by RecordWalk");
-  });
   scheduler.RecordWalk(plan, root, 1);
   assert.equal(root.__cjs.walkCost, 1);
   assert.equal(scheduler.GetWalkTime(plan, root), Infinity);
