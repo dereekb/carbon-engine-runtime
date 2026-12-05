@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
 // The object builds (Fetch, BuildFromDNA, Build) need every class the SOF names registered, as
@@ -36,7 +35,7 @@ function deferred()
 function objectValues(object)
 {
   assert.equal(getRegisteredClassName(object.constructor), "EveShip2");
-  return CjsGraph.get(object, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
+  return object.GetValues({ skipGUIDs: true });
 }
 const builds = {
   Fetch: async sof => objectValues(await sof.Fetch(DNA)),

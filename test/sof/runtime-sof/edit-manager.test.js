@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSOFEditManager } from "../../../npm/dist/sof/CjsSOFEditManager.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { EveSOFDataGenericString } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataHullBanner } from "../../../npm/dist/sof/hull/EveSOFDataHullBanner.js";
 import { EveSOFDataParameterColor } from "../../../npm/dist/sof/shared/EveSOFDataParameterColor.js";
+import { EveSOFDataFactionColorSet } from "../../../npm/dist/sof/faction/EveSOFDataFactionColorSet.js";
+import { ColorType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 
 // Small classes whose rows the edits name: a list, an indexed element, a read-only string, a map and a set.
@@ -42,6 +43,22 @@ test("vectors retain backing storage and receipt values survive subsequent edits
   manager.SetValues(target, { value: [5, 6, 7, 1] });
   assert.equal(target.value, original);
   assert.deepEqual(changes[0].changes[0].after, [2, 3, 4, 1]);
+});
+
+test("a stored field naming one array element is written through SetValues as its whole array", () =>
+{
+  const target = new EveSOFDataFactionColorSet(), changes = [];
+  const before = target.colors.map(value => Array.from(value));
+  const manager = new CjsSOFEditManager({ receive: change => changes.push(change) });
+  assert.equal(manager.SetValues(target, { Secondary: [ 0.25, 0.5, 0.75, 1 ] }), true);
+  assert.deepEqual(Array.from(target.colors[ColorType.TYPE_SECONDARY]), [ 0.25, 0.5, 0.75, 1 ]);
+  target.colors.forEach((value, index) =>
+  {
+    if (index !== ColorType.TYPE_SECONDARY) assert.deepEqual(Array.from(value), before[index]);
+  });
+  assert.deepEqual(changes[0].changes.map(change => change.name), [ "Secondary" ]);
+  assert.equal(manager.SetValues(target, { Secondary: [ 0.25, 0.5, 0.75, 1 ] }), false);
+  assert.equal(changes.length, 1);
 });
 
 test("admitted list operations preserve identities and report membership/order", () =>
@@ -127,7 +144,7 @@ test("banner authoring uses live properties while dictionary writes retain persi
   assert.deepEqual(receipts[1].changes.map(change => change.name), ["name", "angleY"]);
 
   const calls = setAngleX.mock.callCount(), scaleBeforeLoad = [...target.scaling];
-  CjsGraph.set(target, { angleX: 20 });
+  target.SetValues({ _angleX: 20 });
   assert.equal(target.angleX, 20);
   assert.equal(setAngleX.mock.callCount(), calls, "dictionary loading writes the persisted backing row");
   assert.deepEqual([...target.scaling], scaleBeforeLoad);

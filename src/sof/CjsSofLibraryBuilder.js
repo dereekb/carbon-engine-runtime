@@ -1,7 +1,6 @@
 import { meta } from "#schema";
 import { normalizeResourcePath } from "#utils/path";
 import { EveSOFData } from "./EveSOFData.js";
-import { CjsGraph } from "../global/graph/CjsGraph.js";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { blue } from "#blue";
 
@@ -230,17 +229,17 @@ export class CjsSofLibraryBuilder
   }
 
   /**
-   * Returns the catalog this builder holds, for caching or caller-managed transport, written from its hydrated records by the graph.
-   * typeTags is on unless the caller turns it off: an item is written with its class where its slot declares
-   * only an interface (a hull's locatorSets), which is what lets the saved data build it again.
+   * Returns the catalog this builder holds, for caching or caller-managed transport: its GetValues, every object
+   * with its `_type`, which is what lets the saved data build it again. Session guids are left out unless the
+   * caller passes `skipGUIDs: false`.
    *
    * @adapted Carbon's GetData returns the data an object holds (trinity/shadercompiler/EffectData.h:182); this returns a detached copy as plain data, so a caller cannot change the catalog through it.
-   * @param {object} [options={}] Export options; typeTags defaults to true.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] GetValues options; `skipGUIDs` defaults to true.
    * @returns {object} The catalog as plain data, which SetData takes back once built into an EveSOFData.
    */
   GetData(options = {})
   {
-    return CjsGraph.get(this.data, { full: true, persistOnly: false, typeTags: true, ...options });
+    return this.data.GetValues({ skipGUIDs: true, ...options });
   }
 
   /** Loads generic.black once and publishes it as the manager's generic data. */

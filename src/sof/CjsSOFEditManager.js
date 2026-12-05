@@ -3,7 +3,6 @@ import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { GraphMemberFlags } from "../global/blueexposure/graphTraits.js";
-import { CjsGraph } from "../global/graph/CjsGraph.js";
 
 /**
  * One synchronous receipt point for authored SOF edits, independent of UI and storage.
@@ -25,12 +24,13 @@ export class CjsSOFEditManager
   }
 
   /**
-   * Writes live authoring properties through their setters and stored fields through the graph's set.
+   * Writes live authoring properties through their setters and stored fields through the object's SetValues.
    * The caller targets the actual edited object, not a nested graph patch.
    * @param {object} target Authored object.
    * @param {object} values Declared field names and replacement values.
    * @param {*} context Caller-owned record context, returned untouched.
-   * @returns {*} The graph set's record, or false, for stored-only edits; changed names for property or mixed edits.
+   * @returns {boolean|Set<string>} SetValues' answer, whether anything changed, for stored-only edits; changed names
+   *   for property or mixed edits.
    */
   SetValues(target, values, context = null)
   {
@@ -47,7 +47,11 @@ export class CjsSOFEditManager
         throw new TypeError(`Use a structural edit for SOF field: ${name}`);
     }
     if (!fields.some(field => field.isProperty))
-      return this.Apply(target, names, () => CjsGraph.set(target, values), context, "set");
+    {
+      const patch = {};
+      for (const field of fields) this._Patch(target, field, values[field.name], patch);
+      return this.Apply(target, names, () => target.SetValues(patch), context, "set");
+    }
     return this.Apply(target, names, () =>
     {
       const changed = new Set();
@@ -59,7 +63,7 @@ export class CjsSOFEditManager
           if (field.index === -1) target[field.key] = value;
           else target[field.key][field.index] = value;
         }
-        else CjsGraph.set(target, { [field.name]: value });
+        else target.SetValues(this._Patch(target, field, value, {}));
         if (!this._Equal(before, this._Read(target, field))) changed.add(field.name);
       }
       return changed;
@@ -133,6 +137,23 @@ export class CjsSOFEditManager
     for (let i = 0; i < members.length && field === null; i++) if (members[i].key === name && members[i].index === -1) field = members[i];
     if (field === null || (field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) throw new TypeError(`Unknown authored SOF field: ${name}`);
     return field;
+  }
+
+  /**
+   * Adds one stored field's value to a SetValues patch, which is keyed by JavaScript key: a row that names one
+   * element of an array member gives the whole array, with that element replaced.
+   *
+   * @param {object} target The edited object.
+   * @param {import("../global/blueexposure/VarEntry.js").VarEntry} field The field's row.
+   * @param {*} value The field's new value.
+   * @param {object} patch The patch written into.
+   * @returns {object} The patch.
+   */
+  _Patch(target, field, value, patch)
+  {
+    if (field.index === -1) patch[field.key] = value;
+    else (patch[field.key] ??= Array.from(target[field.key]))[field.index] = value;
+    return patch;
   }
 
   /** Snapshots direct values; list items remain object identities, never cloned graphs. */

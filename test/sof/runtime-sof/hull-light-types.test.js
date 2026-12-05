@@ -4,7 +4,7 @@ import { EveSOF, EveSOFDNA } from "../../../npm/dist/sof/index.js";
 import { EveSOFDataHullLightSetSpotLight } from "../../../npm/dist/sof/hull/EveSOFDataHullLightSetSpotLight.js";
 import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/index.js";
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2PointLight, Tr2TexturedPointLight, Tr2SpotLight } from "../../../npm/dist/trinity/index.js";
 import { SofValuesBuilder } from "../../../src/sof/SofValuesBuilder.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -27,7 +27,7 @@ function buildLights(rawHull)
   const owner = { lights: [] };
   sof.SetupLights(document, owner, dna);
   const nodes = owner.lights.map(value => document.GetNode(value.$ref));
-  const live = nodes.map(node => CjsGraph.from(node.kind, { _type: node.kind, ...node.fields }));
+  const live = nodes.map(node => getRegisteredConstructor(node.kind).from(node.fields));
   return { hull, nodes, live };
 }
 

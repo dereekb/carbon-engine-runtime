@@ -18,8 +18,7 @@ import { test } from "node:test";
 import { clientResources } from "../../support/clientResources.js";
 import { ImportAllDistModules } from "../../support/allDistClasses.js";
 import { readBlack } from "../../support/blackReader.js";
-import { CjsSofLibraryBuilder, EveSOFDataMgr } from "../../../npm/dist/sof/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { CjsSofLibraryBuilder, EveSOFData, EveSOFDataMgr } from "../../../npm/dist/sof/index.js";
 import { CcpLog } from "../../../npm/dist/global/index.js";
 
 const ROOT = "res:/dx9/model/spaceobjectfactory/";
@@ -127,7 +126,7 @@ test("the SOF library builder keeps every record of a sample of the build as its
       if (record === null) { report("the builder gave no record", path); continue; }
       counts[kind]++;
       const fresh = readBlack(bytes.get(path), { initialize: false });
-      const difference = FirstDifference(CjsGraph.get(fresh, { full: true, persistOnly: false }), CjsGraph.get(record, { full: true, persistOnly: false }), kind);
+      const difference = FirstDifference(fresh.GetValues({ skipGUIDs: true }), record.GetValues({ skipGUIDs: true }), kind);
       if (difference) report(`the catalog's record differs from its file at ${difference}`, path);
       for (const message of logged) if (!NOT_THE_FILE.some(start => message.startsWith(start))) report(`logged: ${message}`, path);
     }
@@ -137,13 +136,13 @@ test("the SOF library builder keeps every record of a sample of the build as its
 
   // The library a tool saves: build its objects again from the saved values, as a client does (SetData takes a
   // hydrated EveSOFData graph, EveSOFDataMgr.cpp:514-589), load them into a second builder and save it again.
-  // The builder writes an item's class where its slot declares only an interface (a hull's locatorSets list
-  // holds IEveSOFDataHullLocatorSet); without it the saved values could not build that item again.
+  // Every object is written with its class, so an item whose slot declares only an interface (a hull's locatorSets
+  // list holds IEveSOFDataHullLocatorSet) builds again.
   const saved = builder.GetData();
   const second = new CjsSofLibraryBuilder({
     dataMgr: new EveSOFDataMgr(),
     source: path => Promise.reject(new Error(`${path}: the saved library must need no file`)),
-    data: CjsGraph.from("EveSOFData", saved)
+    data: EveSOFData.from(saved)
   });
   const difference = FirstDifference(saved, second.GetData(), "library");
   if (difference) report(`the saved library does not survive a reload at ${difference}`, "the library");
