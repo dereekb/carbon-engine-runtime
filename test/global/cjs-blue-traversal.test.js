@@ -627,3 +627,18 @@ test("a definition changed before the first Run is adopted for every subsequent 
     BlueOS.monotonic = monotonic;
   }
 });
+
+test("a walk meeting a value its member does not admit throws, naming the value, the member and the declared class", () =>
+{
+  const traversal = new CjsBlueTraversal();
+  const root = new TravNode("root");
+  root.child = new TravResource();
+  assert.throws(() => traversal.GetResources(root, []),
+    { name: "TypeError", message: "CjsTravResource in CjsTravNode.child is not assignable to CjsTravNode" });
+  root.child = "node";
+  assert.throws(() => traversal.KeepGraphAlive(root),
+    { name: "TypeError", message: "string in CjsTravNode.child is not assignable to CjsTravNode" });
+  root.child = new TravNode("child");
+  root.child.resource = new TravResource();
+  assert.deepEqual(traversal.GetResources(root, []), [ root.child.resource ]);
+});

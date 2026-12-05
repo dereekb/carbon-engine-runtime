@@ -13,6 +13,8 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  * @property {string|number} slot The value's key in its holder (`VarEntry.slot`).
  * @property {string|null} collection How the member stores its objects (`VarEntry.collection`); null for one object.
  * @property {ClassInfo|null} plainInfo The declared class, which a plain object in the member takes; null for none.
+ * @property {Map<Function, boolean>} admits Whether the member admits a value, by the value's constructor; filled by
+ *   the walk.
  */
 
 /**
@@ -272,7 +274,8 @@ export class CjsBlueTraversalPlan
         index: row.index,
         slot: row.slot,
         collection: row.collection,
-        plainInfo: row.edgeType.length === 0 ? null : CjsBlueTraversalPlan._resolve(row.edgeType[0])
+        plainInfo: row.edgeType.length === 0 ? null : CjsBlueTraversalPlan._resolve(row.edgeType[0]),
+        admits: new Map()
       });
     }
     return { members, matches: this.match(info) ? 1 : 0 };

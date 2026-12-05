@@ -16,6 +16,86 @@ function Stops(object, stopBits)
 }
 
 /**
+ * The nearest exposed record of a class or its ancestors; null for none.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {ClassInfo|null} The record, built.
+ */
+function ExposedInfo(Constructor)
+{
+  for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+  {
+    const info = ClassInfo.getData(type);
+    if (info !== null && info.exposed) return ClassInfo.ready(info);
+  }
+  return null;
+}
+
+/**
+ * Whether an object may sit in a row declared to hold `types`. A plain object takes the declared class. Any other is
+ * admitted when its class is a declared one or has a declared interface, or, for a declared class that is not an
+ * interface, has it on its exposure chain. A row declaring no type admits any exposed class.
+ *
+ * Modelled on: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:203)
+ * @adapted JavaScript accepts exact records and explicit member-chain parents without a self IID; interface targets use the compiled IID set.
+ *
+ * @param {object} value The object.
+ * @param {Array<Function|string>} types The row's declared types.
+ * @returns {boolean} Whether it is admitted.
+ */
+function IsAssignable(value, types)
+{
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype === Object.prototype || prototype === null) return types.length !== 0;
+
+  const info = ExposedInfo(prototype.constructor);
+  if (info === null) return false;
+  if (types.length === 0) return true;
+  for (const type of types)
+  {
+    const declared = typeof type === "string" ? ClassInfo.ready(ClassInfo._byName.get(type)) : ExposedInfo(type);
+    if (info === declared || info.compiled.interfaces.has(declared.classId)) return true;
+    if (!declared.compiled.interfaces.has(declared.classId) && info.compiled.chain.includes(declared)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a member admits a value: an object `IsAssignable` to the member's declared types. The answer is kept on the
+ * member by the value's constructor, as the claims and keep-alive walks run every frame.
+ *
+ * @param {*} value The value, not null.
+ * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalMember} member The member it was found in.
+ * @returns {boolean} Whether it is admitted.
+ */
+function Admits(value, member)
+{
+  if (typeof value !== "object") return false;
+  let admits = member.admits.get(value.constructor);
+  if (admits === undefined)
+  {
+    admits = IsAssignable(value, member.row.edgeType);
+    member.admits.set(value.constructor, admits);
+  }
+  return admits;
+}
+
+/**
+ * The error for a value a member does not admit: a declaration bug, so the walk throws.
+ *
+ * @param {*} value The value.
+ * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalMember} member The member it was found in.
+ * @returns {TypeError} The error.
+ */
+function NotAssignable(value, member)
+{
+  const { row } = member;
+  const held = typeof value !== "object" ? typeof value : ExposedInfo(value.constructor)?.classId ?? value.constructor.name;
+  const declared = row.edgeType.length === 0 ? "an exposed class" : member.plainInfo.classId;
+  return new TypeError(`${held} in ${row.owner.classId}.${row.name} is not assignable to ${declared}`);
+}
+
+/**
  * Executes a plan from a root, visiting each object once in depth-first order. `Start` sets the root and `Run` returns
  * true when the walk completes. A resumable walk keeps its stack and visited set between time slices. A whole walk
  * runs in one call. Both release those references on completion or error. A plan's stop states exclude the object
@@ -211,9 +291,11 @@ export class CjsBlueTraversalWalk
    *   for the root.
    * @param {number} index Its place in that member's collection; -1 for a single object or the root.
    * @returns {void}
+   * @throws {TypeError} When the member does not admit the object (`Admits`): a declaration bug.
    */
   _Reach(object, parent, member, index)
   {
+    if (member !== null && !Admits(object, member)) throw NotAssignable(object, member);
     if (this._seen.has(object)) return;
     this._seen.add(object);
     if (Stops(object, this._plan._stopBits)) return;
