@@ -1,6 +1,6 @@
-// Compares the graph with the old values path on real content, from outside. One shard:
+// Compares the values doors with the old values path (DictReader, Copier) on real content, from outside. One shard:
 //   node scripts/graph/graph-corpus-proof.mjs <target> <shard> <shards> <out.json> [scan|events|real] [every]
-// scan: every .black file: key order, get values and a count of non-finite numbers.
+// scan: every .black file: key order, GetValues and a count of non-finite numbers.
 // events: every Nth file and all character and interior files: Initialize, OnModified and OnListModified
 // recorded and not run, for from, set and copy. real: the same files with real hooks, compared by value.
 // skip: the same files, read back from a bag with defaults left out.
@@ -36,12 +36,8 @@ const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
 const { DictReader } = await load("blue/formats/graph/DictReader.js");
-const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
-const { CjsGraph } = await load("global/graph/index.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 const { getClassRegistrations } = await load("global/blueexposure/registry.js");
-
-CjsGraph.setMetadataStore(BeObjectMetadata);
 
 process.on("unhandledRejection", () => {});
 process.on("uncaughtException", () => {});
@@ -151,7 +147,6 @@ function scan(value, path, cls)
   for (const key of Object.keys(value))
   {
     if (key === "_id" || key === "_ref" || key === "_type") continue;
-    if (key === "__bluemetadata__") stats.metadata = (stats.metadata ?? 0) + 1;
     scan(value[key], key, own);
   }
 }
@@ -198,7 +193,7 @@ function valueDiff(a, b, path = "", tolerance = 0)
   return null;
 }
 
-/** A copy of a bag with every number moved by one, for a set that changes things. */
+/** A copy of a bag with every number but a guid moved by one, for a set that changes things. */
 function bump(value, seen = new Map())
 {
   if (typeof value === "number") return value + 1;
@@ -206,7 +201,7 @@ function bump(value, seen = new Map())
   if (ArrayBuffer.isView(value)) return Array.from(value, item => typeof item === "number" ? item + 1 : item);
   if (Array.isArray(value)) return value.map(item => bump(item));
   const copy = {};
-  for (const key of Object.keys(value)) copy[key] = key === "_id" || key === "_ref" || key === "_type" ? value[key] : bump(value[key]);
+  for (const key of Object.keys(value)) copy[key] = key === "_id" || key === "_ref" || key === "_type" || key === "_guid" ? value[key] : bump(value[key]);
   return copy;
 }
 
@@ -230,7 +225,8 @@ function mismatches(oldTrace, newTrace)
   return out;
 }
 
-const reading = { persistOnly: true, typeTags: true, full: true };
+// Two objects are compared without guids, which are session numbers.
+const reading = { skipGUIDs: true };
 
 const skip = { same: 0, differ: 0, threw: 0, fullKeys: 0, skippedKeys: 0, first: {} };
 events.skip = skip;
@@ -247,11 +243,11 @@ function checkSkip(root, path)
 {
   try
   {
-    const full = CjsGraph.get(root, reading), bag = CjsGraph.get(root, { persistOnly: true, typeTags: true });
+    const full = root.GetValues(reading), bag = root.GetValues({ skipGUIDs: true, skipDefaults: true });
     skip.fullKeys += countKeys(full);
     skip.skippedKeys += countKeys(bag);
     // Inside Carbon's tolerance a value reads back as its default, as SkipEquals leaves it.
-    const held = valueDiff(CjsGraph.get(CjsGraph.from(null, { _type: nameOf(root), ...bag }, { skipEvents: true }), reading), full, "", 2e-6);
+    const held = valueDiff(root.constructor.from(bag, { skipInitialize: true }).GetValues(reading), full, "", 2e-6);
     if (held) { skip.differ++; note(skip, held.replace(/.d+/gu, "[]").slice(-80), path); }
     else skip.same++;
   }
@@ -268,7 +264,7 @@ function checkReal(root, values, path)
   let oldBuilt = null, newBuilt = null, oldError = null, newError = null;
   try { oldBuilt = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(values, ctor); }
   catch (error) { oldError = error; }
-  try { newBuilt = CjsGraph.from(null, values); }
+  try { newBuilt = ctor.from(values); }
   catch (error) { newError = error; }
 
   if (oldError || newError)
@@ -279,7 +275,7 @@ function checkReal(root, values, path)
     return;
   }
 
-  const held = valueDiff(CjsGraph.get(oldBuilt, reading), CjsGraph.get(newBuilt, reading));
+  const held = valueDiff(oldBuilt.GetValues(reading), newBuilt.GetValues(reading));
   if (held) { real.differ++; note(real, held.replace(/.d+/gu, "[]").slice(-80), path); }
   else real.same++;
 }
@@ -293,7 +289,7 @@ function checkEvents(root, values, path)
   try { oldTrace = traced(() => { oldBuilt = DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).CreateObject(values, ctor); }); }
   catch (error) { oldError = error; }
   const midOld = trace;
-  try { newTrace = traced(() => { newBuilt = CjsGraph.from(null, values); }); }
+  try { newTrace = traced(() => { newBuilt = ctor.from(values); }); }
   catch (error) { newError = error; }
 
   if (oldError || newError)
@@ -316,9 +312,11 @@ function checkEvents(root, values, path)
   }
   else events.from.same++;
 
-  // set, unchanged: neither side should tell anyone anything.
-  const quietOld = traced(() => CjsGraph.set(oldBuilt, values, { reuseObjects: true }));
-  const quietNew = traced(() => CjsGraph.set(newBuilt, values));
+  // set, unchanged: each side given its own values, guids included, so lists are updated in place; neither side
+  // should tell anyone anything.
+  const ownOld = oldBuilt.GetValues(), ownNew = newBuilt.GetValues();
+  const quietOld = traced(() => oldBuilt.SetValues(ownOld));
+  const quietNew = traced(() => newBuilt.SetValues(ownNew));
   const quietDiff = mismatches(quietOld, quietNew);
   if (quietDiff.length) { events.setSame.differ++; for (const key of quietDiff) note(events.setSame, key, path); }
   else events.setSame.same++;
@@ -326,9 +324,9 @@ function checkEvents(root, values, path)
   // set, every number moved.
   try
   {
-    const moved = bump(values);
-    const changedOld = traced(() => CjsGraph.set(oldBuilt, moved, { reuseObjects: true }));
-    const changedNew = traced(() => CjsGraph.set(newBuilt, moved));
+    const movedOld = bump(ownOld), movedNew = bump(ownNew);
+    const changedOld = traced(() => oldBuilt.SetValues(movedOld));
+    const changedNew = traced(() => newBuilt.SetValues(movedNew));
     const changedDiff = mismatches(changedOld, changedNew);
     if (changedDiff.length) { events.setChanged.differ++; for (const key of changedDiff) note(events.setChanged, key, path); }
     else events.setChanged.same++;
@@ -340,11 +338,11 @@ function checkEvents(root, values, path)
   {
     const oldTarget = new ctor(), newTarget = new ctor();
     const copyOld = traced(() => new Copier().CopyTo(root, oldTarget));
-    const copyNew = traced(() => CjsGraph.copy(root, newTarget));
+    const copyNew = traced(() => newTarget.Copy(root));
     const copyDiff = mismatches(copyOld, copyNew);
     if (copyDiff.length) { events.copy.differ++; for (const key of copyDiff) note(events.copy, key, path); }
     else events.copy.same++;
-    const held = valueDiff(CjsGraph.get(oldTarget, reading), CjsGraph.get(newTarget, reading));
+    const held = valueDiff(oldTarget.GetValues(reading), newTarget.GetValues(reading));
     if (held) { events.copy.valuesDiffer++; note(events.copy, `value ${held.replace(/\.\d+/gu, "[]").slice(0, 100)}`, path); }
   }
   catch (error) { events.copy.threw++; note(events.copy, `threw ${String(error.message).slice(0, 80)}`, path); }
@@ -376,7 +374,7 @@ for (let index = shard; index < wanted.length; index += shards)
 
   stats.files++;
   let values;
-  try { values = CjsGraph.get(root, { full: true, persistOnly: false, ...reading }); }
+  try { values = root.GetValues(reading); }
   catch (error) { note(stats.get, `oldGetThrew ${String(error.message).slice(0, 80)}`, path); continue; }
 
   currentPath = path;
@@ -384,7 +382,7 @@ for (let index = shard; index < wanted.length; index += shards)
 
   try
   {
-    const bag = CjsGraph.get(root, reading);
+    const bag = root.GetValues(reading);
     const held = valueDiff(bag, values);
     if (held) { stats.get.differ++; note(stats.get, held.replace(/\.\d+/gu, "[]").slice(0, 100), path); }
     else stats.get.same++;

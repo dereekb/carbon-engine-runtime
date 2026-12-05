@@ -6,7 +6,7 @@
 //                    a property row over a data field, an element row over no array), per class
 //   lookups          per class, the row each name finds three ways: FindEntry (ClassInfo.entries), every row
 //                    (compiled.members, first row per name) and PERSIST rows in chain order, as owner.name lists
-//   storageRead      per class, for each row: what CjsGraph's _readMember answers on a new instance, by type
+//   storageRead      per class, for each row: what BeMapMemberOffset's holder holds at the row's slot on a new instance, by type
 //                    (number, string, boolean, null, undefined, object class, array length), for A1's slot change
 //   iterator         per class, the PERSIST rows in Carbon's iterator order (memberTable, then parentClassInfo), for A5;
 //                    with the port in the build, iteratorMismatch lists classes whose BlueMemberIterator walk differs
@@ -32,7 +32,7 @@ for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
 const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
 const { getClassRegistrations } = await load("global/blueexposure/registry.js");
-const { CjsGraph } = await load("global/graph/index.js");
+const { beMapMemberOffset } = await load("global/blueexposure/blueUtil.js");
 const { EDITFLAGS } = await load("global/consts/blue.js");
 /** The ported BlueMemberIterator, null in a build from before it. */
 const BlueMemberIterator = await load("global/blueexposure/BlueMemberIterator.js").then(module => module.BlueMemberIterator, () => null);
@@ -129,7 +129,7 @@ for (const { name, type } of [ ...getClassRegistrations() ].sort((x, y) => (x.na
     const accessor = descriptor !== undefined && !Object.hasOwn(descriptor, "value");
     if (row.role === "member" && accessor) wrong.push(`${label(row)}: member over an accessor`);
     if (row.index >= 0 && descriptor !== undefined && !accessor && !Array.isArray(descriptor.value) && !ArrayBuffer.isView(descriptor.value)) wrong.push(`${label(row)}: element of no array`);
-    try { read[`${label(row)}${row.index >= 0 ? `[${row.index}]` : ""}`] = shape(CjsGraph._readMember(instance, row)); }
+    try { read[`${label(row)}${row.index >= 0 ? `[${row.index}]` : ""}`] = shape(beMapMemberOffset(instance, row)[row.slot]); }
     catch (error) { read[label(row)] = "threw " + String(error?.message ?? error).slice(0, 80); }
   }
   if (wrong.length) report.storage[id] = wrong;

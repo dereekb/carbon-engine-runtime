@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 
 const [ dir, before, after ] = process.argv.slice(2);
-const COLUMNS = [ "yaml", "red", "valuesAll", "back", "copy", "clone", "values", "valuesP", "valuesFull", "fromValues", "diff", "idem" ];
+const COLUMNS = [ "yaml", "red", "back", "copy", "clone", "values", "valuesFull", "fromValues", "diff", "idem" ];
 const sha = text => createHash("sha256").update(text).digest("hex").slice(0, 16);
 const threw = value => typeof value === "string" && value.startsWith("threw");
 

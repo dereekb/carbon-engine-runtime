@@ -1,4 +1,4 @@
-// Times the graph against the old values path on real files:
+// Times the values doors against the old values path (DictReader, Copier) on real files:
 //   node scripts/graph/graph-corpus-bench.mjs timing | get | set | from | copy [every]
 // With --cpu-prof a named op loops alone, so the profile holds that op only. Hooks are called and do nothing.
 // Needs tools-core on 5510. CJS_GRAPH_DIST as in graph-corpus-proof.mjs. Writes timings only, never game bytes.
@@ -30,11 +30,7 @@ const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
 const { DictReader } = await load("blue/formats/graph/DictReader.js");
-const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
-const { CjsGraph } = await load("global/graph/index.js");
 const { Copier } = await load("blue/exposure/Copier.js");
-
-CjsGraph.setMetadataStore(BeObjectMetadata);
 
 // Hooks are called and do nothing: timing the walk, not resource requests.
 const { getClassRegistrations } = await load("global/blueexposure/registry.js");
@@ -61,9 +57,9 @@ const all = await (await fetch(base + "resfiles")).json();
 const wanted = all.filter(path => /\.black$/iu.test(path) && !path.includes("/shaders/")).sort();
 const files = wanted.filter((path, index) => index % every === 0);
 
-const reading = { persistOnly: true, typeTags: true, full: true };
-const events = { skipEvents: true };
-const quiet = { notify: false, markDirty: false, reuseObjects: true };
+// Values for another object carry no guids, which are session numbers.
+const reading = { skipGUIDs: true };
+const events = { skipInitialize: true };
 // Blue's dictionary reader reading into a live object: ReadIRoot, without Initialize.
 const readQuiet = (target, values) => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).ReadIRoot(target, values);
 const rows = [];
@@ -77,10 +73,12 @@ for (const path of files)
     const bytes = new Uint8Array(await response.arrayBuffer());
     const root = readBlack(bytes);
     if (!root || typeof root !== "object") continue;
-    const values = CjsGraph.get(root, { full: true, persistOnly: false, ...reading });
+    const values = root.GetValues(reading);
+    const newTarget = root.constructor.from(values, events);
     rows.push({
-      root, values,
-      newTarget: CjsGraph.from(null, values, events),
+      root, values, newTarget,
+      // set writes the target's own values, guids included, so its lists are updated in place.
+      newValues: newTarget.GetValues(),
       oldTarget: DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(values, root.constructor),
       copyNew: new root.constructor(), copyOld: new root.constructor()
     });
@@ -89,10 +87,10 @@ for (const path of files)
 }
 
 const passes = {
-  get: [ row => CjsGraph.get(row.root, { full: true, persistOnly: false, ...reading }), row => CjsGraph.get(row.root, process.env.BENCH_SKIP ? { persistOnly: true, typeTags: true } : reading) ],
-  set: [ row => readQuiet(row.oldTarget, row.values), row => CjsGraph.set(row.newTarget, row.values, events) ],
-  from: [ row => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(row.values, row.root.constructor), row => CjsGraph.from(null, row.values, events) ],
-  copy: [ row => new Copier().CopyTo(row.root, row.copyOld), row => CjsGraph.copy(row.root, row.copyNew) ]
+  get: [ row => row.root.GetValues(reading), row => row.root.GetValues(process.env.BENCH_SKIP ? { skipGUIDs: true, skipDefaults: true } : reading) ],
+  set: [ row => readQuiet(row.oldTarget, row.values), row => row.newTarget.SetValues(row.newValues) ],
+  from: [ row => DictReader.convertOptionsToCarbon({ skipInitialize: true, skipPersistedAttributesOnly: true }).CreateObject(row.values, row.root.constructor), row => row.root.constructor.from(row.values, events) ],
+  copy: [ row => new Copier().CopyTo(row.root, row.copyOld), row => row.copyNew.Copy(row.root) ]
 };
 
 if (op !== "timing")

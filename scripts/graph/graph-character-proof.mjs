@@ -1,13 +1,15 @@
-// Compares the graph with the old values path on the character text files, which hold the Maps of plain values
-// the .black corpus does not. Reads each file through CjsCharacterObjectBuilder, then checks get against the old
-// values, then from over those values, get against them, diff, a bag with defaults left out, and each Map's keys.
-// A number is compared exactly, and one that differs only in float32 rounding is listed by path.
+// Checks the values doors on the character text files, which hold the Maps of plain values the .black corpus does
+// not. Reads each file through CjsCharacterObjectBuilder, then builds with from over its GetValues and checks the
+// build's GetValues against them, SetValues of its own values (GetValues before and after, deep-equal), values with
+// defaults left out, and each Map's keys. A number is compared exactly, and one that differs only in float32
+// rounding is listed by path.
 //   node scripts/graph/graph-character-proof.mjs <target> <out.json>
 // Needs tools-core on 5510. CJS_GRAPH_DIST points at a private copy of npm (with its package.json) so a long
 // run survives a shared build. Writes counts and res: paths only, never game bytes.
 import { writeFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DIST = join(here, process.env.CJS_GRAPH_DIST ?? "../../npm", "dist");
@@ -29,18 +31,17 @@ function walk(dir, files = [])
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
 await load("blue/index.js");
-const { getRegisteredClassName } = await load("global/blueexposure/className.js");
-const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
-const { CjsGraph } = await load("global/graph/index.js");
+const { BeClasses } = await load("global/blueexposure/registry.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
 const { CjsCharacterLibraryConfiguration } = await load("character/avatar/data/CjsCharacterLibraryConfiguration.js");
 
-CjsGraph.setMetadataStore(BeObjectMetadata);
-
 // BlueVariable's double AreEqual, which SkipEquals uses: a get leaves out what is this close to a default.
 const DOUBLE_TOLERANCE = 1e-12;
-const reading = { persistOnly: true, typeTags: true, full: true };
-const trimmed = { persistOnly: true, typeTags: true };
+// Character objects are not graph roots, so they go through the graph service, not the root's doors.
+const graph = BeClasses.graph;
+// Two objects are compared without guids, which are session numbers.
+const reading = { skipGUIDs: true };
+const trimmed = { skipGUIDs: true, skipDefaults: true };
 const stats = { files: 0, unreadable: {}, kinds: {}, examples: {}, rounded: {} };
 
 function note(kind, name, path)
@@ -126,11 +127,10 @@ for (const entry of all)
 
   try
   {
-    const className = getRegisteredClassName(original.constructor);
-    const values = CjsGraph.get(original, { full: true, persistOnly: false, ...reading });
+    const values = graph.GetValues(original, reading);
 
-    const built = CjsGraph.from(null, { _type: className, ...values }, { skipEvents: true });
-    const bag = CjsGraph.get(built, reading);
+    const built = graph.ClassFrom(original.constructor, values, { skipInitialize: true });
+    const bag = graph.GetValues(built, reading);
     const held = valueDiff(bag, values, "", Number.MIN_VALUE);
     if (held) note(kind, "get", `${path} ${held}`);
     const exact = valueDiff(bag, values);
@@ -147,10 +147,12 @@ for (const entry of all)
       }
     }
 
-    if (CjsGraph.diff(built, bag)) note(kind, "diff", path);
+    const before = graph.GetValues(built);
+    graph.SetValues(built, before);
+    if (!isDeepStrictEqual(graph.GetValues(built), before)) note(kind, "diff", path);
 
-    const skipped = CjsGraph.from(null, { _type: className, ...CjsGraph.get(built, trimmed) }, { skipEvents: true });
-    const heldSkip = valueDiff(CjsGraph.get(skipped, reading), bag, "", DOUBLE_TOLERANCE);
+    const skipped = graph.ClassFrom(built.constructor, graph.GetValues(built, trimmed), { skipInitialize: true });
+    const heldSkip = valueDiff(graph.GetValues(skipped, reading), bag, "", DOUBLE_TOLERANCE);
     if (heldSkip) note(kind, "skip", `${path} ${heldSkip}`);
   }
   catch (error)
@@ -159,63 +161,6 @@ for (const entry of all)
     const held = (stats.kinds[kind].refused ??= {});
     held[reason] = (held[reason] ?? 0) + 1;
     note(kind, "threw", `${path} ${String(error.message).slice(0, 120)}`);
-  }
-}
-
-// No file carries metadata, and SOF sets it on a load, so each hull takes it the way SOF does.
-const { BlackReader } = await load("blue/formats/black/BlackReader.js");
-/** A file root through BlackReader, without Initialize; throws its message when the read fails. */
-const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
-const { EveSOFDataMgr } = await load("sof/EveSOFDataMgr.js");
-const dataMgr = new EveSOFDataMgr();
-const metadata = stats.metadata = { hulls: 0, items: 0, get: 0, kept: 0, lost: 0, diff: 0, threw: 0 };
-
-/** Every value in a bag that holds object metadata. */
-function countMetadata(value)
-{
-  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value)) return 0;
-
-  let count = Object.hasOwn(value, "__bluemetadata__") ? 1 : 0;
-  for (const key of Object.keys(value)) count += countMetadata(value[key]);
-  return count;
-}
-
-for (const path of all.filter(entry => entry.includes("/spaceobjectfactory/hulls/") && entry.endsWith(".black")))
-{
-  const response = await fetch(`${base}res/${path.slice(5)}`);
-  if (!response.ok) continue;
-
-  const hull = readBlack(new Uint8Array(await response.arrayBuffer()));
-  if (!Array.isArray(hull?.decalSets)) continue;
-
-  try
-  {
-    dataMgr.EnsureHullDecalOrigins(hull);
-    const items = hull.decalSets.flatMap(set => set?.items ?? []).filter(Boolean);
-    if (items.length === 0) continue;
-
-    metadata.hulls++;
-    metadata.items += items.length;
-
-    const bag = CjsGraph.get(hull, reading);
-    const values = CjsGraph.get(hull, { full: true, persistOnly: false, ...reading, metadata: true });
-    metadata.get += countMetadata(bag);
-    if (valueDiff(bag, values, "", Number.MIN_VALUE)) (stats.examples.metadata ??= `${path} ${valueDiff(bag, values, "", Number.MIN_VALUE)}`);
-
-    const built = CjsGraph.from(null, { _type: getRegisteredClassName(hull.constructor), ...bag }, { skipEvents: true });
-    const held = built.decalSets.flatMap(set => set?.items ?? []).filter(Boolean);
-    held.forEach((item, index) =>
-    {
-      if (BeObjectMetadata.Get(item, "sof_source_id", "") === BeObjectMetadata.Get(items[index], "sof_source_id", "")) metadata.kept++;
-      else metadata.lost++;
-    });
-
-    if (CjsGraph.diff(built, bag)) metadata.diff++;
-  }
-  catch (error)
-  {
-    metadata.threw++;
-    (stats.examples.metadataThrew ??= `${path} ${String(error.message).slice(0, 120)}`);
   }
 }
 

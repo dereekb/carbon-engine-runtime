@@ -4,21 +4,22 @@
 //   node scripts/graph/graph-round-trip.mjs <distDir> <target> <shard> <shards> <out.jsonl>
 // Each .black file (shaders excluded) is read by BlackReader with no Initialize; then, each as a hash or "threw ...":
 //   yaml        YamlWriter text                      red         YamlReader of that text, written again
-//   valuesAll   Full graph values, all exposed rows; the retired dict/dictP columns are no longer produced.
-//   back        DictReader (no Initialize) of the persisted bag, the members Carbon's FindEntry finds, into a new
-//               object, written as YAML
-//   copy        Copier.CopyTo(root, null), as YAML   clone       CjsGraph.clone(root), as YAML
-//   values      CjsGraph.get(root)                   valuesP     CjsGraph.get(root, { persistOnly: false })
-//   valuesFull  CjsGraph.get(root, { full: true })   fromValues  CjsGraph.from(null, values), as YAML
-// Probes, per file: idem (CjsGraph.set(root, get(root)): its result and the notifies it sent, which should be false
-// and none), diff (CjsGraph.diff(root, get(root))), refused (bag keys Carbon's FindEntry would not find:
-// ClassInfo.entries, by class.key) and embedRef (an embedded member given a _ref, by class.key). ms holds the time per
-// column. The SOF's data.black is read and written but not read back (red, back, copy, clone, fromValues).
+//   valuesFull  root.GetValues(), defaults included
+//   back        DictReader (no Initialize) of valuesFull, the members Carbon's FindEntry finds, into a new object,
+//               written as YAML
+//   copy        Copier.CopyTo(root, null), as YAML   clone       root.Clone(), as YAML
+//   values      root.GetValues({ skipDefaults })     fromValues  Class.from(values), no Initialize, as YAML
+// Values are read without guids, which are session numbers. Probes, per file: idem (root.SetValues(root.GetValues()):
+// its result and the notifies it sent, which should be false and none), diff (GetValues before and after that
+// SetValues, deep-equal: false when equal), refused (bag keys Carbon's FindEntry would not find: ClassInfo.entries,
+// by class.key) and embedRef (an embedded member given a _ref, by class.key). ms holds the time per column. The SOF's
+// data.black is read and written but not read back (red, back, copy, clone, fromValues).
 // Needs tools-core on 5510. Writes res: paths, class and member names, hashes and counts only.
 import { createHash } from "node:crypto";
 import { appendFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const [ DIST, target, shardText, shardsText, out ] = process.argv.slice(2);
 const shard = Number(shardText), shards = Number(shardsText);
@@ -42,11 +43,8 @@ const { YamlWriter } = await load("blue/formats/yaml/YamlWriter.js");
 const { YamlReader } = await load("blue/formats/yaml/YamlReader.js");
 const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { Copier } = await load("blue/exposure/Copier.js");
-const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
-const { CjsGraph } = await load("global/graph/index.js");
 const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
 const { getClassRegistrations, getRegisteredConstructor } = await load("global/blueexposure/registry.js");
-CjsGraph.setMetadataStore(BeObjectMetadata);
 process.on("unhandledRejection", () => {});
 process.on("uncaughtException", () => {});
 const log = console.log;
@@ -151,15 +149,13 @@ for (let index = shard; index < wanted.length; index += shards)
   let text = null, values = null;
   column(record, "yaml", () => { text = new YamlWriter().WriteObjectToString(root); return hash(text); });
   if (text !== null && !big) column(record, "red", () => yamlOf(new YamlReader().CreateObjectFromString(text)));
-  column(record, "valuesAll", () => hash(json(CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true }))));
   let bagP = null;
-  column(record, "valuesFull", () => { bagP = CjsGraph.get(root, { full: true, persistOnly: true, typeTags: true }); return hash(json(bagP)); });
+  column(record, "valuesFull", () => { bagP = root.GetValues({ skipGUIDs: true }); return hash(json(bagP)); });
   if (bagP !== null && !big) column(record, "back", () => yamlOf(DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(bagP, root.constructor)));
   if (!big) column(record, "copy", () => yamlOf(new Copier().CopyTo(root, null)));
-  if (!big) column(record, "clone", () => yamlOf(CjsGraph.clone(root, { initialize: false })));
-  column(record, "values", () => { values = CjsGraph.get(root, { typeTags: true }); return hash(json(values)); });
-  column(record, "valuesP", () => hash(json(CjsGraph.get(root, { persistOnly: false, typeTags: true }))));
-  if (values !== null && !big) column(record, "fromValues", () => yamlOf(CjsGraph.from(root.constructor, values, { initialize: false })));
+  if (!big) column(record, "clone", () => yamlOf(root.Clone()));
+  column(record, "values", () => { values = root.GetValues({ skipGUIDs: true, skipDefaults: true }); return hash(json(values)); });
+  if (values !== null && !big) column(record, "fromValues", () => yamlOf(root.constructor.from(values, { skipInitialize: true })));
 
   if (values !== null)
   {
@@ -169,16 +165,22 @@ for (let index = shard; index < wanted.length; index += shards)
     if (Object.keys(embedRef).length) record.embedRef = embedRef;
     if (!big)
     {
-      column(record, "diff", () => { const changes = CjsGraph.diff(root, CjsGraph.get(root, { typeTags: true })); return changes === false ? false : hash(json(changes)); });
+      column(record, "diff", () =>
+      {
+        const before = root.GetValues();
+        root.SetValues(before);
+        const after = root.GetValues();
+        return isDeepStrictEqual(after, before) ? false : hash(json(after));
+      });
       column(record, "idem", () =>
       {
-        const again = CjsGraph.get(root, { typeTags: true });
+        const again = root.GetValues();
         notifies = 0;
         counting = true;
-        let changes;
-        try { changes = CjsGraph.set(root, again); }
+        let changed;
+        try { changed = root.SetValues(again); }
         finally { counting = false; }
-        return changes === false && notifies === 0 ? false : `changed ${changes === false ? "no" : hash(json(changes))} notifies ${notifies}`;
+        return changed === false && notifies === 0 ? false : `changed ${changed ? "yes" : "no"} notifies ${notifies}`;
       });
     }
   }

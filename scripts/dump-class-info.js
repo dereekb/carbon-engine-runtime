@@ -5,8 +5,8 @@
 // Usage: node scripts/dump-class-info.js <out.json>
 // Reads npm/dist, or the build named by CJS_DIST (test/support/allDistClasses.js), so hold BUILD.lock for npm/dist.
 // Every module is imported. Records are sorted by classId; a classId held by two
-// records is written a second time as `<classId>#2`. A row is written whole: its handler by class name, its item as a
-// row, its chooser table resolved, and its owner, like every record it names, as `<ClassInfo classId>`.
+// records is written a second time as `<classId>#2`. A row is written whole: its item as a row, its chooser table
+// resolved, and its owner, like every record it names, as `<ClassInfo classId>`.
 import { writeFileSync } from "node:fs";
 import { ImportAllDistModules, ImportDist } from "../test/support/allDistClasses.js";
 import { ToJson, Attempt } from "./lib/dump-json.js";
@@ -36,12 +36,11 @@ function layoutOf(info)
 /** Names a class by its record, else by its JS name. */
 const nameOf = fn => ClassInfo.getData(fn)?.classId ?? fn.name ?? "?";
 
-/** The replacements every dump makes: records, handlers and functions by name; rows with their chooser table. */
+/** The replacements every dump makes: records and functions by name; rows with their chooser table. */
 function replace(value)
 {
   if (value instanceof ClassInfo) return "<ClassInfo " + value.classId + ">";
   if (typeof value === "function") return "<fn " + nameOf(value) + ">";
-  if (value.constructor?.name?.startsWith("CjsGraphType")) return "<handler " + value.constructor.name + ">";
   if (value.constructor?.name === "VarEntry")
   {
     const row = {};
