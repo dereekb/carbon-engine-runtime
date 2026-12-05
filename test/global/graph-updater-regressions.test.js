@@ -62,7 +62,8 @@ test("an out-of-order edit resolves an alias before its nested definition", () =
   values.children.reverse();
   values.children[1].children[0].value = 3;
   assert.ok(updater.Update(root, values));
-  assert.deepEqual(Array.from(root.children), [a, b]);
+  // The values name every held child, so they also give the list's order.
+  assert.deepEqual(Array.from(root.children), [b, a]);
   assert.equal(b.value, 3);
   assert.equal(a.children[0], b);
   assert.equal(updater.Update(root, values), false);

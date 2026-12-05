@@ -211,8 +211,9 @@ for (const target of [ "values", "json" ])
             Object.freeze({ _guid: first.GetGuid(), value: 13 })
         ]) });
         owner.SetValues(input, options);
-        assert.equal(owner.items[0], first);
-        assert.equal(owner.items[1], second);
+        // The values name every held item, so they also give the list's order.
+        assert.equal(owner.items[0], second);
+        assert.equal(owner.items[1], first);
         assert.equal(second.value, 12);
         assert.equal(first.value, 13);
         assert.deepEqual(Object.keys(input.items[0]), [ "_guid", "value" ]);

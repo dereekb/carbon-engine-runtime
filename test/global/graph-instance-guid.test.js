@@ -78,9 +78,9 @@ test("pointer and list GUID matching retain held objects and no-op detection", (
   assert.equal(blue.classes.graph.SetValues(root, values), true);
   assert.equal(root.child, child);
   assert.equal(child.value, 3);
-  // Items are edited in place by guid; their order in the values does not reorder the held list.
-  assert.equal(root.items[0], a);
-  assert.equal(root.items[1], b);
+  // Items are edited in place by guid; values naming every item give the held list's order.
+  assert.equal(root.items[0], b);
+  assert.equal(root.items[1], a);
   assert.equal(b.value, 7);
   assert.equal(blue.classes.graph.SetValues(root, values), false);
 });

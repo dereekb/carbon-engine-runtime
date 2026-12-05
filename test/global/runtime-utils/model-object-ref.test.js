@@ -6,14 +6,9 @@ import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 import { blue } from "../../../src/blue/index.js";
 
 /*
- * An `rootRef` field holds a REFERENCE. Assigning one must alias the value,
- * never copy it, and the distinguishing case is a reference whose declared type
- * is an interface name that no class registry can resolve — Carbon declares
- * plenty of those, and a name that does not resolve used to send the value down
- * the ordinary value path, where it was cloned into a plain object.
- *
- * That failure is silent. Nothing throws; the field simply stops holding the
- * object that was put in it.
+ * A live object met in values is read as values of its own class: SetValues and
+ * ClassFrom copy it, member by member, into a new object of that class, and a
+ * `rootRef` field holds the copy, never the object that was put in the values.
  */
 
 class Observed
@@ -41,41 +36,45 @@ meta.define(Observer, { name: "ObjectRefTestObserver", members: [
     [ be.ATTR, "observer", 16 ]
   ] });
 
-test("SetValues aliases a live model in a rootRef field rather than copying it", () =>
+class ObservedHolder
+{
+    observed = null;
+}
+
+meta.decorateField(ObservedHolder, "observed", type.rootRef("ObjectRefTestObserved"));
+meta.define(ObservedHolder, { name: "ObjectRefTestObservedHolder", members: [
+    [ be.ATTR, "observed", 16 ]
+  ] });
+
+test("SetValues and ClassFrom copy a live model in a rootRef field as its own class", () =>
 {
     const observed = new Observed();
     observed.name = "engine";
 
-    const observer = new Observer();
-    CjsGraph.set(observer, { name: "placement", observer: observed });
+    const holder = new ObservedHolder();
+    assert.equal(blue.classes.graph.SetValues(holder, { observed }), true);
+    assert.notEqual(holder.observed, observed, "a rootRef holds a copy of the live object, not the object");
+    assert.equal(holder.observed.constructor, Observed);
+    assert.equal(holder.observed.name, "engine");
 
-    assert.equal(
-        observer.observer,
-        observed,
-        "a rootRef must hold the instance it was given, not a copy of it"
-    );
-    assert.equal(observer.observer.constructor.name, "Observed");
+    const built = blue.classes.graph.ClassFrom(ObservedHolder, { observed });
+    assert.notEqual(built.observed, observed);
+    assert.equal(built.observed.constructor, Observed);
+    assert.equal(built.observed.name, "engine");
 });
 
-test("a model from another copy of this package is still recognised as a model", () =>
+test("a live object of no defined class is refused, not referenced", () =>
 {
-    // What a sibling package's model looks like from here: same shape, same
-    // brand, different class identity. `instanceof` says no; the brand says
-    // yes, and the brand is the one that matches reality.
+    // Same shape as a model, but no class definition: there is no class to copy it as.
     const foreign = Object.create({
         SetValues() {},
         GetValues() { return {}; }
     });
     foreign.name = "foreign";
 
-
     const observer = new Observer();
-    CjsGraph.set(observer, { observer: foreign });
-    assert.equal(
-        observer.observer,
-        foreign,
-        "a cross-copy model must alias too, or the copy boundary silently degrades it"
-    );
+    assert.throws(() => blue.classes.graph.SetValues(observer, { observer: foreign }), /Missing class definition/u);
+    assert.equal(observer.observer, null);
 });
 
 
@@ -128,19 +127,22 @@ test("the model brand is not exported as a field value", () =>
     assert.equal(Object.getOwnPropertySymbols(values).length, 0);
 });
 
-// The Black reader supplies registered resource instances directly. A declared
-// object-reference field preserves their identity instead of rebuilding them
-// as the field's interface type.
+// A live registered instance in values is copied as its own class into a
+// declared object-reference field and list, not rebuilt as the field's
+// interface type.
+class ResourceInterface {}
+
+meta.define(ResourceInterface, { name: "IObjectRefTestResource" });
+
 class RegisteredResource
 {
     path = "";
 }
 
-meta.define(RegisteredResource, { name: "ObjectRefTestResource" });
-
-class ResourceInterface {}
-
-meta.define(ResourceInterface, { name: "IObjectRefTestResource" });
+meta.decorateField(RegisteredResource, "path", type.string);
+meta.define(RegisteredResource, { name: "ObjectRefTestResource", interfaces: [ ResourceInterface ], members: [
+    [ be.ATTR, "path", 16 ]
+  ] });
 
 class ResourceHolder
 {
@@ -156,14 +158,20 @@ meta.define(ResourceHolder, { name: "ObjectRefTestResourceHolder", members: [
     [ be.ATTR, "resources", 16 ]
   ] });
 
-test("a live registered instance preserves identity when assigned to an object reference", () =>
+test("a live registered instance is copied as its own class into an object reference and a list", () =>
 {
     const resource = new RegisteredResource();
     const other = new RegisteredResource();
+    resource.path = "res:/a";
+    other.path = "res:/b";
     const holder = new ResourceHolder();
 
-    CjsGraph.set(holder, { resource, resources: [ other ] });
+    assert.equal(blue.classes.graph.SetValues(holder, { resource, resources: [ other ] }), true);
 
-    assert.equal(holder.resource, resource);
-    assert.equal(holder.resources[0], other);
+    assert.notEqual(holder.resource, resource);
+    assert.equal(holder.resource.constructor, RegisteredResource);
+    assert.equal(holder.resource.path, "res:/a");
+    assert.notEqual(holder.resources[0], other);
+    assert.equal(holder.resources[0].constructor, RegisteredResource);
+    assert.equal(holder.resources[0].path, "res:/b");
 });

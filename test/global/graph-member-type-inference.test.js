@@ -212,8 +212,9 @@ for (const target of [ "values", "json" ])
         const owner = new InferenceOwner(), first = new InferenceLeaf(), second = new InferenceLeaf();
         owner.items = [ first, second ];
         owner.SetValues({ items: [ { _guid: second.GetGuid(), value: 22 }, { _guid: first.GetGuid(), value: 23 } ] }, options);
-        assert.equal(owner.items[0], first);
-        assert.equal(owner.items[1], second);
+        // The values name every held item, so they also give the array's order.
+        assert.equal(owner.items[0], second);
+        assert.equal(owner.items[1], first);
         assert.equal(second.value, 22);
         assert.equal(first.value, 23);
     });
