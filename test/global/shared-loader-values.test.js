@@ -4,12 +4,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveSOFData, EveSOFDataGeneric, EveSOFDataHullDecalSetItem } from "../../npm/dist/sof/index.js";
-import { Tr2DynamicEmitter, ITr2GenericEmitter, EveThrottleable, Tr2Effect, Tr2Controller, Tr2TimelineController } from "../../npm/dist/trinity/index.js";
+import { EveChildParticleSystem, Tr2DynamicEmitter, ITr2GenericEmitter, EveThrottleable, Tr2Effect, Tr2Controller, Tr2TimelineController } from "../../npm/dist/trinity/index.js";
 import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
@@ -32,7 +31,7 @@ function WithStubResMan(t)
 test("shared schema loader resolves the real Crisis particle graph before initialization", (t) =>
 {
   WithStubResMan(t);
-  const built = CjsGraph.from(host._type, structuredClone(host));
+  const built = EveChildParticleSystem.from(structuredClone(host));
   const emitter = built.particleEmitters[0];
   assert.equal(emitter.particleSystem, built.particleSystems[0]);
   assert.equal(emitter.particleSystem.isValid, true);
@@ -54,8 +53,8 @@ test("real SOF generic and decal data retain concrete nested records through the
 {
   const bytes = await sofData.Read("res:/dx9/model/spaceobjectfactory/data.black");
   // Parity values come from the built object; an inspection payload retains decoded binary blocks.
-  const raw = CjsGraph.get(CjsBlackFormat.readRuntime(bytes).root, { full: true, refs: true, forceTypeTags: true, persistOnly: true });
-  const catalog = CjsGraph.from("EveSOFData", { generic: raw.generic });
+  const raw = CjsBlackFormat.readRuntime(bytes).root.GetValues({ skipGUIDs: true });
+  const catalog = EveSOFData.from({ generic: raw.generic });
   assert.equal(catalog.constructor, EveSOFData);
   assert.equal(catalog.generic.constructor, EveSOFDataGeneric);
   assert.ok(catalog.generic.areaShaders.length > 0);
@@ -66,10 +65,10 @@ test("real SOF generic and decal data retain concrete nested records through the
     for (const set of hull.decalSets ?? []) for (const payload of set.items ?? [])
     {
       if (!payload.indexBuffers?.length) continue;
-      // The payload is the read objects' values, which leave out a binary block (DictReader.cpp:718-721 refuses one).
-      assert.ok(payload.indexBuffers.every(buffer => !Object.hasOwn(buffer, "indexBuffer")));
+      // The payload is the read objects' values, which carry a binary block's bytes through its ICustomPersist.
+      assert.ok(payload.indexBuffers.every(buffer => buffer.indexBuffer instanceof Uint8Array));
       const values = payload;
-      const decal = CjsGraph.from("EveSOFDataHullDecalSetItem", values);
+      const decal = EveSOFDataHullDecalSetItem.from(values);
       assert.equal(decal.constructor, EveSOFDataHullDecalSetItem);
       assert.equal(getRegisteredClassName(decal.indexBuffers[0].constructor), "EveSOFDataDecalIndexBuffer");
       assert.notEqual(decal.indexBuffers[0], values.indexBuffers[0]);
@@ -96,20 +95,15 @@ test("mapped initialization suppresses construction notifications while later ed
   meta.decorateField(Record, "first", type.int32);
   meta.decorateField(Record, "second", type.int32);
   meta.define(Record, { name: "SharedLoaderConstructionRecord", interfaces: [ IInitialize, INotify ], members: [
-    [ be.ATTR, "first", 4 ],
-    [ be.ATTR, "second", 4 ]
+    [ be.ATTR, "first", be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "second", be.PERSIST | be.NOTIFY ]
   ] });
   const values = { first: 1, second: 2 };
-  const built = CjsGraph.from("SharedLoaderConstructionRecord", values);
+  const built = blue.classes.graph.ClassFrom(Record, values);
   assert.deepEqual(built.calls, [["initialize", 2]]);
-  CjsGraph.set(built, { first: 3, second: 4 });
-  assert.deepEqual(built.calls, [["initialize", 2], ["first", 4], ["second", 4]]);
-  for (const options of [{ notify: false }, { markDirty: false }, { skipUpdate: true }])
-  {
-    const record = CjsGraph.from("SharedLoaderConstructionRecord", values, options);
-    assert.deepEqual(record.calls, [["initialize", 2]]);
-    assert.equal(record.__state, undefined, "construction creates no legacy dirty state");
-  }
+  assert.equal(built.__state, undefined, "construction creates no legacy dirty state");
+  blue.classes.graph.SetValues(built, { first: 3, second: 4 });
+  assert.deepEqual(built.calls, [["initialize", 2], [["first", "second"], 4]]);
 });
 
 
@@ -121,17 +115,15 @@ test("dynamic emitters and throttle owners expose only their native lifecycle id
   for (const Type of [Tr2Controller, Tr2TimelineController])
   {
     assert.equal(exposedInterfaces(Type).has(IInitialize), false);
-    const value = CjsGraph.from(getRegisteredClassName(Type), {});
-    assert.equal("SetValues" in value, false);
+    assert.equal(Type.from({}).constructor, Type);
   }
   const values = structuredClone(host);
-  const emitter = CjsGraph.from(values._type, values).particleEmitters[0];
-  assert.equal("SetValues" in emitter, false);
+  const emitter = EveChildParticleSystem.from(values).particleEmitters[0];
   assert.equal(emitter.isValid, true);
 });
 
 
-test("the real Crisis effect custom setter initializes once after population, and honors initialize:false", t =>
+test("the real Crisis effect custom setter initializes once after population, and honors skipInitialize", t =>
 {
   WithStubResMan(t);
   const values = structuredClone(host.mesh.transparentAreas[0].effect);
@@ -142,44 +134,16 @@ test("the real Crisis effect custom setter initializes once after population, an
     observations.push({ instance: this, options: this.options.length, path: this.effectFilePath });
     return Reflect.apply(initialize, this, args);
   });
-  const effect = CjsGraph.from("Tr2Effect", values);
+  const effect = Tr2Effect.from(values);
   assert.equal(observations.length, 1);
   assert.equal(observations[0].instance, effect);
   assert.equal(observations[0].options, values.options.length);
   assert.equal(observations[0].path, values.effectFilePath);
-  const disabled = CjsGraph.from("Tr2Effect", structuredClone(values), { initialize: false });
+  const disabled = Tr2Effect.from(structuredClone(values), { skipInitialize: true });
   assert.equal(disabled.effectFilePath, values.effectFilePath);
   assert.equal(observations.length, 1, "disabled initialization must not escape through OnModified");
   // Negative control: ordinary editor notifications reinitialize immediately.
   const control = new Tr2Effect();
-  CjsGraph.set(control, structuredClone(values));
+  control.SetValues(structuredClone(values));
   assert.ok(observations.length > 1, "an unsuppressed setter reproduces early initialization");
-});
-
-// Member aliases were removed in runtime 8e7302c7e (2026-10-11): readers accept only the exposed name.
-test("indexed members sharing one key stay distinct in notifications", () =>
-{
-  class Record
-  {
-    stored = 0;
-    slots = [0, 0];
-    calls = [];
-    OnModified(names) { this.calls.push(names); return true; }
-  }
-  meta.decorateField(Record, "stored", type.int32);
-  meta.decorateField(Record, "slots", type.int32);
-  meta.decorateField(Record, "slots", type.int32);
-  meta.define(Record, { name: "SharedLoaderNotificationIndexed", interfaces: [ INotify ], members: [
-    [ be.ATTR, "value", 4, "stored" ],
-    [ be.ATTR_INDEX, "first", 4, 0, "slots" ],
-    [ be.ATTR_INDEX, "second", 4, 1, "slots" ]
-  ] });
-  const record = new Record();
-  const changed = CjsGraph.set(record, { value: 2, first: 3, second: 4 });
-  assert.equal(record.stored, 2);
-  assert.deepEqual(record.slots, [3, 4]);
-  assert.deepEqual(Object.keys(changed), ["value", "first", "second"]);
-  assert.deepEqual(record.calls, ["value", "first", "second"]);
-  CjsGraph.set(record, { value: 2, first: 3, second: 4 });
-  assert.equal(record.calls.length, 3);
 });

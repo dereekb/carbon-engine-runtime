@@ -3,6 +3,7 @@ import test from "node:test";
 import { meta, be, type } from "../../../src/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../../src/global/blueexposure/className.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
+import { blue } from "../../../src/blue/index.js";
 
 /*
  * An `rootRef` field holds a REFERENCE. Assigning one must alias the value,
@@ -97,7 +98,7 @@ test("a rootRef to an interface throws on a plain bag with no class", () =>
     // interface nothing registers has no class to build from it, and a typed
     // member does not keep a plain object.
     const observer = new Observer();
-    assert.throws(() => CjsGraph.set(observer, { observer: { name: "from-values" } }), /Unknown graph class: IObjectRefTestInterface/u);
+    assert.throws(() => blue.classes.graph.SetValues(observer, { observer: { name: "from-values" } }), /observer requires _type/u);
     assert.equal(observer.observer, null);
 });
 
@@ -122,8 +123,8 @@ test("the model brand is not exported as a field value", () =>
     const observed = new Observed();
     observed.name = "engine";
 
-    const values = CjsGraph.get(observed, { full: true, persistOnly: false });
-    assert.deepEqual(Object.keys(values), [ "name" ]);
+    const values = blue.classes.graph.GetValues(observed);
+    assert.deepEqual(Object.keys(values), [ "_type", "name" ]);
     assert.equal(Object.getOwnPropertySymbols(values).length, 0);
 });
 

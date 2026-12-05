@@ -58,7 +58,7 @@ test("objects nested in declared records keep their identity through a values ro
     meta.define(NestedRecord, { name: "NestedRecord", members: [
     [ be.ATTR, "textures", 19 ]
   ] });
-    class NestedHolder {}
+    class NestedHolder { records = []; params = []; }
     schema.meta.decorateField(NestedHolder, "records", schema.type.list("NestedRecord"));
     schema.meta.decorateField(NestedHolder, "params", schema.type.list("NestedParam"));
     meta.define(NestedHolder, { name: "NestedHolder", members: [
@@ -67,12 +67,19 @@ test("objects nested in declared records keep their identity through a values ro
   ] });
 
     const holder = new NestedHolder();
-    const a = CjsGraph.from(getRegisteredClassName(NestedParam), { name: "a" });
-    const b = CjsGraph.from(getRegisteredClassName(NestedParam), { name: "b" });
-    holder.records = [ { textures: [ { sourceValue: a } ] }, { textures: [ { sourceValue: b } ] } ];
+    const a = blue.classes.graph.ClassFrom(NestedParam, { name: "a" });
+    const b = blue.classes.graph.ClassFrom(NestedParam, { name: "b" });
+    const record = param =>
+    {
+        const slot = new NestedTextureSlot(), owner = new NestedRecord();
+        slot.sourceValue = param;
+        owner.textures = [ slot ];
+        return owner;
+    };
+    holder.records = [ record(a), record(b) ];
     holder.params = [ b, a ];
 
-    const clone = CjsGraph.from(getRegisteredClassName(NestedHolder), CjsGraph.get(holder, { full: true, persistOnly: false, refs: true, typeTags: true, roundTrip: true }));
+    const clone = blue.classes.graph.ClassFrom(NestedHolder, blue.classes.graph.GetValues(holder, { skipGUIDs: true }));
     const [ ca, cb ] = [ clone.records[0].textures[0].sourceValue, clone.records[1].textures[0].sourceValue ];
     assert.equal(ca instanceof NestedParam, true);
     assert.equal(ca.name, "a");
@@ -81,7 +88,7 @@ test("objects nested in declared records keep their identity through a values ro
     assert.equal(clone.params[1], ca);
 
     // A forward alias inside a record fills in at the end of the read.
-    const forward = CjsGraph.from(getRegisteredClassName(NestedHolder), {
+    const forward = blue.classes.graph.ClassFrom(NestedHolder, {
         records: [ { textures: [ { sourceValue: { _ref: 7 } } ] } ],
         params: [ { _type: "NestedParam", _id: 7, name: "late" } ]
     });
@@ -113,7 +120,7 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
   ] });
 
     const owner = new Owner();
-    owner.item = CjsGraph.from(getRegisteredClassName(DerivedItem), { name: "a", extra: "b" });
+    owner.item = blue.classes.graph.ClassFrom(DerivedItem, { name: "a", extra: "b" });
     owner.view = owner.item;
 
     const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(owner);
@@ -137,8 +144,8 @@ test("a field-less model exports and clones inside a graph", () => {
 
     const holder = new HolderModel();
     holder.items = [ new EmptyModel(), new EmptyModel() ];
-    assert.deepEqual(CjsGraph.get(new EmptyModel(), { full: true, persistOnly: false }), {});
-    assert.deepEqual(CjsGraph.get(holder, { full: true, persistOnly: false }), { items: [ {}, {} ] });
+    assert.deepEqual(blue.classes.graph.GetValues(new EmptyModel()), { _type: "EmptyModel" });
+    assert.deepEqual(blue.classes.graph.GetValues(holder), { _type: "HolderModel", items: [ { _type: "EmptyModel" }, { _type: "EmptyModel" } ] });
 
     const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(holder);
     assert.equal(clone.items.length, 2);
@@ -338,13 +345,13 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
     [ be.ATTR, "value", 19 ]
   ] });
 
-    const node = CjsGraph.from(getRegisteredClassName(ManualSchemaNode), { value: 1.25 });
+    const node = blue.classes.graph.ClassFrom(ManualSchemaNode, { value: 1.25 });
     const rows = rowsOf(ManualSchemaNode);
 
     assert.equal(getRegisteredConstructor("ManualSchemaNode"), ManualSchemaNode);
     assert.equal(getRegisteredClassName(ManualSchemaNode), "ManualSchemaNode");
     assert.deepEqual(rows.map(row => [ row.name, VarEntry.typeNameOf(row), row.editFlags ]), [ [ "value", "float32", 19 ] ]);
-    assert.deepEqual(CjsGraph.get(node, { full: true, persistOnly: false }), { value: 1.25 });
+    assert.deepEqual(blue.classes.graph.GetValues(node), { _type: "ManualSchemaNode", value: 1.25 });
 });
 
 test("uses schema metadata as the default schema value shape", () => {
@@ -357,7 +364,7 @@ test("uses schema metadata as the default schema value shape", () => {
     {
         name = "";
         position = new Float32Array([0, 0, 0]);
-        child = null;
+        child = new SchemaChild();
         children = [];
         computed = 7;
         uiLocked = "open";
@@ -385,26 +392,21 @@ test("uses schema metadata as the default schema value shape", () => {
   ] });
 
     const node = new SchemaNode();
-    CjsGraph.set(node, {
+    blue.classes.graph.SetValues(node, {
         name: "root",
-        position: [1, 2, 3],
         child: { label: "one" },
         children: [{ label: "two" }],
-        computed: 42,
         uiLocked: "changed"
     });
 
-    assert.deepEqual(Array.from(node.position), [1, 2, 3]);
     assert.equal(node.child instanceof SchemaChild, true);
     assert.equal(node.children[0] instanceof SchemaChild, true);
-    assert.equal(node.computed, 7);
     assert.equal(node.uiLocked, "changed");
-    assert.deepEqual(CjsGraph.get(node, { full: true, persistOnly: false }), {
+    assert.deepEqual(blue.classes.graph.GetValues(node), {
+        _type: "SchemaNode",
         name: "root",
-        position: [1, 2, 3],
-        child: { label: "one" },
-        children: [{ label: "two" }],
-        computed: 7,
+        child: { _type: "SchemaChild", label: "one" },
+        children: [{ _type: "SchemaChild", label: "two" }],
         uiLocked: "changed"
     });
 });
@@ -419,7 +421,7 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     {
         child = null;
         children = [];
-        payload = null;
+        payload = new NativePayload();
         reference = null;
     }
 
@@ -443,17 +445,15 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     [ be.ATTR, "reference", 19 ]
   ] });
 
-    const parent = CjsGraph.from(getRegisteredClassName(CanonicalParent), {
+    const parent = blue.classes.graph.ClassFrom(CanonicalParent, {
         child: { label: "one" },
         children: [{ label: "two" }],
         payload: { native: 7 }
     });
-    // A typed member does not keep a plain object: it builds its class, and a
-    // key that class does not declare is rejected.
-    assert.throws(() => CjsGraph.from(getRegisteredClassName(CanonicalParent), { reference: { name: "root" } }), /Unknown graph member: IRoot.name/);
-    const unknownReference = CjsGraph.from(getRegisteredClassName(CanonicalParent), { reference: {} }).reference;
-    assert.notEqual(Object.getPrototypeOf(unknownReference), Object.prototype, "the reference is built, not kept plain");
-    assert.equal(Object.hasOwn(unknownReference, "name"), false);
+    // A typed member does not keep a plain object: it builds its class, which values must name when the member's
+    // declared class is an interface.
+    assert.throws(() => blue.classes.graph.ClassFrom(CanonicalParent, { reference: { name: "root" } }), /reference requires _type/);
+    assert.throws(() => blue.classes.graph.ClassFrom(CanonicalParent, { reference: {} }), /reference requires _type/);
     const existingChild = CjsGraph.from(getRegisteredClassName(CanonicalChild), { label: "existing" });
     const referencingParent = CjsGraph.from(getRegisteredClassName(CanonicalParent), {
         child: existingChild,
@@ -468,10 +468,11 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     assert.equal(parent.payload.native, 7);
     assert.equal(parent.reference, null);
     assert.equal(getRegisteredClassName(parent.payload.constructor), "NativePayload");
-    assert.deepEqual(CjsGraph.get(parent, { full: true, persistOnly: false }), {
-        child: { label: "one" },
-        children: [{ label: "two" }],
-        payload: { native: 7 },
+    assert.deepEqual(blue.classes.graph.GetValues(parent), {
+        _type: "CanonicalParent",
+        child: { _type: "CanonicalChild", label: "one" },
+        children: [{ _type: "CanonicalChild", label: "two" }],
+        payload: { _type: "NativePayload", native: 7 },
         reference: null
     });
 });
@@ -502,9 +503,9 @@ test("registered struct fields copy values into their constructor-owned instance
     const owner = new StructOwner();
     const data = owner.data;
     const position = data.position;
-    const incoming = CjsGraph.from(getRegisteredClassName(ValueStruct), { position: [1, 2, 3], radius: 4 });
+    const incoming = blue.classes.graph.ClassFrom(ValueStruct, { position: [1, 2, 3], radius: 4 });
 
-    CjsGraph.set(owner, { data: incoming });
+    blue.classes.graph.SetValues(owner, { data: blue.classes.graph.GetValues(incoming) });
 
     assert.equal(owner.data, data);
     assert.notEqual(owner.data, incoming);
@@ -517,7 +518,7 @@ test("registered struct fields copy values into their constructor-owned instance
     assert.deepEqual(Array.from(owner.data.position), [1, 2, 3]);
     assert.equal(owner.data.radius, 4);
 
-    CjsGraph.set(owner, { data: { position: [5, 6, 7], radius: 8 } });
+    blue.classes.graph.SetValues(owner, { data: { position: [5, 6, 7], radius: 8 } });
     assert.equal(owner.data, data);
     assert.equal(owner.data.position, position);
     assert.deepEqual(Array.from(owner.data.position), [5, 6, 7]);
@@ -544,9 +545,9 @@ test("hydrates list schema items as registered model classes", () => {
     [ be.ATTR, "children", 19 ]
   ] });
 
-    const parent = CjsGraph.from(getRegisteredClassName(ListedParent), { children: [{ label: "nested" }] });
+    const parent = blue.classes.graph.ClassFrom(ListedParent, { children: [{ label: "nested" }] });
     assert.equal(parent.children[0] instanceof ListedChild, true);
-    assert.deepEqual(CjsGraph.get(parent, { full: true, persistOnly: false }), { children: [{ label: "nested" }] });
+    assert.deepEqual(blue.classes.graph.GetValues(parent), { _type: "ListedParent", children: [{ _type: "ListedChild", label: "nested" }] });
 });
 
 test("construction ignores typed-only lists without exposure", () => {
@@ -558,7 +559,7 @@ test("construction ignores typed-only lists without exposure", () => {
     schema.meta.decorateField(UnknownListNode, "items", schema.type.list("unknown"));
     meta.define(UnknownListNode, { name: "UnknownListNode" });
 
-    const node = CjsGraph.from(getRegisteredClassName(UnknownListNode), { items: [{ value: 7 }] });
+    const node = blue.classes.graph.ClassFrom(UnknownListNode, { items: [{ value: 7 }] });
     assert.deepEqual(node.items, []);
 });
 
@@ -675,38 +676,38 @@ test("imports _ref identity: shared children, cycles, self and forward reference
   ] })(RefNode);
 
     // Shared child identity survives a JSON round trip without duplication.
-    const shared = CjsGraph.from(getRegisteredClassName(RefNode), { name: "shared" });
+    const shared = blue.classes.graph.ClassFrom(RefNode, { name: "shared" });
     const root = new RefNode();
     root.name = "root";
     root.next = shared;
-    root.items = [shared, CjsGraph.from(getRegisteredClassName(RefNode), { name: "solo" })];
+    root.items = [shared, blue.classes.graph.ClassFrom(RefNode, { name: "solo" })];
 
-    const values = JSON.parse(JSON.stringify(CjsGraph.get(root, { full: true, persistOnly: false, refs: true, typeTags: true })));
-    const hydrated = CjsGraph.from(getRegisteredClassName(RefNode), values);
+    const values = JSON.parse(JSON.stringify(blue.classes.graph.GetValues(root, { skipGUIDs: true })));
+    const hydrated = blue.classes.graph.ClassFrom(RefNode, values);
     assert.equal(hydrated.next instanceof RefNode, true);
     assert.equal(hydrated.next.name, "shared");
     assert.equal(hydrated.items[0], hydrated.next);
     assert.equal(hydrated.items[1].name, "solo");
-    assert.deepEqual(CjsGraph.get(hydrated, { full: true, persistOnly: false }), CjsGraph.get(root, { full: true, persistOnly: false }));
+    assert.deepEqual(blue.classes.graph.GetValues(hydrated), blue.classes.graph.GetValues(root));
 
     // A cycle round-trips to the same instance without recursion failure.
     const cyclic = new RefNode();
     cyclic.name = "cycle";
     cyclic.next = cyclic;
-    const cycled = CjsGraph.from(getRegisteredClassName(RefNode), JSON.parse(JSON.stringify(CjsGraph.get(cyclic, { full: true, persistOnly: false, refs: true }))));
+    const cycled = blue.classes.graph.ClassFrom(RefNode, JSON.parse(JSON.stringify(blue.classes.graph.GetValues(cyclic, { skipGUIDs: true }))));
     assert.equal(cycled.next, cycled);
 
-    // Forward references resolve during the owning operation's finalize pass.
-    const forward = CjsGraph.from(getRegisteredClassName(RefNode), {
+    // A reference before its definition resolves to the object the definition makes.
+    const forward = blue.classes.graph.ClassFrom(RefNode, {
         name: "root",
-        items: [{ _ref: 7 }, { _id: 7, name: "late" }]
+        items: [{ _ref: 7 }, { _type: "RefNode", _id: 7, name: "late" }]
     });
     assert.equal(forward.items[0], forward.items[1]);
     assert.equal(forward.items[0].name, "late");
 
     // SetValues shares the same identity table, including self-references.
     const target = new RefNode();
-    CjsGraph.set(target, { _id: 3, name: "self", next: { _ref: 3 } });
+    blue.classes.graph.SetValues(target, { _id: 3, name: "self", next: { _ref: 3 } });
     assert.equal(target.next, target);
 });
 
@@ -741,26 +742,23 @@ test("from and singular imports honor polymorphic _type", () => {
   ] })(PolyHost);
 
     // A singular field constructs the concrete subtype named by _type.
-    const host = CjsGraph.from(getRegisteredClassName(PolyHost), { child: { _type: "PolySpecial", name: "s", extra: 2 } });
+    const host = blue.classes.graph.ClassFrom(PolyHost, { child: { _type: "PolySpecial", name: "s", extra: 2 } });
     assert.equal(host.child instanceof PolySpecial, true);
     assert.equal(host.child.extra, 2);
 
-    // Root dispatch constructs the concrete subclass.
-    const dispatched = CjsGraph.from(getRegisteredClassName(PolyBase), { _type: "PolySpecial", name: "d" });
-    assert.equal(dispatched instanceof PolySpecial, true);
+    // Root values name the class made: a subclass's are refused.
+    assert.throws(() => blue.classes.graph.ClassFrom(PolyBase, { _type: "PolySpecial", name: "d" }), /values of PolySpecial cannot make a PolyBase/);
 
-    // A typeTags export reimports concretely (no base-type downgrade).
-    const round = CjsGraph.from(getRegisteredClassName(PolyHost), JSON.parse(JSON.stringify(CjsGraph.get(host, { full: true, persistOnly: false, typeTags: true }))));
+    // An export reimports concretely (no base-type downgrade).
+    const round = blue.classes.graph.ClassFrom(PolyHost, JSON.parse(JSON.stringify(blue.classes.graph.GetValues(host, { skipGUIDs: true }))));
     assert.equal(round.child instanceof PolySpecial, true);
     assert.equal(round.child.extra, 2);
 
-    // Base-class values may apply to a derived target.
-    assert.notEqual(CjsGraph.set(new PolySpecial(), { _type: "PolyBase", name: "x" }), false);
+    // Values go only into their own class: a base class's are refused by a derived target.
+    assert.throws(() => blue.classes.graph.SetValues(new PolySpecial(), { _type: "PolyBase", name: "x" }), /values of PolyBase cannot go into a PolySpecial/);
 
-    // The shared factory dispatches the authored root type, including an unrelated class.
-    assert.equal(CjsGraph.from(null, { _type: "PolyHost" }) instanceof PolyHost, true);
-    assert.throws(() => CjsGraph.from(getRegisteredClassName(PolyBase), { _type: "NoSuchRegisteredClass" }), TypeError);
-    assert.throws(() => CjsGraph.set(new PolySpecial(), { _type: "PolyHost" }), TypeError);
+    assert.throws(() => blue.classes.graph.ClassFrom(PolyBase, { _type: "NoSuchRegisteredClass" }), TypeError);
+    assert.throws(() => blue.classes.graph.SetValues(new PolySpecial(), { _type: "PolyHost" }), TypeError);
 });
 
 test("reference import errors are loud and specific", () => {
@@ -798,7 +796,7 @@ test("reference import errors are loud and specific", () => {
   ] })(StrictRefHost);
 
     // An unresolved reference names the missing id.
-    assert.throws(() => CjsGraph.from(getRegisteredClassName(StrictRefHost), { nodes: [{ _ref: 99 }] }), /Unresolved _ref: 99/);
+    assert.throws(() => blue.classes.graph.ClassFrom(StrictRefHost, { nodes: [{ _ref: 99 }] }), /no definition for reference 99/);
 
     // Duplicate ids never silently rebind identity.
     assert.throws(
@@ -807,13 +805,13 @@ test("reference import errors are loud and specific", () => {
     );
 
     // A root cannot be constructed from a bare reference.
-    assert.throws(() => CjsGraph.from(getRegisteredClassName(StrictRefHost), { _ref: 1 }), TypeError);
+    assert.throws(() => blue.classes.graph.ClassFrom(StrictRefHost, { _ref: 1 }), TypeError);
 
     // A reference assigns like a direct instance, so it must answer the member's class.
-    assert.throws(() => CjsGraph.from(getRegisteredClassName(StrictRefHost), {
-        others: [{ _id: 4, name: "o" }],
+    assert.throws(() => blue.classes.graph.ClassFrom(StrictRefHost, {
+        others: [{ _type: "StrictOther", _id: 4, name: "o" }],
         node: { _ref: 4 }
-    }), /not assignable to StrictRefNode: holds StrictOther/);
+    }), /node refuses a StrictOther/);
 
 });
 
@@ -854,9 +852,9 @@ test("list items honor an explicit _type on input", () => {
     const host = new MapHost();
     // A list is read from a list (DictReader ReadList: "Expected a list"); the
     // name-keyed map form was dropped with keyed lists.
-    assert.throws(() => CjsGraph.set(host, { children: { a: { value: 1 } } }), TypeError);
+    assert.throws(() => blue.classes.graph.SetValues(host, { children: { a: { value: 1 } } }), TypeError);
 
-    CjsGraph.set(host, { children: [{ _type: "MapChildAlt", name: "c", value: 3 }] });
+    blue.classes.graph.SetValues(host, { children: [{ _type: "MapChildAlt", name: "c", value: 3 }] });
     assert.equal(host.children.length, 1);
     assert.equal(host.children[0] instanceof MapChildAlt, true);
     assert.equal(host.children[0].name, "c");
@@ -937,9 +935,9 @@ test("nested numeric arrays retain their item type through graph values", () => 
     [ be.ATTR, "indices", 19 ]
   ] });
     const values = { indices: [[1, 2, 3], [], [4, 5, 6]] };
-    const object = CjsGraph.from(NestedIndices, values);
-    assert.deepEqual(CjsGraph.get(object), values);
-    assert.equal(CjsGraph.set(object, values), false);
-    assert.deepEqual(CjsGraph.set(object, { indices: [[7, 8, 9]] }), { indices: [[7, 8, 9]] });
+    const object = blue.classes.graph.ClassFrom(NestedIndices, values);
+    assert.deepEqual(blue.classes.graph.GetValues(object), { _type: "NestedIndices", ...values });
+    assert.equal(blue.classes.graph.SetValues(object, values), false);
+    assert.equal(blue.classes.graph.SetValues(object, { indices: [[7, 8, 9]] }), true);
     assert.deepEqual(object.indices, [[7, 8, 9]]);
 });

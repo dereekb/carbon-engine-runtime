@@ -2,16 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
-import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import "../../npm/dist/trinity/index.js";
+import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
+import { Tr2CurveScalar, TriCurveSet, TriValueBinding } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
-// GetValues keeps object identity by default: a shared object is written once
-// with an _id and aliased as { _ref } after (YamlWriter's anchors), so a round
-// trip through from() rebuilds one object, not copies. refs: false is the
-// explicit flat copy.
+// GetValues keeps object identity: a shared object is written once with an _id
+// and aliased as { _ref } after (YamlWriter's anchors), so a round trip through
+// from() rebuilds one object, not copies.
 
 const SERVER = process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510";
 const HANGAR = "mdeha01:deathless:deathless:layout%3Fdeathless_hangar";
@@ -27,25 +25,21 @@ function census(root)
 
 test("a binding's source and destination survive a round trip as the graph's own objects", () =>
 {
-  const curve = CjsGraph.from("Tr2CurveScalar", { name: "source" });
-  const target = CjsGraph.from("Tr2CurveScalar", { name: "target" });
-  const binding = CjsGraph.from("TriValueBinding", { name: "binding" });
+  const curve = Tr2CurveScalar.from({ name: "source" });
+  const target = Tr2CurveScalar.from({ name: "target" });
+  const binding = TriValueBinding.from({ name: "binding" });
   binding.sourceObject = curve;
   binding.destinationObject = target;
-  const set = CjsGraph.from("TriCurveSet", { name: "set" });
+  const set = TriCurveSet.from({ name: "set" });
   set.curves.Append(curve);
   set.curves.Append(target);
   set.bindings.Append(binding);
 
-  const values = CjsGraph.get(set, { full: true, persistOnly: false, typeTags: true });
-  const back = CjsGraph.from("TriCurveSet", values);
+  const values = set.GetValues({ skipGUIDs: true });
+  const back = TriCurveSet.from(values);
   const [ source, destination ] = back.curves;
   assert.equal(back.bindings[0].sourceObject, source, "the binding reads the curve in the set, not a copy");
   assert.equal(back.bindings[0].destinationObject, destination);
-
-  // The flat copy splits them: that is what refs: false asks for.
-  const flat = CjsGraph.from("TriCurveSet", CjsGraph.get(set, { full: true, persistOnly: false, typeTags: true, refs: false }));
-  assert.notEqual(flat.bindings[0].sourceObject, flat.curves[0]);
 });
 
 test("the mdeha01 hangar exports each object once and reloads with its sharing intact", async t =>
@@ -65,18 +59,18 @@ test("the mdeha01 hangar exports each object once and reloads with its sharing i
   const stub = composeStubResMan();
   try
   {
-    const root = CjsGraph.from(values._type, values);
+    const root = getRegisteredConstructor(values._type).from(values);
     const before = census(root);
 
     // (a) Measured 2026-10-11, build 3599281: 36,842 objects, 7,949 shared,
     // 13.95 MB exported. The flat copy of the same graph computes to 26.8 MB
     // with bare resources, and passed 12 GB with real ones.
-    const out = CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true });
+    const out = root.GetValues({ skipGUIDs: true });
     const bytes = JSON.stringify(out).length;
     assert.ok(bytes < 4 * JSON.stringify(values).length, `export is ${bytes} bytes`);
 
     // (b) The reload has the same objects and the same sharing.
-    const back = CjsGraph.from(getRegisteredClassName(root.constructor), out);
+    const back = root.constructor.from(out);
     const after = census(back);
     assert.equal(after.distinct, before.distinct, "no object was split into copies");
     assert.equal(after.shared, before.shared, "every shared object is still shared");
