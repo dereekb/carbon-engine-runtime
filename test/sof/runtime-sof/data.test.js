@@ -5,8 +5,7 @@ import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
-import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import {
   EveSOFDataParameter,
   EveSOFDataTexture,
@@ -1136,14 +1135,14 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   // GetValues carries only the Blue-mapped surface.
   bucket.name = "bucket";
   bucket.locatorSetName = "plain-js-value";
-  assert.deepEqual(Object.keys(CjsGraph.get(bucket, { full: true, persistOnly: false })).sort(), ["depletionCounters", "name", "placements"]);
+  assert.deepEqual(Object.keys(BeClasses.graph.GetValues(bucket)).sort(), ["_type", "depletionCounters", "name", "placements"]);
 
   // An unmapped field is not a member the values reader knows, so naming one fails, as Carbon's
   // DictReader throws on an unknown attribute (IRootReader.cpp:57-69); direct JavaScript access
   // to the inherited properties keeps working.
-  assert.throws(() => CjsGraph.set(bucket, { locatorSetName: "skipped" }), /Unknown graph member/);
-  assert.throws(() => CjsGraph.set(bucket, { enabled: false }), /Unknown graph member/);
-  CjsGraph.set(bucket, { name: "updated" });
+  assert.throws(() => BeClasses.graph.SetValues(bucket, { locatorSetName: "skipped" }), /unknown key locatorSetName/);
+  assert.throws(() => BeClasses.graph.SetValues(bucket, { enabled: false }), /unknown key enabled/);
+  BeClasses.graph.SetValues(bucket, { name: "updated" });
   assert.equal(bucket.name, "updated");
   assert.equal(bucket.locatorSetName, "plain-js-value");
   assert.equal(bucket.enabled, true);
@@ -1171,7 +1170,7 @@ test("SOF light-set records carry Carbon nominal identity with per-type Blue sur
   // the JavaScript property itself remains usable.
   assert.ok(fieldRow(EveSOFDataHullLightSetTexturedPointLight, "texturePath"));
   assert.ok(fieldRow(EveSOFDataHullLightSetTexturedPointLight, "brightness"));
-  assert.equal("lightColor" in CjsGraph.get(textured, { full: true, persistOnly: false }), false);
+  assert.equal("lightColor" in BeClasses.graph.GetValues(textured), false);
   textured.lightColor = 3;
   assert.equal(textured.lightColor, 3);
 

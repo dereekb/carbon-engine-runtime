@@ -5,7 +5,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { DictReader } from "../../npm/dist/blue/index.js";
 import { EveSOFDataArea } from "../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataAreaMaterial } from "../../npm/dist/sof/shared/EveSOFDataAreaMaterial.js";
@@ -17,8 +17,8 @@ import { EveSOFDataFactionColorSet } from "../../npm/dist/sof/faction/EveSOFData
 const { memberRows } = classRows(ClassInfo);
 
 // Carbon stores these slots as one array indexed by a type enum and exposes
-// each slot under its chooser name. Every export must carry those names, never
-// the storage array, and must leave empty slots out.
+// each slot under its chooser name, which its readers take. The values doors
+// take JavaScript keys, so their values carry the storage array itself.
 const ColorType = EveSOFDataFactionColorSet.ColorType;
 const CASES = [
   {
@@ -54,13 +54,6 @@ const CASES = [
 /** Member keys of an exported record, without type, id and metadata tags. */
 const memberKeys = record => Object.keys(record).filter(key => !key.startsWith("_")).sort();
 
-/** The three exports: values, persisted Blue dictionary and persisted graph values. */
-const exports = instance => ({
-  values: CjsGraph.get(instance, { full: true, persistOnly: false }),
-  dict: CjsGraph.get(instance, { full: true, persistOnly: true }),
-  graph: CjsGraph.get(instance)
-});
-
 test("colour slot names are the 44 chooser names, one per ColorType", () =>
 {
   const { names } = CASES[3];
@@ -69,27 +62,25 @@ test("colour slot names are the 44 chooser names, one per ColorType", () =>
 });
 
 for (const { Class, key, names, make } of CASES)
-test(`${getRegisteredClassName(Class)} exports exactly Carbon's slot names, never "${key}"`, () =>
+test(`${getRegisteredClassName(Class)} values carry the slot storage under "${key}", never the slot names`, () =>
 {
   const instance = new Class();
   for (const index of Object.values(names)) instance[key][index] = make();
-  for (const [ format, record ] of Object.entries(exports(instance)))
-  {
-    assert.deepEqual(memberKeys(record), Object.keys(names).sort(), format);
-    assert.equal(key in record, false, format);
-  }
+  const values = BeClasses.graph.GetValues(instance);
+  assert.deepEqual(memberKeys(values), [ key ]);
+  assert.equal(values[key].length, instance[key].length);
 });
 
 for (const { Class, key, names, make } of CASES)
 {
   if (Class === EveSOFDataFactionColorSet) continue; // every colour slot always holds a colour
-  test(`${getRegisteredClassName(Class)} leaves empty slots out of every export`, () =>
+  test(`${getRegisteredClassName(Class)} values keep empty slots empty`, () =>
   {
-    const [ name, index ] = Object.entries(names)[1];
+    const index = Object.values(names)[1];
     const instance = new Class();
     instance[key][index] = make();
-    for (const [ format, record ] of Object.entries(exports(instance)))
-      assert.deepEqual(memberKeys(record), [ name ], format);
+    const slots = BeClasses.graph.GetValues(instance)[key];
+    assert.deepEqual(slots.flatMap((slot, at) => slot === null ? [] : [ at ]), [ index ]);
   });
 }
 
@@ -101,7 +92,7 @@ test(`${getRegisteredClassName(Class)} reads each slot name back to its index`, 
   {
     const viaReader = new DictReader().CreateObject({ _type: className, [name]: bag() });
     const viaValues = new Class();
-    CjsGraph.set(viaValues, { [name]: bag() });
+    BeClasses.graph.SetValues(viaValues, { [key]: BeClasses.graph.GetValues(viaReader)[key] });
     for (const instance of [ viaReader, viaValues ])
     {
       assert.notEqual(instance[key][index], null, name);
