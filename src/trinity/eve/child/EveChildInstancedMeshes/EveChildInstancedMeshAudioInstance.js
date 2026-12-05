@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:209-214
 //   struct AudioInstance, nested in EveChildInstancedMeshes; flattened for JS
 //   as its siblings are. See EveChildInstancedMeshArea.js.
@@ -43,17 +42,5 @@ export class EveChildInstancedMeshAudioInstance
    */
   @type.mat4
   localTransform = mat4.create();
-
-  /**
-   * Ends the occluder held by value, which releases its registration.
-   * Carbon: ~AudioInstance, implicit: occluder (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:211).
-   *
-   * @implemented
-   * @returns {void}
-   */
-  _Destructor()
-  {
-    CjsGraph.finalDelete(this.occluder);
-  }
 
 }

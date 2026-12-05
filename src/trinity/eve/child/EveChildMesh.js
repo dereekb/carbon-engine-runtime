@@ -79,8 +79,8 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
  * decals, lights, attachments, morph weights, world bounds and screen-size LOD
  * state.
  *
- * No own teardown hook: Carbon's destructor (Eve/SpaceObject/Children/EveChildMesh.cpp:76-80) releases the BVH
- * debug visualization (cpp:1395-1402, made only by RenderDebugInfo, unported) and the audio geometry
+ * No own teardown hook: Carbon's destructor (Eve/SpaceObject/Children/EveChildMesh.cpp:72-76) releases the BVH
+ * debug visualization (cpp:1327-1334, made only by RenderDebugInfo, unported) and the audio geometry
  * (audio is a separate system).
  */
 @be.define({
@@ -214,7 +214,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** m_vsData / m_psData - this child's PERSISTENT per-object record pair. */
   _perObjectData = createChildPerObjectRecords();
 
-  /** Carbon's local `lastWorldTransform` (cpp:912), kept across frames here. */
+  /** Carbon's local `lastWorldTransform` (cpp:983), kept across frames here. */
   _lastWorldTransform = mat4.create();
 
   // Carbon m_worldBoundingBox/m_worldBoundingSphere: world-space bounds
@@ -248,7 +248,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** m_parentData (IEveSpaceObject2::ParentData) - refreshed from the space
    *
    * @carbon
-   * object parent in UpdateSyncronous and handed to the decals (cpp:1015, 450). */
+   * object parent in UpdateSyncronous and handed to the decals (cpp:999, 442). */
   _parentData = new IEveSpaceObject2ParentData();
 
   _overlayAreaBlocks = [ [], [] ];
@@ -256,7 +256,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** @carbon */
   _overlayAreaBlocksBuilt = false;
 
-  // Carbon sets these two programmatically from SOF (EveSOF.cpp:3971-3972);
+  // Carbon sets these two programmatically from SOF (EveSOF.cpp:4004-4005);
   // CarbonEngineJS delivers built objects as documents, so both persist.
   /** @carbon */
   @type.object.ref.array("EveLocatorSets")
@@ -289,7 +289,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   _retryAt = 0;
 
   /**
-   * Carbon EveChildMesh constructor (cpp:71-73).
+   * Carbon EveChildMesh constructor (cpp:67-69).
    *
    * @implemented
    */
@@ -343,10 +343,10 @@ export class EveChildMesh extends EveSpaceObjectChild
   @type.object.ref("EveDamageOverlay")
   damageOverlay = null;
 
-  /** The owner record handed to damageOverlay each update (Carbon cpp:1120-1135). */
+  /** The owner record handed to damageOverlay each update (Carbon cpp:1099-1117). */
   _damageOverlayOwnerInfo = new EveDamageOverlayOwnerInfo();
 
-  /** Bind pose, not animated: the overlay seeds decals at the stable authored position (Carbon cpp:1132-1134). */
+  /** Bind pose, not animated: the overlay seeds decals at the stable authored position (Carbon cpp:1113-1115). */
   _getDamageLocatorPositionOS = (index, out) => this.GetDamageLocatorBindPositionLocal(index, out);
 
 
@@ -398,7 +398,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   // interchange reproduces Carbon's hidden child placement state.
   /**
    * Origin mode used to place this child mesh.
-   * Carbon origin (EveChildMesh.h:288).
+   * Carbon origin (EveChildMesh.h:292).
    *
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {number}
@@ -438,7 +438,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       this.RebuildLocalTransform();
     }
 
-    // cpp:84 - bind the updater to this mesh's geometry.
+    // cpp:85 - bind the updater to this mesh's geometry.
     this.InitializeAnimation();
 
     for (let index = 0; index < this.decals.length; index++) this.decals[index].SetPriority(index);
@@ -447,7 +447,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon owner-list consequences (EveChildMesh.cpp:103–194).
+   * Carbon owner-list consequences (EveChildMesh.cpp:95-187).
    *
    * @adapted JS arrays use the shared list mutation entry points; component interface IDs use the existing EveComponentType map.
    * @carbon
@@ -461,7 +461,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       if (kind === BLUELISTEVENT.BELIST_INSERTED || kind === BLUELISTEVENT.BELIST_REMOVED)
       {
         // Carbon quirk: Blue append may report size rather than size - 1.
-        // EveChildMesh.cpp:107–111 retains that off-by-one workaround.
+        // EveChildMesh.cpp:99-103 retains that off-by-one workaround.
         const first = kind === BLUELISTEVENT.BELIST_INSERTED && key === this.decals.length ? key - 1 : key;
         for (let index = first; index < this.decals.length; index++) this.decals[index].SetPriority(index);
       }
@@ -493,7 +493,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (list === this.attachments && !(event & BLUELISTEVENT.BELIST_LOADING) && this.IsInRegistry())
     {
       const registry = this.GetComponentRegistry();
-      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:171, 177, 185).
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:162, 168, 176).
       if (kind === BLUELISTEVENT.BELIST_INSERTED || kind === BLUELISTEVENT.BELIST_REMOVED)
       {
         const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
@@ -515,7 +515,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::Setup (EveChildMesh.cpp:1335-1342): applies the SRT values through EveChildTransform's Setup,
+   * Carbon EveChildMesh::Setup (EveChildMesh.cpp:1267-1274): applies the SRT values through EveChildTransform's Setup,
    * qualified, then remembers the lowest LOD it is visible at.
    *
    * @implemented
@@ -571,7 +571,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Returns the Tr2MeshBase this child draws, or null (Carbon EveChildMesh.cpp:968-971).
+   * Returns the Tr2MeshBase this child draws, or null (Carbon EveChildMesh.cpp:957-960).
    *
    * @implemented
    * @carbon
@@ -703,7 +703,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildMesh.cpp:1047-1050): copies the world transform into out, and returns out.
+   * Carbon GetLocalToWorldTransform( Matrix& ) (EveChildMesh.cpp:1180-1183): copies the world transform into out, and returns out.
    *
    * @implemented
    * @param {mat4} out - receives the transform
@@ -1004,15 +1004,15 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon GetSofSourceLocator (EveChildMesh.cpp:2008-2043): the SOF locator
+   * Carbon GetSofSourceLocator (EveChildMesh.cpp:1936-1971): the SOF locator
    * a picked area came from, read from the object metadata EveSOF stamps
-   * (EveSOF.cpp:4012,4150). Null unless the metadata holds both
+   * (EveSOF.cpp:4008-4015, 4146-4152). Null unless the metadata holds both
    * SofParentHullName and SofLocatorSetName. An instanced mesh's locator
    * index is the area id; any other takes SofLocatorIndex, parsed as
    * strtoul does, or 0 when absent.
    *
    * Waiting: our SOF does not yet stamp BeObjectMetadata on the children it
-   * builds (EveSOF.cpp:4012, 4150), so SOF-built children return null.
+   * builds (EveSOF.cpp:4008-4015, 4146-4152), so SOF-built children return null.
    *
    * @adapted Carbon's Python tuple (or None) is an array (or null), as
    *   EveChildInstancedMeshes.GetSofSourceLocator returns.
@@ -1028,8 +1028,8 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (!Object.hasOwn(metadata, "SofLocatorSetName")) return null;
 
     let locatorIndex = 0;
-    // Carbon's cached Tr2InstancedMesh downcast (m_instancedMesh, cpp:206).
-    if (BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
+    // Carbon's cached m_instancedMesh = BlueCastPtr( m_mesh ), a silent QueryThisInterface (cpp:197, 1197).
+    if (this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null)
     {
       locatorIndex = areaId >>> 0;
     }
@@ -1042,7 +1042,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * `(uint32_t)strtoul( text, nullptr, 10 )` (cpp:2033): leading whitespace
+   * `(uint32_t)strtoul( text, nullptr, 10 )` (cpp:1961): leading whitespace
    * and sign, then decimal digits; 0 when none parse, a negative value wraps,
    * and an out-of-range value saturates at ULONG_MAX, which is 32 bits on
    * Carbon's MSVC targets.
@@ -1059,7 +1059,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Sync-side frame update (Carbon EveChildMesh::UpdateSyncronous,
-   * cpp:1142-1205): the damage and overlay updates, then the animation -
+   * cpp:1122-1178): the damage and overlay updates, then the animation -
    * re-bind the updater when the mesh's geometry changed, and step it when
    * `updateAnimation` is on.
    *
@@ -1091,13 +1091,13 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Per-frame async update (Carbon EveChildMesh::UpdateAsyncronous,
-   * cpp:903-1000): rebuild the world transform from the parent, fold the
+   * cpp:974-1120): rebuild the world transform from the parent, fold the
    * transform modifiers over it, store the activation strength, refresh the
    * attachment lights, the morph buffer, and the world bounds. The bone ring
-   * cursor advances first (cpp:987).
+   * cursor advances first (cpp:976).
    *
    * @adapted the morph ring advance (cpp:977), audio geometry (cpp:992), the screen-size normalisation
-   *   (cpp:1055-1059) and the skinned GetBounds overload are not modelled.
+   *   (cpp:1056-1060) and the skinned GetBounds overload are not modelled.
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params - localToWorldTransform + boneCount/bones
    * @returns {Float32Array} worldTransform
@@ -1108,7 +1108,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   {
     this._boneOffsets.AdvanceFrame();
 
-    // Carbon captures the OUTGOING transform before rebuilding (cpp:991-994).
+    // Carbon captures the OUTGOING transform before rebuilding (cpp:983-985).
     mat4.copy(this._lastWorldTransform, this.worldTransform);
 
     this.UpdateTransform(params.localToWorldTransform);
@@ -1122,11 +1122,12 @@ export class EveChildMesh extends EveSpaceObjectChild
     // Carbon cpp:999: the decals' parent data comes from the space object
     // parent, then is made relevant to this child below.
     if (parent) parent.GetParentData(this._parentData);
-    // Carbon cpp:1001-1006: only a parent that casts to EveSpaceObject2 lends its overlay effects.
+    // Carbon cpp:1001-1007: only a parent that casts to EveSpaceObject2 lends its overlay effects;
+    // Carbon's BlueCastPtr<EveSpaceObject2>, a silent QueryThisInterface (cpp:1003).
     this._parentOverlayEffects = null;
     if (parent && this.inheritOverlayEffects)
     {
-      const spaceObject = BeClasses.DynamicCast(parent, EveSpaceObject2);
+      const spaceObject = BeClasses.QueryThisInterface(parent, EveSpaceObject2, parent.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (spaceObject) this._parentOverlayEffects = spaceObject.GetOverlayEffects();
     }
     if (parent && !this.inheritOverlayEffects)
@@ -1158,7 +1159,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       this._perObjectData.ps.Set("impactDataOffset", [ this.damageOverlay.GetDataTextureOffset() ]);
     }
 
-    // Carbon EveChildMesh.cpp:1081-1089: the attachments refresh their lights
+    // Carbon EveChildMesh.cpp:1062-1070: the attachments refresh their lights
     // from the updated world transform and the mesh's bone palette, so a light
     // on a bone follows it. The palette is fetched only when there are attachments.
     if (this.attachments.length)
@@ -1174,9 +1175,9 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     this.UpdateMorphAnimationBuffer();
 
-    // Carbon (cpp:974-997): world AABB from the mesh bounds, world sphere
+    // Carbon (cpp:1074-1097): world AABB from the mesh bounds, world sphere
     // enclosing it. The skinned GetBounds overload (animation transforms +
-    // morph targets, cpp:977-982) is not ported yet; the maintained
+    // morph targets, cpp:1077-1082) is not ported yet; the maintained
     // Tr2MeshBase GetBounds supplies the static/material bounds meanwhile.
     this._worldBoundsValid = false;
     const bounds = this.mesh ? this.mesh.GetBounds() : null;
@@ -1228,12 +1229,12 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Frame visibility + LOD state (Carbon EveChildMesh::UpdateVisibility,
-   * cpp:366-463): screen size via the frustum, invLodFactor scaling, the
+   * cpp:360-458): screen size via the frustum, invLodFactor scaling, the
    * minScreenSize/lowestLodVisible gates, the per-instance visibility gate,
    * and the attachment/decal visibility fan-out. Carbon recomputes the local
-   * mesh bounds here (cpp:380-394) but consumes only the world sphere/box
+   * mesh bounds here (cpp:377-389) but consumes only the world sphere/box
    * computed in UpdateAsyncronous, so the dead recompute is skipped. The
-   * raytracing branch (cpp:450-462) is not ported yet and omitted.
+   * raytracing branch (cpp:445-457) is not ported yet and omitted.
    * @param {EveUpdateContext} updateContext - frame context
    * @param {Float32Array} _parentTransform
    * @param {Number} parentLod - parent Tr2Lod level
@@ -1241,7 +1242,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    */
   /**
    * The updater this mesh animates with (ITr2GrannyAnimationOwner, Carbon
-   * EveChildMesh.cpp:1481-1484). A placement container whose animation owner
+   * EveChildMesh.cpp:1412-1415). A placement container whose animation owner
    * is this mesh uploads this updater's palette.
    *
    * @implemented
@@ -1257,7 +1258,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * The mesh's bone palette, as a borrowed Float4x3 buffer and its bone count.
    *
-   * Carbon `EveChildMesh::GetBoneTransforms` (cpp:1285-1307). Carbon branches:
+   * Carbon `EveChildMesh::GetBoneTransforms` (cpp:1447-1469). Carbon branches:
    * the updater's own palette when it has a mesh binding, otherwise a separate
    * `Tr2AnimationMeshBinding` palette. Only the first branch exists here -
    * `Tr2AnimationMeshBinding` is unported - so a mesh relying on the second
@@ -1279,7 +1280,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       return this.GetRestPoseBoneTransforms();
     }
 
-    // cpp:1297-1302 - the updater's own palette when it binds to the mesh.
+    // cpp:1458-1462 - the updater's own palette when it binds to the mesh.
     if (updater.HasMeshBinding())
     {
       return getBoneList(updater);
@@ -1350,8 +1351,8 @@ export class EveChildMesh extends EveSpaceObjectChild
     {
       this.currentScreenSize = frustum.GetPixelSizeAccross(this._worldBoundingSphere);
 
-      // Carbon's cached Tr2InstancedMesh downcast (m_instancedMesh, cpp:206).
-      const instanced = BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh) !== null;
+      // Carbon's cached m_instancedMesh = BlueCastPtr( m_mesh ), a silent QueryThisInterface (cpp:197, 1197).
+      const instanced = BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null;
       let instanceBounds = null;
 
       if (instanced)
@@ -1405,7 +1406,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
     }
 
-    // Carbon (cpp:427-435): attachments always refresh visibility, fed the bone
+    // Carbon (cpp:422-430): attachments always refresh visibility, fed the bone
     // palette so a bone-parented attachment is placed by its bone.
     const { bones, boneCount } = this.GetBoneTransforms();
 
@@ -1417,10 +1418,10 @@ export class EveChildMesh extends EveSpaceObjectChild
 
     if (this._isVisible)
     {
-      // Carbon EveChildMesh.cpp:441-452: an initialized animation updater gives
+      // Carbon EveChildMesh.cpp:432-443: an initialized animation updater gives
       // each decal the mesh's bone palette before the decal's own visibility, so
       // a decal follows the bone it is parented to. Carbon passes &m_parentData
-      // (cpp:451), refreshed in UpdateAsyncronous.
+      // (cpp:442), refreshed in UpdateAsyncronous.
       const updater = this.animationUpdater;
       const animated = !!updater && updater.IsInitialized();
 
@@ -1436,7 +1437,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Collects this child (and its decals) as renderables (Carbon
-   * EveChildMesh::GetRenderables, cpp:571-616): instanced meshes contribute
+   * EveChildMesh::GetRenderables, cpp:566-611): instanced meshes contribute
    * only while the per-instance gate passed; decals ride along through their
    * renderable collectors (mesh cache is not ported yet, passed null
    * as in EveSpaceObject2.GetRenderables).
@@ -1452,7 +1453,8 @@ export class EveChildMesh extends EveSpaceObjectChild
       return out;
     }
 
-    const instanced = BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh) !== null;
+    // Carbon's cached m_instancedMesh = BlueCastPtr( m_mesh ), a silent QueryThisInterface (cpp:197, 1197).
+    const instanced = (this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null) !== null;
 
     if (instanced)
     {
@@ -1485,7 +1487,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetBoundingSphere (cpp:618-627): the realized world
+   * Carbon EveChildMesh::GetBoundingSphere (cpp:613-622): the realized world
    * sphere, valid only after an update produced bounds (radius > 0).
    *
    * @implemented
@@ -1503,7 +1505,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::HasTransparentBatches (cpp:629-637).
+   * Carbon EveChildMesh::HasTransparentBatches (cpp:624-654).
    *
    * @implemented
    * @carbon
@@ -1527,7 +1529,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::IsVisible (cpp:639-650): sphere-in-frustum plus the
+   * Carbon EveChildMesh::IsVisible (cpp:656-667): sphere-in-frustum plus the
    * estimated pixel size against the context visibility threshold.
    *
    * @implemented
@@ -1550,7 +1552,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetBatches (cpp:652-670): the mesh delegates per
+   * Carbon EveChildMesh::GetBatches (cpp:669-688): the mesh delegates per
    * batch type and activated attachments recurse, at
    * min(currentInstanceScreenSize, currentScreenSize) and with a reverse-winding
    * flag from Determinant(m_worldTransform) < 0 - a negative determinant means
@@ -1597,7 +1599,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::RebuildOverlayAreaBlocks (cpp:699-703): caches the mesh's two overlay block lists.
+   * Carbon EveChildMesh::RebuildOverlayAreaBlocks (cpp:690-694): caches the mesh's two overlay block lists.
    *
    * @implemented
    * @carbon
@@ -1654,7 +1656,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetShadowBatches (cpp:672-681): the OPAQUE areas
+   * Carbon EveChildMesh::GetShadowBatches (cpp:741-749): the OPAQUE areas
    * only, gated on display/mesh/hasUpdated, at the caller's shadow pixel size
    * rather than the child's own screen size. Returns whether any batch was
    * committed (JS addition; Carbon returns void).
@@ -1678,7 +1680,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetSortValue (cpp:787-792): view distance scaled by
+   * Carbon EveChildMesh::GetSortValue (cpp:855-860): view distance scaled by
    * sortValueScale plus sortValueOffset.
    *
    * @implemented
@@ -1695,7 +1697,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetShadowPerObjectData (cpp:794-797) forwards the
+   * Carbon EveChildMesh::GetShadowPerObjectData (cpp:862-865) forwards the
    * shadow pass to the same per-object record.
    *
    * @implemented
@@ -1708,7 +1710,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::PushRtGeometry (EveChildMesh.h:147).
+   * Carbon EveChildMesh::PushRtGeometry (EveChildMesh.h:151).
    *
    * @notImplemented no ray-tracing manager: Tr2RaytracingManager is generated only
    * @param {object} rtManager The Tr2RaytracingManager.
@@ -1721,7 +1723,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::MarkRtDirty (EveChildMesh.h:148).
+   * Carbon EveChildMesh::MarkRtDirty (EveChildMesh.h:152).
    *
    * @notImplemented no ray-tracing manager: Tr2RaytracingManager is generated only
    * @carbon
@@ -1733,7 +1735,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::IsShadowCastingDirty (EveChildMesh.h:149).
+   * Carbon EveChildMesh::IsShadowCastingDirty (EveChildMesh.h:153).
    *
    * @notImplemented no ray-tracing manager: Tr2RaytracingManager is generated only
    * @carbon
@@ -1745,7 +1747,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetPerObjectData (cpp:877-921): resets the morph
+   * Carbon EveChildMesh::GetPerObjectData (cpp:867-910): resets the morph
    * counters, uploads the bone palette to the BoneTransforms ring and stamps
    * [current offset, previous offset, bone count], then hands back this
    * child's two PERSISTENT buffers.
@@ -1766,7 +1768,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     // Carbon seeds the baked-morph offset with UINT32_MAX, not zero.
     this._perObjectData.vs.Set("bakedMorphTargetVertexDataOffset", [ 0xffffffff ]);
 
-    // cpp:906-910.
+    // cpp:896-900.
     const { bones, boneCount } = this.GetBoneTransforms();
     this._perObjectData.vs.SetIndex("boneOffsets", 2, [ boneCount ]);
     // Carbon uploads zero rows too, which only records the head; with no
@@ -1790,7 +1792,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Carbon's IsCastingShadow( cameraFrustum, position, radius, renderReason )
-   * (cpp:341): whether the world bounding sphere overlaps the query sphere.
+   * (cpp:332-358): whether the world bounding sphere overlaps the query sphere.
    *
    * @implemented
    * @param {Object} cameraFrustum
@@ -1811,7 +1813,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     {
       return false;
     }
-    // Carbon (cpp:338-364): squared distance between the world sphere and
+    // Carbon (cpp:344-357): squared distance between the world sphere and
     // the query sphere against their combined radius.
     if (!this.GetBoundingSphere(SHADOW_SPHERE_SCRATCH))
     {
@@ -1826,7 +1828,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Carbon's IsCastingShadow( cameraFrustum, shadowFrustum, renderReason,
-   * sizeInShadow ) (cpp:298). Carbon's float& sizeInShadow out-param becomes
+   * sizeInShadow ) (cpp:289-330). Carbon's float& sizeInShadow out-param becomes
    * the optional trailing length-1 array.
    *
    * @adapted
@@ -1849,7 +1851,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       return false;
     }
 
-    // Carbon (cpp:295-336): shadow-frustum visibility, then the size in the
+    // Carbon (cpp:301-329): shadow-frustum visibility, then the size in the
     // shadow map from the instance sphere nearest the shadow eye (falling back
     // to the whole world sphere).
     if (sizeOut)
@@ -1866,7 +1868,8 @@ export class EveChildMesh extends EveSpaceObjectChild
     if (shadowFrustum.IsVisible(cameraFrustum, this._worldBoundingSphere))
     {
       let sphere = this._worldBoundingSphere;
-      if (BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh) !== null)
+      // Carbon's cached m_instancedMesh = BlueCastPtr( m_mesh ), a silent QueryThisInterface (cpp:197, 1197).
+      if (this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null)
       {
         // Carbon: TransformCoord(shadowFrustum.GetEyePos(), Inverse(
         // m_worldTransform)) - single-matrix point transform (no composition).
@@ -1903,7 +1906,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::ChangeLOD (cpp:1052-1054) is an intentional no-op.
+   * Carbon EveChildMesh::ChangeLOD (cpp:1185-1187) is an intentional no-op.
    *
    * @implemented
    * @carbon
@@ -1914,11 +1917,11 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::RegisterComponents (cpp:241-271): LightOwner when
+   * Carbon EveChildMesh::RegisterComponents (cpp:232-262): LightOwner when
    * lights are authored; ReflectionRenderable (ShouldReflect) and ShadowCaster
    * (castShadow) only when a mesh is present; then forwards the attachments.
    * Gate m_display. "MeshMorph" stays OUT-OF-BAND: Carbon registers it at
-   * baked-morph need inside BakeMorphs (cpp:1404-1409), not here - the JS
+   * baked-morph need inside BakeMorphs (cpp:1588-1592), not here - the JS
    * BakeMorphs stub is the site that would register it when the GPU morph
    * bake is ported.
    *
@@ -1948,7 +1951,7 @@ export class EveChildMesh extends EveSpaceObjectChild
         }
       }
 
-      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:265).
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:256).
       for (const attachment of this.attachments)
       {
         const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
@@ -1958,11 +1961,11 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::UnRegisterComponents (cpp:277-293): forwards the
+   * Carbon EveChildMesh::UnRegisterComponents (cpp:268-284): forwards the
    * attachments only (own components were already removed by
    * EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
    *
-   * @adapted UnregisterAudioGeometry and ReleaseBvhVisualization (cpp:279-280) are not ported.
+   * @adapted UnregisterAudioGeometry and ReleaseBvhVisualization (cpp:270-271) are not ported.
    * @carbon
    */
 
@@ -1971,7 +1974,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:287).
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:278).
       for (const attachment of this.attachments)
       {
         const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
@@ -1981,8 +1984,8 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetLights (cpp:1638-1652): BOTH gates (empty
-   * lights and display, cpp:1640 - unlike EveSpaceObject2's display-only),
+   * Carbon EveChildMesh::GetLights (cpp:1831-1845): BOTH gates (empty
+   * lights and display, cpp:1833 - unlike EveSpaceObject2's display-only),
    * then per light AddLight(manager, worldTransform, 1, bones, boneCount)
    * FOLLOWED by SetBrightnessMultiplier(m_activationStrength) - the
    * one-frame-lag order is contract (the submission uses the multiplier
@@ -2000,7 +2003,7 @@ export class EveChildMesh extends EveSpaceObjectChild
       return;
     }
 
-    // cpp:1645 - bones so a bone-parented light is placed by its bone.
+    // cpp:1838 - bones so a bone-parented light is placed by its bone.
     const { bones, boneCount } = this.GetBoneTransforms();
 
     for (const light of this.lights)
@@ -2023,12 +2026,12 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon OnModified (EveChildMesh.cpp:197-216): three independent tests, not
+   * Carbon OnModified (EveChildMesh.cpp:189-208): three independent tests, not
    * a chain - a mesh change satisfies the first two, and the third only runs
    * for a child that owns locator sets.
    *
    * @adapted Carbon caches m_instancedMesh = BlueCastPtr(m_mesh) here
-   *   (cpp:198-217) and refreshes it only on notify or Initialize; ours keeps no
+   *   (cpp:197) and in SetMesh (cpp:1197); ours keeps no
    *   cache and casts the mesh where the instanced interface is used.
    * @carbon
    * @adapted the graph root's OnModified dispatches to this per-member body.
@@ -2055,7 +2058,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon InvalidateOwnerMergedLocators (EveChildMesh.cpp:1330-1336): tell the
+   * Carbon InvalidateOwnerMergedLocators (EveChildMesh.cpp:2017-2023): tell the
    * owner its merged locator sets are stale, and why.
    *
    * @implemented
@@ -2077,14 +2080,14 @@ export class EveChildMesh extends EveSpaceObjectChild
   SetOwner(owner)
   {
     if (this.GetOwner() === owner) return;
-    // Carbon EveChildMesh.cpp:1895-1899: the same helper on both sides of the move.
+    // Carbon EveChildMesh.cpp:1825-1827: the same helper on both sides of the move.
     this.InvalidateOwnerMergedLocators("structure");
     EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
     this.InvalidateOwnerMergedLocators("structure");
   }
 
   /**
-   * Contributes child-owned locator sets with the child-to-object transform (Carbon EveChildMesh.cpp:2045-2063).
+   * Contributes child-owned locator sets with the child-to-object transform (Carbon EveChildMesh.cpp:1973-1991).
    *
    * @adapted Pushes plain records in place of EveChildLocatorSetsSource structs.
    * @carbon
@@ -2104,7 +2107,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Contributes this child's geometry to the owner's merged raycast set
-   * (Carbon EveChildMesh.cpp:2065-2081): one record per mesh, its areas
+   * (Carbon EveChildMesh.cpp:1993-2009): one record per mesh, its areas
    * appended to the shared pool by batch type.
    *
    * @adapted Pushes plain records in place of EveChildGeometry structs.
@@ -2139,7 +2142,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Returns this child mesh's armour and hull damage overlay; a child mesh is
-   * one part, so the tag is ignored (Carbon EveChildMesh.cpp:2098-2101).
+   * one part, so the tag is ignored (Carbon EveChildMesh.cpp:2025-2028).
    *
    * @implemented
    * @carbon
@@ -2151,7 +2154,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Creates this child mesh's damage overlay when it does not yet exist (Carbon cpp:2103-2109).
+   * Creates this child mesh's damage overlay when it does not yet exist (Carbon cpp:2030-2036).
    *
    * @implemented
    * @carbon
@@ -2175,7 +2178,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Returns the per-part armour damage shader, or null when the part has none (Carbon cpp:2116-2119).
+   * Returns the per-part armour damage shader, or null when the part has none (Carbon cpp:2043-2046).
    *
    * @implemented
    * @carbon
@@ -2188,7 +2191,7 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /**
    * Returns the locator list of this child's own damage set, or null when the
-   * child owns no damage locators (Carbon EveChildMesh.cpp:2121-2131).
+   * child owns no damage locators (Carbon EveChildMesh.cpp:2048-2058).
    *
    * @implemented
    * @carbon
@@ -2206,7 +2209,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * Resolves one damage locator's BIND-pose position in the child's local
    * space - no bone transform, the stable overlay seed position (Carbon
-   * EveChildMesh.cpp:2133-2143).
+   * EveChildMesh.cpp:2060-2070).
    *
    * @implemented
    * @carbon
@@ -2224,7 +2227,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * Resolves one damage locator's animated position and direction in the
    * child's local space, posed by this child's own animation updater (Carbon
-   * EveChildMesh.cpp:2145-2155; the part tag is ignored).
+   * EveChildMesh.cpp:2072-2082; the part tag is ignored).
    *
    * @implemented
    * @carbon
@@ -2240,7 +2243,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon EveChildMesh::GetPickingBatches (cpp:862-889): collects the geometry
+   * Carbon EveChildMesh::GetPickingBatches (cpp:929-956): collects the geometry
    * a pick pass should test, by mask. Unlike the hull's version this one has no
    * overlay effects to pull in.
    *
@@ -2291,7 +2294,7 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Binds the animation updater to this mesh's geometry, so a child with no
    * animation resource of its own animates from the mesh's own bone binding.
    *
-   * Carbon `EveChildMesh::InitializeAnimation` (cpp:217-232). Only runs when
+   * Carbon `EveChildMesh::InitializeAnimation` (cpp:210-225). Only runs when
    * the updater has no authored resPath - one that does keeps its own
    * resource. When the mesh has no geometry yet the shared binding is cleared
    * rather than left stale, so a later mesh swap rebinds cleanly.
@@ -2322,7 +2325,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon: EveChildMesh::ReleaseResources (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1839-1847).
+   * Carbon: EveChildMesh::ReleaseResources (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1767-1775).
    *
    * @notImplemented Carbon frees the baked-morph allocation and, for TRISTORAGE_ALL, the merge-morphs constant buffer. Neither exists here until BakeMorphs is ported, so there is nothing to release.
    * @param {number} _s TriStorageFlags, unused until then.
@@ -2333,7 +2336,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   }
 
   /**
-   * Carbon: EveChildMesh::OnPrepareResources (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1849-1857):
+   * Carbon: EveChildMesh::OnPrepareResources (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1777-1785):
    * bakes the morphs again when they were baked before the release. Nothing sets _isMorphsBaked until
    * BakeMorphs is ported, so this prepares nothing today.
    *
@@ -2383,7 +2386,7 @@ export class EveChildMesh extends EveSpaceObjectChild
     throw new Error("EveChildMesh.IsMeshBaked is not implemented in CarbonEngineJS.");
   }
 
-  // Carbon s_instanceScreenSizeThreshold (EveChildMesh.cpp:22).
+  // Carbon s_instanceScreenSizeThreshold (EveChildMesh.cpp:24).
   static _instanceScreenSizeThreshold = 1;
 
   static Origin = Origin;
@@ -2470,7 +2473,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * Collects mesh, skeletal, decal, light, BVH and attachment debug options.
    *
-   * Carbon: EveChildMesh::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1378-1393).
+   * Carbon: EveChildMesh::GetDebugOptions (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1310-1325).
    *
    * @adapted Options use the existing JavaScript Set.
    * @param {Set<string>} options Caller-owned options.
@@ -2490,7 +2493,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   /**
    * Declares the unported concrete Carbon override.
    *
-   * Carbon: EveChildMesh::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1404).
+   * Carbon: EveChildMesh::RenderDebugInfo (trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.cpp:1336-1405).
    *
    * @notImplemented The native BVH visualization lifecycle and mesh-binding debug path are not ported.
    * @param {ITr2DebugRenderer2} renderer Debug renderer.

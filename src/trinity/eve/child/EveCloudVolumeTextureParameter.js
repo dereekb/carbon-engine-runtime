@@ -3,11 +3,6 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.h:141-171
 //   trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.cpp:394-441
 //   (the parameter's methods live in the volume's translation unit)
-// Hand-maintained from Carbon source, promoted out of generated intake
-// 2026-09-06.
-//
-// Editable-volume texture binding remains an unimplemented device operation;
-// the direct-binding migration does not add its missing GPU implementation.
 import { type } from "#schema";
 import { ITriEffectResourceParameter } from "../../shader/parameter/ITriEffectResourceParameter.js";
 import { FNV1_INITIAL, hashFnv1Identity } from "#utils/hash";
@@ -88,6 +83,23 @@ export class EveCloudVolumeTextureParameter extends ITriEffectResourceParameter
     this.isUsedByEffect = false;
     if (!this.name || !effectRes) return;
     this.isUsedByEffect = !!effectRes.GetResource(this.name);
+  }
+
+  /**
+   * Carbon SetSrv (cpp:415-431): binds the volume's texture, or the renderer's 3D fallback texture, in the colour
+   * space the flags select.
+   *
+   * @notImplemented the volume texture is not bound to the render context.
+   * @param {number} _stage Shader stage.
+   * @param {number} _registerIndex Destination register.
+   * @param {number} _flags ResourceFlags word.
+   * @param {Tr2RenderContext} _renderContext Binding context.
+   * @returns {void}
+   * @carbon
+   */
+
+  SetSrv(_stage, _registerIndex, _flags, _renderContext)
+  {
   }
 
 }

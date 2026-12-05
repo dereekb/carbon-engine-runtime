@@ -7,7 +7,7 @@ import { ITr2PoseModifier } from "../../core/animation/ITr2PoseModifier.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { type } from "#schema";
-import { IsMatch, blue } from "#blue";
+import { IsMatch, blue, BlueClasses } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { EveChildMesh } from "./EveChildMesh.js";
 import { EveEntity } from "../EveEntity.js";
@@ -427,7 +427,9 @@ export class EveChildTurret extends EveChildMesh
     {
       registry.RegisterComponent(EveComponentType.UnboundedRenderable, this);
 
-      if (this._firingEffect) this._firingEffect.Register(registry);
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:81).
+      const entity = this._firingEffect ? BeClasses.QueryThisInterface(this._firingEffect, EveEntity, this._firingEffect.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+      if (entity) entity.Register(registry);
     }
   }
 
@@ -444,7 +446,9 @@ export class EveChildTurret extends EveChildMesh
     const registry = this.GetComponentRegistry();
     if (registry)
     {
-      if (this._firingEffect) this._firingEffect.UnRegister(registry);
+      // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:93).
+      const entity = this._firingEffect ? BeClasses.QueryThisInterface(this._firingEffect, EveEntity, this._firingEffect.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+      if (entity) entity.UnRegister(registry);
     }
   }
 
@@ -1302,10 +1306,12 @@ export class EveChildTurret extends EveChildMesh
     const pending = this._pendingFiringEffectCalls;
     this._pendingFiringEffectCalls = null;
     const registry = this.GetComponentRegistry();
-    // Carbon registers through BlueCastPtr<EveEntity> (cpp:823-831).
-    BeClasses.DynamicCast(this._firingEffect, EveEntity)?.UnRegister(registry);
+    // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:823, 828).
+    const previous = this._firingEffect ? BeClasses.QueryThisInterface(this._firingEffect, EveEntity, this._firingEffect.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (previous) previous.UnRegister(registry);
     this._firingEffect = firingEffect;
-    BeClasses.DynamicCast(this._firingEffect, EveEntity)?.Register(registry);
+    const entity = this._firingEffect ? BeClasses.QueryThisInterface(this._firingEffect, EveEntity, this._firingEffect.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (entity) entity.Register(registry);
     this.InitializeFiringEffect();
     if (pending) for (const call of pending) call();
   }

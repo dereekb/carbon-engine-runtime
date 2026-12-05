@@ -1,4 +1,4 @@
-import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.h
@@ -45,7 +45,7 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { ITr2SoundEmitterOwner } from "../ITr2SoundEmitterOwner.js";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
 import { ITr2ActionController } from "../../controllers/ITr2Controller/ITr2ActionController.js";
-import { IsMatch, blue, EnumRegistrationType, BlueList } from "#blue";
+import { IsMatch, blue, EnumRegistrationType, BlueList, BlueClasses } from "#blue";
 import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { IEveSpaceObjectAttachmentOwner } from "../attachment/IEveSpaceObjectAttachmentOwner.js";
 import { ITr2Controller } from "../../controllers/ITr2Controller/ITr2Controller.js";
@@ -684,13 +684,14 @@ export class EveChildContainer extends EveSpaceObjectChild
       this._NotifyEntityRegistration(masked, value, this.attachments);
     }
 
+    // Carbon's BlueCastPtr<IEveInheritPropertiesOwner>, a silent QueryThisInterface (cpp:217, 228).
     if (list === this.objects && masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
-      && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
+      && BeClasses.QueryThisInterface(value, IEveInheritPropertiesOwner, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
     if (list === this.lights && masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
-      && BeClasses.DynamicCast(value, IEveInheritPropertiesOwner))
+      && BeClasses.QueryThisInterface(value, IEveInheritPropertiesOwner, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
@@ -721,22 +722,22 @@ export class EveChildContainer extends EveSpaceObjectChild
     const registry = this.GetComponentRegistry();
     if (!registry) return;
 
-    // Carbon casts to EveEntityPtr before registering (cpp:152-176).
+    // Carbon's BlueCastPtr<EveEntity>, a silent QueryThisInterface (cpp:154, 160, 168, 187, 193, 201).
     if (masked === BLUELISTEVENT.BELIST_INSERTED)
     {
-      const entity = BeClasses.DynamicCast(value, EveEntity);
+      const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.Register(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const entity = BeClasses.DynamicCast(value, EveEntity);
+      const entity = BeClasses.QueryThisInterface(value, EveEntity, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.UnRegister(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
       for (const member of members)
       {
-        const entity = BeClasses.DynamicCast(member, EveEntity);
+        const entity = BeClasses.QueryThisInterface(member, EveEntity, member.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -1438,13 +1439,13 @@ export class EveChildContainer extends EveSpaceObjectChild
 
       for (const object of this.objects)
       {
-        const entity = BeClasses.DynamicCast(object, EveEntity);
+        const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        const entity = BeClasses.DynamicCast(attachment, EveEntity);
+        const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.Register(registry);
       }
     }
@@ -1467,13 +1468,13 @@ export class EveChildContainer extends EveSpaceObjectChild
     {
       for (const object of this.objects)
       {
-        const entity = BeClasses.DynamicCast(object, EveEntity);
+        const entity = BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        const entity = BeClasses.DynamicCast(attachment, EveEntity);
+        const entity = BeClasses.QueryThisInterface(attachment, EveEntity, attachment.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -1697,7 +1698,7 @@ export class EveChildContainer extends EveSpaceObjectChild
     const key = String(name ?? "");
     for (const candidate of this.controllers)
     {
-      const controller = BeClasses.DynamicCast(candidate, ITr2ActionController);
+      const controller = BeClasses.QueryThisInterface(candidate, ITr2ActionController, candidate.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (!controller) continue;
       const value = controller.GetFloatVariableByName(key);
       if (value !== undefined && value !== null)
@@ -1810,17 +1811,17 @@ export class EveChildContainer extends EveSpaceObjectChild
 
     for (const child of this.objects)
     {
-      if (BeClasses.DynamicCast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(colorSet);
+      if (BeClasses.QueryThisInterface(child, IEveInheritPropertiesOwner, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)) child.SetInheritProperties(colorSet);
     }
     for (const light of this.lights)
     {
-      if (BeClasses.DynamicCast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(colorSet);
+      if (BeClasses.QueryThisInterface(light, IEveInheritPropertiesOwner, light.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)) light.SetInheritProperties(colorSet);
     }
   }
 
   /**
    * Searches named local observers, then children implementing ITr2SoundEmitterOwner.
-   * Carbon FindSoundEmitter (EveChildContainer.cpp:1036-1060).
+   * Carbon FindSoundEmitter (EveChildContainer.cpp:1039-1063).
    *
    * @implemented
    * @param {string} name Observer name.
@@ -1835,7 +1836,11 @@ export class EveChildContainer extends EveSpaceObjectChild
     {
       if (observer.name === target)
       {
-        return observer.GetObserver();
+        // Carbon's BlueCastPtr<ITr2AudEmitter>, a silent QueryThisInterface (cpp:1046); the audio layer registers
+        // the interface, so it is resolved by name.
+        const listener = observer.GetObserver();
+        const contract = getRegisteredConstructor("ITr2AudEmitter");
+        return listener && contract ? BeClasses.QueryThisInterface(listener, contract, listener.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
       }
     }
 

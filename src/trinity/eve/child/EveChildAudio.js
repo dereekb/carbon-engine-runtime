@@ -79,7 +79,7 @@ export class EveChildAudio extends EveSpaceObjectChild
 
   /**
    * m_parentBall (EveChildAudio.h:88): the emitter cast to ITr2AudParentBall, null when it is not one. Nothing
-   * assigns it yet: the cast in Initialize (cpp:22, 40) is not ported.
+   * assigns it yet: the cast in Initialize (cpp:23, 41) is not ported.
    * @type {object|null}
    * @carbon
    */
@@ -90,7 +90,7 @@ export class EveChildAudio extends EveSpaceObjectChild
    * Creates an emitter from the schema registry when none was authored, using the inherited world position.
    * Returns false when no AudEmitter class is registered, and true when an emitter already exists.
    *
-   * @notImplemented the ITr2AudParentBall cast (cpp:22, 40): the interface is not ported.
+   * @notImplemented ITr2AudParentBall is not ported (cpp:23, 41)
    * @carbon
    */
 
@@ -98,7 +98,7 @@ export class EveChildAudio extends EveSpaceObjectChild
   {
     if (this.audioEmitter)
     {
-      // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_audioEmitter.p ) (cpp:22): ITr2AudParentBall is not ported.
+      // The ITr2AudParentBall cast to m_parentBall (cpp:23) is not ported.
       return true;
     }
     const Emitter = getRegisteredConstructor("AudEmitter");
@@ -106,7 +106,7 @@ export class EveChildAudio extends EveSpaceObjectChild
     this.audioEmitter = new Emitter();
     const position = mat4.getTranslation(vec3.create(), this.worldTransform);
     this.audioEmitter.Initialize__WithParameters(this.name || "audio_object", "", position);
-    // @notImplemented m_parentBall = dynamic_cast<ITr2AudParentBall*>( m_audioEmitter.p ) (cpp:40): ITr2AudParentBall is not ported.
+    // The ITr2AudParentBall cast to m_parentBall (cpp:41) is not ported.
     return true;
   }
 
@@ -180,22 +180,26 @@ export class EveChildAudio extends EveSpaceObjectChild
    * else identity; the parent's return value is unused. While unmuted, sets the emitter's position and orientation
    * from that transform after handing the params' ball position to its ITr2AudParentBall cast.
    *
-   * @implemented
+   * @notImplemented ITr2AudParentBall is not ported, so _parentBall stays null and SetParentBall never runs
    * @carbon
    */
 
   UpdateSyncronous(_updateContext, params)
   {
-    const localToWorldTransform = mat4.create();
+    const scratch = EveChildAudio.scratch, mat4_0 = scratch.mat4_0;
     if (params.childParent)
     {
-      params.childParent.GetLocalToWorldTransform(localToWorldTransform);
+      params.childParent.GetLocalToWorldTransform(mat4_0);
     }
     else if (params.spaceObjectParent)
     {
-      params.spaceObjectParent.GetLocalToWorldTransform(localToWorldTransform);
+      params.spaceObjectParent.GetLocalToWorldTransform(mat4_0);
     }
-    this.UpdateTransform(localToWorldTransform);
+    else
+    {
+      mat4.identity(mat4_0);
+    }
+    this.UpdateTransform(mat4_0);
 
     if (this.audioEmitter && !this.mute)
     {
@@ -204,11 +208,12 @@ export class EveChildAudio extends EveSpaceObjectChild
         this._parentBall.SetParentBall(params.ballPosition);
       }
 
-      const position = mat4.getTranslation(vec3.create(), this.worldTransform);
-      const rotation = mat4.getRotation(quat.create(), this.worldTransform);
-      const front = vec3.transformQuat(vec3.create(), EveChildAudio.FRONT, rotation);
-      const top = vec3.transformQuat(vec3.create(), EveChildAudio.TOP, rotation);
-      this.audioEmitter.SetPosition(front, top, position);
+      const vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_2 = scratch.vec3_2, quat_0 = scratch.quat_0;
+      mat4.getTranslation(vec3_0, this.worldTransform);
+      mat4.getRotation(quat_0, this.worldTransform);
+      vec3.transformQuat(vec3_1, EveChildAudio.FRONT, quat_0);
+      vec3.transformQuat(vec3_2, EveChildAudio.TOP, quat_0);
+      this.audioEmitter.SetPosition(vec3_1, vec3_2, vec3_0);
     }
   }
 
@@ -265,6 +270,13 @@ export class EveChildAudio extends EveSpaceObjectChild
 
   static FRONT = Object.freeze([0, 1, 0]);
   static TOP = Object.freeze([0, 0, 1]);
+  static scratch = {
+    mat4_0: mat4.create(),
+    vec3_0: vec3.create(),
+    vec3_1: vec3.create(),
+    vec3_2: vec3.create(),
+    quat_0: quat.create()
+  };
 
   /**
    * Carbon EveChildTransform::ComputeLocalTransform (EveChildTransform.cpp:101-104): a static or non-SRT child answers

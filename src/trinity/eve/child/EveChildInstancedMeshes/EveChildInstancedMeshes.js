@@ -35,7 +35,7 @@ import { IEveInstanceMeshProvider } from "../../instancedMeshManager/IEveInstanc
 import { Tr2VertexDefinition } from "../../../core/vertex/Tr2VertexDefinition/index.js";
 import { CarbonVertexElements } from "../../../core/vertex/vertexUsage.js";
 import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { blue } from "#blue";
 import { TriGeometryRes } from "../../../resources/geometry/TriGeometryRes.js";
 import { EveAudioOccluder } from "../../EveAudioOccluder.js";
 import { EveChildInstancedMeshAudioInstance } from "./EveChildInstancedMeshAudioInstance.js";
@@ -1735,15 +1735,16 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
     if (this._audioGeometryDirty)
     {
       let count = 0;
-      for (const mesh of this.meshes)
+      for (let i = 0; i < this.meshes.length; ++i)
       {
-        count += mesh.instances.length;
+        count += this.meshes[i].instances.length;
       }
 
-      // std::vector::resize: the instances past the new size end, and new ones are default-constructed.
+      // std::vector::resize (cpp:92): the instances past the new size end, which releases each occluder, and new
+      // ones are default-constructed.
       for (let i = count; i < this._audioInstances.length; ++i)
       {
-        CjsGraph.finalDelete(this._audioInstances[i]);
+        blue.desMan.FinalDelete(this._audioInstances[i]);
       }
       this._audioInstances.length = Math.min(this._audioInstances.length, count);
       while (this._audioInstances.length < count)
@@ -1754,11 +1755,12 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
       let slot = 0;
       for (let meshIndex = 0; meshIndex < this.meshes.length; ++meshIndex)
       {
-        for (const instance of this.meshes[meshIndex].instances)
+        const instances = this.meshes[meshIndex].instances;
+        for (let instanceIndex = 0; instanceIndex < instances.length; ++instanceIndex)
         {
           const audioInstance = this._audioInstances[slot++];
           audioInstance.mesh = meshIndex;
-          mat4.copy(audioInstance.localTransform, instance.transform);
+          mat4.copy(audioInstance.localTransform, instances[instanceIndex].transform);
         }
       }
       this._audioGeometryDirty = false;
@@ -1771,8 +1773,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
 
     mat4.copy(this._audioWorldTransform, this.worldTransform);
     this._audioGeometryPending = false;
-    for (const audioInstance of this._audioInstances)
+    for (let i = 0; i < this._audioInstances.length; ++i)
     {
+      const audioInstance = this._audioInstances[i];
       const mesh = this.meshes[audioInstance.mesh];
       const geometry = mesh.GetGeometryResource();
       this._audioGeometryPending ||= geometry !== null && geometry.IsLoading();
@@ -1793,9 +1796,9 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    */
   _UnregisterAudioGeometry()
   {
-    for (const audioInstance of this._audioInstances)
+    for (let i = 0; i < this._audioInstances.length; ++i)
     {
-      CjsGraph.finalDelete(audioInstance);
+      blue.desMan.FinalDelete(this._audioInstances[i]);
     }
     this._audioInstances.length = 0;
     this._audioGeometryDirty = true;

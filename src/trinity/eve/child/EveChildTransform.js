@@ -193,26 +193,27 @@ export class EveChildTransform
       return;
     }
 
-    const { scale, rotation, translation, modifiedParentTransform } = EveChildTransform._scratch;
-    mat4.decomposeMirrorAware(parentTransform, rotation, translation, scale);
+    // The parent's scale (vec3_0), rotation (quat_0) and translation (vec3_1); mat4_0 is the modified parent transform.
+    const scratch = EveChildTransform.scratch, vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, quat_0 = scratch.quat_0, mat4_0 = scratch.mat4_0;
+    mat4.decomposeMirrorAware(parentTransform, quat_0, vec3_1, vec3_0);
 
     if (this.useStaticScale)
     {
-      vec3.set(scale, 1, 1, 1);
+      vec3.set(vec3_0, 1, 1, 1);
     }
 
     if (this.useStaticRotation)
     {
       // Carbon (row-vector): ScalingMatrix( scale ) * TranslationMatrix( translation ) - scale first.
-      mat4.fromScaling(modifiedParentTransform, scale);
-      mat4.setTranslation(modifiedParentTransform, translation);
+      mat4.fromScaling(mat4_0, vec3_0);
+      mat4.setTranslation(mat4_0, vec3_1);
     }
     else
     {
       // Carbon (row-vector): RotationMatrix( rotation ) * TranslationMatrix( translation ) - rotation first.
-      mat4.fromRotationTranslation(modifiedParentTransform, rotation, translation);
+      mat4.fromRotationTranslation(mat4_0, quat_0, vec3_1);
     }
-    mat4.multiply(this.worldTransform, modifiedParentTransform, this.localTransform);
+    mat4.multiply(this.worldTransform, mat4_0, this.localTransform);
   }
 
   /** Builds a transform matrix from a scale, rotation and translation triple. */
@@ -222,11 +223,11 @@ export class EveChildTransform
   }
 
   /** UpdateTransform's decomposed parent and its rebuilt matrix; child updates run one at a time. */
-  static _scratch = {
-    scale: vec3.create(),
-    rotation: quat.create(),
-    translation: vec3.create(),
-    modifiedParentTransform: mat4.create()
+  static scratch = {
+    vec3_0: vec3.create(),
+    vec3_1: vec3.create(),
+    quat_0: quat.create(),
+    mat4_0: mat4.create()
   };
 }
 

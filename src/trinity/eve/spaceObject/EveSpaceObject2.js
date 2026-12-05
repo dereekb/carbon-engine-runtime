@@ -3167,25 +3167,29 @@ export class EveSpaceObject2 extends IInitialize
   /**
    * Finds a sound emitter by observer name on this hull and then recursively in
    * the effect children, returning null when no emitter carries the name.
+   * Carbon FindSoundEmitter (EveSpaceObject2.cpp:4377-4401).
    *
    * @implemented
    * @carbon
    */
   FindSoundEmitter(name)
   {
-    const target = String(name ?? "");
     for (const observer of this.observers)
     {
-      if (observer.name === target)
+      if (observer.name === name)
       {
-        return observer.GetObserver();
+        // Carbon's BlueCastPtr<ITr2AudEmitter>, a silent QueryThisInterface (cpp:4384); the audio layer registers
+        // the interface, so it is resolved by name.
+        const listener = observer.GetObserver();
+        const contract = getRegisteredConstructor("ITr2AudEmitter");
+        return listener && contract ? BeClasses.QueryThisInterface(listener, contract, listener.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
       }
     }
     for (const child of this.effectChildren)
     {
-      // Carbon dynamic_cast<ITr2SoundEmitterOwner*> (cpp:4404).
+      // Carbon dynamic_cast<ITr2SoundEmitterOwner*> (cpp:4391).
       const owner = BeClasses.DynamicCast(child, ITr2SoundEmitterOwner);
-      const emitter = owner ? owner.FindSoundEmitter(target) : null;
+      const emitter = owner ? owner.FindSoundEmitter(name) : null;
       if (emitter)
       {
         return emitter;
@@ -3338,7 +3342,7 @@ export class EveSpaceObject2 extends IInitialize
         mat4.multiply(transformed, source.childToObject, locatorTransform);
 
         const result = new Locator();
-        // Carbon: DecomposeMirrorAware(scale, direction, position, transform), default axis (EveSpaceObject2.cpp:1940).
+        // Carbon: DecomposeMirrorAware(scale, direction, position, transform), default axis (EveSpaceObject2.cpp:1931).
         mat4.decomposeMirrorAware(transformed, result.direction, result.position, result.scale);
         result.boneIndex = -1;
         result.partTag = Number(locator.partTag) >>> 0;

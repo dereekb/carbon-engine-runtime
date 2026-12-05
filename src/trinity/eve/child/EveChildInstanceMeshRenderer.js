@@ -22,7 +22,7 @@ import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
 import { Tr2RuntimeInstanceData } from "../../core/mesh/Tr2RuntimeInstanceData.js";
 import { RotationalConstraints } from "../../generated/eve/child/enums.js";
 import { Tr2RenderReason } from "../../generated/trinityCore/enums.js";
-import { blue } from "#blue";
+import { blue, BlueClasses } from "#blue";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 
@@ -210,11 +210,14 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     if (shadowFrustum.IsVisible(cameraFrustum, WORLD_SPHERE))
     {
       let sphere = WORLD_SPHERE;
-      if (BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
+      // Carbon's cached m_instancedMesh = BlueCastPtr( m_mesh ), a silent QueryThisInterface
+      // (EveChildMesh.cpp:197, 1197; read at EveChildInstanceMeshRenderer.cpp:78).
+      const instancedMesh = BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (instancedMesh)
       {
         if (!mat4.invert(INVERSE_WORLD, this.worldTransform)) mat4.identity(INVERSE_WORLD);
         vec3.transformMat4(LOCAL_EYE, shadowFrustum.GetEyePos(), INVERSE_WORLD);
-        const instanceBounds = this.mesh.GetInstanceBoundsClosestToPoint(LOCAL_EYE);
+        const instanceBounds = instancedMesh.GetInstanceBoundsClosestToPoint(LOCAL_EYE);
         if (instanceBounds)
         {
           sph3.set(
@@ -279,15 +282,15 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     const updateCount = this._lastEntityCount !== entityCount;
     this._lastEntityCount = entityCount;
 
-    // Carbon caches the downcast - m_instancedMesh = BlueCastPtr(m_mesh),
-    // EveChildMesh.cpp:203 - and skips when it is null. The skip is the donor
-    // behaviour, not a hedge: a non-instanced mesh has no instances to place.
-    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
+    // Carbon's BlueCastPtr<Tr2InstancedMesh>( m_mesh ), a silent QueryThisInterface (cpp:182); a
+    // non-instanced mesh has no instances to place.
+    const mesh = this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (!mesh)
     {
       return;
     }
 
-    const missingResource = !this.mesh.GetInstanceGeometryResource();
+    const missingResource = !mesh.GetInstanceGeometryResource();
     if (missingResource)
     {
       this.ConfigureInstanceData();
@@ -338,12 +341,14 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
   ConfigureInstanceData()
   {
-    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
+    // Carbon's BlueCastPtr<Tr2InstancedMesh>( m_mesh ), a silent QueryThisInterface (cpp:336).
+    const mesh = this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (!mesh)
     {
       return null;
     }
     const resource = new Tr2RuntimeInstanceData();
-    this.mesh.SetInstanceGeometryRes(resource);
+    mesh.SetInstanceGeometryRes(resource);
     return resource;
   }
 
@@ -563,25 +568,29 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   /**
    * Publishes transform rows and updates the instanced mesh's dynamic scale.
    *
-   * @adapted Tr2RuntimeInstanceData owns the canonical CPU transform packing while engines
+   * @adapted Reconfigures when the resource is not a Tr2RuntimeInstanceData, where Carbon reconfigures when IsInstanceDataReady fails (cpp:360-364) then skips a resource that is not Tr2DirectInstanceData (cpp:366).
+   *   Tr2RuntimeInstanceData owns the canonical CPU transform packing while engines
    *   own physical instance-buffer realization.
    * @carbon
    */
 
   UpdateInstanceData(instances)
   {
-    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
+    // Carbon's BlueCastPtr<Tr2InstancedMesh>( m_mesh ), a silent QueryThisInterface (cpp:356).
+    const mesh = this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (!mesh)
     {
       return false;
     }
 
-    let resource = this.mesh.GetInstanceGeometryResource();
-    if (!BeClasses.DynamicCast(resource, Tr2RuntimeInstanceData))
+    // Carbon's BlueCastPtr<Tr2DirectInstanceData>( geometryResource ) (cpp:366); Tr2RuntimeInstanceData stands in for it.
+    let resource = mesh.GetInstanceGeometryResource();
+    if (!resource || !BeClasses.QueryThisInterface(resource, Tr2RuntimeInstanceData, resource.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT))
     {
       resource = this.ConfigureInstanceData();
     }
     const maxScale = resource.SetTransformInstances(instances);
-    this.mesh.SetDynamicScaledBounds(maxScale);
+    mesh.SetDynamicScaledBounds(maxScale);
     return true;
   }
 

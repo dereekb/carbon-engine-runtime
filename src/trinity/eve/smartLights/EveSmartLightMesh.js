@@ -1,5 +1,5 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
-import { BlueList } from "#blue";
+import { BlueList, BlueClasses } from "#blue";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh.h
 import { exposure as be } from "#be";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
@@ -269,13 +269,14 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 
     this.SetMeshColorParameter(color);
 
-    // Carbon caches the downcast (m_instancedMesh) and skips a non-instanced
-    // mesh; the skip is the donor behaviour.
-    if (!BeClasses.DynamicCast(this.mesh, Tr2InstancedMesh))
+    // Carbon's BlueCastPtr<Tr2InstancedMesh>( m_mesh ), a silent QueryThisInterface (cpp:56); a
+    // non-instanced mesh is skipped.
+    const mesh = this.mesh ? BeClasses.QueryThisInterface(this.mesh, Tr2InstancedMesh, this.mesh.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    if (!mesh)
     {
       return;
     }
-    if (!this.mesh.GetInstanceGeometryResource())
+    if (!mesh.GetInstanceGeometryResource())
     {
       this.ConfigureInstanceData();
       this._geometryDirty = true;
@@ -404,8 +405,10 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 
     for (const area of this.mesh.GetAllAreas())
     {
-      const effect = area.GetMaterialInterface();
-      if (effect instanceof Tr2Effect)
+      // Carbon's BlueCastPtr<Tr2Effect>( materialInterface ), a silent QueryThisInterface (cpp:130).
+      const materialInterface = area.GetMaterialInterface();
+      const effect = materialInterface ? BeClasses.QueryThisInterface(materialInterface, Tr2Effect, materialInterface.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+      if (effect)
       {
         effect.SetParameter__Vector4(this.shaderParamColorName, meshColor);
       }

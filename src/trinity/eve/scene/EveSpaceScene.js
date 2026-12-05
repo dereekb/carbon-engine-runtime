@@ -2378,7 +2378,7 @@ export class EveSpaceScene extends ITr2Scene
       this.envMap3 = blue.resMan.GetResource(this.envMap3ResPath);
     }
 
-    // cpp:3252-3257: a reader stored the persisted manager without its
+    // cpp:3215-3220: a reader stored the persisted manager without its
     // setter, so it is cleared and set again to register the light sources.
     if (this._shLightingManager)
     {
@@ -2387,26 +2387,26 @@ export class EveSpaceScene extends ITr2Scene
       this.SetShLightingManager(manager);
     }
 
-    // cpp:3213-3228: every object entity joins the scene's component registry
+    // cpp:3222-3237: every object entity joins the scene's component registry
     // - its light owners, post-process owners, shadow casters - and so does
     // the camera attachment parent. Without it GatherLights finds no owners
     // and no attachment light reaches a shader. Each also registers its quad
     // effects (sprite and spotlight sets), and so do the UI objects. The
-    // list-insert registration (OnListModified, cpp:3415-3438) has no array
+    // list-insert registration (OnListModified, cpp:3424-3447) has no array
     // event to hang on: objects pushed after Initialize join through
     // ReregisterEntities, which does both registrations.
-    // Carbon's BlueCastPtr<EveEntity> (cpp:3215) is a silent QueryInterface
+    // Carbon's BlueCastPtr<EveEntity> (cpp:3224) is a silent QueryInterface
     // (BlueSmartPtr.h:247-301); the camera attachment parent registers
-    // without a cast (cpp:3222).
+    // without a cast (cpp:3231).
     const quadRenderer = Tr2QuadRenderer.Instance();
     for (const object of this.objects)
     {
       BeClasses.QueryThisInterface(object, EveEntity, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)?.Register(this.componentRegistry);
-      object?.RegisterWithQuadRenderer(quadRenderer);
+      object.RegisterWithQuadRenderer(quadRenderer);
     }
     this.cameraAttachmentParent.Register(this.componentRegistry);
-    this.cameraAttachmentParent?.RegisterWithQuadRenderer(quadRenderer);
-    for (const object of this.uiObjects) object?.RegisterWithQuadRenderer(quadRenderer);
+    this.cameraAttachmentParent.RegisterWithQuadRenderer(quadRenderer);
+    for (const object of this.uiObjects) object.RegisterWithQuadRenderer(quadRenderer);
 
     return true;
   }

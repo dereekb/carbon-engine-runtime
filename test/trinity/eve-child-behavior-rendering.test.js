@@ -319,3 +319,19 @@ test("booster flare noise reads Blue frame ticks as seconds once", t =>
   const expected = (perlin1DCarbon((12.3456789 + 0.01) * 1.3, 2, 2, 1) + 1) * 0.7;
   assert.ok(Math.abs(booster._ambientFlares[1].brightness[0] - expected) < 1e-6);
 });
+
+test("behaviour system inherits EveSpaceObjectChild's GetBoundingSphere, so a container holding one has no sphere", () =>
+{
+  // EveChildBehaviorSystem.h declares no override; EveSpaceObjectChild.cpp:30-33 returns false.
+  assert.equal(Object.hasOwn(EveChildBehaviorSystem.prototype, "GetBoundingSphere"), false);
+  const value = new EveChildBehaviorSystem();
+  const sphere = new Float32Array([1, 2, 3, 4]);
+  assert.equal(value.GetBoundingSphere(sphere), false);
+  assert.deepEqual(Array.from(sphere), [1, 2, 3, 4]);
+
+  const container = new EveChildContainer();
+  container.objects.Append(value);
+  assert.equal(container.IsUpdating(), true, "the container walks its children");
+  assert.equal(container.GetBoundingSphere(sphere), false);
+  assert.deepEqual(Array.from(sphere), [1, 2, 3, 4]);
+});

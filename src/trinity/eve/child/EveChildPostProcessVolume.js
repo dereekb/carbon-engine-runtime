@@ -276,9 +276,10 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
       {
         // Find the intensity within the volumes (cpp:107-116). std::max( a, b ) is ( a < b ) ? b : a, so a NaN
         // intensity keeps a.
-        for (const volume of this.volumes)
+        const volumes = this.volumes;
+        for (let i = 0; i < volumes.length; i++)
         {
-          const intensity = volume.GetIntensity(cameraInObjectSpace);
+          const intensity = volumes[i].GetIntensity(cameraInObjectSpace);
           targetIntensity = targetIntensity < intensity ? intensity : targetIntensity;
           if (targetIntensity === 1)
           {
@@ -290,9 +291,10 @@ export class EveChildPostProcessVolume extends EveSpaceObjectChild
         {
           // Subtract the exclusion volumes' intensity (cpp:118-132).
           let negativeIntensity = 0;
-          for (const volume of this.exclusionVolumes)
+          const exclusionVolumes = this.exclusionVolumes;
+          for (let i = 0; i < exclusionVolumes.length; i++)
           {
-            const intensity = volume.GetIntensity(cameraInObjectSpace);
+            const intensity = exclusionVolumes[i].GetIntensity(cameraInObjectSpace);
             negativeIntensity = negativeIntensity < intensity ? intensity : negativeIntensity;
             if (negativeIntensity === 1)
             {

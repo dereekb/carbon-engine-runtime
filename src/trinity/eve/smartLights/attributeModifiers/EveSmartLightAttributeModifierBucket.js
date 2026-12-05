@@ -45,8 +45,8 @@ export class EveSmartLightAttributeModifierBucket extends EveSmartLightBaseAttri
   /**
    * Keeps the interface's empty optional controller hook (IEveSmartLightGroupAttributeModifier.h:15).
    *
+   * @implemented
    * @delegates IEveSmartLightGroupAttributeModifier#SetControllerVariable
-   * @adapted JavaScript has one superclass; delegates the secondary Carbon base explicitly.
    * @carbon
    * @param {string} name
    * @param {number} value

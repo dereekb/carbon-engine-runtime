@@ -694,7 +694,7 @@ test("a propagated effect keeps its locator's bone, so it follows the hull's ani
   assert.equal(modifier.boneIndex, 0);
 });
 
-test("a staticTransform mesh collects its stored local transform and does not write it (EveChildMesh.cpp:2052-2057, EveChildTransform.cpp:101-104)", () =>
+test("a staticTransform mesh collects its stored local transform and does not write it (EveChildMesh.cpp:1980-1985, EveChildTransform.cpp:101-104)", () =>
 {
   const mesh = new EveChildMesh();
   mesh.staticTransform = true;

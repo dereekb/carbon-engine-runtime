@@ -727,6 +727,8 @@ test("EveSpaceObject2 drives observers, controller frequency, mute, and emitter 
       calls.push(["unmute"]);
     }
   }
+  // FindSoundEmitter's BlueCastPtr<ITr2AudEmitter> asks the class's interface table (EveSpaceObject2.cpp:4384).
+  meta.define({ name: "EveSpaceObjectPlacementEmitter", interfaces: [ ITr2AudEmitter ] })(PlacementEmitter);
   const emitter = new PlacementEmitter();
   const observer = new TriObserverLocal();
   observer.name = "engine";
