@@ -13,7 +13,7 @@ import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
-const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { name: "NONE", value: 0 }, { name: "ONE", value: 1 } ] });

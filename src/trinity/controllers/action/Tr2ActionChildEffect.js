@@ -2,6 +2,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses } from "#blue";
@@ -288,7 +289,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * mesh, which detaches its shared instance provider. Resources still reached
    * from the owner survive, as do canonical geometry and texture resources.
    * Reachability is the walk of Carbon's Find functions (Find.cpp:352-396):
-   * an explicit stack, each object once, children from blue.EnumerateChildren
+   * an explicit stack, each object once, children from CjsGraph.enumerateChildren
    * over every typed member, ours included.
    */
   _ReleaseChildDeviceResources(child, owner)
@@ -302,6 +303,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
     {
       if (!root) return;
       const stack = [ root ];
+      const push = next => stack.push(next);
       while (stack.length)
       {
         const obj = stack.pop();
@@ -309,7 +311,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
         seen.add(obj);
         // Ours, standing in for reference counts: every reachable object, also those only our members hold, so it
         // walks our rows as well as Carbon's.
-        blue.EnumerateChildren(obj, next => stack.push(next), ClassInfo.typedOrigins);
+        CjsGraph.enumerateChildren(obj, push, push, push, () => true, ClassInfo.typedOrigins);
       }
     };
     const retained = new Set();

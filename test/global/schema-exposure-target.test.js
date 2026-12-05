@@ -13,11 +13,10 @@ import { classRows, rowTypeFacts } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { memberRows, methodRow, propertyRows, rowsOf } = classRows(ClassInfo);
-const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

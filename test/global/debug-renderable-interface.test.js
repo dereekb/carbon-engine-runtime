@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -23,7 +22,7 @@ import { Tr2DebugObjectReference } from "../../src/blue/interfaces/Tr2DebugObjec
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { MarkerTag } from "../support/markerTags.js";
 
-const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */

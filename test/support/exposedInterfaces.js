@@ -1,5 +1,4 @@
 // The interfaces a class's exposure maps, read from the npm/dist copy's records (exposedInterfacesOf.js).
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { exposedInterfacesOf } from "./exposedInterfacesOf.js";
 
@@ -9,4 +8,4 @@ import { exposedInterfacesOf } from "./exposedInterfacesOf.js";
  *
  * @type {(Constructor: Function) => Set<Function>}
  */
-export const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+export const exposedInterfaces = exposedInterfacesOf(ClassInfo);

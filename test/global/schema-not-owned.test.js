@@ -6,6 +6,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { fieldDecorator } from "../../src/global/blueexposure/type.js";
 import { meta, type, be } from "../../src/global/blueexposure/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
 import { CjsBlueTraversalPlan } from "../../src/blue/services/CjsBlueTraversalPlan.js";
 import { GetResources } from "../../src/blue/getResources.js";
@@ -118,7 +119,7 @@ test("Carbon enumeration sees ref targets while our recursive walks skip non-own
   const root = new Root();
   root.owned = new Leaf(); root.borrowed = new Leaf(); root.weak = new Leaf(); root.borrowedItems.push(new Leaf());
   const enumerated = [];
-  CjsGraph.enumerateChildren(root, child => enumerated.push(child), child => enumerated.push(child), () => {}, () => true);
+  BlueClasses.EnumerateChildren(root, child => enumerated.push(child), child => enumerated.push(child), () => {}, () => true);
   assert.ok(enumerated.includes(root.borrowed));
   assert.ok(!enumerated.includes(root.weak));
   const visited = [];

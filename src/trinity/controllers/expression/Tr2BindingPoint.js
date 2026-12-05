@@ -4,7 +4,6 @@ import { beMapMemberOffset } from "../../../global/blueexposure/blueUtil.js";
 import { blue, BlueClasses, IList, INotify } from "#blue";
 import { meta, type } from "#schema";
 import { VARTYPE } from "../../../global/consts/blue.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 
 
@@ -342,7 +341,7 @@ export class Tr2BindingPoint
       return null;
     }
     // Loop over all entries - this double loop covers chaining
-    for (let type = CjsGraph._findTypeInfo(object.constructor); type; type = type.parentClassInfo)
+    for (let type = ClassInfo.findNearest(object.constructor); type; type = type.parentClassInfo)
     {
       for (const entry of type.memberTable)
       {

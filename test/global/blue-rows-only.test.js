@@ -6,6 +6,7 @@ import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
@@ -131,11 +132,13 @@ test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ou
   const children = (allowedOrigins) =>
   {
     const found = [];
-    blue.EnumerateChildren(parent, child => found.push(child), allowedOrigins);
+    const push = child => found.push(child);
+    CjsGraph.enumerateChildren(parent, push, push, push, () => true, allowedOrigins);
     return found;
   };
-  assert.deepEqual(children(undefined), [ parent.carbon ]);
-  assert.deepEqual(children([ ClassInfo.Origin.BLUE ]), [ parent.carbon ]);
+  const blueChildren = [];
+  blue.EnumerateChildren(parent, child => blueChildren.push(child));
+  assert.deepEqual(blueChildren, [ parent.carbon ], "Blue's walk skips our BLUE_IMPOSTER row");
   assert.deepEqual(children(ClassInfo.valuesOrigins), [ parent.carbon, parent.ours ]);
   assert.deepEqual(children(ClassInfo.typedOrigins), [ parent.carbon, parent.ours ], "every typed member, exposed or not");
   assert.deepEqual(GetResources(parent, []).length, 2);

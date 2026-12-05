@@ -32,7 +32,7 @@ export class AllReferencesReference
   /**
    * The item's position in a list, or its key in a dict; Carbon's `index`, in a union with `attr`.
    *
-   * @adapted a dict item holds its key, which CjsGraph.enumerateChildren gives, where Carbon holds the item's
+   * @adapted a dict item holds its key, which BlueClasses.EnumerateChildren gives, where Carbon holds the item's
    *   position and reads the key back through `IBlueDict::GetKey` (AllReferences.cpp:186-189).
    * @type {number|string|*}
    */

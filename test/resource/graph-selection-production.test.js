@@ -194,7 +194,7 @@ test("AllReferences indexes every resource GetResources reaches through Carbon's
   let calls = 1;
   while (!index.Update(0.005)) calls++;
 
-  // AllReferences walks Carbon's member tables (Find.h:70-91), as CjsGraph.enumerateChildren does by default; a
+  // AllReferences walks Carbon's member tables (Find.h:70-91), as BlueClasses.EnumerateChildren does; a
   // resource held only through a member Carbon does not expose is not Carbon's to index.
   const exposed = new Set();
   CjsGraph.traverse(root, object => { exposed.add(object); }, { edges: EDGES, acceptMember: member => acceptMember(member) && member.origin === ClassInfo.Origin.BLUE });

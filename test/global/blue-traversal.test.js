@@ -6,6 +6,7 @@ import { blue } from "../../src/blue/index.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 class Graph
 {
@@ -157,7 +158,8 @@ test("Blue walks Carbon's chained table: an exposure that does not chain to its 
     assert.deepEqual(names(root), ["root", "derived"]);
 
     const all = [];
-    blue.EnumerateChildren(root, child => all.push(child.name), ClassInfo.typedOrigins);
+    const push = child => all.push(child.name);
+    CjsGraph.enumerateChildren(root, push, push, push, () => true, ClassInfo.typedOrigins);
     assert.deepEqual(all, ["derived", "base"], "a caller of ours still walks every typed member");
 });
 
@@ -220,7 +222,8 @@ test("Carbon's stack walk handles a deep graph without recursion", () =>
     let tail = root;
     for (let i = 0; i < 12000; i++) tail = tail.child = new Graph("child");
     assert.equal(blue.FindReference(root, tail), true);
-    assert.equal(blue.EnumerateChildren(null, () => assert.fail("null object")), undefined);
+    // Carbon dereferences the object unchecked (Find.h:72).
+    assert.throws(() => blue.EnumerateChildren(null, () => assert.fail("null object")), TypeError);
 });
 
 // GetResources walks the declared graph: each edge admits its declared class, and a class's rows are its own and

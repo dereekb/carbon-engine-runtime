@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -599,7 +599,7 @@ export class BlueList extends Array
     if (BlueList._AcceptsItem(list, value)) return true;
 
     CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "BlueList of %s refused %s",
-      CjsGraph._findTypeInfo(list._itemType)?.classId ?? list._itemType.name, CjsGraph._findTypeInfo(value?.constructor)?.classId ?? String(value));
+      ClassInfo.findNearest(list._itemType)?.classId ?? list._itemType.name, ClassInfo.findNearest(value?.constructor)?.classId ?? String(value));
     return false;
   }
 

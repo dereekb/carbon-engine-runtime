@@ -1,5 +1,4 @@
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,7 +11,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { exposure as be } from "#be";
 
-const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 

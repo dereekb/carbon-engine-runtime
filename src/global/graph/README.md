@@ -179,12 +179,13 @@ only; false skips below that object, as Find's `prune` does. It does not read th
 check them; `traverse` does. Its visitor gets where a match was found; later sightings are not reported.
 `GetResources` is `select` with the resource plan. Carbon walks its member tables every time and has no compiled plan.
 
-`CjsGraph.enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins?)` is Carbon's
-`EnumerateChildren` (`Find.h`): one object's children, each with its member and index, by Carbon's rows along the
-exposure chain, or with `ClassInfo.typedOrigins` every typed member along the JavaScript `extends` chain. Blue's Find
-ports (`Find`, `FindRoute`, `FindFirstRoute`, `FindAllReferences`, `FindInterface`, `FindReference`) and
-`blue.EnumerateChildren` run on it with Carbon's own stacks and seen sets, so their results keep Carbon's order. It
-reads storage as Carbon reads a member at its offset, never through an accessor, where `traverse` reads by key.
+Carbon's `EnumerateChildren` (`Find.h`) is `BlueClasses.EnumerateChildren`: one object's children, each with its member
+and index, by Carbon's rows along the exposure chain. It takes no origins. Blue's Find ports and `AllReferences` walk
+with it, and `blue.EnumerateChildren` and `blue.EnumerateChildren__Filter` forward to it.
+`CjsGraph.enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins?)` remains only for the
+callers that pass `ClassInfo.typedOrigins`, which walks every typed member along the JavaScript `extends` chain, until
+they move to the traversal mask. Both read storage as Carbon reads a member at its offset, never through an accessor,
+where `traverse` reads by key.
 
 `test/resource/graph-selection-production.test.js` checks selection on the registered classes and real content
 through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene holding six ships, and a doll.

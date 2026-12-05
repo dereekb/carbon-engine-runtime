@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -15,7 +14,7 @@ import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { exposure as be } from "#be";
 
-const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 
 test("the own table holds IRoot, the class, then each MAP_INTERFACE line, repeats kept", () =>
 {

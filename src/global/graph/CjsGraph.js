@@ -62,28 +62,6 @@ export class CjsGraph
   }
 
   /**
-   * Retrieves compiled type information for the nearest declared class; lookup never creates a class definition.
-   *
-   * An undeclared subclass answers as its nearest declared ancestor, as an unexposed C++ subclass inherits its parent's virtual QueryInterface.
-   */
-  static _getTypeInfo(Constructor)
-  {
-    const info = this._findTypeInfo(Constructor);
-    if (info === null) throw new TypeError("Missing class definition.");
-    return info;
-  }
-
-  /**
-   * As _getTypeInfo, but null for a class with no declared class in its ancestry, which has no interfaces or bases.
-   *
-   * A value of a class that is not Blue answers no interface, as Carbon's QueryInterface answers E_NOINTERFACE.
-   */
-  static _findTypeInfo(Constructor)
-  {
-    return ClassInfo.findNearest(Constructor);
-  }
-
-  /**
    * A class's record; a lifetime that names its class makes it when there is none yet.
    *
    * Only a named declaration creates a record; nothing is made for an unknown class. A defined class's record is
@@ -373,9 +351,9 @@ export class CjsGraph
    * children, with where each was found. filter(row) decides each member, as Carbon's does for every IROOT and
    * IROOTPTR member, collections included. A direct member's object goes to onAttribute(child, class, row, 0), a list
    * or set item to onListItem(child, index, row, collection), a map value to onDictItem(child, key, row, map). A null
-   * child is skipped, as Carbon skips a null IROOTPTR and a null item. The Find ports' walks are built on it, with
-   * Carbon's own stacks and seen sets. It reads storage as Carbon reads a member at its offset: a data value, never an
-   * accessor (_readStorage), where traverse reads by key.
+   * child is skipped, as Carbon skips a null IROOTPTR and a null item. The Find ports walk with
+   * BlueClasses.EnumerateChildren; this remains for callers that pass ClassInfo.typedOrigins. It reads storage as
+   * Carbon reads a member at its offset: a data value, never an accessor (_readStorage), where traverse reads by key.
    *
    * Rows are walked as Carbon walks them: the class's own table, then each exposure parent's (Find.h:72-94), so a
    * class whose exposure ends without EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. allowedOrigins

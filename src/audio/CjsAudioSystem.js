@@ -9,7 +9,6 @@ import { BeClasses } from "../global/blueexposure/registry.js";
 // pass one (or a factory) only when sound should actually be realized. Without
 // it, the graph runs in Carbon's null-manager/headless mode untouched.
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-import { blue } from "../blue/blue.js";
 import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
 import { AudManager } from "./trinity/audio/AudManager.js";
@@ -576,7 +575,7 @@ export class CjsAudioSystem
      * @returns {object[]} Adopted objects, in visit order.
      * @impl custom Audio composition applies its existing adoption operations
      * over the walk of Carbon's Find functions (Find.cpp:352-396): an explicit
-     * stack, each object once, children from blue.EnumerateChildren.
+     * stack, each object once, children from CjsGraph.enumerateChildren.
      */
     AdoptGraph(root)
     {
@@ -585,6 +584,7 @@ export class CjsAudioSystem
 
         const stack = [ root ];
         const seen = new Set();
+        const push = child => stack.push(child);
         while (stack.length)
         {
             const value = stack.pop();
@@ -601,7 +601,7 @@ export class CjsAudioSystem
             }
 
             // Ours: every audio object in the graph, also those only our members hold.
-            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.typedOrigins);
+            CjsGraph.enumerateChildren(value, push, push, push, () => true, ClassInfo.typedOrigins);
         }
         return adopted;
     }
@@ -644,7 +644,7 @@ export class CjsAudioSystem
      * @param {object|null} root Root whose reachable audio objects are released.
      * @returns {object[]} Objects actually released, once each in visit order.
      * @impl custom The walk is Carbon's Find shape (Find.cpp:352-396) over
-     * blue.EnumerateChildren; the audio system keeps its existing deterministic
+     * CjsGraph.enumerateChildren; the audio system keeps its existing deterministic
      * release operations and adoption ownership checks.
      */
     ReleaseGraph(root)
@@ -654,6 +654,7 @@ export class CjsAudioSystem
 
         const stack = [ root ];
         const seen = new Set();
+        const push = child => stack.push(child);
         while (stack.length)
         {
             const value = stack.pop();
@@ -670,7 +671,7 @@ export class CjsAudioSystem
             }
 
             // Ours: every audio object in the graph, also those only our members hold.
-            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.typedOrigins);
+            CjsGraph.enumerateChildren(value, push, push, push, () => true, ClassInfo.typedOrigins);
         }
         return released;
     }

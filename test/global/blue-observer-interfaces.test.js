@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -21,7 +20,7 @@ import { PositionDescription as DirectPosition } from "../../src/blue/interfaces
 import { exposedInterfacesOf } from "../support/exposedInterfacesOf.js";
 import { isAbstractMethod } from "../../src/global/blueexposure/abstract.js";
 
-const exposedInterfaces = exposedInterfacesOf(CjsGraph, ClassInfo);
+const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 const { memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */

@@ -4,17 +4,15 @@
 //
 // Carbon registers blueexposure's Find functions (Find.h) on the `blue`
 // module; here they are instance methods of the `blue` holder
-// that forward to their bodies, the camelCase statics on BlueClasses. Modules the holder itself imports
+// that forward to their bodies, the statics on BlueClasses. Modules the holder itself imports
 // call the statics: importing the `blue` instance from them would be an
 // import cycle.
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta } from "#schema";
 import { BluePaths } from "./BluePaths.js";
 import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { CjsWwiseSoundEngineStub } from "../../global/audio/CjsWwiseSoundEngineStub.js";
@@ -136,49 +134,47 @@ export class CjsBlue
    * `EnumerateChildren(obj, onChild)` (Find.h:139-148): every object an
    * object references directly, through its members and its collections.
    *
-   * @adapted Carbon reports a collection member's list object as a child and
+   * @adapted a collection item gets its member's row where Carbon's form (Find.h:140) passes null, and a direct member
+   *   a null index where Carbon passes 0. Carbon reports a collection member's list object as a child and
    *   reaches the list's items through the list's own IList/IBlueDict interface.
    *   JavaScript collections are not Blue objects, so a declared collection's
    *   object items are reported here as children of the owner, with the member
-   *   and the item's index or key. A direct member reports a null index (Carbon
-   *   passes 0). Members run in the class's canonical order, derived to base, as
+   *   and the item's index or key. Members run in the class's canonical order, derived to base, as
    *   Carbon walks `mParentClassInfo`; storage is read without running accessors.
-   * @param {object|null} obj Object whose immediate children are enumerated.
+   *   The body is `BlueClasses.EnumerateChildren`, with this method's own callbacks in place of
+   *   `BlueClasses.EnumerateChildren__OnChild`'s.
+   * @param {object} obj Object whose immediate children are enumerated.
    * @param {function(object, object, (number|string|null)): void} onChild
    *   Receives the child, the member's row (a VarEntry), and the collection index or
    *   key (null for a direct member).
-   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin (see
-   *   CjsGraph.enumerateChildren); ClassInfo.typedOrigins for a caller of ours that needs every typed member too.
    * @returns {void}
    */
-  EnumerateChildren(obj, onChild, allowedOrigins = ClassInfo.blueOrigins)
+  EnumerateChildren(obj, onChild)
   {
-    CjsGraph.enumerateChildren(
+    BlueClasses.EnumerateChildren(
       obj,
       (child, _type, member) => onChild(child, member, null),
       (child, index, member) => onChild(child, member, index),
       (child, key, member) => onChild(child, member, key),
-      () => true,
-      allowedOrigins
+      () => true
     );
   }
 
   /**
-   * `EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter)`:
-   * see `CjsGraph.enumerateChildren`, the graph's, which this forwards to.
+   * `EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter)` (Find.h:66-137): the body is
+   * `BlueClasses.EnumerateChildren`.
    *
-   * @adapted
-   * @param {object|null} obj Object whose immediate children are enumerated.
+   * @adapted collection items come from the member that holds them, as `BlueClasses.EnumerateChildren` gives them.
+   * @param {object} obj Object whose immediate children are enumerated.
    * @param {function(object, Function, object, number): void} onAttribute Direct member child.
    * @param {function(object, number, object, object): void} onListItem List or set item.
    * @param {function(object, string, object, object): void} onDictItem Map value.
    * @param {function(object): boolean} filter Row test, given each member's VarEntry.
-   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin.
    * @returns {void}
    */
-  EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
+  EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter)
   {
-    CjsGraph.enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins);
+    BlueClasses.EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter);
   }
 
   /**

@@ -9,7 +9,7 @@
 // an object with none left is forgotten. GetReferences and FindInterface answer from the last finished pass.
 //
 // Lists. Carbon's list is an object of its own, held by an attribute and holding its items by index, so its tuples
-// name the list as an item's parent. JavaScript holds a list as a member's array, which CjsGraph.enumerateChildren
+// name the list as an item's parent. JavaScript holds a list as a member's array, which BlueClasses.EnumerateChildren
 // gives with each item; the index keeps Carbon's two steps by recording the array under its owner's member, then the
 // item under the array, as FindRoute's steps do. An array is not an object of the graph: it is not walked, has no
 // interfaces, and is recorded only while it holds an item.
@@ -23,7 +23,7 @@
 // at the bottom of the file.
 import { exposure as be } from "#be";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BlueClasses } from "../exposure/BlueClasses.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { AllReferencesReference } from "./AllReferencesReference.js";
 import { AllReferencesReferences } from "./AllReferencesReferences.js";
@@ -270,7 +270,7 @@ export class AllReferences extends IRoot
         }
       }
 
-      CjsGraph.enumerateChildren(obj, onAttribute, onItem, onItem, ACCEPT_EVERY_ROW);
+      BlueClasses.EnumerateChildren(obj, onAttribute, onItem, onItem, ACCEPT_EVERY_ROW);
     }
     obj = null;
 
