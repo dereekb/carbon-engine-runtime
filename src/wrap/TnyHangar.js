@@ -11,7 +11,6 @@ import { Tr2CurveCombiner } from "../trinity/curves/curve/Tr2CurveCombiner.js";
 import { Tr2TranslationAdapter } from "../trinity/curves/curve/Tr2TranslationAdapter.js";
 import { Tr2CurveConstant } from "../trinity/curves/curve/Tr2CurveConstant.js";
 import { TnyScene } from "./TnyScene.js";
-import { TnySpaceObject } from "./objects/TnySpaceObject.js";
 import { TnyStationary } from "./objects/TnyStationary.js";
 import { TnyShip } from "./objects/TnyShip.js";
 import { TnyControllers } from "./objects/TnyControllers.js";
@@ -787,15 +786,15 @@ export class TnyHangar extends TnyScene
 }
 
 /**
- * Acquires a hangar object from its DNA and wraps it.
+ * Builds a hangar object from its DNA through the library and wraps it. A hangar is no type, so its identity comes
+ * from the DNA alone, with no service lookup.
  * @param {string} dna The hangar's DNA.
  * @param {boolean} awaitResources Resolve once its resources have loaded.
  * @returns {Promise<TnyStationary>} The hangar object.
  */
 async function FetchHangar(dna, awaitResources)
 {
-    const acquired = await TnySpaceObject.acquire({ dna, awaitResources });
-    return TnyStationary.fromWrapped(acquired.object, acquired.options);
+    return TnyStationary.fromWrapped(await CjsLibrary.instance.Fetch(dna, { awaitResources }), { dna });
 }
 
 /**
