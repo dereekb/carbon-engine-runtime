@@ -6,7 +6,9 @@ import { ICjsGraphRoot } from "../graph/ICjsGraphRoot.js";
  * A saved name and a quaternion value. One of the CjsData<Type> family: plain named values any layer saves as a list,
  * one class per value type.
  *
- * Modelled on: Carbon's Tr2*Parameter classes (trinity/trinity/Shader/Parameter/), less their shader binding
+ * Ours, after Carbon's shader parameters less their shader binding.
+ *
+ * Modelled on: Tr2Vector4Parameter (trinity/trinity/Shader/Parameter/Tr2Vector4Parameter.h:13-80)
  */
 @meta.define({
   name: "CjsDataQuaternion",

@@ -6,8 +6,9 @@ import { ICjsGraphRoot } from "../graph/ICjsGraphRoot.js";
  * A saved name and a Matrix4 value. One of the CjsData<Type> family: plain named values any layer saves as a list, one
  * class per value type.
  *
- * Modelled on: Tr2Matrix4Parameter (trinity/trinity/Shader/Parameter/Tr2Matrix4Parameter.h:20-71), less its shader
- * binding
+ * Ours, after Carbon's shader parameters less their shader binding.
+ *
+ * Modelled on: Tr2Matrix4Parameter (trinity/trinity/Shader/Parameter/Tr2Matrix4Parameter.h:20-71)
  */
 @meta.define({
   name: "CjsDataMatrix4",

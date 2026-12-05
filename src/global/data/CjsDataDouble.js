@@ -5,7 +5,9 @@ import { ICjsGraphRoot } from "../graph/ICjsGraphRoot.js";
  * A saved name and a 64-bit float value. One of the CjsData<Type> family: plain named values any layer saves as a
  * list, one class per value type.
  *
- * Modelled on: Carbon's Tr2*Parameter classes (trinity/trinity/Shader/Parameter/), less their shader binding
+ * Ours, after Carbon's shader parameters less their shader binding.
+ *
+ * Modelled on: Tr2FloatParameter (trinity/trinity/Shader/Parameter/Tr2FloatParameter.h:12-67)
  */
 @meta.define({
   name: "CjsDataDouble",
