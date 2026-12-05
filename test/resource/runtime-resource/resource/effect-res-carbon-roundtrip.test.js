@@ -1,5 +1,5 @@
 import { readEffectFixture } from "../../../support/resourceFixtures.js";
-import { CjsGraph } from "../../../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../npm/dist/global/blueexposure/registry.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -149,7 +149,7 @@ test("a re-emitted body loads back into equal classes", () =>
     const second = readEffectFixture(new Tr2EffectRes(), rebuilt.toBytes())
         .GetShaderByIndex(0);
 
-    assert.deepEqual(CjsGraph.get(second, { full: true, persistOnly: false }), CjsGraph.get(first, { full: true, persistOnly: false }));
+    assert.deepEqual(BeClasses.graph.GetValues(second, { skipGUIDs: true }), BeClasses.graph.GetValues(first, { skipGUIDs: true }));
 });
 
 test("an emitted stage omits absent stage slots", () =>

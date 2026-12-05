@@ -4,7 +4,9 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { GraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
+import { GraphReader } from "../../npm/dist/blue/formats/graph/GraphReader.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
@@ -63,16 +65,16 @@ test("Black reads m_dampingRatio into dampingRatio and keeps the exposed name in
     assert.throws(() => readBlack(keyed), /Invalid attribute: dampingRatio/);
 });
 
-test("YamlReader reads the exposed name and the values service exports it", () =>
+test("YamlReader reads the exposed name, and the values door gives the JavaScript key", () =>
 {
     const red = `type: ${DAMPING}\nm_dampingRatio: 0.25\n`;
     const instance = readRed(red);
     assert.ok(instance instanceof EveVirtualCameraBehaviourVector3Damping);
     assert.equal(instance.dampingRatio, 0.25);
     assert.equal(Object.hasOwn(instance, "m_dampingRatio"), false);
-    const payload = CjsGraph.get(instance, { full: true, persistOnly: false, typeTags: true });
-    assert.equal(payload.m_dampingRatio, 0.25);
-    assert.equal(Object.hasOwn(payload, "dampingRatio"), false);
+    const payload = BeClasses.graph.GetValues(instance);
+    assert.equal(payload.dampingRatio, 0.25);
+    assert.equal(Object.hasOwn(payload, "m_dampingRatio"), false);
 
     // The JS key is not a Red attribute name.
     assert.throws(() => readRed(`type: ${DAMPING}\ndampingRatio: 0.25\n`), /dampingRatio/);
@@ -97,10 +99,10 @@ test("the graph writer emits m_dampingRatio, not the JS key, and reads it back i
 {
     const source = new EveVirtualCameraBehaviourVector3Damping();
     source.dampingRatio = 0.5;
-    const values = CjsGraph.get(source, { forceTypeTags: true }), text = JSON.stringify(values);
+    const text = new GraphWriter().WriteObjectToString(source);
     assert.match(text, /"m_dampingRatio"/u);
     assert.doesNotMatch(text, /"dampingRatio"/u);
-    const read = CjsGraph.from(null, values);
+    const read = new GraphReader().CreateObjectFromString(text);
     assert.ok(read instanceof EveVirtualCameraBehaviourVector3Damping);
     assert.equal(read.dampingRatio, 0.5);
 

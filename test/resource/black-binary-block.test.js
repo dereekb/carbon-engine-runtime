@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { Copier, DictReader, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
@@ -58,8 +58,9 @@ test("a decal index buffer reads through its ICustomPersist from Red's !!binary 
   const runtime = new YamlReader().CreateObjectFromString(RED);
   assert.equal(runtime.constructor, EveSOFDataDecalIndexBuffer);
   assert.deepEqual([ ...runtime.indexBuffer ], INDICES);
-  const values = CjsGraph.get(runtime, { full: true, persistOnly: false });
-  assert.equal(Object.hasOwn(values, "indexBuffer"), false, "graph values omits persist-only binary blocks");
+  // The values door writes a binary block through ICustomPersist (CE-298).
+  const values = BeClasses.graph.GetValues(runtime);
+  assert.equal(Object.hasOwn(values, "indexBuffer"), true);
 });
 
 test("the reader hands the bytes to AllocateReadBuffer and SetBufferAndSize with the member name", () =>
@@ -81,13 +82,13 @@ test("the reader hands the bytes to AllocateReadBuffer and SetBufferAndSize with
   assert.deepEqual(calls, [ [ "AllocateReadBuffer", "indexBuffer", 16 ], [ "SetBufferAndSize", "indexBuffer", 16 ] ]);
 });
 
-test("DictReader refuses a binary block; the values bag and the Copier carry none", () =>
+test("DictReader refuses a binary block; the values door carries it and the Copier does not", () =>
 {
   assert.throws(() => new DictReader().CreateObject({ _type: "EveSOFDataDecalIndexBuffer", indexBuffer: [ 1, 2 ] }), /DictReader does not support binary blocks/);
 
   const source = new EveSOFDataDecalIndexBuffer();
   source.AddIndex(7);
-  assert.equal(Object.hasOwn(CjsGraph.get(source, { full: true, persistOnly: false }), "indexBuffer"), false);
+  assert.equal(Object.hasOwn(BeClasses.graph.GetValues(source), "indexBuffer"), true);
   const copy = new Copier().CopyTo(source, null);
   assert.equal(copy.constructor, EveSOFDataDecalIndexBuffer);
   assert.deepEqual([ ...copy.indexBuffer ], [], "Carbon's Copier never copies a BINARYBLOCK");
