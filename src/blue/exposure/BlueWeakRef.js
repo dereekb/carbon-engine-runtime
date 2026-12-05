@@ -11,7 +11,7 @@
 //
 // The registered thing is this small holder, which has no pointer back to the object that owns it. A holder dropped
 // without `_Destructor` leaves one entry in its object's list until that object is notified, and keeps nothing else.
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { BlueWeakHelper } from "../../global/blueexposure/BlueWeakHelper.js";
 
 /**
@@ -155,9 +155,9 @@ export class BlueWeakRef
 
     this._pointer = null;
 
-    if (p !== null && !CjsGraph.isDestructed(p))
+    if (p !== null && p.__cjs?.state !== CjsGraphState.State.DESTRUCTED)
     {
-      const state = CjsGraph.getState(p);
+      const state = p.__cjs ??= new CjsGraphState();
       (state.weak ??= new BlueWeakHelper()).WeakRefRegister(this);
       this._pointer = p;
     }

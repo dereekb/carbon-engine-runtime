@@ -30,7 +30,7 @@ import { IPythonMethods } from "./IPythonMethods.js";
 import { SliceList } from "./SliceList.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
@@ -85,7 +85,7 @@ export class BlueWrapper
    */
   static create(object)
   {
-    const ld = CjsGraph.getState(object);
+    const ld = object.__cjs ??= new CjsGraphState();
     if (ld.wrapper !== null) return ld.wrapper;
 
     const wrap = BlueWrapper._getWrapper(object);

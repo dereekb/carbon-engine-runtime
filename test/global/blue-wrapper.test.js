@@ -1,3 +1,5 @@
+import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { transformSync } from "@babel/core";
@@ -289,4 +291,43 @@ test("What JavaScript cannot serve throws, naming why", () =>
   for (const call of [ () => wrap.Lock(), () => wrap.PyHash(), () => wrap.MapMember(0), () => wrap.BinaryFunc(0, null, "+"),
     () => wrap.PySeqSubscript(0), () => BlueWrapper.initPyType(), () => BlueWrapper.getWrapperList() ])
     assert.throws(call);
+});
+
+test("wrapper creation retains state identity and calls setup only for the first wrapper", t =>
+{
+  const owner = new Owner();
+  owner.__cjs = new CjsGraphState();
+  const state = owner.__cjs;
+  state.state = CjsGraphState.State.PENDING;
+  state.guid = 23;
+  const calls = [];
+  t.mock.method(BlueWrapper.prototype, "IncType", () =>
+  {
+    calls.push("IncType");
+  });
+  t.mock.method(BlueWrapper.prototype, "TraceBack", () =>
+  {
+    calls.push("TraceBack");
+  });
+  const wrapper = BlueWrapper.create(owner);
+  assert.equal(BlueWrapper.create(owner), wrapper);
+  assert.equal(owner.__cjs, state);
+  assert.equal(state.wrapper, wrapper);
+  assert.equal(state.state, CjsGraphState.State.PENDING);
+  assert.equal(state.guid, 23);
+  assert.deepEqual(calls, [ "IncType", "TraceBack" ]);
+});
+
+test("wrapper creation allocates state without the legacy Graph helper", t =>
+{
+  const owner = new Owner();
+  assert.equal(owner.__cjs, null);
+  t.mock.method(CjsGraph, "getState", () =>
+  {
+    throw new Error("legacy getState reached by BlueWrapper.create");
+  });
+  const wrapper = BlueWrapper.create(owner);
+  assert.equal(owner.__cjs.constructor, CjsGraphState);
+  assert.equal(owner.__cjs.wrapper, wrapper);
+  assert.equal(BlueWrapper.create(owner), wrapper);
 });

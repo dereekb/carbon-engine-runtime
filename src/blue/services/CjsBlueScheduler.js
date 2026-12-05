@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 
 /**
  * A manager whose budget member the scheduler sets.
@@ -160,6 +160,7 @@ export class CjsBlueScheduler
    * never walked has cost 0, so its first whole walk runs while allowance remains.
    *
    * @param {CjsBlueWalkPlan} plan An added walk's plan.
+   * @adapted The root's lazy JavaScript state holds its previous walk cost.
    * @param {object} root The root to walk.
    * @returns {number} Milliseconds, 0, or Infinity.
    */
@@ -170,20 +171,21 @@ export class CjsBlueScheduler
 
     const left = Math.max(0, Math.min(walk.slice - walk.used, this._walkSlice - this._overrun - this._walkUsed));
     if (left === 0 || plan.resumable) return left;
-    return CjsGraph.getState(root).walkCost <= left ? Infinity : 0;
+    return (root.__cjs ??= new CjsGraphState()).walkCost <= left ? Infinity : 0;
   }
 
   /**
    * Records a whole walk of a root: its cost becomes the root's last walk cost and is spent from the walk's time.
    *
    * @param {CjsBlueWalkPlan} plan An added walk's plan.
+   * @adapted The root's lazy JavaScript state holds its previous walk cost.
    * @param {object} root The root walked.
    * @param {number} cost Milliseconds the walk took.
    * @returns {void}
    */
   RecordWalk(plan, root, cost)
   {
-    CjsGraph.getState(root).walkCost = cost;
+    (root.__cjs ??= new CjsGraphState()).walkCost = cost;
     this.RecordWalkPart(plan, cost);
   }
 

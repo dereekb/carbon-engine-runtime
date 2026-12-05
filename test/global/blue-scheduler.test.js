@@ -1,3 +1,5 @@
+import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ICjsGraphRoot } from "../../src/global/graph/index.js";
@@ -144,4 +146,67 @@ test("an overrun is taken once across the frame's walks: two 2 ms walks and a 1.
   assert.equal(scheduler.GetWalkTime(first, root), 2, "the first walk keeps its slice");
   scheduler.RecordWalkPart(first, 2);
   assert.equal(scheduler.GetWalkTime(second, root), 0.5, "the second gets what is left of the walks' time");
+});
+
+test("state allocation stays behind scheduler early returns and preserves existing fields", () =>
+{
+  for (const [plan, slice, deadline, expected] of [
+    [ { resumable: true }, 2, 100, 2 ],
+    [ { resumable: false }, 0, 100, 0 ],
+    [ { resumable: false }, 0, 0, Infinity ]
+  ])
+  {
+    const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
+    scheduler.AddWalk(plan, slice, deadline);
+    scheduler.BeginFrame();
+    assert.equal(scheduler.GetWalkTime(plan, root), expected);
+    assert.equal(root.__cjs, null);
+  }
+  const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
+  const plan = { resumable: false };
+  scheduler.AddWalk(plan, 3, 100);
+  scheduler.BeginFrame();
+  assert.equal(scheduler.GetWalkTime(plan, root), Infinity);
+  const state = root.__cjs;
+  assert.equal(state.constructor, CjsGraphState);
+  state.guid = 37;
+  state.state = CjsGraphState.State.PENDING;
+  scheduler.RecordWalk(plan, root, 1);
+  assert.equal(root.__cjs, state);
+  assert.equal(state.walkCost, 1);
+  assert.equal(state.guid, 37);
+  assert.equal(state.state, CjsGraphState.State.PENDING);
+  const untouched = new ICjsGraphRoot();
+  scheduler.RecordWalk(plan, untouched, 0.5);
+  assert.equal(untouched.__cjs.constructor, CjsGraphState);
+  assert.equal(untouched.__cjs.walkCost, 0.5);
+});
+
+test("GetWalkTime reads its root state without the legacy Graph helper", t =>
+{
+  const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
+  const plan = { resumable: false };
+  scheduler.AddWalk(plan, 2, 100);
+  scheduler.BeginFrame();
+  t.mock.method(CjsGraph, "getState", () =>
+  {
+    throw new Error("legacy getState reached by GetWalkTime");
+  });
+  assert.equal(scheduler.GetWalkTime(plan, root), Infinity);
+  assert.equal(root.__cjs.constructor, CjsGraphState);
+});
+
+test("RecordWalk writes its root state without the legacy Graph helper", t =>
+{
+  const scheduler = new CjsBlueScheduler(), root = new ICjsGraphRoot();
+  const plan = { resumable: false };
+  scheduler.AddWalk(plan, 2, 100);
+  scheduler.BeginFrame();
+  t.mock.method(CjsGraph, "getState", () =>
+  {
+    throw new Error("legacy getState reached by RecordWalk");
+  });
+  scheduler.RecordWalk(plan, root, 1);
+  assert.equal(root.__cjs.walkCost, 1);
+  assert.equal(scheduler.GetWalkTime(plan, root), Infinity);
 });
