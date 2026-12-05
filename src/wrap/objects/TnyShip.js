@@ -19,6 +19,8 @@ const BOOSTER_MEMBERS = [ "alwaysOn", "alwaysOnIntensity", "warpIntensity", "sta
   members: [
     [ meta.ATTR, "speed", VALUE ],
     [ meta.ATTR, "maxSpeed", VALUE ],
+    [ meta.ATTR, "mass", VALUE ],
+    [ meta.ATTR, "agility", VALUE ],
     [ meta.ATTR, "killCount", VALUE ],
     [ meta.ATTR, "alwaysOn", VALUE ],
     [ meta.ATTR, "alwaysOnIntensity", VALUE ],
@@ -45,6 +47,28 @@ export class TnyShip extends TnyMobile
      */
     @type.float32
     maxSpeed = 1;
+
+    /**
+     * The Destiny ball's mass in kilograms (Ball::mMass, Ball.h:136, default 0 at
+     * Ball.cpp:64), applied through SetBallMass while a ball is attached (SetBall).
+     * Carbon's setter ignores a value of 0 or below (Ballpark.cpp:4652-4667), so such a
+     * value, the default included, leaves the ball's mass as it is. Alignment follows from
+     * mass * agility in Destiny.
+     * @type {number}
+     */
+    @type.float64
+    mass = 0;
+
+    /**
+     * The Destiny ball's agility (Ball::mAgility, Ball.h:127, default 1 at Ball.cpp:76),
+     * applied through SetBallAgility while a ball is attached (SetBall). Carbon's setter
+     * ignores a value of 0 or below (Ballpark.cpp:4940-4956), leaving the ball's agility as
+     * it is. Alignment follows from mass * agility in Destiny; turning (rotAgility, maxAngVel)
+     * keeps Destiny's defaults.
+     * @type {number}
+     */
+    @type.float32
+    agility = 1;
 
     /**
      * Kill marks, written to EveShip2.displayKillCounterValue regardless of decal content.
@@ -106,6 +130,9 @@ export class TnyShip extends TnyMobile
 
         if (this._ball) take("speed", Math.hypot(this._ball.vx, this._ball.vy, this._ball.vz));
         take("maxSpeed", ship.maxSpeed);
+        // The caller's ship data, not the object's, so unlike age and shield they are not reset here.
+        this._supported.add("mass");
+        this._supported.add("agility");
         take("killCount", ship.displayKillCounterValue);
         if (ship.boosters)
         {
@@ -130,6 +157,12 @@ export class TnyShip extends TnyMobile
                 if (ship.boosters) this._Bind(ship.boosters, "maxVel").SetValue(this.maxSpeed);
                 if (this._ball) this._ball.mPark.SetMaxSpeed(this._ball.mId, this.maxSpeed);
                 return;
+            case "mass":
+                if (this._ball) this._ball.mPark.SetBallMass(this._ball.mId, this.mass);
+                return;
+            case "agility":
+                if (this._ball) this._ball.mPark.SetBallAgility(this._ball.mId, this.agility);
+                return;
             case "killCount": this._Bind(ship, "displayKillCounterValue").SetValue(Math.round(this.killCount)); return;
             case "alwaysOn":
                 // alwaysOn skips Carbon's 200 m trail minimum (EveBoosterSet2.cpp:383-387); off physics,
@@ -148,8 +181,9 @@ export class TnyShip extends TnyMobile
      * Attaches the ship's Destiny client ball, or detaches it with null. The
      * ball becomes the ship's translation and rotation curve, as Carbon's
      * client binds a ship to its ball, so the ship moves and turns on the
-     * scene clock through the ball's own *_Ticks methods. `speed` is supported
-     * only while a ball is attached, so the type info changes.
+     * scene clock through the ball's own *_Ticks methods, and the ball takes the
+     * ship's mass and agility. `speed` is supported only while a ball is
+     * attached, so the type info changes.
      *
      * @param {object|null} ball A CjsDestinyClientBall in a park the application pumps, or null.
      */
@@ -169,6 +203,8 @@ export class TnyShip extends TnyMobile
                 this.OnModified("maxSpeed");
             }
             else ball.mPark.SetMaxSpeed(ball.mId, ship.maxSpeed);
+            ball.mPark.SetBallMass(ball.mId, this.mass);
+            ball.mPark.SetBallAgility(ball.mId, this.agility);
         }
         else
         {
@@ -233,8 +269,9 @@ export class TnyShip extends TnyMobile
      * Speed has none of its own: the Destiny ball holds it to maxSpeed.
      * @type {object}
      */
-    static ranges = { ...TnyMobile.ranges, speed: [ 0, Infinity ], maxSpeed: [ 0.01, Infinity ], killCount: [ 0, 999 ],
-        alwaysOnIntensity: [ 0, 2 ], warpIntensity: [ 0, 1 ], staticTrailLength: [ 0, 5000 ] };
+    static ranges = { ...TnyMobile.ranges, speed: [ 0, Infinity ], maxSpeed: [ 0.01, Infinity ], mass: [ 0, Infinity ],
+        agility: [ 0, Infinity ], killCount: [ 0, 999 ], alwaysOnIntensity: [ 0, 2 ], warpIntensity: [ 0, 1 ],
+        staticTrailLength: [ 0, 5000 ] };
 
     /**
      * Stable identity for diagnostics and registration.

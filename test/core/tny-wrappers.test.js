@@ -332,7 +332,8 @@ test("speed is supported only with a Destiny ball, and drives the ball through i
     // A stand-in with the park commands and ball accessors TnyShip uses; the runtime never imports Destiny.
     const commands = [];
     const park = { SetMaxSpeed: (...a) => commands.push([ "SetMaxSpeed", ...a ]), GotoDirection: (...a) => commands.push([ "GotoDirection", ...a ]),
-        SetSpeedFraction: (...a) => commands.push([ "SetSpeedFraction", ...a ]) };
+        SetSpeedFraction: (...a) => commands.push([ "SetSpeedFraction", ...a ]), SetBallMass: (...a) => commands.push([ "SetBallMass", ...a ]),
+        SetBallAgility: (...a) => commands.push([ "SetBallAgility", ...a ]) };
     const ball = { mPark: park, mId: 7n, vx: 0, vy: 0, vz: 0, maxVelocity: 300 };
     let typeInfoChanged = 0;
     ship._onTypeInfoModified = () => typeInfoChanged++;

@@ -31,9 +31,10 @@ choices). `GetValues()` returns every saved member. Identity uses -1 IDs and
 empty strings; object references can be null. Existing unsupported writes and
 ball detach can still set scalar nulls. `SetValues(values)` pushes changes to
 the native owners and calls `_onModified(name)`. Ships add speed (driving a
-Destiny ball given with `SetBall`), `killCount` and booster members. UI
-controller-state and impact-animation rows are absent; their replacement
-surface is pending. `controllers` and `overlays` show what those owners expose.
+Destiny ball given with `SetBall`), `mass` and `agility` (applied to that
+ball), `killCount` and booster members. UI controller-state and
+impact-animation rows are absent; their replacement surface is pending.
+`controllers` and `overlays` show what those owners expose.
 
 **Hangars.** `TnyHangar.fetch({ dna, scene })` builds a hangar (`TnyHangar.defaults`
 lists the known ones) and its bays: layout placements, a capital

@@ -216,3 +216,35 @@ test("current null cloak is independently refused by the public values door", ()
 {
     assert.throws(() => new TnySpaceObject().SetValues({ cloak: null }), /cloak refuses null/);
 });
+
+test("mass and agility are kept without a ball and applied to the Destiny ball while one is attached", () =>
+{
+    const ship = TnyShip.fromWrapped(new EveShip2());
+    assert.equal(ship.GetValues().mass, 0, "the ball's default mass");
+    assert.equal(ship.GetValues().agility, 1, "the ball's default agility");
+    // A stand-in with the park commands TnyShip uses; the runtime never imports Destiny.
+    const commands = [];
+    const park = { SetMaxSpeed: () => {}, SetBallMass: (...a) => commands.push([ "SetBallMass", ...a ]),
+        SetBallAgility: (...a) => commands.push([ "SetBallAgility", ...a ]) };
+    const ball = { mPark: park, mId: 7n, vx: 0, vy: 0, vz: 0, maxVelocity: 300 };
+    ship.SetValues({ mass: 2e6, agility: 0.5 });
+    assert.deepEqual(commands, [], "no ball, no park");
+    assert.equal(ship.GetValues().mass, 2e6);
+    assert.equal(ship.GetValues().agility, 0.5);
+    ship.SetBall(ball);
+    assert.deepEqual(commands, [ [ "SetBallMass", 7n, 2e6 ], [ "SetBallAgility", 7n, 0.5 ] ]);
+    commands.length = 0;
+    ship.SetValues({ agility: 0.75 });
+    assert.deepEqual(commands, [ [ "SetBallAgility", 7n, 0.75 ] ]);
+    commands.length = 0;
+    ship.SetValues({ mass: 2.5e6 });
+    assert.deepEqual(commands, [ [ "SetBallMass", 7n, 2.5e6 ] ]);
+    commands.length = 0;
+    ship.SetValues({ mass: -5 });
+    assert.deepEqual(commands, [ [ "SetBallMass", 7n, 0 ] ], "clamped to the row's minimum; Carbon's setter then ignores it");
+    ship.SetBall(null);
+    commands.length = 0;
+    ship.SetValues({ mass: 3e6 });
+    assert.deepEqual(commands, []);
+    assert.equal(ship.GetValues().mass, 3e6);
+});
