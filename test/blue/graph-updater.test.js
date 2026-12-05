@@ -317,46 +317,6 @@ test("a partial patch touches only the members it names", () =>
   assert.equal(blue.classes.graph.SetValues(transform, { name: "after" }), false, "nothing changed");
 });
 
-test("object lists match items by guid, record an order change once, and make an item whose guid matches nothing", () =>
-{
-  const root = new GuidNode(), a = new GuidNode(), b = new GuidNode();
-  a.value = 1;
-  b.value = 2;
-  root.items.push(a, b);
-  const values = blue.classes.graph.GetValues(root);
-  values.items.reverse();
-  values.items[0].value = 20;
-
-  assert.deepEqual([ ...blue.classes.graph.SetValues(root, values) ], [ [ b, [ "value" ] ], [ root, [ "items" ] ] ]);
-  assert.deepEqual(root.items, [ b, a ], "the same objects, reordered");
-  assert.equal(b.value, 20);
-  assert.equal(blue.classes.graph.SetValues(root, values), false, "the order is recorded only when it changes");
-
-  // Staged guids: an item whose guid matches nothing is made from _type; a guid given twice matches once.
-  values.items[1]._guid = -1;
-  blue.classes.graph.SetValues(root, values);
-  assert.equal(root.items[0], b);
-  assert.notEqual(root.items[1], a);
-  assert.equal(root.items[1].value, 1);
-  const kept = root.items[1];
-  kept.GetGuid();
-  kept.__cjs.guid = b.GetGuid();
-  const twice = blue.classes.graph.GetValues(root);
-  blue.classes.graph.SetValues(root, twice);
-  assert.equal(root.items[0], b, "the first of a guid given twice matches");
-  assert.notEqual(root.items[1], kept, "the second is made");
-});
-
-test("a list without identity matches its items by place", () =>
-{
-  const { scene, a, b } = sharedScene();
-  const values = blue.classes.graph.GetValues(scene, { skipGUIDs: true });
-  values.objects[0].name = "first";
-  values.objects[1] = { _type: "EveTransform", name: "second" };
-  assert.deepEqual([ ...blue.classes.graph.SetValues(scene, values) ], [ [ a, [ "name" ] ], [ b, [ "name" ] ] ]);
-  assert.deepEqual([ scene.objects[0], scene.objects[1] ], [ a, b ]);
-});
-
 test("null releases an object", () =>
 {
   const root = new GuidNode(), child = new GuidNode();

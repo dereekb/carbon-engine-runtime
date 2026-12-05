@@ -630,14 +630,16 @@ export class GraphUpdater
    *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
    * @adapted graph changes notify one selected-key batch through the public root door, including plain graph classes.
+   * @adapted List-population ancestry reaches embedded members separately from their existing initialization and notification behavior.
    *
    * @param {object} dest The object.
    * @param {object} values Its values.
-   * @param {boolean} created Whether this walk made it.
+   * @param {boolean} created Whether this walk made it, selecting existing initialization and notification behavior.
+   * @param {boolean} [createdOwner=created] List-population ancestry, carried through embedded members without changing their notification behavior.
    * @returns {boolean} Whether a member changed.
    * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
    */
-  _CopyToInternal(dest, values, created)
+  _CopyToInternal(dest, values, created, createdOwner = created)
   {
     const classId = ClassInfo.exposeToBlue(dest.constructor).classId;
     if (Object.hasOwn(values, "_type") && values._type !== classId)
@@ -655,7 +657,7 @@ export class GraphUpdater
       const entry = rows[i];
       if (!Object.hasOwn(values, entry.key)) continue;
       const value = values[entry.key];
-      if (!(entry.index >= 0 ? this._UpdateElements(dest, entry, value) : this._UpdateMember(dest, entry, value))) continue;
+      if (!(entry.index >= 0 ? this._UpdateElements(dest, entry, value, createdOwner) : this._UpdateMember(dest, entry, value, undefined, undefined, createdOwner))) continue;
       changed.push(entry.key);
     }
     if (changed.length !== 0) this._changes.set(dest, changed);
@@ -708,17 +710,18 @@ export class GraphUpdater
    * its row's `AreEqual` against its `ConvertFromValues`, and our containers of values and a wrapped member, whose
    * `AreEqual` never answers equal, by their values.
    *
-   * @adapted JavaScript values convert through each member row; pointers retain the declaring owner, and live lists carry the owning key to item inference.
+   * @adapted JavaScript values retain the declaring owner and creation fact; held lists edit items while creation and copying retain population.
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
    * @param {object} [holder=beMapMemberOffset(object, entry)] What holds the member: the object, or an element row's
    *   array.
    * @param {string|number} [slot=entry.slot] The member's place in its holder.
+   * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
    * @returns {boolean} Whether the member changed.
    * @throws {TypeError} When the row's variable refuses the value.
    */
-  _UpdateMember(object, entry, value, holder = beMapMemberOffset(object, entry), slot = entry.slot)
+  _UpdateMember(object, entry, value, holder = beMapMemberOffset(object, entry), slot = entry.slot, createdOwner = false)
   {
     const current = holder[slot];
     switch (entry.type)
@@ -732,9 +735,9 @@ export class GraphUpdater
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
         return this._Store(object, entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
       case VARTYPE.RAWSTRUCT:
-        return this._CopyToInternal(current, value, false);
+        return this._CopyToInternal(current, value, false, createdOwner);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
-        if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value, entry.item, entry.key);
+        if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(holder, slot, current, value, entry.item, entry.key, createdOwner);
         return this._UpdateByValues(entry, holder, slot, current, value);
       case VARTYPE.VALUESMAP:
         return this._UpdateByValues(entry, holder, slot, current, value);
@@ -748,11 +751,11 @@ export class GraphUpdater
           if (this.CopyTo(this._sources.get(value), current) === null) throw GraphUpdater._FAILED;
           return true;
         }
-        if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(current, value, null, entry.key);
+        if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(current, value, null, entry.key, null, createdOwner);
         if (entry.collection === "map") return this._UpdateDict(current, value);
         if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
-        if (entry.collection !== null) return this._UpdateList(current, value, null, entry.key);
-        return this._CopyToInternal(current, value, false);
+        if (entry.collection !== null) return this._UpdateList(current, value, null, entry.key, null, createdOwner);
+        return this._CopyToInternal(current, value, false, createdOwner);
       default:
       {
         const scratch = {};
@@ -770,14 +773,16 @@ export class GraphUpdater
    *
    * @param {object} object The object.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry An element row of the member.
+   * @adapted Fixed elements carry the declaring object's creation fact; their slots remain fixed.
    * @param {Array} values The elements' values.
+   * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
    * @returns {boolean} Whether an element changed.
    */
-  _UpdateElements(object, entry, values)
+  _UpdateElements(object, entry, values, createdOwner = false)
   {
     const elements = object[entry.key];
     let changed = false;
-    for (let i = 0; i < values.length; i++) if (this._UpdateMember(object, entry, values[i], elements, i)) changed = true;
+    for (let i = 0; i < values.length; i++) if (this._UpdateMember(object, entry, values[i], elements, i, createdOwner)) changed = true;
     return changed;
   }
 
@@ -1004,18 +1009,20 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: an object list's items from its values, the list's contents replaced only when its items or their order
-   * changed: a BlueList through Carbon's IList doors, `Remove(-1)` then `Append` (BlueListUtil.h:594-660),
-   * a plain array or Set in place.
+   * Ours: held native lists and reference arrays receive item edits during Update. Creation, copying and other
+   * collections retain full population: IList Remove(-1)/Append (BlueListUtil.h:594-660), or array/Set storage.
    *
    * @adapted live IList item inference uses its own canonical IID metadata; optional CLSID and owning row item names do not select a factory.
+   * @adapted Only Update of held native lists and reference arrays selects append/in-place edits; other population paths are unchanged.
    * @param {Iterable<?object>} list The list.
    * @param {Array<?object>} values Its items' values.
    * @param {string[]|null} [names=null] Declared object-array or live list item type names.
    * @param {string|null} [memberKey=null] The owning member key.
-   * @returns {boolean} Whether its items or their order changed.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} [item=null] The actual array item row, when present.
+   * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
+   * @returns {boolean} Whether its contents changed.
    */
-  _UpdateList(list, values, names = null, memberKey = null)
+  _UpdateList(list, values, names = null, memberKey = null, item = null, createdOwner = false)
   {
     const nativeList = this._QueryThisInterface(list, IList);
     if (nativeList !== null)
@@ -1026,6 +1033,10 @@ export class GraphUpdater
       const registration = item === null ? null : getClassRegistration(item.classId);
       names = registration !== null && registration.type === info.iid ? [ item.classId ] : [];
     }
+
+    if (this._updateOperation !== null && !this._copying && !createdOwner
+      && (nativeList !== null || (item !== null && item.type === VARTYPE.IROOTPTR)))
+      return this._EditList(list, values, nativeList, names, memberKey, item);
 
     const items = Array.from(list), next = this._UpdateItems(items, values, names, memberKey);
     if (next.length === items.length && next.every((item, i) => item === items[i])) return false;
@@ -1049,18 +1060,80 @@ export class GraphUpdater
   }
 
   /**
+   * Ours: edits a held list by GUID and appends items without GUIDs, preserving all omitted items and their order.
+   * @adapted Values item edits use session identity; Carbon supplies native Append admission and insertion notices
+   *   (BlueListUtil.h:594-615). Reference arrays use their actual item interfaces and converter, as _copyObjectList admits them.
+   * @param {Array<?object>} list The existing list storage.
+   * @param {Array<?object>} values The item edits.
+   * @param {?IList} nativeList The list's native interface, or null for a reference array.
+   * @param {string[]|null} names Declared array or live IID type names.
+   * @param {string|null} memberKey The declaring member key.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry|null} item The actual reference-array item row.
+   * @returns {boolean} Whether an item was appended; nested object changes record themselves.
+   * @throws {TypeError} When a GUID is not held, or a declared interface name is unregistered.
+   */
+  _EditList(list, values, nativeList, names, memberKey, item)
+  {
+    const byGuid = new Map();
+    for (const held of list)
+    {
+      if (held === null || !GraphUpdater._IsGraphRoot(held)) continue;
+      const guid = held.GetGuid();
+      if (!byGuid.has(guid)) byGuid.set(guid, held);
+    }
+
+    let changed = false;
+    for (let i = 0; i < values.length; i++)
+    {
+      const value = this._ResolveValues(values[i]);
+      if (value !== null && Object.hasOwn(value, "_guid"))
+      {
+        if (!byGuid.has(value._guid)) throw new TypeError(`GraphUpdater: ${memberKey} has no item with guid ${value._guid}`);
+        this._UpdateObject(byGuid.get(value._guid), value, values[i], names, memberKey);
+        continue;
+      }
+
+      const next = this._UpdateObject(null, value, values[i], names, memberKey);
+      if (nativeList !== null)
+      {
+        if (nativeList.Append(next) === false) throw GraphUpdater._FAILED;
+      }
+      else
+      {
+        let admitted = next;
+        if (next !== null)
+        {
+          admitted = null;
+          const interfaces = item.iids;
+          if (interfaces.length === 0) admitted = this._QueryThisInterface(next, IRoot);
+          else for (const Interface of interfaces)
+          {
+            admitted = this._QueryThisInterface(next, Interface);
+            if (admitted !== null) break;
+          }
+          if (admitted === null) throw GraphUpdater._FAILED;
+        }
+        if (!item.variable[this._convertFrom](item, list, list.length, admitted)) throw GraphUpdater._FAILED;
+      }
+      changed = true;
+    }
+    return changed;
+  }
+
+  /**
    * Ours: an array of objects (our STD_VECTOR or VALUES of object rows) from its values, as an object list.
    *
-   * @adapted JavaScript object arrays supply their item type names to the values update and list mutation path.
+   * @adapted JavaScript object arrays supply their actual item row and creation fact; held reference arrays edit through its admission and converter.
    * @param {object} holder The member's holder.
    * @param {string|number} slot Its slot.
    * @param {?Array<?object>} current The array held, or null.
    * @param {?Array<?object>} values Its items' values, or null.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The object-item row.
    * @param {string} memberKey The owning member key.
+   * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
    * @returns {boolean} Whether it changed.
    */
-  _UpdateObjectArray(holder, slot, current, values, entry, memberKey)
+  _UpdateObjectArray(holder, slot, current, values, entry, memberKey, createdOwner = false)
   {
     if (values === null || current === null)
     {
@@ -1069,7 +1142,7 @@ export class GraphUpdater
       holder[slot] = next;
       return true;
     }
-    return this._UpdateList(current, values, entry.edgeType, memberKey);
+    return this._UpdateList(current, values, entry.edgeType, memberKey, entry, createdOwner);
   }
 
   /**

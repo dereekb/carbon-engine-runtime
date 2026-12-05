@@ -187,14 +187,18 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.items[0].constructor, ListInferenceLeaf);
     });
 
-    test(`${target}: omitted type retains existing positional item identity`, () =>
+    test(`${target}: omitted type appends a concrete item while preserving held identity`, () =>
     {
         const owner = new ListInferenceOwner(), item = new ListInferenceLeaf(), list = owner.items;
         assert.equal(list.Append(item), true);
         owner.SetValues({ items: [{ value: 11 }] }, options);
         assert.equal(owner.items, list);
         assert.equal(list[0], item);
-        assert.equal(item.value, 11);
+        assert.equal(item.value, 0);
+        assert.equal(list.length, 2);
+        assert.notEqual(list[1], item);
+        assert.equal(list[1].constructor, ListInferenceLeaf);
+        assert.equal(list[1].value, 11);
     });
 
     test(`${target}: omitted type retains existing GUID matching and input identity`, () =>
@@ -207,8 +211,8 @@ for (const target of [ "values", "json" ])
             Object.freeze({ _guid: first.GetGuid(), value: 13 })
         ]) });
         owner.SetValues(input, options);
-        assert.equal(owner.items[0], second);
-        assert.equal(owner.items[1], first);
+        assert.equal(owner.items[0], first);
+        assert.equal(owner.items[1], second);
         assert.equal(second.value, 12);
         assert.equal(first.value, 13);
         assert.deepEqual(Object.keys(input.items[0]), [ "_guid", "value" ]);

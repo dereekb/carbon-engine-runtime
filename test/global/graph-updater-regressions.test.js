@@ -49,7 +49,7 @@ class StructureOwner extends IRoot { rows = new BlueStructureList(Row); }
 meta.decorateField(StructureOwner, "rows", type.structList("UpdaterCopyRow"));
 be.define({ name: "UpdaterStructureOwner", members: [[be.ATTR, "rows", be.PERSIST]] })(StructureOwner);
 
-test("reordering a shared list resolves an alias before its nested definition", () =>
+test("an out-of-order edit resolves an alias before its nested definition", () =>
 {
   const updater = new GraphUpdater(), root = new Node(), a = new Node(), b = new Node();
   a.value = 1;
@@ -60,8 +60,10 @@ test("reordering a shared list resolves an alias before its nested definition", 
   const values = updater.GetValues(root);
   assert.deepEqual(values.children[1], { _ref: 0 });
   values.children.reverse();
+  values.children[1].children[0].value = 3;
   assert.ok(updater.Update(root, values));
-  assert.deepEqual(Array.from(root.children), [b, a]);
+  assert.deepEqual(Array.from(root.children), [a, b]);
+  assert.equal(b.value, 3);
   assert.equal(a.children[0], b);
   assert.equal(updater.Update(root, values), false);
 });
@@ -150,14 +152,16 @@ meta.define(Other, { name: "UpdaterInadmissibleItem" });
 
 test("Update propagates typed-list insertion refusal after the accepted prefix", () =>
 {
-  const root = new Node();
-  root.children.Append(new Node());
+  const root = new Node(), held = new Node();
+  root.children.Append(held);
   const result = new GraphUpdater().Update(root, { children: [
     { _type: "UpdaterRegressionNode", value: 3 }, { _type: "UpdaterInadmissibleItem" }
   ] });
   assert.equal(result, false);
-  assert.equal(root.children.length, 1);
-  assert.equal(root.children[0].value, 3, "failure does not roll back successful writes");
+  assert.equal(root.children.length, 2);
+  assert.equal(root.children[0], held);
+  assert.equal(held.value, 0);
+  assert.equal(root.children[1].value, 3, "failure does not roll back successful writes");
 });
 
 class RefusingList extends NodeList
@@ -166,12 +170,12 @@ class RefusingList extends NodeList
 }
 meta.define(RefusingList, { name: "UpdaterRefusingList", interfaces: [IList, ICopierCustomAssignment] });
 
-test("Update stops before append when IList refuses removal", () =>
+test("Update rejects an unknown guid without rebuilding a removal-refusing list", () =>
 {
   const root = new Node(), held = new Node();
   root.children = new RefusingList();
   root.children.Append(held);
-  const result = new GraphUpdater().Update(root, { children: [{ _type: "UpdaterRegressionNode", _guid: -1 }] });
-  assert.equal(result, false);
+  assert.throws(() => new GraphUpdater().Update(root, { children: [{ _type: "UpdaterRegressionNode", _guid: -1 }] }),
+    error => error instanceof TypeError && /children/.test(error.message));
   assert.deepEqual(Array.from(root.children), [held]);
 });
