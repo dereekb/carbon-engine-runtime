@@ -1,6 +1,6 @@
 // BLACK BUILD CORPUS: builds every compiled object file (.black) of the current
 // client index through the runtime object route, as resMan's LoadObject does
-// (CjsBlackFormat.createObjectBuilder(bytes, { emit: "runtime" }).CreateObject(),
+// (CjsBlackFormat.createObjectBuilder(bytes, { emit: "runtime" }).CreateObject(0),
 // registerObjectResources.js), and reports failures and build times.
 //
 // With --candidate '<json>', each file is also built a second time with those
@@ -50,10 +50,10 @@ function parseOptions(args)
   return options;
 }
 
-/** Builds the file's root object once. */
+/** Builds the file's root object once: BlackReader::CreateObject(objectMarker, callingProxy) with marker 0, the root (blue/src/BlackReader.cpp:204-207). */
 function Build(bytes, extra)
 {
-  return CjsBlackFormat.createObjectBuilder(bytes, { emit: "runtime", ...extra }).CreateObject();
+  return CjsBlackFormat.createObjectBuilder(bytes, { emit: "runtime", ...extra }).CreateObject(0);
 }
 
 /** Median build time in ms over `runs` builds, after one warm-up build. */
