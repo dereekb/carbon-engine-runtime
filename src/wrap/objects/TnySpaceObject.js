@@ -450,6 +450,7 @@ export class TnySpaceObject extends ICjsGraphRoot
             binding.SetName(attribute);
             binding.SetDestinationObject(target);
             binding.SetDestinationAttribute(attribute);
+            binding.Initialize();
             byAttribute.set(attribute, binding);
         }
         return binding;
