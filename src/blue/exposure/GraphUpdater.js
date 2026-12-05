@@ -770,7 +770,7 @@ export class GraphUpdater
         }
         if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(object, entry, current, value, null, null, createdOwner);
         if (entry.collection === "map") return this._UpdateDict(current, value);
-        if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value);
+        if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value, createdOwner);
         if (entry.collection !== null) return this._UpdateList(object, entry, current, value, entry.edgeType, null, createdOwner);
         if (Object.hasOwn(value, "_guid") && !this._Matches(current, value))
           throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be replaced`);
@@ -1266,7 +1266,9 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: replaces differing structure records through the owner's conversion and append doors.
+   * Ours: replaces differing structure records through the owner's conversion and append doors. A list of an object
+   * the walk makes keeps the rows its constructor put there and has the records appended after them, its notify off,
+   * as DictReader::ReadStructureList reads into a new object (DictReader.cpp:533-654; CE-240).
    * Values retain Carbon's script route (BlueStructureList.h:271-288); JSON uses each declared field's JSON pair.
    * @adapted Graph rejects unknown structure field names before equality and mutation; converter bodies are unchanged.
    * @adapted A record may carry `_type`, which must name the list's item class (rule 3); it is taken off before the
@@ -1274,10 +1276,11 @@ export class GraphUpdater
    *
    * @param {BlueStructureList} list The structure list.
    * @param {object[]} values Its script or JSON records.
+   * @param {boolean} [created=false] Whether the list belongs to an object this walk made.
    * @returns {boolean} Whether its records changed.
    * @throws {TypeError} When a record's `_type` names another class, or it holds a key that is not a field.
    */
-  _UpdateStructureList(list, values)
+  _UpdateStructureList(list, values, created = false)
   {
     const json = this._convertFrom === "ConvertFromJSON";
     const classId = ClassInfo.exposeToBlue(list.GetItemLayout().Item).classId;
@@ -1296,19 +1299,33 @@ export class GraphUpdater
       }
       records.push(record);
     }
-    if (GraphUpdater._SameValues(this._WriteStructureList(list, json, false), records)) return false;
-
-    list.PyClear();
-    for (const record of records)
+    const append = record =>
     {
-      if (json)
+      if (!json) return list.PyAppend(record);
+      const item = new (list.GetItemLayout().Item)();
+      BlueStructureList.blueStructureList_JSONObjectToStructure(list, record, item);
+      list.Append(item);
+    };
+
+    if (created)
+    {
+      // DictReader::ReadStructureList (DictReader.cpp:562-652): each row appended with the list's notify off.
+      // Quirk (DictReader.cpp:533-654; Carbon known defect CE-240): a constructor's rows stay in front of the values'.
+      const notify = list.SetNotify(null);
+      try
       {
-        const item = new (list.GetItemLayout().Item)();
-        BlueStructureList.blueStructureList_JSONObjectToStructure(list, record, item);
-        list.Append(item);
+        for (const record of records) append(record);
       }
-      else list.PyAppend(record);
+      finally
+      {
+        list.SetNotify(notify);
+      }
+      return records.length !== 0;
     }
+
+    if (GraphUpdater._SameValues(this._WriteStructureList(list, json, false), records)) return false;
+    list.PyClear();
+    for (const record of records) append(record);
     return true;
   }
 
