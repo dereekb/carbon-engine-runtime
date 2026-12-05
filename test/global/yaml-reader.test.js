@@ -19,10 +19,8 @@ import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureLis
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
+import { blue } from "../../npm/dist/blue/index.js";
 const { memberRows } = classRows(ClassInfo);
-
-// Importing Blue (blue/index.js) installs Blue's metadata store on the graph; this test loads Blue's modules one by one.
-CjsGraph.setMetadataStore(BeObjectMetadata);
 
 let serial = 0;
 /**
@@ -101,8 +99,8 @@ test("reads all metadata into the side table; values export preserves the metada
   const object = read(`type: ${name}\n__bluemetadata__:\n  unknown: "keep this"\n  nodePosition: "1,2"\nvalue: 4\n`);
   assert.equal(BeObjectMetadata.Get(object, "unknown"), "keep this");
   assert.equal(Object.hasOwn(object, "__bluemetadata__"), false);
+  assert.equal(blue.classes.graph.GetValues(object).value, 4);
   const values = CjsGraph.get(object, { full: true, persistOnly: false, typeTags: true });
-  assert.equal(values.value, 4);
   assert.equal(values.__bluemetadata__.unknown, "keep this");
   const text = new YamlWriter().WriteObjectToString(object);
   assert.doesNotMatch(text, /unknown/);

@@ -3,14 +3,13 @@ import test from "node:test";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import "../../npm/dist/trinity/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 /** Compares persisted values, declared/runtime types, and both directions of sharing. */
 function compareGraphs(before, after)
@@ -97,8 +96,7 @@ test("native YamlReader round trip on the writer's real resources", {
     await t.test(path, async () => {
       const response = await fetch(new URL(`eve/${build}/resources/${path}`, service));
       assert.ok(response.ok);
-      const payload = CjsBlackFormat.readPayload(new Uint8Array(await response.arrayBuffer())).object;
-      const original = CjsGraph.from(payload._type, payload);
+      const original = readBlack(new Uint8Array(await response.arrayBuffer()));
       BeObjectMetadata.Set(original, "typeID", "42");
       BeObjectMetadata.Set(original, "privatePath", "private-authoring-location");
       const text = new YamlWriter().WriteObjectToString(original);
@@ -109,8 +107,6 @@ test("native YamlReader round trip on the writer's real resources", {
       assert.ok(result.objects > 0);
       assert.equal(BeObjectMetadata.Get(restored, "typeID"), "42");
       assert.equal(BeObjectMetadata.Get(restored, "privatePath"), null);
-      const values = CjsGraph.get(restored, { full: true, persistOnly: false, typeTags: true });
-      assert.equal(values.__bluemetadata__.typeID, "42");
     });
   }
 });

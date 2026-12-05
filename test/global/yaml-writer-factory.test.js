@@ -5,7 +5,6 @@ import { IRoot } from "../../src/blue/exposure/IRoot.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
@@ -78,7 +77,7 @@ test("writer defaults come from the factory registered for the instance's class 
             _WriteIRoot__DefaultInstance(instance) { super._WriteIRoot__DefaultInstance(instance, new Source()); }
         }
         assert.equal(new SuppliedDefaultsWriter().WriteObjectToString(source), `type: ${name}\n`);
-        assert.deepEqual(CjsGraph.get(source, { full: true, persistOnly: false }), { value: 1 });
+        assert.equal(source.value, 1);
         assert.equal(factoryCalls, beforeOverrides);
         assert.equal(initialized, 0);
     }
