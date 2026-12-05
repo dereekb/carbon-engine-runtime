@@ -107,7 +107,7 @@ test("the graph writer emits m_dampingRatio, not the JS key, and reads it back i
     // READWRITE without PERSIST is not written (Carbon's PERSIST gate).
     const toggle = new TriStepToggleCubemap();
     toggle.showCubemap = false;
-    const toggleText = JSON.stringify(CjsGraph.get(toggle));
+    const toggleText = JSON.stringify(toggle.GetValues());
     assert.doesNotMatch(toggleText, /showCubemap/u);
 });
 

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { Copier, ICustomPersist } from "../../npm/dist/blue/index.js";
+import { Copier, DictReader, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/index.js";
@@ -83,7 +83,7 @@ test("the reader hands the bytes to AllocateReadBuffer and SetBufferAndSize with
 
 test("DictReader refuses a binary block; the values bag and the Copier carry none", () =>
 {
-  assert.throws(() => CjsGraph.from("EveSOFDataDecalIndexBuffer", { indexBuffer: [ 1, 2 ] }), /DictReader does not support binary blocks/);
+  assert.throws(() => new DictReader().CreateObject({ _type: "EveSOFDataDecalIndexBuffer", indexBuffer: [ 1, 2 ] }), /DictReader does not support binary blocks/);
 
   const source = new EveSOFDataDecalIndexBuffer();
   source.AddIndex(7);

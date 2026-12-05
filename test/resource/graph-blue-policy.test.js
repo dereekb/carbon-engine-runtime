@@ -236,7 +236,7 @@ test("a mapped interface counts as assignable, and a legacy material sits in an 
 {
   const area = create("Tr2MeshArea");
   area.effect = create("Tr2ShaderMaterial");
-  assert.equal(CjsGraph.get(area, { full: true, persistOnly: true, typeTags: true }).effect._type, "Tr2ShaderMaterial");
+  assert.equal(area.GetValues().effect._type, "Tr2ShaderMaterial");
 });
 
 test("a Map of objects reads and writes as a bag keyed by name", () =>
@@ -246,46 +246,46 @@ test("a Map of objects reads and writes as a bag keyed by name", () =>
   parameter.name = "x";
   material.parameters.set("x", parameter);
 
-  const values = CjsGraph.get(material, { full: true, persistOnly: true, typeTags: true });
-  assert.deepEqual(values, CjsGraph.get(material, { full: true, persistOnly: true, typeTags: true }));
+  const values = material.GetValues();
+  assert.deepEqual(values, material.GetValues());
 
-  const built = CjsGraph.from(null, values, { skipEvents: true });
+  const built = material.constructor.from(values);
   assert.equal(built.parameters.get("x").constructor, parameter.constructor);
-  assert.equal(CjsGraph.set(built, values, { skipEvents: true }), false);
-  assert.deepEqual(CjsGraph.traverse(material, () => {}), 2);
+  assert.equal(built.SetValues(values), false);
+  assert.deepEqual(material.Traverse(() => {}), 2);
 });
 
 test("flags on members pick what the values path picks", () =>
 {
   const area = create("Tr2MeshArea");
   area.name = "a";
-  assert.deepEqual(CjsGraph.get(area, { full: true, persistOnly: true }), CjsGraph.get(area, { full: true, persistOnly: true }));
+  assert.deepEqual(area.GetValues(), area.GetValues());
 });
 
 test("a member the class's own declaration dropped stays dropped, though a JS base declares it", () =>
 {
   const light = create("EveSOFDataHullLightSetTexturedPointLight");
-  const values = CjsGraph.get(light, { full: true, persistOnly: true });
-  assert.deepEqual(values, CjsGraph.get(light, { full: true, persistOnly: true }));
+  const values = light.GetValues();
+  assert.deepEqual(values, light.GetValues());
   assert.equal(Object.hasOwn(values, "lightColor"), false);
 });
 
-test("a live object is told OnModified once per changed NOTIFY member, in order", () =>
+test("a live object is told OnModified once, with its changed NOTIFY members in order", () =>
 {
   const transition = create("Tr2StateMachineTransition");
   const told = spy(transition);
 
   // Told in member-table order, which is Carbon's macro order: name, then condition
   // (Tr2StateMachineTransition_Blue.cpp:18-19), whatever order the values come in.
-  CjsGraph.set(transition, { condition: "1", name: "first" });
-  assert.deepEqual(told, [ [ "OnModified", "name" ], [ "OnModified", "condition" ] ]);
+  transition.SetValues({ condition: "1", name: "first" });
+  assert.deepEqual(told, [ [ "OnModified", [ "name", "condition" ] ] ]);
 
   told.length = 0;
-  assert.equal(CjsGraph.set(transition, { condition: "1", name: "first" }), false);
+  assert.equal(transition.SetValues({ condition: "1", name: "first" }), false);
   assert.deepEqual(told, [], "an equal member is not told");
 
-  CjsGraph.set(transition, { name: "second" });
-  assert.deepEqual(told, [ [ "OnModified", "name" ] ], "one change, one call");
+  transition.SetValues({ name: "second" });
+  assert.deepEqual(told, [ [ "OnModified", [ "name" ] ] ], "one change, one call");
 });
 
 test("a live IInitialize object is told OnModified and never initialised", () =>
@@ -293,14 +293,14 @@ test("a live IInitialize object is told OnModified and never initialised", () =>
   const parameter = create("TriFloatArrayParameter");
   const told = spy(parameter);
 
-  CjsGraph.set(parameter, { name: "x" });
-  assert.deepEqual(told, [ [ "OnModified", "name" ] ]);
+  parameter.SetValues({ name: "x" });
+  assert.deepEqual(told, [ [ "OnModified", [ "name" ] ] ]);
 });
 
 test("a created IInitialize object is initialised once and not told of its members", () =>
 {
   const ctor = blue.classes.GetClassRegistration("Tr2FloatParameter")?.type ?? null;
-  const told = withPrototypeSpy(ctor, [ "Initialize", "OnModified" ], () => CjsGraph.from(ctor, { name: "x" }));
+  const told = withPrototypeSpy(ctor, [ "Initialize", "OnModified" ], () => ctor.from({ name: "x" }));
 
   assert.deepEqual(told, [ [ "Initialize", "x" ] ]);
 });
@@ -308,7 +308,7 @@ test("a created IInitialize object is initialised once and not told of its membe
 test("a class with an Initialize method but no IInitialize mapping is not initialized", () =>
 {
   const ctor = blue.classes.GetClassRegistration("Tr2StateMachineTransition")?.type ?? null;
-  const told = withPrototypeSpy(ctor, [ "Initialize" ], () => CjsGraph.from(ctor, { name: "x" }));
+  const told = withPrototypeSpy(ctor, [ "Initialize" ], () => ctor.from({ name: "x" }));
 
   assert.deepEqual(told, []);
 });

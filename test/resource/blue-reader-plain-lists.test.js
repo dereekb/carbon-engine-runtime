@@ -6,7 +6,7 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { meta, be, type } from "../../npm/dist/global/blueexposure/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/blue.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
@@ -139,7 +139,7 @@ test("YamlReader preserves declared list ownership and initializes children befo
   assert.equal(owner.initializeCount, 1);
   assert.equal(owner.items[0].initializeCount, 1);
   assert.deepEqual(owner.childInitializeCounts, [1, 1]);
-  const values = CjsGraph.get(owner, { full: true, persistOnly: false, typeTags: true });
+  const values = blue.classes.graph.GetValues(owner);
   assert.equal(values.items[0].value, 12);
   assert.equal(values.items[1]._ref, values.items[0]._id, "graph values encodes shared object identity");
 });
