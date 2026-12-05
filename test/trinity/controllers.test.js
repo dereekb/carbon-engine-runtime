@@ -1578,7 +1578,8 @@ test("Tr2ActionChildEffect loads its child as Carbon does and adds it only on su
   const loads = new Map([
     [ "res:/spark.red", makeChild ],
     [ "res:/beam.red", makeChild ],
-    [ "res:/plain.red", () => ({ name: "plain" }) ]
+    // LoadObject answers a Blue object; this one is not an Eve child, so the cast fails.
+    [ "res:/plain.red", () => new EveMultiEffectParameter() ]
   ]);
   const loadObject = blue.resMan.LoadObject;
   blue.resMan.LoadObject = async path =>

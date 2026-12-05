@@ -6,7 +6,6 @@ import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
@@ -129,19 +128,18 @@ meta.define(BlueRowsParent, { name: "BlueRowsOnlyParent", members: [
 test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ours, walks both", () =>
 {
   const parent = Object.assign(new BlueRowsParent(), { carbon: new BlueRowsChild(), ours: new BlueRowsChild() });
-  const children = (allowedOrigins) =>
+  const { BLUE, BLUE_IMPOSTER, CJS } = ClassInfo.RowMask;
+  const children = mask =>
   {
     const found = [];
-    const push = child => found.push(child);
-    CjsGraph.enumerateChildren(parent, push, push, push, () => true, allowedOrigins);
+    blue.traversal.Traverse(parent, (child, holder) => { if (holder !== null) found.push(child); }, { mask });
     return found;
   };
   const blueChildren = [];
   blue.EnumerateChildren(parent, child => blueChildren.push(child));
   assert.deepEqual(blueChildren, [ parent.carbon ], "Blue's walk skips our BLUE_IMPOSTER row");
-  assert.deepEqual(children(ClassInfo.valuesOrigins), [ parent.carbon, parent.ours ]);
-  assert.deepEqual(children(ClassInfo.typedOrigins), [ parent.carbon, parent.ours ], "every typed member, exposed or not");
+  assert.deepEqual(children(), [ parent.carbon ], "our walk reads Carbon's rows by default");
+  assert.deepEqual(children(BLUE | BLUE_IMPOSTER), [ parent.carbon, parent.ours ]);
+  assert.deepEqual(children(BLUE | BLUE_IMPOSTER | CJS), [ parent.carbon, parent.ours ], "every typed member, exposed or not");
   assert.deepEqual(GetResources(parent, []).length, 2);
-  // The old boolean is refused, not read as Carbon's rows: allowedOrigins is an array of ClassInfo.Origin.
-  assert.throws(() => children(false), /allowedOrigins must be an array/);
 });

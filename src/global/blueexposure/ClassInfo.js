@@ -971,8 +971,9 @@ export class ClassInfo
   static valuesOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER ];
 
   /**
-   * Ours: `allowedOrigins` that take every typed member, exposed or not, for a walk of ours (GetResources, the
-   * audio walks). Shared and never written.
+   * Ours: `allowedOrigins` that take every typed member, exposed or not, for CjsGraph's value operations (get, set,
+   * from, diff), which then read and write typed members with no row as well. A walk takes `ClassInfo.RowMask` bits
+   * instead (`blue.traversal`). Shared and never written.
    *
    * Carbon has one origin.
    *
@@ -996,7 +997,7 @@ export class ClassInfo
   }
 
   /**
-   * Ours: whether `allowedOrigins` take typed members with no exposure (CJS), which only a walk of ours enters.
+   * Ours: whether `allowedOrigins` take typed members with no exposure (CJS), as `ClassInfo.typedOrigins` does.
    *
    * An operation picks its rows by origin; Carbon has one.
    *

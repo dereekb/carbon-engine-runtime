@@ -35,6 +35,10 @@ import {
     normalizeWwiseObstructionOcclusionMode,
 } from "./internal/obstructionOcclusion.js";
 import { meta } from "#schema";
+import { blue } from "#blue";
+
+/** Every kind of row: Carbon's, our exposed ones and our JavaScript members. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 /** Audio system composition root: repository + manager + backend, attached to the graph seams. */
 export class CjsAudioSystem
@@ -569,28 +573,21 @@ export class CjsAudioSystem
     }
 
     /**
-     * Adopts every audio game object and curve driver in a declared graph.
+     * Adopts every audio game object and curve driver in a declared graph. Ours: `blue.traversal` walks the graph
+     * over every kind of row, our members included, and visits each object it reaches once; the walk follows owned
+     * members only, does not enter a resource and stops at an ended or indestructible object. Carbon has no such walk:
+     * each emitter registers itself with the audio manager when made (AudGameObjResource.cpp:54-61, the call at :60).
      *
      * @param {object|null} root Root, including plain classes with Blue definitions.
      * @returns {object[]} Adopted objects, in visit order.
-     * @impl custom Audio composition applies its existing adoption operations
-     * over the walk of Carbon's Find functions (Find.cpp:352-396): an explicit
-     * stack, each object once, children from CjsGraph.enumerateChildren.
      */
     AdoptGraph(root)
     {
         const adopted = [];
         if (!root) return adopted;
 
-        const stack = [ root ];
-        const seen = new Set();
-        const push = child => stack.push(child);
-        while (stack.length)
+        blue.traversal.Traverse(root, value =>
         {
-            const value = stack.pop();
-            if (seen.has(value)) continue;
-            seen.add(value);
-
             if (BeClasses.DynamicCast(value, AudGameObjResource))
             {
                 adopted.push(this.AdoptEmitter(value));
@@ -599,10 +596,7 @@ export class CjsAudioSystem
             {
                 adopted.push(this.AdoptCurveSetDriver(value));
             }
-
-            // Ours: every audio object in the graph, also those only our members hold.
-            CjsGraph.enumerateChildren(value, push, push, push, () => true, ClassInfo.typedOrigins);
-        }
+        }, { mask: ALL_ROWS });
         return adopted;
     }
 
@@ -639,28 +633,20 @@ export class CjsAudioSystem
     }
 
     /**
-     * Releases every adopted audio game object and curve driver in a declared graph.
+     * Releases every adopted audio game object and curve driver in a declared graph, over the same walk as
+     * `AdoptGraph`. Carbon has no such walk: each emitter unregisters itself from the audio manager in its destructor
+     * (~AudGameObjResource, AudGameObjResource.cpp:105-111, UnregisterGameObject at :110).
      *
      * @param {object|null} root Root whose reachable audio objects are released.
      * @returns {object[]} Objects actually released, once each in visit order.
-     * @impl custom The walk is Carbon's Find shape (Find.cpp:352-396) over
-     * CjsGraph.enumerateChildren; the audio system keeps its existing deterministic
-     * release operations and adoption ownership checks.
      */
     ReleaseGraph(root)
     {
         const released = [];
         if (!root) return released;
 
-        const stack = [ root ];
-        const seen = new Set();
-        const push = child => stack.push(child);
-        while (stack.length)
+        blue.traversal.Traverse(root, value =>
         {
-            const value = stack.pop();
-            if (seen.has(value)) continue;
-            seen.add(value);
-
             if (BeClasses.DynamicCast(value, AudGameObjResource) && this.ReleaseEmitter(value))
             {
                 released.push(value);
@@ -669,10 +655,7 @@ export class CjsAudioSystem
             {
                 released.push(value);
             }
-
-            // Ours: every audio object in the graph, also those only our members hold.
-            CjsGraph.enumerateChildren(value, push, push, push, () => true, ClassInfo.typedOrigins);
-        }
+        }, { mask: ALL_ROWS });
         return released;
     }
 

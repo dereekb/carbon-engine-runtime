@@ -6,7 +6,6 @@ import { blue } from "../../src/blue/index.js";
 import { GetResources } from "../../src/blue/getResources.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 class Graph
 {
@@ -158,9 +157,9 @@ test("Blue walks Carbon's chained table: an exposure that does not chain to its 
     assert.deepEqual(names(root), ["root", "derived"]);
 
     const all = [];
-    const push = child => all.push(child.name);
-    CjsGraph.enumerateChildren(root, push, push, push, () => true, ClassInfo.typedOrigins);
-    assert.deepEqual(all, ["derived", "base"], "a caller of ours still walks every typed member");
+    const { BLUE, BLUE_IMPOSTER, CJS } = ClassInfo.RowMask;
+    blue.traversal.Traverse(root, value => { all.push(value.name); }, { mask: BLUE | BLUE_IMPOSTER | CJS });
+    assert.deepEqual(all, ["root", "derived"], "our walk reads every kind of row along the same chain");
 });
 
 test("stored aliases and indexed slots select backing data without accessor execution", () =>

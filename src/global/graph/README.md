@@ -72,8 +72,8 @@ and `OnListModified` are methods on objects, and flags are data: a member carrie
 class's interface table says `IInitialize`, `INotify` and `IListNotify`.
 Member tables are cached per class, flags and allowed row origins on the compiled record.
 `allowedOrigins` applies through nested get/set/from/diff operations; omitted, it selects
-`ClassInfo.valuesOrigins`: Carbon's rows (BLUE) and our exposed rows (BLUE_IMPOSTER). Values never read or set a
-typed member with no row (CJS); `ClassInfo.typedOrigins` is for walks only (Destruct, `GetResources`). Blue's
+`ClassInfo.valuesOrigins`: Carbon's rows (BLUE) and our exposed rows (BLUE_IMPOSTER), never a typed member with no
+row (CJS); `ClassInfo.typedOrigins` takes those as well. Walks take `ClassInfo.RowMask` bits instead. Blue's
 readers and writers allow BLUE only. Metadata and own-values hooks have their separate contracts. Defaults
 are compared by canonical row, not exposed name. A class's rows of a name replace its bases' rows of that name.
 
@@ -160,7 +160,7 @@ a plain struct also records its declared class. A finished or failed walk holds 
 The shared class-lookup leaf keeps traversal and value operations on the same admission rules.
 
 `CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` selects embed/ref edges, both by default.
-Weak and `notOwned` members are always skipped. Carbon-shaped `enumerateChildren` ignores our ownership flag.
+Weak and `notOwned` members are always skipped.
 `options.acceptMember(member, classInfo)` filters members (each name's rows come from its nearest record) before a name resolves to one row, per class, and must answer
 the same for a class for as long as it is passed: a depth keeps the member lists of its last edges and acceptMember.
 `visit(object, classInfo, parent, member, index)` is told where the object was found, as Carbon's EnumerateChildren
@@ -181,11 +181,9 @@ check them; `traverse` does. Its visitor gets where a match was found; later sig
 
 Carbon's `EnumerateChildren` (`Find.h`) is `BlueClasses.EnumerateChildren`: one object's children, each with its member
 and index, by Carbon's rows along the exposure chain. It takes no origins. Blue's Find ports and `AllReferences` walk
-with it, and `blue.EnumerateChildren` and `blue.EnumerateChildren__Filter` forward to it.
-`CjsGraph.enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins?)` remains only for the
-callers that pass `ClassInfo.typedOrigins`, which walks every typed member along the JavaScript `extends` chain, until
-they move to the traversal mask. Both read storage as Carbon reads a member at its offset, never through an accessor,
-where `traverse` reads by key.
+with it, and `blue.EnumerateChildren` and `blue.EnumerateChildren__Filter` forward to it. It reads storage as Carbon
+reads a member at its offset, never through an accessor, where `traverse` reads by key. A walk of ours that needs every
+kind of row uses `blue.traversal` with the row mask `BLUE | BLUE_IMPOSTER | CJS`, along the same exposure chain.
 
 `test/resource/graph-selection-production.test.js` checks selection on the registered classes and real content
 through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene holding six ships, and a doll.

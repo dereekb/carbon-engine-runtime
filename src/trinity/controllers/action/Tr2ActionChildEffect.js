@@ -2,13 +2,15 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses } from "#blue";
 import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
+
+/** Every kind of row: Carbon's, our exposed ones and our JavaScript members. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 
 /**
@@ -280,46 +282,34 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
 
   /**
    * Release the device resources of an action-owned child graph after its
-   * removal or cancelled asynchronous load. Carbon's m_child smart pointer and
-   * child graph references release these on last-owner destruction
-   * (Tr2ActionChildEffect.cpp:137-198, Tr2ParticleSystem.cpp:89-101,
-   * EveChildBehaviorSystem.cpp:63-65 and its two AL buffer members).
-   * Adapted: JS device registration is strong, so dropping the graph alone
-   * cannot call its particle/mesh/behavior-system destructors. Collect before destroying a
-   * mesh, which detaches its shared instance provider. Resources still reached
-   * from the owner survive, as do canonical geometry and texture resources.
-   * Reachability is the walk of Carbon's Find functions (Find.cpp:352-396):
-   * an explicit stack, each object once, children from CjsGraph.enumerateChildren
-   * over every typed member, ours included.
+   * removal or cancelled asynchronous load (Tr2ParticleSystem.cpp:89-101,
+   * EveChildBehaviorSystem.cpp:63-65 and its two AL buffer members). JS
+   * device registration is strong, so dropping the graph alone cannot call
+   * their destructors. Collect before destroying a mesh, which detaches its
+   * shared instance provider. Ours: `blue.traversal` walks the owner and the child over every kind of
+   * row, our members included; what the child reaches and the owner does not
+   * is destroyed. The walk follows owned members only, as reference counts do,
+   * so what the child holds through a member it does not own is left to its
+   * owner; it does not enter a resource, so canonical geometry and texture
+   * resources survive.
+   *
+   * @adapted Carbon has no walk: m_child's reference count releases the child graph with its last owner (Tr2ActionChildEffect.cpp:152-196).
    */
   _ReleaseChildDeviceResources(child, owner)
   {
+    if (!child) return;
+
     // Resolve nominal types at use time, as _loadChild does: importing the
     // renderer-backed classes here closes the controller/device module cycle.
     const particleType = getRegisteredConstructor("Tr2ParticleSystem");
     const meshType = getRegisteredConstructor("Tr2InstancedMesh");
     const behaviorType = getRegisteredConstructor("EveChildBehaviorSystem");
-    const reach = (root, seen) =>
-    {
-      if (!root) return;
-      const stack = [ root ];
-      const push = next => stack.push(next);
-      while (stack.length)
-      {
-        const obj = stack.pop();
-        if (seen.has(obj)) continue;
-        seen.add(obj);
-        // Ours, standing in for reference counts: every reachable object, also those only our members hold, so it
-        // walks our rows as well as Carbon's.
-        CjsGraph.enumerateChildren(obj, push, push, push, () => true, ClassInfo.typedOrigins);
-      }
-    };
+
     const retained = new Set();
-    reach(owner, retained);
-    const reachable = new Set();
-    reach(child, reachable);
+    blue.traversal.Traverse(owner, model => { retained.add(model); }, { mask: ALL_ROWS });
+
     const resources = [];
-    for (const model of reachable)
+    blue.traversal.Traverse(child, model =>
     {
       if (!retained.has(model)
         && ((particleType && BeClasses.DynamicCast(model, particleType)) || (meshType && BeClasses.DynamicCast(model, meshType))
@@ -327,7 +317,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
       {
         resources.push(model);
       }
-    }
+    }, { mask: ALL_ROWS });
     for (const resource of resources) resource.Destruct();
   }
 }

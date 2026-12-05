@@ -2,7 +2,7 @@ import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { blue } from "../../npm/dist/blue/index.js";
-import { Tr2ActionChildEffect, EveChildContainer, EveChildBehaviorSystem, EveChildParticleSystem, Tr2ParticleSystem, Tr2InstancedMesh, TriDevice, trinity } from "../../npm/dist/trinity/index.js";
+import { Tr2ActionChildEffect, EveChildContainer, EveChildBehaviorSystem, EveChildParticleSystem, EveShip2, Tr2ParticleSystem, Tr2InstancedMesh, TriDevice, trinity } from "../../npm/dist/trinity/index.js";
 
 /** A fresh loaded child with the same particle-to-mesh ownership as an ad. */
 function particleChild(onDestroy)
@@ -70,6 +70,65 @@ test("a retained sibling keeps its shared particle provider alive", async t =>
   assert.equal(sibling.particleSystems[0].IsDestructed(), false, "not destructed");
   sibling.particleSystems[0].Destruct();
   assert.equal(destroyed, 1);
+});
+
+/** A particle system counting the destruction of its vertex buffer. */
+function countedSystem(counter)
+{
+  const system = new Tr2ParticleSystem();
+  system._vertexBuffer = { Destroy: () => counter.destroyed++ };
+  return system;
+}
+
+test("a particle system the owner ship also holds through an owned member is retained", async t =>
+{
+  const shared = { destroyed: 0 }, own = { destroyed: 0 };
+  const sharedSystem = countedSystem(shared);
+  const child = new EveChildParticleSystem();
+  child.particleSystems.push(sharedSystem, countedSystem(own));
+  const sibling = new EveChildParticleSystem();
+  sibling.particleSystems.push(sharedSystem);
+  const ship = new EveShip2();
+  ship.effectChildren.Append(sibling);
+  t.mock.method(blue.resMan, "LoadObject", async () => child);
+  const action = new Tr2ActionChildEffect();
+  const controller = { GetOwner: () => ship };
+  action.path = "res:/synthetic-ad.black";
+  action.Start(controller);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ship.effectChildren.includes(child), true);
+  action.Stop(controller);
+  assert.equal(ship.effectChildren.includes(child), false);
+  assert.equal(own.destroyed, 1, "the child's own system is released");
+  assert.equal(shared.destroyed, 0, "the ship's system is retained");
+  assert.equal(sharedSystem.IsDestructed(), false);
+});
+
+test("a particle system the child reaches only through its animation owner is left to that owner", async t =>
+{
+  const held = { destroyed: 0 }, own = { destroyed: 0 };
+  const heldSystem = countedSystem(held);
+  const holder = new EveChildParticleSystem();
+  holder.particleSystems.push(heldSystem);
+  const animationOwner = new EveShip2();
+  animationOwner.effectChildren.Append(holder);
+  const ownHolder = new EveChildParticleSystem();
+  ownHolder.particleSystems.push(countedSystem(own));
+  const child = new EveChildContainer();
+  child.objects.push(ownHolder);
+  // animationOwner is a notOwned row: the walk does not follow it. The owner ship does not hold the animation owner
+  // either, so its system is neither destroyed nor retained.
+  child.animationOwner = animationOwner;
+  t.mock.method(blue.resMan, "LoadObject", async () => child);
+  const ship = new EveShip2(), action = new Tr2ActionChildEffect();
+  const controller = { GetOwner: () => ship };
+  action.path = "res:/synthetic-ad.black";
+  action.Start(controller);
+  await new Promise(resolve => setImmediate(resolve));
+  action.Stop(controller);
+  assert.equal(own.destroyed, 1, "the child's own system is released");
+  assert.equal(held.destroyed, 0, "the animation owner's system is left alone");
+  assert.equal(heldSystem.IsDestructed(), false);
 });
 
 test("100 recurring behavior ads release both instance buffers of both systems", async t =>
