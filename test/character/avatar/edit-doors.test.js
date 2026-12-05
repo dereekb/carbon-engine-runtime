@@ -16,9 +16,7 @@ import assert from "node:assert/strict";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarFactory
 } from "../../../npm/dist/character/index.js";
-import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, Copier, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
-import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
@@ -126,21 +124,21 @@ test("the archetype's sculpt map has an empty default and round-trips through th
 
     // The values a definition's parts are read from (`CjsAvatarFactory.ReadRecipe`, `ReadDefault`).
     const weights = { CheeksUpper_rightShape: 0.5, NoseTip_upShape: -1.25, fatShape: 0.75 };
-    const part = CjsGraph.from(CjsAvatarPart, { option: "archetypes/cdshape", sculpt: weights });
+    const part = CjsAvatarPart.from({ option: "archetypes/cdshape", sculpt: weights });
     assert.deepEqual(Object.fromEntries(part.sculpt), weights);
 
     // Written out as values and read back, and copied, it is equal and its own.
-    const values = CjsGraph.get(part, { roundTrip: true, typeTags: true, full: true, persistOnly: true });
-    const read = CjsGraph.from(null, values);
+    const values = part.GetValues();
+    const read = CjsAvatarPart.from(values);
     assert.deepEqual(Object.fromEntries(read.sculpt), weights);
     assert.notEqual(read.sculpt, part.sculpt);
-    const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(part);
+    const copy = part.Clone();
     assert.deepEqual(Object.fromEntries(copy.sculpt), weights);
     copy.sculpt.set("fatShape", 0);
     assert.equal(part.sculpt.get("fatShape"), 0.75);
 
     // A part type that does not sculpt keeps the default through the same trip.
-    const plain = CjsGraph.from(null, CjsGraph.get(CjsGraph.from(CjsAvatarPart, { option: "basic" }), { roundTrip: true, typeTags: true, full: true, persistOnly: true }));
+    const plain = CjsAvatarPart.from(CjsAvatarPart.from({ option: "basic" }).GetValues());
     assert.equal(plain.sculpt.size, 0);
 
     // Set through the attribute set, it notifies, as the other members do.
@@ -148,7 +146,7 @@ test("the archetype's sculpt map has an empty default and round-trips through th
     definition.SetPart("archetype", part);
     part.ClearDirty();
     definition.ClearDirty();
-    CjsGraph.set(part, { sculpt: { fatShape: 1 } });
+    part.SetValues({ sculpt: { fatShape: 1 } });
     assert.equal(part.sculpt.get("fatShape"), 1);
     assert.equal(part.IsDirty(), true);
     assert.equal(definition.IsDirty(), true);

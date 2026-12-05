@@ -6,7 +6,6 @@ import { CjsAvatarDefinition } from "../../../npm/dist/character/avatar/CjsAvata
 import { CjsAvatarPart } from "../../../npm/dist/character/avatar/CjsAvatarPart.js";
 import { CjsAvatar } from "../../../npm/dist/character/avatar/CjsAvatar.js";
 import { CjsAvatarDataPartType } from "../../../npm/dist/character/avatar/data/CjsAvatarDataPartType.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 /** A loaded definition whose synthetic body offers one paired control and one direct control. */
 function setup(t, sex, restricted)
@@ -57,7 +56,7 @@ for (const sex of ["female", "male"])
     test("SetSculpt clamps one edit and preserves unrelated " + sex + " values", t =>
     {
         const { controller, definition, body, outfit, updates } = setup(t, sex, true);
-        const before = CjsGraph.get(outfit, { full: true });
+        const before = outfit.GetValues();
         controller.SetSculpt({ heavy: 2, thin: 0, muscle: -1 });
         assert.equal(body.sculpt.get("heavy"), 0.75);
         assert.equal(body.sculpt.get("thin"), 0, "explicit zero overrides the default morph");
@@ -66,7 +65,7 @@ for (const sex of ["female", "male"])
         assert.equal(body.option, "archetypes/synthetic");
         assert.equal(body.strength, 0.75);
         assert.equal(definition.sex, sex);
-        assert.deepEqual(CjsGraph.get(outfit, { full: true }), before);
+        assert.deepEqual(outfit.GetValues(), before);
         assert.equal(updates.mock.calls.length, 1);
         controller.SetSculpt({ heavy: 2, thin: 0, muscle: -1 });
         controller.SetSculpt({});

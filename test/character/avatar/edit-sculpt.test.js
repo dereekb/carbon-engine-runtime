@@ -16,7 +16,6 @@ import {
     CjsAvatarBuildMorph, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
@@ -349,7 +348,7 @@ async function WithTattoo(t, factory, mgr, sex)
         {
             if (type._pdpID.lastIndexOf("/types/") !== item.length) continue;
             const definition = factory.ReadDefault(sex);
-            definition.SetPart("tattoo", CjsGraph.from(CjsAvatarPart, { enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
+            definition.SetPart("tattoo", CjsAvatarPart.from({ enabled: true, option: CjsAvatarDataMgr.optionName(type._pdpID) }));
             await factory.LoadRecords(definition);
             await factory.LoadModels(definition);
             const doll = new CjsAvatarDoll();
@@ -394,7 +393,7 @@ test("a sculpt edit of the head marks the tattoo output whose bake draws it", { 
         // The sculpt bakes the head again, which marks the tattoo's output; it composes again.
         const archetype = factory.GetArchetypeName();
         doll.marked.clear();
-        CjsGraph.set(definition.GetPart(archetype), { sculpt: { [limit.name]: limit.max } });
+        definition.GetPart(archetype).SetValues({ sculpt: { [limit.name]: limit.max } });
         factory.UpdateSlots(definition, doll, [ archetype ]);
         assert.equal(doll.IsUpdatePending(), false, sex + ": a sculpt builds no slot: it is in at once");
         assert.ok(doll.marked.has(tattoo.output), sex + ": the sculpt marks " + tattoo.output);
@@ -427,7 +426,7 @@ async function FittingEdit(factory, mgr, sex, doll, baked, partTypeNames)
             {
                 const option = CjsAvatarDataMgr.optionName(type._pdpID);
                 const definition = factory.ReadDefault(sex);
-                definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+                definition.SetPart(partTypeName, CjsAvatarPart.from({ enabled: true, option }));
                 await factory.LoadRecords(definition);
                 const weights = factory.ApplyRules(definition).fitting.weights;
                 const keys = new Set([ ...Object.keys(fitting), ...Object.keys(weights) ].filter(name => fitting[name] !== weights[name]));
@@ -467,10 +466,10 @@ test("a garment that changes the fitting weights bakes the meshes carrying them 
         }
         const { partTypeName, option, keys } = found;
         const carriers = new Set(Array.from(before.entries()).filter(([ , entry ]) => Array.from(keys).some(name => Carries(doll, entry, name))).map(([ name ]) => name));
-        const original = definition.GetPart(partTypeName) === null ? null : CjsGraph.get(definition.GetPart(partTypeName));
+        const original = definition.GetPart(partTypeName) === null ? null : definition.GetPart(partTypeName).GetValues();
 
         // Wearing it: the meshes carrying a changed weight bake again; the doll's bakes equal a fresh build's.
-        definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+        definition.SetPart(partTypeName, CjsAvatarPart.from({ enabled: true, option }));
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
         factory.UpdateSlots(definition, doll, [ partTypeName ]);
@@ -490,8 +489,8 @@ test("a garment that changes the fitting weights bakes the meshes carrying them 
         for (const [ name, entry ] of after) assert.ok(SameBytes(entry.bytes, freshBaked.get(name).bytes), sex + ": " + name + " equals a fresh build's, byte for byte");
 
         // Taking it off: the default's meshes have their original bytes.
-        if (original === null) CjsGraph.set(definition.GetPart(partTypeName), { enabled: false });
-        else definition.SetPart(partTypeName, CjsGraph.from(CjsAvatarPart, original));
+        if (original === null) definition.GetPart(partTypeName).SetValues({ enabled: false });
+        else definition.SetPart(partTypeName, CjsAvatarPart.from(original));
         assert.equal(await factory.LoadRecords(definition), true);
         assert.equal(await factory.LoadModels(definition), true);
         factory.UpdateSlots(definition, doll, [ partTypeName ]);

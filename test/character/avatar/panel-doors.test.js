@@ -155,7 +155,7 @@ async function Editing(definition)
 /** A part's values, as a definition writes them. */
 function Values(part)
 {
-    return CjsGraph.get(part, { roundTrip: true, full: true, persistOnly: true });
+    return part.GetValues();
 }
 
 /**
@@ -254,7 +254,7 @@ test("the sculpt range setting: free within the data's range (-1..1 shipped) by 
     const controller = new CjsAvatarController();
     controller.SetFactory(factory);
     const definition = new CjsAvatarDefinition();
-    definition.SetPart("archetype", CjsGraph.from(CjsAvatarPart, { option: "archetypes/cdshape" }));
+    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/cdshape" }));
     controller._definition = definition;
     controller._SetPartValues = (name, values) => CjsGraph.set(definition.GetPart(name), values);
     const sculpt = () => Object.fromEntries(definition.GetPart("archetype").sculpt);

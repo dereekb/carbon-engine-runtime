@@ -363,10 +363,10 @@ test("each section shows the fields its part type lists, a field with choices on
         await controller.LoadOptionData("topMiddle");
         const tucked = controller.ListOptionNames("topMiddle").find(option => controller.ListTuckStateNames("topMiddle", option).length >= 2);
         assert.ok(tucked !== undefined, sex + ": a top with tuck states");
-        definition.SetPart("topMiddle", CjsGraph.from(CjsAvatarPart, { enabled: true, option: tucked }));
+        definition.SetPart("topMiddle", CjsAvatarPart.from({ enabled: true, option: tucked }));
         const top = () => controller.GetSectionData().find(section => section.name === "topMiddle").fields.map(field => field.name);
         assert.deepEqual(top(), [ "enabled", "option", "tuck", "palette", "color1", "color2", "color3" ], sex + " " + tucked);
-        CjsGraph.set(definition.GetPart("topMiddle"), { option: "" });
+        definition.GetPart("topMiddle").SetValues({ option: "" });
         assert.deepEqual(top(), [ "enabled", "option", "palette", "color1", "color2", "color3" ], sex + ": no top, no tuck states");
 
         // A section that shows no colour controls lists no palette or colour field, though its part type's list has them.
@@ -426,7 +426,7 @@ test("a section whose part type offers one option shows only its switch, which w
 
             // A section with one option has only its switch: no Item field; Worn on, with no option, wears the one.
             assert.ok(!fields().includes("option"), sex + " " + name + " shows no option field");
-            definition.SetPart(name, CjsGraph.from(CjsAvatarPart, {}));
+            definition.SetPart(name, CjsAvatarPart.from({}));
             await controller.SetEnabled(name, true);
             assert.equal(definition.GetPart(name).option, options[0], sex + " " + name + " wears its one option");
             assert.equal(definition.GetPart(name).enabled, true, sex + " " + name);
@@ -435,7 +435,7 @@ test("a section whose part type offers one option shows only its switch, which w
 
         // A part type with a choice keeps no option when worn with none.
         const many = mgr.ListPartTypeNames().find(name => !mgr.GetPartTypeData(name).archetype && controller.ListOptionNames(name).length > 1);
-        definition.SetPart(many, CjsGraph.from(CjsAvatarPart, {}));
+        definition.SetPart(many, CjsAvatarPart.from({}));
         await controller.SetEnabled(many, true);
         assert.equal(definition.GetPart(many).option, "", sex + " " + many + " keeps no option");
     }
@@ -700,7 +700,7 @@ test("a palette menu offers the neutral entry first where its section says so, w
 
         // None chosen drops a recipe's colour variation, which would choose by name; a palette chosen keeps it.
         const part = definition.GetPart("eyebrows"), menu = controller.GetPaletteListData("eyebrows", part.option);
-        CjsGraph.set(part, { colorVariation: "default" });
+        part.SetValues({ colorVariation: "default" });
         await controller.SetPalette("eyebrows", menu[1].path);
         assert.deepEqual([ part.palette, part.colorVariation ], [ menu[1].path, "default" ], sex);
         await controller.SetPalette("eyebrows", "");
@@ -722,7 +722,7 @@ test("the palette a part draws is the one its rule takes: a recipe's colour vari
         await controller.LoadOptionData("eyebrows");
         const part = definition.GetPart("eyebrows"), menu = controller.GetPaletteListData("eyebrows", part.option);
         const named = menu.find(entry => entry.path !== "" && !entry.paths.includes(part.palette));
-        CjsGraph.set(part, { palette: "", colorVariation: CjsAvatarDataMgr.paletteName(named.path) });
+        part.SetValues({ palette: "", colorVariation: CjsAvatarDataMgr.paletteName(named.path) });
         const drawn = controller.GetDrawnPalette("eyebrows");
         assert.ok(named.paths.includes(drawn), sex + ": the variation's palette is drawn, " + drawn);
 
