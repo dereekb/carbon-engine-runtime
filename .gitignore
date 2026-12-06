@@ -21,6 +21,9 @@ CLAUDE.md
 # Carbon character, interior and Wod classes ported side by side for comparison; never committed, imported or exported.
 /src/character/carbon-donor/
 
+# Incarna classes kept locally as a reference for our own interior classes; not tracked (2026-12-07).
+/src/character/incarna/
+
 /src/character/avatar/library-next/
 
 /npm.codex-rook/
