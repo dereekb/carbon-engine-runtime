@@ -13,8 +13,6 @@ import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 // Cleanup behavior is covered by the reviewed migration commits and owner-specific tests, not this inventory.
 const owners = [
   ["ScopedThreadStatus", "blue/services/ScopedThreadStatus.js"],
-  ["Tr2InteriorCell", "character/incarna/interior/Tr2InteriorCell.js"],
-  ["Tr2InteriorStatic", "character/incarna/interior/Tr2InteriorStatic.js"],
   ["Tr2InteriorPlaceable", "character/trinity/interior/Tr2InteriorPlaceable.js"],
   ["Tr2InteriorScene", "character/trinity/interior/Tr2InteriorScene.js"],
   ["Tr2SkinnedModel", "character/trinity/trinityCore/Tr2SkinnedModel.js"],

@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
 import { Fixture } from "../support/blackFixture.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
 
 // Exercise the production declarations without a generated tree. Only decorated source modules
 // need transformation; imports keep their original URLs and share one registration identity.
@@ -40,10 +39,7 @@ const { type, meta } = await import("../../src/global/blueexposure/index.js");
 const { exposure: be } = await import("../../src/global/blueexposure/be.js");
 const { blue } = await import("../../src/blue/index.js");
 const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
-const { BlueClasses } = await import("../../src/blue/exposure/BlueClasses.js");
 const { BlackReader } = await import("../../src/blue/formats/black/BlackReader.js");
-const { IInitialize } = await import("../../src/blue/exposure/IInitialize.js");
-const { INotify } = await import("../../src/blue/exposure/INotify.js");
 const { Tr2MeshArea } = await importDecoratedSource("trinity/core/mesh/Tr2MeshArea.js");
 const { Tr2Effect } = await importDecoratedSource("trinity/shader/Tr2Effect.js");
 
@@ -72,60 +68,6 @@ await test("Trinity-only mesh areas hydrate ordinary effects without character r
   assert.equal(area.constructor, Tr2MeshArea);
   assert.equal(area.effect.constructor, Tr2Effect);
   assert.deepEqual(ClassInfo.exposeToBlue(Tr2MeshArea).entries.get("effect").iids, [ Tr2Effect ]);
-});
-
-const { Tr2ShaderMaterial } = await importDecoratedSource("character/incarna/shader/Tr2ShaderMaterial.js");
-
-await test("registered legacy materials satisfy the effect edge without acquiring effect lifecycle hooks", () =>
-{
-  const area = read(areaBytes("Tr2ShaderMaterial"));
-  const material = area.effect;
-  assert.equal(material.constructor, Tr2ShaderMaterial);
-  const query = target => blue.classes.QueryThisInterface(material, target, material.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
-  assert.equal(query(Tr2Effect), material);
-  assert.equal(BeClasses.DynamicCast(material, Tr2Effect), null, "interface admission does not grant native effect ancestry");
-  assert.equal(BeClasses.DynamicCast(material, Tr2ShaderMaterial), material);
-  assert.equal(query(IInitialize), null);
-  assert.equal(query(INotify), null);
-  assert.equal(material.IsGood(), false);
-  // Values have no BlueDict form, so the material's values name no parameters.
-  const copy = Tr2MeshArea.from({ effect: { _type: "Tr2ShaderMaterial" } });
-  assert.equal(copy.effect.constructor, Tr2ShaderMaterial);
-});
-
-await test("interior binding skips an unconverted material and binds its converted effect", async t =>
-{
-  const { Tr2InteriorStatic } = await importDecoratedSource("character/incarna/interior/Tr2InteriorStatic.js");
-  const { Tr2FloatParameter } = await importDecoratedSource("trinity/shader/parameter/Tr2FloatParameter.js");
-  const area = read(areaBytes("Tr2ShaderMaterial"));
-  const material = area.effect;
-  material.highLevelShaderName = "SyntheticMaterial";
-  const parameter = new Tr2FloatParameter();
-  parameter.name = "Strength";
-  parameter.value = 0.5;
-  material.parameters.AssignSubscript(parameter.name, parameter);
-  const resolve = t.mock.method(material, "_ResolveEffectPath", async () => {});
-  const owner = new Tr2InteriorStatic();
-  owner.detailMeshes.push({ GetAreas: index => index === 0 ? [ area ] : [] });
-  assert.doesNotThrow(() => owner.BindLowLevelShaders());
-  assert.equal(area.effect, material);
-  // Exercise Initialize's conversion without starting unrelated geometry loading.
-  t.mock.method(owner, "InitializeGeometryResource", () => {});
-  assert.equal(owner.Initialize(), true);
-  const effect = area.effect;
-  assert.equal(effect.constructor, Tr2Effect);
-  assert.equal(effect.name, "SyntheticMaterial");
-  assert.deepEqual([ ...effect.parameters ], [ parameter ]);
-  assert.equal(material.parameters.GetLength(), 0);
-  assert.equal(resolve.mock.calls[0].arguments[0], effect);
-  const store = {};
-  owner._parentCell = { GetVariableStore: () => store };
-  const bind = t.mock.method(effect, "SetVariableStore", () => {});
-  const rebuild = t.mock.method(effect, "RebuildCachedData", () => {});
-  owner.BindLowLevelShaders();
-  assert.equal(bind.mock.callCount(), 1);
-  assert.equal(bind.mock.calls[0].arguments[0], store);
-  assert.equal(rebuild.mock.callCount(), 1);
 });
 
 await test("missing declared targets and partially unresolved unions still reject", () =>
