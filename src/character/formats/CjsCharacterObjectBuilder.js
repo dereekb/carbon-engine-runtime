@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { isPlainObject } from "../../global/utils/is.js";
 import { BeClasses, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
@@ -93,7 +93,7 @@ export class CjsCharacterObjectBuilder
             {
                 if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return entry;
                 const item = new Item();
-                CjsGraph.set(item, normalizeCharacterYamlValues(Item, entry, sourceLists));
+                item.SetValues(normalizeCharacterYamlValues(Item, entry, sourceLists));
                 return item;
             });
         }
@@ -102,7 +102,7 @@ export class CjsCharacterObjectBuilder
         if (!existing)
         {
             const values = identified.envelope ? ReadEnvelope(raw, this._path, identified) : raw;
-            if (values !== null && (typeof values !== "object" || !CjsGraph.isPlain(values)))
+            if (values !== null && (typeof values !== "object" || !isPlainObject(values)))
             {
                 throw new TypeError(`${identified.className} requires a plain values object.`);
             }

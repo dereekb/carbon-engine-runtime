@@ -1,7 +1,7 @@
 import { VARTYPE } from "../../global/consts/blue.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { isPlainObject } from "../../global/utils/is.js";
 import { getClassRegistrations } from "../../blue/exposure/classes/registry.js";
 
 const PYTHON_OBJECT = "tag:yaml.org,2002:python/object:";
@@ -53,7 +53,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
     {
         throw new TypeError(`${context.sourceName || "YAML input"}: unregistered Python object ${name}.`);
     }
-    if (values !== null && (typeof values !== "object" || !CjsGraph.isPlain(values)))
+    if (values !== null && (typeof values !== "object" || !isPlainObject(values)))
     {
         throw new TypeError(`Python object ${name} requires a plain values object.`);
     }
@@ -62,7 +62,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
         throw new TypeError(`Python object ${name} requires a mapping.`);
     }
     const object = new Constructor();
-    CjsGraph.set(object, normalizeCharacterYamlValues(Constructor, values, sourceLists));
+    object.SetValues(normalizeCharacterYamlValues(Constructor, values, sourceLists));
     return object;
 }
 
