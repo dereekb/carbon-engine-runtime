@@ -24,6 +24,25 @@ const COMMAND_NAMES = Object.freeze([
   "layout"
 ]);
 
+/** What Setup logs for each parse error EveSOFDNA.parse answers (EveSOFDNA.cpp:235, :246, :263). */
+const PARSE_ERROR_MESSAGES = {
+  "not-enough-parts": "Invalid SOF DNA, not enough subparts: %s",
+  "malformed-command": "Invalid SOF DNA, incorrect command and args: %s",
+  "missing-hull": "Couldn't find at least one hull name: %s"
+};
+
+/**
+ * What a DNA string holds, as `EveSOFDNA.parse` reads it.
+ *
+ * @typedef {object} EveSOFDNAParse
+ * @property {string} dna The string, lowercased.
+ * @property {string[]} hullNames The hull names, as given.
+ * @property {string} factionName The faction's name, or "" when the parse stopped before it.
+ * @property {string} raceName The race's name, or "" when the parse stopped before it.
+ * @property {Map<string, string[]>} commands Each command's arguments, `mesh` also under `material`.
+ * @property {?string} parseError "not-enough-parts", "malformed-command" or "missing-hull"; null when it parsed.
+ */
+
 const BUILD_CLASSES = Object.freeze([
   "ship",
   "mobile",
@@ -1575,10 +1594,15 @@ export class EveSOFDNA extends IRoot
   }
 
   /**
-   * Resets and repopulates this resolver from a lower-cased DNA string,
-   * recording parse failures instead of throwing.
+   * The names a DNA string holds, read without a data manager: the parse half of Carbon's
+   * Setup( dnaString, dataMgr ) (EveSOFDNA.cpp:229-268), which `_setupFromString` runs before it resolves the
+   * names, and which a caller that fetches the named records before a build runs too. One grammar, here.
+   * Ours: Carbon parses only inside Setup. It logs nothing; `_setupFromString` logs a parse error as Setup does.
+   *
+   * @param {string} dnaString The DNA.
+   * @returns {EveSOFDNAParse} What the string holds, as far as it parsed.
    */
-  _setupFromString(dnaString, dataMgr)
+  static parse(dnaString)
   {
     // A DNA string is lowercased before anything reads it. Every catalog name
     // it can contain — hull, faction, race, command, material, pattern, layout
@@ -1593,18 +1617,14 @@ export class EveSOFDNA extends IRoot
     // It costs a record keyed in mixed case, which Carbon finds as given
     // (EveSOFDataMgr.cpp:191-210, no folding in EveSOFDNA::Setup, :216): the
     // shipped hull js4_controlT cannot be built from DNA here.
-    const dna = dnaString.toLowerCase();
+    const dna = String(dnaString).toLowerCase();
+    const result = { dna, hullNames: [], factionName: "", raceName: "", commands: new Map(), parseError: null };
 
-    this._reset(dna, dataMgr);
     const parts = splitCarbon(dna, ":");
-    // Each failure logs as Carbon's Setup does (EveSOFDNA.cpp:233-300) and
-    // leaves the DNA invalid, so EveSOF's builds return null (EveSOF.cpp:584-587).
-    const channel = CcpLog.GetModuleChannel("trinity");
     if (parts.length < 3)
     {
-      CcpLog.CCP_LOGERR_CH(channel, "Invalid SOF DNA, not enough subparts: %s", dnaString);
-      this._parseError = "not-enough-parts";
-      return;
+      result.parseError = "not-enough-parts";
+      return result;
     }
 
     for (let index = 3; index < parts.length; index++)
@@ -1612,11 +1632,10 @@ export class EveSOFDNA extends IRoot
       const command = splitCarbon(parts[index], "?");
       if (command.length !== 2)
       {
-        CcpLog.CCP_LOGERR_CH(channel, "Invalid SOF DNA, incorrect command and args: %s", dnaString);
-        this._parseError = "malformed-command";
-        return;
+        result.parseError = "malformed-command";
+        return result;
       }
-      this._commands.set(command[0], splitCarbon(command[1], ";"));
+      result.commands.set(command[0], splitCarbon(command[1], ";"));
     }
 
     // `mesh` and `material` are the same command: one material per material
@@ -1631,20 +1650,44 @@ export class EveSOFDNA extends IRoot
     // authored DNA and a builder that would have dropped the materials even if
     // it had passed. Normalizing here means every downstream reader keeps
     // asking for CMD_MATERIAL and simply works.
-    if (this._commands.has("mesh") && !this._commands.has("material"))
+    if (result.commands.has("mesh") && !result.commands.has("material"))
     {
-      this._commands.set("material", this._commands.get("mesh"));
+      result.commands.set("material", result.commands.get("mesh"));
     }
 
-    this.hullNames = splitCarbon(parts[0], ";");
-    if (this.hullNames.length === 0)
+    result.hullNames = splitCarbon(parts[0], ";");
+    if (result.hullNames.length === 0)
     {
-      CcpLog.CCP_LOGERR_CH(channel, "Couldn't find at least one hull name: %s", dnaString);
-      this._parseError = "missing-hull";
+      result.parseError = "missing-hull";
+      return result;
+    }
+    result.factionName = parts[1];
+    result.raceName = parts[2];
+    return result;
+  }
+
+  /**
+   * Resets and repopulates this resolver from a lower-cased DNA string,
+   * recording parse failures instead of throwing.
+   */
+  _setupFromString(dnaString, dataMgr)
+  {
+    const parsed = EveSOFDNA.parse(dnaString);
+    this._reset(parsed.dna, dataMgr);
+    this._commands = parsed.commands;
+    this.hullNames = parsed.hullNames;
+    this.factionName = parsed.factionName;
+    this.raceName = parsed.raceName;
+
+    // Each failure logs as Carbon's Setup does (EveSOFDNA.cpp:233-300) and
+    // leaves the DNA invalid, so EveSOF's builds return null (EveSOF.cpp:584-587).
+    const channel = CcpLog.GetModuleChannel("trinity");
+    if (parsed.parseError !== null)
+    {
+      CcpLog.CCP_LOGERR_CH(channel, PARSE_ERROR_MESSAGES[parsed.parseError], dnaString);
+      this._parseError = parsed.parseError;
       return;
     }
-    this.factionName = parts[1];
-    this.raceName = parts[2];
 
     for (const name of this.hullNames)
     {
