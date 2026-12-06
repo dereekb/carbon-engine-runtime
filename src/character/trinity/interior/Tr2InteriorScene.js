@@ -281,10 +281,12 @@ export class Tr2InteriorScene extends IInitialize
    * (cpp:133-168). JS states each variable's native type explicitly.
    * Physics, picking preparation and noise acquisition remain open. The native
    * white shadow texture is acquired during Initialize after host registration.
+   * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
    */
   constructor()
   {
     super();
+    blue.scenes.Add(this);
     // Carbon also prepares the pick buffer here (cpp:159); ours prepares when a pick runs (ITr2PickableScene.PickObject).
     this._pickBuffer.SetClearColor(0);
     this.dynamics.SetNotify(this);
@@ -306,6 +308,17 @@ export class Tr2InteriorScene extends IInitialize
     store.RegisterVariableInternal("EnvMap1", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this.backgroundCubemapRes);
     for (const name of ["LightPrePassMap", "LightAccumulationMap", "LightPrePassDepthMap", "SpotlightShadow0", "SpotlightShadow1", "SpotlightShadow2", "SpotlightShadow3"])
       store.RegisterVariableInternal(name, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
+  }
+
+  /**
+   * Leaves Blue's scene list, which Carbon lacks.
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
+   */
+  OnDestruct(options)
+  {
+    blue.scenes.Remove(this);
+    return super.OnDestruct(options);
   }
 
 

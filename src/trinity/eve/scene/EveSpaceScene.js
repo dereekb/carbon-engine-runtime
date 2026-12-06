@@ -2216,11 +2216,13 @@ export class EveSpaceScene extends ITr2Scene
    * (Tr2DeviceResource.cpp:10-13); Destruct unregisters.
    * Prepares picking resources before first use (EveSpaceScene.cpp:302).
    * @adapted Registers the mixed-in Tr2DeviceResource base explicitly; JS has single inheritance.
+   * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
    */
   constructor()
   {
     super();
     TriDevice.RegisterResource(this);
+    blue.scenes.Add(this);
 
     // cpp:285.
     this._visualizerEffects[EveVisualizeMethod.VW_LIGHT_COUNT].type = VisualizerType.FULL_SCREEN_QUAD_OVERLAY;
@@ -2231,6 +2233,17 @@ export class EveSpaceScene extends ITr2Scene
     Tr2VariableStore.globalStore().RegisterVariableInternal("BoneTransforms", TriVariableContentType.TRIVARIABLE_GPUBUFFER, bones);
 
     this.PrepareResources();
+  }
+
+  /**
+   * Leaves Blue's scene list, which Carbon lacks.
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
+   */
+  OnDestruct(options)
+  {
+    blue.scenes.Remove(this);
+    return super.OnDestruct(options);
   }
 
   // THE SCENE'S GLOBAL TEXTURES (EveSpaceScene.cpp:252-261). Carbon registers

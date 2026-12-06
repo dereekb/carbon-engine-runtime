@@ -6,6 +6,7 @@ import { ITr2Scene } from "../../../trinity/core/ITr2Scene.js";
 // CarbonEngineJS maintained source.
 import { type } from "#schema";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
+import { blue } from "#blue";
 
 /** Visualizer methods of m_visualizeMethod: Carbon's VisualizeMethod (Tr2InteriorVisualization.h:9), shared with the interior scene. */
 const VisualizeMethod = Object.freeze({
@@ -89,6 +90,27 @@ export class WodBakingScene extends ITr2Scene
   Avatar = null;
 
   static VisualizeMethod = VisualizeMethod;
+
+  /**
+   * Carbon constructor (WodBakingScene.cpp:70-76); its batch accumulator is not acquired (see the class note).
+   * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
+   */
+  constructor()
+  {
+    super();
+    blue.scenes.Add(this);
+  }
+
+  /**
+   * Leaves Blue's scene list, which Carbon lacks.
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
+   */
+  OnDestruct(options)
+  {
+    blue.scenes.Remove(this);
+    return super.OnDestruct(options);
+  }
 
   /**
    * Engine-owned native render pass for baking the selected avatar.

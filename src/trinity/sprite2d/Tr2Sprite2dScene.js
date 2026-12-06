@@ -19,7 +19,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dScene.h
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dScene_Blue.cpp
-import { IsMatch, INotify, BlueList } from "#blue";
+import { IsMatch, INotify, BlueList, blue } from "#blue";
 import { ITr2Scene } from "../core/ITr2Scene.js";
 import { ITr2Updateable } from "../core/ITr2Updateable.js";
 import { ITr2SpriteObject } from "./ITr2SpriteObject.js";
@@ -315,16 +315,29 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Carbon constructor (Tr2Sprite2dScene.cpp:58-173): creates both UI ubershaders and points
    * them at their effect paths. The other constructor work is in field initializers; the
    * atlas lookup (cpp:139-149) is repeated by _OnPrepareResources and is not done here.
+   * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
    */
   constructor()
   {
     super();
+    blue.scenes.Add(this);
 
     this.ubershader2d = new Tr2Effect();
     this.ubershader2d.SetEffectPathName(EFFECT_UBERSHADER_RESPATH);
 
     this.ubershader3d = new Tr2Effect();
     this.ubershader3d.SetEffectPathName(EFFECT_RENDER_UBERSHADER_RESPATH_3D);
+  }
+
+  /**
+   * Leaves Blue's scene list, which Carbon lacks.
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
+   */
+  OnDestruct(options)
+  {
+    blue.scenes.Remove(this);
+    return super.OnDestruct(options);
   }
 
   /** Blue useLinearColorSpace (Tr2Sprite2dScene_Blue.cpp:229-233). @returns {boolean} Whether UI colour math is linear. */

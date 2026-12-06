@@ -22,7 +22,7 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
-import { BlueList } from "#blue";
+import { BlueList, blue } from "#blue";
 import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
 import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.js";
 
@@ -93,11 +93,26 @@ export class Tr2PrimitiveScene extends ITr2Scene
   /** Tr2DeviceResource: accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again. */
   _retryAt = 0;
 
-  /** Native device-resource registration with lazy attachment preparation. */
+  /**
+   * Native device-resource registration with lazy attachment preparation.
+   * @adapted Adds itself to Blue's scene list, which Carbon lacks: its reference count keeps a scene's content alive.
+   */
   constructor()
   {
     super();
     TriDevice.RegisterResource(this);
+    blue.scenes.Add(this);
+  }
+
+  /**
+   * Leaves Blue's scene list, which Carbon lacks.
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
+   */
+  OnDestruct(options)
+  {
+    blue.scenes.Remove(this);
+    return super.OnDestruct(options);
   }
 
   /**
