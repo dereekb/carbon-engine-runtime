@@ -17,7 +17,6 @@ import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarFactory } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
@@ -159,8 +158,12 @@ test("each catalogue door answers as today's library door, both sexes, on real c
     const old = today.answer;
     const load = path => blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
     // A model's authored values, read as today's library read them for its area door (`_FetchModelValues`): built
-    // without initializing through resMan, its values copied whole.
-    const model = async path => CjsGraph.from(null, CjsGraph.get(await load(path), { roundTrip: true, typeTags: true, full: true, persistOnly: false }), { initialize: false });
+    // without initializing through resMan, its values copied whole (the catalogue's own `GetModelData`).
+    const model = async path =>
+    {
+        await mgr.LoadModelData([ path ]);
+        return mgr.GetModelData(path);
+    };
     const counts = [];
 
     // The morph corrections are the same for every sex.

@@ -9,7 +9,6 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2IntSkinnedObject } from "../../trinity/interior/Tr2IntSkinnedObject.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import "../../model/index.js";
 import { CjsCharacterPart } from "../../model/catalog/CjsCharacterPart.js";
 import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
@@ -2248,7 +2247,7 @@ export class CjsAvatarDataMgr extends IRoot
         const models = await Promise.all(pending.map(path => blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE)));
         for (let i = 0; i < pending.length; i++)
         {
-            if (models[i] !== null) this._modelData.set(pending[i], CjsGraph.get(models[i], { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
+            if (models[i] !== null) this._modelData.set(pending[i], models[i].GetValues());
         }
         return paths.every(path => this.HasModelData(path));
     }
@@ -2265,7 +2264,10 @@ export class CjsAvatarDataMgr extends IRoot
 
     /**
      * A loaded model, for the avatar factory: a new object built from its authored values without initializing, so
-     * nothing it names is requested until the factory makes it real. Null for a model that did not load.
+     * nothing it names is requested until the factory makes it real. Null for a model that did not load. Made as resMan
+     * makes an object from the builder it keeps (`BlueResMan.cpp:722-794`): the class its values name, created afresh
+     * and not initialized. A copy of a held model would not do: Carbon's Copier initializes what it copies
+     * (`Copier.cpp:207-210`), and the factory writes its setup into the answer before it makes it real.
      * @adapted Carbon answers a const pointer into its map (`EveSOFDataMgr.cpp:201-209`); JavaScript has no const, so
      *   the answer is a new object.
      * @param {string} path The model's `res:` path.
@@ -2273,7 +2275,9 @@ export class CjsAvatarDataMgr extends IRoot
      */
     GetModelData(path)
     {
-        return this.HasModelData(path) ? CjsGraph.from(null, this._modelData.get(path), { initialize: false }) : null;
+        if (!this.HasModelData(path)) return null;
+        const values = this._modelData.get(path);
+        return blue.classes.GetClassRegistration(values._type).type.from(values, { skipInitialize: true });
     }
 
     /** The resMan route the mesh copy reads a Granny file's bind-pose positions on, as the morph bake reads its sources. */
@@ -2734,14 +2738,14 @@ export class CjsAvatarDataMgr extends IRoot
         const rigs = await Promise.all(pending.map(name => CjsAvatarDataMgr.loadRecord(name)));
         for (let i = 0; i < pending.length; i++)
         {
-            if (rigs[i] !== null) this._lightData.set(pending[i], CjsGraph.get(rigs[i], { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
+            if (rigs[i] !== null) this._lightData.set(pending[i], rigs[i].GetValues());
         }
         return names.every(name => this._lightData.has(name));
     }
 
     /**
      * A light rig, read (`LoadLightData`): a new `CjsCharacterLightRig` built from its authored values without
-     * initializing, whose `lights` a caller adds to a scene of its own.
+     * initializing, whose `lights` a caller adds to a scene of its own. Made as `GetModelData` makes a model.
      * @param {string} name The rig's `res:` path.
      * @returns {CjsCharacterLightRig}
      * @throws {Error} For a rig not read.
@@ -2750,7 +2754,7 @@ export class CjsAvatarDataMgr extends IRoot
     {
         const values = this._lightData.get(name);
         if (values === undefined) throw new Error("Avatar catalogue: the light rig " + name + " is not loaded");
-        return CjsGraph.from(null, values, { initialize: false });
+        return blue.classes.GetClassRegistration(values._type).type.from(values, { skipInitialize: true });
     }
 
     /**
@@ -4424,7 +4428,7 @@ export class CjsAvatarDataMgr extends IRoot
      * (its row's own, else `partCategories.json`'s) and that category's rules, the sexes, the exclusive part groups, the
      * mesh dependants, the body carriers, the texture tables, the sculpt limits files and the light sets (all from the shipped generic,
      * `avatar/data/defaults/generic.js`); and each sex's default DNA (`avatar/data/defaults/default*PaperDoll.json`, keyed by the
-     * sex it names). Built with the graph. No part is listed: parts come through `LoadPartData`.
+     * sex it names). Built through the values door, the DNA set directly. No part is listed: parts come through `LoadPartData`.
      * @returns {CjsAvatarData}
      * @throws {Error} For a part type with no category path, or whose category has no single rule row.
      */
@@ -4441,9 +4445,11 @@ export class CjsAvatarDataMgr extends IRoot
         const defaults = {};
         for (const dna of [ defaultFemalePaperDoll, defaultMalePaperDoll ]) defaults[dna.sex] = structuredClone(dna);
 
-        return CjsGraph.from(CjsAvatarData, {
+        // The DNA is a script object (`CjsAvatarDataGeneric.defaults`), which values do not carry: it is set on the
+        // generic directly, as a script sets a PYOBJECTPTR member.
+        const data = CjsAvatarData.from({
             generic: {
-                ...avatarData.generic, sexes: genericDefaults.sexes, defaults,
+                ...avatarData.generic, sexes: genericDefaults.sexes,
                 exclusiveParts: genericDefaults.exclusiveParts, coverExcept: genericDefaults.coverExcept,
                 meshDependants: genericDefaults.meshDependants,
                 bodyCarriers: genericDefaults.bodyCarriers, bodyCarrierGarmentDependants: genericDefaults.bodyCarrierGarmentDependants,
@@ -4467,6 +4473,8 @@ export class CjsAvatarDataMgr extends IRoot
             partType,
             part: []
         });
+        data.generic.defaults = defaults;
+        return data;
     }
 
     /**
