@@ -32,8 +32,8 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 /**
  * Allocates frame time for managers and object walks. Carbon's BlueOS pump ticks managers that spend their own
  * time slices. The scheduler writes each registered manager's slice to its existing budget member at frame start
- * and counts reported time over that slice against the walks. The host supplies frame starts and usage reports.
- * Integration with Blue's pump is pending. The walks share a time allowance whose
+ * and counts reported time over that slice against the walks. Blue's Tick starts each frame with Tick; no manager
+ * or walk is added yet, and nothing reports usage. The walks share a time allowance whose
  * initial value is `max(0, walks' slices - overrun so far this frame)`. Each walk can spend up to its remaining
  * slice from the shared balance. A whole walk runs when the root's last walk
  * cost, kept in the root's `__cjs`, fits; a resumable one while anything is left. A walk that has had `deadline`
@@ -74,7 +74,7 @@ export class CjsBlueScheduler
   _walkUsed = 0;
 
   /**
-   * Adds a manager with its own slice of the frame. Its budget member is set at the next BeginFrame.
+   * Adds a manager with its own slice of the frame. Its budget member is set at the next Tick.
    *
    * @param {object} manager The manager.
    * @param {string} member Its budget member, such as the desMan's `maxTimeForPendingDeletes`.
@@ -115,11 +115,11 @@ export class CjsBlueScheduler
 
   /**
    * Starts a frame: no overrun yet, each manager's slice written to its budget member, and each walk's time
-   * renewed and one more frame on its wait.
+   * renewed and one more frame on its wait. Blue's Tick calls it first, before the OS pump.
    *
    * @returns {void}
    */
-  BeginFrame()
+  Tick()
   {
     this._overrun = 0;
     this._walkUsed = 0;

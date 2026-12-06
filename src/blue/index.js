@@ -166,7 +166,9 @@ blue.callbackMan = BeCallbackMan;
 // The lower exposure manager receives its dependencies; it never imports the holder or services.
 import { CjsBlueDesMan } from "./exposure/CjsBlueDesMan.js";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
+import { CjsBlueScheduler } from "./services/CjsBlueScheduler.js";
 blue.traversal = new CjsBlueTraversal();
+blue.scheduler = new CjsBlueScheduler();
 blue.desMan = new CjsBlueDesMan();
 blue.classes.graph.desMan = blue.desMan;
 export * from "./interfaces/Tr2DebugColor.js";

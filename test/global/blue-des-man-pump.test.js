@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { blue, CjsBlue, IBlueEvents } from "../../src/blue/index.js";
+import { meta, type } from "../../src/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
+import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+
+// blue.Tick: the scheduler's frame start, the OS pump, then the desMan's claims pass and pending deletes, as
+// Carbon's PumpOSInternal calls BeClasses->ProcessPendingDeletes() after TickTickers (blue/src/BlueOS.cpp:731, :763).
+
+const desMan = blue.desMan;
+await desMan.Initialize(blue);
+
+/** Every ending and tick, in order. */
+const calls = [];
+
+class Thing extends ICjsGraphRoot
+{
+  name = "";
+}
+Thing.prototype._Destructor = function ()
+{
+  calls.push([ "~Thing", this.name ]);
+};
+meta.define({ name: "DesManPumpTestThing" })(Thing);
+
+class Root extends ICjsGraphRoot
+{
+  held = null;
+}
+meta.decorateField(Root, "held", type.object.ref(Thing));
+meta.define({ name: "DesManPumpTestRoot" })(Root);
+
+class Ticker extends IBlueEvents
+{
+  constructor(onTick) { super(); this.onTick = onTick; }
+  OnTick() { this.onTick(); }
+}
+
+/** A named thing. */
+function make(name)
+{
+  const thing = new Thing();
+  thing.name = name;
+  return thing;
+}
+
+/** A registered scene, removed when the test ends. */
+function addScene(t, held = null)
+{
+  const root = new Root();
+  root.held = held;
+  blue.scenes.Add(root);
+  t.after(() => blue.scenes.Remove(root));
+  return root;
+}
+
+/** A ticker on blue.os, unregistered when the test ends. */
+function addTicker(t, onTick)
+{
+  const ticker = new Ticker(onTick);
+  blue.os.RegisterForTicks(ticker, null);
+  t.after(() => blue.os.UnregisterForTicks(ticker, null));
+}
+
+test("blue.Tick runs the scheduler, then the OS pump, then the desMan", t =>
+{
+  const order = [];
+  t.mock.method(blue.scheduler, "Tick", () => order.push("scheduler"));
+  t.mock.method(blue.os, "PumpOS", () => order.push("pump"));
+  t.mock.method(desMan, "Tick", () => order.push("desMan"));
+  blue.Tick();
+  assert.deepEqual(order, [ "scheduler", "pump", "desMan" ]);
+});
+
+test("the desMan's Tick runs the claims pass, then the pending deletes", t =>
+{
+  const order = [];
+  t.mock.method(desMan, "ProcessClaims", () => order.push("claims"));
+  t.mock.method(desMan, "ProcessPendingDeletes", () => order.push("deletes"));
+  desMan.Tick();
+  assert.deepEqual(order, [ "claims", "deletes" ]);
+});
+
+test("a pending object ends in the same blue.Tick, after the tickers", t =>
+{
+  calls.length = 0;
+  const lost = make("lost");
+  addTicker(t, () => calls.push([ "tick" ]));
+  addScene(t);
+  desMan._QueueDelete(lost, null);
+  blue.Tick();
+  assert.deepEqual(calls, [ [ "tick" ], [ "~Thing", "lost" ] ]);
+  assert.equal(lost.IsDestructed(), true);
+  assert.equal(desMan._pending.length, 0);
+});
+
+test("a bare OS pump does not run the desMan", t =>
+{
+  const lost = make("lost");
+  addScene(t);
+  desMan._QueueDelete(lost, null);
+  blue.os.PumpOS();
+  assert.equal(lost.IsPendingDestruct(), true);
+  blue.Tick();
+  assert.equal(lost.IsDestructed(), true);
+});
+
+test("an object a registered scene still reaches survives the tick", t =>
+{
+  const kept = make("kept"), lost = make("lost");
+  addScene(t, kept);
+  desMan._QueueDelete(kept, null);
+  desMan._QueueDelete(lost, null);
+  blue.Tick();
+  assert.equal(kept.IsDestructed(), false);
+  assert.equal(kept.IsPendingDestruct(), false, "the walk claimed it");
+  assert.equal(lost.IsDestructed(), true);
+});
+
+test("an ended scene is dropped from the list before the walk", t =>
+{
+  const lost = make("lost"), scene = addScene(t, lost);
+  scene.Destruct();
+  assert.equal(Array.from(blue.scenes).includes(scene), true, "a plain root does not remove itself");
+  desMan._QueueDelete(lost, null);
+  blue.Tick();
+  assert.equal(Array.from(blue.scenes).includes(scene), false);
+  assert.equal(lost.IsDestructed(), true, "the ended scene's member is not a claim");
+});
+
+test("with nothing pending, no claims walk runs", t =>
+{
+  addScene(t);
+  const walk = t.mock.method(desMan._traversal, "Walk");
+  const begun = desMan._claimsWalksBegun;
+  blue.Tick();
+  assert.equal(walk.mock.callCount(), 0);
+  assert.equal(desMan._claimsWalksBegun, begun);
+});
+
+test("the walk's cost does not use up the pending deletes' time", t =>
+{
+  const first = make("first"), second = make("second");
+  addScene(t);
+  const original = desMan._traversal.Walk;
+  t.mock.method(desMan._traversal, "Walk", function (root, plan)
+  {
+    const end = performance.now() + 5;
+    while (performance.now() < end);
+    return original.call(this, root, plan);
+  });
+  desMan._QueueDelete(first, null);
+  desMan._QueueDelete(second, null);
+  blue.Tick();
+  assert.equal(first.IsDestructed(), true);
+  assert.equal(second.IsDestructed(), true, "the 1 ms slice starts after the walk");
+});
+
+test("a ticker's throw ends the tick before the desMan; the next tick ends the object", t =>
+{
+  const lost = make("lost"), failure = new Error("ticker");
+  let fail = true;
+  addTicker(t, () => { if (fail) throw failure; });
+  addScene(t);
+  desMan._QueueDelete(lost, null);
+  assert.throws(() => blue.Tick(), error => error === failure);
+  assert.equal(lost.IsPendingDestruct(), true);
+  fail = false;
+  blue.Tick();
+  assert.equal(lost.IsDestructed(), true);
+});
+
+test("a tick before desMan.Initialize with nothing pending does not throw", () =>
+{
+  const holder = new CjsBlue();
+  holder.scheduler = blue.scheduler;
+  holder.desMan = new CjsBlueDesMan();
+  holder.Tick();
+});
+
+test("the library's Tick is Blue's", async t =>
+{
+  const { CjsLibrary } = await import("../../src/core/CjsLibrary.js");
+  const tick = t.mock.method(blue, "Tick", () => {});
+  new CjsLibrary().Tick();
+  assert.equal(tick.mock.callCount(), 1);
+});

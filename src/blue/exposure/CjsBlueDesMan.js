@@ -37,8 +37,7 @@ import { INotify } from "./INotify.js";
  * and removes the object from the queue. A pending-delete pass ends unclaimed objects subject to its time and
  * backlog limits. FinalDelete runs each native destructor body followed by its own member release. Residual
  * JavaScript cleanup stays in OnDestruct. Owners unregister their own resource links; this manager never calls resMan.
- *
- * Scene claims walks and Blue's frame pump do not drive this manager yet.
+ * Blue's Tick calls this manager's Tick after the OS pump; it registers no tick.
  *
  * Modelled on: BlueClasses::ProcessPendingDeletes (blueexposure/BlueClasses.cpp:518-561)
  */
@@ -88,7 +87,7 @@ export class CjsBlueDesMan
   /** Whole-walk machinery supplied by Blue composition. @type {?import("../services/CjsBlueTraversal.js").CjsBlueTraversal} */
   _traversal = null;
 
-  /** Scene registry supplied by Blue composition; frame driving is separate. @type {?import("./CjsBlueScenes.js").CjsBlueScenes} */
+  /** Scene list supplied by Blue composition: the claims pass's roots. @type {?import("./CjsBlueScenes.js").CjsBlueScenes} */
   _scenes = null;
 
   /** Scoped claims visit descendants, never the supplied boundary itself. @type {?import("../services/CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} */
@@ -389,6 +388,40 @@ export class CjsBlueDesMan
   SetIndestructible(object)
   {
     (object.__cjs ??= new CjsGraphState()).state = CjsGraphState.State.INDESTRUCTIBLE;
+  }
+
+  /**
+   * One frame: the scene-wide claims pass, then the pending deletes.
+   * @adapted Carbon's pump calls BeClasses->ProcessPendingDeletes() after TickTickers (BlueOS.cpp:731, :763); here the library tick calls it after the pump.
+   * @returns {void}
+   */
+  Tick()
+  {
+    this.ProcessClaims();
+    this.ProcessPendingDeletes();
+  }
+
+  /**
+   * The scene-wide claims pass. When an object waits for the scene-wide claims walk, it has the scene list drop
+   * ended scenes, then walks every scene whole between BeginClaimsWalk and EndClaimsWalk. With none waiting it does
+   * nothing. It is apart from ProcessPendingDeletes, so the walk does not spend that pass's time; the walk is whole,
+   * never sliced. The name is a working one: the plan's name for the claim is open.
+   *
+   * @adapted Carbon has no claims pass: an object's reference count reaching 0 queues it (blueexposure/include/BlueClass.h:146-155).
+   * @returns {void}
+   */
+  ProcessClaims()
+  {
+    const pending = this._pending;
+    let index = 0;
+    while (index < pending.length && (pending[index].boundary !== null
+      || pending[index].claimsWalk < this._claimsWalksEnded)) index++;
+    if (index === pending.length) return;
+
+    this._scenes.Update();
+    this.BeginClaimsWalk();
+    for (const scene of this._scenes) this._traversal.Walk(scene, this._claimsPlan);
+    this.EndClaimsWalk();
   }
 
   /**

@@ -729,6 +729,15 @@ export class CjsLibrary
   }
 
   /**
+   * One frame: Blue's tick.
+   * @returns {void}
+   */
+  Tick()
+  {
+    blue.Tick();
+  }
+
+  /**
    * Delegates acquisition and resource readiness to Blue.
    *
    * @param {string} value DNA or resource path.

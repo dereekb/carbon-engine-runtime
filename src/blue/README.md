@@ -8,7 +8,9 @@ starts null; the audio slot holds the dependency-light silent engine from
 
 `CjsLibrary.Initialize` applies configuration and load policy to the existing Blue
 owners, then awaits `blue.Initialize`. Blue initializes callbacks before resource
-loading; each child registers its own ticks. The host pumps `blue.os.PumpOS()`.
+loading; each child registers its own ticks. The host calls `CjsLibrary.Tick()` each
+frame, which calls `blue.Tick()`: the scheduler's frame start, `blue.os.PumpOS()`, then
+the destruction manager's claims pass and pending deletes. None of these registers a tick.
 Library shutdown releases its application attachments and backend, leaving Blue's
 services and their ticks alive. There is no provider-swap or restoration API.
 
