@@ -1,0 +1,543 @@
+import { meta, SettingCategory, SettingApplies } from "#schema";
+import { blue } from "#blue";
+import { EveSOF } from "./EveSOF.js";
+import { EveSOFDNA } from "./EveSOFDNA.js";
+import { CjsSOFUpdater } from "./CjsSOFUpdater.js";
+
+
+/** The space-object-factory folder: data.black, generic.black and one folder of record files per kind. */
+const BASE_PATH = "res:/dx9/model/spaceobjectfactory";
+
+/** A record file as a folder lists it: stored .black, which the remote file system lists as .red (Carbon). */
+const RECORD_FILE = /^([^/]+)\.(?:black|red)$/iu;
+
+/** Each record kind: its folder, and the manager's Carbon methods for it (EveSOFDataMgr.h:839-871) and our list. */
+const KINDS = {
+  hull: { directory: "hulls", has: "HasHullData", update: "UpdateHull", list: "ListHullDataNames" },
+  faction: { directory: "factions", has: "HasFactionData", update: "UpdateFaction", list: "ListFactionDataNames" },
+  race: { directory: "races", has: "HasRaceData", update: "UpdateRace", list: "ListRaceDataNames" },
+  material: { directory: "materials", has: "HasMaterialData", update: "UpdateMaterial", list: "ListMaterialDataNames" },
+  pattern: { directory: "patterns", has: "HasPatternData", update: "UpdatePattern", list: "ListPatternDataNames" },
+  layout: { directory: "layouts", has: "HasLayoutData", update: "UpdateLayout", list: "ListLayoutDataNames" }
+};
+
+/**
+ * The SOF's one door: everything that wants something from the SOF asks it, and it is the only async part. It
+ * holds an `EveSOF` (`factory`) and calls it; neither the factory nor its `dataMgr` knows the door. Ours: Carbon
+ * installs its SOF data whole and builds synchronously, which a browser loading per record cannot.
+ *
+ * Its data comes one of two ways, chosen by `lazyData` when the door is made:
+ * - full: `Initialize` calls Carbon's `LoadData` with `CjsLibrarySOF.dataPath`, and nothing else is read;
+ * - lazy: `Initialize` reads generic.black and its generic wreck materials, and each door reads, before it calls
+ *   the factory, the records its DNA names that the manager lacks: hulls, faction, race, materials, pattern, the
+ *   faction's default pattern and area materials, and each layout's placements, recursively. Each record is read
+ *   through resMan and installed under its own name with the manager's `Update*`, as Carbon installs one record.
+ *
+ * A name that names nothing follows Carbon's nulls; there is no error path of the door's own. resMan's LoadObject
+ * logs a file it cannot read and answers null, so nothing is installed; the factory's Setup then logs a missing
+ * hull, faction or race and the build answers null, skips a missing layout and finds a missing material absent.
+ *
+ * A file can hold a record of another name (hulls/shoe01_t1.black holds shoe_t1): the record is installed under its
+ * own name, as Carbon keys records, and the folder listing names it so once the file has been read.
+ *
+ * Modelled on: EveSOFDataMgr::LoadData (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp:592-610)
+ */
+export class CjsLibrarySOF
+{
+
+  /**
+   * Whether a new door reads its SOF data per record (lazy) or installs data.black whole (full). Whether the whole
+   * file is worth downloading depends on the user's connection.
+   * @type {boolean}
+   */
+  @meta.setting({
+    name: "sofLazyData",
+    category: SettingCategory.RESOURCES,
+    user: true,
+    applies: SettingApplies.CREATE
+  })
+  static lazyData = true;
+
+  /** The data.black full mode installs. */
+  static dataPath = `${BASE_PATH}/data.black`;
+
+  /** This door's mode, read from `CjsLibrarySOF.lazyData` when the door is made; a host may set it before `Initialize`. */
+  lazyData = CjsLibrarySOF.lazyData;
+
+  /**
+   * The paths service the door lists record folders through: `blue.paths`, unless a service gives it another
+   * (tools-core, which serves several builds). Record files are read through resMan, which reads through its own
+   * source: `blue.paths`, or a host's.
+   * @type {import("../blue/interfaces/IBluePaths.js").IBluePaths}
+   */
+  paths = blue.paths;
+
+  /** The factory the door calls. */
+  factory = new EveSOF();
+
+  /** The live updater, over the same factory. */
+  _updater = new CjsSOFUpdater(this.factory);
+
+  /** Record names learned from files that hold another name, keyed `kind:fileName`. */
+  _recordNames = new Map();
+
+  /**
+   * Installs the SOF data: data.black in full mode, generic.black and its generic wreck materials in lazy mode.
+   * Missing data follows Carbon: `LoadData` logs and installs nothing, and an unreadable generic.black leaves the
+   * empty generic record.
+   *
+   * @returns {Promise<CjsLibrarySOF>} This door.
+   */
+  async Initialize()
+  {
+    if (!this.lazyData)
+    {
+      await this.factory.LoadData(CjsLibrarySOF.dataPath);
+      return this;
+    }
+
+    const dataMgr = this.factory.dataMgr;
+    dataMgr.UpdateGeneric(await this._LoadObject(`${BASE_PATH}/generic.black`));
+    await Promise.all(Array.from(dataMgr.GetGenericData().genericWreckMaterialData.materialNames.values(),
+      name => this._Need("material", name)));
+    return this;
+  }
+
+  /**
+   * Builds the space object a DNA names, after fetching its records. Needs the whole of Blue, as the factory's
+   * `BuildFromDNA` does; `BuildValuesFromDNA` gives the values.
+   *
+   * @param {string} dnaString The DNA.
+   * @param {object} [options={}] The factory's build options.
+   * @returns {Promise<?object>} The space object, or null when the DNA builds nothing.
+   */
+  async BuildFromDNA(dnaString, options = {})
+  {
+    await this._FetchDna(dnaString);
+    return this.factory.BuildFromDNA(dnaString, options);
+  }
+
+  /**
+   * Builds the model values a DNA names, after fetching its records.
+   *
+   * @param {string} dnaString The DNA.
+   * @param {object} [options={}] The factory's build options.
+   * @returns {Promise<?object>} The values, or null when the DNA builds nothing.
+   */
+  async BuildValuesFromDNA(dnaString, options = {})
+  {
+    await this._FetchDna(dnaString);
+    return this.factory.BuildValuesFromDNA(dnaString, options);
+  }
+
+  /**
+   * Builds a modular hull into an existing space object, after fetching the hull's records (EveSOF::BuildChild).
+   *
+   * @param {object} owner The space object.
+   * @param {string} dnaString The hull's DNA.
+   * @param {number} partTag The part's tag.
+   * @param {ArrayLike<number>} [transform] The placement; the factory's default is identity.
+   * @param {object} [options={}] The factory's build options.
+   * @returns {Promise<boolean>} Whether the hull was built in.
+   */
+  async BuildChild(owner, dnaString, partTag, transform, options = {})
+  {
+    await this._FetchDna(dnaString);
+    return this.factory.BuildChild(owner, dnaString, partTag, transform, options);
+  }
+
+  /**
+   * Updates a live object built from DNA to another DNA in place, after fetching the records of both. Ours: the
+   * live updater, `CjsSOFUpdater.UpdateFromDNA`.
+   *
+   * @param {object} object The live object, holding its DNA.
+   * @param {string} newDna The DNA to update it to.
+   * @param {object} [options={}] The original build options.
+   * @param {Function} [isCurrent] The caller's check that the object still wants the update.
+   * @returns {Promise<Array<object>|false|null>} As `CjsSOFUpdater.UpdateFromDNA`: the changes, false for none,
+   *   null when the caller must rebuild.
+   */
+  async UpdateFromDNA(object, newDna, options = {}, isCurrent = () => true)
+  {
+    await Promise.all([ this._FetchDna(object.dna), this._FetchDna(newDna) ]);
+    return this._updater.UpdateFromDNA(object, newDna, options, isCurrent);
+  }
+
+  /**
+   * Carbon's slow DNA validation (EveSOF::ValidateDNA), after fetching the DNA's records.
+   *
+   * @param {string} dnaString The DNA.
+   * @returns {Promise<boolean>} Whether the DNA is valid.
+   */
+  async ValidateDNA(dnaString)
+  {
+    await this._FetchDna(dnaString);
+    return this.factory.ValidateDNA(dnaString);
+  }
+
+  /**
+   * Applies the turret material a DNA's faction gives (EveSOF::SetupTurretMaterialFromDNA), after fetching the
+   * DNA's records.
+   *
+   * @param {object} turretSet The turret set.
+   * @param {string} dnaString The parent's DNA.
+   * @returns {Promise<void>}
+   */
+  async SetupTurretMaterialFromDNA(turretSet, dnaString)
+  {
+    await this._FetchDna(dnaString);
+    await this.factory.SetupTurretMaterialFromDNA(turretSet, dnaString);
+  }
+
+  /**
+   * Applies a faction's turret material (EveSOF::SetupTurretMaterialFromFaction), after fetching the faction.
+   *
+   * @param {object} turretSet The turret set.
+   * @param {string} factionName The faction's name.
+   * @returns {Promise<void>}
+   */
+  async SetupTurretMaterialFromFaction(turretSet, factionName)
+  {
+    if (this.lazyData) await this._NeedFaction(factionName);
+    await this.factory.SetupTurretMaterialFromFaction(turretSet, factionName);
+  }
+
+  /**
+   * Applies a faction's turret material to a child turret (EveSOF::SetupChildTurretMaterialFromFaction), after
+   * fetching the faction.
+   *
+   * @param {object} childTurret The child turret.
+   * @param {string} factionName The faction's name.
+   * @returns {Promise<void>}
+   */
+  async SetupChildTurretMaterialFromFaction(childTurret, factionName)
+  {
+    if (this.lazyData) await this._NeedFaction(factionName);
+    await this.factory.SetupChildTurretMaterialFromFaction(childTurret, factionName);
+  }
+
+  /**
+   * Fetches one hull record, installs it and answers its values.
+   *
+   * @param {string} name The record file's name.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] GetValues
+   *   options; `skipGUIDs` defaults to true.
+   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   */
+  FetchHull(name, options = {})
+  {
+    return this._FetchValues("hull", name, options);
+  }
+
+  /**
+   * Fetches one faction record, installs it and answers its values.
+   *
+   * @param {string} name The record file's name.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   */
+  FetchFaction(name, options = {})
+  {
+    return this._FetchValues("faction", name, options);
+  }
+
+  /**
+   * Fetches one race record, installs it and answers its values.
+   *
+   * @param {string} name The record file's name.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   */
+  FetchRace(name, options = {})
+  {
+    return this._FetchValues("race", name, options);
+  }
+
+  /**
+   * Fetches one material record, installs it and answers its values.
+   *
+   * @param {string} name The record file's name.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   */
+  FetchMaterial(name, options = {})
+  {
+    return this._FetchValues("material", name, options);
+  }
+
+  /**
+   * Fetches one pattern record, installs it and answers its values.
+   *
+   * @param {string} name The record file's name.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   */
+  FetchPattern(name, options = {})
+  {
+    return this._FetchValues("pattern", name, options);
+  }
+
+  /**
+   * Fetches one layout record, installs it and answers its values.
+   *
+   * @param {string} name The record file's name.
+   * @param {import("../blue/exposure/CjsBlueClassesGraph.js").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   */
+  FetchLayout(name, options = {})
+  {
+    return this._FetchValues("layout", name, options);
+  }
+
+  /**
+   * The hull names: in full mode the manager's, in lazy mode the hull folder's.
+   *
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  FetchHullNames()
+  {
+    return this._FetchNames("hull");
+  }
+
+  /**
+   * The faction names: in full mode the manager's, in lazy mode the faction folder's.
+   *
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  FetchFactionNames()
+  {
+    return this._FetchNames("faction");
+  }
+
+  /**
+   * The race names: in full mode the manager's, in lazy mode the race folder's.
+   *
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  FetchRaceNames()
+  {
+    return this._FetchNames("race");
+  }
+
+  /**
+   * The material names: in full mode the manager's, in lazy mode the material folder's.
+   *
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  FetchMaterialNames()
+  {
+    return this._FetchNames("material");
+  }
+
+  /**
+   * The pattern names: in full mode the manager's, in lazy mode the pattern folder's.
+   *
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  FetchPatternNames()
+  {
+    return this._FetchNames("pattern");
+  }
+
+  /**
+   * The layout names: in full mode the manager's, in lazy mode the layout folder's.
+   *
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  FetchLayoutNames()
+  {
+    return this._FetchNames("layout");
+  }
+
+  /**
+   * One record's values: the record as `_Fetch` reads it, written with GetValues.
+   *
+   * @param {string} kind A record kind (`KINDS`).
+   * @param {string} name The record file's name.
+   * @param {object} options GetValues options.
+   * @returns {Promise<?object>} The values, or null.
+   */
+  async _FetchValues(kind, name, options)
+  {
+    const record = await this._Fetch(kind, name);
+    return record === null ? null : record.GetValues({ skipGUIDs: true, ...options });
+  }
+
+  /**
+   * One kind's names. Full mode answers the manager's names. Lazy mode lists the kind's folder through `paths`
+   * without reading a file: each record file's name, lowercase, or the record's own name once its file has been
+   * read and named it otherwise. Async, as names from later sources need not come from `paths`.
+   *
+   * @param {string} kind A record kind (`KINDS`).
+   * @returns {Promise<string[]>} The names, sorted.
+   */
+  async _FetchNames(kind)
+  {
+    if (!this.lazyData) return this.factory.dataMgr[KINDS[kind].list]();
+
+    const names = [];
+    for (const entry of this.paths.GetDirectoryContents(`${BASE_PATH}/${KINDS[kind].directory}`))
+    {
+      const match = RECORD_FILE.exec(entry);
+      if (match === null) continue;
+      const file = match[1].toLowerCase();
+      names.push(this._recordNames.get(`${kind}:${file}`) ?? file);
+    }
+    return names.sort((left, right) => left.localeCompare(right));
+  }
+
+  /**
+   * Fetches what a DNA names that the manager lacks, in lazy mode: hulls, faction (with what it names), race, the
+   * `material` command's materials, the `pattern` command's pattern and materials, and each layout. The names come
+   * from `EveSOFDNA.parse`, the grammar the factory's Setup reads them with; a DNA that does not parse names nothing.
+   *
+   * @param {string} dnaString The DNA.
+   * @returns {Promise<void>}
+   */
+  async _FetchDna(dnaString)
+  {
+    if (!this.lazyData) return;
+    const parsed = EveSOFDNA.parse(dnaString);
+    if (parsed.parseError !== null) return;
+
+    const pattern = parsed.commands.get("pattern") ?? [];
+    const visited = new Set();
+    await Promise.all([
+      ...parsed.hullNames.map(name => this._Need("hull", name)),
+      this._NeedFaction(parsed.factionName),
+      this._Need("race", parsed.raceName),
+      ...(parsed.commands.get("material") ?? []).map(name => this._Need("material", name)),
+      ...pattern.slice(0, 1).map(name => this._Need("pattern", name)),
+      ...pattern.slice(1).map(name => this._Need("material", name)),
+      ...(parsed.commands.get("layout") ?? []).map(name =>
+        this._NeedLayout(name, parsed.factionName, parsed.raceName, visited))
+    ]);
+  }
+
+  /**
+   * Fetches a faction the manager lacks, then what the build reads through it: its default pattern, its default
+   * pattern materials and its area materials (EveSOFDNA.cpp:1296-1316, :1343-1349, :1521).
+   *
+   * @param {string} name The faction's name.
+   * @returns {Promise<void>}
+   */
+  async _NeedFaction(name)
+  {
+    await this._Need("faction", name);
+    const faction = this.factory.dataMgr.GetFactionData(name);
+    if (faction === null) return;
+
+    await Promise.all([
+      this._Need("pattern", faction.defaultPatternName),
+      this._Need("material", faction.defaultPatternLayer1MaterialName),
+      this._Need("material", faction.defaultPatternLayer2MaterialName),
+      ...Array.from(faction.areaMaterials.materialNames.values(), material => this._Need("material", material))
+    ]);
+  }
+
+  /**
+   * Fetches a layout the manager lacks, then what each of its placements names. A layout is walked once per
+   * faction and race it is built with.
+   *
+   * @param {string} name The layout's name.
+   * @param {string} factionName The faction its placements inherit.
+   * @param {string} raceName The race its placements inherit.
+   * @param {Set<string>} visited The layouts this request has walked, keyed `name:faction:race`.
+   * @returns {Promise<void>}
+   */
+  async _NeedLayout(name, factionName, raceName, visited)
+  {
+    const key = `${name}:${factionName}:${raceName}`;
+    if (name === "" || visited.has(key)) return;
+    visited.add(key);
+
+    await this._Need("layout", name);
+    const layout = this.factory.dataMgr.GetLayoutData(name);
+    if (layout === null) return;
+    await this._NeedPlacements(layout.placements, factionName, raceName, visited);
+  }
+
+  /**
+   * Fetches what each placement's descriptor names, through groups, as Carbon's Setup reads a descriptor
+   * (EveSOFDNA.cpp:339-450): its hulls, its faction and race or the parent's when empty, its materials, its
+   * pattern and its nested layout.
+   *
+   * @param {object[]} placements The layout's prepared placements.
+   * @param {string} factionName The parent's faction.
+   * @param {string} raceName The parent's race.
+   * @param {Set<string>} visited As `_NeedLayout`.
+   * @returns {Promise<void>}
+   */
+  async _NeedPlacements(placements, factionName, raceName, visited)
+  {
+    await Promise.all(placements.map(async placement =>
+    {
+      if (placement.isAGroup)
+      {
+        await this._NeedPlacements(placement.placements, factionName, raceName, visited);
+        return;
+      }
+
+      const descriptor = placement.descriptor;
+      const faction = descriptor.faction || factionName;
+      const race = descriptor.race || raceName;
+      await Promise.all([
+        ...descriptor.hull.split(";").map(name => this._Need("hull", name)),
+        this._NeedFaction(faction),
+        this._Need("race", race),
+        this._Need("material", descriptor.material1),
+        this._Need("material", descriptor.material2),
+        this._Need("material", descriptor.material3),
+        this._Need("material", descriptor.material4),
+        this._Need("pattern", descriptor.pattern)
+      ]);
+      await this._NeedLayout(descriptor.layout, faction, race, visited);
+    }));
+  }
+
+  /**
+   * Fetches a record the manager lacks. An empty name and Carbon's "none" (EveSOFDNA.cpp:125-128) name nothing.
+   *
+   * @param {string} kind A record kind (`KINDS`).
+   * @param {string} name The record's name.
+   * @returns {Promise<void>}
+   */
+  async _Need(kind, name)
+  {
+    if (name === "" || name === "none" || this.factory.dataMgr[KINDS[kind].has](name)) return;
+    await this._Fetch(kind, name);
+  }
+
+  /**
+   * Reads one record file through resMan and installs the record under its own name with the manager's `Update*`
+   * (EveSOFDataMgr.cpp:363-512), as Carbon keys a record by its name. The file is the name, lowercase, in the kind's
+   * folder; a file holding a record of another name is remembered for the folder listing.
+   *
+   * @param {string} kind A record kind (`KINDS`).
+   * @param {string} name The record file's name.
+   * @returns {Promise<?object>} The record, or null for a file resMan cannot read.
+   */
+  async _Fetch(kind, name)
+  {
+    const file = name.toLowerCase();
+    const record = await this._LoadObject(`${BASE_PATH}/${KINDS[kind].directory}/${file}.black`);
+    if (record === null) return null;
+
+    this.factory.dataMgr[KINDS[kind].update](record.name, record);
+    if (record.name !== file) this._recordNames.set(`${kind}:${file}`, record.name);
+    return record;
+  }
+
+  /**
+   * One file's object through resMan's LoadObject, as Carbon's EveSOFDataMgr::LoadData reads its file
+   * (EveSOFDataMgr.cpp:592-605).
+   *
+   * @param {string} path The file's res path.
+   * @returns {Promise<?object>} The object, or null for a file resMan cannot read.
+   */
+  _LoadObject(path)
+  {
+    return blue.resMan.LoadObject(path);
+  }
+
+}

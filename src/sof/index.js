@@ -17,6 +17,7 @@ export { EveSOFData } from "./EveSOFData.js";
 export { EveSOFDNA } from "./EveSOFDNA.js";
 export { EveSOFDataMgr } from "./EveSOFDataMgr.js";
 export { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
+export { CjsLibrarySOF } from "./CjsLibrarySOF.js";
 export * from "./faction/index.js";
 export * from "./generic/index.js";
 export * from "./hull/index.js";
