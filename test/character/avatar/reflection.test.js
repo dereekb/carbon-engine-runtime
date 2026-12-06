@@ -17,7 +17,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2Mesh, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2RenderUtils, Tr2Renderer, Tr2VariableStore, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
@@ -174,8 +173,10 @@ test("a scene loaded with its names and map publishes them at Initialize, so an 
     const name = "ReflectionTestLoaded";
     assert.ok(store.FindVariable(name) === null, "no store holds the name yet");
 
-    // A load sets the members without OnModified; Initialize registers the names, holding the map.
-    const scene = CjsGraph.from(Tr2InteriorScene, { backgroundCubemapVariableNames: [ name ], backgroundCubemapPath: generic.stageReflectionMap });
+    // A load sets the members without OnModified; Initialize registers the names, holding the map. The names are not
+    // persisted, so the values door does not carry them: they are set on the scene directly.
+    const scene = Tr2InteriorScene.from({ backgroundCubemapPath: generic.stageReflectionMap }, { skipInitialize: true });
+    scene.backgroundCubemapVariableNames = [ name ];
     scene.Initialize();
     const map = scene.backgroundCubemapRes;
     assert.ok(map !== null && Linked(scene, map), "the scene holds its map through an owner link");
@@ -453,8 +454,8 @@ test("a real avatar's glasses frame, lens and garment sample the scene's map; th
     const definition = factory.ReadDefault("male");
     const glasses = await Option(factory, "male", "glasses", /goggles/u);
     const garment = await Option(factory, "male", "topOuter", /./u);
-    definition.SetPart("glasses", CjsGraph.from(CjsAvatarPart, { enabled: true, option: glasses }));
-    definition.SetPart("topOuter", CjsGraph.from(CjsAvatarPart, { enabled: true, option: garment }));
+    definition.SetPart("glasses", CjsAvatarPart.from({ enabled: true, option: glasses }));
+    definition.SetPart("topOuter", CjsAvatarPart.from({ enabled: true, option: garment }));
     await factory.LoadRecords(definition);
     await factory.LoadModels(definition);
     const doll = new CjsAvatarDoll();

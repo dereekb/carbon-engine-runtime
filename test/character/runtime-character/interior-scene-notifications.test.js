@@ -1,9 +1,8 @@
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { blue, INotify, IInitialize } from '../../../npm/dist/blue/index.js';
-import {Tr2InteriorScene} from '../../../npm/dist/character/index.js';
+import {Tr2InteriorLightSource,Tr2InteriorScene} from '../../../npm/dist/character/index.js';
 import {Tr2RenderContext,Tr2RenderContext_GetMainThreadRenderContext,Tr2VariableStore} from '../../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub} from '../../../npm/dist/trinityal/index.js';
 import {PixelFormat,Tr2GpuUsage} from '../../../npm/dist/global/consts/renderContext/index.js';
@@ -17,7 +16,7 @@ function setup(t) {
 }
 
 // lights is Be::READ (Tr2InteriorScene_Blue.cpp:336): fill the scene's own list, never replace it.
-function fillLights(s,count){s.lights.ReplaceItems(Array.from({length:count},()=>CjsGraph.from('Tr2InteriorLightSource', {})));}
+function fillLights(s,count){s.lights.ReplaceItems(Array.from({length:count},()=>Tr2InteriorLightSource.from({})));}
 
 test('interior scene initialization acquires cubemap and native white shadows and preserves the assigned effect',t=>{
   const {scene,manager}=setup(t),s=scene(),effect={};s.backgroundCubemapPath='res:/environment.dds';s.backgroundEffect=effect;
@@ -31,7 +30,7 @@ test('interior scene initialization acquires cubemap and native white shadows an
   assert.equal(manager.requests[2].path,'res:/texture/global/noise.png');
   for(let i=0;i<4;i++)assert.equal(Tr2VariableStore.globalStore().FindVariable(`SpotlightShadow${i}`).GetValue(),s._whiteTexture);
   assert.equal(s.lightRenderTargets.length,0);assert.equal(s._lightDepthStencil,null);
-  CjsGraph.set(s, {backgroundCubemapPath:''});assert.equal(s.backgroundCubemapRes,null);assert.equal(manager.requests.length,3);
+  s.SetValues({backgroundCubemapPath:''});assert.equal(s.backgroundCubemapRes,null);assert.equal(manager.requests.length,3);
 });
 
 // A frame always has a viewport; the stub context starts without one.
@@ -40,8 +39,9 @@ function frame(context){context.GetEffectStateManager().SetViewport({x:0,y:0,wid
 test('background, count and size edits notify per member, and size and count rebuild once, at the next shadow pass',t=>{
   const {scene,context,manager}=setup(t),s=scene();fillLights(s,3);s.Initialize();frame(context);
   const notify=t.mock.method(s,'OnModified'),setupMaps=t.mock.method(s,'SetupShadowMaps'),create=t.mock.method(context,'CreateTexture');
-  CjsGraph.set(s, {backgroundCubemapPath:'res:/sky.dds',shadowCount:2,shadowSize:64});
-  assert.deepEqual(notify.mock.calls.map(call=>call.arguments[0]),['backgroundCubemapPath','shadowCount','shadowSize']);
+  // shadowCount and shadowSize are not persisted, so the values door does not carry them: set and notified directly.
+  s.SetValues({backgroundCubemapPath:'res:/sky.dds'});s.shadowCount=2;s.shadowSize=64;s.OnModified(['shadowCount','shadowSize']);
+  assert.deepEqual(notify.mock.calls.flatMap(call=>call.arguments[0]),['backgroundCubemapPath','shadowCount','shadowSize']);
   // OnModified only marks the maps dirty (Tr2InteriorScene.cpp:216-219); RenderShadows rebuilds them (cpp:716-719).
   assert.equal(setupMaps.mock.callCount(),0);assert.equal(s._shadowMapsDirty,true);assert.equal(s.lightRenderTargets.length,0);
   s._RenderShadows(context);
@@ -57,14 +57,14 @@ test('background, count and size edits notify per member, and size and count reb
   assert.equal(s._lightDepthStencil.GetTexture().GetFormat(),PixelFormat.PIXEL_FORMAT_D32_FLOAT);
   const depthCall=create.mock.calls.at(-1).arguments;
   assert.equal(depthCall[1].msaa.samples,1,'shared MSAA description normalizes native zero to one sample');
-  CjsGraph.set(s, {shadowCount:2,shadowSize:64});assert.equal(s._shadowMapsDirty,false);
+  s.shadowCount=2;s.shadowSize=64;assert.equal(s._shadowMapsDirty,false);
   s._RenderShadows(context);assert.equal(setupMaps.mock.callCount(),1,'a clean pass does not rebuild');
 });
 
 test('a lights list change marks the shadow maps dirty without rebuilding them',t=>{
   const {scene}=setup(t),s=scene();s.shadowSize=16;s.SetupShadowMaps();assert.equal(s._shadowMapsDirty,false);
   const setupMaps=t.mock.method(s,'SetupShadowMaps');
-  const light=CjsGraph.from('Tr2InteriorLightSource', {}),other=CjsGraph.from('Tr2InteriorLightSource', {});
+  const light=Tr2InteriorLightSource.from({}),other=Tr2InteriorLightSource.from({});
   // The Blue-list observer (cpp:226-230).
   s.lights.Append(light);assert.equal(s._shadowMapsDirty,true);s._shadowMapsDirty=false;
   s.lights.Remove(0);assert.equal(s._shadowMapsDirty,true);s._shadowMapsDirty=false;
@@ -95,7 +95,9 @@ test('shadow allocation follows list length and count even when shadow rendering
 test('unrelated native notified members do not recreate shadow targets',t=>{
   const {scene}=setup(t),s=scene();s.shadowSize=32;fillLights(s,1);s.SetupShadowMaps();
   const target=s.lightRenderTargets[0],depth=s._lightDepthStencil,setupMaps=t.mock.method(s,'SetupShadowMaps');
-  CjsGraph.set(s, {renderShadows:false,optimizeShadows:false,debugRenderShadowMaps:true,visualizeMethod:1});
+  // Not persisted, so set and notified directly rather than through the values door.
+  s.renderShadows=false;s.optimizeShadows=false;s.debugRenderShadowMaps=true;s.visualizeMethod=1;
+  s.OnModified(['renderShadows','optimizeShadows','debugRenderShadowMaps','visualizeMethod']);
   assert.equal(setupMaps.mock.callCount(),0);assert.equal(s._shadowMapsDirty,false);assert.equal(s.lightRenderTargets[0],target);assert.equal(s._lightDepthStencil,depth);
 });
 
@@ -180,10 +182,11 @@ test('cubemap acquisition uses the supplied host and clears the old reference be
 
 test('RenderShadows draws a map for each spotlight, binds it and keeps the light view-projection; wide lights stay white',t=>{
   const {scene,context}=setup(t),s=scene();s.Initialize();
-  const spot=CjsGraph.from('Tr2InteriorLightSource', {position:[0,2,2],coneDirection:[0,-1,-1],coneAlphaOuter:30,radius:3});
-  const wide=CjsGraph.from('Tr2InteriorLightSource', {position:[0,2,0],coneDirection:[0,-1,0],coneAlphaOuter:90,radius:3});
+  const spot=Tr2InteriorLightSource.from({position:[0,2,2],coneDirection:[0,-1,-1],coneAlphaOuter:30,radius:3});
+  const wide=Tr2InteriorLightSource.from({position:[0,2,0],coneDirection:[0,-1,0],coneAlphaOuter:90,radius:3});
   s.AddLightSource(spot);s.AddLightSource(wide);
-  CjsGraph.set(s, {renderShadows:true,shadowCount:4,shadowSize:32});
+  // Not persisted, so set and notified directly rather than through the values door.
+  s.renderShadows=true;s.shadowCount=4;s.shadowSize=32;s.OnModified(['renderShadows','shadowCount','shadowSize']);
   const store=Tr2VariableStore.globalStore();
   frame(context);
   s._RenderShadows(context);
