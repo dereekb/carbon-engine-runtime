@@ -1105,10 +1105,15 @@ export class ClassInfo
       }
     }
 
+    // A field redeclared only to re-map an inherited row (Tr2Sprite2dLayer.children) is still its base's storage:
+    // C++ destroys a member once, with the class that declares it.
+    const inherited = new Set();
+    for (let base = Object.getPrototypeOf(Constructor); base !== null && base !== Function.prototype; base = Object.getPrototypeOf(base))
+      for (const row of ClassInfo.getData(base)?.storageMembers ?? []) inherited.add(row.key);
     ci.storageMembers = [];
     for (const key in members)
     {
-      if (members[key].role !== "member") continue;
+      if (members[key].role !== "member" || inherited.has(key)) continue;
       const row = VarEntry.create__TypedMember(Constructor, key, members[key]);
       row.owner = ci;
       ci.storageMembers.push(row);
