@@ -522,7 +522,8 @@ test("runtime instance data packs and publishes Carbon SOF records", () =>
   ]);
   assert.equal(Object.hasOwn(values, "data"), false);
 
-  const restored = Tr2RuntimeInstanceData.from(values);
+  const restored = new Tr2RuntimeInstanceData();
+  restored.SetOwnValues(values);
   assert.equal(restored.GetStride(), 100);
   assert.equal(restored.GetCount(), 1);
   assert.deepEqual(restored.GetItem(0), values.rows[0]);
@@ -561,7 +562,8 @@ test("runtime instance data builds the standard transform stream", () =>
   assert.equal(data.dirty, false);
   assert.equal(Object.hasOwn(data, "gpuBuffer"), false);
 
-  const restored = Tr2RuntimeInstanceData.from({ ...data.GetValues(), ...data.GetOwnValues() });
+  const restored = Tr2RuntimeInstanceData.from(data.GetValues());
+  restored.SetOwnValues(data.GetOwnValues());
   assert.deepEqual(restored.GetItem(0), data.GetItem(0));
   assert.deepEqual(Array.from(restored.aabbMin), [5, 6, 7]);
   assert.deepEqual(Array.from(restored.aabbMax), [5, 6, 7]);

@@ -431,7 +431,7 @@ test("real Deathless layout runtime instances reach draw submission", {
   visit(root);assert.ok(meshes.length>0);
   let instances=0;
   for(const authored of meshes) {
-    const provider=Tr2RuntimeInstanceData.from(authored.instanceGeometryResource);
+    const provider=Tr2RuntimeInstanceData.from(authored.instanceGeometryResource);provider.SetOwnValues(authored.instanceGeometryResource);
     const mesh=new Tr2InstancedMesh(),area=new Tr2MeshArea();area.SetMaterial(material);
     // Real authored instance rows and layout; a known triangle isolates the
     // instance-provider contract from external geometry/effect availability.
