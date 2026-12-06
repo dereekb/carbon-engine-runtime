@@ -83,6 +83,11 @@ test("real gc3_t1 SOF attachment lights retain authored values through graph hyd
       assert.equal(light.lightData.radius, Math.fround(value.lightData.radius ?? 1));
       assert.deepEqual(Array.from(light.lightData.position), Array.from(new Float32Array(value.lightData.position ?? [0, 0, 0])));
       assert.equal(light.lightProfilePath, value.lightProfilePath ?? value.lightData.texturePath ?? "");
+      // Written back and read again: LightData's filters are integer leaves (Tr2Light.h:42,53).
+      const written = blue.classes.graph.GetValues(light);
+      assert.equal(written.lightData.lightingQuality, light.lightData.lightingQuality);
+      assert.equal(written.lightData.reflectionMode, light.lightData.reflectionMode);
+      assert.deepEqual(blue.classes.graph.GetValues(blue.classes.graph.ClassFrom(Type, written)), written);
       counts.set(value._type, (counts.get(value._type) ?? 0) + 1);
     }
     for (const child of Object.values(value)) visit(child);
