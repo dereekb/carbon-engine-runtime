@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, CjsBlue, BeCallbackMan, BlueCallbackMan } from "../../src/blue/index.js";
+import { blue, BeCallbackMan, BlueCallbackMan } from "../../src/blue/index.js";
+import { CjsWwiseSoundEngineStub } from "../../src/global/audio/CjsWwiseSoundEngineStub.js";
 
-function isolated(log)
+/** Blue's own children, put back after each test that stands in for them. */
+const real = Object.fromEntries([ "callbackMan", "resMan", "desMan", "sof", "characterLibrary", "audio" ]
+  .map(name => [ name, blue[name] ]));
+
+/** The one `blue` with logging stand-ins for its children; the test's end puts the real ones back. */
+function isolated(t, log)
 {
-  const holder = new CjsBlue();
+  const holder = blue;
+  t.after(() => Object.assign(blue, real));
+  Object.assign(blue, { sof: null, characterLibrary: null, audio: new CjsWwiseSoundEngineStub() });
   for (const name of [ "callbackMan", "resMan", "desMan" ])
   {
     holder[name] = {
@@ -27,10 +35,10 @@ test("Blue composition attaches one callback manager and does not initialize the
   assert.equal(blue.audio._initialized, false);
 });
 
-test("Blue awaits each child in dependency order and retains its composed core instances", async () =>
+test("Blue awaits each child in dependency order and retains its composed core instances", async t =>
 {
   const log = [];
-  const holder = isolated(log);
+  const holder = isolated(t, log);
   const original = [ holder.callbackMan, holder.resMan, holder.desMan, holder.paths, holder.os ];
   let release;
   const wait = new Promise(resolve =>
@@ -56,16 +64,16 @@ test("Blue awaits each child in dependency order and retains its composed core i
   assert.equal(holder.characterLibrary, null);
 });
 
-test("explicit SOF creation refuses an absent registry entry before starting children", async () =>
+test("explicit SOF creation refuses an absent registry entry before starting children", async t =>
 {
   const log = [];
-  const holder = isolated(log);
+  const holder = isolated(t, log);
   assert.equal(holder.classes.GetClassRegistration("EveSOF"), null);
   await assert.rejects(holder.Initialize({ sof: true }), /EveSOF.*registered/);
   assert.deepEqual(log, []);
 });
 
-test("SOF is created only on request, through the existing class registry", async () =>
+test("SOF is created only on request, through the existing class registry", async t =>
 {
   const log = [];
   let created = 0;
@@ -85,9 +93,9 @@ test("SOF is created only on request, through the existing class registry", asyn
   blue.classes.RegisterClasses([ { name: "EveSOF", type: TestSof } ]);
   try
   {
-    await isolated([]).Initialize();
+    await isolated(t, []).Initialize();
     assert.equal(created, 0);
-    const holder = isolated(log);
+    const holder = isolated(t, log);
     await holder.Initialize({ sof: true });
     assert.equal(holder.sof.constructor, TestSof);
     assert.equal(created, 1);
@@ -99,10 +107,10 @@ test("SOF is created only on request, through the existing class registry", asyn
   }
 });
 
-test("supplied domain services receive Blue and complete before Initialize resolves", async () =>
+test("supplied domain services receive Blue and complete before Initialize resolves", async t =>
 {
   const log = [];
-  const holder = isolated(log);
+  const holder = isolated(t, log);
   const options = {};
   for (const name of [ "sof", "characterLibrary", "audio" ])
   {
@@ -120,10 +128,10 @@ test("supplied domain services receive Blue and complete before Initialize resol
   assert.deepEqual(log, [ "callbackMan", "resMan", "desMan", "sof", "characterLibrary", "audio" ]);
 });
 
-test("child failure propagates without invoking later children or restoring providers", async () =>
+test("child failure propagates without invoking later children or restoring providers", async t =>
 {
   const log = [];
-  const holder = isolated(log);
+  const holder = isolated(t, log);
   const error = new Error("resource startup failure");
   holder.resMan.Initialize = async () =>
   {
@@ -140,7 +148,7 @@ test("child failure propagates without invoking later children or restoring prov
   assert.deepEqual(log, [ "callbackMan" ]);
 });
 
-test("explicit global startup initializes actual core owners without loading domains", async () =>
+test("explicit global startup initializes actual core owners without loading domains", async t =>
 {
   const previous = BlueCallbackMan.useWorkers;
   BlueCallbackMan.useWorkers = false;

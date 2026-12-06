@@ -7,7 +7,6 @@
 // that forward to their bodies, the statics on BlueClasses. Modules the holder itself imports
 // call the statics: importing the `blue` instance from them would be an
 // import cycle.
-import { meta } from "#schema";
 import { BluePaths } from "./BluePaths.js";
 import { CjsBlueResOutputs } from "../io/CjsBlueResOutputs.js";
 import { BlueOS } from "./BlueOS.js";
@@ -23,9 +22,20 @@ import { CjsWwiseSoundEngineStub } from "../../global/audio/CjsWwiseSoundEngineS
  * Domain implementations are supplied or created through the class registry;
  * this layer never imports them. Enum/class registration remains shared with
  * schema so module definitions and the holder have one authoritative registry.
+ * There is one, the exported `blue`; a second construction throws.
  */
 export class CjsBlue
 {
+  /** The one holder, set by its construction; a second construction throws. */
+  static instance = null;
+
+  /** Constructs the one holder; `blue` is it. */
+  constructor()
+  {
+    if (CjsBlue.instance) throw new Error("CjsBlue is a singleton: use the exported blue");
+    CjsBlue.instance = this;
+  }
+
   /** Named enum definitions shared with schema. */
   enums = blueEnums;
 
@@ -261,7 +271,3 @@ export class CjsBlue
     return BlueClasses.findReference(from, to);
   }
 }
-
-meta.define(CjsBlue, {
-  name: "CjsBlue"
-});

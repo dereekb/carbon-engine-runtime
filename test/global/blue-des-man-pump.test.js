@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, CjsBlue, IBlueEvents } from "../../src/blue/index.js";
+import { blue, BlueOS, IBlueEvents } from "../../src/blue/index.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
@@ -171,12 +171,13 @@ test("a ticker's throw ends the tick before the desMan; the next tick ends the o
   assert.equal(lost.IsDestructed(), true);
 });
 
-test("a tick before desMan.Initialize with nothing pending does not throw", () =>
+test("a tick before desMan.Initialize with nothing pending does not throw", t =>
 {
-  const holder = new CjsBlue();
-  holder.scheduler = blue.scheduler;
-  holder.desMan = new CjsBlueDesMan();
-  holder.Tick();
+  const previous = { desMan: blue.desMan, os: blue.os };
+  t.after(() => Object.assign(blue, previous));
+  blue.desMan = new CjsBlueDesMan();
+  blue.os = new BlueOS();
+  blue.Tick();
 });
 
 test("the library's Tick is Blue's", async t =>

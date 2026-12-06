@@ -6,10 +6,8 @@ import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
 
 test("Blue composition supplies destruction services without starting the frame pump", () =>
 {
-  const holder = new CjsBlue();
-  assert.equal(holder.desMan, null);
-  assert.equal(holder.traversal, null);
-  assert.deepEqual(Array.from(holder.scenes), []);
+  assert.throws(() => new CjsBlue(), /singleton/);
+  assert.deepEqual(Array.from(blue.scenes), []);
   assert.equal(blue.desMan.constructor, CjsBlueDesMan);
   assert.equal(blue.traversal.constructor, CjsBlueTraversal);
   assert.equal(blue.desMan._traversal, null);

@@ -16,10 +16,11 @@ import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameOb
 /** The src/blue folder each named module lives in. */
 const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", blue: "." };
 
-test("Blue composition owns the resource manager and the holder keeps inert shared registries", () =>
+test("Blue composition owns the resource manager and the one holder keeps inert shared registries", () =>
 {
-  const value = new CjsBlue();
-  assert.equal(value.resMan, null);
+  assert.throws(() => new CjsBlue(), /singleton/);
+  assert.equal(CjsBlue.instance, blue);
+  const value = blue;
   assert.equal(blue.resMan.constructor, BlueResMan);
   assert.equal(value.classes.constructor, BlueClasses);
   assert.equal(value.paths.constructor, BluePaths);
@@ -42,9 +43,11 @@ test("Blue composition owns the resource manager and the holder keeps inert shar
   }
 });
 
-test("Blue Fetch routes DNA and preserves resource requests and results", async () =>
+test("Blue Fetch routes DNA and preserves resource requests and results", async t =>
 {
-  const value = new CjsBlue(), options = {privateOption: {}}, result = {};
+  const value = blue, options = {privateOption: {}}, result = {};
+  const previous = { resMan: blue.resMan, sof: blue.sof };
+  t.after(() => Object.assign(blue, previous));
   const calls = [];
   value.resMan = {Fetch(input, received) { calls.push(["resource", input, received]); return result; }};
   value.sof = {BuildFromDNA(input, received) { calls.push(["sof", input, received]); return result; }};

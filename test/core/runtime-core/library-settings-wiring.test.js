@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, CjsBlue } from "../../../src/blue/index.js";
+import { blue } from "../../../src/blue/index.js";
 import { CjsLibrary } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Tr2Renderer } from "../../../src/trinity/core/Tr2Renderer.js";
@@ -27,7 +27,6 @@ test("Library publishes the existing settings owner and late registrations reach
   assert.equal(blue.settings === settings, true, "Blue publishes the existing settings owner");
   assert.equal(blue.settings, Tr2Renderer.getSettings());
   assert.equal(library.GetConfiguration().owners.settings, blue.settings);
-  assert.equal(new CjsBlue().settings, null);
 
   blue.settings.SetValue("librarySettingsWiringLate", 0);
   class Late {}
