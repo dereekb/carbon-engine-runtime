@@ -14,7 +14,7 @@
 // module first evaluates `Tr2RenderContext extends Tr2RenderContextBase` early.
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2RenderContextEvents } from "../../../trinityal/ITr2RenderContextEvents.js";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";
 import { ConstantBufferSlot } from "#consts/render-context";
@@ -50,10 +50,12 @@ export class Tr2RenderContextBase extends IRoot
   // (`TriStepSetViewport.cpp:25`). Ours composes rather than inherits, so the
   // manager is bound to this context once and never rebound.
 
-  /** m_esm */
+  /** m_esm (Tr2RenderContext.h:35) */
+  @type.object.embed("Tr2EffectStateManager")
   _esm = new Tr2EffectStateManager().SetRenderContext(this);
 
   /** m_perObjectConstantBuffers[CBUFFER_COUNT] (Tr2RenderContext.h:60): value members, invalid until filled. */
+  @type.object.embed.array("Tr2ConstantBufferAL", ConstantBufferSlot.CBUFFER_COUNT)
   _perObjectConstantBuffers = Array.from({ length: ConstantBufferSlot.CBUFFER_COUNT }, () => new Tr2ConstantBufferAL());
 
   // m_backBuffer (h:69) and the three picking TriVariable pointers (h:71-73)
@@ -92,13 +94,12 @@ export class Tr2RenderContextBase extends IRoot
    * (h:35). It runs after Tr2RenderContext's _Destructor, so after the backend.
    *
    * Carbon: ~Tr2RenderContextBase, implicit: m_perObjectConstantBuffers, m_esm (trinity/trinity/Tr2RenderContext.h:35-60).
-   * @adapted The state manager's realized shaders, programs and layouts are released with it; Carbon's are process tables.
+   * @adapted Runs the implicit member destruction explicitly.
    */
   _Destructor()
   {
     for (const buffer of this._perObjectConstantBuffers) buffer.Destroy();
     this._esm.Destruct();
-    this._esm.ReleaseRealizedObjects();
   }
 
   /**

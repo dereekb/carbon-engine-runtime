@@ -16,7 +16,7 @@ import { exposure as be } from "#be";
 //    Tr2RenderContextBase's (h:25-74), its first base.
 //    Fork/Join parallel encoding is deliberately omitted - it exists to spread
 //    batch encoding across threads, and there is one.
-import { meta, SettingCategory } from "#schema";
+import { meta, SettingCategory, type } from "#schema";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { TextureAddressMode, TextureFilter, Topology, Tr2ColorSpace } from "#consts/render-context";
@@ -83,7 +83,12 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    * Tr2RenderContext()` then behaves exactly as Carbon compiled against its
    * stub backend does: real render-target and depth-stencil stacks, real sizes,
    * draws counted, nothing drawn, and `IsValid()` false until `CreateDevice`.
+   *
+   * Declared as an embed of Carbon's base, so it ends with this object: after
+   * this level's body and before Tr2RenderContextBase's, as C++ destroys the
+   * bases in reverse order (h:85-86).
    */
+  @type.object.embed("Tr2RenderContextAL")
   _al = new Tr2RenderContextALStub();
 
   _depthStencil = null;

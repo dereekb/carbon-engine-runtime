@@ -349,6 +349,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @carbon
    */
+  @type.object.embed("BlueWeakRef")
   _sourceSpaceObject = new BlueWeakRef();
 
   /**
@@ -357,6 +358,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @carbon
    */
+  @type.object.embed("BlueWeakRef")
   _destSpaceObject = new BlueWeakRef();
 
   /** @carbon */

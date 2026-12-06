@@ -37,10 +37,11 @@ export class Tr2TextureReference extends ITr2TextureProvider
 {
 
   /**
-   * Native by-value AL share; opaque storage, not a Blue resource edge.
-   * @type {Tr2TextureAL|null}
+   * m_texture (Tr2TextureReference.h:40): the AL texture, held by value.
+   * @type {Tr2TextureAL}
    * @carbon
    */
+  @type.object.embed("Tr2TextureAL")
   texture = new Tr2TextureAL();
 
   /**

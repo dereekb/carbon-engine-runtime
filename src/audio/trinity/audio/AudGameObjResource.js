@@ -205,6 +205,7 @@ export class AudGameObjResource extends IInitialize
    *
    * @carbon
    */
+  @type.object.embed("BlueWeakRef")
   _parentBall = new BlueWeakRef();
 
   /**

@@ -162,6 +162,7 @@ export class AudManager extends IRoot
    *
    * @carbon
    */
+  @type.object.embed("BlueWeakRef")
   _obstructionQuery = new BlueWeakRef();
 
   // CarbonEngineJS-original: the prioritization is a public collaborator so

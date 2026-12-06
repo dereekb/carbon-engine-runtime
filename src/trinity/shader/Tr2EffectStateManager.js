@@ -1475,6 +1475,19 @@ export class Tr2EffectStateManager
   }
 
   /**
+   * Releases the shaders, programs and layouts realized for this manager's context. Carbon's tables are process
+   * statics that outlive every context; ours are per context, so they go when its manager ends.
+   *
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} True.
+   */
+  OnDestruct(options)
+  {
+    this.ReleaseRealizedObjects();
+    return true;
+  }
+
+  /**
    * Explicitly releases values that Carbon releases with its state cache.
    *
    * Carbon: ~Tr2EffectStateManager, implicit: m_currentValues (trinity/trinity/Shader/Tr2EffectStateManager.h:193).

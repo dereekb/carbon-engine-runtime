@@ -5,7 +5,6 @@ import test from "node:test";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { Copier, DictReader, INotify, IInitialize } from "../../npm/dist/blue/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { Tr2TextureReference, ITr2TextureProvider, Tr2Event } from "../../npm/dist/trinity/core/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
@@ -50,9 +49,9 @@ test("provider prerequisite declares only its two native abstract methods", () =
 
 test("texture reference declarations expose live readonly properties in native order", () =>
 {
-    // The Tr2TextureAL it holds is a plain field: nothing of the abstraction layer is declared to the graph.
-  // Carbon holds the event by value (Tr2TextureReference.h:41): an embedded Tr2Event.
-  assert.deepEqual(memberRows(Tr2TextureReference).map(field => [field.name, VarEntry.typeNameOf(field), (field.structClass ?? field.edgeType?.[0] ?? null)]), [["onTextureChange", "root", "Tr2Event"]]);
+  // Carbon holds the texture and the event by value (Tr2TextureReference.h:40-41): an embedded Tr2TextureAL, which
+  // ends with the reference, and an embedded Tr2Event.
+  assert.deepEqual(memberRows(Tr2TextureReference).map(field => [field.name, VarEntry.typeNameOf(field), (field.structClass ?? field.edgeType?.[0] ?? null)]), [["texture", "root", "Tr2TextureAL"], ["onTextureChange", "root", "Tr2Event"]]);
   assert.deepEqual(propertyRows(Tr2TextureReference).map(field => field.name), ["width", "height", "depth", "type", "mipCount", "format", "arraySize", "name"]);
   for (const field of propertyRows(Tr2TextureReference))
   {
@@ -117,8 +116,7 @@ test("texture reference exposes native mutable storage and Tr2Event broadcasts",
 test("a texture reference yields no Blue resources and copies no texture or listeners", () =>
 {
   const reference = new Tr2TextureReference();
-  // The texture is a plain field, never walked; the event is an embedded Tr2Event, which is not a resource.
-  reference.texture = new (class { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; })();
+  // The texture is an embedded Tr2TextureAL and the event an embedded Tr2Event; neither is a resource.
   assert.deepEqual(blue.traversal.GetResources(reference, []), []);
   const copy = new Copier().CopyTo(reference);
   assert.equal(copy.GetTexture().IsValid(), false);
