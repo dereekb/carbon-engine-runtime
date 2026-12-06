@@ -13,11 +13,12 @@ import { SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 import { GetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import "../../support/frameLoop.js";
+import "../../support/librarySof.js";
 
 let previousServices;
 beforeEach(() =>
 {
-    previousServices = Object.fromEntries([ "resMan", "paths", "os", "sof" ]
+    previousServices = Object.fromEntries([ "resMan", "paths", "os" ]
         .map(name => [ name, blue[name] ]));
 });
 afterEach(() => Object.assign(blue, previousServices));
@@ -32,7 +33,7 @@ async function initialize(library, options)
 
 function services()
 {
-    return { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null };
+    return { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() };
 }
 
 function gpuHost(t, adapter)
@@ -221,11 +222,10 @@ test("Tny delegates canvas startup to Initialize and never acquires independentl
     t.mock.method(CjsLibrary.prototype, "Initialize", async function(options) {
         assert.equal(options.canvas, canvas);
         assert.equal(options.alphaMode, "premultiplied");
-        assert.equal(options.sof, null);
         throw stopped;
     });
     const host = new Tny();
-    await assert.rejects(host.Initialize({ canvas, alphaMode: "premultiplied", services: { sof: null } }), error => error === stopped);
+    await assert.rejects(host.Initialize({ canvas, alphaMode: "premultiplied" }), error => error === stopped);
     assert.equal(host.library, null);
     assert.equal(Tny.instance, null);
 });

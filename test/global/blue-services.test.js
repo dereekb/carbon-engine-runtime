@@ -9,7 +9,6 @@ import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.
 import * as blueModule from "../../npm/dist/blue/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 
@@ -26,7 +25,8 @@ test("Blue composition owns the resource manager and the one holder keeps inert 
   assert.equal(value.paths.constructor, BluePaths);
   assert.equal(value.os.constructor, BlueOS);
   assert.equal(value.enums, blue.enums);
-  assert.equal(value.sof, null);
+  assert.equal("sof" in value, false, "the SOF is the library's");
+  assert.equal("Fetch" in value, false, "Blue has no Fetch; the library's routes");
   assert.equal("audio" in value, false, "audio is the library's, not Blue's");
   assert.equal(value.os.IsRegisteredForTicks(value.resMan), false);
   assert.equal(value.os.GetInfo().pumpTicksTotal, 0);
@@ -42,32 +42,9 @@ test("Blue composition owns the resource manager and the one holder keeps inert 
   }
 });
 
-test("Blue Fetch routes DNA and preserves resource requests and results", async t =>
-{
-  const value = blue, options = {privateOption: {}}, result = {};
-  const previous = { resMan: blue.resMan, sof: blue.sof };
-  t.after(() => Object.assign(blue, previous));
-  const calls = [];
-  value.resMan = {Fetch(input, received) { calls.push(["resource", input, received]); return result; }};
-  value.sof = {BuildFromDNA(input, received) { calls.push(["sof", input, received]); return result; }};
-  for (const dna of ["chjita:caldarinavy:caldari", "mdeha01:deathless:deathless:layout?deathless_hangar"])
-  {
-    assert.equal(await value.Fetch(dna, options), result);
-    assert.deepEqual(calls.pop(), ["sof", dna, options]);
-  }
-  for (const resource of ["res:/thing:black:part", "dynamic:/inspacevideos:a:b", "http://localhost:5510/a:b", "res:\\thing:a:b", "hull:faction", {path: "res:/x.black"}])
-  {
-    assert.equal(await value.Fetch(resource, options), result);
-    assert.deepEqual(calls.pop(), ["resource", resource, options]);
-  }
-  const failure = new Error("provider failure");
-  value.resMan = {Fetch() { throw failure; }};
-  await assert.rejects(value.Fetch("res:/x.black"), error => error === failure);
-});
-
 function startupFixture(t)
 {
-  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal", "sof" ];
+  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal" ];
   const previous = Object.fromEntries(keys.map(key => [ key, blue[key] ]));
   const useWorkers = BlueCallbackMan.useWorkers;
   Object.assign(blue, {
@@ -76,8 +53,7 @@ function startupFixture(t)
     os: new BlueOS(),
     callbackMan: new BlueCallbackMan(),
     desMan: new CjsBlueDesMan(),
-    traversal: new CjsBlueTraversal(),
-    sof: null
+    traversal: new CjsBlueTraversal()
   });
   BlueCallbackMan.useWorkers = false;
   t.after(() =>
@@ -87,69 +63,23 @@ function startupFixture(t)
   });
 }
 
-test("explicit Blue startup awaits supplied domains and keeps its core services", async t =>
+test("explicit Blue startup starts its own children and keeps its core services", async t =>
 {
   startupFixture(t);
   const core = [ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan, blue.traversal ];
-  let enter, release;
-  const entered = new Promise(resolve =>
-  {
-    enter = resolve;
-  });
-  const waiting = new Promise(resolve =>
-  {
-    release = resolve;
-  });
-  const result = {}, options = { marker: {} };
-  const calls = [];
-  const sof = {
-    async Initialize(received)
-    {
-      assert.equal(received, blue);
-      enter();
-      await waiting;
-    },
-    async BuildFromDNA(value, received)
-    {
-      calls.push([ value, received ]);
-      return result;
-    }
-  };
-  const started = blue.Initialize({ sof });
-  await entered;
+  assert.equal(await blue.Initialize(), blue);
   assert.equal(blue.os._tickers.filter(row => row.cookie === "BeResMan").length, 1);
   assert.equal(blue.os._tickers.filter(row => row.cookie === "BeCallbackMan").length, 1);
-  release();
-  assert.equal(await started, blue);
   assert.deepEqual([ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan, blue.traversal ], core);
-  assert.equal(blue.sof, sof);
   assert.equal(blue.resMan.GetPendingLoads(), 0);
-  assert.equal(await cjs.Fetch("a:b:c", options), result);
-  assert.deepEqual(calls, [[ "a:b:c", options ]]);
 });
 
-test("Blue holds neither audio nor characters: audio's slot is AudGameObjResource's own", () =>
+test("Blue holds neither audio, characters nor the SOF: audio's slot is AudGameObjResource's own", () =>
 {
   assert.equal("characterLibrary" in blue, false);
+  assert.equal("sof" in blue, false);
   assert.equal("audio" in blue, false);
   assert.equal(AudGameObjResource.backend.constructor, CjsWwiseSoundEngineStub);
-});
-
-test("a domain startup failure propagates without undoing completed child startup", async t =>
-{
-  startupFixture(t);
-  const failure = new Error("SOF startup failed");
-  const sof = {
-    async Initialize()
-    {
-      throw failure;
-    }
-  };
-  await assert.rejects(blue.Initialize({ sof }), error => error === failure);
-  assert.equal(blue.sof, sof);
-  assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
-  assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
-  assert.equal(blue.desMan._traversal, blue.traversal);
 });
 
 test("the retired service installer is absent", () =>

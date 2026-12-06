@@ -3,7 +3,7 @@ import test from "node:test";
 import { blue, BeCallbackMan, BlueCallbackMan } from "../../src/blue/index.js";
 
 /** Blue's own children, put back after each test that stands in for them. */
-const real = Object.fromEntries([ "callbackMan", "resMan", "desMan", "sof" ]
+const real = Object.fromEntries([ "callbackMan", "resMan", "desMan" ]
   .map(name => [ name, blue[name] ]));
 
 /** The one `blue` with logging stand-ins for its children; the test's end puts the real ones back. */
@@ -11,7 +11,6 @@ function isolated(t, log)
 {
   const holder = blue;
   t.after(() => Object.assign(blue, real));
-  Object.assign(blue, { sof: null });
   for (const name of [ "callbackMan", "resMan", "desMan" ])
   {
     holder[name] = {
@@ -57,71 +56,6 @@ test("Blue awaits each child in dependency order and retains its composed core i
   assert.equal(await started, holder);
   assert.deepEqual(log, [ "callback-start", "callback-end", "resMan", "desMan" ]);
   assert.deepEqual([ holder.callbackMan, holder.resMan, holder.desMan, holder.paths, holder.os ], original);
-  assert.equal(holder.sof, null);
-});
-
-test("explicit SOF creation refuses an absent registry entry before starting children", async t =>
-{
-  const log = [];
-  const holder = isolated(t, log);
-  assert.equal(holder.classes.GetClassRegistration("EveSOF"), null);
-  await assert.rejects(holder.Initialize({ sof: true }), /EveSOF.*registered/);
-  assert.deepEqual(log, []);
-});
-
-test("SOF is created only on request, through the existing class registry", async t =>
-{
-  const log = [];
-  let created = 0;
-  class TestSof
-  {
-    constructor()
-    {
-      created++;
-    }
-
-    async Initialize(received)
-    {
-      assert.equal(received.sof, this);
-      log.push("sof");
-    }
-  }
-  blue.classes.RegisterClasses([ { name: "EveSOF", type: TestSof } ]);
-  try
-  {
-    await isolated(t, []).Initialize();
-    assert.equal(created, 0);
-    const holder = isolated(t, log);
-    await holder.Initialize({ sof: true });
-    assert.equal(holder.sof.constructor, TestSof);
-    assert.equal(created, 1);
-    assert.deepEqual(log, [ "callbackMan", "resMan", "desMan", "sof" ]);
-  }
-  finally
-  {
-    blue.classes.UnregisterClasses([ { name: "EveSOF" } ]);
-  }
-});
-
-test("supplied domain services receive Blue and complete before Initialize resolves", async t =>
-{
-  const log = [];
-  const holder = isolated(t, log);
-  const options = {};
-  for (const name of [ "sof" ])
-  {
-    options[name] = {
-      async Initialize(received)
-      {
-        assert.equal(received, holder);
-        assert.equal(holder[name], this);
-        await Promise.resolve();
-        log.push(name);
-      }
-    };
-  }
-  await holder.Initialize(options);
-  assert.deepEqual(log, [ "callbackMan", "resMan", "desMan", "sof" ]);
 });
 
 test("child failure propagates without invoking later children or restoring providers", async t =>
@@ -133,14 +67,7 @@ test("child failure propagates without invoking later children or restoring prov
   {
     throw error;
   };
-  const sof = {
-    async Initialize()
-    {
-      log.push("unexpected sof");
-    }
-  };
-  await assert.rejects(holder.Initialize({ sof }), caught => caught === error);
-  assert.equal(holder.sof, sof);
+  await assert.rejects(holder.Initialize(), caught => caught === error);
   assert.deepEqual(log, [ "callbackMan" ]);
 });
 
@@ -157,7 +84,7 @@ test("explicit global startup initializes actual core owners without loading dom
     assert.equal(blue.desMan._traversal, blue.traversal);
     assert.equal(blue.desMan._scenes, blue.scenes);
     assert.notEqual(blue.desMan._claimsPlan, null);
-    assert.equal(blue.sof, null);
+    assert.equal("sof" in blue, false, "the SOF is the library's");
     assert.equal(blue.resMan.GetPendingLoads(), 0);
   }
   finally

@@ -4,7 +4,6 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../../blue/exposure/INotify.js";
 import { Copier } from "../../blue/exposure/Copier.js";
-import { blue } from "../../blue/index.js";
 import { cjs } from "../../core/CjsLibrary.js";
 import { EveTurretSet } from "../../trinity/eve/attachment/turrets/EveTurretSet.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
@@ -253,8 +252,8 @@ export class TnySlot extends ICjsGraphRoot
     async _Paint(set, faction)
     {
         const dna = this.owner.identity?.dna ?? null;
-        if (faction) await blue.sof.SetupTurretMaterialFromFaction(set, faction);
-        else if (dna) await blue.sof.SetupTurretMaterialFromDNA(set, dna);
+        if (faction) await cjs.sof.SetupTurretMaterialFromFaction(set, faction);
+        else if (dna) await cjs.sof.SetupTurretMaterialFromDNA(set, dna);
     }
 
     /**

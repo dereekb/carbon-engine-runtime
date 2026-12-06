@@ -230,14 +230,12 @@ export class Tny
      * @param {string[]} [options.preference] Backends to try, default `["webgpu", "webgl2"]`.
      * @param {string|null} [options.scene] An EveSpaceScene resource path; omitted, an empty EveSpaceScene.
      * @param {object} [options.configuration] The library's configuration; its `effects` replace the backend's.
-     * @param {object} [options.services] Domain services passed to the library's Initialize; Blue core references stay fixed.
-     * @param {object|boolean|null} [options.services.sof] SOF instance, true for registry creation, or null to omit; absent uses Library defaults.
      * @param {string} [options.shaderModel="depth"] Shader model: lo, hi or depth.
      * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.
      * @returns {Promise<Tny>} This host.
      */
-    async Initialize({ canvas, resources = null, preference, scene = null, configuration = {}, services = {},
+    async Initialize({ canvas, resources = null, preference, scene = null, configuration = {},
         shaderModel = "depth", alphaMode = "opaque", pixelRatio = globalThis.devicePixelRatio || 1 } = {})
     {
         if (this.library) throw new Error("Tny is already initialized.");
@@ -253,7 +251,7 @@ export class Tny
             const library = this.library = engine.cjs;
             if (resources)
                 configuration = { ...configuration, paths: { ...configuration.paths, tny: new engine.CjsBlueResFileSystemFetch(resources) } };
-            await library.Initialize({ ...services, configuration, canvas, preference, alphaMode, shaderModel });
+            await library.Initialize({ configuration, canvas, preference, alphaMode, shaderModel });
             this.backend = library.backend;
 
             // The effect configuration the library committed, the backend's or the handler's.

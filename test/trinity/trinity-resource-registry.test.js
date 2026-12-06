@@ -11,6 +11,7 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { CjsTrinity, trinity, TriDevice, CjsTriDeviceResources, TriStorageFlags, Tr2Renderer } from "../../npm/dist/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { cjs } from "../../npm/dist/core/index.js";
+import "../support/librarySof.js";
 
 let previousResources, previousGenerations;
 beforeEach(() => {
@@ -133,7 +134,7 @@ test("the library builds the device for its backend's abstraction layer and star
   const library = cjs;
   const rule = CjsTriDeviceResources.resourceIdleRule, interval = CjsTriDeviceResources.resourceSweepInterval;
   await assert.rejects(library.Initialize({ configuration: { deviceResources: { idleRule: -1 } } }), /Invalid configuration entry/);
-  await library.Initialize({ configuration: { deviceResources: { idleRule: 5, sweepInterval: 20 } }, sof: null });
+  await library.Initialize({ configuration: { deviceResources: { idleRule: 5, sweepInterval: 20 } } });
   try
   {
     assert.notEqual(trinity.device, null);

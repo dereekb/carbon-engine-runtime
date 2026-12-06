@@ -18,6 +18,7 @@ import { TriCurveSet } from "../../npm/dist/trinity/curves/TriCurveSet.js";
 import { Tr2CurveScalar } from "../../npm/dist/trinity/curves/curve/Tr2CurveScalar.js";
 import { TriValueBinding } from "../../npm/dist/trinity/core/binding/TriValueBinding.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
+import "../support/librarySof.js";
 
 const DNA = "hangar:faction:race";
 const SHIP_DNA = "ship:faction:race";
@@ -105,7 +106,7 @@ async function Library(t, seconds = 30, dockerLimit = Infinity)
 {
     const library = cjs;
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const station = LayoutHangar(), dockers = [], ships = [], fetched = [], overlay = SkinChangeOverlay();
     t.mock.method(library, "Fetch", async source =>
     {

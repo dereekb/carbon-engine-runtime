@@ -29,7 +29,7 @@ export async function configureResourceManager(resMan, configuration = {})
   for (const [section, entries] of Object.entries(CopyConfiguration(configuration)))
     requested[section] = { ...requested[section], ...entries };
   cjs._ApplyConfiguration(requested);
-  await blue.Initialize({ sof: null });
+  await blue.Initialize();
   await cjs.character.Initialize();
   return resMan;
 }
@@ -37,7 +37,7 @@ export async function configureResourceManager(resMan, configuration = {})
 let previousServices;
 beforeEach(() =>
 {
-  previousServices = Object.fromEntries([ "resMan", "paths", "os", "sof" ]
+  previousServices = Object.fromEntries([ "resMan", "paths", "os" ]
     .map(name => [ name, blue[name] ]));
 });
 afterEach(() => {

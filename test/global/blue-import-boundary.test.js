@@ -77,7 +77,7 @@ test(`Blue imports stay inert with ${first} evaluated first`, () =>
       assert.equal(shared.blue.resMan.workerLoader.worker, null);
       assert.equal(shared.blue.os.IsRegisteredForTicks(shared.blue.resMan), false);
       assert.throws(() => new shared.CjsBlue(), /singleton/);
-      assert.equal(shared.blue.sof, null);
+      assert.equal("sof" in shared.blue, false);
     `
   ], {
     cwd: path.join(packageRoot, "npm"),

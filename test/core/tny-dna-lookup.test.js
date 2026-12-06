@@ -22,9 +22,6 @@ const BARE = { target: "eve", build: "1", typeID: "587", graphicID: "46", skinID
 const SKIN = { ...BARE, skinID: "1234", skinMaterialID: "5", materialSetID: "6", graphicMaterialSetID: "6",
     skinName: "Rifter Rust", materialSetName: "rust", dna: SKINNED };
 
-/** A SOF catalog that knows every hull, faction and race: enough for EveSOFDNA's own parse of a DNA string. */
-const CATALOG = { GetHullData: () => ({}), GetFactionData: () => ({}), GetRaceData: () => ({}), GetPatternData: () => null,
-    GetGenericData: () => ({}) };
 
 /**
  * A TnyServiceAPI over a stand-in transport that answers each URL as `answer` says.
@@ -52,12 +49,6 @@ function api(answer)
  */
 function setup(t, service = null)
 {
-    const previous = blue.sof;
-    t.after(() =>
-    {
-        blue.sof = previous;
-    });
-    blue.sof = { dataMgr: CATALOG };
     const native = new EveShip2(), fetched = [];
     t.mock.method(cjs, "Fetch", async source =>
     {

@@ -7,8 +7,8 @@ Summary: Compose existing resource registrations and settings through CjsLibrary
 
 There is one library, the exported `cjs`; a second `CjsLibrary` throws. It holds each
 domain's root: `cjs.blue` (the global `blue`), `cjs.trinity` (the global `trinity`),
-`cjs.backend` (`CjsLibraryBackend`), `cjs.audio` (`CjsAudioMan`) and `cjs.character`
-(`CjsAvatarFactory`). Importing it and constructing it start nothing. A host decides
+`cjs.backend` (`CjsLibraryBackend`), `cjs.sof` (`CjsLibrarySOF`, the SOF's door),
+`cjs.audio` (`CjsAudioMan`) and `cjs.character` (`CjsAvatarFactory`). Importing it and constructing it start nothing. A host decides
 the options it passes to `cjs.Initialize`, when it calls it, and when it calls
 `cjs.Tick()` from its own frame loop.
 
@@ -20,16 +20,16 @@ merge), validates them, and keeps no copy. It picks and realizes the backend
 (`cjs.backend`, whose decision handler may patch the configuration), writes the
 settings into `blue.settings` (forced values held), runs the registrations on
 Blue's owners, commits the effect and texture-load policies, starts Blue, starts
-Trinity on the backend's device, then the audio and character roots. After it,
+Trinity on the backend's device, then the SOF, audio and character roots. After it,
 settings change through `cjs.blue.settings` and file systems through
 `cjs.blue.paths`; there is no configuration readback. `Shutdown` ends Trinity, the
 backend and the audio; Blue's services stay alive.
 
-The default SOF is configured to acquire its catalog lazily through the installed
-resource manager and paths. Supplying a preconfigured SOF preserves its setup;
-`sof: null` disables DNA builds. Initialization itself does not fetch the catalog.
-`Fetch` routes DNA to SOF and paths to resMan. A host must pump Blue while
-awaiting resources; Fetch does not create another loop.
+The library's SOF door reads its catalogue lazily by default: its start reads
+generic.black, and each DNA fetches only the records it needs, through resMan.
+`Fetch` routes DNA to `cjs.sof` and everything else to resMan; `awaitResources`
+waits through resMan's `Watch`. A host must pump Blue while awaiting resources;
+Fetch does not create another loop.
 
 Supported entry shapes are the existing owner inputs: `formats` classes or
 `{ Format, defaults }`, `resourceTypes` classes or `{ Constructor, ...options }`,

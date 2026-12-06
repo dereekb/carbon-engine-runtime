@@ -11,12 +11,13 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
 import "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
+import "../../support/librarySof.js";
 
 // Core reference isolation is test setup; Library does not replace Blue's services.
 let previous;
 beforeEach(() =>
 {
-  previous = { os: blue.os, sof: blue.sof };
+  previous = { os: blue.os };
   blue.os = new BlueOS();
 });
 afterEach(() => Object.assign(blue, previous));
@@ -69,7 +70,7 @@ test("newBloom is unavailable and held off, whatever is requested or written", a
 {
   const library = cjs;
   t.after(() => library.Shutdown());
-  await library.Initialize({ configuration: { settings: { newBloom: true } }, sof: null });
+  await library.Initialize({ configuration: { settings: { newBloom: true } } });
   const settings = Tr2Renderer.getSettings();
   assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "EVE's shaders support only the old bloom" });
   assert.equal(settings.GetValue("newBloom"), false);
@@ -97,7 +98,7 @@ test("Initialize starts the library's audio: the sound engine in audio's slot is
   AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   const library = cjs;
   t.after(() => library.Shutdown());
-  await library.Initialize({ sof: null });
+  await library.Initialize();
   assert.equal(AudGameObjResource.backend._initialized, true, "AK::SoundEngine::Init on the silent stub");
 });
 
@@ -150,7 +151,7 @@ test("the other backend's settings are unavailable once a backend is attached", 
   t.after(() => library.Shutdown());
   assert.equal(library.GetSettingAvailability("webgpuMaxBufferSize").available, true, "no backend yet");
   RealizeAs(t, "webgl2");
-  await library.Initialize({ sof: null });
+  await library.Initialize();
   assert.deepEqual(library.GetSettingAvailability("webgpuMaxBufferSize"), { available: false, reason: "WebGPU only" });
   assert.equal(library.GetSettingAvailability("webgl2LightAveraging").available, true);
   assert.equal(library.GetSettingAvailability("eveSpaceSceneDynamicLighting").available, true);
@@ -168,7 +169,7 @@ for (const [ backend, on ] of [ [ "webgpu", false ], [ null, false ], [ "webgl2"
     const library = cjs;
     t.after(() => library.Shutdown());
     RealizeAs(t, backend);
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, on);
     assert.equal(Tr2Renderer.getSettings().GetValue("characterPublishSrgb"), on);
     // The setting is WebGL2's: GPU-free and WebGPU backends leave it unavailable.

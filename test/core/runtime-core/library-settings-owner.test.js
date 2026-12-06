@@ -4,6 +4,7 @@ import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js"
 import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Backend, SettingCategory, SettingApplies } from "../../../src/global/blueexposure/meta.js";
+import "../../support/librarySof.js";
 
 function register(name, value, applies = SettingApplies.ALWAYS)
 {
@@ -15,14 +16,14 @@ function register(name, value, applies = SettingApplies.ALWAYS)
 async function start(t, configuration = {})
 {
     const library = cjs;
-    const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof };
+    const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
     Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() });
     t.after(async () =>
     {
         await library.Shutdown();
         Object.assign(blue, previous);
     });
-    await library.Initialize({ configuration: { callbackMan: { useWorkers: false }, ...configuration }, sof: null });
+    await library.Initialize({ configuration: { callbackMan: { useWorkers: false }, ...configuration } });
     assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
     return library;
 }

@@ -70,10 +70,10 @@ No WebGL export or placeholder is added before a maintained implementation exist
 
 `@carbonenginejs/runtime/core` owns application composition: the one library,
 `cjs`, whose imports and construction are inert. It holds each domain's root
-(`cjs.blue`, `cjs.trinity`, `cjs.backend`, `cjs.audio`, `cjs.character`).
+(`cjs.blue`, `cjs.trinity`, `cjs.backend`, `cjs.sof`, `cjs.audio`, `cjs.character`).
 `cjs.Initialize` picks and realizes the backend, applies the configuration to its
-owners, starts Blue, then Trinity on the backend's device, then audio and
-characters; the host drives frames with `cjs.Tick()`. It keeps no copy of the
+owners, starts Blue, then Trinity on the backend's device, then the SOF, audio and
+characters; `cjs.Fetch` routes DNA to the SOF and the rest to resMan; the host drives frames with `cjs.Tick()`. It keeps no copy of the
 configuration; settings change afterwards through `cjs.blue.settings`. `Shutdown`
 ends Trinity, the backend and the audio, and leaves Blue's services alive. See the
 core source README for configuration shapes and partial-failure behavior.

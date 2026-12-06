@@ -128,23 +128,8 @@ test("no-overlay damage writes reach the native owner", t =>
 });
 test("missing parser identity parts use empty strings", t =>
 {
-    const previous = blue.sof;
-    t.after(() =>
-    {
-        blue.sof = previous;
-    });
-    blue.sof = { dataMgr: {} };
-    // The wrapper boundary is exercised with a parser reporting valid but absent names.
-    // No real content parse or SOF service is claimed by this controlled result.
-    t.mock.method(EveSOFDNA.prototype, "Setup", function ()
-    {
-        this.hullDatas = [ {} ];
-        this.factionData = {};
-        this.raceData = {};
-        this.hullNames = [];
-        this.factionName = "";
-        this.raceName = "";
-    });
+    // The wrapper boundary is exercised with a parse reporting valid but absent names.
+    t.mock.method(EveSOFDNA, "parse", dna => ({ dna, hullNames: [], factionName: "", raceName: "", commands: new Map(), parseError: null }));
     const identity = new TnySpaceObject()._Identity("hull:faction:race");
     assert.equal(identity.dna, "hull:faction:race");
     for (const key of [ "hull", "faction", "race" ]) assert.equal(identity[key], "", key);

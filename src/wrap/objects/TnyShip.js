@@ -5,7 +5,6 @@ import { TnyMobile } from "./TnyMobile.js";
 import { TnyShipIdentity } from "./TnyShipIdentity.js";
 import { TnySkinIdentity } from "./TnySkinIdentity.js";
 import { EveSOFDNA } from "../../sof/EveSOFDNA.js";
-import { blue } from "../../blue/index.js";
 
 /** Members a UI writes and the wrapper hears. */
 const VALUE = meta.READWRITE | meta.NOTIFY | meta.PERSIST;
@@ -200,9 +199,7 @@ export class TnyShip extends TnyMobile
      */
     static _SkinMaterial(dna)
     {
-        const parsed = new EveSOFDNA();
-        parsed.Setup(dna, blue.sof.dataMgr);
-        return parsed.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_MATERIAL)?.join(";") ?? "";
+        return EveSOFDNA.parse(dna).commands.get("material")?.join(";") ?? "";
     }
 
     /**

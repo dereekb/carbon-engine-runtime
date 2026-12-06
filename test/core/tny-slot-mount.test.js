@@ -20,20 +20,21 @@ function fixture(t)
     slot.locatorName = "locator_turret_";
     slot.number = 1;
     const library = cjs;
-    const previousSof = blue.sof;
     const paints = [];
-    blue.sof = {
+    // The library's SOF door paints through a stand-in the test may replace; it records what it is asked.
+    const sof = {
         async SetupTurretMaterialFromFaction(set, faction) { paints.push([set, faction]); },
         async SetupTurretMaterialFromDNA(set, dna) { paints.push([set, dna]); }
     };
-    t.after(() => { blue.sof = previousSof; });
+    for (const name of [ "SetupTurretMaterialFromFaction", "SetupTurretMaterialFromDNA" ])
+        t.mock.method(cjs.sof, name, (...args) => sof[name](...args));
     t.mock.method(ship, "RebuildTurretPositions", () => {});
-    return { slot, ship, library, paints };
+    return { slot, ship, library, paints, sof };
 }
 
 test("Mount awaits the resource, firing setup and material before publishing", async t =>
 {
-    const { slot, ship, library } = fixture(t);
+    const { slot, ship, library, sof } = fixture(t);
     const load = deferred(), firing = deferred(), paint = deferred(), painting = deferred();
     const set = new EveTurretSet(), fx = {};
     set.firingEffectResPath = "res:/firing.black";
@@ -47,7 +48,7 @@ test("Mount awaits the resource, firing setup and material before publishing", a
         return firing.promise;
     });
     t.mock.method(set, "SetFiringEffect", value => assert.equal(value, fx));
-    t.mock.method(blue.sof, "SetupTurretMaterialFromDNA", async (value, dna) =>
+    t.mock.method(sof, "SetupTurretMaterialFromDNA", async (value, dna) =>
     {
         assert.equal(value, set);
         assert.equal(dna, "hull:faction:race");
@@ -84,11 +85,11 @@ test("same path joins acquisition and reuses the mounted set", async t =>
 
 test("same-path faction change repaints without reloading and remains awaitable", async t =>
 {
-    const { slot, paints } = fixture(t), set = new EveTurretSet();
+    const { slot, paints, sof } = fixture(t), set = new EveTurretSet();
     const fetch = t.mock.method(slot, "_Load", async () => set);
     assert.equal(await slot.Mount("res:/weapon.black", "first"), true);
     const paint = deferred(), entered = deferred();
-    t.mock.method(blue.sof, "SetupTurretMaterialFromFaction", async (value, faction) =>
+    t.mock.method(sof, "SetupTurretMaterialFromFaction", async (value, faction) =>
     {
         assert.equal(value, set);
         assert.equal(faction, "second");
@@ -228,10 +229,10 @@ test("same-path faction changes during acquisition use the last faction without 
 
 test("same-path asynchronous repaints finish in requested order", async t =>
 {
-    const { slot } = fixture(t), set = new EveTurretSet(), first = deferred(), entered = deferred(), order = [];
+    const { slot, sof } = fixture(t), set = new EveTurretSet(), first = deferred(), entered = deferred(), order = [];
     t.mock.method(slot, "_Load", async () => set);
     assert.equal(await slot.Mount("res:/weapon.black"), true);
-    t.mock.method(blue.sof, "SetupTurretMaterialFromFaction", async (_set, faction) =>
+    t.mock.method(sof, "SetupTurretMaterialFromFaction", async (_set, faction) =>
     {
         order.push(`start:${faction}`);
         if (faction === "first") { entered.resolve(); await first.promise; }
@@ -261,11 +262,11 @@ test("an earlier successful load cannot publish after unmount and remount of the
 
 test("failed same-path repaint keeps membership and can retry without reacquisition", async t =>
 {
-    const { slot, ship } = fixture(t), set = new EveTurretSet();
+    const { slot, ship, sof } = fixture(t), set = new EveTurretSet();
     const fetch = t.mock.method(slot, "_Load", async () => set);
     t.mock.method(console, "error", () => {});
     assert.equal(await slot.Mount("res:/weapon.black", "first"), true);
-    const paint = t.mock.method(blue.sof, "SetupTurretMaterialFromFaction", async value =>
+    const paint = t.mock.method(sof, "SetupTurretMaterialFromFaction", async value =>
     {
         value.name = "partial material update";
         throw new Error("paint failed");
@@ -283,11 +284,11 @@ test("failed same-path repaint keeps membership and can retry without reacquisit
 
 test("failed repaint does not discard a newer queued repaint", async t =>
 {
-    const { slot } = fixture(t), set = new EveTurretSet(), failed = deferred(), entered = deferred(), calls = [];
+    const { slot, sof } = fixture(t), set = new EveTurretSet(), failed = deferred(), entered = deferred(), calls = [];
     t.mock.method(slot, "_Load", async () => set);
     t.mock.method(console, "error", () => {});
     assert.equal(await slot.Mount("res:/weapon.black"), true);
-    t.mock.method(blue.sof, "SetupTurretMaterialFromFaction", async (_set, faction) =>
+    t.mock.method(sof, "SetupTurretMaterialFromFaction", async (_set, faction) =>
     {
         calls.push(faction);
         if (faction === "first") { entered.resolve(); await failed.promise; }

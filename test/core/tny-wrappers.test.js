@@ -20,6 +20,7 @@ import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { dirtLevelFromWeeks } from "../../npm/dist/wrap/objects/TnySpaceObject.js";
 import { Tr2PostProcess2 } from "../../npm/dist/trinity/postProcess/Tr2PostProcess2.js";
+import "../support/librarySof.js";
 
 test("mobile wrapper teardown visits slots before detaching base listeners", () =>
 {
@@ -42,7 +43,7 @@ test("ship acquisition preserves the library contract and starts controllers wit
 {
     const library = cjs, ship = new EveShip2();
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const fetch = t.mock.method(library, "Fetch", async (source, received) =>
     {
         assert.equal(source, "hull:faction:race");
@@ -67,7 +68,7 @@ test("ship acquisition rejects null, incompatible graphs and provider/controller
 {
     const library = cjs;
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     let result = null;
     const fetch = t.mock.method(library, "Fetch", async () => result);
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), /live EveShip2/);
@@ -92,7 +93,7 @@ test("Fetch waits on resMan's Watch only when awaitResources is set, and forward
 {
     const library = cjs, ship = new EveShip2();
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const { blue } = await import("../../npm/dist/blue/index.js");
     const fetch = t.mock.method(blue.resMan, "Fetch", async (_path, received) =>
     {
@@ -113,7 +114,7 @@ test("scene acquisition and adaptation preserve the existing scene and failures"
     const library = cjs, scene = new EveSpaceScene();
     t.after(() => scene.Destruct());
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const options = { callerOption: {} };
     t.mock.method(library, "Fetch", async (path, received) =>
     {
@@ -165,7 +166,7 @@ test("scene post process loads a template by name or path and restores the autho
     const library = cjs, nativeScene = new EveSpaceScene();
     t.after(() => nativeScene.Destruct());
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const authored = new Tr2PostProcess2(), loaded = new Tr2PostProcess2();
     nativeScene.postprocess = authored;
     const paths = [];
@@ -203,7 +204,7 @@ test("scene Fetch wraps each object in its most specific wrapper and adds it", a
     const library = cjs, nativeScene = new EveSpaceScene();
     t.after(() => nativeScene.Destruct());
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const objects = { ship: new EveShip2(), station: new EveStation2(), mobile: new EveMobile() };
     for (const object of Object.values(objects)) t.mock.method(object, "StartControllers");
     t.mock.method(library, "Fetch", async source => objects[source.split(":")[0]] ?? null);

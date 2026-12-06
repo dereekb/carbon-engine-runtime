@@ -4,6 +4,7 @@ import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js"
 import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Backend } from "../../../src/global/blueexposure/meta.js";
+import "../../support/librarySof.js";
 
 test("the library's audio and characters come with it, and its backend decides the avatar's sRGB copies", async t =>
 {
@@ -14,7 +15,7 @@ test("the library's audio and characters come with it, and its backend decides t
   assert.notEqual(settings.FindSetting("characterAreaBatches"), null);
 
   const library = cjs;
-  const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof };
+  const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
   t.after(async () =>
   {
     await library.Shutdown();
@@ -24,22 +25,16 @@ test("the library's audio and characters come with it, and its backend decides t
   const resMan = new BlueResMan();
   const paths = new BluePaths();
   const os = new BlueOS();
-  const sof = {
-    async Initialize(received)
-    {
-      assert.equal(received, blue);
-    }
-  };
+  t.mock.method(library.sof, "Initialize", async () => library.sof);
   Object.assign(blue, { resMan, paths, os });
   await library.Initialize({ configuration: {
     callbackMan: { useWorkers: false },
     settings: { characterPublishSrgb: true }
-  }, sof });
+  } });
   assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
   assert.equal(blue.resMan, resMan);
   assert.equal(blue.paths, paths);
   assert.equal(blue.os, os);
-  assert.equal(blue.sof, sof);
   const { CjsAvatarDollPublisher } = await import("../../../src/character/avatar/CjsAvatarDollPublisher.js");
   assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, false, "only a WebGL2 backend turns the sRGB copies on");
   assert.equal(settings.GetValue("characterPublishSrgb"), false);

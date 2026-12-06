@@ -5,6 +5,7 @@ import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Tr2Renderer } from "../../../src/trinity/core/Tr2Renderer.js";
 import { meta, Backend, SettingCategory } from "../../../src/global/blueexposure/meta.js";
+import "../../support/librarySof.js";
 
 test("Library publishes the existing settings owner and late registrations reach it", async t =>
 {
@@ -20,9 +21,9 @@ test("Library publishes the existing settings owner and late registrations reach
   await library.Initialize({ configuration: {
     callbackMan: { useWorkers: false },
     settings: { librarySettingsWiringRegistered: 4 }
-  }, sof: null });
+  } });
   assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
-  assert.equal(blue.sof, null);
+  assert.equal("sof" in blue, false);
   assert.equal(owner.value, 4);
   assert.equal(blue.settings === settings, true, "Blue publishes the existing settings owner");
   assert.equal(blue.settings, Tr2Renderer.getSettings());

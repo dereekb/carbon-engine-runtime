@@ -11,6 +11,7 @@ import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.j
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { selectCompression } from "../../../npm/dist/resource/codecs/bcn/core/compressionPolicy.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
+import "../../support/librarySof.js";
 
 const proof = () => ({ sample: { status: "proven" }, filter: { status: "proven" }, texture3D: { status: "unproven" } });
 const proofs = () => Object.fromEntries(["bc1-rgba-unorm", "bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"].map(name => [name, proof()]));
@@ -66,7 +67,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         [76,32],[80,4],[84,0x30315844],[108,0x1000],[128,source.description.format],[132,3],[140,1]])
         header.setUint32(offset, value, true);
     bytes.set(source.data,148);
-    const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null };
+    const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() };
     const library = cjs;
     const configuration = { backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
         settings, callbackMan: { threadCount: 1 }, resMan: { source: { Read: () => bytes } } };
@@ -76,7 +77,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
     {
         return start.call(this, { configuration, ...options });
     });
-    const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof };
+    const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
     Object.assign(blue, { resMan: owners.resMan, paths: owners.paths, os: owners.os });
     t.after(async () =>
     {
@@ -84,7 +85,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         Object.assign(blue, previous);
     });
     if (initialize) {
-        await library.Initialize({ sof: null, canvas });
+        await library.Initialize({ canvas });
         assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
     }
     return { library, owners };
@@ -150,7 +151,7 @@ test(`backend replacement during ${boundary} declines stale optional encoding wi
     const loading = owners.resMan.FetchResource(`res:/${boundary}.dds`, { textureRole: "colour" });
     await reached.promise;
     await library.Shutdown();
-    await library.Initialize({ sof: null }); // Same cache, now explicitly no canvas/GPU-free.
+    await library.Initialize(); // Same cache, now explicitly no canvas/GPU-free.
     resume.resolve();
     const texture = await loading;
     assert.equal(texture.GetBitmap().GetFormat(), 28);
@@ -162,7 +163,7 @@ test(`backend replacement during ${boundary} declines stale optional encoding wi
 
 test("LOAD preferences remain current while new device proof replaces prior proof", async t => {
     const { library, owners } = await startup(t, { settings: { compressUncompressedTextures: false } });
-    await library.Shutdown(); await library.Initialize({ sof: null });
+    await library.Shutdown(); await library.Initialize();
     blue.settings.SetValue("compressUncompressedTextures", true);
     const reused = await owners.resMan.FetchResource("res:/reused.dds", { textureRole: "colour" });
     assert.equal(reused.compression.requested, true);
@@ -170,7 +171,7 @@ test("LOAD preferences remain current while new device proof replaces prior proo
     await library.Shutdown();
     const fresh = { ...owners, resMan: new BlueResMan() };
     blue.resMan = fresh.resMan;
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     // A start applies the configuration; the user's later choice is a settings write again.
     blue.settings.SetValue("compressUncompressedTextures", true);
     const changed = await fresh.resMan.FetchResource("res:/fresh.dds", { textureRole: "colour" });
@@ -207,13 +208,13 @@ test("startup failure preserves installed policy until explicit shutdown; later 
         if (name === "CjsLibrarySettings") throw new Error("startup tick failure");
         return register.call(this, object, name);
     });
-    await assert.rejects(library.Initialize({ sof: null, canvas: {} }), /startup tick failure/);
+    await assert.rejects(library.Initialize({ canvas: {} }), /startup tick failure/);
     assert.equal(install.mock.callCount(), 1, "policy is installed before Blue and Library ticks");
     assert.notEqual(library.backend.al, null, "startup failure does not roll back backend ownership");
     await library.Shutdown();
     assert.equal(library.backend.al, null);
     registration.mock.restore();
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const jobs = t.mock.method(BeCallbackMan, "Add__Name");
     const texture = await owners.resMan.FetchResource("res:/failed-startup.dds", { textureRole: "colour" });
     assert.equal(texture.GetBitmap().GetFormat(), 28);
@@ -247,7 +248,7 @@ test(`MAIN preparation ${revoke ? "declines revoked" : "publishes current"} enco
     await queued.promise;
     assert.equal(texture.loadedBitmap.GetFormat(),71,"encoding has completed before MAIN runs");
     assert.equal(texture.IsPrepared(),false);
-    if (revoke) { await library.Shutdown(); await library.Initialize({ sof: null }); }
+    if (revoke) { await library.Shutdown(); await library.Initialize(); }
     owners.resMan.Update();
     await ready;
     assert.equal(texture.GetBitmap().GetFormat(),revoke ? 28 : 71);
@@ -258,7 +259,7 @@ test(`MAIN preparation ${revoke ? "declines revoked" : "publishes current"} enco
         assert.deepEqual(texture.GetBitmap().GetRawData(),packet().data,"revoked publication keeps the original decoded bytes");
     } else {
         const published=texture.GetBitmap();
-        await library.Shutdown(); await library.Initialize({ sof: null });
+        await library.Shutdown(); await library.Initialize();
         const cached=await owners.resMan.FetchResource("res:/queued.dds");
         assert.equal(cached.GetBitmap(),published,"completed cached resources are outside pending-publication policy");
         const copy = new TriTextureRes();
@@ -329,7 +330,7 @@ test(`pack worker completion ${cancel ? "cannot publish after cancellation" : "d
         assert.equal(texture.GetBitmap(),null);
         assert.equal(texture.IsPrepared(),false);
     } else {
-        await library.Shutdown(); await library.Initialize({ sof: null }); resume.resolve();
+        await library.Shutdown(); await library.Initialize(); resume.resolve();
         await ready; assert.equal(await execution,true);
         assert.equal(texture.GetBitmap().GetFormat(),61);
         assert.equal(texture.compression.reason,"selected-backend-changed-during-load");

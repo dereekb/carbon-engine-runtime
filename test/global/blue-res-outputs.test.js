@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResOutputMemory, CjsBlueResOutputs } from "../../npm/dist/blue/index.js";
 import { cjs } from "../../npm/dist/core/index.js";
 import "../support/frameLoop.js";
+import "../support/librarySof.js";
 
 /** A memory output for a second protocol. */
 class TestCacheOutput extends CjsBlueResOutputMemory
@@ -75,7 +76,7 @@ test("CjsLibrary's outputs configuration registers on blue.outputs and refuses a
     Object.assign(blue, previous);
   });
 
-  await library.Initialize({ configuration: { outputs: { files: memory } }, sof: null });
+  await library.Initialize({ configuration: { outputs: { files: memory } } });
 
   assert.equal(blue.outputs.IsOutputRegistered(memory), true);
   await blue.outputs.Write("res:/written.black", new Uint8Array([ 7 ]));

@@ -6,11 +6,12 @@ import { TnyScene } from "../../npm/dist/wrap/TnyScene.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js";
+import "../support/librarySof.js";
 
 async function setup(t)
 {
     const library = cjs;
-    await library.Initialize({ sof: null });
+    await library.Initialize();
     const nativeScene = new EveSpaceScene(), nativeShip = new EveShip2();
     t.after(() => library.Shutdown());
     t.after(() => nativeScene.Destruct());

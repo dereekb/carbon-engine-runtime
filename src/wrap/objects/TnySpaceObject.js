@@ -429,15 +429,13 @@ export class TnySpaceObject extends ICjsGraphRoot
         }
         if (!dna) return identity;
         identity.dna = dna;
-        // A library started without a SOF cannot parse DNA; the rest stays unknown.
-        if (!blue.sof) return identity;
-        const parsed = new EveSOFDNA();
-        parsed.Setup(dna, blue.sof.dataMgr);
-        if (parsed.IsValid())
+        // The names the DNA gives, read by the SOF's DNA grammar (EveSOFDNA.parse); no catalogue is asked.
+        const parsed = EveSOFDNA.parse(dna);
+        if (parsed.parseError === null)
         {
-            identity.hull = parsed.GetHullNames()[0] ?? "";
-            identity.faction = parsed.GetFactionName() || "";
-            identity.race = parsed.GetRaceName() || "";
+            identity.hull = parsed.hullNames[0] ?? "";
+            identity.faction = parsed.factionName;
+            identity.race = parsed.raceName;
         }
         return identity;
     }

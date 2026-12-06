@@ -4,33 +4,18 @@ import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 
-let previousSof;
-beforeEach(() =>
-{
-  previousSof = blue.sof;
-});
-afterEach(() =>
-{
-  blue.sof = previousSof;
-});
-
-test("library delegates routing to Blue and preserves acquisition results", async t =>
+test("the library routes DNA to its SOF door and everything else to resMan, preserving results", async t =>
 {
   const library = cjs;
   t.after(() => library.Shutdown());
   const options = { privateOption: {} }, calls = [], built = {};
-  const sof = {
-    async Initialize()
-    {
-    },
-    BuildFromDNA(dna, received)
-    {
-      calls.push([dna, received]);
-      return built;
-    }
-  };
-  await library.Initialize({ sof });
-  const fetch = t.mock.method(blue, "Fetch");
+  t.mock.method(library.sof, "Initialize", async () => library.sof);
+  await library.Initialize();
+  t.mock.method(library.sof, "BuildFromDNA", (dna, received) =>
+  {
+    calls.push([dna, received]);
+    return built;
+  });
   for (const dna of ["h:f:r", "h:f:r:layout?test"])
   {
     assert.equal(await library.Fetch(dna, options), built);
@@ -48,33 +33,22 @@ test("library delegates routing to Blue and preserves acquisition results", asyn
     assert.equal(await library.Fetch(path, options), resource);
     assert.deepEqual(calls.pop(), [path, options]);
   }
-  assert.equal(fetch.mock.callCount(), 6);
 });
 
-test("library preserves null builds and propagates SOF failures", async t =>
+test("the library preserves null builds and propagates SOF failures", async t =>
 {
   const library = cjs;
   t.after(() => library.Shutdown());
-  const sof = {
-    async Initialize()
-    {
-    },
-    BuildFromDNA()
-    {
-      return null;
-    }
-  };
-  await library.Initialize({ sof });
+  t.mock.method(library.sof, "Initialize", async () => library.sof);
+  await library.Initialize();
+  const build = t.mock.method(library.sof, "BuildFromDNA", () => null);
   assert.equal(await library.Fetch("h:f:r"), null);
   const failure = new Error("catalog failed");
-  t.mock.method(sof, "BuildFromDNA", () => { throw failure; });
+  build.mock.mockImplementation(() => { throw failure; });
   await assert.rejects(library.Fetch("h:f:r"), error => error === failure);
-  await library.Shutdown();
-  await library.Initialize({ sof: null });
-  await assert.rejects(library.Fetch("h:f:r"), /SOF is not configured/);
 });
 
-test("default library SOF awaits generic readiness and creates independent live graphs without changing values", async t =>
+test("the library's SOF awaits generic readiness and creates independent live graphs without changing values", async t =>
 {
   const library = cjs;
   t.after(() => library.Shutdown());
@@ -96,7 +70,7 @@ test("default library SOF awaits generic readiness and creates independent live 
   await library.Initialize();
   assert.deepEqual(reads, [`${base}/generic.black`], "initialization awaits the generic catalog before DNA-specific records");
   const dna = "test:neutral:neutral";
-  const values = await blue.sof.BuildValuesFromDNA(dna);
+  const values = await library.sof.BuildValuesFromDNA(dna);
   const before = structuredClone(values);
   const initialize = t.mock.method(EveShip2.prototype, "Initialize");
   const first = await library.Fetch(dna);
@@ -107,7 +81,7 @@ test("default library SOF awaits generic readiness and creates independent live 
   assert.notEqual(first.mesh, second.mesh);
   assert.equal(initialize.mock.callCount(), 2, "each root initializes once");
   assert.deepEqual(values, before);
-  assert.deepEqual(await blue.sof.BuildValuesFromDNA(dna), before, "Tools Core keeps the values service");
+  assert.deepEqual(await library.sof.BuildValuesFromDNA(dna), before, "Tools Core keeps the values service");
   assert.equal(values._type, "EveShip2");
   assert.equal(reads.length, 4, "the catalog is reused across both output paths");
 });

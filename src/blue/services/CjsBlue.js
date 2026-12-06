@@ -71,32 +71,19 @@ export class CjsBlue
   /** Shared settings owner installed by CjsLibrary; Blue imports no settings implementation. */
   settings = null;
 
-  /** SOF service; absent until supplied or explicitly requested at initialization. */
-  sof = null;
-
   /**
    * Starts the composed services after their registrations and settings are ready.
    * Carbon starts callbacks before resource loading (blue/src/ResourceLoading.cpp:85-98).
    * Each service keeps its own dependencies and registers its own ticks.
    *
-   * @param {object} [options={}] Optional domain services.
-   * @param {object|boolean|null} [options.sof=null] Service, or true to create registered EveSOF.
    * @returns {Promise<CjsBlue>} This initialized holder.
-   * @throws {Error} When requested SOF is unregistered, or a child fails to initialize.
+   * @throws {Error} When a child fails to initialize.
    */
-  async Initialize({ sof = null } = {})
+  async Initialize()
   {
-    if (sof === true)
-    {
-      sof = this.classes.CreateInstanceFromName("EveSOF");
-      if (sof === null) throw new Error("EveSOF is not registered");
-    }
-    this.sof = sof;
-
     await this.callbackMan.Initialize(this);
     await this.resMan.Initialize(this);
     await this.desMan.Initialize(this);
-    if (this.sof !== null) await this.sof.Initialize(this);
     return this;
   }
 
@@ -110,31 +97,6 @@ export class CjsBlue
     this.scheduler.Tick();
     this.os.PumpOS();
     this.desMan.Tick();
-  }
-
-  /**
-   * Acquires DNA through SOF and resource paths through the resource manager.
-   *
-   * @param {string|object} value DNA or a resource request.
-   * @param {object} [options] Options forwarded to the selected service.
-   * @param {boolean} [options.awaitResources=false] Wait for the result's resources through resMan.Watch.
-   * @returns {Promise<object|null>} The acquired object or the SOF's null result.
-   */
-  async Fetch(value, { awaitResources = false, ...options } = {})
-  {
-    let result;
-    if (typeof value === "string" && !/^[a-z][a-z0-9+.-]*:[/\\]/i.test(value)
-      && value.split(":").length >= 3)
-    {
-      if (!this.sof) throw new Error("SOF is not configured");
-      result = await this.sof.BuildFromDNA(value, options);
-    }
-    else
-    {
-      result = await this.resMan.Fetch(value, options);
-    }
-    if (awaitResources && result) await this.resMan.Watch(result);
-    return result;
   }
 
   /**

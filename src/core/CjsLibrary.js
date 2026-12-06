@@ -14,6 +14,7 @@ import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { FORCED_SETTINGS } from "./data/forcedSettings.js";
 import { CjsAudioMan } from "../audio/CjsAudioMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
+import { CjsLibrarySOF } from "../sof/CjsLibrarySOF.js";
 import { Backend } from "../global/blueexposure/meta.js";
 
 /** The device backends, as a setting's `backend` names them, with their labels. */
@@ -63,6 +64,12 @@ export class CjsLibrary
   /** The library's characters: the character root, whose Initialize registers its object builders. */
   character = new CjsAvatarFactory();
 
+  /**
+   * The library's SOF: its one async door, which holds the SOF and its data. Everything that wants anything from
+   * the SOF asks it; `Fetch` routes DNA to it.
+   */
+  sof = new CjsLibrarySOF();
+
   /** Runs the forced-settings policy and the audio setting on each Blue tick, registered at Initialize. */
   _settingsTicker = new CjsLibrarySettingsTicker(this);
 
@@ -85,7 +92,7 @@ export class CjsLibrary
    * Starts the library: picks and realizes the backend, writes the settings and runs the registrations
    * (formats, loaders and builders, resource constructors, image handlers, file systems, outputs, callback
    * modules, the effect and texture-load policies), starts Blue, then Trinity on the backend's device, then
-   * the library's audio and characters. When it resolves, the library is good.
+   * the library's SOF, audio and characters. When it resolves, the library is good.
    *
    * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup.
    * @param {object} [options={}] Start-up options.
@@ -94,17 +101,15 @@ export class CjsLibrary
    * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
    * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
-   * @param {object|boolean|null} [options.sof] The SOF; absent creates the library's lazy one.
    * @returns {Promise<CjsLibrary>} This library.
    */
-  async Initialize({ configuration = {}, sof, ...options } = {})
+  async Initialize({ configuration = {}, ...options } = {})
   {
     const configured = await this.backend.Acquire({ ...options, configuration: RequestedConfiguration(configuration) });
     blue.settings = TriSettingsRegistrar.getSettings();
     this._ApplyConfiguration(configured);
     this.backend.ConfigureTextureLoads(blue.resMan);
-    if (sof === undefined) sof = await this._CreateSof();
-    await blue.Initialize({ sof });
+    await blue.Initialize();
 
     // WebGL2 has no texture views to sample a composed target as sRGB through, as Carbon and WebGPU do,
     // so the avatar publishes sRGB copies there. Forced settings hold before the renderer reads them.
@@ -114,6 +119,7 @@ export class CjsLibrary
     trinity.Initialize();
     trinity.SetDevice(new TriDevice());
 
+    await this.sof.Initialize();
     await this.audio.Initialize();
     await this.character.Initialize();
     blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
@@ -191,19 +197,6 @@ export class CjsLibrary
         else if (section === "deviceResources" && key === "sweepInterval") CjsTriDeviceResources.resourceSweepInterval = value;
       }
     }
-  }
-
-  /**
-   * Creates the Library's default SOF with its existing lazy catalog policy.
-   * @adapted Domain classes register here; Blue receives the configured service.
-   * @returns {Promise<object>} The configured SOF, not yet initialized.
-   */
-  async _CreateSof()
-  {
-    const { EveSOF } = await import("../sof/index.js");
-    const sof = new EveSOF();
-    await sof.Register({ lazyData: true });
-    return sof;
   }
 
   /**
@@ -319,18 +312,33 @@ export class CjsLibrary
   }
 
   /**
-   * Delegates acquisition and resource readiness to Blue.
+   * Acquires an object: DNA through the library's SOF, anything else through Blue's resource manager.
+   * Ours: Carbon's client asks the SOF and `blue.resMan` itself.
    *
-   * @param {string} value DNA or resource path.
-   * @param {object} [options] Options forwarded to the selected service, except `awaitResources`.
+   * @param {string|object} value DNA, or a resource path or request.
+   * @param {object} [options] Options forwarded to the SOF or resMan, except `awaitResources`.
    * @param {boolean} [options.awaitResources=false] Resolve only once every resource the result
    *   reaches has loaded or failed (`BlueResMan.Watch`, ccpwgl's `Tw2Library.Fetch(source, awaitResources)`).
    * @returns {Promise<object|null>} Constructed graph, loaded resource, or the SOF's null build result.
    */
-  async Fetch(value, options)
+  async Fetch(value, { awaitResources = false, ...options } = {})
   {
-    return blue.Fetch(value, options);
+    const result = IsDna(value)
+      ? await this.sof.BuildFromDNA(value, options)
+      : await blue.resMan.Fetch(value, options);
+    if (awaitResources && result) await blue.resMan.Watch(result);
+    return result;
   }
+}
+
+/**
+ * Whether a Fetch value is DNA: a string of at least three `:` parts that is not a `scheme:/` path.
+ * @param {string|object} value The Fetch value.
+ * @returns {boolean} Whether it is DNA.
+ */
+function IsDna(value)
+{
+  return typeof value === "string" && !/^[a-z][a-z0-9+.-]*:[/\\]/i.test(value) && value.split(":").length >= 3;
 }
 
 /**

@@ -3,8 +3,8 @@
 `blue` is the process-wide `CjsBlue` holder, and the only one: a second `CjsBlue`
 throws. Its constructor creates local defaults without registering ticks, starting
 workers, fetching data or touching a device. Class declarations and enums use the
-existing shared registries. The SOF slot starts null. Audio and characters are the
-library's (`cjs.audio`, `cjs.character`), not Blue's.
+existing shared registries. The SOF, audio and characters are the library's
+(`cjs.sof`, `cjs.audio`, `cjs.character`), not Blue's.
 
 `cjs.Initialize` applies configuration and load policy to the existing Blue
 owners, then awaits `blue.Initialize`. Blue initializes callbacks before resource
@@ -14,16 +14,11 @@ the destruction manager's claims pass and pending deletes. None of these registe
 Library shutdown ends Trinity, the backend and the audio, leaving Blue's services and
 their ticks alive. There is no provider-swap or restoration API.
 
-`blue.Initialize({ sof })` receives the optional SOF. Omitted, it stays null.
-`sof: true` creates the registered `EveSOF` and throws if that class is absent. A
-supplied or created SOF is initialized. Blue imports no domain implementation. The
-library supplies its configured lazy SOF by default; initialization awaits its
-catalog readiness before resolving.
+`blue.Initialize()` starts Blue's own children. Blue imports no domain implementation.
 
-`CjsBlue.Fetch` forwards DNA to SOF and other requests to ResMan, preserving options
-and results. `awaitResources` waits through ResMan's `Watch`. Missing SOF reports
-"SOF is not configured". Dynamic resource constructors remain registered with
-ResMan; they are not additional Blue slots.
+Blue has no `Fetch`, as Carbon's has none: `cjs.Fetch` routes DNA to the library's
+SOF and other requests to ResMan. Dynamic resource constructors remain registered
+with ResMan; they are not additional Blue slots.
 
 ## Copying objects
 
