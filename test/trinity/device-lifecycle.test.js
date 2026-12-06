@@ -357,8 +357,8 @@ test("particle final-owner Destruct detaches nine effect stores once and unregis
   }
   finally
   {
-    Tr2DeviceResource.prototype.Destruct.call(system);
-    Tr2DeviceResource.prototype.Destruct.call(other);
+    TriDevice.UnregisterResource(system);
+    TriDevice.UnregisterResource(other);
   }
 });
 

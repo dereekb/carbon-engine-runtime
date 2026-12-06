@@ -979,7 +979,7 @@ export class Tr2ParticleSystem extends IInitialize
    * JS explicitly destroys the handle instead of replacing a C++ RAII value.
    *
    * @adapted Idle expiry also leaves s_allSystems, standing in for the erase in
-   *   Carbon's destructor (cpp:91), which JS does not have. TriDevice.CollectResources
+   *   Carbon's destructor (cpp:91), which JS does not have. TriDevice.resources.PurgeInactive
    *   unregisters before it releases, so a stale generation means expiry; a device
    *   reset or a declaration rebuild leaves the registration, and the listing, alone.
    * @carbon

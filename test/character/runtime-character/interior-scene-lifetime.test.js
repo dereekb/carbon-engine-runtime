@@ -10,8 +10,9 @@ test("public interior teardown releases owned shadows before unregistering its d
 {
     const scene = new Tr2InteriorScene(), order = [];
     TriDevice.RegisterResource(scene);
-    const unregister = TriDevice.UnregisterResource;
-    t.mock.method(TriDevice, "UnregisterResource", function(resource)
+    // The Tr2DeviceResource level's destructor unregisters through the device-resource lifecycle.
+    const unregister = TriDevice.resources.Unregister;
+    t.mock.method(TriDevice.resources, "Unregister", function(resource)
     {
         if (resource === scene) order.push("base");
         return unregister.call(this, resource);

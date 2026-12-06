@@ -24,12 +24,12 @@ const SECOND = 10000000;
  */
 function Setup(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device, previousResMan = blue.resMan;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
 
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
 
     const al = new Tr2RenderContextALStub();
@@ -49,8 +49,8 @@ function Setup(t)
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return { context, jobs };
 }
@@ -111,7 +111,7 @@ function Doll(publish = true)
 function Frame(doll, context, jobs)
 {
     doll.Update(0);
-    trinity.device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
     try { jobs.Run(0, 0, context); }

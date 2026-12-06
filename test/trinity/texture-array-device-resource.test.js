@@ -15,11 +15,11 @@ import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js"
 /** A device with an empty registry and the stub backend on the main-thread context. */
 function setup(t)
 {
-  const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+  const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
   const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
 
-  TriDevice._resourcesRegistered = [];
-  TriDevice._registeredGenerations = [];
+  TriDevice.resources._resourcesRegistered = [];
+  TriDevice.resources._registeredGenerations = [];
 
   const al = new Tr2RenderContextALStub();
   al.CreateDevice({ mode: { width: 64, height: 64 } });
@@ -29,8 +29,8 @@ function setup(t)
   t.after(() =>
   {
     context.SetRenderContextAL(previousAL);
-    TriDevice._resourcesRegistered = oldResources;
-    TriDevice._registeredGenerations = oldGenerations;
+    TriDevice.resources._resourcesRegistered = oldResources;
+    TriDevice.resources._registeredGenerations = oldGenerations;
   });
 
   return { device: new TriDevice(), context };
@@ -67,7 +67,7 @@ test("AddElement registers the array and the device tick builds its texture", t 
   assert.equal(array.GetTexture(), null, "a read creates nothing");
   assert.equal(changes, 1);
 
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   const texture = array.GetTexture();
   assert.ok(texture && texture.IsValid(), "the device tick prepared it");
   assert.equal(texture.GetArraySize(), 16, "capacity rounds up to the increment (cpp:55-62)");
@@ -78,7 +78,7 @@ test("AddElement registers the array and the device tick builds its texture", t 
   array.AddElement(bitmap(2));
   assert.equal(texture.IsValid(), false, "a new element drops the stale texture");
   assert.equal(array.GetTexture(), null);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   assert.ok(array.GetTexture().IsValid(), "and the next tick builds one holding both");
 
   array.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
@@ -106,7 +106,7 @@ test("CreateTexture supplies every mip of every slice, filling empty slices as C
     captured = options;
     return create.call(this, desc, options);
   });
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
 
   const data = captured.initialData;
   assert.equal(data.length, 16 * 4, "array size times mip count");

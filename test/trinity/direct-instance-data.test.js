@@ -112,7 +112,7 @@ test("asking a destructed provider whether it is ready does not register it agai
   provider.Destruct();
   assert.equal(provider.IsInstanceDataReady(), false);
   assert.equal(TriDevice.GetResourcesRegistered().includes(provider), false, "a readiness query is not a use");
-  TriDevice.CollectResources();
+  TriDevice.resources.PurgeInactive();
   assert.equal(TriDevice.GetResourcesRegistered().includes(provider), false, "the sweep drops the destructed provider's entry");
 });
 

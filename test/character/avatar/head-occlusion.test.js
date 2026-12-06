@@ -47,10 +47,10 @@ async function Content(t)
 /** Carbon's stub backend on the main-thread context and a device holding one `Tr2RenderJobs` (the build test's). */
 function Device(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations, previousDevice = trinity.device;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations, previousDevice = trinity.device;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
 
     const al = new Tr2RenderContextALStub();
     al.CreateDevice({ mode: { width: 64, height: 64 } });
@@ -65,8 +65,8 @@ function Device(t)
     {
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return device;
 }
@@ -88,7 +88,7 @@ async function Commit(device, doll)
 {
     for (let i = 0; i < 12000; i++)
     {
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         if (!doll.IsUpdatePending()) return;
         if (doll.IsUpdateGood())
         {

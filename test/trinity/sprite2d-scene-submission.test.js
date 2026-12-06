@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2BufferAL } from "../../npm/dist/trinityal/index.js";
 import { Tr2Sprite2dScene, Tr2Sprite2dD3DVertex, Tr2Sprite2dContainer } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
@@ -129,16 +130,17 @@ test("container destruction releases its captured list before detaching children
   scene.RenderTriangleVerts([new Tr2Sprite2dD3DVertex()], 1, [0, 0, 0], 3);
   const list = scene.EndCapture(null);
   container._cachedDisplayList = list;
-  const destruct = list.Destruct.bind(list);
-  t.mock.method(list, "Destruct", () =>
+  // The container deletes its list: the list's destructor destroys its buffers.
+  const destroy = list.vertexBuffer.Destroy;
+  const listEnd = t.mock.method(list.vertexBuffer, "Destroy", function()
   {
     assert.equal(child._parent, container, "derived cleanup precedes base detachment");
-    destruct();
+    return destroy.call(this);
   });
   container.Destruct();
   container.Destruct();
   assert.equal(container._cachedDisplayList, null);
-  assert.equal(list.Destruct.mock.callCount(), 1);
+  assert.equal(listEnd.mock.callCount(), 1);
   assert.ok(allocations.every(buffer => !buffer.alive));
   assert.equal(child._parent, null);
   assert.equal(container.children, null, "member release lets go of the list");
@@ -160,8 +162,8 @@ test("capture retains global indices across texture batches and replays without 
   scene.ReplayCapture(list);
   assert.deepEqual(draws, [[2, 0, 1], [3, 3, 1]]);
   const retained = [new Tr2BufferAL({ copy: list.vertexBuffer }), new Tr2BufferAL({ copy: list.indexBuffer })];
-  list.Destruct();
-  list.Destruct();
+  blue.desMan.FinalDelete(list);
+  blue.desMan.FinalDelete(list);
   assert.equal(list.entries.length, 0);
   assert.ok(allocations.every(buffer => buffer.alive), "copied buffer shares survive display-list teardown");
   retained.forEach(buffer => buffer.Destroy());
@@ -179,10 +181,10 @@ test("recapture transfers fitting buffers without destroying them with the old d
   scene.StartCapture(owner);
   scene.RenderTriangleVerts([vertex], 1, [0, 0, 0], 3);
   const next = scene.EndCapture(old);
-  old.Destruct();
+  blue.desMan.FinalDelete(old);
   assert.equal(allocations.length, 2);
   assert.ok(allocations.every(buffer => buffer.alive && buffer.updates === 1));
-  next.Destruct();
+  blue.desMan.FinalDelete(next);
   scene._CleanUpStacksAfterRender();
 });
 
@@ -244,6 +246,6 @@ test("capture records embedded jobs in sequence between geometry batches", t =>
   const list = scene.EndCapture(null);
   assert.deepEqual(list.entries.map(entry => entry.job), [null, job, null]);
   assert.deepEqual(list.entries.map(entry => entry.startIndex), [0, 0, 3]);
-  list.Destruct();
+  blue.desMan.FinalDelete(list);
   scene._CleanUpStacksAfterRender();
 });

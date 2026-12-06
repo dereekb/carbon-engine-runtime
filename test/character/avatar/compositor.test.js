@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarCompositor, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarPart, CjsAvatarSources, CjsAvatarStepComposeInputs, CjsAvatarTattooBake } from "../../../npm/dist/character/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import {
-    Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, TriStepClear, TriStepGenerateMipMaps, trinity
+    Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, CjsTriDeviceResources, TriRenderJob, TriStepClear, TriStepGenerateMipMaps, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub, Tr2ShaderProgramALStub } from "../../../npm/dist/trinityal/index.js";
 import { RenderingMode } from "../../../npm/dist/global/consts/graphics/index.js";
@@ -53,12 +53,12 @@ function Foundation(sex)
  */
 function Setup(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
 
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
 
     const al = new Tr2RenderContextALStub();
@@ -77,8 +77,8 @@ function Setup(t)
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
 
     return { device, context, al, jobs, at: seconds => { TriDevice.activeTime = (1000 + seconds) * SECOND; } };
@@ -87,7 +87,7 @@ function Setup(t)
 /** One device tick: its preparation of pending resources, then the frame bracket around the render jobs (`TriDevice.Render`). */
 function RenderFrame(context, jobs)
 {
-    trinity.device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
     try { jobs.Run(0, 0, context); }
@@ -316,7 +316,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
         const doll = Doll(layers);
         t.after(() => doll.Destruct());
         CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
 
         // Every output: a target of its row's size, a full chain where it has mips, RGBA where mipped.
         for (const output of outputs.values())
@@ -426,7 +426,7 @@ test("a failed input's layer is left out and logged; the rest of its output comp
     const doll = Doll(layers);
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     doll.Update(0);
     const draws = al.GetDrawCount();
     await RenderUntilDone(context, jobs);
@@ -452,7 +452,7 @@ test("a released target is composed again once the device recreates it", { skip:
     const doll = new CjsAvatarDoll();
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     doll.Update(0);
     await RenderUntilDone(context, jobs);
     assert.equal(doll.jobs.get("headDiffuse").status, TriRenderJob.Status.RJ_DONE);
@@ -461,8 +461,8 @@ test("a released target is composed again once the device recreates it", { skip:
     const draws = al.GetDrawCount();
 
     // Nothing asks for the doll's targets: the idle sweep releases them, which marks their outputs.
-    at(TriDevice.resourceIdleRule + 1);
-    device.CollectResources();
+    at(CjsTriDeviceResources.resourceIdleRule + 1);
+    TriDevice.resources.PurgeInactive();
     assert.equal(surface.IsValid(), false, "the idle sweep released the target");
     assert.ok(doll.marked.has("bodyCutMask"), "the release marks the output");
 
@@ -474,7 +474,7 @@ test("a released target is composed again once the device recreates it", { skip:
     assert.equal(al.GetDrawCount(), draws, "nothing drawn into a released target");
 
     // The device tick recreates it blank, which marks it again; the waiting job composes it, and that clears the mark.
-    for (let i = 0; i < 64 && target.GetRenderTarget() === null; i++) device._PreparePendingResources();
+    for (let i = 0; i < 64 && target.GetRenderTarget() === null; i++) TriDevice.resources._PreparePendingResources();
     const recreated = target.GetRenderTarget();
     assert.ok(recreated && recreated.IsValid() && recreated !== surface);
     assert.ok(doll.marked.has("bodyCutMask"));
@@ -503,7 +503,7 @@ test("a job waits while a layer's device program links, and composes once it is 
     const doll = new CjsAvatarDoll();
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     doll.Update(0);
     const draws = al.GetDrawCount();
 
@@ -545,7 +545,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     const doll = Doll(layers);
     t.after(() => doll.Destruct());
     CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
 
     // A-V44: the body cut mask is its own output, on a white base drawn opaque.
     const cut = Prepared(doll, "bodyCutMask").layers[0];

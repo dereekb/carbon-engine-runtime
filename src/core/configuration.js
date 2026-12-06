@@ -110,8 +110,8 @@ export const DefaultConfiguration = {
   // Scene-content device resources: `idleRule`, the seconds of Blue frame time
   // one may go unused before the sweep releases it, and `sweepInterval`, the
   // seconds between sweeps. Both must be positive here. 0 or less turns a sweep off through the
-  // `resourceIdleRule` and `resourceSweepInterval` settings instead. Applied onto TriDevice.resourceIdleRule and
-  // TriDevice.resourceSweepInterval, whose fields hold the defaults.
+  // `resourceIdleRule` and `resourceSweepInterval` settings instead. Applied onto
+  // CjsTriDeviceResources.resourceIdleRule and .resourceSweepInterval, whose fields hold the defaults.
   deviceResources: {},
 
   paths: {},

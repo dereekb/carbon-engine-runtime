@@ -1,4 +1,3 @@
-import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -83,7 +82,7 @@ async function assets(t, slots = [1, 2, 8])
   t.after(() =>
   {
     ship.UnRegister(ship.GetComponentRegistry());
-    for (const set of sets) { set.ReleaseResources(); Tr2DeviceResource.prototype.Destruct.call(set); }
+    for (const set of sets) { TriDevice.UnregisterResource(set); }
     ship.animationUpdater.SetSharedGeometryRes(null);
   });
   ship.Initialize();

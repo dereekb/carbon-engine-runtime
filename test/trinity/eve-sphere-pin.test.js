@@ -1,4 +1,3 @@
-import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
@@ -8,7 +7,7 @@ import { BeClasses, getRegisteredConstructor } from "../../npm/dist/global/bluee
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';
-import {EveSpherePin,EveSpherePinIndexTree,TriDevice,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
+import {EveSpherePin,EveSpherePinIndexTree,TriDevice, CjsTriDeviceResources,trinity,Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {Tr2PickType} from '../../npm/dist/global/consts/graphics/tr2PickType.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
@@ -34,7 +33,7 @@ function setup(t) {
   t.after(()=>{
     for(const resource of TriDevice.GetResourcesRegistered().filter(x=>!before.has(x))) {
       if(BeClasses.DynamicCast(resource,EveSpherePin))resource.Destruct();
-      else {resource.ReleaseResources();Tr2DeviceResource.prototype.Destruct.call(resource);}
+      else {TriDevice.UnregisterResource(resource);}
     }
     SharedGeometryBuffer(context).ReleaseResources();context.SetRenderContextAL(prior);blue.resMan=manager;al.Destroy();
   });
@@ -140,18 +139,18 @@ test('empty index selections and failed allocations stay dirty until a successfu
 
 test('idle pin indices recover on the same handle through batch use and update',t=>{
   const {context,draws,material}=setup(t);
-  const resources=TriDevice._resourcesRegistered,generations=TriDevice._registeredGenerations,activeTime=TriDevice.activeTime;
-  TriDevice._resourcesRegistered=[];TriDevice._registeredGenerations=[];TriDevice.activeTime=1000*10000000;
-  t.after(()=>{TriDevice._resourcesRegistered=resources;TriDevice._registeredGenerations=generations;TriDevice.activeTime=activeTime;});
+  const resources=TriDevice.resources._resourcesRegistered,generations=TriDevice.resources._registeredGenerations,activeTime=TriDevice.activeTime;
+  TriDevice.resources._resourcesRegistered=[];TriDevice.resources._registeredGenerations=[];TriDevice.activeTime=1000*10000000;
+  t.after(()=>{TriDevice.resources._resourcesRegistered=resources;TriDevice.resources._registeredGenerations=generations;TriDevice.activeTime=activeTime;});
   t.mock.method(Tr2Renderer,'IsResourceCreationAllowed',()=>true);
   const device=new TriDevice(),p=pin();p.pinEffect=material;
-  assert.equal(collect(p).length,0);device._PreparePendingResources();p.UpdateSyncronous({});
+  assert.equal(collect(p).length,0);TriDevice.resources._PreparePendingResources();p.UpdateSyncronous({});
   assert.equal(collect(p).length,1);
   const buffer=p._indexBuffer,destroy=t.mock.method(buffer.TrinityALImpl_GetObject(),'Destroy'),tree=p._tree;
-  TriDevice.activeTime+=(TriDevice.resourceIdleRule+1)*10000000;
-  device.CollectResources();device.CollectResources();p.ReleaseResources();
+  TriDevice.activeTime+=(CjsTriDeviceResources.resourceIdleRule+1)*10000000;
+  TriDevice.resources.PurgeInactive();TriDevice.resources.PurgeInactive();p.ReleaseResources();
   assert.equal(buffer.IsValid(),false);assert.equal(destroy.mock.callCount(),1);
-  assert.equal(collect(p).length,0);device._PreparePendingResources();p.UpdateSyncronous({});
+  assert.equal(collect(p).length,0);TriDevice.resources._PreparePendingResources();p.UpdateSyncronous({});
   const batches=collect(p);assert.equal(batches.length,1);assert.equal(p._indexBuffer,buffer);assert.equal(buffer.IsValid(),true);
   assert.equal(p._tree,tree);assert.equal(p.primitiveCount,1);assert.equal(p._rebuildIndices,0);
   context.RenderBatches({GetBatches:()=>batches});assert.deepEqual(draws.at(-1).slice(0,3),[3,1,0]);

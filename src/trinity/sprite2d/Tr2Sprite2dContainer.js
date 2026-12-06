@@ -5,6 +5,7 @@ import { exposure as be } from "#be";
 import { Tr2SpriteObjectPickState } from "../generated/sprite2d/enums.js";
 import { type } from "#schema";
 import { Tr2Sprite2dContainerBase } from "./Tr2Sprite2dContainerBase.js";
+import { blue } from "#blue";
 
 /** Defines a pickable 2D sprite container with clipping, depth range, coordinate mode, and optional content caching. */
 @be.define({
@@ -76,7 +77,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    */
   _Destructor()
   {
-    this._cachedDisplayList?.Destruct();
+    if (this._cachedDisplayList) blue.desMan.FinalDelete(this._cachedDisplayList);
     this._cachedDisplayList = null;
   }
 
@@ -101,7 +102,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
         if (this._dirtyFrameCount > 10)
         {
           this.isCachingContents = false;
-          this._cachedDisplayList?.Destruct();
+          if (this._cachedDisplayList) blue.desMan.FinalDelete(this._cachedDisplayList);
           this._cachedDisplayList = null;
         }
         else this._dirtyFrameCount++;
@@ -117,7 +118,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
     {
       this._dirtyFrameCount = this._cleanFrameCount = 0;
       this.isCachingContents = false;
-      this._cachedDisplayList?.Destruct();
+      if (this._cachedDisplayList) blue.desMan.FinalDelete(this._cachedDisplayList);
       this._cachedDisplayList = null;
     }
 
@@ -135,7 +136,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
           this._cachedDisplayList = renderer.EndCapture(previous);
           this.isDirty = false;
         }
-        previous?.Destruct();
+        if (previous) blue.desMan.FinalDelete(previous);
       }
 
       if (this._cachedDisplayList) renderer.ReplayCapture(this._cachedDisplayList);

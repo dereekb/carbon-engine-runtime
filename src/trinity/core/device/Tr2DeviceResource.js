@@ -1,13 +1,14 @@
 // Source: trinity/trinity/Tr2DeviceResource.h
 // Source: trinity/trinity/Tr2DeviceResource.cpp
 //
-// Carbon's base for objects that own device resources. TriDevice owns the
-// registry and prepares registered resources on its tick. IsGood renews use
-// without preparing; idle scene content is purged, while explicitly flagged
-// infrastructure survives until teardown. A class that takes this as a second
+// Carbon's base for objects that own device resources. TriDevice's
+// device-resource lifecycle (TriDevice.resources) holds the registry and
+// prepares registered resources on the device tick. IsGood renews use without
+// preparing; idle scene content is purged, while explicitly flagged
+// infrastructure survives until its holder unregisters it, which releases it.
+// A class that takes this as a second
 // C++ base lists it in its bag's inherit and declares this class's methods
 // (delegations) and fields itself.
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 import { TriDevice } from "./TriDevice.js";
@@ -30,28 +31,17 @@ export class Tr2DeviceResource
 
 
   /**
-   * Ends this object, once: its C++ destruction, level by level.
+   * Carbon: ~Tr2DeviceResource (trinity/trinity/Tr2DeviceResource.cpp:15-18): unregisters this resource, which
+   * also leaves it unprepared. It runs where a graph root takes Tr2DeviceResource as a base; a device resource that
+   * is not a root does not go through Destruct, and its holder ends it with TriDevice.UnregisterResource.
    *
-   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   *
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   */
-  Destruct(options)
-  {
-    return CjsGraph.destruct(this, options);
-  }
-
-  /**
-   * Carbon: ~Tr2DeviceResource (trinity/trinity/Tr2DeviceResource.cpp:15-18): unregisters this owner, which
-   * also leaves it unprepared. What keeps a destructed resource from registering again is the graph's state,
-   * which Destruct sets; the runner alone leaves it usable.
-   *
-   * @implemented
+   * @adapted Unregisters without releasing (TriDevice.resources.Unregister), where TriDevice.UnregisterResource
+   *   also has the resource release: this runs after the derived levels' destructors and member release, and Carbon's
+   *   base destructor never reaches the derived ReleaseResources either.
    */
   _Destructor()
   {
-    TriDevice.UnregisterResource(this);
+    TriDevice.resources.Unregister(this);
   }
 
   /**
@@ -96,12 +86,8 @@ export class Tr2DeviceResource
     if (TriDevice.Tr2Renderer.IsResourceCreationAllowed())
     {
       const prepared = this._OnPrepareResources() === true;
-      // Ours: the state IsGood answers from (Revised lifecycle § 3). A destructed
-      // resource stays destructed.
-      if (!CjsGraph.isDestructed(this))
-      {
-        this._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
-      }
+      // Ours: the state IsGood answers from (Revised lifecycle § 3).
+      this._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
       if (!prepared)
       {
         return false;
@@ -122,16 +108,13 @@ export class Tr2DeviceResource
   }
 
   /**
-   * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
+   * Stamps use and registers for device-tick preparation (TriDevice.resources.KeepAlive).
    *
    * Use-driven device residency; Carbon retains resources until destruction.
    */
   KeepAlive()
   {
-    if (CjsGraph.isDestructed(this)) return;
-    const now = TriDevice.activeTime;
-    if (!(this._stamp >= now)) this._stamp = now;
-    TriDevice.RegisterResource(this);
+    TriDevice.resources.KeepAlive(this);
   }
 
   /**
@@ -150,7 +133,7 @@ export class Tr2DeviceResource
 
   /**
    * Moves on whenever this resource's registration stops being
-   * valid (destructed, or released by the sweep), so the old entry is dropped.
+   * valid (unregistered, or released by the idle purge), so the old entry is dropped.
    *
    * @type {number}
    */

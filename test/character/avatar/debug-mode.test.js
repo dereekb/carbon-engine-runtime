@@ -68,11 +68,11 @@ async function Content(t)
 /** Carbon's stub backend on the main-thread context and a device holding one `Tr2RenderJobs` (the bindings test's). */
 function Device(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
 
     const al = new Tr2RenderContextALStub();
@@ -90,8 +90,8 @@ function Device(t)
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return { device, context, jobs };
 }
@@ -123,7 +123,7 @@ async function UntilGood(device, doll)
 {
     for (let i = 0; i < 12000; i++)
     {
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         if (doll.IsGood()) return i;
         await new Promise(resolve => setTimeout(resolve, 5));
     }
@@ -133,7 +133,7 @@ async function UntilGood(device, doll)
 /** One device tick and one frame of the render jobs (`TriDevice.Render`'s bracket). */
 function RenderFrame(context, jobs)
 {
-    trinity.device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
     try { jobs.Run(0, 0, context); }
@@ -161,7 +161,7 @@ async function ComposeUntilDone(doll, context, jobs, limit = 6000)
 async function Frame({ device, context, jobs }, scene, frame, look = () => {})
 {
     device.animationTime = frame / 30;
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     scene.Update(frame * FRAME, frame * FRAME);
     scene.VisibilityQuery(new Tr2VisibilityResults(), context);
     look();
@@ -431,7 +431,7 @@ const PROJECTION = mat4.perspective(mat4.create(), 1, 1, 0.1, 100);
 async function ShownFrame({ device, context, jobs }, scene, frame)
 {
     device.animationTime = frame / 30;
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     scene.Update(frame * FRAME, frame * FRAME);
     Tr2Renderer.SetViewTransform(VIEW);
     Tr2Renderer.SetProjectionTransform(PROJECTION);

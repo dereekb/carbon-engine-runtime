@@ -8,10 +8,10 @@ import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js"
 
 test("EveChildMesh takes the device-resource base; its hooks hold nothing until morph baking is ported", t =>
 {
-  const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
-  TriDevice._resourcesRegistered = [];
-  TriDevice._registeredGenerations = [];
-  t.after(() => { TriDevice._resourcesRegistered = oldResources; TriDevice._registeredGenerations = oldGenerations; });
+  const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
+  TriDevice.resources._resourcesRegistered = [];
+  TriDevice.resources._registeredGenerations = [];
+  t.after(() => { TriDevice.resources._resourcesRegistered = oldResources; TriDevice.resources._registeredGenerations = oldGenerations; });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
 
   const mesh = new EveChildMesh();

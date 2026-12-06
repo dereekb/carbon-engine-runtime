@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { TriBatchType, RenderingMode } from "../../npm/dist/global/consts/graphics/index.js";
 import {
-  EveTacticalTrails, EveUpdateContext, TriDevice, Tr2Effect, Tr2Renderer, Tr2TranslationAdapter, Tr2RenderContext_GetMainThreadRenderContext
+  EveTacticalTrails, EveUpdateContext, TriDevice, CjsTriDeviceResources, Tr2Effect, Tr2Renderer, Tr2TranslationAdapter, Tr2RenderContext_GetMainThreadRenderContext
 } from "../../npm/dist/trinity/index.js";
 import { TriRenderBatchAccumulator } from "../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
@@ -134,7 +134,7 @@ test("GetBatches draws twelve vertices per segment, transparent only, under RM_A
   assert.equal(committed.length, 0);
   trails.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_TRANSPARENT, null, 0);
   assert.equal(committed.length, 0, "first use queues preparation rather than preparing during draw");
-  new TriDevice()._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   trails.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_TRANSPARENT, null, 0);
   assert.equal(committed.length, 1);
   assert.equal(committed[0].indexCountPerInstance, 24);
@@ -166,13 +166,13 @@ test("RegisterObject ignores a null and a repeat registration", (t) =>
 test("idle trails rebuild released vertex storage through the next update and batch use", t =>
 {
   const { make } = setup(t);
-  const resources = TriDevice._resourcesRegistered, generations = TriDevice._registeredGenerations;
+  const resources = TriDevice.resources._resourcesRegistered, generations = TriDevice.resources._registeredGenerations;
   const activeTime = TriDevice.activeTime;
-  TriDevice._resourcesRegistered = []; TriDevice._registeredGenerations = [];
+  TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
   TriDevice.activeTime = 1000 * SECOND;
   t.after(() =>
   {
-    TriDevice._resourcesRegistered = resources; TriDevice._registeredGenerations = generations;
+    TriDevice.resources._resourcesRegistered = resources; TriDevice.resources._registeredGenerations = generations;
     TriDevice.activeTime = activeTime;
   });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
@@ -183,18 +183,18 @@ test("idle trails rebuild released vertex storage through the next update and ba
   frame(trails, 2, target, [100, 0, 0]);
   const batches = [], accumulator = { Commit: batch => batches.push(batch) };
   trails.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_TRANSPARENT);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   trails.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_TRANSPARENT);
   assert.equal(batches.length, 1);
   const buffer = trails._vertexBuffer, destroy = t.mock.method(buffer.TrinityALImpl_GetObject(), "Destroy");
-  TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * SECOND;
-  device.CollectResources(); device.CollectResources(); trails.ReleaseResources();
+  TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * SECOND;
+  TriDevice.resources.PurgeInactive(); TriDevice.resources.PurgeInactive(); trails.ReleaseResources();
   assert.equal(buffer.IsValid(), false);
   assert.equal(destroy.mock.callCount(), 1);
   batches.length = 0;
   trails.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_TRANSPARENT);
   assert.equal(batches.length, 0);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   frame(trails, 3, target, [200, 0, 0]);
   trails.GetBatches(accumulator, TriBatchType.TRIBATCHTYPE_TRANSPARENT);
   assert.equal(batches.length, 1);

@@ -1,4 +1,3 @@
-import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
@@ -99,7 +98,7 @@ function observeProductionLifecycle(t)
   {
     for (const resource of TriDevice.GetResourcesRegistered())
     {
-      if (!before.has(resource) && resource.constructor === EveBoosterSet2) Tr2DeviceResource.prototype.Destruct.call(resource);
+      if (!before.has(resource) && resource.constructor === EveBoosterSet2) TriDevice.UnregisterResource(resource);
     }
   });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => false);

@@ -12,7 +12,7 @@ import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { TriSettingsRegistrar } from "../trinity/core/TriSettingsRegistrar.js";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
-import { trinity, TriDevice, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
+import { trinity, TriDevice, CjsTriDeviceResources, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { FORCED_SETTINGS } from "./data/forcedSettings.js";
@@ -226,9 +226,9 @@ export class CjsLibrary
           }
           else if (section === "settings") settings.SetValue(key, FORCED_SETTINGS.has(key) ? FORCED_SETTINGS.get(key).value : value);
           else if (section === "callbackModules") blue.callbackMan.RegisterCallbackModule(key, value);
-          // Trinity's sweep reads them on its next tick.
-          else if (section === "deviceResources" && key === "idleRule") TriDevice.resourceIdleRule = value;
-          else if (section === "deviceResources" && key === "sweepInterval") TriDevice.resourceSweepInterval = value;
+          // The device-resource lifecycle reads them on its next tick.
+          else if (section === "deviceResources" && key === "idleRule") CjsTriDeviceResources.resourceIdleRule = value;
+          else if (section === "deviceResources" && key === "sweepInterval") CjsTriDeviceResources.resourceSweepInterval = value;
           (this._configured[section] ??= {})[key] = value;
         }
         catch (error)

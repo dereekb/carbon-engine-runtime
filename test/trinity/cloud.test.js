@@ -18,7 +18,7 @@ import {
   EveUpdateContext,
   Tr2PointLight,
   LightData,
-  Tr2RenderReason, Tr2RenderContext, TriDevice, trinity, TriFrustum, TriPoolAllocator, RawData,
+  Tr2RenderReason, Tr2RenderContext, TriDevice, CjsTriDeviceResources, trinity, TriFrustum, TriPoolAllocator, RawData,
   Tr2RenderContext_GetMainThreadRenderContext, TriRenderBatchAccumulator,
   TriTextureParameter, Tr2TextureReference, Tr2EffectStateManager
 } from "../../npm/dist/trinity/index.js";
@@ -635,13 +635,13 @@ test("Tr2Light.GetLight returns lightData position/radius and brightness-scaled 
 
 test("cube idle expiry frees storage and the next volumetric batch rebuilds it", t =>
 {
-  const resources = TriDevice._resourcesRegistered, generations = TriDevice._registeredGenerations;
+  const resources = TriDevice.resources._resourcesRegistered, generations = TriDevice.resources._registeredGenerations;
   const activeTime = TriDevice.activeTime;
-  TriDevice._resourcesRegistered = []; TriDevice._registeredGenerations = [];
+  TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
   TriDevice.activeTime = 1000 * 10000000;
   t.after(() =>
   {
-    TriDevice._resourcesRegistered = resources; TriDevice._registeredGenerations = generations;
+    TriDevice.resources._resourcesRegistered = resources; TriDevice.resources._registeredGenerations = generations;
     TriDevice.activeTime = activeTime;
   });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
@@ -652,7 +652,7 @@ test("cube idle expiry frees storage and the next volumetric batch rebuilds it",
   const frustum = { IsSphereVisible__CenterRadius: () => true, GetPixelSizeAccross__Sphere: () => 10000 };
   const accumulator = MakeAccumulator();
   assert.equal(cloud.GetVolumetricBatches(frustum, accumulator), false);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   assert.equal(cloud.GetVolumetricBatches(frustum, accumulator), true);
   const batch = accumulator.committed[0];
   assert.equal(batch.vertexDeclaration, cloud._declaration);
@@ -660,13 +660,13 @@ test("cube idle expiry frees storage and the next volumetric batch rebuilds it",
   assert.equal(cloud._indexBuffer.GetDesc().stride, 2);
   const vertex = cloud._vertexBuffer, index = cloud._indexBuffer;
   const destroys = [vertex, index].map(buffer => t.mock.method(buffer.TrinityALImpl_GetObject(), "Destroy"));
-  TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * 10000000;
-  device.CollectResources(); device.CollectResources(); cloud.ReleaseResources();
+  TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+  TriDevice.resources.PurgeInactive(); TriDevice.resources.PurgeInactive(); cloud.ReleaseResources();
   assert.equal(vertex.IsValid(), false);
   assert.equal(index.IsValid(), false);
   assert.ok(destroys.every(destroy => destroy.mock.callCount() === 1));
   assert.equal(cloud.GetVolumetricBatches(frustum, MakeAccumulator()), false);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   assert.notEqual(cloud._declaration, Tr2EffectStateManager.Unknown);
   assert.equal(cloud.GetVolumetricBatches(frustum, MakeAccumulator()), true);
   assert.equal(cloud._vertexBuffer, vertex);

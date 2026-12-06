@@ -10,7 +10,7 @@ import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import {
   EveChildBehaviorSystem, EveChildContainer, EveShip2, BehaviorGroup, BehaviorGroupBooster, Tr2Mesh, Tr2MeshArea,
-  Tr2EffectStateManager, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, trinity, Tr2Renderer, CjsBatchManager
+  Tr2EffectStateManager, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, CjsTriDeviceResources, trinity, Tr2Renderer, CjsBatchManager
 } from "../../npm/dist/trinity/index.js";
 import { FixtureEffect } from "../support/fixtureEffect.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
@@ -88,7 +88,7 @@ function system(t, groups)
   value.behaviorGroups = groups;
   value.Initialize();
   value.IsGood();
-  trinity.device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   value._hasUpdated = value._behaviorGroupLoaded = true;
   t.after(() => value.Destruct());
   return value;
@@ -207,13 +207,13 @@ test("allocation resize, empty groups, mapping failures and teardown obey owners
 
 test("idle behavior streams rebuild on next render collection with their instance bytes", t =>
 {
-  const resources = TriDevice._resourcesRegistered, generations = TriDevice._registeredGenerations;
+  const resources = TriDevice.resources._resourcesRegistered, generations = TriDevice.resources._registeredGenerations;
   const activeTime = TriDevice.activeTime;
-  TriDevice._resourcesRegistered = []; TriDevice._registeredGenerations = [];
+  TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
   TriDevice.activeTime = 1000 * 10000000;
   t.after(() =>
   {
-    TriDevice._resourcesRegistered = resources; TriDevice._registeredGenerations = generations;
+    TriDevice.resources._resourcesRegistered = resources; TriDevice.resources._registeredGenerations = generations;
     TriDevice.activeTime = activeTime;
   });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
@@ -225,12 +225,12 @@ test("idle behavior streams rebuild on next render collection with their instanc
   const buffers = [value._shipInstanceBuffer, value._boosterInstanceBuffer];
   const bytes = buffers.map(buffer => buffer.TrinityALImpl_GetObject()._buffer.slice());
   const destroys = buffers.map(buffer => t.mock.method(buffer.TrinityALImpl_GetObject(), "Destroy"));
-  TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * 10000000;
-  device.CollectResources(); device.CollectResources(); value.ReleaseResources();
+  TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+  TriDevice.resources.PurgeInactive(); TriDevice.resources.PurgeInactive(); value.ReleaseResources();
   assert.ok(buffers.every(buffer => !buffer.IsValid()));
   assert.ok(destroys.every(destroy => destroy.mock.callCount() === 1));
   assert.deepEqual(value.GetRenderables([]), []);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   const renderables = value.GetRenderables([]);
   assert.ok(renderables.includes(value));
   assert.deepEqual([value._shipInstanceBuffer, value._boosterInstanceBuffer], buffers);

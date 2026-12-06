@@ -715,7 +715,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     this._opaqueMapReference.SetTexture(null);
     this._distortionEffect.Destruct();
     this.postProcess.Destruct();
-    this._gpuResourcePool.Destruct();
+    // m_gpuResourcePool is by value (h:188); its destructor leaves the pool list, then unregisters and releases.
+    blue.desMan.FinalDelete(this._gpuResourcePool);
     this._preparedContext = null;
     EveSpaceSceneRenderDriver.deleteUpscalingContext(this._upscalingContext);
     this._upscalingContext = null;

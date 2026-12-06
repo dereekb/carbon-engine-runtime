@@ -59,11 +59,11 @@ async function Content(t)
 /** Carbon's stub backend on the main-thread context and a device holding one `Tr2RenderJobs` (the bindings test's). */
 function Device(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
 
     const al = new Tr2RenderContextALStub();
@@ -81,8 +81,8 @@ function Device(t)
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return { device, context, jobs };
 }
@@ -116,7 +116,7 @@ async function Commit(device, doll)
 {
     for (let i = 0; i < 12000; i++)
     {
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         if (!doll.IsUpdatePending()) return false;
         if (doll.IsUpdateGood()) return doll.CommitUpdate();
         await new Promise(resolve => setTimeout(resolve, 5));
@@ -129,7 +129,7 @@ async function UntilGood(device, doll)
 {
     for (let i = 0; i < 12000; i++)
     {
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         if (doll.IsGood()) return i;
         await new Promise(resolve => setTimeout(resolve, 5));
     }
@@ -139,7 +139,7 @@ async function UntilGood(device, doll)
 /** One device tick and one frame of the render jobs (`TriDevice.Render`'s bracket). */
 function RenderFrame(context, jobs)
 {
-    trinity.device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
     try { jobs.Run(0, 0, context); }

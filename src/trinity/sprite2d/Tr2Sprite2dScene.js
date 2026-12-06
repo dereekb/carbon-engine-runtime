@@ -6,6 +6,7 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2EffectStateManager } from "../shader/Tr2EffectStateManager.js";
 import { Tr2RingVertexBuffer } from "../core/device/Tr2RingVertexBuffer.js";
 import { Tr2RingIndexBuffer } from "../core/device/Tr2RingIndexBuffer.js";
+import { TriDevice } from "../core/device/TriDevice.js";
 import { Tr2VertexDefinition } from "../core/vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS_GUI } from "../core/Tr2Renderer.js";
@@ -1397,9 +1398,9 @@ export class Tr2Sprite2dScene extends ITr2Scene
     this._depthStack = null;
     this._clipStack = null;
     this.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
-    // Native by-value members (Tr2Sprite2dScene.h:313-314) also unregister.
-    this._vertexBuffer.Destruct();
-    this._indexBuffer.Destruct();
+    // Native by-value members (Tr2Sprite2dScene.h:334-335): their destructors unregister and release them.
+    TriDevice.UnregisterResource(this._vertexBuffer);
+    TriDevice.UnregisterResource(this._indexBuffer);
     this.children.Clear();
     this.background.Clear();
     this.curveSets.Clear();
@@ -2023,7 +2024,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
 
   _ResetCapture()
   {
-    this._captureDisplayList?.Destruct();
+    if (this._captureDisplayList) blue.desMan.FinalDelete(this._captureDisplayList);
     this._captureDisplayList = null;
     this._captureVertexDataSize = this._captureIndexDataSize = 0;
     this._vertexCount = this._indexCount = this._transformCurrent = 0;

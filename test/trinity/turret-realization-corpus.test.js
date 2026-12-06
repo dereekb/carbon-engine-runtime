@@ -101,7 +101,7 @@ async function assets(t)
   const makeResource=(prepared=true)=>{const value=new TriGeometryRes();value.ReadGrannyFile(bytes);if(prepared)prepareResourceFixture(value);return value;};
   const resource=makeResource();resources.set(geometryPath,resource);
   const set=CjsBlackFormat.readRuntime(turretBytes).root;set.geometryResPath=geometryPath;set.lodLevel=EveTurretSet.LOD.LOD_HIGHEST;set.slotNumber=1;
-  t.after(()=>{set.ReleaseResources();Tr2DeviceResource.prototype.Destruct.call(set);});
+  t.after(()=>{TriDevice.UnregisterResource(set);});
   const ship=new EveShip2();// The catalog entry is an EveSOFDataHullLocator (_type); the ship locator takes its name and transform, as SOF builds it.
   ship.locators=hull.locatorTurrets.map(value=>EveLocator2.from({ name:value.name, transform:value.transform }));ship.turretSets.push(set);
   return {set,ship,resource,makeResource,resources,requests,hull};

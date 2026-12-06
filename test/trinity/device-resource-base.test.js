@@ -58,15 +58,13 @@ test("Tr2DeviceResource registers on first use and gates preparation on resource
 
   const peer = new Resource();
   peer.KeepAlive();
-  const release = t.mock.method(resource, "ReleaseResources", () => assert.fail("base destruction must not dispatch resource release"));
-  for (let repeat = 0; repeat < 2; repeat++)
-  {
-    resource.Destruct();
-    assert.equal(TriDevice.GetResourcesRegistered().includes(resource), false);
-    assert.equal(TriDevice.GetResourcesRegistered().includes(peer), true);
-    assert.equal(release.mock.callCount(), 0);
-  }
-  peer.Destruct();
+  // A holder ends a device resource that is not a graph root with UnregisterResource, which also has it release.
+  const release = t.mock.method(resource, "ReleaseResources");
+  TriDevice.UnregisterResource(resource);
+  assert.equal(TriDevice.GetResourcesRegistered().includes(resource), false);
+  assert.equal(TriDevice.GetResourcesRegistered().includes(peer), true);
+  assert.equal(release.mock.callCount(), 1);
+  TriDevice.UnregisterResource(peer);
   assert.equal(TriDevice.GetResourcesRegistered().includes(peer), false);
 });
 
@@ -75,7 +73,6 @@ test("Tr2DeviceResource's two obligations are abstract", () =>
   const resource = new Tr2DeviceResource();
   assert.throws(() => resource.ReleaseResources(0), /ReleaseResources/u);
   assert.throws(() => resource._OnPrepareResources(), /_OnPrepareResources/u);
-  resource.Destruct();
 });
 
 test("the classes whose Carbon first base is Tr2DeviceResource extend it, build GPU-free and cast to it", () =>
@@ -108,7 +105,7 @@ test("the classes whose Carbon first base is Tr2DeviceResource extend it, build 
     assert.equal(BeClasses.DynamicCast(resource, Tr2DeviceResource), resource, name);
     assert.equal(BeClasses.DynamicCast(resource, Class), resource, name);
     assert.equal(resource._neverPurge, neverPurge, `${name}: only shared infrastructure is never purged`);
-    resource.Destruct();
+    TriDevice.UnregisterResource(resource);
   }
 });
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2LightManager, Tr2VariableStore, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2ConstantBufferAL } from "../../npm/dist/trinityal/index.js";
 
@@ -20,7 +21,7 @@ test("LightManager public destruction resets globals and releases its owned cons
   {
     for (let repeat = 0; repeat < 2; repeat++)
     {
-      owner.Destruct();
+      blue.desMan.FinalDelete(owner);
       const empty = store.FindVariable("LightBuffer").GetValue();
       assert.equal(empty, store.FindVariable("LightIndexBuffer").GetValue(), "native reset shares one empty buffer");
       assert.notEqual(empty, lightBuffer);
@@ -28,7 +29,7 @@ test("LightManager public destruction resets globals and releases its owned cons
       assert.equal(owner._perFrameData.IsValid(), false);
       assert.equal(shared.owners, 1);
       assert.equal(peer.IsValid(), true);
-      assert.equal(owner._lightBuffer, lightBuffer, "no reference clearing policy");
+      assert.equal(owner._lightBuffer, null, "delete releases its members (desMan member release)");
       assert.equal(TriDevice.GetResourcesRegistered().includes(owner), false);
     }
   }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    TriDevice, Tr2Renderer, Tr2RingVertexBuffer, Tr2RingIndexBuffer,
+    TriDevice, CjsTriDeviceResources, Tr2Renderer, Tr2RingVertexBuffer, Tr2RingIndexBuffer,
     Tr2QuadRenderer, Tr2VertexDefinition, TriDebugTextRenderer, Tr2OcclusionBuffer,
     Tr2Sprite2dScene, Tr2Sprite2dContainer,
     Tr2RenderContext_GetMainThreadRenderContext
@@ -14,11 +14,11 @@ const SECOND = 10000000;
 /** Uses a real stub context and isolates the device's timed registry. */
 function setup(t)
 {
-    const resources = TriDevice._resourcesRegistered;
-    const generations = TriDevice._registeredGenerations;
+    const resources = TriDevice.resources._resourcesRegistered;
+    const generations = TriDevice.resources._registeredGenerations;
     const time = TriDevice.activeTime;
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
     const context = Tr2RenderContext_GetMainThreadRenderContext();
     const previousAL = context.GetRenderContextAL();
@@ -28,12 +28,12 @@ function setup(t)
     t.after(() =>
     {
         context.SetRenderContextAL(previousAL);
-        TriDevice._resourcesRegistered = resources;
-        TriDevice._registeredGenerations = generations;
+        TriDevice.resources._resourcesRegistered = resources;
+        TriDevice.resources._registeredGenerations = generations;
         TriDevice.activeTime = time;
     });
     t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
-    return { context, device: new TriDevice(), expire: () => { TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * SECOND; } };
+    return { context, device: new TriDevice(), expire: () => { TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * SECOND; } };
 }
 
 for (const Type of [Tr2RingVertexBuffer, Tr2RingIndexBuffer])
@@ -61,7 +61,7 @@ for (const Type of [Tr2RingVertexBuffer, Tr2RingIndexBuffer])
         {
             for (let repeat = 0; repeat < 2; repeat++)
             {
-                ring.Destruct();
+                TriDevice.UnregisterResource(ring);
                 assert.equal(device.GetResourcesRegistered().includes(ring), false);
                 assert.equal(ring._buffer, null);
                 assert.equal(buffer.IsValid(), false);
@@ -98,15 +98,15 @@ for (const Type of [Tr2RingVertexBuffer, Tr2RingIndexBuffer])
         assert.equal(ring.IsGood(), true);
         expire();
         assert.equal(ring.PutData(new Uint8Array(8), 8, 4, context).result, ALResult.S_OK);
-        device.CollectResources();
+        TriDevice.resources.PurgeInactive();
         assert.equal(before.IsValid(), true, "a write renews residency");
         expire();
-        device.CollectResources();
+        TriDevice.resources.PurgeInactive();
         assert.equal(before.IsValid(), false);
         assert.equal(ring._regions.length, 0);
         assert.equal(ring._availableFences.length, 0);
         assert.equal(ring.GetBuffer(), null, "binding queues recovery without allocation");
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         assert.equal(ring.GetBuffer().IsValid(), true);
         assert.equal(ring.GetBufferSize(), size);
         assert.equal(ring.PutData(new Uint8Array(8), 8, 4, context).result, ALResult.S_OK);
@@ -133,7 +133,8 @@ test("sprite scene destruction unregisters owned rings and releases capture stor
     assert.ok(scene._captureIndexData.byteLength > 0);
     scene.StartCapture(new Tr2Sprite2dContainer());
     const capture = scene._captureDisplayList;
-    const destructCapture = t.mock.method(capture, "Destruct", capture.Destruct.bind(capture));
+    // The capture list is deleted: its destructor destroys its buffers.
+    const destructCapture = t.mock.method(capture.vertexBuffer, "Destroy");
     try
     {
         for (let repeat = 0; repeat < 2; repeat++)
@@ -175,7 +176,7 @@ test("quad renderer registers on rendering; managed release invalidates declarat
     const record = renderer.GetEffectRecords().get("fixture");
     const handle = record.vertexDeclHandle;
     expire();
-    device.CollectResources();
+    TriDevice.resources.PurgeInactive();
     assert.equal(device.GetResourcesRegistered().includes(renderer), true, "infrastructure is not timer-purged");
     renderer.ReleaseResources(TriStorageFlags.TRISTORAGE_VIDEOMEMORY);
     assert.equal(record.vertexDeclHandle, handle);
@@ -198,12 +199,12 @@ test("debug text registers on draw, frees its AL storage on release and redraws"
     const before = renderer._texture;
     const storage = before.TrinityALImpl_GetObject();
     expire();
-    device.CollectResources();
+    TriDevice.resources.PurgeInactive();
     assert.equal(before.IsValid(), true);
     renderer.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
     assert.equal(before.IsValid(), false);
     assert.equal(storage.IsRegistered(), false, "release destroys the old AL value, not just its wrapper reference");
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     render();
     assert.equal(draw.mock.callCount(), 2);
     assert.equal(renderer._texture.IsValid(), true);
@@ -226,7 +227,7 @@ test("occlusion service registers on allocation and only managed release requeue
     assert.equal(compute.mock.callCount(), 5);
     assert.deepEqual(renderer.clear, []);
     expire();
-    device.CollectResources();
+    TriDevice.resources.PurgeInactive();
     assert.equal(device.GetResourcesRegistered().includes(renderer), true);
     renderer.buffer.Destruct();
 });

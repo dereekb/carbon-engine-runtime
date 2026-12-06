@@ -73,7 +73,7 @@ test("a banner set initialized before the device exists is queued on first use a
   Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 } });
   assert.equal(set.IsGood(), false);
   const { TriDevice } = await import("../../npm/dist/trinity/index.js");
-  new TriDevice()._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   assert.equal(set.IsGood(), true);
 
   assert.notEqual(set._vertexBuffer, null);

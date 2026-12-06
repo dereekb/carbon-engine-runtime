@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TriDevice } from "../../npm/dist/trinity/index.js";
+import { TriDevice, CjsTriDeviceResources } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthStencil.js";
@@ -60,8 +60,8 @@ function depthStencil(t, context)
 /** Runs the idle sweep with the clock moved past the idle rule. */
 function sweep()
 {
-  TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * 10000000;
-  TriDevice.CollectResources();
+  TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+  TriDevice.resources.PurgeInactive();
 }
 
 test("TriStepSetRenderTarget binds the target's texture, renews it, and fails on a released target (cpp:25-32)", t =>

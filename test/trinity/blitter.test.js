@@ -1,5 +1,6 @@
 import { StubTarget } from "../support/stubContext.js";
 import test from "node:test";
+import { blue } from "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 
 import { Tr2Blitter, Tr2RenderContext_GetMainThreadRenderContext, Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
@@ -200,7 +201,7 @@ test("Draw__Texture picks the filtered effect only for linear, and refuses a mis
 });
 
 
-test("the blitter is a device resource: registered at use, exempt from idle purge, unregistered on Destruct (Tr2Blitter.h:17)", () =>
+test("the blitter is a device resource: registered at use, exempt from idle purge, unregistered when deleted (Tr2Blitter.h:17)", () =>
 {
   stubContext();
   const blitter = new Tr2Blitter();
@@ -216,6 +217,7 @@ test("the blitter is a device resource: registered at use, exempt from idle purg
   assert.equal(blitter.PrepareResources(), true);
   assert.equal(blitter.IsPrepared(), true);
 
-  blitter.Destruct();
+  // Tr2Renderer::Shutdown deletes it (Tr2Renderer.cpp:364): its destructor, then the base's unregister.
+  blue.desMan.FinalDelete(blitter);
   assert.equal(TriDevice.GetResourcesRegistered().includes(blitter), false);
 });

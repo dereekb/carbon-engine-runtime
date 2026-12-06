@@ -28,6 +28,7 @@
 import { exposure as be } from "#be";
 import { meta, type, SettingCategory } from "#schema";
 import { TriDevice } from "../device/TriDevice.js";
+import { blue } from "#blue";
 import { num } from "#math/num";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -960,7 +961,8 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   /**
    * Carbon DeleteInstance (trinity/trinity/Tr2LightManager.cpp:207-212).
-   * @adapted The existing singleton caller delegates native teardown to explicit Destruct.
+   * @adapted The manager is a device resource that is not a graph root, so Carbon's delete is the desMan's
+   *   FinalDelete: its destructor, then the Tr2DeviceResource level's, which unregisters and releases it.
    * @returns {void}
    */
   static deleteInstance()
@@ -968,7 +970,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     const instance = Tr2LightManager._instance;
     if (!instance) return;
     Tr2LightManager._instance = null;
-    instance.Destruct();
+    blue.desMan.FinalDelete(instance);
   }
 
   /**

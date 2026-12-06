@@ -1,0 +1,279 @@
+// Modelled on: CjsBlueResManNotify (runtime/src/blue/resman/CjsBlueResManNotify.js), resMan's helper for what is
+// ours in resource lifetime. This one holds what is ours in device-resource lifetime, so TriDevice keeps only
+// Carbon's registry API (TriDevice.h:135-136,266; TriDevice.cpp:1061-1106).
+import { meta, SettingApplies, SettingCategory } from "#schema";
+import { TriStorageFlags } from "#consts/graphics";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { Tr2DeviceResourceState, TICKS_PER_SECOND } from "./deviceResourceState.js";
+
+/**
+ * TriDevice's device-resource lifecycle: the registry, use stamps, tick preparation and idle purge.
+ *
+ * Modelled on: TriDevice::RegisterResource (trinity/trinity/TriDevice.cpp:1084-1106)
+ *
+ * Carbon keeps a static set of raw pointers: a resource registers in its constructor and unregisters in its
+ * destructor (Tr2DeviceResource.cpp:10-18), and the device prepares and releases the set only on device
+ * creation, reset and loss. JavaScript has no destructor, so a resource registers on use (KeepAlive), the tick
+ * prepares what is pending, and what nobody used for `resourceIdleRule` seconds is removed. A holder ends a
+ * resource with `TriDevice.UnregisterResource`, which removes it here; the resource frees its own device
+ * objects in `ReleaseResources`.
+ *
+ * The registry is two parallel arrays, the resource and its generation when it registered. Unregistering
+ * advances the resource's generation, which leaves its entry stale; GetResourcesRegistered drops stale entries
+ * as it compacts, so nothing searches the arrays.
+ *
+ * One instance, held statically by TriDevice (`TriDevice.resources`), as Carbon's registry is static. It reads
+ * the active-frame clock and the renderer from the device class it is given.
+ */
+export class CjsTriDeviceResources
+{
+
+  /**
+   * The device class: its active-frame clock (`activeTime`) and the renderer the Trinity index supplied.
+   * @type {typeof import("./TriDevice.js").TriDevice}
+   */
+  _device = null;
+
+  /** Registered resources, parallel to `_registeredGenerations`; stale entries wait for compaction. */
+  _resourcesRegistered = [];
+
+  /** Each entry's generation when it registered. */
+  _registeredGenerations = [];
+
+  /** Next registration to consider for preparation. */
+  _resourcePrepareCursor = 0;
+
+  /** Blue frame time of the last idle purge. */
+  _lastResourceSweep = 0;
+
+  /**
+   * Retains the device class for its clock and renderer.
+   * @implemented
+   * @param {typeof import("./TriDevice.js").TriDevice} device The device class.
+   */
+  constructor(device)
+  {
+    this._device = device;
+  }
+
+  /**
+   * Idle scene-content lifetime, in seconds of Blue frame time: a registered resource unused for longer is released
+   * at the next purge. 0 or less: off, the purge releases nothing. Read at every purge (PurgeInactive), so a change
+   * applies at the next one. Ours: Carbon has no idle purge.
+   * @type {number}
+   */
+  @meta.setting({
+    name: "resourceIdleRule",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.ALWAYS
+  })
+  static resourceIdleRule = 30;
+
+  /**
+   * Seconds of Blue frame time between idle purges. 0 or less: off, the purge does not run. Read at every tick
+   * (Update), so a change applies from the next tick. Ours: Carbon has no idle purge.
+   * @type {number}
+   */
+  @meta.setting({
+    name: "resourceSweepInterval",
+    category: SettingCategory.RESOURCES,
+    applies: SettingApplies.ALWAYS
+  })
+  static resourceSweepInterval = 60;
+
+  /**
+   * The TriStorageFlags mask the idle purge passes to ReleaseResources.
+   *
+   * The default is TRISTORAGE_ALL, so an idle resource frees whatever it owns. TRISTORAGE_VIDEOMEMORY is
+   * Carbon's device-reset mask (TriDevice.cpp:888): with it a texture the backend reports as managed memory,
+   * which the stub and WebGL2 do, is unregistered by the purge without being freed. A resource in use is
+   * never purged, whatever the mask: use renews it.
+   *
+   * Carbon has no idle purge; its two masks are for reset and for full release.
+   *
+   * @type {number}
+   */
+  static resourceSweepStorage = TriStorageFlags.TRISTORAGE_ALL;
+
+  /** Maximum preparation attempts per tick, with round-robin fairness. */
+  static resourcePrepareBudget = 32;
+
+  /**
+   * Seconds of Blue frame time a resource waits after a failed prepare before the tick tries it again, so a broken
+   * resource does not re-run its prepare every frame.
+   *
+   * @type {number}
+   */
+  static resourcePrepareRetrySeconds = 1;
+
+  /**
+   * Registers a resource once per generation.
+   *
+   * Carbon: TriDevice::RegisterResource (trinity/trinity/TriDevice.cpp:1086-1090).
+   * @adapted An array entry with the resource's generation replaces the native set, so a use registers without
+   *   searching (no Set iteration on the per-frame path).
+   * @param {Tr2DeviceResource} resource The resource.
+   * @returns {void}
+   */
+  Add(resource)
+  {
+    const generation = resource._generation;
+    if (resource._registeredGeneration === generation) return;
+    resource._registeredGeneration = generation;
+    this._resourcesRegistered.push(resource);
+    this._registeredGenerations.push(generation);
+  }
+
+  /**
+   * Unregisters a resource, without releasing it.
+   *
+   * Carbon: TriDevice::UnregisterResource (trinity/trinity/TriDevice.cpp:1092-1104).
+   * @adapted Advancing the generation leaves the entry stale instead of erasing it from a set, and leaves the
+   *   resource unprepared.
+   * @param {Tr2DeviceResource} resource The resource.
+   * @returns {void}
+   */
+  Unregister(resource)
+  {
+    resource._state = Tr2DeviceResourceState.NONE;
+    resource._generation++;
+  }
+
+  /**
+   * Unregisters a resource, then has it release its device objects. A holder ending a resource arrives here
+   * through `TriDevice.UnregisterResource`; the device only asks, the resource frees what it owns.
+   *
+   * Ours: Carbon's holder deletes the resource, whose destructor frees what it owns. Unregistering first means a
+   * release callback that renews the resource registers a new generation.
+   * @param {Tr2DeviceResource} resource The resource.
+   * @param {number} [storage] The TriStorageFlags mask to release.
+   * @returns {void}
+   */
+  Remove(resource, storage = TriStorageFlags.TRISTORAGE_ALL)
+  {
+    this.Unregister(resource);
+    resource.ReleaseResources(storage);
+  }
+
+  /**
+   * Stamps a resource's use and registers it for tick preparation.
+   *
+   * Ours: Carbon's resource is registered from construction to destruction and has no use stamp.
+   * @param {Tr2DeviceResource} resource The resource in use.
+   * @returns {void}
+   */
+  KeepAlive(resource)
+  {
+    const now = this._device.activeTime;
+    if (!(resource._stamp >= now)) resource._stamp = now;
+    this.Add(resource);
+  }
+
+  /**
+   * The device tick's resource work: prepares pending registrations within the budget, then purges idle ones
+   * once `resourceSweepInterval` has passed.
+   *
+   * Ours: Carbon prepares only on device creation and reset, and purges nothing.
+   * @returns {void}
+   */
+  Update()
+  {
+    this._PreparePendingResources();
+
+    const now = this._device.activeTime;
+    const interval = CjsTriDeviceResources.resourceSweepInterval;
+    if (interval > 0 && now - this._lastResourceSweep >= interval * TICKS_PER_SECOND)
+    {
+      this._lastResourceSweep = now;
+      this.PurgeInactive();
+    }
+  }
+
+  /**
+   * Prepares pending registrations outside draw-time readiness checks, at most `resourcePrepareBudget` a tick,
+   * round robin, retrying a failure after `resourcePrepareRetrySeconds`.
+   *
+   * Ours: bounded, retrying preparation supplements Carbon's device-reset walk (TriDevice.cpp:1038-1059).
+   * @returns {void}
+   */
+  _PreparePendingResources()
+  {
+    if (!this._device.Tr2Renderer.IsResourceCreationAllowed()) return;
+    const resources = this._resourcesRegistered;
+    const generations = this._registeredGenerations;
+    const count = resources.length, now = this._device.activeTime;
+    const budget = CjsTriDeviceResources.resourcePrepareBudget;
+    let attempts = 0;
+    for (let visited = 0; visited < count && attempts < budget; visited++)
+    {
+      if (!resources.length) break;
+      const index = this._resourcePrepareCursor % resources.length;
+      this._resourcePrepareCursor = index + 1;
+      const resource = resources[index], generation = generations[index];
+      if (resource._generation !== generation ||
+          resource._state === Tr2DeviceResourceState.PREPARED || now < resource._retryAt) continue;
+      attempts++;
+      let prepared = false;
+      try { prepared = resource.PrepareResources() === true; }
+      catch (error)
+      {
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "Device resource preparation failed: %s", error.message);
+      }
+      // A callback may unregister the resource. Never resurrect it here.
+      if (resource._generation !== generation) continue;
+      resource._state = prepared ? Tr2DeviceResourceState.PREPARED : Tr2DeviceResourceState.NONE;
+      resource._retryAt = prepared ? 0 : now + CjsTriDeviceResources.resourcePrepareRetrySeconds * TICKS_PER_SECOND;
+    }
+  }
+
+  /**
+   * Removes every idle scene-content resource, releasing it by the `resourceSweepStorage` mask; infrastructure
+   * (`_neverPurge`) is exempt.
+   *
+   * Ours: timer eviction supplements Carbon's explicit destruction and device reset.
+   * @returns {void}
+   */
+  PurgeInactive()
+  {
+    const rule = CjsTriDeviceResources.resourceIdleRule;
+    if (rule <= 0) return;
+    const expiry = this._device.activeTime - rule * TICKS_PER_SECOND;
+    const storage = CjsTriDeviceResources.resourceSweepStorage;
+    for (const resource of this.GetResourcesRegistered())
+    {
+      if (resource._neverPurge || !(resource._stamp < expiry)) continue;
+      this.Remove(resource, storage);
+    }
+    this.GetResourcesRegistered();
+  }
+
+  /**
+   * The registered resources, compacting stale entries out of the registry as it lists them.
+   *
+   * Carbon: TriDevice::GetResourcesRegistered (trinity/trinity/TriDevice.cpp:1061-1065).
+   * @adapted Returns a fresh array, so a caller may unregister while it walks; Carbon returns the set itself and
+   *   defers removal while iterating (s_iteratingForRelease).
+   * @returns {Tr2DeviceResource[]} The registered resources.
+   */
+  GetResourcesRegistered()
+  {
+    const resources = this._resourcesRegistered;
+    const generations = this._registeredGenerations;
+    const listed = [];
+    let write = 0;
+    for (let i = 0; i < resources.length; i++)
+    {
+      if (resources[i]._generation !== generations[i]) continue;
+      resources[write] = resources[i];
+      generations[write++] = generations[i];
+      listed.push(resources[i]);
+    }
+    resources.length = write;
+    generations.length = write;
+    return listed;
+  }
+
+  /** Stable identity for this internal, non-serializable helper. */
+  static className = "CjsTriDeviceResources";
+
+}

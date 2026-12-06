@@ -8,20 +8,20 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsTrinity, trinity, TriDevice, TriStorageFlags } from "../../npm/dist/index.js";
+import { CjsTrinity, trinity, TriDevice, CjsTriDeviceResources, TriStorageFlags } from "../../npm/dist/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { CjsLibrary } from "../../npm/dist/core/index.js";
 
 let previousResources, previousGenerations;
 beforeEach(() => {
-  previousResources = TriDevice._resourcesRegistered;
-  previousGenerations = TriDevice._registeredGenerations;
-  TriDevice._resourcesRegistered = [];
-  TriDevice._registeredGenerations = [];
+  previousResources = TriDevice.resources._resourcesRegistered;
+  previousGenerations = TriDevice.resources._registeredGenerations;
+  TriDevice.resources._resourcesRegistered = [];
+  TriDevice.resources._registeredGenerations = [];
 });
 afterEach(() => {
-  TriDevice._resourcesRegistered = previousResources;
-  TriDevice._registeredGenerations = previousGenerations;
+  TriDevice.resources._resourcesRegistered = previousResources;
+  TriDevice.resources._registeredGenerations = previousGenerations;
 });
 
 /**
@@ -132,12 +132,12 @@ test("CjsLibrary builds the device for the host's abstraction layer and starts t
     assert.equal(trinity.device, built);
     assert.ok(trinity.fontManager);
     assert.ok(trinity.variableStore.FindVariable("Time"), "the renderer's globals are registered");
-    const rule = TriDevice.resourceIdleRule, interval = TriDevice.resourceSweepInterval;
+    const rule = CjsTriDeviceResources.resourceIdleRule, interval = CjsTriDeviceResources.resourceSweepInterval;
     library.SetConfiguration({ deviceResources: { idleRule: 5, sweepInterval: 20 } });
-    assert.deepEqual([ TriDevice.resourceIdleRule, TriDevice.resourceSweepInterval ], [ 5, 20 ], "deviceResources configures the sweep");
+    assert.deepEqual([ CjsTriDeviceResources.resourceIdleRule, CjsTriDeviceResources.resourceSweepInterval ], [ 5, 20 ], "deviceResources configures the sweep");
     assert.throws(() => library.SetConfiguration({ deviceResources: { idleRule: -1 } }), /Invalid configuration entry/);
-    TriDevice.resourceIdleRule = rule;
-    TriDevice.resourceSweepInterval = interval;
+    CjsTriDeviceResources.resourceIdleRule = rule;
+    CjsTriDeviceResources.resourceSweepInterval = interval;
   }
   finally
   {

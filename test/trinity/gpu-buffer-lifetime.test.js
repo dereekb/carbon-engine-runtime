@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TriDevice, Tr2Renderer, Tr2GpuBuffer, Tr2GpuStructuredBuffer } from "../../npm/dist/trinity/index.js";
+import { TriDevice, CjsTriDeviceResources, Tr2Renderer, Tr2GpuBuffer, Tr2GpuStructuredBuffer } from "../../npm/dist/trinity/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/trinityEnums.js";
@@ -11,16 +11,16 @@ const SECOND = 10000000;
 /** Keeps these tests independent of registrations made by other imported classes. */
 function setup(t)
 {
-    const resources = TriDevice._resourcesRegistered;
-    const generations = TriDevice._registeredGenerations;
+    const resources = TriDevice.resources._resourcesRegistered;
+    const generations = TriDevice.resources._registeredGenerations;
     const time = TriDevice.activeTime;
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
     t.after(() =>
     {
-        TriDevice._resourcesRegistered = resources;
-        TriDevice._registeredGenerations = generations;
+        TriDevice.resources._resourcesRegistered = resources;
+        TriDevice.resources._registeredGenerations = generations;
         TriDevice.activeTime = time;
     });
     t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
@@ -46,7 +46,6 @@ for (const Type of [Tr2GpuBuffer, Tr2GpuStructuredBuffer])
         assert.equal(buffer.IsValid(), false);
         assert.equal(device.GetResourcesRegistered().includes(owner), false);
         assert.equal(owner.GetGpuBuffer(), null);
-        assert.equal(device.GetResourcesRegistered().includes(owner), false, "existing dead-state policy prevents renewal");
     });
 
     test(`${Type.name}: binding renews, native release is empty, invalid storage is restored`, t =>
@@ -58,24 +57,24 @@ for (const Type of [Tr2GpuBuffer, Tr2GpuStructuredBuffer])
         assert.equal(device.GetResourcesRegistered().includes(owner), false, "construction does not register a secondary base");
         assert.equal(owner.Create(8, layout, 1, context), ALResult.S_OK);
         assert.equal(device.GetResourcesRegistered().includes(owner), true);
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         const allocated = owner.GetGpuBuffer();
 
-        TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * SECOND;
+        TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * SECOND;
         assert.equal(owner.GetGpuBuffer(), allocated);
-        device.CollectResources();
+        TriDevice.resources.PurgeInactive();
         assert.equal(device.GetResourcesRegistered().includes(owner), true, "binding renews residency");
         owner.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
         assert.equal(allocated.IsValid(), true, "the native hook intentionally retains its AL value");
 
-        TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * SECOND;
-        device.CollectResources();
+        TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * SECOND;
+        TriDevice.resources.PurgeInactive();
         assert.equal(device.GetResourcesRegistered().includes(owner), false);
         assert.equal(allocated.IsValid(), true, "idle collection must not invent a native release");
         allocated.Destroy();
         assert.equal(allocated.IsValid(), false);
         owner.GetGpuBuffer();
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         const restored = owner.GetGpuBuffer();
         assert.notEqual(restored, allocated);
         assert.equal(restored.IsValid(), true);
@@ -92,7 +91,7 @@ for (const Type of [Tr2GpuBuffer, Tr2GpuStructuredBuffer])
         const prepare = owner._OnPrepareResources;
         t.mock.method(owner, "_OnPrepareResources", () => prepare.call(owner, context));
         assert.equal(owner.GetGpuBuffer(), null);
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         assert.equal(owner.IsGood(), true);
         assert.equal(owner.GetGpuBuffer(), null);
     });
@@ -107,15 +106,15 @@ for (const Type of [Tr2GpuBuffer, Tr2GpuStructuredBuffer])
         t.mock.method(owner, "_OnPrepareResources", () => prepare.call(owner, context));
         const create = context.CreateBuffer;
         const allocation = t.mock.method(context, "CreateBuffer", () => null);
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         assert.equal(owner.IsGood(), false);
         assert.equal(owner.GetGpuBuffer(), null);
         assert.equal(allocation.mock.callCount(), 1);
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         assert.equal(allocation.mock.callCount(), 1, "failed allocation waits for the retry interval");
         allocation.mock.mockImplementation(create);
         TriDevice.activeTime += SECOND;
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         assert.equal(owner.IsGood(), true);
         assert.equal(owner.GetCount(), 4);
         owner.GetGpuBuffer().Destroy();

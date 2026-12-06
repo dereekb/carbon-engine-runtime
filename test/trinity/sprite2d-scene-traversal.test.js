@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2dTransform, Tr2Sprite2dRenderJob } from '../../npm/dist/trinity/index.js';
+import { Tr2Sprite2dScene, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2Sprite2dTransform, Tr2Sprite2dRenderJob } from '../../npm/dist/trinity/index.js';
 import { mat4 } from '../../npm/dist/global/math/index.js';
 
 function near(actual, expected)
@@ -83,7 +83,7 @@ test('Sprite2D container cache retries failed capture, replays success, and rese
   node.children.push({ SetParent() {} });
   let gathers = 0, replay = 0, succeeds = false;
   node._GatherSpritesHelper = () => { gathers++; };
-  const record = { Destruct() {} };
+  const record = new Tr2Sprite2dDisplayList(node);
   const renderer = { IsCapturing: () => false, StartCapture: () => succeeds, EndCapture: () => record,
     ReplayCapture: value => { assert.equal(value, record); replay++; } };
   node.GatherSprites(renderer);

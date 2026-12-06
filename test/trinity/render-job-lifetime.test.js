@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TriRenderJob, TriDevice, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { TriRenderJob, TriDevice, CjsTriDeviceResources, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/trinityEnums.js";
 import { StubContext } from "../support/stubContext.js";
 
@@ -20,8 +20,8 @@ test("render-job lifetime follows Carbon's non-Python hooks without calling deco
     assert.equal(job.PrepareResources(), true);
     assert.equal(job.IsGood(), true);
     job.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
-    TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * 10000000;
-    TriDevice.CollectResources();
+    TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+    TriDevice.resources.PurgeInactive();
     assert.equal(TriDevice.GetResourcesRegistered().includes(job), true, "scheduled infrastructure remains registered");
     job.Run(1, 1, context);
     assert.equal(job._stamp, TriDevice.activeTime);

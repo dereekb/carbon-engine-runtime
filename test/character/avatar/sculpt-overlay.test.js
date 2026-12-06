@@ -59,11 +59,11 @@ async function Content(t)
 /** Carbon's stub backend on the main-thread context and a device holding one `Tr2RenderJobs` (the bindings test's). */
 function Device(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
 
     const al = new Tr2RenderContextALStub();
@@ -80,8 +80,8 @@ function Device(t)
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return device;
 }
@@ -103,7 +103,7 @@ async function Until(device, good, what)
 {
     for (let i = 0; i < 12000; i++)
     {
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         if (good()) return;
         await new Promise(resolve => setTimeout(resolve, 5));
     }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { BlueResMan, blue } from "../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import test from "node:test";
-import { Tr2Mesh, Tr2InstancedMesh, Tr2Sprite2dLayer, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2GpuResourcePool, Tr2LightManager, TriDevice, EveChildLineSet, EveCurveLineSet, EveSpherePin, Tr2ImpostorManager } from "../../npm/dist/trinity/index.js";
+import { Tr2Mesh, Tr2InstancedMesh, Tr2Sprite2dLayer, Tr2Sprite2dContainer, Tr2Sprite2dDisplayList, Tr2GpuResourcePool, Tr2LightManager, TriDevice, CjsTriDeviceResources, EveChildLineSet, EveCurveLineSet, EveSpherePin, Tr2ImpostorManager } from "../../npm/dist/trinity/index.js";
 
 for (const Type of [Tr2GpuResourcePool, Tr2LightManager])
 {
@@ -11,8 +11,9 @@ for (const Type of [Tr2GpuResourcePool, Tr2LightManager])
     const owner = new Type();
     TriDevice.RegisterResource(owner);
     assert.ok(TriDevice.GetResourcesRegistered().includes(owner));
-    owner.Destruct();
-    owner.Destruct();
+    // Not a graph root: its holder deletes it, which runs its destructor and the base's unregister.
+    blue.desMan.FinalDelete(owner);
+    blue.desMan.FinalDelete(owner);
     assert.equal(TriDevice.GetResourcesRegistered().includes(owner), false);
   });
 }
@@ -100,11 +101,11 @@ test("impostor manager unregisters its quad key, destroys its targets and releas
 
 test("a released, registered line set is unregistered and its storage freed by the idle sweep", t =>
 {
-  const resources = TriDevice._resourcesRegistered, generations = TriDevice._registeredGenerations, activeTime = TriDevice.activeTime;
-  TriDevice._resourcesRegistered = [];
-  TriDevice._registeredGenerations = [];
+  const resources = TriDevice.resources._resourcesRegistered, generations = TriDevice.resources._registeredGenerations, activeTime = TriDevice.activeTime;
+  TriDevice.resources._resourcesRegistered = [];
+  TriDevice.resources._registeredGenerations = [];
   TriDevice.activeTime = 1000 * 10000000;
-  t.after(() => { TriDevice._resourcesRegistered = resources; TriDevice._registeredGenerations = generations; TriDevice.activeTime = activeTime; });
+  t.after(() => { TriDevice.resources._resourcesRegistered = resources; TriDevice.resources._registeredGenerations = generations; TriDevice.activeTime = activeTime; });
 
   const owner = new EveChildLineSet(), released = owner.lineSet;
   TriDevice.RegisterResource(released);
@@ -112,8 +113,8 @@ test("a released, registered line set is unregistered and its storage freed by t
   owner.Destruct();
   assert.ok(TriDevice.GetResourcesRegistered().includes(released), "released, not destructed");
 
-  TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * 10000000;
-  TriDevice.CollectResources();
+  TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+  TriDevice.resources.PurgeInactive();
   assert.equal(TriDevice.GetResourcesRegistered().includes(released), false);
   assert.equal(release.mock.callCount(), 1);
   assert.equal(released.IsDestructed(), false);
@@ -149,8 +150,8 @@ test("sprite layer runs layer, cached display and parent-detachment cleanup in o
   const display = new Tr2Sprite2dDisplayList(layer), events = [];
   layer._cachedDisplayList = display;
   t.mock.method(layer, "_FreeRenderTarget", () => events.push("layer"));
-  const destroy = display.Destruct;
-  t.mock.method(display, "Destruct", function() { events.push("display"); destroy.call(this); });
+  const destroy = display.vertexBuffer.Destroy;
+  t.mock.method(display.vertexBuffer, "Destroy", function() { events.push("display"); return destroy.call(this); });
   for (const [name, object] of [["background", background], ["child", child]])
   {
     const setParent = object.SetParent;

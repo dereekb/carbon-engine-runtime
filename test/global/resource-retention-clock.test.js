@@ -45,9 +45,9 @@ test("manager and device retention share active time, survive suspension, and st
   blue.resMan = manager;
   t.after(() => { blue.resMan = previous; });
   manager.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 30000 });
-  const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
-  TriDevice._resourcesRegistered = []; TriDevice._registeredGenerations = [];
-  t.after(() => { TriDevice._resourcesRegistered = oldResources; TriDevice._registeredGenerations = oldGenerations; });
+  const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
+  TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
+  t.after(() => { TriDevice.resources._resourcesRegistered = oldResources; TriDevice.resources._registeredGenerations = oldGenerations; });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
   const device = new TriDevice();
   const previousDeviceTime = TriDevice.activeTime;
@@ -66,13 +66,13 @@ test("manager and device retention share active time, survive suspension, and st
   os.PumpOS();
   manager.motherLode.Insert("res:/idle", {});
   manager.motherLode.Insert("res:/used", {});
-  gpu.KeepAlive(); device._PreparePendingResources();
+  gpu.KeepAlive(); TriDevice.resources._PreparePendingResources();
   assert.equal(gpu.IsGood(), true);
   advance(35000);
-  manager.PumpAutoPurge(); device.CollectResources();
+  manager.PumpAutoPurge(); TriDevice.resources.PurgeInactive();
   assert.equal(manager.motherLode.HasKey("res:/idle"), true);
   assert.equal(releases, 0);
-  os.PumpOS(); manager.PumpAutoPurge(); device.CollectResources();
+  os.PumpOS(); manager.PumpAutoPurge(); TriDevice.resources.PurgeInactive();
   assert.equal(manager.motherLode.HasKey("res:/idle"), true, "resume must not purge");
   assert.equal(releases, 0);
   assert.equal(manager.motherLode.GetActivityTime() * 10000, BlueOS.activeTime);
@@ -80,13 +80,13 @@ test("manager and device retention share active time, survive suspension, and st
   {
     frame(100);
     manager.motherLode.KeepAlive("res:/used");
-    manager.PumpAutoPurge(); device.CollectResources();
+    manager.PumpAutoPurge(); TriDevice.resources.PurgeInactive();
   }
   assert.equal(manager.motherLode.HasKey("res:/idle"), false, "active disuse still expires");
   assert.equal(manager.motherLode.HasKey("res:/used"), true, "renewed resources stay alive");
   assert.equal(releases, 1);
   assert.equal(gpu.IsGood(), false);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   assert.equal(gpu.IsGood(), true, "legitimate expiry remains recoverable");
 });
 

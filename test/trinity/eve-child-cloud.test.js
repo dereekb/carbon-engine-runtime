@@ -6,7 +6,7 @@ import { classRows } from "../support/classRows.js";
 import { mat4, quat, vec3 } from "../../npm/dist/global/math/index.js";
 import { RenderingMode, TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
-  EveChildCloud, EveChildLineSet, EveChildUpdateParams, EveUpdateContext, EveSpaceObject2, TriDevice, trinity, TriPoolAllocator,
+  EveChildCloud, EveChildLineSet, EveChildUpdateParams, EveUpdateContext, EveSpaceObject2, TriDevice, CjsTriDeviceResources, trinity, TriPoolAllocator,
   TriRenderBatchAccumulator, Tr2RenderContext_GetMainThreadRenderContext,
   Tr2EffectStateManager
 } from "../../npm/dist/trinity/index.js";
@@ -115,13 +115,13 @@ test("notified tessellation edits and device release rebuild owned storage", t =
 test("idle expiry releases cloud buffers once and the next render use rebuilds them", t =>
 {
   const { uploads } = setup(t);
-  const resources = TriDevice._resourcesRegistered, generations = TriDevice._registeredGenerations;
+  const resources = TriDevice.resources._resourcesRegistered, generations = TriDevice.resources._registeredGenerations;
   const activeTime = TriDevice.activeTime;
-  TriDevice._resourcesRegistered = []; TriDevice._registeredGenerations = [];
+  TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
   TriDevice.activeTime = 1000 * 10000000;
   t.after(() =>
   {
-    TriDevice._resourcesRegistered = resources; TriDevice._registeredGenerations = generations;
+    TriDevice.resources._resourcesRegistered = resources; TriDevice.resources._registeredGenerations = generations;
     TriDevice.activeTime = activeTime;
   });
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
@@ -130,15 +130,15 @@ test("idle expiry releases cloud buffers once and the next render use rebuilds t
   const renderables = [];
   cloud.GetRenderables(renderables);
   assert.deepEqual(renderables, []);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   cloud.GetRenderables(renderables);
   assert.deepEqual(renderables, [cloud]);
   const vertex = cloud._vertexBuffer, indices = cloud._indexBuffers.slice();
   const initialUploads = uploads.slice();
   const destroys = [vertex, ...indices].map(buffer =>
     t.mock.method(buffer.TrinityALImpl_GetObject(), "Destroy"));
-  TriDevice.activeTime += (TriDevice.resourceIdleRule + 1) * 10000000;
-  device.CollectResources(); device.CollectResources();
+  TriDevice.activeTime += (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+  TriDevice.resources.PurgeInactive(); TriDevice.resources.PurgeInactive();
   cloud.ReleaseResources();
   assert.equal(vertex.IsValid(), false);
   assert.ok(indices.every(buffer => !buffer.IsValid()));
@@ -146,7 +146,7 @@ test("idle expiry releases cloud buffers once and the next render use rebuilds t
   renderables.length = 0;
   cloud.GetRenderables(renderables);
   assert.deepEqual(renderables, []);
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   cloud.GetRenderables(renderables);
   assert.deepEqual(renderables, [cloud]);
   assert.equal(cloud._vertexBuffer, vertex);

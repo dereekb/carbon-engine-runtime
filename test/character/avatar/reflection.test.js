@@ -268,10 +268,10 @@ async function Content(t)
  */
 function Device(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
     const context = Context(t);
     t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
@@ -283,8 +283,8 @@ function Device(t)
     {
         trinity.device = previousDevice;
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return { device, context };
 }
@@ -294,7 +294,7 @@ async function Until(device, ready, what)
 {
     for (let i = 0; i < 12000; i++)
     {
-        device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         if (ready()) return;
         await new Promise(resolve => setTimeout(resolve, 5));
     }

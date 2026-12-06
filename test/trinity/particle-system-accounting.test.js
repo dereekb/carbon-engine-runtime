@@ -3,7 +3,7 @@
 // system holds, and the cpuMaxParticleCount cap on dynamic systems.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Tr2ParticleSystem, Tr2ParticleElementDeclaration, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../npm/dist/trinity/index.js";
+import { Tr2ParticleSystem, Tr2ParticleElementDeclaration, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, CjsTriDeviceResources } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
 
@@ -53,8 +53,8 @@ test("idle expiry takes a system off the list and keeps its particles; the next 
     assert.ok(system.PrepareResources());
     assert.ok(system.GetGpuBuffer());
 
-    TriDevice.activeTime = system._stamp + (TriDevice.resourceIdleRule + 1) * 10000000;
-    TriDevice.CollectResources();
+    TriDevice.activeTime = system._stamp + (CjsTriDeviceResources.resourceIdleRule + 1) * 10000000;
+    TriDevice.resources.PurgeInactive();
     assert.ok(!Tr2ParticleSystem.getAllSystems().has(system));
     assert.equal(system.GetGpuBuffer(), null);
     assert.equal(system.aliveCount, 3, "CPU particles survive the release");

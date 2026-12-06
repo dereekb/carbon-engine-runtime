@@ -5,6 +5,7 @@ import { meta } from "#schema";
 import { Tr2ReadbackAL } from "#trinityal";
 import { PixelFormat } from "#consts/render-context";
 import { Tr2PickBuffer } from "../../../core/scene/Tr2PickBuffer.js";
+import { TriDevice } from "../../../core/device/TriDevice.js";
 
 // No identity registry: a sequence only distinguishes independently retained
 // requests. Refuse exhaustion instead of reusing a sequence still in flight.
@@ -185,8 +186,8 @@ export class EvePendingPickingReadback
   _Destructor()
   {
     this.Unmap();
-    if (this.mainPickBuffer) this.mainPickBuffer.Destruct();
-    if (this.debugPickBuffer) this.debugPickBuffer.Destruct();
+    if (this.mainPickBuffer) TriDevice.UnregisterResource(this.mainPickBuffer);
+    if (this.debugPickBuffer) TriDevice.UnregisterResource(this.debugPickBuffer);
     this.blueObjects.length = 0;
     this.collisionSet.length = this.instancedTraceback.length = 0;
     this.debugLineObjects.length = this.debugTriangleObjects.length = 0;

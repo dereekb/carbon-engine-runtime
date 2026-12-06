@@ -13,7 +13,7 @@ test("picker destruction after resize releases only its attachment shares and re
   t.after(() => context.SetRenderContextAL(previous));
   t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
   const picker = new Tr2PickBuffer(PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT, 1);
-  t.after(() => picker.Destruct());
+  t.after(() => TriDevice.UnregisterResource(picker));
   // Use registers it with the device (use-driven residency); preparing alone does not.
   assert.equal(picker.IsGood(), false);
   assert.equal(picker.PrepareResources(), true);
@@ -30,7 +30,7 @@ test("picker destruction after resize releases only its attachment shares and re
   assert.ok(TriDevice.GetResourcesRegistered().includes(picker));
   for (let repeat = 0; repeat < 2; repeat++)
   {
-    picker.Destruct();
+    TriDevice.UnregisterResource(picker);
     assert.equal(TriDevice.GetResourcesRegistered().includes(picker), false);
     assert.ok(holders.every(texture => !texture.IsValid()));
     assert.ok(copies.every(texture => texture.IsValid()));

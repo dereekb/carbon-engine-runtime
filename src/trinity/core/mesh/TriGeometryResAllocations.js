@@ -26,6 +26,7 @@ import { TriGeometryRes } from "#trinity/resources/geometry";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2GpuUsage } from "#consts/render-context";
 import { Tr2SuballocatedBuffer } from "../device/Tr2SuballocatedBuffer/index.js";
+import { TriDevice } from "../device/TriDevice.js";
 import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";
 
 
@@ -52,8 +53,7 @@ export function ReleaseSharedGeometryBuffer(renderContext)
   const key = renderContext.GetRenderContextAL();
   const buffer = sharedBuffers.get(key);
   if (!buffer) return;
-  buffer.ReleaseResources();
-  buffer.Destruct();
+  TriDevice.UnregisterResource(buffer);
   sharedBuffers.delete(key);
 }
 

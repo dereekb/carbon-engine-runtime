@@ -3,6 +3,7 @@
 
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { meta } from "#schema";
+import { blue } from "#blue";
 import { Tr2Blitter } from "./Tr2Blitter.js";
 import { TriDebugTextRenderer } from "./TriDebugTextRenderer.js";
 import { TriLineSet } from "./line/TriLineSet.js";
@@ -227,7 +228,8 @@ export class Tr2Renderer
    */
   static shutdown()
   {
-    if (Tr2Renderer.#blitter) Tr2Renderer.#blitter.Destruct();
+    // CCP_DELETE s_blitter (cpp:364): the blitter is a device resource that is not a graph root.
+    if (Tr2Renderer.#blitter) blue.desMan.FinalDelete(Tr2Renderer.#blitter);
     Tr2Renderer.#blitter = null;
     Tr2Renderer.#debugTextRenderer = null;
     Tr2Renderer.#debugLineSet = null;

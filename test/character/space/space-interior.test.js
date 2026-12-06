@@ -72,11 +72,11 @@ async function Content(t)
  */
 function Device(t)
 {
-    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
     const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
     const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
-    TriDevice._resourcesRegistered = [];
-    TriDevice._registeredGenerations = [];
+    TriDevice.resources._resourcesRegistered = [];
+    TriDevice.resources._registeredGenerations = [];
     TriDevice.activeTime = 1000 * SECOND;
 
     const al = new Tr2RenderContextALStub();
@@ -94,8 +94,8 @@ function Device(t)
         trinity.device = previousDevice;
         context.SetRenderContextAL(previousAL);
         TriDevice.activeTime = previousActiveTime;
-        TriDevice._resourcesRegistered = oldResources;
-        TriDevice._registeredGenerations = oldGenerations;
+        TriDevice.resources._resourcesRegistered = oldResources;
+        TriDevice.resources._registeredGenerations = oldGenerations;
     });
     return { device, context, jobs };
 }
@@ -125,7 +125,7 @@ function Camera(eye, target)
  */
 function RenderFrame({ device, context, jobs })
 {
-    device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
     try { jobs.Run(0, 0, context); }
@@ -149,7 +149,7 @@ function RenderFrame({ device, context, jobs })
 async function Frame(gpu, scene, camera, frame)
 {
     gpu.device.animationTime = frame / 30;
-    gpu.device._PreparePendingResources();
+    TriDevice.resources._PreparePendingResources();
     Tr2Renderer.SetViewTransform(camera.view);
     Tr2Renderer.SetProjectionTransform(camera.projection);
     scene.StampFrameContext({ frustum: camera.frustum });
@@ -254,7 +254,7 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     const doll = avatar.GetFrontDoll();
     for (let i = 0; i < 12000 && !doll.IsGood(); i++)
     {
-        gpu.device._PreparePendingResources();
+        TriDevice.resources._PreparePendingResources();
         await new Promise(resolve => setTimeout(resolve, 5));
     }
     for (let i = 0; i < 6000 && !(gpu.jobs.once.length === 0 && doll.marked.size === 0); i++)

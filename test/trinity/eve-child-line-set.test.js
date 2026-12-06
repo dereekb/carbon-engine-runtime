@@ -1,4 +1,3 @@
-import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
@@ -11,7 +10,7 @@ import {quat} from '../../npm/dist/global/math/quat.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {TriGeometryRes} from '../../npm/dist/resource/index.js';
 import {EveChildLineSet,EveCircle,EveCurveLineSet,EveLineChildContainer,EveChildUpdateParams,
-  Tr2Mesh,Tr2MeshArea,Tr2EffectStateManager,Tr2VertexDefinition,TriDevice,trinity,
+  Tr2Mesh,Tr2MeshArea,Tr2EffectStateManager,Tr2VertexDefinition,TriDevice, CjsTriDeviceResources,trinity,
   Tr2RenderContext_GetMainThreadRenderContext} from '../../npm/dist/trinity/index.js';
 import {Tr2RenderContextALStub,ALResult} from '../../npm/dist/trinityal/index.js';
 import {SharedGeometryBuffer} from '../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js';
@@ -34,7 +33,7 @@ function setup(t) {
     const resources=TriDevice.GetResourcesRegistered().filter(x=>!registered.has(x));
     for(const resource of resources) {
       if(resource.constructor===EveChildLineSet||resource.constructor===EveCurveLineSet) resource.Destruct();
-      else {resource.ReleaseResources();Tr2DeviceResource.prototype.Destruct.call(resource);}
+      else {TriDevice.UnregisterResource(resource);}
     }
     SharedGeometryBuffer(context).ReleaseResources();context.SetRenderContextAL(prior);blue.resMan=manager;al.Destroy();
   });
@@ -197,21 +196,21 @@ test('owner buffer grows, reuses capacity, zeroes hidden nested paths, and relea
 
 test('idle line-set storage recovers through batch use and the normal update',t=>{
   const {context,draws,material}=setup(t);
-  const resources=TriDevice._resourcesRegistered,generations=TriDevice._registeredGenerations,activeTime=TriDevice.activeTime;
-  TriDevice._resourcesRegistered=[];TriDevice._registeredGenerations=[];TriDevice.activeTime=1000*10000000;
-  t.after(()=>{TriDevice._resourcesRegistered=resources;TriDevice._registeredGenerations=generations;TriDevice.activeTime=activeTime;});
+  const resources=TriDevice.resources._resourcesRegistered,generations=TriDevice.resources._registeredGenerations,activeTime=TriDevice.activeTime;
+  TriDevice.resources._resourcesRegistered=[];TriDevice.resources._registeredGenerations=[];TriDevice.activeTime=1000*10000000;
+  t.after(()=>{TriDevice.resources._resourcesRegistered=resources;TriDevice.resources._registeredGenerations=generations;TriDevice.activeTime=activeTime;});
   t.mock.method(Tr2Renderer,'IsResourceCreationAllowed',()=>true);
   const device=new TriDevice(),c=child(t);mesh(c,material);c.renderType=OBJECT_RENDER;
   // Carbon's cold cached-zero declaration quirk is covered separately below.
   c.ReleaseResources();
-  assert.equal(collect(c).length,0);device._PreparePendingResources();update(c);
+  assert.equal(collect(c).length,0);TriDevice.resources._PreparePendingResources();update(c);
   assert.equal(collect(c).length,1);
   const buffer=c._vertexBuffer,destroy=t.mock.method(buffer.TrinityALImpl_GetObject(),'Destroy');
   const original=Array.from(new Uint8Array(c._instanceCursor.view.buffer,c._instanceCursor.view.byteOffset,c._totalObjectCount*48));
-  TriDevice.activeTime+=(TriDevice.resourceIdleRule+1)*10000000;
-  device.CollectResources();device.CollectResources();c.ReleaseResources();
+  TriDevice.activeTime+=(CjsTriDeviceResources.resourceIdleRule+1)*10000000;
+  TriDevice.resources.PurgeInactive();TriDevice.resources.PurgeInactive();c.ReleaseResources();
   assert.equal(buffer.IsValid(),false);assert.equal(destroy.mock.callCount(),1);
-  assert.equal(collect(c).length,0);device._PreparePendingResources();update(c);
+  assert.equal(collect(c).length,0);TriDevice.resources._PreparePendingResources();update(c);
   const batches=collect(c);assert.equal(batches.length,1);assert.equal(c._vertexBuffer,buffer);assert.equal(buffer.IsValid(),true);
   assert.deepEqual(Array.from(new Uint8Array(c._instanceCursor.view.buffer,c._instanceCursor.view.byteOffset,c._totalObjectCount*48)),original);
   context.RenderBatches({GetBatches:()=>batches});assert.equal(draws.at(-1)[1],4);

@@ -74,15 +74,20 @@ for (const { name, type: Resource } of candidates)
       assert.equal(resource.PrepareResources(), true, "prepares bare");
       const prepared = Tr2BaseDeviceResourceAL.GetResourceCount();
 
+      // A holder's unregister has the resource release everything (TRISTORAGE_ALL).
       TriDevice.UnregisterResource(resource);
-      resource.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
 
       resource.IsGood();
       assert.ok(TriDevice.GetResourcesRegistered().includes(resource), "use registers it again");
       assert.equal(resource.PrepareResources(), true, "prepares again after ALL");
       assert.equal(Tr2BaseDeviceResourceAL.GetResourceCount(), prepared, "same live AL objects as the first prepare");
     }
-    // A resource refuses graph Destruct; its manager runs its destruction.
-    finally { if (!resource.Destruct()) CjsGraph.finalDelete(resource); }
+    // A graph root ends through Destruct, and a resource, which refuses it, through its manager. A device
+    // resource that is neither is ended by its holder's unregister.
+    finally
+    {
+      if (typeof resource.Destruct !== "function") TriDevice.UnregisterResource(resource);
+      else if (!resource.Destruct()) CjsGraph.finalDelete(resource);
+    }
   }));
 }

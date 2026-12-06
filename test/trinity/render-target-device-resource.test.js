@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Tr2DeviceResource, Tr2Renderer, TriDevice } from "../../npm/dist/trinity/index.js";
+import { Tr2DeviceResource, Tr2Renderer, TriDevice, CjsTriDeviceResources } from "../../npm/dist/trinity/index.js";
 import { TriTextureRes } from "../../npm/dist/resource/index.js";
 import { Tr2DepthStencil, Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
@@ -12,7 +12,7 @@ import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js"
 
 // Tr2RenderTarget and Tr2DepthStencil are Tr2DeviceResources (Tr2RenderTarget.h:18-20, Tr2DepthStencil.h:19-21).
 // Ours expire by disuse: creating, sampling or rendering into one is a use and renews it; an idle one is released
-// by TriDevice.CollectResources and loses its pixels. A read never creates storage (a getter may run with no GPU):
+// by TriDevice.resources.PurgeInactive and loses its pixels. A read never creates storage (a getter may run with no GPU):
 // it answers null and registers the target again, and the device tick recreates it from the kept parameters
 // (Tr2RenderTarget.cpp:498-508, Tr2DepthStencil.cpp:186-202) on the main-thread context.
 
@@ -40,12 +40,12 @@ function AssertKeepAliveDelegates(t, object)
 /** A device with an empty registry, a settable clock, and the stub backend on the main-thread context. */
 function setup(t)
 {
-  const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
-  const previousActiveTime = TriDevice.activeTime, previousStorage = TriDevice.resourceSweepStorage;
+  const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
+  const previousActiveTime = TriDevice.activeTime, previousStorage = CjsTriDeviceResources.resourceSweepStorage;
   const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
 
-  TriDevice._resourcesRegistered = [];
-  TriDevice._registeredGenerations = [];
+  TriDevice.resources._resourcesRegistered = [];
+  TriDevice.resources._registeredGenerations = [];
   TriDevice.activeTime = 1000 * SECOND;
 
   const al = new Tr2RenderContextALStub();
@@ -57,9 +57,9 @@ function setup(t)
   {
     context.SetRenderContextAL(previousAL);
     TriDevice.activeTime = previousActiveTime;
-    TriDevice.resourceSweepStorage = previousStorage;
-    TriDevice._resourcesRegistered = oldResources;
-    TriDevice._registeredGenerations = oldGenerations;
+    CjsTriDeviceResources.resourceSweepStorage = previousStorage;
+    TriDevice.resources._resourcesRegistered = oldResources;
+    TriDevice.resources._registeredGenerations = oldGenerations;
   });
 
   return { device: new TriDevice(), at: seconds => { TriDevice.activeTime = (1000 + seconds) * SECOND; } };
@@ -81,7 +81,7 @@ function sweepWhile(device, at, total, step, use)
   {
     at(seconds);
     use();
-    device.CollectResources();
+    TriDevice.resources.PurgeInactive();
   }
 }
 
@@ -108,7 +108,7 @@ test("a render target sampled each frame survives sweeps", t =>
   const { device, at } = setup(t), target = renderTarget();
   const texture = target.GetTexture();
 
-  sweepWhile(device, at, 4 * TriDevice.resourceIdleRule, 10, () => target.GetTexture());
+  sweepWhile(device, at, 4 * CjsTriDeviceResources.resourceIdleRule, 10, () => target.GetTexture());
 
   assert.equal(target.GetTexture(), texture, "the same texture, never released");
   assert.equal(texture.IsValid(), true);
@@ -119,7 +119,7 @@ test("a render target only rendered into survives sweeps", t =>
   const { device, at } = setup(t), target = renderTarget();
   const texture = target.GetRenderTarget();
 
-  sweepWhile(device, at, 4 * TriDevice.resourceIdleRule, 10, () => target.GetRenderTarget());
+  sweepWhile(device, at, 4 * CjsTriDeviceResources.resourceIdleRule, 10, () => target.GetRenderTarget());
 
   assert.equal(target._renderTarget, texture);
   assert.equal(texture.IsValid(), true);
@@ -133,8 +133,8 @@ test("a render target nothing reads expires and loses its pixels; a read registe
   const listener = { Changed() { changes += 1; } };
   target.OnTextureChange().RegisterListener(listener, listener.Changed);
 
-  at(TriDevice.resourceIdleRule + 1);
-  device.CollectResources();
+  at(CjsTriDeviceResources.resourceIdleRule + 1);
+  TriDevice.resources.PurgeInactive();
 
   assert.equal(target._renderTarget, null, "the sweep released the owned texture");
   assert.equal(texture.IsValid(), false, "its pixels are gone");
@@ -147,7 +147,7 @@ test("a render target nothing reads expires and loses its pixels; a read registe
   assert.equal(registered(target), true, "but use registers it again");
   assert.equal(changes, 1);
 
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   const recreated = target.GetRenderTarget();
   assert.ok(recreated && recreated.IsValid(), "the device tick prepared it");
   assert.notEqual(recreated, texture, "a new, blank texture");
@@ -155,16 +155,16 @@ test("a render target nothing reads expires and loses its pixels; a read registe
   assert.equal(changes, 2, "preparing raises the change event (cpp:505)");
 });
 
-test("the sweep frees by TriDevice.resourceSweepStorage, ALL by default", t =>
+test("the sweep frees by CjsTriDeviceResources.resourceSweepStorage, ALL by default", t =>
 {
   const { device, at } = setup(t), target = renderTarget();
   const texture = target.GetRenderTarget();
-  assert.equal(TriDevice.resourceSweepStorage, TriStorageFlags.TRISTORAGE_ALL);
+  assert.equal(CjsTriDeviceResources.resourceSweepStorage, TriStorageFlags.TRISTORAGE_ALL);
 
   // The stub reports managed memory, as Carbon's backends do, so the reset mask leaves it alone.
-  TriDevice.resourceSweepStorage = TriStorageFlags.TRISTORAGE_VIDEOMEMORY;
-  at(TriDevice.resourceIdleRule + 1);
-  device.CollectResources();
+  CjsTriDeviceResources.resourceSweepStorage = TriStorageFlags.TRISTORAGE_VIDEOMEMORY;
+  at(CjsTriDeviceResources.resourceIdleRule + 1);
+  TriDevice.resources.PurgeInactive();
   assert.equal(registered(target), false, "the idle target is unregistered either way");
   assert.equal(texture.IsValid(), true, "but the video-memory mask does not free a managed texture");
 });
@@ -176,7 +176,7 @@ test("a texture resource wrapping a render target keeps the target alive while t
   const resource = new TriTextureRes();
   resource.SetTextureFromRT(target);
 
-  sweepWhile(device, at, 4 * TriDevice.resourceIdleRule, 10, () => resource.KeepAlive());
+  sweepWhile(device, at, 4 * CjsTriDeviceResources.resourceIdleRule, 10, () => resource.KeepAlive());
 
   assert.equal(texture.IsValid(), true, "renewing the wrapper renewed the target");
   assert.equal(resource.GetTexture(), texture);
@@ -189,7 +189,7 @@ test("a runtime texture parameter bound to a render target keeps it alive", t =>
   const parameter = new Tr2RuntimeTextureParameter();
   parameter.texture = target;
 
-  sweepWhile(device, at, 4 * TriDevice.resourceIdleRule, 10, () => parameter.KeepAlive());
+  sweepWhile(device, at, 4 * CjsTriDeviceResources.resourceIdleRule, 10, () => parameter.KeepAlive());
 
   assert.equal(target._renderTarget, texture);
   assert.equal(texture.IsValid(), true);
@@ -207,14 +207,14 @@ test("Tr2DepthStencil takes the base, expires idle, and is recreated from its ke
   assert.equal(depth.GetFormat(), DepthStencilFormat.DSFMT_D24S8, "m_format is the format asked for (cpp:63)");
   const surface = depth.GetDepthStencil();
 
-  sweepWhile(device, at, 2 * TriDevice.resourceIdleRule, 10, () => depth.GetDepthStencil());
+  sweepWhile(device, at, 2 * CjsTriDeviceResources.resourceIdleRule, 10, () => depth.GetDepthStencil());
   assert.equal(surface.IsValid(), true, "a surface rendered into each frame survives");
 
   let changes = 0;
   const listener = { Changed() { changes += 1; } };
   depth.OnTextureChange().RegisterListener(listener, listener.Changed);
-  at(3 * TriDevice.resourceIdleRule + 1);
-  device.CollectResources();
+  at(3 * CjsTriDeviceResources.resourceIdleRule + 1);
+  TriDevice.resources.PurgeInactive();
   assert.equal(surface.IsValid(), false, "an idle surface is released");
   assert.equal(depth.IsValid(), false);
   assert.equal(changes, 1);
@@ -222,7 +222,7 @@ test("Tr2DepthStencil takes the base, expires idle, and is recreated from its ke
   assert.equal(depth.GetTexture(), null, "a read creates nothing");
   assert.equal(depth.GetDepthStencil(), null);
   assert.equal(registered(depth), true, "but use registers it again");
-  device._PreparePendingResources();
+  TriDevice.resources._PreparePendingResources();
   const recreated = depth.GetTexture();
   assert.ok(recreated && recreated.IsValid(), "the device tick prepared it");
   assert.deepEqual([ depth.GetWidth(), depth.GetHeight(), depth.GetFormat() ], [ 32, 16, DepthStencilFormat.DSFMT_D24S8 ]);

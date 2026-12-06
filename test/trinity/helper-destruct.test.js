@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2StreamingBitmapSaver, TriDebugResourceHelper, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2IntSkinnedObject } from "../../npm/dist/character/index.js";
 
@@ -24,7 +25,7 @@ test("debug resource helper destruction drops its effect and unregisters, repeat
   assert.ok(effect);
   for (let repeat = 0; repeat < 2; repeat++)
   {
-    helper.Destruct();
+    blue.desMan.FinalDelete(helper);
     assert.equal(helper._effect, null);
     assert.equal(helper._lineEffect, line);
     assert.equal(TriDevice.GetResourcesRegistered().includes(helper), false);
