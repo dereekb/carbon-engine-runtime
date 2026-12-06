@@ -13,6 +13,7 @@
 // without `_Destructor` leaves one entry in its object's list until that object is notified, and keeps nothing else.
 import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 import { BlueWeakHelper } from "../../global/blueexposure/BlueWeakHelper.js";
+import { meta } from "#schema";
 
 /**
  * Carbon's `BlueWeakRefBase` and `BlueWeakRef<T>`: a weak pointer to a Blue object.
@@ -167,3 +168,6 @@ export class BlueWeakRef
   static className = "BlueWeakRef";
 
 }
+
+// A record, so a member holding one by value ends it with its owner (C++ member destruction).
+meta.define("BlueWeakRef")(BlueWeakRef);
