@@ -116,23 +116,18 @@ ICjsGraphRoot is the optional base class: thin forwards and `__cjs`, which is nu
 `CjsGraph.getState(object)` creates its CjsGraphState (`state`, `prepared`, `guid`). The state
 is never a member, so no value operation reads or copies it. `IsDestructed()` reads DESTRUCTED;
 `IsPendingDestruct()` reads PENDING. Neither allocates state. Its Destruct
-forwards to `CjsGraph.destruct(object, options)`, which runs once and returns whether it ran.
+forwards to the destruction manager (`BeClasses.graph.desMan`), which runs once and returns whether it ran.
 An object already being destructed, or destructed, answers false. Otherwise its `OnDestruct(options)`
 runs, one method found by ordinary dispatch, while the object still reads as alive; an answer of
-false refuses, and nothing else happens. Then the state becomes DESTRUCTED and the legacy body-only
-runner runs. It does not traverse members or clear references. An `OnDestruct` ends
+false refuses, and nothing else happens. Then the manager's FinalDelete runs. An `OnDestruct` ends
 with `return super.OnDestruct(options)`, or `return true` in a class with no parent that has one.
 
-`CjsGraph.finalDelete(object)` runs an object's C++ destruction: each level's own
-`destructor` (the class's `_Destructor`, the body of its Carbon destructor), derived first,
-including bases, once per owning level. A `_Destructor` never calls super or another
-level's. It reads and sets no state and enters no member; an object
-whose class has no lifetime record has nothing to run.
-
-`CjsBlueDesMan.FinalDelete` owns the newer ending path: each level's body, then its typed storage
-members in reverse declaration order, then its bases. Embedded values end with the owner; ordinary
+`CjsBlueDesMan.FinalDelete` runs an object's C++ destruction: each level's body (the class's `_Destructor`,
+the body of its Carbon destructor), then its typed storage members in reverse declaration order, then its
+bases. A `_Destructor` never calls super or another level's. Embedded values end with the owner; ordinary
 references enter the claims queue. Resource owners unregister their links; resMan owns resource ending.
-The legacy root doors have not yet migrated to the manager's removal door.
+`CjsGraph.destruct` and `CjsGraph.finalDelete` remain only for device resources and pathless resources,
+whose ending is not yet ruled.
 
 `defineLifetime(ctor, { name, bases, destructor })` registers constructor-based ancestry
 on a class with no define, on its record. A define records its class's lifetime itself
