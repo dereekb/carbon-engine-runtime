@@ -27,6 +27,7 @@ import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import * as ResourceShader from "../../npm/dist/resource/shader/index.js";
 import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { CjsCarbonEffectFormat } from "../../npm/dist/resource/formats/carbonEffect/index.js";
@@ -409,14 +410,15 @@ test("material teardown releases pass and library static entries and leaves the 
   const al = new Tr2RenderContextALStub();
   al.CreateDevice();
   pass.staticBindingsContext = al;
-  assert(pass.staticBindings.SetSrvHeapView(1, 3));
-  assert(library.globalStaticBindings.SetUavHeapView(5, 5));
+  const passBindings = pass.staticBindings, libraryBindings = library.globalStaticBindings;
+  assert(passBindings.SetSrvHeapView(1, 3));
+  assert(libraryBindings.SetUavHeapView(5, 5));
 
   try
   {
-    CjsGraph.finalDelete(material);
-    assert(pass.staticBindings.IsEmpty());
-    assert(library.globalStaticBindings.IsEmpty());
+    blue.desMan.FinalDelete(material);
+    assert(passBindings.IsEmpty());
+    assert(libraryBindings.IsEmpty());
     assertEquals(pass.staticBindingsContext, null);
     assert(al.IsValid(), "the factory belongs to the caller");
   }

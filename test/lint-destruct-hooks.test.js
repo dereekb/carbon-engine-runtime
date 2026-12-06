@@ -56,7 +56,7 @@ test("a _Destructor never calls another level, and the finding names it", () =>
     assert.equal(errors.length, 1, `${body}\n${errors.join("\n")}`);
     assert.match(errors[0], /_Destructor must not/);
   }
-  assert.deepEqual(checkSource(destructor("this.buffer.Destroy(); CjsGraph.finalDelete(this.input);")), []);
+  assert.deepEqual(checkSource(destructor("this.buffer.Destroy(); blue.desMan.FinalDelete(this.input);")), []);
 });
 
 test("a _Destructor takes no arguments and returns nothing", () =>

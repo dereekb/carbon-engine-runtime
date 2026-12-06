@@ -5,7 +5,7 @@ import { Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { ShaderType } from "../../npm/dist/global/consts/renderContext/index.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("pass teardown disconnects rerouted parameters and releases owned stage buffers and static bindings", t =>
 {
@@ -26,7 +26,8 @@ test("pass teardown disconnects rerouted parameters and releases owned stage buf
   const sampler = context.GetRenderContextAL().CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
   assert.equal(pass.staticBindings.SetSampler(ShaderType.PIXEL_SHADER, 2, sampler), true);
   assert.equal(pass.staticBindings.IsEmpty(), false);
-  const inputs = pass.stageInput, rerouted = pass.reroutedParameters;
+  const inputs = pass.stageInput, rerouted = pass.reroutedParameters, bindings = pass.staticBindings;
+  const buffers = inputs.map(input => input.constantBuffer);
   const order = [];
   const setDestination = parameter.SetDestination;
   t.mock.method(parameter, "SetDestination", function(...args)
@@ -34,33 +35,43 @@ test("pass teardown disconnects rerouted parameters and releases owned stage buf
     order.push("parameter");
     return setDestination.apply(this, args);
   });
-  // The pass destructs its value members through the runner, so the runner is what is watched.
-  const finalDelete = CjsGraph.finalDelete;
-  t.mock.method(CjsGraph, "finalDelete", function(object)
+  // Member release ends the value members, last declared first: each one's destructor is watched by what it does.
+  const clear = bindings.Clear;
+  t.mock.method(bindings, "Clear", function(...args)
   {
-    if (object === pass.staticBindings) order.push("static bindings");
-    else if (inputs.includes(object)) order.push(inputs.indexOf(object));
-    return finalDelete.call(this, object);
+    order.push("static bindings");
+    return clear.apply(this, args);
   });
+  for (const [ index, buffer ] of buffers.entries())
+  {
+    const destroy = buffer.Destroy;
+    t.mock.method(buffer, "Destroy", function(...args)
+    {
+      order.push(index);
+      return destroy.apply(this, args);
+    });
+  }
   try
   {
-    CjsGraph.finalDelete(pass);
+    assert.equal(blue.desMan.FinalDelete(pass), true);
     assert.deepEqual(order, ["parameter", "static bindings", 5, 4, 3, 2, 1, 0]);
-    CjsGraph.finalDelete(pass);
+    assert.equal(blue.desMan.FinalDelete(pass), false, "an ended pass is not ended again");
     assert.equal(parameter.IsRerouted(), false);
     parameter.SetValue([5, 6, 7, 8]);
     assert.deepEqual(Array.from(destination), [1, 2, 3, 4]);
     assert.equal(peer.IsRerouted(), true);
-    assert.equal(pass.staticBindings.IsEmpty(), true);
+    assert.equal(bindings.IsEmpty(), true);
     assert.equal(sampler.IsValid(), true, "the caller still owns its sampler");
-    for (const input of inputs) assert.equal(input.constantBuffer.IsValid(), false);
+    for (const buffer of buffers) assert.equal(buffer.IsValid(), false);
+    assert.equal(pass.staticBindings, null, "member release clears the embedded member");
     assert.equal(pass.stageInput, inputs);
+    assert.deepEqual(inputs, [], "member release empties the embedded array");
     assert.equal(pass.reroutedParameters, rerouted);
-    assert.deepEqual(rerouted, [parameter]);
+    assert.deepEqual(rerouted, [], "the rerouted parameters are let go");
+    assert.equal(parameter.IsPendingDestruct(), true, "a let-go parameter waits for the claims pass");
   }
   finally
   {
-    CjsGraph.finalDelete(pass);
     sampler.Destroy();
     context.GetRenderContextAL().Destroy();
     peer.SetDestination(null, 0);

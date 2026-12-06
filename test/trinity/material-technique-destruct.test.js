@@ -4,9 +4,9 @@ import { Tr2EffectTechniqueInputs } from "../../npm/dist/trinity/shader/material
 import { Tr2EffectPassParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { Tr2EffectLibraryParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectLibraryParameters.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
-test("technique teardown releases both owned pass and library values with arrays intact", () =>
+test("technique teardown ends both owned pass and library values and empties its arrays", () =>
 {
   const context = new Tr2RenderContext();
   context.GetRenderContextAL().CreateDevice();
@@ -20,9 +20,9 @@ test("technique teardown releases both owned pass and library values with arrays
     buffer.Create__Size(16, context);
     assert.equal(buffer.IsValid(), true);
   }
-  CjsGraph.finalDelete(technique);
-  CjsGraph.finalDelete(technique);
+  assert.equal(blue.desMan.FinalDelete(technique), true);
+  assert.equal(blue.desMan.FinalDelete(technique), false, "an ended technique is not ended again");
   for (const buffer of buffers) assert.equal(buffer.IsValid(), false);
-  assert.deepEqual(technique.passes, [pass]);
-  assert.deepEqual(technique.libraries, [library]);
+  assert.deepEqual(technique.passes, []);
+  assert.deepEqual(technique.libraries, []);
 });

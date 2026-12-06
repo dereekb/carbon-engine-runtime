@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Shader/Tr2Effect.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -312,12 +311,12 @@ export class Tr2Effect extends Tr2Material
   /**
    * Releases every owned technique value before replacing the pass vector.
    * Carbon: trinity/trinity/Shader/Tr2Effect.cpp:801-806.
-   * @adapted Explicit owned-member teardown replaces native vector clear and unique_ptr destruction.
+   * @adapted The cleared vector's values end through the desMan's FinalDelete; JavaScript runs no destructor.
    * @returns {void}
    */
   _ClearPassBindings()
   {
-    for (const technique of this.parametersForPasses) CjsGraph.finalDelete(technique);
+    for (const technique of this.parametersForPasses) blue.desMan.FinalDelete(technique);
     this.parametersForPasses = [];
   }
 

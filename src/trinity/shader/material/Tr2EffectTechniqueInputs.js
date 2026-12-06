@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 // Source: trinity/trinity/Shader/Tr2Material.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -13,28 +12,20 @@ import { type } from "#schema";
 export class Tr2EffectTechniqueInputs
 {
 
-  /** passes (std::vector<std::unique_ptr<Tr2EffectPassParameters>>) */
-  @type.array("Tr2EffectPassParameters")
-  passes = [];
-
   /**
-   * libraries (std::vector<std::unique_ptr<Tr2EffectLibraryParameters>>)
+   * passes (std::vector<std::unique_ptr<Tr2EffectPassParameters>>): each ends with this technique.
    *
    * @carbon
    */
-  @type.array("Tr2EffectLibraryParameters")
-  libraries = [];
+  @type.object.embed.array("Tr2EffectPassParameters")
+  passes = [];
 
   /**
-   * Releases the pass and library values owned by this technique.
-   * Carbon: ~Tr2EffectTechniqueInputs (trinity/trinity/Shader/Tr2Material.h:178-190).
-   * @adapted Explicit member hooks replace destruction of the native unique_ptr vectors.
-   * @returns {void}
+   * libraries (std::vector<std::unique_ptr<Tr2EffectLibraryParameters>>): each ends with this technique.
+   *
+   * @carbon
    */
-  _Destructor()
-  {
-    for (const library of this.libraries) CjsGraph.finalDelete(library);
-    for (const pass of this.passes) CjsGraph.finalDelete(pass);
-  }
+  @type.object.embed.array("Tr2EffectLibraryParameters")
+  libraries = [];
 
 }

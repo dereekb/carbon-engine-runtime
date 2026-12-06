@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 // Source: trinity/trinity/Shader/Tr2Material.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -36,6 +35,7 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   reroutedParameters = [];
 
   /** m_staticBindings (Tr2StaticResourceBindings), held by value (Shader/Tr2Material.h:141). */
+  @type.object.embed("Tr2StaticResourceBindings")
   staticBindings = new Tr2StaticResourceBindings();
 
   /** Borrowed AL context that supplied the currently retained sampler handles. */
@@ -73,18 +73,16 @@ export class Tr2EffectPassParameters extends PassParametersOwner
   usedTexturesDirty = true;
 
   /**
-   * Disconnects rerouted values before releasing static bindings and stage storage.
+   * Disconnects rerouted values; member release then ends the static bindings and stage inputs.
    * Carbon: ~Tr2EffectPassParameters (trinity/trinity/Shader/Tr2Material.cpp:125-132); static bindings are a value member (1bcd480b trinity/trinity/Shader/Tr2Material.h:137-145).
-   * @adapted Explicit member teardown replaces C++ value destruction; reference-count Unlock is unsupported.
+   * @adapted Each rerouted parameter's Unlock is the desMan's release of reroutedParameters; staticBindingsContext is ours.
    * @adapted Bindless used-texture storage is unported and never acquired by this class.
    * @returns {void}
    */
   _Destructor()
   {
     for (const parameter of this.reroutedParameters) parameter.SetDestination(null, 0);
-    CjsGraph.finalDelete(this.staticBindings);
     this.staticBindingsContext = null;
-    for (let i = this.stageInput.length - 1; i >= 0; i--) CjsGraph.finalDelete(this.stageInput[i]);
   }
 
   // States: AddUsedResource and AddReroutable are Tr2Material.cpp:136-146. AllocateConstantMirror and GetSharedConstantBuffer forward as cpp:148-156 do,

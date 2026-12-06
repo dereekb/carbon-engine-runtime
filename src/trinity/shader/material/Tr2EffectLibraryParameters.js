@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 // Source: trinity/trinity/Shader/Tr2Material.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -36,6 +35,7 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
   globalInput = new Tr2MaterialStageInput();
 
   /** m_globalStaticBindings (Tr2StaticResourceBindings), held by value (Shader/Tr2Material.h:158). */
+  @type.object.embed("Tr2StaticResourceBindings")
   globalStaticBindings = new Tr2StaticResourceBindings();
 
   /**
@@ -68,20 +68,6 @@ export class Tr2EffectLibraryParameters extends PassParametersOwner
    */
   @type.boolean
   usedTexturesDirty = true;
-
-  /**
-   * Releases the library's static bindings and stage storage.
-   * Carbon: ~Tr2EffectLibraryParameters, implicit: m_localInput, m_globalInput, m_globalStaticBindings (1bcd480b trinity/trinity/Shader/Tr2Material.h:155-158).
-   * @adapted Explicit owned-member calls replace C++ value destruction; the library has no written destructor body.
-   * @adapted Bindless used-texture storage is unported and never acquired by this class.
-   * @returns {void}
-   */
-  _Destructor()
-  {
-    CjsGraph.finalDelete(this.globalStaticBindings);
-    CjsGraph.finalDelete(this.globalInput);
-    CjsGraph.finalDelete(this.localInput);
-  }
 
   // States: Tr2Material.cpp:108-117, statement for statement.
 

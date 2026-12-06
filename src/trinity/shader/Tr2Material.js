@@ -1,4 +1,3 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Shader/Tr2Material.h
@@ -113,18 +112,6 @@ export class Tr2Material extends IRoot
    */
   @type.boolean
   compatibleWithGdr = false;
-
-  /**
-   * Releases technique-owned pass and library storage before the material is retired.
-   * Carbon: ~Tr2Material (trinity/trinity/Shader/Tr2Material.cpp:202-204), empty: m_parametersForPasses and m_parametersForLibraries end with it (Tr2Material.h:236-237).
-   * @adapted Explicit owned-value hooks replace native vector member destruction in JavaScript.
-   * @returns {void}
-   */
-  _Destructor()
-  {
-    for (const technique of this.parametersForLibraries) CjsGraph.finalDelete(technique);
-    for (const technique of this.parametersForPasses) CjsGraph.finalDelete(technique);
-  }
 
   /**
    * The Tr2Shader supplying reflection and render state for this material, or

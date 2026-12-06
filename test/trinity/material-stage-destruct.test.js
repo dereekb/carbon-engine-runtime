@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2MaterialStageInput } from "../../npm/dist/trinity/shader/material/Tr2MaterialStageInput.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2ConstantBufferAL } from "../../npm/dist/trinityal/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("stage teardown releases its constant-buffer share once without invalidating a peer", () =>
 {
@@ -18,8 +18,8 @@ test("stage teardown releases its constant-buffer share once without invalidatin
   const mirror = stage.constantMirror;
   try
   {
-    CjsGraph.finalDelete(stage);
-    CjsGraph.finalDelete(stage);
+    assert.equal(blue.desMan.FinalDelete(stage), true);
+    assert.equal(blue.desMan.FinalDelete(stage), false, "an ended stage is not ended again");
     assert.equal(stage.constantBuffer.IsValid(), false);
     assert.equal(peer.IsValid(), true);
     assert.equal(shared.owners, 1);
