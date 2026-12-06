@@ -23,7 +23,7 @@ test("Blue exposes a scene list without starting host work", () =>
 
 test("Add deduplicates by identity and keeps insertion order", () =>
 {
-  const scenes = new Blue.CjsBlue().scenes;
+  const scenes = new Blue.CjsBlueScenes();
   const first = scene("same");
   const second = scene("same");
   assert.equal(scenes.Add(first), undefined);
@@ -36,7 +36,7 @@ test("Add deduplicates by identity and keeps insertion order", () =>
 
 test("Remove ignores absent identities and adding again appends", () =>
 {
-  const scenes = new Blue.CjsBlue().scenes;
+  const scenes = new Blue.CjsBlueScenes();
   const first = scene();
   const second = scene();
   scenes.Add(first);
@@ -54,7 +54,7 @@ test("Remove ignores absent identities and adding again appends", () =>
 
 test("Update drops ended scenes and keeps the order of the rest", () =>
 {
-  const scenes = new Blue.CjsBlue().scenes;
+  const scenes = new Blue.CjsBlueScenes();
   const a = scene("a"), b = scene("b"), c = scene("c");
   scenes.Add(a);
   scenes.Add(b);
@@ -68,7 +68,7 @@ test("Update drops ended scenes and keeps the order of the rest", () =>
 
 test("scene iteration reads current membership without a copied snapshot", () =>
 {
-  const scenes = new Blue.CjsBlue().scenes;
+  const scenes = new Blue.CjsBlueScenes();
   const first = scene();
   const second = scene();
   scenes.Add(first);
@@ -81,8 +81,8 @@ test("scene iteration reads current membership without a copied snapshot", () =>
 
 test("scene lists are independent and removing does not end a scene", () =>
 {
-  const first = new Blue.CjsBlue().scenes;
-  const second = new Blue.CjsBlue().scenes;
+  const first = new Blue.CjsBlueScenes();
+  const second = new Blue.CjsBlueScenes();
   let ended = 0;
   const held = {
     Destruct()
@@ -100,8 +100,8 @@ test("scene lists are independent and removing does not end a scene", () =>
 
 test("desMan retains the supplied list and observes later additions", async () =>
 {
-  const holder = new Blue.CjsBlue();
-  holder.traversal = Blue.blue.traversal;
+  // The one blue, as the desMan's Initialize reads it; this manager is a fresh one.
+  const holder = Blue.blue;
   const manager = new CjsBlueDesMan();
   await manager.Initialize(holder);
   assert.equal(manager._scenes, holder.scenes);

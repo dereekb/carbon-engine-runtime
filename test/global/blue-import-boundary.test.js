@@ -76,10 +76,8 @@ test(`Blue imports stay inert with ${first} evaluated first`, () =>
       assert.equal(shared.blue.resMan.GetPendingPrepares(), 0);
       assert.equal(shared.blue.resMan.workerLoader.worker, null);
       assert.equal(shared.blue.os.IsRegisteredForTicks(shared.blue.resMan), false);
-      const fresh = new shared.CjsBlue();
-      assert.equal(fresh.os.IsRegisteredForTicks(fresh.resMan), false);
-      assert.equal(fresh.audio._initialized, false);
-      assert.equal(fresh.sof, null);
+      assert.throws(() => new shared.CjsBlue(), /singleton/);
+      assert.equal(shared.blue.sof, null);
     `
   ], {
     cwd: path.join(packageRoot, "npm"),
