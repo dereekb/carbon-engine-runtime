@@ -21,7 +21,6 @@ import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -256,7 +255,7 @@ test("the sculpt range setting: free within the data's range (-1..1 shipped) by 
     const definition = new CjsAvatarDefinition();
     definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/cdshape" }));
     controller._definition = definition;
-    controller._SetPartValues = (name, values) => CjsGraph.set(definition.GetPart(name), values);
+    controller._SetPartValues = (name, values) => definition.GetPart(name).SetValues(values);
     const sculpt = () => Object.fromEntries(definition.GetPart("archetype").sculpt);
 
     // Free: a face morph goes below its limits' 0 and above their greatest, to the range and no further.
@@ -588,7 +587,7 @@ test("the morph groups and fitting weights, both sexes' default dolls, equal Gra
         // The Weight control splits over its two morphs, as Graphene's does.
         if (controller.GetSculptControlData().length > 0)
         {
-            controller._SetPartValues = (name, values) => CjsGraph.set(definition.GetPart(name), values);
+            controller._SetPartValues = (name, values) => definition.GetPart(name).SetValues(values);
             controller.SetSculptControl("weight", -0.5);
             const sculpt = definition.GetPart("archetype").sculpt;
             assert.equal(sculpt.get("thinshape"), 0.5);

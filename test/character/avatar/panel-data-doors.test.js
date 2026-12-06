@@ -15,7 +15,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarPart } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -89,7 +88,7 @@ async function Loaded(sex)
     {
         const part = definition.GetPart(partTypeName);
         if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
-        CjsGraph.set(part, values);
+        part.SetValues(values);
     };
     return made;
 }
@@ -581,7 +580,7 @@ test("the sculpt groups and controls carry their titles, and each group's morphs
         }
 
         // A sculpted morph shows its sculpt; a default morph its default; any other 0.
-        controller._SetPartValues = (name, values) => CjsGraph.set(definition.GetPart(name), values);
+        controller._SetPartValues = (name, values) => definition.GetPart(name).SetValues(values);
         const defaults = new Map(mgr.GetDefaultMorphData(sex).map(entry => [ entry.name, entry.value ]));
         const face = controller.ListMorphNames("face");
         assert.ok(face.length > 10, sex + " face morphs");

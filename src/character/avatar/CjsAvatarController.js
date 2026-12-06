@@ -2,7 +2,6 @@ import { meta, SettingCategory } from "#schema";
 import { Copier } from "#blue";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
@@ -56,9 +55,9 @@ import { ITr2PickableScene } from "../../trinity/core/scene/ITr2PickableScene.js
  */
 
 /**
- * A part's own colour values, as an edit sets them (`CjsAvatarController._GetCustomColorValues`): its own colours on and
- * kept, and each area's colour and specular colour, RGBA.
- * @typedef {{ customColors: boolean, customColorsKept: boolean, color1: number[], color2: number[], color3: number[],
+ * A part's own colour values, as an edit sets them (`CjsAvatarController._GetCustomColorValues`): its own colours on,
+ * and each area's colour and specular colour, RGBA.
+ * @typedef {{ customColors: boolean, color1: number[], color2: number[], color3: number[],
  *   specularColor1: number[], specularColor2: number[], specularColor3: number[] }} CjsAvatarColorValues
  */
 
@@ -220,10 +219,10 @@ export class CjsAvatarController
     /**
      * The door for a definition's values (`CjsAvatarDefinition.GetValues`): a new definition of them, its sex, its
      * scale, each modifier made of its values (`CjsCharacterRecipeModifier.from`) and each part made of its values
-     * (`CjsGraph.from`), then as `Load`. The values are read as they are: a sex or part type the catalogue does not know
-     * fails where the load reads it. Values that hold no scale (saved before the scale was one of them) take the
+     * (`CjsAvatarPart.from`), then as `Load`. The values are read as they are: a sex or part type the catalogue does not
+     * know fails where the load reads it. Values that hold no scale (saved before the scale was one of them) take the
      * catalogue's default (`CjsAvatarFactory.GetDefaultScaleData`), as a part member the values do not hold keeps its
-     * default (`CjsGraph.from`).
+     * default (`CjsAvatarPart.from`).
      *
      * Ours: the load half of the definition's values; `ReadRecipe` makes a definition the same way from a recipe.
      * @adapted the records and models load through resMan, which answers a promise in the browser.
@@ -236,7 +235,7 @@ export class CjsAvatarController
         definition.sex = values.sex;
         definition.scale = Object.hasOwn(values, "scale") ? values.scale : this._factory.GetDefaultScaleData();
         for (const modifier of values.modifiers) definition.modifiers.push(CjsCharacterRecipeModifier.from(modifier));
-        for (const name in values.parts) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, values.parts[name]));
+        for (const name in values.parts) definition.SetPart(name, CjsAvatarPart.from(values.parts[name]));
         return this._Load(definition);
     }
 
@@ -616,7 +615,8 @@ export class CjsAvatarController
     {
         await this._factory.LoadRecords(this._definition);
         if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
-        const values = { palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) };
+        this._KeepCustomColors(partTypeName);
+        const values = { palette, customColors: false };
         if (palette === "") values.colorVariation = "";
         this._SetPartValues(partTypeName, this._AddSecondaryPalette(partTypeName, values));
     }
@@ -636,7 +636,8 @@ export class CjsAvatarController
     async SetColorVariation(partTypeName, colorVariation)
     {
         await this._factory.LoadRecords(this._definition);
-        const values = { colorVariation, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) };
+        this._KeepCustomColors(partTypeName);
+        const values = { colorVariation, customColors: false };
         this._SetPartValues(partTypeName, this._AddSecondaryPalette(partTypeName, values));
     }
 
@@ -656,7 +657,8 @@ export class CjsAvatarController
     {
         await this._factory.LoadRecords(this._definition);
         if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
-        this._SetPartValues(partTypeName, { secondaryPalette: palette, customColors: false, customColorsKept: this._KeepsCustomColors(partTypeName) });
+        this._KeepCustomColors(partTypeName);
+        this._SetPartValues(partTypeName, { secondaryPalette: palette, customColors: false });
     }
 
     /**
@@ -779,10 +781,11 @@ export class CjsAvatarController
     }
 
     /**
-     * A part's own colour values with its own colours on and kept (`customColorsKept`): its stored colours and specular
-     * colours where it has its own on, or kept them; else each area's colour and specular colour as it draws them
+     * A part's own colour values with its own colours on: its stored colours and specular colours where it has its own
+     * on, or kept them (`customColorsKept`); else each area's colour and specular colour as it draws them
      * (`GetPartColorData`), its stored one for an area that answers none (its palette sets no colour there and its part
-     * type has no default colours).
+     * type has no default colours). With its own colours on, the part's kept flag is not read until a palette edit sets
+     * it again (`_KeepCustomColors`).
      * @param {string} partTypeName The part type's name.
      * @returns {CjsAvatarColorValues}
      * @throws {Error} With no avatar loaded, for a part type the catalogue does not hold, or for one the definition has no
@@ -795,7 +798,7 @@ export class CjsAvatarController
         if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
 
         const own = part.customColors || part.customColorsKept, drawn = own ? null : this.GetPartColorData(partTypeName);
-        const values = { customColors: true, customColorsKept: true };
+        const values = { customColors: true };
         for (let i = 0; i < 3; i++)
         {
             const color = drawn === null ? null : drawn.colors[i], specular = drawn === null ? null : drawn.specularColors[i];
@@ -806,16 +809,18 @@ export class CjsAvatarController
     }
 
     /**
-     * Whether a palette edit keeps a part's own colours (`customColorsKept`), so `SetCustomColors` gives them back: the
-     * part has them on, or kept them from an earlier palette edit; the colours stay in the part, unchanged, while its
-     * palette draws. False for a part type the definition has no part for, which the edit then refuses.
+     * Keeps a part's own colours for a palette edit (`customColorsKept`), so `SetCustomColors` gives them back: kept when
+     * the part has them on, or kept them from an earlier palette edit; the colours stay in the part, unchanged, while its
+     * palette draws. Written on the part directly: it is editor state, not one of the part's values, so the values door
+     * does not carry it (`CjsAvatarPart.customColorsKept`). Nothing for a part type the definition has no part for, which
+     * the edit then refuses.
      * @param {string} partTypeName The part type's name.
-     * @returns {boolean}
+     * @returns {void}
      */
-    _KeepsCustomColors(partTypeName)
+    _KeepCustomColors(partTypeName)
     {
         const part = this._definition.GetPart(partTypeName);
-        return part !== null && (part.customColors || part.customColorsKept);
+        if (part !== null) part.customColorsKept = part.customColors || part.customColorsKept;
     }
 
     /**
@@ -1024,7 +1029,7 @@ export class CjsAvatarController
     {
         const part = this._definition.GetPart(partTypeName);
         if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
-        CjsGraph.set(part, values);
+        part.SetValues(values);
         this._UpdateChangedParts();
     }
 
