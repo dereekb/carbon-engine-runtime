@@ -16,6 +16,7 @@ import * as trinity from "../../npm/dist/trinity/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { isAbstractMethod } from "../../npm/dist/global/blueexposure/abstract.js";
 import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+import { blue } from "../../npm/dist/blue/index.js";
 const { fieldRow } = classRows(ClassInfo);
 
 
@@ -472,7 +473,7 @@ function volumeFixture()
   context.SetRenderContextAL(al);
   const pool = new core.Tr2GpuResourcePool().SetRenderContext(context);
   const depth = context.CreateTexture(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R32_FLOAT, 80, 40, 1, 1, 1), { gpuUsage: Tr2GpuUsage.SHADER_RESOURCE | Tr2GpuUsage.RENDER_TARGET });
-  return { context, pool, depth, close() { depth.Destroy(); pool.Destruct(); context.Destruct(); } };
+  return { context, pool, depth, close() { depth.Destroy(); blue.desMan.FinalDelete(pool); context.Destruct(); } };
 }
 
 /** Implements the native registry iteration contract over test renderables. */

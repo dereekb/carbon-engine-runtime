@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { EveSpaceScene, EveSpaceSceneRenderDriver, Tr2Effect } from "../../npm/dist/trinity/index.js";
 import { GpuResourceHandle, Tr2GpuResourcePool, Tr2RenderContext_GetMainThreadRenderContext, Tr2ShadowMap, Tr2VariableStore } from "../../npm/dist/trinity/core/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
 renderContext.GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 } });
@@ -64,7 +65,7 @@ test("registerWithVariableStore publishes a real shadow map in place of the fall
   assert.notEqual(Global("EveSpaceSceneShadowMap"), shadows.shadowMap.Get());
   assert.equal(Global("EveSpaceSceneShadowMap").Equals(shadows.shadowMap.Get()), true);
   pool.Free(shadows.shadowMap);
-  pool.Destruct();
+  blue.desMan.FinalDelete(pool);
   assert.equal(Global("EveSpaceSceneShadowMap").IsValid(), true);
 });
 
@@ -101,7 +102,7 @@ test("an effect built after a Tr2ShadowMap and before the first frame binds the 
     assert.ok(bound.get("EveSpaceSceneShadowMap").GetValue().GetTexture().Equals(shadows.shadowMap.Get()), "the binding samples the frame's shadow map");
 
     pool.Free(shadows.shadowMap);
-    pool.Destruct();
+    blue.desMan.FinalDelete(pool);
     effect.Destruct();
   }
   finally
@@ -132,14 +133,14 @@ test("a new Tr2ShadowMap's empty registration ends the store's reference and its
 
     // With the pool's share gone too, nothing holds the texture.
     pool.Free(shadows.shadowMap);
-    pool.Destruct();
+    blue.desMan.FinalDelete(pool);
     assert.equal(backend.IsRegistered(), false);
 
     // The next frame's publication creates a fresh reference.
     const next = Pool();
     EveSpaceScene.registerWithVariableStore(noShadows(), next);
     assert.notEqual(store.FindVariable("EveSpaceSceneShadowMap").GetValue(), reference);
-    next.Destruct();
+    blue.desMan.FinalDelete(next);
   }
   finally
   {

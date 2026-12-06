@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import "../../npm/dist/trinity/index.js";
 import { Tr2Denoiser, Tr2GpuResourcePool, Tr2RenderContext, Tr2Renderer } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
 import { float32ToBits } from "../../npm/dist/global/utils/bytes.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
@@ -177,7 +178,7 @@ test("repeated denoising returns all local handles to the pool", () =>
   finally
   {
     pool.Free(depth);
-    pool.Destruct();
+    blue.desMan.FinalDelete(pool);
   }
 });
 
@@ -211,7 +212,7 @@ test("each interrupted denoiser pass releases its local handles and restores sta
     {
       Tr2Renderer.drawScreenQuad = originalDraw;
       pool.Free(depth);
-      pool.Destruct();
+      blue.desMan.FinalDelete(pool);
     }
   }
 });
@@ -225,5 +226,5 @@ test("invalid depth still releases the source passed by value", () =>
   assert.equal(denoiser.Apply(source, { IsValid: () => false }, null, [], 1, pool, context, {}), null);
   assert.equal(source.IsValid(), false);
   assert.equal(pool.GetHeldCount(), 0);
-  pool.Destruct();
+  blue.desMan.FinalDelete(pool);
 });

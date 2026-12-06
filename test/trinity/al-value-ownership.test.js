@@ -3,6 +3,7 @@ import test from 'node:test';
 import {Tr2RenderContextALStub,Tr2TextureAL,Tr2BufferAL,Tr2BufferDescriptionAL,Tr2BitmapDimensions,Tr2TextureSubresource,ALResult} from '../../npm/dist/trinityal/index.js';
 import {Tr2TextureReference,Tr2RuntimeGpuBuffer,Tr2Effect,Tr2GpuResourcePool} from '../../npm/dist/trinity/index.js';
 import {Tr2GpuUsage,Tr2CpuUsage,TextureType,PixelFormat} from '../../npm/dist/global/consts/renderContext/index.js';
+import {blue} from '../../npm/dist/blue/index.js';
 function context(){const al=new Tr2RenderContextALStub();al.CreateDevice();return al;}
 function texture(al){return al.CreateTexture(Tr2BitmapDimensions.create__WidthHeightMipCountFormat(4,4,1,PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM),{gpuUsage:Tr2GpuUsage.RENDER_TARGET|Tr2GpuUsage.SHADER_RESOURCE,cpuUsage:Tr2CpuUsage.READ});}
 const bufferDesc=()=>Tr2BufferDescriptionAL.create__Stride(4,16,Tr2GpuUsage.VERTEX_BUFFER,Tr2CpuUsage.WRITE|Tr2CpuUsage.READ);
@@ -41,7 +42,7 @@ test('pool handles and escaped values survive explicit pool destruction',()=>{
  const al=context(),pool=new Tr2GpuResourcePool().SetRenderContext(al);
  const handle=pool.GetPersistentTexture__WidthHeight('retained',4,4,PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM,Tr2GpuUsage.RENDER_TARGET,null);
  const borrowed=handle.Get(),copy=new Tr2TextureAL({copy:borrowed}),implementation=copy.TrinityALImpl_GetObject();
- pool.Destruct();assert.ok(handle.Get().IsValid());pool.Free(handle);assert.equal(handle.Get(),null);assert.equal(borrowed.IsValid(),false);assert.ok(copy.IsValid());
+ blue.desMan.FinalDelete(pool);assert.ok(handle.Get().IsValid());pool.Free(handle);assert.equal(handle.Get(),null);assert.equal(borrowed.IsValid(),false);assert.ok(copy.IsValid());
  copy.Destroy();assert.equal(implementation.IsRegistered(),false);al.Destroy();
 });
 test('context binding and saved stack independently retain texture values',()=>{
