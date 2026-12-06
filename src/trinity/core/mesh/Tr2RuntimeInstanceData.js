@@ -8,7 +8,6 @@ import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2VertexDefinition } from "../vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { SharedGeometryBuffer } from "./TriGeometryResAllocations.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { vec3 } from "#math/vec3";
 import { meta, type } from "#schema";
 import { Tr2ParticleElementDeclaration } from "../../particle/element/Tr2ParticleElementDeclaration.js";
@@ -59,17 +58,6 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
 })
 export class Tr2RuntimeInstanceData extends ITr2InstanceData
 {
-  /**
-   * Builds instance data from a values bag, which may carry `layout` and `rows`: SOF emits both
-   * in its documents, and Carbon's files carry neither.
-   *
-   * SOF's values output has no Carbon counterpart; Carbon's SOF calls SetLayout (EveSOF.cpp:2336).
-   */
-  static from(values = {}, options = {})
-  {
-    return CjsGraph.from(Tr2RuntimeInstanceData, values, options);
-  }
-
   // Flattened Tr2DeviceResource secondary base (Carbon multiple inheritance; Tr2RuntimeInstanceData.h:23-27).
   // Secondary-base methods are declared explicitly. Ours: Carbon's Tr2DeviceResource has no data
   // members (Tr2DeviceResource.h:27-63).
