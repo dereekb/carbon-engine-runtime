@@ -5,7 +5,8 @@ import test from "node:test";
 import { BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 
 import { blackBuilder, readBlack } from "../../support/blackReader.js";
-import { ITr2Interior, ITr2InteriorDynamic, Tr2HighLevelShader, Tr2InteriorCell, Tr2InteriorScene, Tr2InteriorStatic, Tr2ShaderFloat4Desc, Tr2ShaderManager, Tr2ShaderMaterial, Tr2ShaderPermuteTag, Tr2ShaderTexDesc } from "../../../npm/dist/character/index.js";
+import { ITr2Interior, ITr2InteriorDynamic, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { Tr2HighLevelShader, Tr2InteriorCell, Tr2InteriorStatic, Tr2ShaderFloat4Desc, Tr2ShaderManager, Tr2ShaderMaterial, Tr2ShaderPermuteTag, Tr2ShaderTexDesc } from "../../../npm/dist/character/incarna/index.js";
 import { Tr2Effect, Tr2FloatParameter, TriTextureParameter } from "../../../npm/dist/trinity/shader/index.js";
 import { ITr2Pickable, ITr2Renderable, Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext, TriPoolAllocator } from "../../../npm/dist/trinity/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";

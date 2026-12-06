@@ -4,7 +4,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { BlueResMan, TriGeometryRes } from "../../../npm/dist/resource/index.js";
 import { CjsCmfFormat } from "../../../npm/dist/resource/formats/cmf/CjsCmfFormat.js";
-import { CjsIncarnaEmulator, Tr2InteriorStatic } from "../../../npm/dist/character/index.js";
+import { CjsIncarnaEmulator, Tr2InteriorStatic } from "../../../npm/dist/character/incarna/index.js";
 import { EveSOFDataMgr } from "../../../npm/dist/sof/index.js";
 import { Tr2Effect, Tr2Vector2Parameter, Tr2Vector4Parameter, TriTextureParameter } from "../../../npm/dist/trinity/shader/index.js";
 import { Tr2Mesh, Tr2MeshArea } from "../../../npm/dist/trinity/index.js";

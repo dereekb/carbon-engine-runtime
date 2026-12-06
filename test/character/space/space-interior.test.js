@@ -11,9 +11,8 @@
 // setup is part-failure.test.js's.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior, Tr2IntSkinnedObject, Tr2InteriorCell, Tr2InteriorStatic
-} from "../../../npm/dist/character/index.js";
+import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior, Tr2IntSkinnedObject } from "../../../npm/dist/character/index.js";
+import { Tr2InteriorCell, Tr2InteriorStatic } from "../../../npm/dist/character/incarna/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import {
     EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity

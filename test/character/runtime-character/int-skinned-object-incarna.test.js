@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
-import { Tr2IntSkinnedObject, Tr2InteriorCell } from "../../../npm/dist/character/index.js";
+import { Tr2IntSkinnedObject } from "../../../npm/dist/character/index.js";
+import { Tr2InteriorCell } from "../../../npm/dist/character/incarna/index.js";
 import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 

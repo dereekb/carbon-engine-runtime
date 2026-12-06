@@ -6,7 +6,7 @@
 // Headless on Carbon's stub AL.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsIncarnaBalcony, Tr2InteriorCell, Tr2InteriorStatic } from "../../../npm/dist/character/index.js";
+import { CjsIncarnaBalcony, Tr2InteriorCell, Tr2InteriorStatic } from "../../../npm/dist/character/incarna/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";

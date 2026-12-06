@@ -2,7 +2,7 @@ import { configureResourceManager } from "../../support/configuredResMan.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueResMan } from "../../../npm/dist/resource/index.js";
-import { CjsIncarnaTextureConstructor, IncarnaTexturePrefix, RegisterIncarnaTextures } from "../../../npm/dist/character/index.js";
+import { CjsIncarnaTextureConstructor, IncarnaTexturePrefix, RegisterIncarnaTextures } from "../../../npm/dist/character/incarna/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 import "../../support/frameLoop.js";
 

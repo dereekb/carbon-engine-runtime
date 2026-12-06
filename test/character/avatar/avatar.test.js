@@ -10,7 +10,8 @@
 // rig named after that skeleton's first joint, playing a clip that moves it along x, on a device clock the test sets.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatar, CjsAvatarDataMgr, CjsAvatarDoll, Tr2InteriorCell, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatar, CjsAvatarDataMgr, CjsAvatarDoll, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { Tr2InteriorCell } from "../../../npm/dist/character/incarna/index.js";
 import { BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
