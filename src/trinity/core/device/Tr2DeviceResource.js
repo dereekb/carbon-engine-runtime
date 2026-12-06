@@ -4,9 +4,9 @@
 // Carbon's base for objects that own device resources. TriDevice's
 // device-resource lifecycle (TriDevice.resources) holds the registry and
 // prepares registered resources on the device tick. IsGood renews use without
-// preparing; idle scene content is purged, while explicitly flagged
-// infrastructure survives until its holder unregisters it, which releases it.
-// A class that takes this as a second
+// preparing; idle scene content is released, while explicitly flagged
+// infrastructure stays prepared until it is deleted. Its holder deletes it,
+// through the desMan. A class that takes this as a second
 // C++ base lists it in its bag's inherit and declares this class's methods
 // (delegations) and fields itself.
 import { meta } from "#schema";
@@ -32,12 +32,11 @@ export class Tr2DeviceResource
 
   /**
    * Carbon: ~Tr2DeviceResource (trinity/trinity/Tr2DeviceResource.cpp:15-18): unregisters this resource, which
-   * also leaves it unprepared. It runs where a graph root takes Tr2DeviceResource as a base; a device resource that
-   * is not a root does not go through Destruct, and its holder ends it with TriDevice.UnregisterResource.
+   * also leaves it unprepared. It runs when the resource is deleted: its holder declares it as a member and the
+   * desMan's member release deletes it, or FinalDelete where Carbon deletes one mid-life or a static has no holder.
    *
-   * @adapted Unregisters without releasing (TriDevice.resources.Unregister), where TriDevice.UnregisterResource
-   *   also has the resource release: this runs after the derived levels' destructors and member release, and Carbon's
-   *   base destructor never reaches the derived ReleaseResources either.
+   * @adapted Unregisters without releasing (TriDevice.resources.Unregister): this runs after the derived levels'
+   *   destructors and member release, and Carbon's base destructor never reaches the derived ReleaseResources either.
    */
   _Destructor()
   {

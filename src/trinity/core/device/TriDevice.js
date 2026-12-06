@@ -849,8 +849,8 @@ export class TriDevice extends ITriDevice
   /**
    * Carbon: TriDevice::UnregisterResource (trinity/trinity/TriDevice.cpp:1092-1104).
    *
-   * @adapted Forwards to `TriDevice.resources.Remove`, which also has the resource release its device objects:
-   *   a holder ending a device resource calls this, where Carbon deletes it.
+   * @adapted Forwards to `TriDevice.resources.Remove`, which also has the resource release its device objects. It
+   *   does not delete the resource: its holder does, through the desMan.
    * @param {Tr2DeviceResource} resource The resource.
    * @returns {void}
    * @carbon

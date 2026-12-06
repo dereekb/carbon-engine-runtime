@@ -13,10 +13,11 @@ import { Tr2DeviceResourceState, TICKS_PER_SECOND } from "./deviceResourceState.
  *
  * Carbon keeps a static set of raw pointers: a resource registers in its constructor and unregisters in its
  * destructor (Tr2DeviceResource.cpp:10-18), and the device prepares and releases the set only on device
- * creation, reset and loss. JavaScript has no destructor, so a resource registers on use (KeepAlive), the tick
- * prepares what is pending, and what nobody used for `resourceIdleRule` seconds is removed. A holder ends a
- * resource with `TriDevice.UnregisterResource`, which removes it here; the resource frees its own device
- * objects in `ReleaseResources`.
+ * creation, reset and loss. Here a resource registers on use (KeepAlive), the tick prepares what is pending,
+ * and what nobody used for `resourceIdleRule` seconds is unregistered and released; its next use registers it
+ * again. This class only prepares and releases device objects; it never deletes a resource. The holder declares
+ * the resource as a member and the desMan's member release deletes it (FinalDelete only for Carbon's mid-life
+ * deletes and for statics with no holder); Tr2DeviceResource's `_Destructor` then unregisters it here.
  *
  * The registry is two parallel arrays, the resource and its generation when it registered. Unregistering
  * advances the resource's generation, which leaves its entry stale; GetResourcesRegistered drops stale entries
@@ -140,8 +141,8 @@ export class CjsTriDeviceResources
   }
 
   /**
-   * Unregisters a resource, then has it release its device objects. A holder ending a resource arrives here
-   * through `TriDevice.UnregisterResource`; the device only asks, the resource frees what it owns.
+   * Unregisters a resource, then has it release its device objects: the idle purge, and
+   * `TriDevice.UnregisterResource`. It does not delete the resource; the resource frees what it owns.
    *
    * Ours: Carbon's holder deletes the resource, whose destructor frees what it owns. Unregistering first means a
    * release callback that renews the resource registers a new generation.

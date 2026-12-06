@@ -58,7 +58,7 @@ test("Tr2DeviceResource registers on first use and gates preparation on resource
 
   const peer = new Resource();
   peer.KeepAlive();
-  // A holder ends a device resource that is not a graph root with UnregisterResource, which also has it release.
+  // UnregisterResource unregisters a resource and has it release; deleting it is its holder's job.
   const release = t.mock.method(resource, "ReleaseResources");
   TriDevice.UnregisterResource(resource);
   assert.equal(TriDevice.GetResourcesRegistered().includes(resource), false);
