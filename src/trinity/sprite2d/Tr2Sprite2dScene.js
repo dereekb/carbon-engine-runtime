@@ -6,7 +6,6 @@ import { Tr2Effect } from "../shader/Tr2Effect.js";
 import { Tr2EffectStateManager } from "../shader/Tr2EffectStateManager.js";
 import { Tr2RingVertexBuffer } from "../core/device/Tr2RingVertexBuffer.js";
 import { Tr2RingIndexBuffer } from "../core/device/Tr2RingIndexBuffer.js";
-import { TriDevice } from "../core/device/TriDevice.js";
 import { Tr2VertexDefinition } from "../core/vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
 import { Tr2RenderUtils } from "../core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS_GUI } from "../core/Tr2Renderer.js";
@@ -1387,7 +1386,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Explicit native destructor equivalent: JavaScript does not destroy owned AL values on scope exit.
    *
    * Carbon: ~Tr2Sprite2dScene (trinity/trinity/Sprite2d/Tr2Sprite2dScene.cpp:175-191).
-   * @adapted Native capture allocations and deleted stacks become null; shipping-build assertions are omitted. Owned ring members dispatch their destructors explicitly; the graph handles this scene's bases.
+   * @adapted Native capture allocations and deleted stacks become null; shipping-build assertions are omitted. The rings are embedded members, so member release deletes them; the graph handles this scene's bases.
    */
   _Destructor()
   {
@@ -1398,9 +1397,6 @@ export class Tr2Sprite2dScene extends ITr2Scene
     this._depthStack = null;
     this._clipStack = null;
     this.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
-    // Native by-value members (Tr2Sprite2dScene.h:334-335): their destructors unregister and release them.
-    TriDevice.UnregisterResource(this._vertexBuffer);
-    TriDevice.UnregisterResource(this._indexBuffer);
     this.children.Clear();
     this.background.Clear();
     this.curveSets.Clear();
@@ -1680,9 +1676,17 @@ export class Tr2Sprite2dScene extends ITr2Scene
     return null;
   }
 
-  /** @carbon */
+  /**
+   * m_vertexBuffer (Tr2Sprite2dScene.h:334), held by value.
+   * @carbon
+   */
+  @type.object.embed("Tr2RingVertexBuffer")
   _vertexBuffer = new Tr2RingVertexBuffer();
-  /** @carbon */
+  /**
+   * m_indexBuffer (Tr2Sprite2dScene.h:335), held by value.
+   * @carbon
+   */
+  @type.object.embed("Tr2RingIndexBuffer")
   _indexBuffer = new Tr2RingIndexBuffer();
   /** @carbon */
   _vertexDecl = -1;

@@ -645,10 +645,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   _batchManager = null;
 
   /**
-   * m_gpuResourcePool: the scene's colour and depth, and every post-process target.
+   * m_gpuResourcePool (EveSpaceSceneRenderDriver.h:188), held by value: the scene's colour and depth, and every
+   * post-process target.
    *
    * @carbon
    */
+  @type.object.embed("Tr2GpuResourcePool")
   _gpuResourcePool = new Tr2GpuResourcePool();
 
   /**
@@ -715,8 +717,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     this._opaqueMapReference.SetTexture(null);
     this._distortionEffect.Destruct();
     this.postProcess.Destruct();
-    // m_gpuResourcePool is by value (h:188); its destructor leaves the pool list, then unregisters and releases.
-    blue.desMan.FinalDelete(this._gpuResourcePool);
     this._preparedContext = null;
     EveSpaceSceneRenderDriver.deleteUpscalingContext(this._upscalingContext);
     this._upscalingContext = null;

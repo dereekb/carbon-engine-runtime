@@ -1131,6 +1131,16 @@ test("GetAllTempTextures wraps every pooled temp texture in a Tr2TextureReferenc
   driver.Destruct();
 });
 
+test("the driver's by-value pool is deleted by its member release (EveSpaceSceneRenderDriver.h:188)", () =>
+{
+  const driver = new EveSpaceSceneRenderDriver();
+  const pool = driver._gpuResourcePool;
+  TriDevice.RegisterResource(pool);
+  driver.Destruct();
+  assert.equal(TriDevice.GetResourcesRegistered().includes(pool), false);
+  assert.equal(driver._gpuResourcePool, null);
+});
+
 test("the driver hands its lightingQuality to the light manager before the gather (PrepareLightManager, cpp:919-927)", async () =>
 {
   const { EveSpaceScene, Tr2LightManager } = await import("../../npm/dist/trinity/index.js");
