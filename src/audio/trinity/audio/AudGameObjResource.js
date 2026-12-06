@@ -1,6 +1,6 @@
 // Source: audio/src/AudGameObjResource.h + AudGameObjResource.cpp
 import { exposure as be } from "#be";
-import { blue, BlueOS, BlueWeakRef, IsMatch } from "#blue";
+import { BlueOS, BlueWeakRef, IsMatch } from "#blue";
 import { CjsWwiseSoundEngineStub } from "../../../global/audio/CjsWwiseSoundEngineStub.js";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/AudGameObjResource.json.
@@ -397,7 +397,7 @@ export class AudGameObjResource extends IInitialize
       if (soundbanksLoaded)
       {
         const eventID = repository.GetEventID(fullEventName);
-        playingID = AudGameObjResource.backend?.PostEvent(eventID, this.ID, additionalFlags, this, fullEventName) ?? INVALID_PLAYING_ID;
+        playingID = AudGameObjResource.backend.PostEvent(eventID, this.ID, additionalFlags, this, fullEventName);
         manager.LogPostEvent(this.ID, playingID, eventID, fullEventName);
         if (playingID !== INVALID_PLAYING_ID)
         {
@@ -484,7 +484,7 @@ export class AudGameObjResource extends IInitialize
     {
       return false;
     }
-    return AudGameObjResource.backend?.SeekOnEventPercent(playingID, percentToSeek) === true;
+    return AudGameObjResource.backend.SeekOnEventPercent(playingID, percentToSeek) === true;
   }
 
   /**
@@ -498,7 +498,7 @@ export class AudGameObjResource extends IInitialize
     {
       return false;
     }
-    return AudGameObjResource.backend?.SeekOnEventMs(playingID, msToSeek) === true;
+    return AudGameObjResource.backend.SeekOnEventMs(playingID, msToSeek) === true;
   }
 
   /**
@@ -530,7 +530,7 @@ export class AudGameObjResource extends IInitialize
     {
       return false;
     }
-    AudGameObjResource.backend?.ExecuteActionOnPlayingID(action, playingID, fadeOutDuration);
+    AudGameObjResource.backend.ExecuteActionOnPlayingID(action, playingID, fadeOutDuration);
     const actionName = String(action).toLowerCase() === "break" ? "Break" : "Stop";
     AudGameObjResource.manager?.LogExecuteActionOnPlayingID(this.ID, playingID, actionName);
     return true;
@@ -582,7 +582,7 @@ export class AudGameObjResource extends IInitialize
     }
     if (this._gameObjRegistered)
     {
-      if (AudGameObjResource.backend?.SetRTPCValue(rtpcName, rtpcValue, this.ID) === false)
+      if (AudGameObjResource.backend.SetRTPCValue(rtpcName, rtpcValue, this.ID) === false)
       {
         return false;
       }
@@ -606,7 +606,7 @@ export class AudGameObjResource extends IInitialize
     }
     if (this._gameObjRegistered)
     {
-      if (AudGameObjResource.backend?.SetSwitch(switchGroup, switchState, this.ID) === false)
+      if (AudGameObjResource.backend.SetSwitch(switchGroup, switchState, this.ID) === false)
       {
         return false;
       }
@@ -837,7 +837,7 @@ export class AudGameObjResource extends IInitialize
     vec3.copy(this.position, positionValue);
     if (AudGameObjResource.manager?.enabled && this._gameObjRegistered)
     {
-      AudGameObjResource.backend?.SetPosition(
+      AudGameObjResource.backend.SetPosition(
         this.ID,
         this._effectiveFront,
         this._effectiveTop,
@@ -921,7 +921,7 @@ export class AudGameObjResource extends IInitialize
   {
     if (AudGameObjResource.manager?.enabled && this._gameObjRegistered)
     {
-      if (AudGameObjResource.backend?.SetScalingFactor(this.ID, value) === false)
+      if (AudGameObjResource.backend.SetScalingFactor(this.ID, value) === false)
       {
         return false;
       }
@@ -975,7 +975,7 @@ export class AudGameObjResource extends IInitialize
     {
       return;
     }
-    const backendOwnsStop = AudGameObjResource.backend?.HandlesEventStops(stoppingEventName) === true;
+    const backendOwnsStop = AudGameObjResource.backend.HandlesEventStops(stoppingEventName) === true;
     let changed = false;
     const playingIDsToStop = [];
     for (const queued of [...this._eventsOnWake])
@@ -1022,7 +1022,7 @@ export class AudGameObjResource extends IInitialize
   {
     if (AudGameObjResource.manager?.enabled && !this._gameObjRegistered)
     {
-      AudGameObjResource.backend?.RegisterGameObj(this.ID, this.name);
+      AudGameObjResource.backend.RegisterGameObj(this.ID, this.name);
       this._gameObjRegistered = true;
     }
   }
@@ -1038,7 +1038,7 @@ export class AudGameObjResource extends IInitialize
   {
     if (AudGameObjResource.manager && AudGameObjResource.manager.GetStateValue() !== 0 && this._gameObjRegistered)
     {
-      AudGameObjResource.backend?.UnregisterGameObj(this.ID);
+      AudGameObjResource.backend.UnregisterGameObj(this.ID);
       this._gameObjRegistered = false;
     }
   }
@@ -1406,22 +1406,16 @@ export class AudGameObjResource extends IInitialize
   }
 
   // Realization seams (Carbon globals g_audioManager / g_staticDataRepository
-  // and the AK:: call surface). Managers remain optional; Blue supplies silent audio.
+  // and the AK:: call surface). Managers remain optional.
   static manager = null;
 
   static staticDataRepository = null;
 
-  /** The Wwise-shaped call surface is the currently installed Blue audio slot. */
-  static get backend()
-  {
-    return blue.audio;
-  }
-
-  /** Legacy attachment writes the same slot; detaching restores a fresh silent engine. */
-  static set backend(value)
-  {
-    blue.audio = value ?? new CjsWwiseSoundEngineStub();
-  }
+  /**
+   * Audio's sound-engine slot: the Wwise-shaped call surface (Carbon's AK:: calls). It holds the silent
+   * stub until CjsAudioSystem installs the playback engine, and the stub again when that system detaches.
+   */
+  static backend = new CjsWwiseSoundEngineStub();
 
 }
 

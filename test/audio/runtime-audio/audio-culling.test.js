@@ -1,6 +1,7 @@
 import test from "node:test";
 import { WwiseSoundEngineStubWith, AudioManagerWith } from "../../support/audioStub.js";
 import assert from "node:assert/strict";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import {
   AudEmitter,
   AudGameObjResource,
@@ -40,7 +41,7 @@ function teardown()
 {
   AudGameObjResource.manager = null;
   AudGameObjResource.staticDataRepository = null;
-  AudGameObjResource.backend = null;
+  AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
 }
 
 

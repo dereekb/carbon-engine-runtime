@@ -1,6 +1,6 @@
 import { blue } from "../blue/index.js";
 import { BeClasses } from "../blue/exposure/classes/registry.js";
-import { meta, SettingCategory } from "#schema";
+import { meta } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
@@ -13,6 +13,7 @@ import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThre
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { FORCED_SETTINGS } from "./data/forcedSettings.js";
+import { CjsAudioMan } from "../audio/CjsAudioMan.js";
 
 let activeLibrary = null;
 
@@ -35,19 +36,6 @@ const REBOOT_CONFIGURATION_SECTIONS = new Set([
  */
 export class CjsLibrary
 {
-  /**
-   * Whether the application wants audio. Ours, with no Carbon counterpart.
-   * Unavailable until an audio manager is attached (AttachAudio) in a browser
-   * with Web Audio; while it is on and available, this library enables the
-   * attached manager at the first user gesture (an AudioContext needs one) and
-   * disables it when it goes off.
-   */
-  @meta.setting({
-    name: "audioEnabled",
-    category: SettingCategory.AUDIO
-  })
-  static audioEnabled = false;
-
   /**
    * The initialized application root, or null before startup and after shutdown.
    * Published only after the awaited Blue children finish initialization.
@@ -311,14 +299,11 @@ export class CjsLibrary
   /** The acquired or explicitly attached backend; null before selection. */
   _backend = null;
 
-  /** The audio manager AttachAudio received, or null. */
-  _audio = null;
-
-  /** The last failure enabling attached audio, until `audioEnabled` goes off; null when none. */
-  _audioFailure = null;
-
-  /** Gesture listeners installed by AttachAudio, removed by DetachAudio. */
-  _audioGesture = null;
+  /**
+   * The library's audio (`cjs.audio`): the root for all audio. It always exists; its sound engine is the
+   * silent stub until audio is enabled. Initialize starts it and Shutdown disposes of it.
+   */
+  audio = new CjsAudioMan();
 
   /** Runs the settings policy on each Blue tick, registered at Initialize. */
   _settingsTicker = new CjsLibrarySettingsTicker(this);
@@ -342,12 +327,7 @@ export class CjsLibrary
     const unavailable = reason => ({ available: false, reason });
     const forced = FORCED_SETTINGS.get(name);
     if (forced) return unavailable(forced.reason);
-    if (name === "audioEnabled")
-    {
-      if (!HasWebAudio()) return unavailable("Web Audio is not supported in this browser");
-      if (!this._audio) return unavailable("No audio engine is attached");
-      return { available: true, reason: null };
-    }
+    if (name === "audioEnabled") return this.audio.GetEnableAvailability();
     const { backend } = TriSettingsRegistrar.getSettings().GetSettingInfo(name);
     if (this._backend && backend !== null && backend !== this._backend) return unavailable(`${BACKEND_CATEGORIES[backend]} only`);
 
@@ -355,59 +335,8 @@ export class CjsLibrary
   }
 
   /**
-   * Attaches the application's audio manager (a CjsAudioMan; core does not
-   * import the audio layer, so it is not type-checked). `audioEnabled` becomes available in a browser
-   * with Web Audio. While it is on, the manager is enabled at the first user
-   * gesture once it has a library installed; when it goes off, it is disabled.
-   * The library itself is the application's to supply. Ours, as AttachTrinity is.
-   *
-   * @param {object} manager The audio manager.
-   * @returns {object} The manager.
-   */
-  AttachAudio(manager)
-  {
-    if (!manager) throw new TypeError("AttachAudio requires an audio manager");
-    if (this._audio && this._audio !== manager) this.DetachAudio();
-    this._audio = manager;
-    this._audioFailure = null;
-    const target = globalThis.addEventListener ? globalThis : null;
-    if (target && !this._audioGesture)
-    {
-      // An AudioContext may start inside a gesture handler on every browser.
-      const handler = () => this._ApplySettingsPolicy(true);
-      for (const type of [ "pointerdown", "keydown" ]) target.addEventListener(type, handler, true);
-      this._audioGesture = { target, handler };
-    }
-    this._ApplySettingsPolicy(false);
-    return manager;
-  }
-
-  /** Disables and releases the attached audio manager; `audioEnabled` becomes unavailable. */
-  DetachAudio()
-  {
-    if (this._audioGesture)
-    {
-      const { target, handler } = this._audioGesture;
-      for (const type of [ "pointerdown", "keydown" ]) target.removeEventListener(type, handler, true);
-      this._audioGesture = null;
-    }
-    if (this._audio && AudioIsEnabled(this._audio)) this._audio.Disable();
-    this._audio = null;
-    this._audioFailure = null;
-  }
-
-  /** The attached audio manager's state for display: attached, enabled, and the last enable failure. */
-  GetAudioState()
-  {
-    return { attached: this._audio !== null, enabled: this._audio ? AudioIsEnabled(this._audio) : false,
-      failure: this._audioFailure ? String(this._audioFailure.message ?? this._audioFailure) : null };
-  }
-
-  /**
-   * Holds forced settings at their fixed values and starts or stops attached
-   * audio to follow `audioEnabled`. Runs on each Blue tick and inside a user
-   * gesture; `gesture` says which. Outside a gesture, audio starts only once the
-   * page has had one (`navigator.userActivation.hasBeenActive`).
+   * Holds forced settings at their fixed values, and has the library's audio follow `audioEnabled`.
+   * Runs on each Blue tick (the settings ticker) and before Trinity starts.
    *
    * @param {boolean} gesture Whether this runs inside a user gesture handler.
    */
@@ -416,27 +345,7 @@ export class CjsLibrary
     const settings = TriSettingsRegistrar.getSettings();
     for (const [ name, { value } ] of FORCED_SETTINGS)
       if (settings.FindSetting(name) && settings.GetValue(name) !== value) settings.SetValue(name, value);
-
-    const audio = this._audio;
-    if (!audio) return;
-    const wanted = CjsLibrary.audioEnabled === true && this.GetSettingAvailability("audioEnabled").available;
-    const enabled = AudioIsEnabled(audio);
-    if (!wanted)
-    {
-      this._audioFailure = null;
-      if (enabled) audio.Disable();
-      return;
-    }
-    if (enabled || this._audioFailure || !audio.library) return;
-    if (!gesture && globalThis.navigator?.userActivation?.hasBeenActive !== true) return;
-    try
-    {
-      if (!audio.Enable()) this._audioFailure = new Error("Audio could not start (no audio device)");
-    }
-    catch (error)
-    {
-      this._audioFailure = error;
-    }
+    this.audio.ApplyAudioEnabled(gesture);
   }
 
   /**
@@ -490,10 +399,10 @@ export class CjsLibrary
    * A missing SOF is created with the existing lazy catalog configuration;
    * supplied domain services retain their caller configuration.
    * @adapted Browser policy and registrations precede Carbon-shaped Blue startup.
-   * @param {object} [options={}] Backend options and optional sof, characterLibrary and audio.
+   * @param {object} [options={}] Backend options and optional sof and characterLibrary.
    * @returns {Promise<CjsLibrary>} This library after all selected children initialize.
    */
-  async Initialize({ sof, characterLibrary = null, audio, ...options } = {})
+  async Initialize({ sof, characterLibrary = null, ...options } = {})
   {
     await this.AcquireBackend(options);
 
@@ -501,7 +410,8 @@ export class CjsLibrary
     await this._RegisterOwners();
     this._ConfigureCallbackMan();
     this.backend.ConfigureTextureLoads(blue.resMan);
-    await blue.Initialize({ sof, characterLibrary, audio });
+    await blue.Initialize({ sof, characterLibrary });
+    await this.audio.Initialize();
 
     blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     this._settingsTickOs = blue.os;
@@ -567,7 +477,7 @@ export class CjsLibrary
     }
     this._settingsTickOs?.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     this._settingsTickOs = null;
-    this.DetachAudio();
+    this.audio.Shutdown();
     this._initialized = false;
     if (activeLibrary === this) activeLibrary = null;
     this.backend.Shutdown();
@@ -597,21 +507,6 @@ export class CjsLibrary
   {
     return blue.Fetch(value, options);
   }
-}
-
-/** Whether this realm has a Web Audio context constructor. */
-function HasWebAudio()
-{
-  return typeof (globalThis.AudioContext ?? globalThis.webkitAudioContext) === "function";
-}
-
-/**
- * Whether an attached audio manager's engine is enabled (CjsAudioMan: its system's manager). A CjsAudioMan has no
- * system until a library is installed.
- */
-function AudioIsEnabled(audio)
-{
-  return audio.system?.manager.enabled === true;
 }
 
 meta.define(CjsLibrary, {

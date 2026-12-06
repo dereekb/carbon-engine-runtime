@@ -4,6 +4,7 @@
 // cpp:609-612; AudObstructionOcclusion.cpp:283-325).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import {
   AudEmitter,
@@ -90,7 +91,7 @@ test("AudManager spatialAudioRoomsEnabled stores before Enable and initializes s
     manager.Disable();
     AudGameObjResource.manager = null;
     AudGameObjResource.staticDataRepository = null;
-    AudGameObjResource.backend = null;
+    AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   }
 });
 
@@ -121,7 +122,7 @@ test("AudManager rooms enabled before Enable start spatial audio when it enables
     manager.Disable();
     AudGameObjResource.manager = null;
     AudGameObjResource.staticDataRepository = null;
-    AudGameObjResource.backend = null;
+    AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   }
 });
 
@@ -150,7 +151,7 @@ test("AudManager keeps rooms off when spatial init fails while enabled", () =>
     manager.Disable();
     AudGameObjResource.manager = null;
     AudGameObjResource.staticDataRepository = null;
-    AudGameObjResource.backend = null;
+    AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   }
 });
 
@@ -185,7 +186,7 @@ test("AudManager obstructionQuery is held weakly and cleared by Disable", () =>
   {
     AudGameObjResource.manager = null;
     AudGameObjResource.staticDataRepository = null;
-    AudGameObjResource.backend = null;
+    AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   }
 });
 

@@ -17,18 +17,6 @@ export class ICjsWwiseSoundEngine
 {
 
     /**
-     * Blue's asynchronous startup door; the engine retains its existing Init operation.
-     * This does not create or resume an audio context.
-     * @adapted Asynchronous Blue startup delegates to the engine's existing Init operation.
-     * @param {object} _blue The Blue services, unused by this adapter.
-     * @returns {Promise<boolean>} The concrete engine's readiness result.
-     */
-    async Initialize(_blue)
-    {
-        return this.Init();
-    }
-
-    /**
      * Initializes the sound engine (`AK::SoundEngine::Init`).
      *
      * @abstract
@@ -265,7 +253,7 @@ export class ICjsWwiseSoundEngine
 
 for (const method of Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype))
 {
-    if (method !== "constructor" && method !== "Initialize") meta.decorateMethod(ICjsWwiseSoundEngine, method, meta.abstract);
+    if (method !== "constructor") meta.decorateMethod(ICjsWwiseSoundEngine, method, meta.abstract);
 }
 
 meta.interface("ICjsWwiseSoundEngine")(ICjsWwiseSoundEngine);

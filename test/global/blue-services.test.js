@@ -10,8 +10,8 @@ import * as blueModule from "../../npm/dist/blue/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
 import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
-import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
+import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 
 /** The src/blue folder each named module lives in. */
 const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", blue: "." };
@@ -27,8 +27,7 @@ test("Blue composition owns the resource manager and the one holder keeps inert 
   assert.equal(value.os.constructor, BlueOS);
   assert.equal(value.enums, blue.enums);
   assert.equal(value.sof, null);
-  assert.equal(value.audio.constructor, CjsWwiseSoundEngineStub);
-  assert.equal(value.audio._initialized, false);
+  assert.equal("audio" in value, false, "audio is the library's, not Blue's");
   assert.equal(value.os.IsRegisteredForTicks(value.resMan), false);
   assert.equal(value.os.GetInfo().pumpTicksTotal, 0);
   assert.equal(blue.resMan.workerLoader.worker, null);
@@ -68,7 +67,7 @@ test("Blue Fetch routes DNA and preserves resource requests and results", async 
 
 function startupFixture(t)
 {
-  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal", "sof", "characterLibrary", "audio" ];
+  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal", "sof", "characterLibrary" ];
   const previous = Object.fromEntries(keys.map(key => [ key, blue[key] ]));
   const useWorkers = BlueCallbackMan.useWorkers;
   Object.assign(blue, {
@@ -79,8 +78,7 @@ function startupFixture(t)
     desMan: new CjsBlueDesMan(),
     traversal: new CjsBlueTraversal(),
     sof: null,
-    characterLibrary: null,
-    audio: new CjsWwiseSoundEngineStub()
+    characterLibrary: null
   });
   BlueCallbackMan.useWorkers = false;
   t.after(() =>
@@ -120,7 +118,6 @@ test("explicit Blue startup awaits supplied domains and keeps its core services"
   };
   const started = blue.Initialize({ sof });
   await entered;
-  assert.equal(blue.audio._initialized, false);
   assert.equal(blue.os._tickers.filter(row => row.cookie === "BeResMan").length, 1);
   assert.equal(blue.os._tickers.filter(row => row.cookie === "BeCallbackMan").length, 1);
   release();
@@ -128,23 +125,15 @@ test("explicit Blue startup awaits supplied domains and keeps its core services"
   assert.deepEqual([ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan, blue.traversal ], core);
   assert.equal(blue.sof, sof);
   assert.equal(blue.characterLibrary, null);
-  assert.equal(blue.audio._initialized, true);
   assert.equal(blue.resMan.GetPendingLoads(), 0);
   assert.equal(await new CjsLibrary().Fetch("a:b:c", options), result);
   assert.deepEqual(calls, [[ "a:b:c", options ]]);
 });
 
-test("supplied audio and character services initialize through Blue and share its audio slot", async t =>
+test("a supplied character library initializes through Blue; audio's slot is AudGameObjResource's own", async t =>
 {
   startupFixture(t);
   const calls = [];
-  const audio = {
-    async Initialize(received)
-    {
-      assert.equal(received, blue);
-      calls.push("audio");
-    }
-  };
   const characterLibrary = {
     async Initialize(received)
     {
@@ -153,14 +142,11 @@ test("supplied audio and character services initialize through Blue and share it
       calls.push("character");
     }
   };
-  await blue.Initialize({ audio, characterLibrary });
-  assert.deepEqual(calls, [ "character", "audio" ]);
+  await blue.Initialize({ characterLibrary });
+  assert.deepEqual(calls, [ "character" ]);
   assert.equal(blue.characterLibrary, characterLibrary);
-  assert.equal(AudGameObjResource.backend, audio);
   assert.equal(blue.sof, null);
-  AudGameObjResource.backend = null;
-  assert.equal(blue.audio.constructor, CjsWwiseSoundEngineStub);
-  assert.equal(AudGameObjResource.backend, blue.audio);
+  assert.equal(AudGameObjResource.backend.constructor, CjsWwiseSoundEngineStub);
 });
 
 test("a domain startup failure propagates without undoing completed child startup", async t =>
@@ -173,11 +159,8 @@ test("a domain startup failure propagates without undoing completed child startu
       throw failure;
     }
   };
-  const audio = blue.audio;
   await assert.rejects(blue.Initialize({ sof }), error => error === failure);
   assert.equal(blue.sof, sof);
-  assert.equal(blue.audio, audio);
-  assert.equal(audio._initialized, false);
   assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
   assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
   assert.equal(blue.desMan._traversal, blue.traversal);

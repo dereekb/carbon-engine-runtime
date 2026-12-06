@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueOS } from "../../../npm/dist/blue/index.js";
 import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
+import { CjsAudioMan } from "../../../npm/dist/audio/CjsAudioMan.js";
+import { AudGameObjResource } from "../../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
@@ -17,13 +20,19 @@ beforeEach(() =>
 });
 afterEach(() => Object.assign(blue, previous));
 
-/** An audio manager with CjsAudioMan's enable surface and a counter of each call. */
-function FakeAudio({ library = {}, enable = () => true } = {})
+/**
+ * Gives the library's audio (a CjsAudioMan) a stand-in Carbon enable surface: Enable, Disable and GetState
+ * (AudManager's 0/1/2), with a record of each call, and an installed library unless told otherwise.
+ */
+function FakeAudio(t, audio, { library = {}, enable = () => true } = {})
 {
-  const audio = { library, system: { manager: { enabled: false } }, calls: [] };
-  audio.Enable = () => { audio.calls.push("Enable"); const ok = enable(); audio.system.manager.enabled = ok; return ok; };
-  audio.Disable = () => { audio.calls.push("Disable"); audio.system.manager.enabled = false; };
-  return audio;
+  let state = 0;
+  const calls = [];
+  audio._library = library;
+  t.mock.method(audio, "Enable", () => { calls.push("Enable"); const ok = enable(); state = ok ? 2 : 1; return ok; });
+  t.mock.method(audio, "Disable", () => { calls.push("Disable"); state = 1; });
+  t.mock.method(audio, "GetState", () => state);
+  return calls;
 }
 
 /** Fakes a browser realm: Web Audio present, and the page's sticky activation. */
@@ -38,7 +47,7 @@ function FakeBrowser(t, { webAudio = true, activated = false } = {})
     globalThis.AudioContext = saved.AudioContext;
     if (saved.navigator) Object.defineProperty(globalThis, "navigator", saved.navigator);
     else delete globalThis.navigator;
-    CjsLibrary.audioEnabled = false;
+    CjsAudioMan.audioEnabled = false;
   });
   return navigator;
 }
@@ -57,19 +66,27 @@ test("newBloom is unavailable and held off, whatever is requested or written", a
   assert.equal(settings.GetValue("newBloom"), false);
 });
 
-test("audioEnabled is off by default and unavailable until an audio manager is attached with Web Audio", async t =>
+test("audioEnabled is off by default and available with Web Audio; the library's audio always exists", async t =>
 {
   FakeBrowser(t, { webAudio: false });
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
+  assert.equal(library.audio.constructor, CjsAudioMan);
   assert.equal(Tr2Renderer.getSettings().GetValue("audioEnabled"), false);
   assert.deepEqual(library.GetSettingAvailability("audioEnabled"), { available: false, reason: "Web Audio is not supported in this browser" });
   globalThis.AudioContext = class {};
-  assert.equal(library.GetSettingAvailability("audioEnabled").reason, "No audio engine is attached");
-  library.AttachAudio(FakeAudio());
   assert.deepEqual(library.GetSettingAvailability("audioEnabled"), { available: true, reason: null });
-  library.DetachAudio();
-  assert.equal(library.GetSettingAvailability("audioEnabled").available, false);
+});
+
+test("Initialize starts the library's audio: the sound engine in audio's slot is initialized", async t =>
+{
+  const previousEngine = AudGameObjResource.backend;
+  t.after(() => { AudGameObjResource.backend = previousEngine; });
+  AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
+  const library = new CjsLibrary();
+  t.after(() => library.Shutdown());
+  await library.Initialize({ sof: null });
+  assert.equal(AudGameObjResource.backend._initialized, true, "AK::SoundEngine::Init on the silent stub");
 });
 
 test("a saved 'on' starts audio at the first gesture, not before; 'off' stops it", async t =>
@@ -77,23 +94,23 @@ test("a saved 'on' starts audio at the first gesture, not before; 'off' stops it
   const navigator = FakeBrowser(t);
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  const audio = library.AttachAudio(FakeAudio());
+  const calls = FakeAudio(t, library.audio);
   Tr2Renderer.getSettings().SetValue("audioEnabled", true);
 
   library._ApplySettingsPolicy(false);
-  assert.deepEqual(audio.calls, [], "no gesture yet");
+  assert.deepEqual(calls, [], "no gesture yet");
   library._ApplySettingsPolicy(true);
-  assert.deepEqual(audio.calls, [ "Enable" ]);
+  assert.deepEqual(calls, [ "Enable" ]);
 
   Tr2Renderer.getSettings().SetValue("audioEnabled", false);
   library._ApplySettingsPolicy(false);
-  assert.deepEqual(audio.calls, [ "Enable", "Disable" ]);
+  assert.deepEqual(calls, [ "Enable", "Disable" ]);
 
   // Switched on later, after the page has had a gesture: the next tick starts it.
   navigator.userActivation.hasBeenActive = true;
   Tr2Renderer.getSettings().SetValue("audioEnabled", true);
   library._ApplySettingsPolicy(false);
-  assert.deepEqual(audio.calls, [ "Enable", "Disable", "Enable" ]);
+  assert.deepEqual(calls, [ "Enable", "Disable", "Enable" ]);
 });
 
 test("audio waits for the application's library, and a failed enable is reported once until switched off", async t =>
@@ -101,18 +118,18 @@ test("audio waits for the application's library, and a failed enable is reported
   FakeBrowser(t, { activated: true });
   const library = new CjsLibrary();
   t.after(() => library.Shutdown());
-  const audio = library.AttachAudio(FakeAudio({ library: null, enable: () => { throw new Error("no device"); } }));
+  const calls = FakeAudio(t, library.audio, { library: null, enable: () => { throw new Error("no device"); } });
   Tr2Renderer.getSettings().SetValue("audioEnabled", true);
   library._ApplySettingsPolicy(false);
-  assert.deepEqual(audio.calls, [], "no library installed yet");
-  audio.library = {};
+  assert.deepEqual(calls, [], "no library installed yet");
+  library.audio._library = {};
   library._ApplySettingsPolicy(false);
   library._ApplySettingsPolicy(true);
-  assert.deepEqual(audio.calls, [ "Enable" ]);
-  assert.equal(library.GetAudioState().failure, "no device");
+  assert.deepEqual(calls, [ "Enable" ]);
+  assert.equal(library.audio.GetEnableFailure(), "no device");
   Tr2Renderer.getSettings().SetValue("audioEnabled", false);
   library._ApplySettingsPolicy(false);
-  assert.equal(library.GetAudioState().failure, null);
+  assert.equal(library.audio.GetEnableFailure(), null);
 });
 
 test("the other backend's settings are unavailable once a backend is attached", async t =>

@@ -15,6 +15,7 @@ import {
   Tr2AudGeometryData
 } from "../../../npm/dist/audio/index.js";
 import { AudObstructionOcclusion } from "../../../npm/dist/audio/trinity/audio/AudObstructionOcclusion/AudObstructionOcclusion.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 
 test("audio action logging exposes the required Carbon interface", () =>
 {
@@ -31,7 +32,7 @@ function ResetAudioSeams()
   AudGeometry.ClearAllGeometry();
   AudGameObjResource.manager = null;
   AudGameObjResource.staticDataRepository = null;
-  AudGameObjResource.backend = null;
+  AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
 }
 
 test("game-object controls propagate Wwise-compatible value failures", () =>

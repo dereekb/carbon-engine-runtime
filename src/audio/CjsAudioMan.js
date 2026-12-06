@@ -1,5 +1,5 @@
 import { random as carbonRandom } from "#math/random";
-import { meta } from "#schema";
+import { meta, SettingCategory } from "#schema";
 
 import { coerceNonNegativeInteger, coercePositiveInteger } from "#utils/validation";
 import { throwIfAborted } from "#utils/errors";
@@ -13,6 +13,7 @@ import { CjsJukebox } from "./CjsJukebox.js";
 import { CjsSfxEngine } from "./CjsSfxEngine.js";
 import { AudListener } from "./trinity/audio/AudListener.js";
 import { AudMusicPlayer } from "./trinity/audio/AudMusicPlayer.js";
+import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
 import {
     installAudioLibraryDocument,
 } from "./library/audioLibraryDocument.js";
@@ -113,6 +114,24 @@ export class CjsAudioMan
     _wholeBanks = new Map();
 
     _random = null;
+
+    /**
+     * Whether the application wants audio. Ours, with no Carbon counterpart.
+     * Available in a browser with Web Audio; while it is on, this manager is
+     * enabled at the first user gesture once it has a library installed (an
+     * AudioContext needs a gesture), and disabled when it goes off.
+     */
+    @meta.setting({
+        name: "audioEnabled",
+        category: SettingCategory.AUDIO
+    })
+    static audioEnabled = false;
+
+    /** The last failure enabling audio, until `audioEnabled` goes off; null when none. */
+    _enableFailure = null;
+
+    /** The gesture listeners Initialize installs and Shutdown removes; null when none. */
+    _gesture = null;
 
     /**
      * Creates an uninstalled manager or installs the supplied complete
@@ -995,6 +1014,94 @@ export class CjsAudioMan
         }
         this._jukebox?.Stop();
         this._system?.Disable();
+    }
+
+    /**
+     * Starts the library's audio: initializes the sound engine in audio's slot (the silent stub until
+     * audio is enabled; `AK::SoundEngine::Init`), installs the user-gesture listeners that follow
+     * `audioEnabled` (an AudioContext may start inside a gesture handler on every browser) and applies
+     * the setting once. Ours, as the library's audio root.
+     * @returns {Promise<CjsAudioMan>} This manager.
+     */
+    async Initialize()
+    {
+        AudGameObjResource.backend.Init();
+        if (globalThis.addEventListener)
+        {
+            const handler = () => this.ApplyAudioEnabled(true);
+            for (const type of [ "pointerdown", "keydown" ]) globalThis.addEventListener(type, handler, true);
+            this._gesture = handler;
+        }
+        this.ApplyAudioEnabled(false);
+        return this;
+    }
+
+    /**
+     * Ends the library's audio: removes the gesture listeners, disables audio and disposes of this
+     * manager. A host's own AudioContext stays the host's. Ours, as the library's audio root.
+     * @returns {void}
+     */
+    Shutdown()
+    {
+        if (this._gesture !== null)
+        {
+            for (const type of [ "pointerdown", "keydown" ]) globalThis.removeEventListener(type, this._gesture, true);
+            this._gesture = null;
+        }
+        if (this.GetState() === 2) this.Disable();
+        this._enableFailure = null;
+        this.Dispose();
+    }
+
+    /**
+     * Whether `audioEnabled` can take effect, and why not: it needs a browser with Web Audio.
+     * The UI asks this through the library's `GetSettingAvailability`. Ours.
+     * @returns {{available: boolean, reason: string|null}} The availability.
+     */
+    GetEnableAvailability()
+    {
+        if (typeof (globalThis.AudioContext ?? globalThis.webkitAudioContext) !== "function")
+            return { available: false, reason: "Web Audio is not supported in this browser" };
+        return { available: true, reason: null };
+    }
+
+    /**
+     * The last failure enabling audio, for display, until `audioEnabled` goes off. Ours.
+     * @returns {string|null} Its message, or null when none.
+     */
+    GetEnableFailure()
+    {
+        return this._enableFailure === null ? null : String(this._enableFailure.message ?? this._enableFailure);
+    }
+
+    /**
+     * Starts or stops audio to follow `audioEnabled`. Runs inside a user gesture and on the library's
+     * settings tick; `gesture` says which. Outside a gesture, audio starts only once the page has had
+     * one (`navigator.userActivation.hasBeenActive`). A failed start is kept, and not retried, until
+     * the setting goes off. Ours.
+     * @param {boolean} gesture Whether this runs inside a user gesture handler.
+     * @returns {void}
+     */
+    ApplyAudioEnabled(gesture)
+    {
+        const wanted = CjsAudioMan.audioEnabled === true && this.GetEnableAvailability().available;
+        const enabled = this.GetState() === 2;
+        if (!wanted)
+        {
+            this._enableFailure = null;
+            if (enabled) this.Disable();
+            return;
+        }
+        if (enabled || this._enableFailure !== null || this._library === null) return;
+        if (!gesture && globalThis.navigator?.userActivation?.hasBeenActive !== true) return;
+        try
+        {
+            if (!this.Enable()) this._enableFailure = new Error("Audio could not start (no audio device)");
+        }
+        catch (error)
+        {
+            this._enableFailure = error;
+        }
     }
 
     /** Adds and loads one protected default soundbank. */

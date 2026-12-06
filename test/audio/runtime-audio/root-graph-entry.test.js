@@ -13,10 +13,12 @@ test("root constructs audio graphs without evaluating optional implementations o
             : arg.startsWith("--import=") ? [ arg ] : []);
     // Resource media parsers and the inert animation interface are intentional root dependencies.
     // The interface declares Granny animation ancestry; character implementations remain forbidden.
+    // The library's audio (a CjsAudioMan with its system and engine) is a root dependency: the library
+    // creates it (rulings 2026-12-05, #6); constructing it creates no AudioContext.
     const guard = String.raw`
         export async function load(url, context, nextLoad)
         {
-            if (/\/(?:CjsWebAudioSoundEngine|CjsAudioSystem|CjsAudioMan)\.js$|\/character\/(?!trinity\/trinityCore\/ITr2AnimationUpdater\.js$)/u.test(url))
+            if (/\/character\/(?!trinity\/trinityCore\/ITr2AnimationUpdater\.js$)/u.test(url))
             {
                 throw new Error("Root evaluated optional implementation: " + url);
             }
@@ -99,7 +101,6 @@ async function probe()
     stub.UnregisterGameObj(7);
     assert.equal(stub.GetGameObject(7), null);
     assert.equal(root.AudGameObjResource.manager, null);
-    assert.equal(root.AudGameObjResource.backend, root.blue.audio);
     assert.equal(root.AudGameObjResource.backend.constructor, root.CjsWwiseSoundEngineStub);
     console.log("root graph ready");
 }

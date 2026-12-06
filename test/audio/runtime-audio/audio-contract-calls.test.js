@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { AudEmitter, AudGameObjResource, AudListener, AudManager, AudUIPlayer, SoundPrioritization, Tr2AudioStretchBase } from "../../../npm/dist/audio/index.js";
 import { BlueScriptCallback } from "../../../npm/dist/blue/exposure/BlueScriptCallback.js";
 import { WwiseSoundEngineStubWith, AudioManagerWith } from "../../support/audioStub.js";
+import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 
 for (const missing of [ "IsCulled", "Wake" ])
 {
@@ -98,7 +99,7 @@ test("UI playback preserves the backend result instead of inventing an unavailab
   const previousManager = AudGameObjResource.manager, previousBackend = AudGameObjResource.backend;
   t.after(() => { AudGameObjResource.manager = previousManager; AudGameObjResource.backend = previousBackend; });
   AudGameObjResource.manager = null;
-  AudGameObjResource.backend = null;
+  AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   const player = new AudUIPlayer();
   AudGameObjResource.manager = AudioManagerWith({ enabled: true });
   const backend = WwiseSoundEngineStubWith({ GetSourcePlayPosition: () => undefined });
@@ -106,6 +107,6 @@ test("UI playback preserves the backend result instead of inventing an unavailab
   assert.equal(player.GetEventPlayPosition(17), undefined, "a broken backend result must not look like a valid -1 sentinel");
   backend.GetSourcePlayPosition = () => 0;
   assert.equal(player.GetEventPlayPosition(17), 0);
-  AudGameObjResource.backend = null;
+  AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
   assert.equal(player.GetEventPlayPosition(17), -1);
 });

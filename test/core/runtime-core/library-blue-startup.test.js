@@ -3,18 +3,16 @@ import test from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS, BlueCallbackMan } from "../../../src/blue/index.js";
 import * as blueModule from "../../../src/blue/blue.js";
 import { CjsLibrary } from "../../../src/core/CjsLibrary.js";
-import { CjsWwiseSoundEngineStub } from "../../../src/global/audio/CjsWwiseSoundEngineStub.js";
 import { TriTextureRes } from "../../../src/trinity/resources/texture/TriTextureRes.js";
 import { EveSOF } from "../../../src/sof/EveSOF.js";
 
 function fixture(t)
 {
-    const names = [ "resMan", "paths", "os", "callbackMan", "sof", "characterLibrary", "audio" ];
+    const names = [ "resMan", "paths", "os", "callbackMan", "sof", "characterLibrary" ];
     const previous = Object.fromEntries(names.map(name => [ name, blue[name] ]));
     Object.assign(blue, {
         resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(),
-        callbackMan: new BlueCallbackMan(), sof: null, characterLibrary: null,
-        audio: new CjsWwiseSoundEngineStub()
+        callbackMan: new BlueCallbackMan(), sof: null, characterLibrary: null
     });
     const library = new CjsLibrary({ callbackMan: { useWorkers: false, threadCount: 3, mainThreadTimeSlice: 0.002 } });
     t.after(async () =>

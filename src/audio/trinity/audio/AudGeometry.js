@@ -117,11 +117,11 @@ export class AudGeometry extends ITr2AudGeometry
     const backend = AudGameObjResource.backend;
     for (const instanceId of geometryInstances.keys())
     {
-      backend?.RemoveGeometryInstance(instanceId);
+      backend.RemoveGeometryInstance(instanceId);
     }
     for (const geometrySetId of geometrySets.keys())
     {
-      backend?.RemoveGeometry(geometrySetId);
+      backend.RemoveGeometry(geometrySetId);
     }
     geometryInstances.clear();
     geometrySets.clear();
@@ -140,8 +140,7 @@ export class AudGeometry extends ITr2AudGeometry
     const manager = AudGameObjResource.manager;
     const backend = AudGameObjResource.backend;
     if (!geometryData?.vertices?.length || !geometryData?.indices?.length
-      || !manager?.GetSpatialAudioGeometryEnabled()
-      || !backend)
+      || !manager?.GetSpatialAudioGeometryEnabled())
     {
       return;
     }
@@ -183,8 +182,7 @@ export class AudGeometry extends ITr2AudGeometry
     const manager = AudGameObjResource.manager;
     const backend = AudGameObjResource.backend;
     if (!manager?.GetSpatialAudioGeometryEnabled()
-      || !geometrySets.has(geometrySetId)
-      || !backend)
+      || !geometrySets.has(geometrySetId))
     {
       return;
     }
@@ -211,12 +209,12 @@ export class AudGeometry extends ITr2AudGeometry
       return;
     }
     const backend = AudGameObjResource.backend;
-    backend?.RemoveGeometryInstance(instanceId);
+    backend.RemoveGeometryInstance(instanceId);
     geometryInstances.delete(instanceId);
     set.refs--;
     if (set.refs <= 0)
     {
-      backend?.RemoveGeometry(geometrySetId);
+      backend.RemoveGeometry(geometrySetId);
       geometrySets.delete(geometrySetId);
     }
   }

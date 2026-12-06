@@ -115,7 +115,7 @@ test("native null-manager, disabled, unbound and other-member gates do not push"
     const parameter = new AudParameter();
     parameter.SetGameObjectID(71);
     manager.LogSetRTPC = () => assert.fail("inactive parameter logged");
-    AudGameObjResource.backend = null;
+    AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
     for (const name of ["name", null, "unknown"])
     {
       assert.equal(parameter.OnModified(name), true);
@@ -160,7 +160,7 @@ test("enabled bound parameters use the silent default and require explicit backe
   {
     const parameter = new AudParameter();
     parameter.SetGameObjectID(71);
-    AudGameObjResource.backend = null;
+    AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
     assert.equal(AudGameObjResource.backend.constructor, CjsWwiseSoundEngineStub);
     assert.doesNotThrow(() => parameter.OnModified("value"));
     AudGameObjResource.backend = backend;

@@ -9,6 +9,7 @@ import { BeClasses } from "../global/blueexposure/registry.js";
 // it, the graph runs in Carbon's null-manager/headless mode untouched.
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
+import { CjsWwiseSoundEngineStub } from "../global/audio/CjsWwiseSoundEngineStub.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
 import { AudManager } from "./trinity/audio/AudManager.js";
 import { AudStaticDataRepository } from "./trinity/audio/AudStaticDataRepository.js";
@@ -256,7 +257,7 @@ export class CjsAudioSystem
     {
         AudGameObjResource.manager = this.manager;
         AudGameObjResource.staticDataRepository = this.repository;
-        AudGameObjResource.backend = this.backend;
+        AudGameObjResource.backend = this.backend ?? new CjsWwiseSoundEngineStub();
         this._attached = true;
         return this;
     }
@@ -268,7 +269,7 @@ export class CjsAudioSystem
         {
             AudGameObjResource.manager = null;
             AudGameObjResource.staticDataRepository = null;
-            AudGameObjResource.backend = null;
+            AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
             this._attached = false;
         }
     }
@@ -346,9 +347,9 @@ export class CjsAudioSystem
         }
         if (this._attached)
         {
-            AudGameObjResource.backend = this.backend;
+            AudGameObjResource.backend = this.backend ?? new CjsWwiseSoundEngineStub();
         }
-        // Blue always supplies a silent graph backend. That is not evidence that
+        // Audio's slot always holds a silent engine. That is not evidence that
         // this playback system acquired its own requested audio context.
         if (!this.backend)
         {

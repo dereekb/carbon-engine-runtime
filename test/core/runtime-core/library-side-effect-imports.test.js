@@ -5,11 +5,12 @@ import { CjsLibrary } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Backend } from "../../../src/global/blueexposure/meta.js";
 
-test("Library leaves Publisher and audio registration to explicit consumer imports", async t =>
+test("Library leaves Publisher registration to explicit consumer imports; its audio comes with it", async t =>
 {
   const settings = TriSettingsRegistrar.getSettings();
   assert.equal(settings.FindSetting("characterPublishSrgb"), null);
-  assert.equal(blue.classes.GetClassRegistration("AudEmitter"), null);
+  // The library creates its audio (rulings 2026-12-05, #6), so audio's graph classes register with it.
+  assert.notEqual(blue.classes.GetClassRegistration("AudEmitter"), null);
 
   const library = new CjsLibrary({
     callbackMan: { useWorkers: false },
@@ -41,7 +42,6 @@ test("Library leaves Publisher and audio registration to explicit consumer impor
   assert.equal(blue.sof, sof);
 
   const publisherAbsent = settings.FindSetting("characterPublishSrgb") === null;
-  const audioAbsent = blue.classes.GetClassRegistration("AudEmitter") === null;
   const { CjsAvatarDollPublisher } = await import("../../../src/character/avatar/CjsAvatarDollPublisher.js");
   assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, true, "Library configuration reaches the late owner");
   assert.equal(settings.GetValue("characterPublishSrgb"), true);
@@ -50,5 +50,4 @@ test("Library leaves Publisher and audio registration to explicit consumer impor
   const { AudEmitter } = await import("../../../src/audio/trinity/index.js");
   assert.equal(blue.classes.GetClassRegistration("AudEmitter").type, AudEmitter);
   assert.equal(publisherAbsent, true, "Library must not import Publisher for registration");
-  assert.equal(audioAbsent, true, "Library must not import audio/trinity for registration");
 });

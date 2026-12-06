@@ -14,7 +14,6 @@ import { BlueClasses } from "../exposure/BlueClasses.js";
 import { CjsBlueScenes } from "../exposure/CjsBlueScenes.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
-import { CjsWwiseSoundEngineStub } from "../../global/audio/CjsWwiseSoundEngineStub.js";
 
 /**
  * Inert holder of the process-wide Blue facilities. Construction creates only
@@ -83,9 +82,6 @@ export class CjsBlue
    */
   characterLibrary = null;
 
-  /** Silent, dependency-light default; an installed playback engine replaces it. */
-  audio = new CjsWwiseSoundEngineStub();
-
   /**
    * Starts the composed services after their registrations and settings are ready.
    * Carbon starts callbacks before resource loading (blue/src/ResourceLoading.cpp:85-98).
@@ -94,11 +90,10 @@ export class CjsBlue
    * @param {object} [options={}] Optional domain services.
    * @param {object|boolean|null} [options.sof=null] Service, or true to create registered EveSOF.
    * @param {object|null} [options.characterLibrary=null] Character library to initialize.
-   * @param {object} [options.audio] Audio engine; omitted retains the silent default.
    * @returns {Promise<CjsBlue>} This initialized holder.
    * @throws {Error} When requested SOF is unregistered, or a child fails to initialize.
    */
-  async Initialize({ sof = null, characterLibrary = null, audio = this.audio } = {})
+  async Initialize({ sof = null, characterLibrary = null } = {})
   {
     if (sof === true)
     {
@@ -107,14 +102,12 @@ export class CjsBlue
     }
     this.sof = sof;
     this.characterLibrary = characterLibrary;
-    this.audio = audio;
 
     await this.callbackMan.Initialize(this);
     await this.resMan.Initialize(this);
     await this.desMan.Initialize(this);
     if (this.sof !== null) await this.sof.Initialize(this);
     if (this.characterLibrary !== null) await this.characterLibrary.Initialize(this);
-    await this.audio.Initialize(this);
     return this;
   }
 

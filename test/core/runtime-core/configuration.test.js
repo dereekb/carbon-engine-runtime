@@ -18,7 +18,7 @@ import "../../support/frameLoop.js";
 let previousServices;
 beforeEach(() =>
 {
-    previousServices = Object.fromEntries([ "resMan", "paths", "os", "sof", "characterLibrary", "audio" ]
+    previousServices = Object.fromEntries([ "resMan", "paths", "os", "sof", "characterLibrary" ]
         .map(name => [ name, blue[name] ]));
 });
 afterEach(() => Object.assign(blue, previousServices));
