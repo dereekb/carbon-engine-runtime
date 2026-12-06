@@ -10,6 +10,7 @@ import { Tr2LightFlags } from "#consts/graphics";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
 import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
 import { LightingQuality, ReflectionQuality } from "../../core/lighting/enums.js";
+import { EnumFilter } from "../../core/EnumFilter.js";
 import { LightData } from "./LightData.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
 import { CreateLightRecord, MatrixCopyFrom3x4, ReleaseLightRecord } from "./lightConversion.js";
@@ -251,7 +252,7 @@ export class Tr2Light extends IInitialize
 
   AddLight(lightManager, transform, scale, bones = null, boneCount = 0)
   {
-    if (!this._lightData.lightingQuality.HasBit(lightManager.GetLightingQuality()))
+    if (!EnumFilter.hasBit(this._lightData.lightingQuality, lightManager.GetLightingQuality()))
     {
       return;
     }

@@ -18,6 +18,7 @@ import { ITr2LightOwner } from "../lights/ITr2LightOwner.js";
 import { Tr2Light } from "../lights/Tr2Light.js";
 import { ReleaseLightRecord } from "../lights/lightConversion.js";
 import { EveComponentType } from "../EntityComponents.js";
+import { EnumFilter } from "../../core/EnumFilter.js";
 import { LightData } from "../lights/LightData.js";
 import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../blue/interfaces/Tr2DebugColor.js";
@@ -107,13 +108,13 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
   @type.uint8
   get lightingQuality()
   {
-    return this._lightGroupData.lightingQuality.filter;
+    return this._lightGroupData.lightingQuality;
   }
 
   /** Writes m_lightGroupData.lightingQuality.m_filter. */
   set lightingQuality(value)
   {
-    this._lightGroupData.lightingQuality.filter = value;
+    this._lightGroupData.lightingQuality = value;
   }
 
   /** m_lightGroupData.radius (float) [READWRITE, PERSIST] (EveSmartLightPointLight_Blue.cpp:27). */
@@ -332,7 +333,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
     {
       return;
     }
-    if (!this._lightGroupData.lightingQuality.HasBit(lightManager.GetLightingQuality()))
+    if (!EnumFilter.hasBit(this._lightGroupData.lightingQuality, lightManager.GetLightingQuality()))
     {
       return;
     }

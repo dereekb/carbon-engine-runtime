@@ -13,7 +13,6 @@ import { CreateLightRecord } from "./lightConversion.js";
 import { EnumFilter } from "../../core/EnumFilter.js";
 import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
-import { Tr2LightTags } from "../../core/lighting/Tr2LightTags.js";
 
 // Conversion scratch (lights convert one at a time).
 const ROTATION_SCRATCH = mat4.create();
@@ -28,13 +27,18 @@ const TRI_2PI = Math.fround(6.283185307);
  * Carbon LightData (Tr2Light.h:21-56): one light's authored values - position,
  * colour, brightness and noise, radii, orientation and cone angles, the
  * lighting qualities it is active under, texture path, bone index, flags, the
- * shadow qualities it casts under, volumetric flag, tags and start time.
+ * shadow qualities it casts under, volumetric flag, the reflection qualities
+ * it is reflected under and start time.
  *
  * Carbon does not expose it to Blue. Its owners embed it by value
  * (Tr2Light::m_lightData, Tr2Light.h:100; EveSmartLightPointLight::
  * m_lightGroupData, EveSmartLightPointLight.h:42; the attachment sets' light
  * structs, e.g. EveBannerSet.h:34) and map their Blue attributes into its
  * members.
+ *
+ * The two quality filters are held as the integers those attributes map,
+ * Carbon's `lightingQuality.m_filter` and `tags.reflects.m_filter`
+ * (Tr2PointLight_Blue.cpp:33,35; EveSmartLightPointLight_Blue.cpp:25).
  *
  * @carbon
  */
@@ -58,7 +62,7 @@ const TRI_2PI = Math.fround(6.283185307);
     [ meta.ATTR, "flags", meta.PERSISTONLY ],
     [ meta.ATTR, "castsShadows", meta.PERSISTONLY ],
     [ meta.ATTR, "isVolumetric", meta.PERSISTONLY ],
-    [ meta.ATTR, "tags", meta.PERSISTONLY ],
+    [ meta.ATTR, "reflectionMode", meta.PERSISTONLY ],
     [ meta.ATTR, "startTime", meta.PERSISTONLY ]
   ]
 })
@@ -154,12 +158,14 @@ export class LightData
   innerAngle = 0;
 
   /**
-   * lightingQuality (EnumFilter<LightingQuality>) = AllBits(), active under
-   * every lighting quality (Tr2Light.cpp:25).
+   * lightingQuality (EnumFilter<LightingQuality>, Tr2Light.h:42), held as its
+   * uint8_t m_filter (EnumFilter.h:59): one bit per LightingQuality the light is
+   * active under. AllBits() = 0xff, active under every lighting quality
+   * (Tr2Light.cpp:25; EnumFilter.h:51-56).
    *
    * @carbon
    */
-  @type.object.embed("EnumFilter")
+  @type.uint8
   lightingQuality = EnumFilter.allBits();
 
   /**
@@ -206,13 +212,16 @@ export class LightData
   isVolumetric = false;
 
   /**
-   * tags (Tr2LightTags), default-constructed: reflected under no reflection
-   * quality (Tr2Light.h:53; Tr2LightManager.h:51-54).
+   * Carbon's tags (Tr2LightTags, Tr2Light.h:53), held as tags.reflects.m_filter
+   * (uint8_t; Tr2LightManager.h:51-54; EnumFilter.h:59) under the name every owner
+   * maps it to, "reflectionMode" (e.g. Tr2PointLight_Blue.cpp:35): one bit per
+   * ReflectionQuality a reflection probe face takes the light under.
+   * Default-constructed: no bits, reflected under no reflection quality.
    *
    * @carbon
    */
-  @type.object.embed("Tr2LightTags")
-  tags = new Tr2LightTags();
+  @type.uint8
+  reflectionMode = 0;
 
   /**
    * startTime (Be::Time) = BeOS->GetCurrentFrameTime(), set by the constructor (Tr2Light.cpp:29).
@@ -253,13 +262,13 @@ export class LightData
     quat.copy(this.rotation, other.rotation);
     this.outerAngle = other.outerAngle;
     this.innerAngle = other.innerAngle;
-    this.lightingQuality.Copy(other.lightingQuality);
+    this.lightingQuality = other.lightingQuality;
     this.texturePath = other.texturePath;
     this.boneIndex = other.boneIndex;
     this.flags = other.flags;
     this.castsShadows = other.castsShadows;
     this.isVolumetric = other.isVolumetric;
-    this.tags.Copy(other.tags);
+    this.reflectionMode = other.reflectionMode;
     this.startTime = other.startTime;
     return this;
   }

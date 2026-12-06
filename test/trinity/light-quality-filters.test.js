@@ -1,5 +1,6 @@
 // The light quality filters of trinity 7af65da0: EnumFilter (EnumFilter.h:13-60), the filter choosers
-// (Tr2Light_Blue.cpp:8-31), LightData's lightingQuality/tags (Tr2Light.h:42,53; Tr2Light.cpp:25),
+// (Tr2Light_Blue.cpp:8-31), LightData's lightingQuality/reflectionMode, held as the m_filter integers of
+// Carbon's lightingQuality and tags.reflects (Tr2Light.h:42,53; Tr2Light.cpp:25),
 // the lights' lightingQuality/reflectionMode/scaleBrightness rows (*Light_Blue.cpp,
 // EveSmartLightPointLight_Blue.cpp:25,38), and the render driver's lightingQuality
 // (EveSpaceSceneRenderDriver_Blue.cpp:32-37,61,162-167).
@@ -7,6 +8,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   EnumFilter,
+  EveSpotlightLight,
   EveSmartLightPointLight,
   EveSpaceSceneRenderDriver,
   LightData,
@@ -47,23 +49,18 @@ const REFLECTION_QUALITY_FILTER_CHOOSER = [
   [ "Ultra", 16, "Active when reflection quality is Ultra." ]
 ];
 
-test("EnumFilter sets and tests one bit per enum value in eight bits (EnumFilter.h:19-56)", () =>
+test("EnumFilter sets and tests one bit per enum value in its eight-bit m_filter (EnumFilter.h:19-59)", () =>
 {
-  const empty = new EnumFilter();
-  assert.equal(empty.filter, 0);
-  assert.equal(empty.HasBit(0), false);
+  assert.equal(EnumFilter.hasBit(0, 0), false, "default-constructed: no bits");
 
   const high = EnumFilter.create__Value(LightingQuality.HIGH);
-  assert.equal(high.filter, 4);
-  assert.equal(high.HasBit(LightingQuality.HIGH), true);
-  assert.equal(high.HasBit(LightingQuality.LOW), false);
+  assert.equal(high, 4);
+  assert.equal(EnumFilter.hasBit(high, LightingQuality.HIGH), true);
+  assert.equal(EnumFilter.hasBit(high, LightingQuality.LOW), false);
 
-  assert.equal(high.Or__Value(LightingQuality.LOW).filter, 5);
-  assert.equal(high.filter, 4, "operator| leaves the filter as it was");
-  assert.equal(high.OrAssign(LightingQuality.MEDIUM).filter, 6);
-
-  assert.equal(EnumFilter.allBits().filter, 0xff);
-  assert.equal(new EnumFilter().Copy(high).filter, 6);
+  assert.equal(EnumFilter.or__Value(high, LightingQuality.LOW), 5);
+  assert.equal(EnumFilter.create__Value(8), 0, "masked to uint8_t");
+  assert.equal(EnumFilter.allBits(), 0xff);
 });
 
 test("the filter choosers and LightingQuality register Carbon's keys and values", () =>
@@ -93,16 +90,30 @@ test("the filter choosers and LightingQuality register Carbon's keys and values"
 test("LightData starts active under every lighting quality, casting and reflected under none, and copies by value", () =>
 {
   const source = new LightData();
-  assert.equal(source.lightingQuality.filter, 0xff, "AllBits (Tr2Light.cpp:25)");
-  assert.equal(source.tags.reflects.filter, 0);
+  assert.equal(source.lightingQuality, 0xff, "AllBits (Tr2Light.cpp:25)");
+  assert.equal(source.reflectionMode, 0, "tags.reflects default-constructed (Tr2LightManager.h:53)");
   assert.equal(source.castsShadows, Tr2Light.PerLightShadowSetting.DISABLED, "held as the shipped PerLightShadowSetting");
 
-  source.lightingQuality.filter = 1;
-  source.tags.reflects.filter = 16;
+  source.lightingQuality = 1;
+  source.reflectionMode = 16;
   const copy = new LightData().Copy(source);
-  assert.notEqual(copy.lightingQuality, source.lightingQuality);
-  assert.notEqual(copy.tags, source.tags);
-  assert.deepEqual([ copy.lightingQuality.filter, copy.tags.reflects.filter ], [ 1, 16 ]);
+  assert.deepEqual([ copy.lightingQuality, copy.reflectionMode ], [ 1, 16 ]);
+});
+
+test("an attachment light's LightData filters write and read back through the graph as integer leaves", () =>
+{
+  const light = new EveSpotlightLight();
+  light.lightData.lightingQuality = LightingQualityFilter.Medium;
+  light.lightData.reflectionMode = ReflectionQualityFilter.High;
+
+  const written = blue.classes.graph.GetValues(light);
+  assert.equal(written.lightData.lightingQuality, 2);
+  assert.equal(written.lightData.reflectionMode, 8);
+  assert.equal("tags" in written.lightData, false);
+
+  const read = blue.classes.graph.ClassFrom(EveSpotlightLight, written);
+  assert.deepEqual([ read.lightData.lightingQuality, read.lightData.reflectionMode ], [ 2, 8 ]);
+  assert.deepEqual(blue.classes.graph.GetValues(read), written);
 });
 
 test("scaleLightBrightnessByRadiusDefault is Carbon's setting and every light's scaleBrightness default (Tr2Light.cpp:9-10)", () =>
@@ -136,8 +147,8 @@ for (const Light of [ Tr2FactionLight, Tr2PointLight, Tr2SpotLight, Tr2TexturedP
     light.lightingQuality = LightingQualityFilter.High;
     light.reflectionMode = ReflectionQualityFilter.Ultra;
     const lightData = light.GetLightData();
-    assert.equal(lightData.lightingQuality.filter, 4, "m_lightData.lightingQuality.m_filter");
-    assert.equal(lightData.tags.reflects.filter, 16, "m_lightData.tags.reflects.m_filter");
+    assert.equal(lightData.lightingQuality, 4, "m_lightData.lightingQuality.m_filter");
+    assert.equal(lightData.reflectionMode, 16, "m_lightData.tags.reflects.m_filter");
   });
 }
 
@@ -153,7 +164,7 @@ test("EveSmartLightPointLight maps lightingQuality without NOTIFY, and scaleBrig
   assert.equal(light.lightingQuality, 0xff);
   assert.equal(light.scaleBrightness, true, "g_scaleLightBrightnessByRadiusDefault (EveSmartLightPointLight.cpp:15)");
   light.lightingQuality = LightingQualityFilter.Low;
-  assert.equal(light._lightGroupData.lightingQuality.filter, 1);
+  assert.equal(light._lightGroupData.lightingQuality, 1);
 });
 
 test("EveSmartLightPointLight.GetLights submits nothing when its filter lacks the manager's lighting quality (cpp:74-77)", () =>

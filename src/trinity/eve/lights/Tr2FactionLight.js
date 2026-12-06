@@ -262,13 +262,13 @@ export class Tr2FactionLight extends Tr2Light
   @type.uint8
   get lightingQuality()
   {
-    return this._lightData.lightingQuality.filter;
+    return this._lightData.lightingQuality;
   }
 
   /** Writes m_lightData.lightingQuality.m_filter. */
   set lightingQuality(value)
   {
-    this._lightData.lightingQuality.filter = value;
+    this._lightData.lightingQuality = value;
   }
 
   /**
@@ -301,13 +301,13 @@ export class Tr2FactionLight extends Tr2Light
   @type.uint8
   get reflectionMode()
   {
-    return this._lightData.tags.reflects.filter;
+    return this._lightData.reflectionMode;
   }
 
   /** Writes m_lightData.tags.reflects.m_filter. */
   set reflectionMode(value)
   {
-    this._lightData.tags.reflects.filter = value;
+    this._lightData.reflectionMode = value;
   }
 
   /** m_lightData.isVolumetric (bool) [READWRITE, PERSIST, NOTIFY] (Tr2FactionLight_Blue.cpp:43). */
