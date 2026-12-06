@@ -1,25 +1,26 @@
 /**
- * Holds registered scene roots in identity order for readers such as the claims walk.
- * It has no dependency on scene implementations and never ends a registered object.
- * Tick initialization and automatic removal on ending are not connected yet.
+ * The scenes Blue holds, in the order they were added: the roots the claims walk reads, and the list libraries and
+ * UIs read. A scene adds itself when it is made and removes itself when it ends; Update drops any scene that ended
+ * without removing itself. It knows nothing of scene classes and never ends a scene. Carbon keeps no scene list: its
+ * reference count stands in for one. The list follows resMan.notify (CjsBlueResManNotify), whose links Add, Remove
+ * and Update keep in the same way.
  *
- * Modelled on: BlueOS::RegisterForTicks/UnregisterForTicks (blue/src/BlueOS.cpp:324-346)
+ * Modelled on: BlueAsyncRes::AddNotifyTarget (blue/src/BlueAsyncRes.cpp:262-347)
  */
 export class CjsBlueScenes
 {
   /** Stable identity for this registry, which is not a graph object. */
   static className = "CjsBlueScenes";
 
-  /** Registered scene identities in insertion order. @type {object[]} */
+  /** The scenes, in the order they were added. @type {object[]} */
   _scenes = [];
 
   /**
-   * Registers a scene once, leaving an existing registration in its position.
-   * @adapted BlueOS's callback/cookie identity pair becomes a single scene identity.
-   * @param {object} scene The scene root.
+   * Adds a scene once, leaving one already added in its position.
+   * @param {object} scene The scene.
    * @returns {void}
    */
-  Register(scene)
+  Add(scene)
   {
     if (this._scenes.indexOf(scene) === -1)
     {
@@ -28,12 +29,11 @@ export class CjsBlueScenes
   }
 
   /**
-   * Removes a scene's registration without ending it; an absent scene has no effect.
-   * @adapted BlueOS's callback/cookie identity pair becomes a single scene identity.
-   * @param {object} scene The scene root.
+   * Removes a scene without ending it; a scene not in the list has no effect.
+   * @param {object} scene The scene.
    * @returns {void}
    */
-  Unregister(scene)
+  Remove(scene)
   {
     const index = this._scenes.indexOf(scene);
     if (index !== -1)
@@ -43,9 +43,23 @@ export class CjsBlueScenes
   }
 
   /**
-   * Reads the current registrations in insertion order without copying the array.
-   * @adapted JavaScript iteration exposes registry membership without mutable array access.
-   * @returns {ArrayIterator<object>} Iterator over registered scenes.
+   * Drops every scene that has ended, keeping the order of the rest.
+   * @returns {void}
+   */
+  Update()
+  {
+    const scenes = this._scenes;
+    let kept = 0;
+    for (let i = 0; i < scenes.length; i++)
+    {
+      if (!scenes[i].IsDestructed()) scenes[kept++] = scenes[i];
+    }
+    scenes.length = kept;
+  }
+
+  /**
+   * Reads the current scenes in order without copying the array.
+   * @returns {ArrayIterator<object>} Iterator over the scenes.
    */
   [Symbol.iterator]()
   {
