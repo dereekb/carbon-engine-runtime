@@ -454,6 +454,20 @@ export class BlueVariable
   }
 
   /**
+   * Carbon: ConvertToPython<FLOAT> (blueexposure/BlueVariable.cpp:212-215): the stored float, as a Python float.
+   *
+   * @adapted The member's JavaScript number stands for the stored float, so a default its class wrote as a double
+   *   (0.01) gives the float it stands for (Math.fround), as values store it (convertFromValues__FLOAT).
+   * @param {object} entry The row.
+   * @param {number} value The stored value.
+   * @returns {number} The float.
+   */
+  static convertToValues__FLOAT(entry, value)
+  {
+    return Math.fround(value);
+  }
+
+  /**
    * Carbon: ConvertFromPython<DOUBLE> (blueexposure/BlueVariable.cpp:232-235), BlueExtractDouble
    * (BlueExtractArgument.cpp:127-143): a float or an int.
    *
@@ -505,16 +519,30 @@ export class BlueVariable
   }
 
   /**
-   * Ours: a stored float or double in JSON, a non-finite one as the text `String` gives it (JSON has no NaN or
-   * infinity).
+   * Ours: a stored float in JSON, the float values give (convertToValues__FLOAT), a non-finite one as the text
+   * `String` gives it (JSON has no NaN or infinity).
    *
-   * Carbon has no JSON form; ConvertToPython<FLOAT> gives the number as it is (BlueVariable.cpp:212-215).
+   * Carbon has no JSON form; ConvertToPython<FLOAT> gives the stored float (BlueVariable.cpp:212-215).
+   *
+   * @param {object} entry The row.
+   * @param {number} value The stored value.
+   * @returns {number|string} The float, or its text when it is not finite.
+   */
+  static convertToJSON__FLOAT(entry, value)
+  {
+    return BlueVariable._floatToJSON(Math.fround(value));
+  }
+
+  /**
+   * Ours: a stored double in JSON, a non-finite one as the text `String` gives it.
+   *
+   * Carbon has no JSON form; ConvertToPython<DOUBLE> gives the number as it is (BlueVariable.cpp:237-240).
    *
    * @param {object} entry The row.
    * @param {number} value The stored value.
    * @returns {number|string} The value, or its text when it is not finite.
    */
-  static convertToJSON__FLOAT(entry, value)
+  static convertToJSON__DOUBLE(entry, value)
   {
     return BlueVariable._floatToJSON(value);
   }
@@ -1520,11 +1548,12 @@ export class BlueVariable
     table.set(VARTYPE.INVALID, B._define(B.areEqual, B.convertFromValues__INVALID, B.convertToValues__INVALID, B.copy));
     table.set(VARTYPE.LONG, value(B.convertFromValues__LONG));
     table.set(VARTYPE.ULONG, value(B.convertFromValues__ULONG));
-    // Native and values forms: the number itself, non-finite included; JSON writes a non-finite one as text.
-    table.set(VARTYPE.FLOAT, B._define(B.areEqual__FLOAT, B.convertFromValues__FLOAT, B.convertToValues__value, B.copy__value,
+    // Native and values forms: the number itself, non-finite included, a float's values the float it stands for;
+    // JSON writes a non-finite one as text.
+    table.set(VARTYPE.FLOAT, B._define(B.areEqual__FLOAT, B.convertFromValues__FLOAT, B.convertToValues__FLOAT, B.copy__value,
       B.convertFromValues__FLOAT, B.convertToValues__value, B.convertFromJSON__FLOAT, B.convertToJSON__FLOAT));
     table.set(VARTYPE.DOUBLE, B._define(B.areEqual__DOUBLE, B.convertFromValues__DOUBLE, B.convertToValues__value, B.copy__value,
-      B.convertFromValues__DOUBLE, B.convertToValues__value, B.convertFromJSON__DOUBLE, B.convertToJSON__FLOAT));
+      B.convertFromValues__DOUBLE, B.convertToValues__value, B.convertFromJSON__DOUBLE, B.convertToJSON__DOUBLE));
     // Native form: the bool's byte, 1 or 0; values keep the boolean.
     table.set(VARTYPE.BOOL, B._define(B.areEqual__value, B.convertFromValues__BOOL, B.convertToValues__value, B.copy__value,
       B.convertFromValues__BOOL, B.convertToCarbon__BOOL));

@@ -722,9 +722,12 @@ export class GraphUpdater
    * differs, an embedded object updated in place, a pointer matched or made, a list, dict or structure list updated
    * through its own doors. CHARARRAY and PYOBJECTPTR, which the writer cannot write, are not read.
    *
-   * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is compared with
-   * its row's `AreEqual` against its `ConvertFromValues`, and our containers of values and a wrapped member, whose
-   * `AreEqual` never answers equal, by their values.
+   * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is converted by
+   * its row's `ConvertFromValues` and compared with what is held exactly, as memcmp compares the stored bytes, never
+   * within `AreEqual`'s tolerance, which is the writers' (BlueMemberIterator::IsEqual, BlueMemberIterator.cpp:143-148).
+   * So a float member holding a default its class wrote as a JavaScript double, such as 0.01, takes the float Carbon
+   * stores. Our containers of values and a wrapped member, whose `AreEqual` never answers equal, are compared by their
+   * values.
    *
    * @adapted JavaScript values retain the declaring owner and creation fact; held lists edit items while creation and copying retain population.
    * @adapted An embedded member refuses null and an object's values whose `_guid` is not its own: values never release or replace an embed.
@@ -781,7 +784,7 @@ export class GraphUpdater
       {
         const scratch = {};
         if (!entry.variable[this._convertFrom](entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
-        if (entry.variable.AreEqual(entry, current, scratch[slot])) return false;
+        if (GraphUpdater._SameValues(current, scratch[slot])) return false;
         entry.variable[this._convertFrom](entry, holder, slot, value);
         return true;
       }

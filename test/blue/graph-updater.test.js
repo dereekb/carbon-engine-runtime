@@ -316,6 +316,52 @@ test("a partial patch touches only the members it names", () =>
   assert.equal(blue.classes.graph.SetValues(transform, { name: "after" }), false, "nothing changed");
 });
 
+/** An object with a float member whose default, 0.01, the class writes as a JavaScript double. */
+class FloatItem extends IRoot
+{
+  value = 0.01;
+}
+meta.decorateField(FloatItem, "value", type.float32);
+be.define({ name: "GraphUpdaterFloatItem", inherit: [ IRoot ], members: [ [ be.ATTR, "value", be.READWRITE | be.PERSIST ] ] })(FloatItem);
+
+/** The same float member at the top, in an embedded object and in a list's items. */
+class FloatHolder extends IRoot
+{
+  value = 0.01;
+  embedded = new FloatItem();
+  items = [];
+}
+meta.decorateField(FloatHolder, "value", type.float32);
+meta.decorateField(FloatHolder, "embedded", type.object.embed("GraphUpdaterFloatItem"));
+meta.decorateField(FloatHolder, "items", type.list("GraphUpdaterFloatItem"));
+be.define({ name: "GraphUpdaterFloatHolder", inherit: [ IRoot ], members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "embedded", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "items", be.READWRITE | be.PERSIST ]
+  ] })(FloatHolder);
+
+test("a float member written through the doors holds the float Carbon stores, also where it held its default", () =>
+{
+  const float = Math.fround(0.01), values = { value: 0.01, embedded: { value: 0.01 }, items: [ { value: 0.01 } ] };
+  const holds = (object, door) =>
+  {
+    assert.equal(object.value, float, `${door}: the member`);
+    assert.equal(object.embedded.value, float, `${door}: an embedded object's member`);
+    assert.equal(object.items[0].value, float, `${door}: a list item's member`);
+  };
+
+  holds(FloatHolder.from(values), "from");
+
+  // A held list item is edited by its guid (an item without one is appended).
+  const live = new FloatHolder();
+  live.items.push(new FloatItem());
+  const edit = { ...values, items: [ { _guid: live.items[0].GetGuid(), value: 0.01 } ] };
+  assert.equal(live.SetValues(edit), true);
+  holds(live, "SetValues");
+  assert.equal(live.items.length, 1);
+  assert.equal(live.SetValues(edit), false, "the floats held are what the values give");
+});
+
 test("null releases an object", () =>
 {
   const root = new GuidNode(), child = new GuidNode();
