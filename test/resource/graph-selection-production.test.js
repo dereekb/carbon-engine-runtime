@@ -10,7 +10,7 @@
 // controller `.red` ships as `.black` and is read from that, as controller-reference-corpus.test.js does.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { AllReferences, BlueResMan, MotherLode, blue } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
@@ -120,7 +120,7 @@ before(async () =>
   previous = blue.resMan;
   manager = new BlueResMan({ motherLode: new MotherLode(), autoPurgePolicy: false, source: { Read: path => resources.Read(path.replace(/\.red$/i, ".black")) } });
   manager.RegisterObjectBuilder("red", input => CjsBlackFormat.createObjectBuilder(input));
-  library = new CjsLibrary();
+  library = cjs;
   await library.Initialize({ resMan: manager });
 
   for (const dna of SHIPS) roots.set(`sof ${dna}`, await library.Fetch(dna, { awaitResources: true }));

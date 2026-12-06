@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../src/blue/index.js";
-import { CjsLibrary } from "../../src/core/CjsLibrary.js";
+import { cjs } from "../../src/core/CjsLibrary.js";
 import { TnyScene } from "../../src/wrap/TnyScene.js";
 import { TnyShip } from "../../src/wrap/objects/TnyShip.js";
 import { EveShip2 } from "../../src/trinity/eve/spaceObject/EveShip2.js";
@@ -81,8 +81,8 @@ function Banner(native, name, path)
 async function Setup(t, { good = true, watch = async root => ({ object: root, failed: [] }),
     overlay = SkinChangeOverlay() } = {})
 {
-    const library = new CjsLibrary();
-    await library.Initialize({ sof: null, characterLibrary: null });
+    const library = cjs;
+    await library.Initialize({ sof: null });
     t.after(() => library.Shutdown());
     const nativeScene = new EveSpaceScene();
     t.after(() => nativeScene.Destruct());

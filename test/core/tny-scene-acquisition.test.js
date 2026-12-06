@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { TnyScene } from "../../npm/dist/wrap/TnyScene.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
@@ -9,8 +9,8 @@ import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js
 
 async function setup(t)
 {
-    const library = new CjsLibrary();
-    await library.Initialize({ sof: null, characterLibrary: null });
+    const library = cjs;
+    await library.Initialize({ sof: null });
     const nativeScene = new EveSpaceScene(), nativeShip = new EveShip2();
     t.after(() => library.Shutdown());
     t.after(() => nativeScene.Destruct());

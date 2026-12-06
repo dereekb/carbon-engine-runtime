@@ -1,7 +1,7 @@
 import { BeClasses } from "../../global/blueexposure/registry.js";
 
 import { Copier } from "../../blue/exposure/Copier.js";
-import { CjsLibrary } from "../../core/CjsLibrary.js";
+import { cjs } from "../../core/CjsLibrary.js";
 import { EveMeshOverlayEffect } from "../../trinity/eve/overlays/EveMeshOverlayEffect.js";
 
 /** The prefix of an overlay's bindings that the host points at the object it overlays. */
@@ -114,14 +114,11 @@ export class TnyOverlays
      *
      * @param {string} path An EveMeshOverlayEffect resource path.
      * @returns {Promise<EveMeshOverlayEffect>} The object's own copy, not yet bound or added.
-     * @throws {Error} When no CjsLibrary is initialized.
      * @throws {TypeError} When the path holds no EveMeshOverlayEffect.
      */
     static async FetchCopy(path)
     {
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error("TnyOverlays requires an initialized CjsLibrary.");
-        const loaded = BeClasses.DynamicCast(await library.Fetch(path), EveMeshOverlayEffect);
+        const loaded = BeClasses.DynamicCast(await cjs.Fetch(path), EveMeshOverlayEffect);
         if (!loaded) throw new TypeError(`${path} is not an EveMeshOverlayEffect.`);
         return new Copier().CloneTo(loaded);
     }

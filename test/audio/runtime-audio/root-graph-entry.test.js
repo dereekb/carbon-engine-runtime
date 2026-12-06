@@ -5,29 +5,17 @@ import { fileURLToPath } from "node:url";
 
 const packageRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
-test("root constructs audio graphs without evaluating optional implementations or activating services", () =>
+test("root constructs audio graphs without activating services", () =>
 {
     // Preserve an explicitly supplied source overlay when verifying without a build.
     const imports = process.execArgv.flatMap((arg, index, args) =>
         arg === "--import" ? [ arg, args[index + 1] ]
             : arg.startsWith("--import=") ? [ arg ] : []);
-    // Resource media parsers and the inert animation interface are intentional root dependencies.
-    // The interface declares Granny animation ancestry; character implementations remain forbidden.
-    // The library's audio (a CjsAudioMan with its system and engine) is a root dependency: the library
-    // creates it (rulings 2026-12-05, #6); constructing it creates no AudioContext.
-    const guard = String.raw`
-        export async function load(url, context, nextLoad)
-        {
-            if (/\/character\/(?!trinity\/trinityCore\/ITr2AnimationUpdater\.js$)/u.test(url))
-            {
-                throw new Error("Root evaluated optional implementation: " + url);
-            }
-            return nextLoad(url, context);
-        }
-    `;
+    // The library's audio and character roots (a CjsAudioMan, a CjsAvatarFactory) are root dependencies: the
+    // library creates them (rulings 2026-12-05, #6 and #8). Constructing them creates no AudioContext and loads
+    // nothing; the probe checks that the graph stays inert.
     const child = spawnSync(process.execPath, [
         ...imports,
-        "--experimental-loader", `data:text/javascript,${encodeURIComponent(guard)}`,
         "--input-type=module",
         "--eval",
         `(${probe.toString()})()`,

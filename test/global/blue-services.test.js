@@ -9,7 +9,7 @@ import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.
 import * as blueModule from "../../npm/dist/blue/blue.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../npm/dist/global/blueexposure/registry.js";
-import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
 
@@ -67,7 +67,7 @@ test("Blue Fetch routes DNA and preserves resource requests and results", async 
 
 function startupFixture(t)
 {
-  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal", "sof", "characterLibrary" ];
+  const keys = [ "resMan", "paths", "os", "callbackMan", "desMan", "traversal", "sof" ];
   const previous = Object.fromEntries(keys.map(key => [ key, blue[key] ]));
   const useWorkers = BlueCallbackMan.useWorkers;
   Object.assign(blue, {
@@ -77,8 +77,7 @@ function startupFixture(t)
     callbackMan: new BlueCallbackMan(),
     desMan: new CjsBlueDesMan(),
     traversal: new CjsBlueTraversal(),
-    sof: null,
-    characterLibrary: null
+    sof: null
   });
   BlueCallbackMan.useWorkers = false;
   t.after(() =>
@@ -124,28 +123,15 @@ test("explicit Blue startup awaits supplied domains and keeps its core services"
   assert.equal(await started, blue);
   assert.deepEqual([ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan, blue.traversal ], core);
   assert.equal(blue.sof, sof);
-  assert.equal(blue.characterLibrary, null);
   assert.equal(blue.resMan.GetPendingLoads(), 0);
-  assert.equal(await new CjsLibrary().Fetch("a:b:c", options), result);
+  assert.equal(await cjs.Fetch("a:b:c", options), result);
   assert.deepEqual(calls, [[ "a:b:c", options ]]);
 });
 
-test("a supplied character library initializes through Blue; audio's slot is AudGameObjResource's own", async t =>
+test("Blue holds neither audio nor characters: audio's slot is AudGameObjResource's own", () =>
 {
-  startupFixture(t);
-  const calls = [];
-  const characterLibrary = {
-    async Initialize(received)
-    {
-      assert.equal(received, blue);
-      await Promise.resolve();
-      calls.push("character");
-    }
-  };
-  await blue.Initialize({ characterLibrary });
-  assert.deepEqual(calls, [ "character" ]);
-  assert.equal(blue.characterLibrary, characterLibrary);
-  assert.equal(blue.sof, null);
+  assert.equal("characterLibrary" in blue, false);
+  assert.equal("audio" in blue, false);
   assert.equal(AudGameObjResource.backend.constructor, CjsWwiseSoundEngineStub);
 });
 

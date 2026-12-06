@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
-import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { EveShip2 } from "../../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 
@@ -16,7 +16,7 @@ afterEach(() =>
 
 test("library delegates routing to Blue and preserves acquisition results", async t =>
 {
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   const options = { privateOption: {} }, calls = [], built = {};
   const sof = {
@@ -53,7 +53,7 @@ test("library delegates routing to Blue and preserves acquisition results", asyn
 
 test("library preserves null builds and propagates SOF failures", async t =>
 {
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   const sof = {
     async Initialize()
@@ -76,7 +76,7 @@ test("library preserves null builds and propagates SOF failures", async t =>
 
 test("default library SOF awaits generic readiness and creates independent live graphs without changing values", async t =>
 {
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   const base = "res:/dx9/model/spaceobjectfactory";
   const records = new Map([

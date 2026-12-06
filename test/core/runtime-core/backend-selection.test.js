@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Backend, CjsLibrary, CjsWebGLProbe, SelectBackend, Tr2PlatformInfo } from "../../../npm/dist/core/index.js";
+import { Backend, cjs, CjsWebGLProbe, SelectBackend, Tr2PlatformInfo } from "../../../npm/dist/core/index.js";
 import { SettingBackend } from "../../../npm/dist/global/blueexposure/index.js";
 
 function evidence()
@@ -221,14 +221,15 @@ test("invalid backend vocabulary fails before probing", async () =>
 
 test("library preparation preserves public configuration and shutdown clears its cache", async () =>
 {
-    const library = new CjsLibrary({ backends: { decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { resMan: { cacheSize: 9 } } }) } });
+    const library = cjs;
+    const configuration = { backends: { decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { resMan: { cacheSize: 9 } } }) },
+        resMan: {} };
     let calls = 0;
     const options = { canvas: {}, probe: async () => { calls++; return evidence(); } };
-    const before = library.GetConfiguration();
-    const select = () => library.backend.Select({ ...options, configuration: library.GetConfiguration().requested });
+    const select = () => library.backend.Select({ ...options, configuration });
     const prepared = await select();
     assert.equal(prepared.configuration.resMan.cacheSize, 9);
-    assert.deepEqual(library.GetConfiguration(), before);
+    assert.deepEqual(configuration.resMan, {}, "the request is not changed");
     assert.equal(library.backend.al, null);
     await select();
     assert.equal(calls, 1);

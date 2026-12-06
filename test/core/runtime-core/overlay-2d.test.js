@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsOverlay2D, CjsLibrary } from "../../../npm/dist/core/index.js";
+import { CjsOverlay2D, cjs } from "../../../npm/dist/core/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 
 function fakeView()
@@ -61,7 +61,7 @@ test("each frame clears, then runs the drawers in order; a resize frame skips th
 test("it draws on every Blue pump and stops when destroyed; the library creates it", () =>
 {
   const { target } = fakeView();
-  const view = new CjsLibrary().CreateOverlay2D({ canvas: target });
+  const view = cjs.CreateOverlay2D({ canvas: target });
   let frames = 0;
   view.AddDrawer(() => frames++);
   assert.equal(blue.os.IsRegisteredForTicks(view), true);

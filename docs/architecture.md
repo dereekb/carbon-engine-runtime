@@ -68,19 +68,15 @@ or a sibling engine, and live GPU objects remain engine-owned.
 WebGPU is exposed through `@carbonenginejs/runtime/trinityal/webgpu`.
 No WebGL export or placeholder is added before a maintained implementation exists.
 
-`@carbonenginejs/runtime/core` owns application composition. `CjsLibrary`
-construction and imports are inert. `Initialize` installs preconfigured Blue
-providers, constructs a default SOF when none is supplied, and registers the
-resource manager with the host-pumped Blue clock. It does not load a catalog,
-initialize playback, create a device or start a host loop. Concurrent and repeated
-initialization uses the first configuration until `Shutdown`; a second active
-root is rejected. Shutdown restores the previous service references and tick
-activation without destroying borrowed providers. `SetConfiguration` centralizes
-explicit JS defaults and owner overrides; `GetConfiguration` distinguishes requests
-from successful owner submissions. Resource owners retain loaders and registry
-semantics, and shutdown does not undo their registrations. Backend configuration
-is requested data, not evidence of an active device. See the core source README
-for configuration shapes and partial-failure behavior.
+`@carbonenginejs/runtime/core` owns application composition: the one library,
+`cjs`, whose imports and construction are inert. It holds each domain's root
+(`cjs.blue`, `cjs.trinity`, `cjs.backend`, `cjs.audio`, `cjs.character`).
+`cjs.Initialize` picks and realizes the backend, applies the configuration to its
+owners, starts Blue, then Trinity on the backend's device, then audio and
+characters; the host drives frames with `cjs.Tick()`. It keeps no copy of the
+configuration; settings change afterwards through `cjs.blue.settings`. `Shutdown`
+ends Trinity, the backend and the audio, and leaves Blue's services alive. See the
+core source README for configuration shapes and partial-failure behavior.
 
 `src/blue` exports the process-wide `blue` instance and its `CjsBlue` class.
 The holder delegates `Fetch`: DNA to its installed SOF, other inputs to its

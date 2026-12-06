@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { TnyHangar } from "../../npm/dist/wrap/TnyHangar.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js";
@@ -103,9 +103,9 @@ function SkinChangeOverlay()
  */
 async function Library(t, seconds = 30, dockerLimit = Infinity)
 {
-    const library = new CjsLibrary();
+    const library = cjs;
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     const station = LayoutHangar(), dockers = [], ships = [], fetched = [], overlay = SkinChangeOverlay();
     t.mock.method(library, "Fetch", async source =>
     {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsLibrary } from "../../../npm/dist/core/index.js";
+import { cjs } from "../../../npm/dist/core/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 
@@ -8,7 +8,7 @@ import "../../support/frameLoop.js";
 // creates by that name, so a test can stand a fresh class in for a registered one.
 test("SetClass replaces a registered class; GetClass, HasClass and Blue's factory see the replacement", () =>
 {
-  const library = new CjsLibrary();
+  const library = cjs;
   const original = library.GetClass("Tr2FloatParameter");
   assert.equal(library.HasClass("Tr2FloatParameter"), true);
   assert.equal(library.HasClass("NoSuchClass"), false);

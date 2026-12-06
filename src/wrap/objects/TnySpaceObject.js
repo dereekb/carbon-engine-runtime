@@ -6,7 +6,7 @@ import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { vec4 } from "#math/vec4";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../../blue/exposure/INotify.js";
-import { CjsLibrary } from "../../core/CjsLibrary.js";
+import { cjs } from "../../core/CjsLibrary.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2ExternalParameter } from "../../trinity/core/binding/Tr2ExternalParameter.js";
 import { EveSOFDNA } from "../../sof/EveSOFDNA.js";
@@ -719,8 +719,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         values = null, ...unknown } = {}, onProgress = null)
     {
         const className = ClassInfo.exposeToBlue(this).classId;
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error(`${className} requires an initialized CjsLibrary.`);
+        const library = cjs;
         const extra = Object.keys(unknown);
         if (extra.length) throw new TypeError(`${className}.fetch does not take ${extra.join(", ")}.`);
         if (name !== null && typeof name !== "string") throw new TypeError(`${className} name must be a string.`);

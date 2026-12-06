@@ -204,7 +204,7 @@ test("meta.setting and be.setting take one bag, and check it against Carbon's na
 test("Tny lists each setting with our record", async () =>
 {
   const { Tny } = await import("../../npm/dist/wrap/services/Tny.js");
-  const host = { _engine: { TriSettingsRegistrar }, library: { GetSettingAvailability: () => ({ available: true, reason: null }) } };
+  const host = { library: { blue: { settings }, GetSettingAvailability: () => ({ available: true, reason: null }) } };
   const entry = Tny.prototype.GetSettings.call(host).find(setting => setting.name === "webgpuMaxBufferSize");
   assert.deepEqual(entry, { name: "webgpuMaxBufferSize", type: "number", value: settings.GetValue("webgpuMaxBufferSize"),
     category: SettingCategory.DEVICE, backend: SettingBackend.WEBGPU, user: false, applies: SettingApplies.CREATE, values: null,

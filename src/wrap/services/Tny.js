@@ -149,7 +149,7 @@ export class Tny
 
     /**
      * The initialized client, through which every Tny class reaches the services; null before Initialize succeeds
-     * and after Close. Published as CjsLibrary.instance is.
+     * and after Close.
      * @returns {Tny|null}
      */
     static get instance()
@@ -217,8 +217,8 @@ export class Tny
     }
 
     /**
-     * Starts the engine on a canvas: a CjsLibrary acquires WebGPU or WebGL2 and
-     * that backend's effects, initializes, attaches Trinity; then this
+     * Starts the engine on a canvas: the library (`cjs`) acquires WebGPU or WebGL2 and
+     * that backend's effects and starts Blue and Trinity on it; then this
      * installs a scene driver and camera, starts the one frame loop, then loads
      * the scene. Success means the backend and scene are ready and the loop is
      * running. A failure unwinds what started and rejects.
@@ -229,10 +229,9 @@ export class Tny
      * @param {object} [options.resources] `CjsBlueResFileSystemFetch` options (`paths`, `pathResolver`) for `res:`.
      * @param {string[]} [options.preference] Backends to try, default `["webgpu", "webgl2"]`.
      * @param {string|null} [options.scene] An EveSpaceScene resource path; omitted, an empty EveSpaceScene.
-     * @param {object} [options.configuration] CjsLibrary configuration; its `effects` replace the backend's.
-     * @param {object} [options.services] Domain services passed to CjsLibrary.Initialize; Blue core references stay fixed.
+     * @param {object} [options.configuration] The library's configuration; its `effects` replace the backend's.
+     * @param {object} [options.services] Domain services passed to the library's Initialize; Blue core references stay fixed.
      * @param {object|boolean|null} [options.services.sof] SOF instance, true for registry creation, or null to omit; absent uses Library defaults.
-     * @param {object|null} [options.services.characterLibrary] Character library to initialize.
      * @param {string} [options.shaderModel="depth"] Shader model: lo, hi or depth.
      * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.
@@ -251,13 +250,14 @@ export class Tny
 
         try
         {
-            const library = this.library = new engine.CjsLibrary(configuration);
-            if (resources) library.SetConfiguration({ paths: { tny: new engine.CjsBlueResFileSystemFetch(resources) } });
-            await library.Initialize({ ...services, canvas, preference, alphaMode, shaderModel });
+            const library = this.library = engine.cjs;
+            if (resources)
+                configuration = { ...configuration, paths: { ...configuration.paths, tny: new engine.CjsBlueResFileSystemFetch(resources) } };
+            await library.Initialize({ ...services, configuration, canvas, preference, alphaMode, shaderModel });
             this.backend = library.backend;
 
-            library.AttachTrinity({ renderContextAL: this.backend.al, backend: this.backend.name });
-            const selectedShaderModel = library.GetConfiguration().configured.effects?.shaderModel ?? shaderModel;
+            // The effect configuration the library committed, the backend's or the handler's.
+            const selectedShaderModel = engine.GetEffectPathDefaults().shaderModel;
             engine.Tr2Renderer.SetShaderModel(engine.TR2SHADERMODEL[SHADER_MODELS[selectedShaderModel]]);
 
             this.driver = engine.createSpaceSceneDriver();
@@ -365,7 +365,7 @@ export class Tny
      */
     GetSettings()
     {
-        const settings = this._engine.TriSettingsRegistrar.getSettings();
+        const settings = this.library.blue.settings;
         return settings.GetNames().map(name =>
         {
             const { category, backend, user, applies, values } = settings.GetSettingInfo(name);
@@ -383,19 +383,19 @@ export class Tny
      */
     GetSetting(name)
     {
-        return this._engine.TriSettingsRegistrar.getSettings().GetValue(name);
+        return this.library.blue.settings.GetValue(name);
     }
 
     /**
-     * Writes one setting through CjsLibrary, which validates it, applies it to
-     * its owner and holds forced settings at their fixed value.
+     * Writes one setting into the settings registry (`cjs.blue.settings`), which validates it and passes it to
+     * its owner; the library holds forced settings at their fixed value.
      *
      * @param {string} name A registered setting.
      * @param {*} value A value of its type.
      */
     SetSetting(name, value)
     {
-        this.library.SetConfiguration({ settings: { [name]: value } });
+        this.library.blue.settings.SetValue(name, value);
     }
 
     /**
@@ -613,7 +613,7 @@ export class Tny
  */
 async function LoadEngine()
 {
-    const [ core, driver, fetchFs, blueIndex, consts, trinityIndex, renderJob, camera, input, controls, scene, sceneDriver, tnyScene, settingsRegistrar ] = await Promise.all([
+    const [ core, driver, fetchFs, blueIndex, consts, trinityIndex, renderJob, camera, input, controls, scene, sceneDriver, tnyScene, effectPath ] = await Promise.all([
         import("../../core/CjsLibrary.js"),
         import("../../core/scene/createSpaceSceneDriver.js"),
         import("../../blue/io/CjsBlueResFileSystemFetch.js"),
@@ -627,17 +627,17 @@ async function LoadEngine()
         import("../../trinity/eve/scene/EveSpaceScene.js"),
         import("../../trinity/eve/scene/EveSpaceSceneRenderDriver.js"),
         import("../TnyScene.js"),
-        import("../../trinity/core/TriSettingsRegistrar.js")
+        import("../../global/utils/effectPath.js")
     ]);
     return {
-        CjsLibrary: core.CjsLibrary,
+        cjs: core.cjs,
         createSpaceSceneDriver: driver.createSpaceSceneDriver,
         CjsBlueResFileSystemFetch: fetchFs.CjsBlueResFileSystemFetch,
         blue: blueIndex.blue,
         TR2SHADERMODEL: consts.TR2SHADERMODEL,
         trinity: trinityIndex.trinity,
         Tr2Renderer: trinityIndex.Tr2Renderer,
-        TriSettingsRegistrar: settingsRegistrar.TriSettingsRegistrar,
+        GetEffectPathDefaults: effectPath.GetEffectPathDefaults,
         Tr2RenderContext_GetMainThreadRenderContext: trinityIndex.Tr2RenderContext_GetMainThreadRenderContext,
         Tr2RenderJobs: renderJob.Tr2RenderJobs,
         TriRenderJob: renderJob.TriRenderJob,

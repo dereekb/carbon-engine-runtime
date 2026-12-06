@@ -24,8 +24,8 @@ async function shippedResMan(bytes)
     const manager = new runtime.BlueResMan({ source: { Read: () => bytes } });
     manager.RegisterObjectBuilder("black", runtime.DefaultConfiguration.objectBuilders.black);
     if (library) await library.Shutdown();
-    library = new runtime.CjsLibrary();
-    await library.Initialize({ resMan: manager });
+    library = runtime.cjs;
+    await library.Initialize();
     return manager;
 }
 

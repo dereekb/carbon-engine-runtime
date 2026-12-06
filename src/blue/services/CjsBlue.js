@@ -75,25 +75,16 @@ export class CjsBlue
   sof = null;
 
   /**
-   * Ours: the one character library, a `CjsCharacterLibraryManager`, shared by
-   * every character as the SOF's data is by every ship. Absent until the
-   * composition root (`CjsLibrary.Initialize`) supplies it, as it does `sof`.
-   * Installation keeps Blue independent of character-layer imports.
-   */
-  characterLibrary = null;
-
-  /**
    * Starts the composed services after their registrations and settings are ready.
    * Carbon starts callbacks before resource loading (blue/src/ResourceLoading.cpp:85-98).
    * Each service keeps its own dependencies and registers its own ticks.
    *
    * @param {object} [options={}] Optional domain services.
    * @param {object|boolean|null} [options.sof=null] Service, or true to create registered EveSOF.
-   * @param {object|null} [options.characterLibrary=null] Character library to initialize.
    * @returns {Promise<CjsBlue>} This initialized holder.
    * @throws {Error} When requested SOF is unregistered, or a child fails to initialize.
    */
-  async Initialize({ sof = null, characterLibrary = null } = {})
+  async Initialize({ sof = null } = {})
   {
     if (sof === true)
     {
@@ -101,13 +92,11 @@ export class CjsBlue
       if (sof === null) throw new Error("EveSOF is not registered");
     }
     this.sof = sof;
-    this.characterLibrary = characterLibrary;
 
     await this.callbackMan.Initialize(this);
     await this.resMan.Initialize(this);
     await this.desMan.Initialize(this);
     if (this.sof !== null) await this.sof.Initialize(this);
-    if (this.characterLibrary !== null) await this.characterLibrary.Initialize(this);
     return this;
   }
 

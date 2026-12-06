@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { Worker } from "node:worker_threads";
-import { Backend, CjsLibrary, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
+import { Backend, cjs, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
 import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
+import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { BlueResManQueue } from "../../../npm/dist/blue/interfaces/IBlueResMan.js";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
@@ -52,7 +53,9 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         t.mock.method(Owner, "create", target =>
         {
             target.name = Owner === CjsLibraryBackendWebgpu ? Backend.WEBGPU : Backend.WEBGL2;
-            target.al = { Destroy() {} };
+            // The stub AL stands in for the browser's: Trinity starts on it.
+            target.al = new Tr2RenderContextALStub();
+            target.al.CreateDevice({ mode: { width: 1, height: 1 } });
             return Owner === CjsLibraryBackendWebgpu ? { enabledFeatures: [...features].sort(), limits: {} } : {};
         });
         t.mock.method(Owner, "getEffectConfiguration", () => ({}));
@@ -64,8 +67,15 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         header.setUint32(offset, value, true);
     bytes.set(source.data,148);
     const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null };
-    const library = new CjsLibrary({ backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
-        settings, callbackMan: { threadCount: 1 }, resMan: { source: { Read: () => bytes } } });
+    const library = cjs;
+    const configuration = { backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
+        settings, callbackMan: { threadCount: 1 }, resMan: { source: { Read: () => bytes } } };
+    // Each start of the library in this test, the restarts included, takes this test's configuration.
+    const start = library.Initialize;
+    t.mock.method(library, "Initialize", function(options = {})
+    {
+        return start.call(this, { configuration, ...options });
+    });
     const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os, sof: blue.sof };
     Object.assign(blue, { resMan: owners.resMan, paths: owners.paths, os: owners.os });
     t.after(async () =>
@@ -152,8 +162,8 @@ test(`backend replacement during ${boundary} declines stale optional encoding wi
 
 test("LOAD preferences remain current while new device proof replaces prior proof", async t => {
     const { library, owners } = await startup(t, { settings: { compressUncompressedTextures: false } });
-    library.SetConfiguration({ settings: { compressUncompressedTextures: true } });
     await library.Shutdown(); await library.Initialize({ sof: null });
+    blue.settings.SetValue("compressUncompressedTextures", true);
     const reused = await owners.resMan.FetchResource("res:/reused.dds", { textureRole: "colour" });
     assert.equal(reused.compression.requested, true);
     assert.equal(reused.compression.reason, "selected-backend-has-no-BC-compression-policy");
@@ -161,6 +171,8 @@ test("LOAD preferences remain current while new device proof replaces prior proo
     const fresh = { ...owners, resMan: new BlueResMan() };
     blue.resMan = fresh.resMan;
     await library.Initialize({ sof: null });
+    // A start applies the configuration; the user's later choice is a settings write again.
+    blue.settings.SetValue("compressUncompressedTextures", true);
     const changed = await fresh.resMan.FetchResource("res:/fresh.dds", { textureRole: "colour" });
     assert.equal(changed.compression.requested, true);
     assert.equal(changed.compression.backend, Backend.GPU_FREE);

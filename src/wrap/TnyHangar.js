@@ -4,7 +4,7 @@ import { meta } from "#schema";
 import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
 import { mat4 } from "#math/mat4";
-import { CjsLibrary } from "../core/CjsLibrary.js";
+import { cjs } from "../core/CjsLibrary.js";
 import { EveSpaceScene } from "../trinity/eve/scene/EveSpaceScene.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/core/context/Tr2RenderContext.js";
 import { Tr2CurveCombiner } from "../trinity/curves/curve/Tr2CurveCombiner.js";
@@ -556,7 +556,7 @@ export class TnyHangar extends TnyScene
             modelRotationCurve: native.modelRotationCurve, modelTranslationCurve: native.modelTranslationCurve };
         bay.ship = ship;
 
-        const library = CjsLibrary.instance;
+        const library = cjs;
         if (this.kind === "origin")
         {
             native.translationCurve = null;
@@ -723,8 +723,7 @@ export class TnyHangar extends TnyScene
      */
     static async fetch({ dna, scene, awaitResources = false } = {})
     {
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error("TnyHangar requires an initialized CjsLibrary.");
+        const library = cjs;
         const hangar = await FetchHangar(dna, awaitResources);
         const path = scene ?? TnyHangar.defaults[hangar.identity.hull]?.scene ?? null;
         const result = TnyHangar.fromWrapped(path ? await library.Fetch(path) : TnyHangar.createSunlessScene());
@@ -748,7 +747,6 @@ export class TnyHangar extends TnyScene
      */
     static async fetchInto(scene, { dna, awaitResources = false } = {})
     {
-        if (!CjsLibrary.instance) throw new Error("TnyHangar requires an initialized CjsLibrary.");
         const result = TnyHangar.fromWrapped(scene);
         result._AddHangar(await FetchHangar(dna, awaitResources));
         return result;
@@ -860,7 +858,7 @@ export class TnyHangar extends TnyScene
  */
 async function FetchHangar(dna, awaitResources)
 {
-    return TnyStationary.fromWrapped(await CjsLibrary.instance.Fetch(dna, { awaitResources }), { dna });
+    return TnyStationary.fromWrapped(await cjs.Fetch(dna, { awaitResources }), { dna });
 }
 
 /**

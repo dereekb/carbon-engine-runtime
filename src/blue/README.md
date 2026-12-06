@@ -1,25 +1,24 @@
 # Blue service composition
 
-`blue` is the process-wide `CjsBlue` holder. Its constructor creates local defaults
-without registering ticks, starting workers, fetching data or touching a device.
-Class declarations and enums use the existing shared registries. The SOF slot
-starts null; the audio slot holds the dependency-light silent engine from
-`global/audio`. Real SOF and playback implementations stay above this layer.
+`blue` is the process-wide `CjsBlue` holder, and the only one: a second `CjsBlue`
+throws. Its constructor creates local defaults without registering ticks, starting
+workers, fetching data or touching a device. Class declarations and enums use the
+existing shared registries. The SOF slot starts null. Audio and characters are the
+library's (`cjs.audio`, `cjs.character`), not Blue's.
 
-`CjsLibrary.Initialize` applies configuration and load policy to the existing Blue
+`cjs.Initialize` applies configuration and load policy to the existing Blue
 owners, then awaits `blue.Initialize`. Blue initializes callbacks before resource
-loading; each child registers its own ticks. The host calls `CjsLibrary.Tick()` each
+loading; each child registers its own ticks. The host calls `cjs.Tick()` each
 frame, which calls `blue.Tick()`: the scheduler's frame start, `blue.os.PumpOS()`, then
 the destruction manager's claims pass and pending deletes. None of these registers a tick.
-Library shutdown releases its application attachments and backend, leaving Blue's
-services and their ticks alive. There is no provider-swap or restoration API.
+Library shutdown ends Trinity, the backend and the audio, leaving Blue's services and
+their ticks alive. There is no provider-swap or restoration API.
 
-`blue.Initialize({ sof, characterLibrary, audio })` receives optional domain
-services. Omitted SOF and character library stay null; omitted audio retains the
-silent default. `sof: true` creates the registered `EveSOF` and throws if that
-class is absent. Supplied or created services are initialized. Blue imports no
-domain implementation. Library supplies its configured lazy SOF by default;
-initialization awaits its catalog readiness before resolving.
+`blue.Initialize({ sof })` receives the optional SOF. Omitted, it stays null.
+`sof: true` creates the registered `EveSOF` and throws if that class is absent. A
+supplied or created SOF is initialized. Blue imports no domain implementation. The
+library supplies its configured lazy SOF by default; initialization awaits its
+catalog readiness before resolving.
 
 `CjsBlue.Fetch` forwards DNA to SOF and other requests to ResMan, preserving options
 and results. `awaitResources` waits through ResMan's `Watch`. Missing SOF reports

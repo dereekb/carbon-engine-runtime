@@ -1,6 +1,5 @@
 import { blue } from "../blue/index.js";
 import { BeClasses } from "../blue/exposure/classes/registry.js";
-import { meta } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
@@ -14,302 +13,198 @@ import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { FORCED_SETTINGS } from "./data/forcedSettings.js";
 import { CjsAudioMan } from "../audio/CjsAudioMan.js";
+import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
+import { Backend } from "../global/blueexposure/meta.js";
 
-let activeLibrary = null;
-
-/** The device backends, as AttachTrinity's `backend` and a setting's `backend` name them, with their labels. */
+/** The device backends, as a setting's `backend` names them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
 
-
-/** Reader/factory policy is installed at startup; changing it requires reboot. */
-const REBOOT_CONFIGURATION_SECTIONS = new Set([
-  "formats", "objectLoaders", "objectBuilders", "extensions",
-  "resourceConstructors", "imageHandlers", "callbackMan", "effects"
-]);
-
+/** The order Initialize applies the configuration's sections to their owners in. */
+const CONFIGURATION_SECTIONS = [ "settings", "resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
+  "resourceConstructors", "imageHandlers", "paths", "outputs", "callbackModules", "callbackMan", "effects",
+  "deviceResources" ];
 
 /**
- * Application composition root: selects and realizes a backend before applying
- * startup configuration to Blue's existing owners. Construction is inert.
- * Blue initializes its children after policy and registrations are ready.
- * Trinity attachment, playback and the host loop remain explicit.
+ * The library, `cjs`: the door for users and the orchestrator of configuration, backend setup and probing. It
+ * holds each domain's root and calls it; it has little logic of its own. A host decides three things: the options
+ * it passes to `Initialize`, when it calls `Initialize`, and when it calls `Tick` from its own frame loop.
+ * There is one, the exported `cjs`; a second construction throws. Ours, standing in for Carbon's client.
  */
 export class CjsLibrary
 {
-  /**
-   * The initialized application root, or null before startup and after shutdown.
-   * Published only after the awaited Blue children finish initialization.
-   *
-   * @implemented
-   * @returns {CjsLibrary|null} The shared, initialized library.
-   */
-  static get instance()
+  /** The one library, set by its construction; a second construction throws. */
+  static instance = null;
+
+  /** Constructs the one library; `cjs` is it. Construction starts nothing. */
+  constructor()
   {
-    return activeLibrary;
+    if (CjsLibrary.instance) throw new Error("CjsLibrary is a singleton: use the exported cjs");
+    CjsLibrary.instance = this;
   }
 
-  /** Requested entries; construction does not apply them to any owner. */
-  _configuration = null;
-  /** Entries whose owner call returned successfully; not a claim of GPU activation. */
-  _configured = {};
-  /** Actual instances selected by Initialize, retained for truthful readback. */
-  _configurationOwners = null;
-  /** A failed owner call may have mutated its owner before throwing. */
-  _configurationFailure = null;
+  /** Blue: the global `blue`. */
+  blue = blue;
 
-  /** Copies explicit defaults and overrides without installing or starting anything. */
-  constructor(configuration = {})
-  {
-    this._configuration = CopyConfiguration(DefaultConfiguration);
-    this.SetConfiguration(configuration);
-  }
+  /** Trinity: the global `trinity`, which always exists. */
+  trinity = trinity;
 
   /**
-   * Replaces supplied named entries, retaining omitted entries without deep merge.
-   * Before Initialize this records requests only. Afterwards it forwards only the
-   * supplied live entries to their existing owners. Settings apply immediately through CjsSettings,
-   * which holds unregistered names. Reader and factory policies
-   * are recorded for reboot, without invalidating or reloading cached resources.
-   * Global append-only registrations
-   * cannot be replaced or reset through this API. A failure is rethrown unchanged;
-   * prior successful calls remain recorded and are not rolled back.
-   * @adapted Settings validation and preregistration holding belong to their value owner.
-   */
-  SetConfiguration(configuration)
-  {
-    ValidateConfiguration(configuration);
-    const patch = CopyConfiguration(configuration);
-    const immediate = this._initialized
-      ? LiveConfiguration(patch)
-      : patch;
-    if (this._initialized) this._ValidateConfigurationOwners(immediate);
-    for (const [section, entries] of Object.entries(patch))
-      this._configuration[section] = { ...this._configuration[section], ...entries };
-    if (this._initialized) this._ApplyConfiguration(immediate);
-    return this;
-  }
-
-  /**
-   * Returns requested data and successful owner submissions, plus the last failure.
-   * Reader/factory policy changes remain in requested, while configured retains
-   * the policy installed at startup. Applying those changes requires reboot;
-   * this API never purges or reloads resources implicitly.
-   * Settings write immediately; LOAD/CREATE describe when owners read them. CREATE settings affect later
-   * device creation. Backend decisions and realized support are read separately
-   * through `backend.GetDecision()`; changing requests does not recreate a live device. Shutdown does not undo global registry mutations.
-   */
-  GetConfiguration()
-  {
-    return { requested: CopyConfiguration(this._configuration), configured: CopyConfiguration(this._configured),
-      initialized: this._initialized, owners: this._configurationOwners ? { ...this._configurationOwners } : null,
-      failure: this._configurationFailure ? { ...this._configurationFailure } : null };
-  }
-
-  /**
-   * Checks the remaining registration constraints before entries are applied.
-   * @adapted Resource routes and append-only registrations retain their existing owner constraints.
-   */
-  _ValidateConfigurationOwners(configuration)
-  {
-    const { resMan } = this._configurationOwners;
-    for (const [extension, loader] of Object.entries(configuration.objectLoaders || {}))
-    {
-      const route = resMan.GetExtensionRoute(extension);
-      if (route?.loader && route.loader !== loader && !Object.hasOwn(configuration.extensions || {}, extension))
-        throw new Error(`objectLoaders.${extension}: submit the corresponding extension route in the same patch; its loader is captured.`);
-    }
-    for (const section of ["imageHandlers", "paths", "outputs", "formats", "callbackModules"])
-    {
-      for (const [key, value] of Object.entries(configuration[section] || {}))
-      {
-        const previous = this._configured[section]?.[key];
-        const oldIdentity = section === "formats" ? previous?.Format || previous : previous;
-        const newIdentity = section === "formats" ? value.Format || value : value;
-        if (previous && oldIdentity !== newIdentity)
-          throw new Error(`${section}.${key}: owner supports append, not replacement of this registration. Use a new entry name.`);
-      }
-    }
-  }
-
-  /**
-   * Applies entries through fixed existing owners; records each successful call.
-   *
-   * @implemented
-   * @param {object} configuration Normalized application registration configuration.
-   * @returns {void}
-   */
-  _ApplyConfiguration(configuration)
-  {
-    const { resMan, paths, outputs, settings } = this._configurationOwners;
-    this._ValidateConfigurationOwners(configuration);
-    this._configurationFailure = null;
-    for (const section of ["resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
-      "resourceConstructors", "imageHandlers", "paths", "outputs", "settings", "callbackModules", "effects", "deviceResources"])
-    {
-      const entries = configuration[section] || {};
-      if (section === "effects" && Object.keys(entries).length)
-      {
-        try
-        {
-          // Effects are committed together, once: the tree `/effect/` paths
-          // resolve into is the tree Tr2EffectRes translates from.
-          const { source = null, target = null, translator = null, permutations, shaderModel = "high" } = entries;
-          if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, permutations });
-          SetEffectPathDefaults({ platformName: source, shaderModel });
-          this._configured.effects = { ...entries };
-        }
-        catch (error)
-        {
-          delete this._configured.effects;
-          this._configurationFailure = { section, key: null, error };
-          throw error;
-        }
-        continue;
-      }
-      if (section === "resMan" && Object.keys(entries).length)
-      {
-        try
-        {
-          resMan.Register({ ...entries });
-          this._configured.resMan = { ...this._configured.resMan, ...entries };
-        }
-        catch (error)
-        {
-          for (const key of Object.keys(entries)) delete this._configured.resMan?.[key];
-          this._configurationFailure = { section, key: null, error };
-          throw error;
-        }
-        continue;
-      }
-      for (const [key, value] of Object.entries(entries))
-      {
-        try
-        {
-          if (section === "formats" && value.routes)
-          {
-            const format = new value.Format(value.options || {});
-            format.SetWorkerEnabled(value.workers !== false);
-            for (const { extension, ex = "", Res } of value.routes)
-            {
-              resMan.RegisterExtension(extension + ex, Res, { instance: format });
-            }
-          }
-          else if (["formats", "objectLoaders", "extensions"].includes(section))
-            resMan.Register({ [section]: { [key]: value } });
-          else if (section === "objectBuilders") resMan.RegisterObjectBuilder(key, value);
-          else if (section === "resourceConstructors")
-            resMan.RegisterResourceConstructor(key, typeof value === "function" ? new value(resMan) : value);
-          else if (section === "imageHandlers") ImageIO.registerImageHandler(value);
-          else if (section === "paths")
-          {
-            if (!paths.IsFileSystemRegistered(value)) paths.RegisterFileSystem(value);
-          }
-          else if (section === "outputs")
-          {
-            if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
-          }
-          else if (section === "settings") settings.SetValue(key, FORCED_SETTINGS.has(key) ? FORCED_SETTINGS.get(key).value : value);
-          else if (section === "callbackModules") blue.callbackMan.RegisterCallbackModule(key, value);
-          // The device-resource lifecycle reads them on its next tick.
-          else if (section === "deviceResources" && key === "idleRule") CjsTriDeviceResources.resourceIdleRule = value;
-          else if (section === "deviceResources" && key === "sweepInterval") CjsTriDeviceResources.resourceSweepInterval = value;
-          (this._configured[section] ??= {})[key] = value;
-        }
-        catch (error)
-        {
-          delete this._configured[section]?.[key];
-          this._configurationFailure = { section, key, error };
-          throw error;
-        }
-      }
-    }
-  }
-
-
-  /**
-   * Starts Trinity and builds the device for the backend the host chose: sets the
-   * host's abstraction layer on the main render context, calls `trinity.Initialize`
-   * (Carbon's InitializeTrinity), constructs the `TriDevice` and hands it to
-   * `trinity.SetDevice`.
-   *
-   * Ours: Carbon's host builds the device itself (Python's `trinity.TriDevice()`)
-   * and Trinity starts when its module loads; here the composition does both, so
-   * Trinity imports no device and every class can import `trinity`. The backend
-   * is whatever the host built - the WebGPU layer from its own `GPUDevice`, WebGL2,
-   * or `Tr2RenderContextALStub` for tests and tools - and nothing maps a name to
-   * one or falls back to another.
-   *
-   * On WebGL2 it turns on the avatar's sRGB copies of its composed outputs
-   * (`CjsAvatarDollPublisher.characterPublishSrgb`): WebGL2 has no texture views to sample
-   * a composed target as sRGB through, as Carbon and WebGPU do. It writes the setting by
-   * name through the settings registry, which holds the value until the consumer imports
-   * the publisher and registers its setting.
-   *
-   * @param {object} options Start-up options.
-   * @param {object} options.renderContextAL The host's abstraction layer.
-   * @param {"webgpu"|"webgl2"|"stub"|null} [options.backend] Which backend that layer is; settings
-   *   categorised for the other one become unavailable. Null (a stub or tool) marks none.
-   * @returns {TriDevice} The device, now `trinity.device`.
-   * @throws {Error} When no abstraction layer is given, or Trinity is already initialized.
-   */
-  AttachTrinity({ renderContextAL = null, backend = null } = {})
-  {
-    if (!renderContextAL) throw new Error("no device backend chosen");
-    if (trinity.device) throw new Error("trinity is already initialized");
-    if (backend !== null && !Object.hasOwn(BACKEND_CATEGORIES, backend))
-      throw new RangeError(`backend must be ${Object.keys(BACKEND_CATEGORIES).join(" or ")}, or null`);
-    this._backend = backend;
-    TriSettingsRegistrar.getSettings().SetValue("characterPublishSrgb", backend === "webgl2");
-    // Forced settings hold before the renderer reads them at creation.
-    this._ApplySettingsPolicy(false);
-    Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(renderContextAL);
-    trinity.Initialize();
-    const device = new TriDevice();
-    trinity.SetDevice(device);
-    this._startedTrinity = true;
-    return device;
-  }
-
-  /**
-   * The library's backend (`cjs.backend`): it probes, picks and realizes one backend, produces its
-   * abstraction layer and configures what depends on it. Shutdown releases it.
+   * The library's backend: it probes, picks and realizes one backend, produces its abstraction layer and
+   * configures what depends on it. Shutdown releases it.
    */
   backend = new CjsLibraryBackend();
 
   /**
-   * Selects and acquires one backend, as Initialize does, and stages its effect policy; Initialize
-   * joins this acquisition. Runs before Initialize, because effects are committed at startup.
-   * Ours: Carbon's client builds its device itself.
-   *
-   * @adapted Browser backend preparation replaces native client device creation.
-   * @param {object} options Canvas and alphaMode; legacy preference maps to given/request.
-   * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
-   * @returns {Promise<CjsLibraryBackend>} The backend, `this.backend`.
-   */
-  async AcquireBackend(options = {})
-  {
-    this._configuration = await this.backend.Acquire({ ...options, configuration: this._configuration });
-    this._backend = this.backend.name;
-    return this.backend;
-  }
-
-  /** Whether AttachTrinity started Trinity, so Shutdown stops it. */
-  _startedTrinity = false;
-
-  /** The acquired or explicitly attached backend; null before selection. */
-  _backend = null;
-
-  /**
-   * The library's audio (`cjs.audio`): the root for all audio. It always exists; its sound engine is the
-   * silent stub until audio is enabled. Initialize starts it and Shutdown disposes of it.
+   * The library's audio: the root for all audio. It always exists; its sound engine is the silent stub until
+   * audio is enabled. Initialize starts it and Shutdown disposes of it.
    */
   audio = new CjsAudioMan();
 
-  /** Runs the settings policy on each Blue tick, registered at Initialize. */
+  /** The library's characters: the character root, whose Initialize registers its object builders. */
+  character = new CjsAvatarFactory();
+
+  /** Runs the forced-settings policy and the audio setting on each Blue tick, registered at Initialize. */
   _settingsTicker = new CjsLibrarySettingsTicker(this);
 
-  /** The OS the settings ticker is registered on, until Shutdown. */
-  _settingsTickOs = null;
+  /**
+   * Selects and acquires one backend, as Initialize does, and stages its effect policy; Initialize joins this
+   * acquisition. Runs before Initialize, because effects are committed at startup. Ours: Carbon's client builds
+   * its device itself.
+   *
+   * @adapted Browser backend preparation replaces native client device creation.
+   * @param {object} [options={}] Initialize's options; `configuration` steers selection.
+   * @returns {Promise<CjsLibraryBackend>} The backend, `this.backend`.
+   */
+  async AcquireBackend({ configuration = {}, ...options } = {})
+  {
+    await this.backend.Acquire({ ...options, configuration: RequestedConfiguration(configuration) });
+    return this.backend;
+  }
+
+  /**
+   * Starts the library: picks and realizes the backend, writes the settings and runs the registrations
+   * (formats, loaders and builders, resource constructors, image handlers, file systems, outputs, callback
+   * modules, the effect and texture-load policies), starts Blue, then Trinity on the backend's device, then
+   * the library's audio and characters. When it resolves, the library is good.
+   *
+   * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup.
+   * @param {object} [options={}] Start-up options.
+   * @param {object} [options.configuration={}] Configuration sections over `DefaultConfiguration`.
+   * @param {object|null} [options.canvas=null] The page canvas; none selects GPU-free.
+   * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
+   * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
+   * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
+   * @param {object|boolean|null} [options.sof] The SOF; absent creates the library's lazy one.
+   * @returns {Promise<CjsLibrary>} This library.
+   */
+  async Initialize({ configuration = {}, sof, ...options } = {})
+  {
+    const configured = await this.backend.Acquire({ ...options, configuration: RequestedConfiguration(configuration) });
+    blue.settings = TriSettingsRegistrar.getSettings();
+    this._ApplyConfiguration(configured);
+    this.backend.ConfigureTextureLoads(blue.resMan);
+    if (sof === undefined) sof = await this._CreateSof();
+    await blue.Initialize({ sof });
+
+    // WebGL2 has no texture views to sample a composed target as sRGB through, as Carbon and WebGPU do,
+    // so the avatar publishes sRGB copies there. Forced settings hold before the renderer reads them.
+    blue.settings.SetValue("characterPublishSrgb", this.backend.name === Backend.WEBGL2);
+    this._ApplyForcedSettings();
+    Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(this.backend.al);
+    trinity.Initialize();
+    trinity.SetDevice(new TriDevice());
+
+    await this.audio.Initialize();
+    await this.character.Initialize();
+    blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
+    return this;
+  }
+
+  /**
+   * Applies the configuration's sections to their owners, in order: settings (forced values held), the
+   * resource manager's options and registrations, image handlers, file systems, outputs, callback modules
+   * and the callback manager's settings, the effect policy, then the device-resource sweep.
+   *
+   * @adapted The JavaScript application selects its formats and policies before Blue starts loading.
+   * @param {object} configuration The configuration, with the selected backend's effects.
+   * @returns {void}
+   */
+  _ApplyConfiguration(configuration)
+  {
+    const { resMan, paths, outputs, settings, callbackMan } = blue;
+    for (const section of CONFIGURATION_SECTIONS)
+    {
+      const entries = configuration[section];
+      if (section === "effects")
+      {
+        if (!Object.keys(entries).length) continue;
+        // Effects are committed together, once: the tree `/effect/` paths
+        // resolve into is the tree Tr2EffectRes translates from.
+        const { source = null, target = null, translator = null, permutations, shaderModel = "high" } = entries;
+        if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, permutations });
+        SetEffectPathDefaults({ platformName: source, shaderModel });
+        continue;
+      }
+      if (section === "resMan")
+      {
+        if (Object.keys(entries).length) resMan.Register({ ...entries });
+        continue;
+      }
+      if (section === "callbackMan")
+      {
+        const { useWorkers, threadCount, mainThreadTimeSlice, workerModule } = entries;
+        settings.SetValue("callbackManUseWorkers", useWorkers);
+        settings.SetValue("callbackManThreadCount", threadCount);
+        settings.SetValue("callbackManMainThreadTimeSlice", mainThreadTimeSlice);
+        if (workerModule !== undefined) callbackMan.SetWorkerModule(workerModule);
+        continue;
+      }
+      for (const [key, value] of Object.entries(entries))
+      {
+        if (section === "formats" && value.routes)
+        {
+          const format = new value.Format(value.options || {});
+          format.SetWorkerEnabled(value.workers !== false);
+          for (const { extension, ex = "", Res } of value.routes)
+          {
+            resMan.RegisterExtension(extension + ex, Res, { instance: format });
+          }
+        }
+        else if (["formats", "objectLoaders", "extensions"].includes(section))
+          resMan.Register({ [section]: { [key]: value } });
+        else if (section === "objectBuilders") resMan.RegisterObjectBuilder(key, value);
+        else if (section === "resourceConstructors")
+          resMan.RegisterResourceConstructor(key, typeof value === "function" ? new value(resMan) : value);
+        else if (section === "imageHandlers") ImageIO.registerImageHandler(value);
+        else if (section === "paths")
+        {
+          if (!paths.IsFileSystemRegistered(value)) paths.RegisterFileSystem(value);
+        }
+        else if (section === "outputs")
+        {
+          if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
+        }
+        else if (section === "settings") settings.SetValue(key, FORCED_SETTINGS.has(key) ? FORCED_SETTINGS.get(key).value : value);
+        else if (section === "callbackModules") callbackMan.RegisterCallbackModule(key, value);
+        // The device-resource lifecycle reads them on its next tick.
+        else if (section === "deviceResources" && key === "idleRule") CjsTriDeviceResources.resourceIdleRule = value;
+        else if (section === "deviceResources" && key === "sweepInterval") CjsTriDeviceResources.resourceSweepInterval = value;
+      }
+    }
+  }
+
+  /**
+   * Creates the Library's default SOF with its existing lazy catalog policy.
+   * @adapted Domain classes register here; Blue receives the configured service.
+   * @returns {Promise<object>} The configured SOF, not yet initialized.
+   */
+  async _CreateSof()
+  {
+    const { EveSOF } = await import("../sof/index.js");
+    const sof = new EveSOF();
+    await sof.Register({ lazyData: true });
+    return sof;
+  }
 
   /**
    * Whether a registered setting is available, and why not. The UI asks this
@@ -329,22 +224,31 @@ export class CjsLibrary
     if (forced) return unavailable(forced.reason);
     if (name === "audioEnabled") return this.audio.GetEnableAvailability();
     const { backend } = TriSettingsRegistrar.getSettings().GetSettingInfo(name);
-    if (this._backend && backend !== null && backend !== this._backend) return unavailable(`${BACKEND_CATEGORIES[backend]} only`);
-
+    if (this.backend.name !== null && backend !== null && backend !== this.backend.name) return unavailable(`${BACKEND_CATEGORIES[backend]} only`);
     return { available: true, reason: null };
   }
 
   /**
-   * Holds forced settings at their fixed values, and has the library's audio follow `audioEnabled`.
-   * Runs on each Blue tick (the settings ticker) and before Trinity starts.
-   *
-   * @param {boolean} gesture Whether this runs inside a user gesture handler.
+   * Holds forced settings at their fixed values. Ours.
+   * @returns {void}
    */
-  _ApplySettingsPolicy(gesture)
+  _ApplyForcedSettings()
   {
     const settings = TriSettingsRegistrar.getSettings();
     for (const [ name, { value } ] of FORCED_SETTINGS)
       if (settings.FindSetting(name) && settings.GetValue(name) !== value) settings.SetValue(name, value);
+  }
+
+  /**
+   * Holds forced settings at their fixed values, and has the library's audio follow `audioEnabled`.
+   * Runs on each Blue tick (the settings ticker).
+   *
+   * @param {boolean} gesture Whether this runs inside a user gesture handler.
+   * @returns {void}
+   */
+  _ApplySettingsPolicy(gesture)
+  {
+    this._ApplyForcedSettings();
     this.audio.ApplyAudioEnabled(gesture);
   }
 
@@ -391,102 +295,22 @@ export class CjsLibrary
     return new CjsOverlay2D(options);
   }
 
-  /** Whether this library's awaited Blue startup completed. */
-  _initialized = false;
-
   /**
-   * Configures the existing owners, then awaits Blue's child initialization.
-   * A missing SOF is created with the existing lazy catalog configuration;
-   * supplied domain services retain their caller configuration.
-   * @adapted Browser policy and registrations precede Carbon-shaped Blue startup.
-   * @param {object} [options={}] Backend options and optional sof and characterLibrary.
-   * @returns {Promise<CjsLibrary>} This library after all selected children initialize.
-   */
-  async Initialize({ sof, characterLibrary = null, ...options } = {})
-  {
-    await this.AcquireBackend(options);
-
-    if (sof === undefined) sof = await this._CreateSof();
-    await this._RegisterOwners();
-    this._ConfigureCallbackMan();
-    this.backend.ConfigureTextureLoads(blue.resMan);
-    await blue.Initialize({ sof, characterLibrary });
-    await this.audio.Initialize();
-
-    blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
-    this._settingsTickOs = blue.os;
-    this._ApplySettingsPolicy(false);
-    this._initialized = true;
-    activeLibrary = this;
-    return this;
-  }
-
-  /**
-   * Creates the Library's default SOF with its existing lazy catalog policy.
-   * @adapted Domain classes register here; Blue receives the configured service.
-   * @returns {Promise<object>} The configured SOF, not yet initialized.
-   */
-  async _CreateSof()
-  {
-    const { EveSOF } = await import("../sof/index.js");
-    const sof = new EveSOF();
-    await sof.Register({ lazyData: true });
-    return sof;
-  }
-
-  /**
-   * Applies application registrations and values to Blue's existing owners.
-   * @adapted The JavaScript application selects resource formats before Blue starts loading.
-   * @returns {Promise<void>}
-   */
-  async _RegisterOwners()
-  {
-    const { CjsAvatarFactory } = await import("../character/avatar/CjsAvatarFactory.js");
-    CjsAvatarFactory.registerObjectBuilders(blue.resMan);
-    blue.settings = TriSettingsRegistrar.getSettings();
-    this._configurationOwners = { resMan: blue.resMan, paths: blue.paths, outputs: blue.outputs, settings: blue.settings };
-    this._ApplyConfiguration(this._configuration);
-  }
-
-  /**
-   * Passes callback configuration to its settings owner before Blue starts it.
-   * @adapted Browser worker configuration replaces native startup arguments.
-   * @returns {void}
-   */
-  _ConfigureCallbackMan()
-  {
-    const { useWorkers, threadCount, mainThreadTimeSlice, workerModule } = this._configuration.callbackMan;
-    blue.settings.SetValue("callbackManUseWorkers", useWorkers);
-    blue.settings.SetValue("callbackManThreadCount", threadCount);
-    blue.settings.SetValue("callbackManMainThreadTimeSlice", mainThreadTimeSlice);
-    if (workerModule !== undefined) blue.callbackMan.SetWorkerModule(workerModule);
-    this._configured.callbackMan = { ...this._configuration.callbackMan };
-  }
-
-  /**
-   * Releases this library's attachments and backend; Blue services remain alive.
+   * Ends the library: Trinity, then the backend, then the audio; the settings tick stops. Blue stays alive.
    * @adapted Application cleanup delegates font/device shutdown to Trinity and leaves process-wide Blue owners alive.
-   * @returns {Promise<CjsLibrary>} This library after application cleanup.
+   * @returns {Promise<CjsLibrary>} This library.
    */
   async Shutdown()
   {
-    if (this._startedTrinity)
-    {
-      trinity.Shutdown();
-      this._startedTrinity = false;
-    }
-    this._settingsTickOs?.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings");
-    this._settingsTickOs = null;
-    this.audio.Shutdown();
-    this._initialized = false;
-    if (activeLibrary === this) activeLibrary = null;
+    trinity.Shutdown();
     this.backend.Shutdown();
-    this._backend = null;
+    this.audio.Shutdown();
+    blue.os.UnregisterForTicks(this._settingsTicker, "CjsLibrarySettings");
     return this;
   }
 
   /**
-   * One frame: Blue's tick.
+   * One frame: Blue's tick. The host calls it from its own frame loop.
    * @returns {void}
    */
   Tick()
@@ -509,14 +333,19 @@ export class CjsLibrary
   }
 }
 
-meta.define(CjsLibrary, {
-  name: "CjsLibrary"
-});
-
-
-/** Keeps settings live while reader and factory registrations wait for reboot. */
-function LiveConfiguration(configuration)
+/**
+ * The configuration Initialize applies: each requested section's entries over the defaults' (no deep merge).
+ * @param {object} configuration Requested sections.
+ * @returns {object} The whole configuration, detached from the request.
+ */
+function RequestedConfiguration(configuration)
 {
-  return Object.fromEntries(Object.entries(configuration)
-    .filter(([section]) => !REBOOT_CONFIGURATION_SECTIONS.has(section)));
+  ValidateConfiguration(configuration);
+  const requested = CopyConfiguration(DefaultConfiguration);
+  for (const [section, entries] of Object.entries(CopyConfiguration(configuration)))
+    requested[section] = { ...requested[section], ...entries };
+  return requested;
 }
+
+/** The library: the one `CjsLibrary`. */
+export const cjs = new CjsLibrary();

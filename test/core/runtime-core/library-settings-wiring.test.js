@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../../src/blue/index.js";
-import { CjsLibrary } from "../../../src/core/CjsLibrary.js";
+import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Tr2Renderer } from "../../../src/trinity/core/Tr2Renderer.js";
 import { meta, Backend, SettingCategory } from "../../../src/global/blueexposure/meta.js";
@@ -14,19 +14,19 @@ test("Library publishes the existing settings owner and late registrations reach
     name: "librarySettingsWiringRegistered",
     category: SettingCategory.DEBUGGING
   });
-  const library = new CjsLibrary({
-    callbackMan: { useWorkers: false },
-    settings: { librarySettingsWiringRegistered: 4 }
-  });
+  const library = cjs;
   t.after(() => library.Shutdown());
 
-  await library.Initialize({ sof: null });
+  await library.Initialize({ configuration: {
+    callbackMan: { useWorkers: false },
+    settings: { librarySettingsWiringRegistered: 4 }
+  }, sof: null });
   assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
   assert.equal(blue.sof, null);
   assert.equal(owner.value, 4);
   assert.equal(blue.settings === settings, true, "Blue publishes the existing settings owner");
   assert.equal(blue.settings, Tr2Renderer.getSettings());
-  assert.equal(library.GetConfiguration().owners.settings, blue.settings);
+  assert.equal(library.blue.settings, blue.settings);
 
   blue.settings.SetValue("librarySettingsWiringLate", 0);
   class Late {}

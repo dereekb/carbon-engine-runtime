@@ -10,7 +10,7 @@ import test, { beforeEach, afterEach } from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsTrinity, trinity, TriDevice, CjsTriDeviceResources, TriStorageFlags, Tr2Renderer } from "../../npm/dist/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { CjsLibrary } from "../../npm/dist/core/index.js";
+import { cjs } from "../../npm/dist/core/index.js";
 
 let previousResources, previousGenerations;
 beforeEach(() => {
@@ -127,29 +127,27 @@ test("Initialize runs Trinity's start-up; SetDevice takes the device", t =>
   assert.equal(holder.fontManager, null);
 });
 
-test("CjsLibrary builds the device for the host's abstraction layer and starts trinity", async () =>
+test("the library builds the device for its backend's abstraction layer and starts trinity", async () =>
 {
-  assert.equal(trinity.device, null, "no device until the host chooses a backend");
-  const library = new CjsLibrary();
-  await library.Initialize();
+  assert.equal(trinity.device, null, "no device until the library starts");
+  const library = cjs;
+  const rule = CjsTriDeviceResources.resourceIdleRule, interval = CjsTriDeviceResources.resourceSweepInterval;
+  await assert.rejects(library.Initialize({ configuration: { deviceResources: { idleRule: -1 } } }), /Invalid configuration entry/);
+  await library.Initialize({ configuration: { deviceResources: { idleRule: 5, sweepInterval: 20 } }, sof: null });
   try
   {
-    assert.throws(() => library.AttachTrinity({}), /no device backend chosen/);
-    const built = library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub() });
-    assert.equal(trinity.device, built);
+    assert.notEqual(trinity.device, null);
+    assert.equal(library.backend.al.constructor, Tr2RenderContextALStub);
     assert.ok(trinity.fontManager);
     assert.ok(trinity.variableStore.FindVariable("Time"), "the renderer's globals are registered");
-    const rule = CjsTriDeviceResources.resourceIdleRule, interval = CjsTriDeviceResources.resourceSweepInterval;
-    library.SetConfiguration({ deviceResources: { idleRule: 5, sweepInterval: 20 } });
     assert.deepEqual([ CjsTriDeviceResources.resourceIdleRule, CjsTriDeviceResources.resourceSweepInterval ], [ 5, 20 ], "deviceResources configures the sweep");
-    assert.throws(() => library.SetConfiguration({ deviceResources: { idleRule: -1 } }), /Invalid configuration entry/);
-    CjsTriDeviceResources.resourceIdleRule = rule;
-    CjsTriDeviceResources.resourceSweepInterval = interval;
   }
   finally
   {
+    CjsTriDeviceResources.resourceIdleRule = rule;
+    CjsTriDeviceResources.resourceSweepInterval = interval;
     await library.Shutdown();
   }
-  assert.equal(trinity.device, null, "Shutdown stops what AttachTrinity started");
+  assert.equal(trinity.device, null, "Shutdown stops the Trinity the library started");
   assert.equal(trinity.fontManager, null);
 });

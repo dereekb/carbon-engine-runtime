@@ -182,8 +182,8 @@ test("a tick before desMan.Initialize with nothing pending does not throw", t =>
 
 test("the library's Tick is Blue's", async t =>
 {
-  const { CjsLibrary } = await import("../../src/core/CjsLibrary.js");
+  const { cjs } = await import("../../src/core/CjsLibrary.js");
   const tick = t.mock.method(blue, "Tick", () => {});
-  new CjsLibrary().Tick();
+  cjs.Tick();
   assert.equal(tick.mock.callCount(), 1);
 });

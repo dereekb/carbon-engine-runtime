@@ -261,6 +261,17 @@ export class CjsAvatarFactory
     _sculptPick = new CjsAvatarSculptPick();
 
     /**
+     * Starts the library's characters: registers the character object builders on Blue's resource manager
+     * (`registerObjectBuilders`). Ours: the library's character root, as `cjs.character`.
+     * @returns {Promise<CjsAvatarFactory>} This factory.
+     */
+    async Initialize()
+    {
+        CjsAvatarFactory.registerObjectBuilders(blue.resMan);
+        return this;
+    }
+
+    /**
      * Hands the factory its catalogue.
      * @param {CjsAvatarDataMgr} dataMgr The catalogue, its data set.
      * @returns {void}

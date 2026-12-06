@@ -6,7 +6,7 @@ import { ICjsGraphRoot } from "../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../blue/exposure/INotify.js";
 import { mat4 } from "#math/mat4";
 import { blue } from "../blue/index.js";
-import { CjsLibrary } from "../core/CjsLibrary.js";
+import { cjs } from "../core/CjsLibrary.js";
 import { EveSpaceScene } from "../trinity/eve/scene/EveSpaceScene.js";
 import { ContinueOnMainThread } from "../trinity/core/continueOnMainThread.js";
 import { TnySpaceObject } from "./objects/TnySpaceObject.js";
@@ -469,10 +469,8 @@ export class TnyScene extends ICjsGraphRoot
         }
         if (typeof source !== "string" || !source) throw new TypeError("TnyScene.SetPostProcess requires a template name, a path or null.");
 
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error("TnyScene requires an initialized CjsLibrary.");
         const path = source.includes("/") ? source : `${TnyScene.postProcessTemplates}${source}.black`;
-        const postProcess = await library.Fetch(path);
+        const postProcess = await cjs.Fetch(path);
         if (!BeClasses.DynamicCast(postProcess, Tr2PostProcess2)) throw new TypeError(`${path} is not a Tr2PostProcess2.`);
         this.wrapped.postprocess = postProcess;
         this.postProcessPath = path;
@@ -523,10 +521,8 @@ export class TnyScene extends ICjsGraphRoot
      */
     static async fetch(path, options = {})
     {
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error("TnyScene requires an initialized CjsLibrary.");
         if (typeof path !== "string" || !path) throw new TypeError("TnyScene requires a scene resource path.");
-        return TnyScene.fromWrapped(await library.Fetch(path, options));
+        return TnyScene.fromWrapped(await cjs.Fetch(path, options));
     }
 
     /**

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResOutputMemory, CjsBlueResOutputs } from "../../npm/dist/blue/index.js";
-import { CjsLibrary } from "../../npm/dist/core/index.js";
+import { cjs } from "../../npm/dist/core/index.js";
 import "../support/frameLoop.js";
 
 /** A memory output for a second protocol. */
@@ -65,18 +65,20 @@ test("Unregister and IsOutputRegistered follow the paths service's", () =>
 test("CjsLibrary's outputs configuration registers on blue.outputs and refuses another value", async t =>
 {
   const memory = new CjsBlueResOutputMemory();
-  const library = new CjsLibrary({ outputs: { files: memory } });
-  t.after(() =>
+  const library = cjs;
+  const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
+  Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() });
+  t.after(async () =>
   {
-    library.Shutdown();
+    await library.Shutdown();
     blue.outputs.UnregisterOutput(memory);
+    Object.assign(blue, previous);
   });
 
-  await library.Initialize({ resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(), sof: null });
+  await library.Initialize({ configuration: { outputs: { files: memory } }, sof: null });
 
   assert.equal(blue.outputs.IsOutputRegistered(memory), true);
-  assert.equal(library.GetConfiguration().owners.outputs, blue.outputs);
   await blue.outputs.Write("res:/written.black", new Uint8Array([ 7 ]));
   assert.deepEqual([ ...memory.Read("res:/written.black") ], [ 7 ]);
-  assert.throws(() => new CjsLibrary({ outputs: { files: {} } }), /Invalid configuration entry: outputs\.files/);
+  await assert.rejects(library.AcquireBackend({ configuration: { outputs: { files: {} } } }), /Invalid configuration entry: outputs\.files/);
 });

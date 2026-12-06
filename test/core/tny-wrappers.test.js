@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { TnyMobile } from "../../npm/dist/wrap/objects/TnyMobile.js";
 import { TnyStationary } from "../../npm/dist/wrap/objects/TnyStationary.js";
@@ -40,9 +40,9 @@ test("mobile wrapper teardown visits slots before detaching base listeners", () 
 
 test("ship acquisition preserves the library contract and starts controllers without reinitializing", async t =>
 {
-    const library = new CjsLibrary(), ship = new EveShip2();
+    const library = cjs, ship = new EveShip2();
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     const fetch = t.mock.method(library, "Fetch", async (source, received) =>
     {
         assert.equal(source, "hull:faction:race");
@@ -65,11 +65,11 @@ test("ship acquisition preserves the library contract and starts controllers wit
 
 test("ship acquisition rejects null, incompatible graphs and provider/controller failures", async t =>
 {
-    const library = new CjsLibrary();
+    const library = cjs;
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     let result = null;
-    t.mock.method(library, "Fetch", async () => result);
+    const fetch = t.mock.method(library, "Fetch", async () => result);
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), /live EveShip2/);
     result = {};
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), /live EveShip2/);
@@ -78,7 +78,7 @@ test("ship acquisition rejects null, incompatible graphs and provider/controller
     t.mock.method(result, "StartControllers", () => { throw controllerFailure; });
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), error => error === controllerFailure);
     const loadFailure = new Error("catalog failed");
-    t.mock.method(library, "Fetch", async () => { throw loadFailure; });
+    fetch.mock.mockImplementation(async () => { throw loadFailure; });
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), error => error === loadFailure);
     await assert.rejects(TnyShip.fetch({}), /exactly one of dna, resPath or typeID/);
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c", resPath: "res:/a.black" }), /exactly one of dna, resPath or typeID/);
@@ -86,14 +86,13 @@ test("ship acquisition rejects null, incompatible graphs and provider/controller
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c", skinID: 1 }), /skinID only with a typeID/);
     await assert.rejects(TnyShip.fetch({ dna: "a:b:c", graphicID: 46 }), /does not take graphicID/);
     await library.Shutdown();
-    await assert.rejects(TnyShip.fetch({ dna: "a:b:c" }), /initialized CjsLibrary/);
 });
 
 test("Fetch waits on resMan's Watch only when awaitResources is set, and forwards the rest", async t =>
 {
-    const library = new CjsLibrary(), ship = new EveShip2();
+    const library = cjs, ship = new EveShip2();
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     const { blue } = await import("../../npm/dist/blue/index.js");
     const fetch = t.mock.method(blue.resMan, "Fetch", async (_path, received) =>
     {
@@ -111,10 +110,10 @@ test("Fetch waits on resMan's Watch only when awaitResources is set, and forward
 
 test("scene acquisition and adaptation preserve the existing scene and failures", async t =>
 {
-    const library = new CjsLibrary(), scene = new EveSpaceScene();
+    const library = cjs, scene = new EveSpaceScene();
     t.after(() => scene.Destruct());
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     const options = { callerOption: {} };
     t.mock.method(library, "Fetch", async (path, received) =>
     {
@@ -161,40 +160,12 @@ test("membership uses native notifications and never clears on absent removal", 
     assert.equal(scene.RemoveObject(second), true);
 });
 
-test("shared library is published only after initialization and cleared on shutdown or failure", async t =>
-{
-    const library = new CjsLibrary(), other = new CjsLibrary();
-    t.after(() => library.Shutdown());
-    t.after(() => other.Shutdown());
-    assert.equal(CjsLibrary.instance, null);
-    await assert.rejects(TnyScene.fetch("res:/scene.black"), /initialized CjsLibrary/);
-    const initializing = library.Initialize({ sof: null, characterLibrary: null });
-    assert.equal(CjsLibrary.instance, null, "in-flight startup is not published");
-    await initializing;
-    assert.equal(CjsLibrary.instance, library);
-    await library.Shutdown();
-    assert.equal(CjsLibrary.instance, null);
-    const startupFailure = new Error("Tny test SOF initialization failed");
-    await assert.rejects(other.Initialize({
-        sof: {
-            async Initialize()
-            {
-                throw startupFailure;
-            }
-        },
-        characterLibrary: null
-    }), error => error === startupFailure);
-    assert.equal(CjsLibrary.instance, null, "failed startup must release the shared slot");
-    await other.Initialize({ sof: null, characterLibrary: null });
-    assert.equal(CjsLibrary.instance, other);
-});
-
 test("scene post process loads a template by name or path and restores the authored one", async t =>
 {
-    const library = new CjsLibrary(), nativeScene = new EveSpaceScene();
+    const library = cjs, nativeScene = new EveSpaceScene();
     t.after(() => nativeScene.Destruct());
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     const authored = new Tr2PostProcess2(), loaded = new Tr2PostProcess2();
     nativeScene.postprocess = authored;
     const paths = [];
@@ -229,10 +200,10 @@ test("scene tracks the wrappers it shows", t =>
 
 test("scene Fetch wraps each object in its most specific wrapper and adds it", async t =>
 {
-    const library = new CjsLibrary(), nativeScene = new EveSpaceScene();
+    const library = cjs, nativeScene = new EveSpaceScene();
     t.after(() => nativeScene.Destruct());
     t.after(() => library.Shutdown());
-    await library.Initialize({ sof: null, characterLibrary: null });
+    await library.Initialize({ sof: null });
     const objects = { ship: new EveShip2(), station: new EveStation2(), mobile: new EveMobile() };
     for (const object of Object.values(objects)) t.mock.method(object, "StartControllers");
     t.mock.method(library, "Fetch", async source => objects[source.split(":")[0]] ?? null);

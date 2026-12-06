@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsBlue } from "../../src/blue/services/CjsBlue.js";
 import { blue } from "../../src/blue/blue.js";
-import { CjsLibrary } from "../../src/core/CjsLibrary.js";
+import { cjs } from "../../src/core/CjsLibrary.js";
 
 test("Blue routes DNA and resource requests with their options", async () =>
 {
@@ -103,6 +103,6 @@ test("Library Fetch delegates once to Blue without interpreting the request", as
     assert.equal(received, options);
     return result;
   });
-  assert.equal(await new CjsLibrary().Fetch(value, options), result);
+  assert.equal(await cjs.Fetch(value, options), result);
   assert.equal(fetch.mock.callCount(), 1);
 });

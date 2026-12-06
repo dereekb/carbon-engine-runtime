@@ -147,7 +147,7 @@ test("each sex's default avatar builds on real content with no old character mod
     const sink = (channel, type, userData, message) => { errors.push(String(message)); };
     CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_ERR);
     t.after(() => CcpLog.UnregisterLogEcho(sink));
-    assert.equal(blue.characterLibrary, null, "no character library service is set");
+    assert.equal("characterLibrary" in blue, false, "Blue holds no character library service");
 
     for (const sex of [ "female", "male" ])
     {
@@ -169,7 +169,7 @@ test("each sex's default avatar builds on real content with no old character mod
         t.diagnostic(sex + ": " + doll.model.GetMeshes().length + " meshes, good after " + ticks + " ticks");
     }
     assert.deepEqual(errors.filter(line => /^Avatar build/u.test(line)), [], "no build errors");
-    assert.equal(blue.characterLibrary, null, "no character library service was set by the build");
+    assert.equal("characterLibrary" in blue, false, "the build set no character library service");
 
     // The hook saw the avatar load: the check below is not vacuous.
     const character = Array.from(loaded).filter(url => url.includes("/character/"));

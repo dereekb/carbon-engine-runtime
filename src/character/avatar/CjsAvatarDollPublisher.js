@@ -50,7 +50,7 @@ export class CjsAvatarDollPublisher
      * place of its target. Off by default: Carbon samples a composed target through an sRGB view of the same texture
      * (`Tr2TextureALDx11.cpp:650-660`), and so does WebGPU (`CjsWebgpuTextureAL.js:265-302, 476-487`), so neither needs
      * a copy. WebGL2 has no texture views, and the library turns this on when it attaches a WebGL2 device
-     * (`CjsLibrary.AttachTrinity`). A publisher reads it when it is made (`_publishSrgb`), with its doll; one made with it
+     * (`CjsLibrary.Initialize`). A publisher reads it when it is made (`_publishSrgb`), with its doll; one made with it
      * off makes, scans and links nothing for sRGB. Ours (extensions register).
      */
     @meta.setting({

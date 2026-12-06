@@ -27,13 +27,14 @@ export class CjsLibraryBackendStub
     }
 
     /**
-     * The `effects` configuration the stub draws: none, as nothing is translated for it.
+     * The `effects` configuration the stub draws: only the shader model `/effect/` paths resolve to, in
+     * Carbon's stub build's tree; nothing is translated for it.
      * @param {object} _entry The selected candidate.
-     * @param {string} _shaderModel The shader model `/effect/` paths resolve to.
+     * @param {string} shaderModel The shader model `/effect/` paths resolve to.
      * @returns {object} The configuration's `effects` section.
      */
-    static getEffectConfiguration(_entry, _shaderModel)
+    static getEffectConfiguration(_entry, shaderModel)
     {
-        return {};
+        return { shaderModel };
     }
 }

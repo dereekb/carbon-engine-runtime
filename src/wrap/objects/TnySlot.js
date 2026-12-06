@@ -5,7 +5,7 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../../blue/exposure/INotify.js";
 import { Copier } from "../../blue/exposure/Copier.js";
 import { blue } from "../../blue/index.js";
-import { CjsLibrary } from "../../core/CjsLibrary.js";
+import { cjs } from "../../core/CjsLibrary.js";
 import { EveTurretSet } from "../../trinity/eve/attachment/turrets/EveTurretSet.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 
@@ -212,8 +212,7 @@ export class TnySlot extends ICjsGraphRoot
      */
     async _Mount(resPath)
     {
-        const library = CjsLibrary.instance;
-        if (!library) throw new Error("TnySlot requires an initialized CjsLibrary.");
+        const library = cjs;
         const generation = this._generation;
         const set = await this._Load(library, resPath, EveTurretSet);
         if (generation !== this._generation) return false;
@@ -344,7 +343,7 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Loads a resource and returns this ship's own copy (resMan shares the loaded one).
-     * @param {CjsLibrary} library Initialized library used for resource acquisition.
+     * @param {object} library The library (`cjs`), used for resource acquisition.
      * @param {string} path Resource or collection path.
      * @param {Function|null} [Type] Required native class, or null to accept the loaded type.
      * @returns {Promise<object>}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TnySlot } from "../../npm/dist/wrap/objects/TnySlot.js";
-import { CjsLibrary } from "../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveTurretSet } from "../../npm/dist/trinity/eve/attachment/turrets/EveTurretSet.js";
@@ -19,8 +19,7 @@ function fixture(t)
     slot.owner = { wrapped: ship, identity: { dna: "hull:faction:race" }, slots: [ slot ] };
     slot.locatorName = "locator_turret_";
     slot.number = 1;
-    const library = {};
-    t.mock.getter(CjsLibrary, "instance", () => library);
+    const library = cjs;
     const previousSof = blue.sof;
     const paints = [];
     blue.sof = {

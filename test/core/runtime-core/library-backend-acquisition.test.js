@@ -47,7 +47,7 @@ test("stub acquisition produces a real sized AL back buffer, and Shutdown releas
         assert.equal(backend.name, Backend.GPU_FREE);
         assert.equal(backend.al.GetDefaultBackBuffer().GetWidth(), canvas?.width ?? 1);
         assert.equal(backend.al.GetDefaultBackBuffer().GetHeight(), canvas?.height ?? 1);
-        assert.deepEqual(configuration.effects, {});
+        assert.deepEqual(configuration.effects, { shaderModel: "depth" });
         assert.equal(backend.GetDecision().committed, true);
         assert.deepEqual(backend.GetDecision().realized, { backend: Backend.GPU_FREE });
         const destroy = t.mock.method(backend.al, "Destroy");
@@ -178,7 +178,7 @@ test("WebGL composition failure is released once by Shutdown after validation su
 
 test("each backend class gives its effect configuration", () =>
 {
-    assert.deepEqual(CjsLibraryBackendStub.getEffectConfiguration(null, "hi"), {});
+    assert.deepEqual(CjsLibraryBackendStub.getEffectConfiguration(null, "hi"), { shaderModel: "hi" });
     const webgpu = CjsLibraryBackendWebgpu.getEffectConfiguration(null, "hi");
     assert.deepEqual([ webgpu.source, webgpu.target, webgpu.shaderModel ], [ "dx11", "webgpu", "hi" ]);
     const webgl = CjsLibraryBackendWebgl.getEffectConfiguration({ configuration: { textureUnitBudget: { vertex: 16, pixel: 16 } } }, "lo");

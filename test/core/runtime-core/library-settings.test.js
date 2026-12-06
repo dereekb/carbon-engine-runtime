@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { blue, BlueOS } from "../../../npm/dist/blue/index.js";
-import { CjsLibrary } from "../../../npm/dist/core/CjsLibrary.js";
+import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
+import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
 import { CjsAudioMan } from "../../../npm/dist/audio/CjsAudioMan.js";
 import { AudGameObjResource } from "../../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../../npm/dist/global/audio/CjsWwiseSoundEngineStub.js";
@@ -52,15 +53,26 @@ function FakeBrowser(t, { webAudio = true, activated = false } = {})
   return navigator;
 }
 
+/** Realizes the stub AL under another backend's name, as the browser would realize that backend. */
+function RealizeAs(t, name)
+{
+  const create = CjsLibraryBackendStub.create;
+  t.mock.method(CjsLibraryBackendStub, "create", (backend, options) =>
+  {
+    const realized = create(backend, options);
+    if (name !== null) backend.name = name;
+    return realized;
+  });
+}
+
 test("newBloom is unavailable and held off, whatever is requested or written", async t =>
 {
-  const library = new CjsLibrary({ settings: { newBloom: true } });
+  const library = cjs;
   t.after(() => library.Shutdown());
-  await library.Initialize({ sof: null });
+  await library.Initialize({ configuration: { settings: { newBloom: true } }, sof: null });
   const settings = Tr2Renderer.getSettings();
   assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "EVE's shaders support only the old bloom" });
   assert.equal(settings.GetValue("newBloom"), false);
-  assert.equal(library.GetConfiguration().requested.settings.newBloom, true);
   settings.SetValue("newBloom", true);
   library._settingsTicker.OnTick(0, 0, null);
   assert.equal(settings.GetValue("newBloom"), false);
@@ -69,7 +81,7 @@ test("newBloom is unavailable and held off, whatever is requested or written", a
 test("audioEnabled is off by default and available with Web Audio; the library's audio always exists", async t =>
 {
   FakeBrowser(t, { webAudio: false });
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   assert.equal(library.audio.constructor, CjsAudioMan);
   assert.equal(Tr2Renderer.getSettings().GetValue("audioEnabled"), false);
@@ -83,7 +95,7 @@ test("Initialize starts the library's audio: the sound engine in audio's slot is
   const previousEngine = AudGameObjResource.backend;
   t.after(() => { AudGameObjResource.backend = previousEngine; });
   AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   await library.Initialize({ sof: null });
   assert.equal(AudGameObjResource.backend._initialized, true, "AK::SoundEngine::Init on the silent stub");
@@ -92,7 +104,7 @@ test("Initialize starts the library's audio: the sound engine in audio's slot is
 test("a saved 'on' starts audio at the first gesture, not before; 'off' stops it", async t =>
 {
   const navigator = FakeBrowser(t);
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   const calls = FakeAudio(t, library.audio);
   Tr2Renderer.getSettings().SetValue("audioEnabled", true);
@@ -116,7 +128,7 @@ test("a saved 'on' starts audio at the first gesture, not before; 'off' stops it
 test("audio waits for the application's library, and a failed enable is reported once until switched off", async t =>
 {
   FakeBrowser(t, { activated: true });
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   const calls = FakeAudio(t, library.audio, { library: null, enable: () => { throw new Error("no device"); } });
   Tr2Renderer.getSettings().SetValue("audioEnabled", true);
@@ -134,12 +146,11 @@ test("audio waits for the application's library, and a failed enable is reported
 
 test("the other backend's settings are unavailable once a backend is attached", async t =>
 {
-  const library = new CjsLibrary();
+  const library = cjs;
   t.after(() => library.Shutdown());
   assert.equal(library.GetSettingAvailability("webgpuMaxBufferSize").available, true, "no backend yet");
+  RealizeAs(t, "webgl2");
   await library.Initialize({ sof: null });
-  assert.throws(() => library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend: "metal" }), RangeError);
-  library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend: "webgl2" });
   assert.deepEqual(library.GetSettingAvailability("webgpuMaxBufferSize"), { available: false, reason: "WebGPU only" });
   assert.equal(library.GetSettingAvailability("webgl2LightAveraging").available, true);
   assert.equal(library.GetSettingAvailability("eveSpaceSceneDynamicLighting").available, true);
@@ -147,19 +158,20 @@ test("the other backend's settings are unavailable once a backend is attached", 
 
 for (const [ backend, on ] of [ [ "webgpu", false ], [ null, false ], [ "webgl2", true ] ])
 {
-  test(`the avatar's sRGB copies are off by default, and ${on ? "on" : "stay off"} once a ${backend ?? "stub"} device is attached`, async t =>
+  test(`the avatar's sRGB copies are off by default, and ${on ? "on" : "stay off"} once a ${backend ?? "stub"} backend starts`, async t =>
   {
     // A class static: a WebGL2 attach earlier in this realm (the test above) left it on.
     const previous = CjsAvatarDollPublisher.characterPublishSrgb;
     t.after(() => { CjsAvatarDollPublisher.characterPublishSrgb = previous; });
     assert.equal(Tr2Renderer.getSettings().GetSettingInfo("characterPublishSrgb").default, false);
     CjsAvatarDollPublisher.characterPublishSrgb = false;
-    const library = new CjsLibrary();
+    const library = cjs;
     t.after(() => library.Shutdown());
+    RealizeAs(t, backend);
     await library.Initialize({ sof: null });
-    library.AttachTrinity({ renderContextAL: new Tr2RenderContextALStub(), backend });
     assert.equal(CjsAvatarDollPublisher.characterPublishSrgb, on);
     assert.equal(Tr2Renderer.getSettings().GetValue("characterPublishSrgb"), on);
-    assert.equal(library.GetSettingAvailability("characterPublishSrgb").available, backend !== "webgpu");
+    // The setting is WebGL2's: GPU-free and WebGPU backends leave it unavailable.
+    assert.equal(library.GetSettingAvailability("characterPublishSrgb").available, backend === "webgl2");
   });
 }

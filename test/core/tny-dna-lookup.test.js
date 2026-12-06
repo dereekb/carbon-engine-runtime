@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../src/blue/index.js";
-import { CjsLibrary } from "../../src/core/CjsLibrary.js";
+import { cjs } from "../../src/core/CjsLibrary.js";
 import { Tny } from "../../src/wrap/services/Tny.js";
 import { TnyServiceAPI } from "../../src/wrap/services/TnyServiceAPI.js";
 import { TnyScene } from "../../src/wrap/TnyScene.js";
@@ -59,11 +59,11 @@ function setup(t, service = null)
     });
     blue.sof = { dataMgr: CATALOG };
     const native = new EveShip2(), fetched = [];
-    t.mock.getter(CjsLibrary, "instance", () => ({ Fetch: async source =>
+    t.mock.method(cjs, "Fetch", async source =>
     {
         fetched.push(source);
         return native;
-    } }));
+    });
     const client = new Tny().SetApiService(service);
     t.after(() => client.Close());
     t.mock.getter(Tny, "instance", () => client);

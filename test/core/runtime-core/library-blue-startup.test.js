@@ -2,25 +2,31 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS, BlueCallbackMan } from "../../../src/blue/index.js";
 import * as blueModule from "../../../src/blue/blue.js";
-import { CjsLibrary } from "../../../src/core/CjsLibrary.js";
+import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriTextureRes } from "../../../src/trinity/resources/texture/TriTextureRes.js";
 import { EveSOF } from "../../../src/sof/EveSOF.js";
 
 function fixture(t)
 {
-    const names = [ "resMan", "paths", "os", "callbackMan", "sof", "characterLibrary" ];
+    const names = [ "resMan", "paths", "os", "callbackMan", "sof" ];
     const previous = Object.fromEntries(names.map(name => [ name, blue[name] ]));
     Object.assign(blue, {
         resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(),
-        callbackMan: new BlueCallbackMan(), sof: null, characterLibrary: null
+        callbackMan: new BlueCallbackMan(), sof: null
     });
-    const library = new CjsLibrary({ callbackMan: { useWorkers: false, threadCount: 3, mainThreadTimeSlice: 0.002 } });
+    const library = cjs;
     t.after(async () =>
     {
         await library.Shutdown();
         Object.assign(blue, previous);
     });
     return library;
+}
+
+/** The fixture's configuration, with any further sections. */
+function configuration(sections = {})
+{
+    return { callbackMan: { useWorkers: false, threadCount: 3, mainThreadTimeSlice: 0.002 }, ...sections };
 }
 
 test("Library configures fixed Blue owners before awaiting domain startup", async t =>
@@ -50,24 +56,19 @@ test("Library configures fixed Blue owners before awaiting domain startup", asyn
             assert.equal(blue.callbackMan._ticker.mainThreadTimeSlice, 0.002);
             assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
             assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
-            assert.equal(library.GetConfiguration().initialized, false);
-            assert.equal(CjsLibrary.instance, null);
+            assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), false, "the library's tick starts last");
             await wait;
         }
     };
-    library.SetConfiguration({ resMan: { maxConcurrentLoads: 17 } });
-    const initialized = library.Initialize({ sof, resMan: new BlueResMan(), os: new BlueOS(), paths: new BluePaths() });
+    const initialized = library.Initialize({ configuration: configuration({ resMan: { maxConcurrentLoads: 17 } }), sof });
     await new Promise(resolve => setImmediate(resolve));
     release();
     assert.equal(await initialized, library);
     assert.deepEqual(events, [ "policy", "sof" ]);
     assert.deepEqual([ blue.resMan, blue.paths, blue.os, blue.callbackMan, blue.desMan ], original);
-    assert.equal(CjsLibrary.instance, library);
-    assert.equal(library.GetConfiguration().initialized, true);
+    assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), true);
     assert.equal(blue.os._tickers.filter(entry => entry.cookie === "BeCallbackMan").length, 1);
     assert.equal(blue.os._tickers.filter(entry => entry.cookie === "BeResMan").length, 1);
-    library.SetConfiguration({ settings: { activationLateValue: 0 } });
-    assert.equal(library.GetConfiguration().configured.settings.activationLateValue, 0);
 });
 
 test("Library child failure propagates without rolling back completed Blue startup", async t =>
@@ -80,12 +81,11 @@ test("Library child failure propagates without rolling back completed Blue start
             throw failure;
         }
     };
-    await assert.rejects(library.Initialize({ sof }), error => error === failure);
+    await assert.rejects(library.Initialize({ configuration: configuration(), sof }), error => error === failure);
     assert.equal(blue.sof, sof);
     assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
     assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
-    assert.equal(library.GetConfiguration().initialized, false);
-    assert.equal(CjsLibrary.instance, null);
+    assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), false);
     assert.notEqual(library.backend.al, null, "explicit Shutdown releases the acquired backend");
     await library.Shutdown();
     assert.equal(library.backend.al, null);
@@ -101,7 +101,7 @@ test("Library default SOF retains lazy configuration and receives Blue initializ
         assert.equal(received, blue);
         assert.equal(received.sof, this);
     });
-    await library.Initialize();
+    await library.Initialize({ configuration: configuration() });
     assert.equal(blue.sof.constructor, EveSOF);
     assert.equal(register.mock.callCount(), 1);
     assert.deepEqual(register.mock.calls[0].arguments, [ { lazyData: true } ]);
@@ -111,7 +111,7 @@ test("Library default SOF retains lazy configuration and receives Blue initializ
 test("Library shutdown releases its own ticker and backend while Blue stays initialized", async t =>
 {
     const library = fixture(t);
-    await library.Initialize({ sof: null });
+    await library.Initialize({ configuration: configuration(), sof: null });
     const original = [ blue.resMan, blue.os, blue.callbackMan ];
     assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), true);
     await library.Shutdown();
@@ -119,8 +119,6 @@ test("Library shutdown releases its own ticker and backend while Blue stays init
     assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
     assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
     assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), false);
-    assert.equal(CjsLibrary.instance, null);
-    assert.equal(library.GetConfiguration().initialized, false);
 });
 
 test("Blue exports no replaceable service installer", () =>

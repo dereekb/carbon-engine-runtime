@@ -4,7 +4,7 @@ import { blue } from "../../src/blue/index.js";
 import { trinity } from "../../src/trinity/CjsTrinity.js";
 import { Tr2FontManager } from "../../src/trinity/font/Tr2FontManager.js";
 import { Tr2Renderer } from "../../src/trinity/core/Tr2Renderer.js";
-import { CjsLibrary } from "../../src/core/CjsLibrary.js";
+import { cjs } from "../../src/core/CjsLibrary.js";
 import { TriStorageFlags } from "../../src/global/consts/graphics/index.js";
 
 test("Trinity shutdown ends its font singleton and leaves other font managers alone", t =>
@@ -55,18 +55,13 @@ test("Trinity shutdown ends its font singleton and leaves other font managers al
   }
 });
 
-test("Library shutdown delegates font ownership to Trinity once", async t =>
+test("Library shutdown delegates font ownership to Trinity", async t =>
 {
-  const library = new CjsLibrary();
-  library._startedTrinity = true;
   const fontShutdown = t.mock.method(Tr2FontManager, "shutdown", () =>
   {
   });
   const trinityShutdown = t.mock.method(trinity, "Shutdown", () => trinity);
-  await library.Shutdown();
+  await cjs.Shutdown();
   assert.equal(trinityShutdown.mock.callCount(), 1);
   assert.equal(fontShutdown.mock.callCount(), 0);
-  assert.equal(library._startedTrinity, false);
-  await library.Shutdown();
-  assert.equal(trinityShutdown.mock.callCount(), 1);
 });
