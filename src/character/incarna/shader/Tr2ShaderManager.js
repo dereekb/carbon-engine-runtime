@@ -1,7 +1,9 @@
 // Incarna: reconstructed from Black records. Retired from Carbon: its donor is at trinity a198e5da~1, Shader/, not yet compared. See ../README.md.
 import { exposure as be } from "#be";
+import { BlueList } from "#blue";
 import { IRoot } from "#exposure/IRoot";
 import { meta, type } from "#schema";
+import { Tr2HighLevelShader } from "./Tr2HighLevelShader.js";
 
 /**
  * Incarna's shader library: every high-level shader an Incarna material can
@@ -27,8 +29,11 @@ import { meta, type } from "#schema";
 export class Tr2ShaderManager extends IRoot
 {
 
-  /** Every high-level shader, in file order. Flags guessed. */
+  /**
+   * Every high-level shader, in file order. Carbon: m_shaderLibrary
+   * (PTr2HighLevelShaderVector, Shader/Tr2ShaderManager.h:31 at trinity a198e5da~1). Flags guessed.
+   */
   @type.list("Tr2HighLevelShader")
-  shaderLibrary = [];
+  shaderLibrary = new BlueList(Tr2HighLevelShader, { className: "Tr2HighLevelShader" });
 
 }

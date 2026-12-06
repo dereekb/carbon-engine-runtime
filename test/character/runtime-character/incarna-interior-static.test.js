@@ -379,7 +379,7 @@ function libraryNaming(name, shaderPath)
   shader.name = name;
   shader.shaderPath = shaderPath;
   const library = new Tr2ShaderManager();
-  library.shaderLibrary = [ shader ];
+  library.shaderLibrary.Append(shader);
   return library;
 }
 
@@ -414,7 +414,7 @@ function renderSetup(t, geometries = null)
 function staticWith(meshes)
 {
   const value = new Tr2InteriorStatic();
-  value.detailMeshes = meshes;
+  for (const mesh of meshes) value.detailMeshes.Append(mesh);
   return value;
 }
 

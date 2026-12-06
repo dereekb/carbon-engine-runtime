@@ -15,6 +15,7 @@ import { ITr2Pickable } from "../../../trinity/core/ITr2Pickable.js";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 import { Tr2Renderer } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
+import { Tr2Mesh } from "../../../trinity/core/mesh/Tr2Mesh.js";
 import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { Tr2PerObjectDataStandard } from "../../../trinity/core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
@@ -82,9 +83,9 @@ export class Tr2InteriorStatic extends IRoot
   @type.boolean
   display = true;
 
-  /** m_detailMeshes (PTr2MeshVector) [READWRITE, PERSIST]: the piece's meshes. */
+  /** m_detailMeshes (PTr2MeshVector, h:164) [READWRITE, PERSIST]: the piece's meshes. */
   @type.list("Tr2Mesh")
-  detailMeshes = [];
+  detailMeshes = new BlueList(Tr2Mesh, { className: "Tr2Mesh" });
 
   /**
    * m_geometryResPath (std::string) [READWRITE, PERSIST, NOTIFY]: the geometry

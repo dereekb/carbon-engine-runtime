@@ -1,7 +1,9 @@
 // Incarna: reconstructed from Black records. Retired from Carbon: its donor is at trinity a198e5da~1, Tr2HighLevelShader.h, not yet compared. See ../README.md.
 import { exposure as be } from "#be";
+import { BlueList } from "#blue";
 import { IRoot } from "#exposure/IRoot";
 import { meta, type } from "#schema";
+import { Tr2ShaderPermuteTag } from "./Tr2ShaderPermuteTag.js";
 
 /**
  * One Incarna shader as a material names it: its source, the permutation tags
@@ -49,9 +51,12 @@ export class Tr2HighLevelShader extends IRoot
   @type.path
   shaderPath = "";
 
-  /** The permutation tags, in file order. Flags guessed. */
+  /**
+   * The permutation tags, in file order. Carbon: m_permuteTags
+   * (PTr2ShaderPermuteTagVector, Tr2HighLevelShader.h:107 at trinity a198e5da~1). Flags guessed.
+   */
   @type.list("Tr2ShaderPermuteTag")
-  permuteTags = [];
+  permuteTags = new BlueList(Tr2ShaderPermuteTag, { className: "Tr2ShaderPermuteTag" });
 
   /** The pass the shader draws in: "opaque", "transparent", "shadow", "normaldepth" and others. Flags guessed. */
   @type.string
@@ -59,9 +64,12 @@ export class Tr2HighLevelShader extends IRoot
 
   /**
    * The parameters' descriptions: Tr2ShaderTexDesc and the Tr2ShaderFloat*Desc
-   * classes, in file order. Flags guessed.
+   * classes, in file order. Carbon: m_parameters
+   * (PTr2ShaderParameterDescriptionVector, Tr2HighLevelShader.h:108 at trinity a198e5da~1). This
+   * reconstruction declares no Tr2ShaderParameterDescription base, so the list admits any IRoot.
+   * Flags guessed.
    */
   @type.list("IRoot")
-  parameterDescriptions = [];
+  parameterDescriptions = new BlueList(IRoot, { className: "Tr2ShaderParameterDescription" });
 
 }

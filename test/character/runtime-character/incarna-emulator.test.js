@@ -85,7 +85,7 @@ function piece(glowColor = [ 0.7, 0.88, 1, 1 ])
   mesh.transparentAreas.push(glass);
 
   const object = new Tr2InteriorStatic();
-  object.detailMeshes = [ mesh ];
+  object.detailMeshes.Append(mesh);
   return object;
 }
 
@@ -287,7 +287,7 @@ function glowingPiece()
     list.push(area);
   }
   const object = new Tr2InteriorStatic();
-  object.detailMeshes = [ mesh ];
+  object.detailMeshes.Append(mesh);
   return object;
 }
 
@@ -339,7 +339,7 @@ function roomPiece()
   mesh.SetGeometryRes(resource);
   mesh.opaquePrepassAreas.push(area);
   const object = new Tr2InteriorStatic();
-  object.detailMeshes = [ mesh ];
+  object.detailMeshes.Append(mesh);
   return object;
 }
 
