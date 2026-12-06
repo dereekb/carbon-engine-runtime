@@ -1,0 +1,277 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  CjsLibrarySOF,
+  EveSOFDNA,
+  EveSOFDataArea,
+  EveSOFDataAreaMaterial,
+  EveSOFDataFaction,
+  EveSOFDataHull,
+  EveSOFDataLayout,
+  EveSOFDataHullExtensionPlacement,
+  EveSOFDNADescriptor,
+  EveSOFDataMaterial,
+  EveSOFDataPattern,
+  EveSOFDataRace
+} from "../../../npm/dist/sof/index.js";
+import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
+import { installSofResMan, sofCatalogue } from "../../support/sofResMan.js";
+// The object build needs every class the SOF names registered, as CjsLibrary's Blue has them.
+import "../../../npm/dist/trinity/index.js";
+import "../../../npm/dist/audio/trinity/index.js";
+
+const BASE = "res:/dx9/model/spaceobjectfactory";
+const DNA = "test:neutral:neutral";
+
+/** One record of a SOF data class, holding `fields`. */
+function record(Class, fields)
+{
+  return Object.assign(new Class(), fields);
+}
+
+/** A faction's areas, the primary area naming one material. */
+function primaryArea(material)
+{
+  const area = new EveSOFDataArea();
+  area.materials[EveSOFDataArea.AreaType.TYPE_PRIMARY] = record(EveSOFDataAreaMaterial, { material1: material });
+  return area;
+}
+
+/** The record files a small SOF folder holds, by res path; each read builds a new record, as resMan does. */
+function files()
+{
+  return {
+    [`${BASE}/generic.black`]: () => ({ genericWreckMaterial: { material1: "wreck" } }),
+    [`${BASE}/hulls/test.black`]: () => record(EveSOFDataHull, { name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
+    [`${BASE}/hulls/unused.black`]: () => record(EveSOFDataHull, { name: "unused", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
+    [`${BASE}/hulls/pod.black`]: () => record(EveSOFDataHull, { name: "pod", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
+    // A file that holds a record of another name.
+    [`${BASE}/hulls/shoe01_t1.black`]: () => record(EveSOFDataHull, { name: "shoe_t1", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }),
+    [`${BASE}/factions/neutral.black`]: () => record(EveSOFDataFaction, {
+      name: "neutral",
+      defaultPatternName: "stripes",
+      defaultPatternLayer1MaterialName: "layer1",
+      areaTypes: primaryArea("hullpaint")
+    }),
+    [`${BASE}/factions/other.black`]: () => record(EveSOFDataFaction, { name: "other" }),
+    [`${BASE}/races/neutral.black`]: () => record(EveSOFDataRace, { name: "neutral" }),
+    [`${BASE}/materials/wreck.black`]: () => record(EveSOFDataMaterial, { name: "wreck" }),
+    [`${BASE}/materials/layer1.black`]: () => record(EveSOFDataMaterial, { name: "layer1" }),
+    [`${BASE}/materials/hullpaint.black`]: () => record(EveSOFDataMaterial, { name: "hullpaint" }),
+    [`${BASE}/materials/chrome.black`]: () => record(EveSOFDataMaterial, { name: "chrome" }),
+    [`${BASE}/materials/podpaint.black`]: () => record(EveSOFDataMaterial, { name: "podpaint" }),
+    [`${BASE}/patterns/stripes.black`]: () => record(EveSOFDataPattern, { name: "stripes" }),
+    [`${BASE}/layouts/ring.black`]: () => record(EveSOFDataLayout, {
+      name: "ring",
+      placements: [
+        record(EveSOFDataHullExtensionPlacement, {
+          name: "pods",
+          locatorSetName: "pods",
+          descriptor: record(EveSOFDNADescriptor, { hull: "pod", material1: "podpaint", layout: "inner" })
+        })
+      ]
+    }),
+    [`${BASE}/layouts/inner.black`]: () => record(EveSOFDataLayout, { name: "inner", placements: [] })
+  };
+}
+
+/** Serves `files()` through resMan's LoadObject; an unknown path answers null, as LoadObject does for a missing file. */
+function serveFiles()
+{
+  const served = files();
+  return installSofResMan(path => served[path] ? served[path]() : null).requests;
+}
+
+/** A door in lazy mode. */
+function lazyDoor()
+{
+  const sof = new CjsLibrarySOF();
+  sof.lazyData = true;
+  return sof;
+}
+
+test("the mode is read from the setting when a door is made", () =>
+{
+  const saved = CjsLibrarySOF.lazyData;
+  try
+  {
+    CjsLibrarySOF.lazyData = false;
+    assert.equal(new CjsLibrarySOF().lazyData, false);
+    CjsLibrarySOF.lazyData = true;
+    assert.equal(new CjsLibrarySOF().lazyData, true);
+  }
+  finally
+  {
+    CjsLibrarySOF.lazyData = saved;
+  }
+  assert.equal(CjsLibrarySOF.dataPath, `${BASE}/data.black`);
+});
+
+test("lazy Initialize reads generic.black and its generic wreck materials, nothing else", async () =>
+{
+  const reads = serveFiles();
+  const sof = await lazyDoor().Initialize();
+  assert.deepEqual(reads, [`${BASE}/generic.black`, `${BASE}/materials/wreck.black`]);
+  assert.equal(sof.factory.dataMgr.HasGenericData(), true);
+  assert.equal(sof.factory.dataMgr.HasMaterialData("wreck"), true);
+});
+
+test("a lazy DNA request fetches only what the DNA needs, once", async () =>
+{
+  const reads = serveFiles();
+  const sof = await lazyDoor().Initialize();
+  reads.length = 0;
+
+  const values = await sof.BuildValuesFromDNA(`${DNA}:material?chrome;none`);
+  assert.ok(values);
+  assert.deepEqual([...reads].sort(), [
+    `${BASE}/factions/neutral.black`,
+    `${BASE}/hulls/test.black`,
+    `${BASE}/materials/chrome.black`,
+    `${BASE}/materials/hullpaint.black`,
+    `${BASE}/materials/layer1.black`,
+    `${BASE}/patterns/stripes.black`,
+    `${BASE}/races/neutral.black`
+  ]);
+
+  reads.length = 0;
+  assert.deepEqual(await sof.BuildValuesFromDNA(`${DNA}:material?chrome;none`), values);
+  assert.deepEqual(reads, [], "the manager holds every record now");
+});
+
+test("a lazy DNA request walks each layout's placements, nested layouts included", async () =>
+{
+  const reads = serveFiles();
+  const sof = await lazyDoor().Initialize();
+  reads.length = 0;
+
+  assert.equal(await sof.ValidateDNA(`${DNA}:layout?ring`), true);
+  for (const path of [ "layouts/ring", "layouts/inner", "hulls/pod", "materials/podpaint" ])
+  {
+    assert.ok(reads.includes(`${BASE}/${path}.black`), `${path} is read`);
+  }
+  assert.equal(reads.includes(`${BASE}/hulls/unused.black`), false);
+});
+
+test("missing parts follow Carbon's nulls: the build answers null and nothing throws", async () =>
+{
+  serveFiles();
+  const sof = await lazyDoor().Initialize();
+  assert.equal(await sof.BuildValuesFromDNA("missing:neutral:neutral"), null);
+  assert.equal(await sof.BuildValuesFromDNA("test:neutral"), null, "a DNA that does not parse fetches nothing");
+  assert.equal(await sof.FetchHull("missing"), null);
+});
+
+test("the object build builds the object the values describe", async () =>
+{
+  serveFiles();
+  const sof = await lazyDoor().Initialize();
+  const object = await sof.BuildFromDNA(DNA);
+  assert.ok(object);
+  assert.equal(getRegisteredClassName(object.constructor), "EveShip2");
+});
+
+test("full mode installs data.black with Carbon's LoadData and reads nothing per record", async () =>
+{
+  const catalogue = sofCatalogue({
+    generic: {},
+    hull: [ record(EveSOFDataHull, { name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }) ],
+    faction: [ record(EveSOFDataFaction, { name: "neutral" }) ],
+    race: [ record(EveSOFDataRace, { name: "neutral" }) ],
+    material: [], pattern: [], layout: []
+  });
+  const reads = installSofResMan(path => path === CjsLibrarySOF.dataPath ? catalogue : null).requests;
+  const sof = new CjsLibrarySOF();
+  sof.lazyData = false;
+  await sof.Initialize();
+  assert.deepEqual(reads, [ CjsLibrarySOF.dataPath ]);
+
+  assert.ok(await sof.BuildValuesFromDNA(DNA));
+  assert.equal(await sof.BuildValuesFromDNA("missing:neutral:neutral"), null);
+  assert.deepEqual(reads, [ CjsLibrarySOF.dataPath ], "full mode fetches no record");
+  assert.deepEqual(await sof.FetchHullNames(), [ "test" ]);
+  assert.deepEqual(await sof.FetchFactionNames(), [ "neutral" ]);
+});
+
+test("Fetch[Kind] installs the record and answers its values; a file of another name installs under its own", async () =>
+{
+  serveFiles();
+  const sof = await lazyDoor().Initialize();
+
+  const hull = await sof.FetchHull("test");
+  assert.equal(hull._type, "EveSOFDataHull");
+  assert.equal(hull.name, "test");
+  assert.equal(sof.factory.dataMgr.HasHullData("test"), true);
+  assert.equal((await sof.FetchFaction("neutral")).defaultPatternName, "stripes");
+  assert.equal((await sof.FetchMaterial("chrome")).name, "chrome");
+  assert.equal((await sof.FetchPattern("stripes")).name, "stripes");
+  assert.equal((await sof.FetchRace("neutral")).name, "neutral");
+  assert.equal((await sof.FetchLayout("inner")).name, "inner");
+
+  assert.equal((await sof.FetchHull("shoe01_t1")).name, "shoe_t1");
+  assert.equal(sof.factory.dataMgr.HasHullData("shoe_t1"), true);
+  assert.equal(sof.factory.dataMgr.HasHullData("shoe01_t1"), false);
+});
+
+test("Fetch[Kind]Names lists the folders through the door's paths, and names a record once its file is read", async () =>
+{
+  const served = files();
+  installSofResMan(path => served[path] ? served[path]() : null);
+  const listed = [];
+  const paths = {
+    GetDirectoryContents(directory, results = new Set())
+    {
+      listed.push(directory);
+      const prefix = `${directory}/`;
+      for (const path of Object.keys(served))
+      {
+        if (path.startsWith(prefix)) results.add(path.slice(prefix.length));
+      }
+      results.add("notes.txt");
+      return results;
+    }
+  };
+  const sof = lazyDoor();
+  sof.paths = paths;
+  await sof.Initialize();
+
+  assert.deepEqual(await sof.FetchHullNames(), [ "pod", "shoe01_t1", "test", "unused" ]);
+  assert.deepEqual(listed, [ `${BASE}/hulls` ]);
+  await sof.FetchHull("shoe01_t1");
+  assert.deepEqual(await sof.FetchHullNames(), [ "pod", "shoe_t1", "test", "unused" ], "the folder names the record it read");
+  assert.deepEqual(await sof.FetchMaterialNames(), [ "chrome", "hullpaint", "layer1", "podpaint", "wreck" ]);
+  assert.deepEqual(await sof.FetchLayoutNames(), [ "inner", "ring" ]);
+});
+
+test("the turret doors fetch the faction before the factory applies it", async () =>
+{
+  const reads = serveFiles();
+  const sof = await lazyDoor().Initialize();
+  reads.length = 0;
+  const asked = [];
+  const turret = { ApplySofTurretMaterial: lookup => asked.push(lookup) };
+  await sof.SetupTurretMaterialFromFaction(turret, "neutral");
+  assert.equal(asked.length, 1);
+  assert.ok(reads.includes(`${BASE}/factions/neutral.black`));
+  await sof.SetupTurretMaterialFromDNA(turret, DNA);
+  assert.equal(asked.length, 2);
+});
+
+test("EveSOFDNA.parse reads the names without a manager, with the parse error Setup records", () =>
+{
+  const parsed = EveSOFDNA.parse("Test;Other:Neutral:Race:mesh?a;b:pattern?p;m1;m2");
+  assert.equal(parsed.parseError, null);
+  assert.deepEqual(parsed.hullNames, [ "test", "other" ]);
+  assert.equal(parsed.factionName, "neutral");
+  assert.equal(parsed.raceName, "race");
+  assert.deepEqual(parsed.commands.get("material"), [ "a", "b" ]);
+  assert.deepEqual(parsed.commands.get("pattern"), [ "p", "m1", "m2" ]);
+
+  assert.equal(EveSOFDNA.parse("a:b").parseError, "not-enough-parts");
+  assert.equal(EveSOFDNA.parse("a:b:c:material").parseError, "malformed-command");
+  assert.equal(EveSOFDNA.parse(":b:c").parseError, "missing-hull");
+
+  const dna = new EveSOFDNA();
+  dna.Setup("a:b", null);
+  assert.equal(dna.GetParseError(), "not-enough-parts");
+});
