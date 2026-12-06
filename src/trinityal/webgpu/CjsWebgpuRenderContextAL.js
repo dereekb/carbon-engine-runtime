@@ -85,6 +85,7 @@ import { Tr2PipelineStatsQueryAL } from "../Tr2PipelineStatsQueryAL/index.js";
 //   backend too, so a WebGPU spelling is the faithful thing, not a divergence.
 
 import { meta } from "#schema";
+import { Tr2RenderContextAL } from "../Tr2RenderContextAL.js";
 import { isTyped } from "#utils/is";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
@@ -3139,6 +3140,18 @@ export class CjsWebgpuRenderContextAL
   }
 
   /**
+   * C++ destruction: the bound targets, swap chain and device objects go.
+   *
+   * Carbon: ~Tr2RenderContextAL (trinity/trinityal/metal/Tr2RenderContextMetal.mm:85-111).
+   * @adapted Destroy releases this backend's bound state and device objects, as the dx11 and dx12 destructors call Destroy (Tr2RenderContextDx11.cpp:796-799).
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Destroy();
+  }
+
+  /**
    * Binds the default back buffer at slot zero and clears every other slot.
    *
    * Carbon calls this from `BeginScene` (`Tr2RenderContextMetal.mm:860-864`),
@@ -3904,4 +3917,7 @@ export class CjsWebgpuRenderContextAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // Donor: metal/Tr2RenderContextMetal.mm and Tr2PrimaryRenderContextMetal.mm, with stub/Tr2RenderContextStub.cpp where Metal does platform work WebGPU has no counterpart for (bindless resources, acceleration structures, upscaling, GPU state markers: the stub answers are the ones used). Implemented: Metal's (or the stub's) bodies, including the render-target and depth-stencil stacks and the frame numbers. NotSupported: DispatchRays (WebGPU has no ray tracing). Adapted: everything that drives the WebGPU command encoder or the raster pipeline state, which the trinity-abstraction-layer decision records as the one sanctioned gap (SetRenderStates, SetRenderState, SetTopology, SetStreamSource, SetIndices__Stride, the draws, which also record no CCP_STATS counters), device loss and recreation (CreateDevice, IsValid), the canvas back buffer (SetPresentParameters, GetDefaultBackBuffer, GetBackBufferFormat, Present), BeginScene/EndScene (command encoder creation and submit, the bind-group sweep), the out-parameter getters, and the markers (WebGPU has debug markers where Metal's AddGpuMarker is empty).
-meta.define("CjsWebgpuRenderContextAL")(CjsWebgpuRenderContextAL);
+meta.define({
+  name: "CjsWebgpuRenderContextAL",
+  inherit: [ Tr2RenderContextAL ]
+})(CjsWebgpuRenderContextAL);

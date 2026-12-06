@@ -46,6 +46,7 @@ import { Tr2StubPlatformCaps } from "../Tr2CapsALStub.js";
 
 
 import { meta } from "#schema";
+import { Tr2RenderContextAL } from "../../Tr2RenderContextAL.js";
 import { ALResult, Failed, Tr2BitmapDimensions, Tr2BufferALStub, Tr2CapsALStub, Tr2ConstantBufferALStub, Tr2ConstantUsageAL, Tr2FenceALStub, Tr2SamplerStateALStub, Tr2ShaderALStub, Tr2ShaderProgramALStub, Tr2TextureALStub, Tr2VertexLayoutALStub } from "../../../trinityal/index.js";
 import { SamplerDescriptionKey } from "../../Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { Tr2MsaaDesc } from "../../Tr2HalHelperStructures/Tr2MsaaDesc.js";
@@ -1804,4 +1805,7 @@ export class Tr2RenderContextALStub
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2RenderContextStub.cpp:25-465 and .h:89-298 (the stub context: every drawing, state and upscaling call succeeds or fails exactly as Carbon's stub does). Adapted: the device calls that this port records (render targets, depth stencil, viewport, render states, clear and draw counters, stack sizes, which Carbon's stub reports as 0), CreateDevice/SetPresentParameters (no adapter or window argument, no OnContextCreated event), the out-parameter getters (GetRenderTargetSize, GetViewport, GetUpscalingSetup return their values), RenderPassHint and DrawIndexedInstanced/DrawIndexedPrimitiveUP (Carbon's overloads are one method). RunComputeShader and RunComputeShaderIndirect return E_FAIL, matching Carbon's stub (h:171-178).
-meta.define("Tr2RenderContextALStub")(Tr2RenderContextALStub);
+meta.define({
+  name: "Tr2RenderContextALStub",
+  inherit: [ Tr2RenderContextAL ]
+})(Tr2RenderContextALStub);

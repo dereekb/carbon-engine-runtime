@@ -60,6 +60,7 @@ import { Tr2PipelineStatsQueryALWebgl2 } from "./Tr2PipelineStatsQueryALWebgl2.j
 // shader reads it yet.
 
 import { meta } from "#schema";
+import { Tr2RenderContextAL } from "../Tr2RenderContextAL.js";
 import { CompareFunc, CullMode, FillMode, HasFlag, PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { float32FromBits } from "#utils/bytes";
 import { ALResult, Failed } from "../ALResult.js";
@@ -3043,7 +3044,22 @@ export class Tr2RenderContextALWebgl2
 
     return true;
   }
+
+  /**
+   * C++ destruction: Carbon's dx11 destructor calls Destroy.
+   *
+   * Carbon: ~Tr2RenderContextAL (trinity/trinityal/dx11/Tr2RenderContextDx11.cpp:796-799).
+   * @implemented
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Destroy();
+  }
 }
 
 // States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, GetBackBufferFormat (UNKNOWN before the back buffer exists), SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetSrv and SetSampler), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, GetGpuPageFaultResource, AddGpuMarker).
-meta.define("Tr2RenderContextALWebgl2")(Tr2RenderContextALWebgl2);
+meta.define({
+  name: "Tr2RenderContextALWebgl2",
+  inherit: [ Tr2RenderContextAL ]
+})(Tr2RenderContextALWebgl2);
