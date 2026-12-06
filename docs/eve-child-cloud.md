@@ -9,10 +9,11 @@ Summary: Geometry, LOD, constant data, lifecycle, validation and explicit remain
 It is separate from the raymarched `EveChildCloud2` implementation.
 
 The child owns its vertex buffer, LOD index buffers and declaration through the
-Trinity abstraction layer. Construction registers the device-resource lifetime;
-`Initialize` and notified `preTesselationLevel` changes recreate geometry.
-`Destruct` releases ownership and unregisters the resource. Importing the module
-creates no device resources.
+Trinity abstraction layer. It registers as a device resource on first use, and
+the device tick creates them in `_OnPrepareResources`. `Initialize` and notified
+`preTesselationLevel` changes drop them and, on a prepared child, prepare them
+again. Idle release and the child's `_Destructor` release them. Importing the
+module creates no device resources.
 
 After updating the child and its visibility, `GetRenderables` includes it only
 when geometry is ready. `GetPerObjectData` leases a 76-float payload from the

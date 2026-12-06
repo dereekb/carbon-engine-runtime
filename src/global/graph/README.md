@@ -126,8 +126,8 @@ with `return super.OnDestruct(options)`, or `return true` in a class with no par
 the body of its Carbon destructor), then its typed storage members in reverse declaration order, then its
 bases. A `_Destructor` never calls super or another level's. Embedded values end with the owner; ordinary
 references enter the claims queue. Resource owners unregister their links; resMan owns resource ending.
-`CjsGraph.destruct` and `CjsGraph.finalDelete` remain only for device resources and pathless resources,
-whose ending is not yet ruled.
+`CjsGraph.destruct` and `CjsGraph.finalDelete` remain for pathless resources their owner alone holds, whose
+ending is not yet ruled; device resources do not use them.
 
 `defineLifetime(ctor, { name, bases, destructor })` registers constructor-based ancestry
 on a class with no define, on its record. A define records its class's lifetime itself
