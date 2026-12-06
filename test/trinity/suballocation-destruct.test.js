@@ -3,6 +3,7 @@ import test from "node:test";
 import { Tr2RenderContext } from "../../npm/dist/trinity/index.js";
 import { Tr2SuballocatedBuffer } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("allocation public destruction returns its range once and preserves other allocations", () =>
 {
@@ -28,7 +29,7 @@ test("allocation public destruction returns its range once and preserves other a
     peer.Destruct();
     assert.equal(parent._allocators[0].GetAllocatedMemory(), 0);
   }
-  finally { parent.Destruct(); }
+  finally { blue.desMan.FinalDelete(parent); }
 });
 
 

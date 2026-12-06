@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2Blitter, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("blitter hook unregisters its globals while preserving unrelated variables", () =>
 {
@@ -14,15 +15,15 @@ test("blitter hook unregisters its globals while preserving unrelated variables"
   assert.ok(store.FindVariable("mipLevel"));
   try
   {
-    blitter.Destruct();
-    blitter.Destruct();
+    assert.equal(blue.desMan.FinalDelete(blitter), true);
+    assert.equal(blue.desMan.FinalDelete(blitter), false);
     assert.equal(store.FindVariable("BlitSource"), null);
     assert.equal(store.FindVariable("mipLevel"), null);
     assert.equal(store.FindVariable("BlitterDestructPeer"), peer);
   }
   finally
   {
-    blitter.Destruct();
+    blue.desMan.FinalDelete(blitter);
     store.UnregisterVariable("BlitterDestructPeer");
   }
 });
