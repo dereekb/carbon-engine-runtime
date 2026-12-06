@@ -467,13 +467,14 @@ export class Tny
 
     /**
      * Adds the frame's draw to the device's recurring render jobs and starts
-     * pumping Blue once per animation frame. Trinity is registered for Blue's
-     * tick (trinity.Initialize) and runs the device's jobs, so the draw happens
-     * inside PumpOS; the scene driver updates the scene and camera itself.
+     * ticking the library once per animation frame (CjsLibrary.Tick, which pumps
+     * Blue). Trinity is registered for Blue's tick (trinity.Initialize) and runs
+     * the device's jobs, so the draw happens inside the pump; the scene driver
+     * updates the scene and camera itself.
      */
     _Start()
     {
-        const { Tr2RenderJobs, TriRenderJob, TriStepPythonCB, blue, trinity } = this._engine;
+        const { Tr2RenderJobs, TriRenderJob, TriStepPythonCB, trinity } = this._engine;
         const device = trinity.device;
         const step = new TriStepPythonCB();
 
@@ -488,7 +489,7 @@ export class Tny
         let previous = globalThis.performance.now();
         const tick = now =>
         {
-            // The next frame first, so a throw out of PumpOS does not end the loop.
+            // The next frame first, so a throw out of the tick does not end the loop.
             this._frame = globalThis.requestAnimationFrame(tick);
             this._FitCanvas();
             // Queued pointer and held-key input moves the camera before the driver updates it.
@@ -496,7 +497,7 @@ export class Tny
             previous = now;
             const focus = this.focus?.wrapped.worldPosition;
             const before = focus ? [ focus[0], focus[1], focus[2] ] : null;
-            blue.os.PumpOS();
+            this.library.Tick();
             this._Follow(before);
             // What the content changed by itself (a docker docking the ship) reaches the UI.
             if (this.scene) this.scene.Sync();
