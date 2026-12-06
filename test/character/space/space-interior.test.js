@@ -3,16 +3,15 @@
 // space scene's frustum, and hands the visible ones to the scene as renderables, so the space batch lists
 // (`createSpaceSceneDriver`'s) collect their batches.
 //
-// Not tested here: the Depth prepass, which needs the avatar routed to the space entries (plan item 6.6); an Incarna
-// cell from real content (the cell case mocks its members' calls).
+// Not tested here: the Depth prepass, which needs the avatar routed to the space entries (plan item 6.6); cells, which
+// wait for our own cell class.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the avatar test reads the character content
 // through tools-core's service and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Its
 // setup is part-failure.test.js's.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior, Tr2IntSkinnedObject } from "../../../npm/dist/character/index.js";
-import { Tr2InteriorCell, Tr2InteriorStatic } from "../../../npm/dist/character/incarna/index.js";
+import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import {
     EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity
@@ -191,44 +190,6 @@ test("an EveSpaceScene takes the interior in its objects; empty, it sits at the 
     interior.GetModelCenterWorldPosition(centre);
     assert.deepEqual(Array.from(centre), [ 0, 0, 0 ]);
     assert.deepEqual(interior.GetRenderables__Impostors([], null), []);
-});
-
-test("cells update before the dynamics, their statics in the frustum are drawn, and their box is the interior's", t =>
-{
-    // Incarna's order (Interior/Tr2InteriorScene.cpp:357-427 at trinity 24d033fa~1); the members' own calls are mocked.
-    const interior = new CjsSpaceInterior();
-    const cell = new Tr2InteriorCell();
-    const inside = new Tr2InteriorStatic(), outside = new Tr2InteriorStatic();
-    const dynamic = new Tr2IntSkinnedObject();
-    const calls = [];
-    t.mock.method(cell, "UpdateBoundingBox", () => calls.push([ "box" ]));
-    t.mock.method(cell, "Update", time => calls.push([ "cell", time ]));
-    t.mock.method(cell, "GetBoundingBox", (min, max) => { vec3.set(min, 0, 0, 4); vec3.set(max, 2, 1, 6); return true; });
-    t.mock.method(dynamic, "PrePhysicsUpdate", time => calls.push([ "pre", time ]));
-    t.mock.method(dynamic, "PostPhysicsUpdate", (time, physics) => calls.push([ "post", time, physics ]));
-    t.mock.method(dynamic, "SetLOD", frustum => calls.push([ "lod", frustum ]));
-    t.mock.method(dynamic, "IsInFrustum", () => false);
-    t.mock.method(dynamic, "GetWorldBoundingBox", (min, max) => { vec3.set(min, -1, -1, -1); vec3.set(max, 1, 1, 1); return true; });
-    t.mock.method(inside, "IsInFrustum", () => true);
-    t.mock.method(outside, "IsInFrustum", () => false);
-    cell.statics.Append(inside);
-    cell.statics.Append(outside);
-    interior.cells.Append(cell);
-    interior.AddDynamic(dynamic);
-
-    const frustum = new TriFrustum();
-    const context = { GetTime: () => 7 * FRAME, GetFrustum: () => frustum };
-    interior.UpdateSyncronous(context);
-    assert.deepEqual(calls, [ [ "box" ], [ "cell", 7 * FRAME ], [ "pre", 7 * FRAME ], [ "post", 7 * FRAME, null ] ]);
-
-    calls.length = 0;
-    interior.UpdateVisibility(context, null);
-    assert.deepEqual(calls, [ [ "lod", frustum ] ], "each dynamic picks its model from the space frustum");
-    assert.deepEqual(interior.GetRenderables__Impostors([], null), [ inside ], "the cell's static in the frustum, not the one outside");
-
-    const min = vec3.create(), max = vec3.create();
-    assert.equal(interior.GetLocalBoundingBox(min, max), true);
-    assert.deepEqual([ ...min, ...max ], [ -1, -1, -1, 2, 1, 6 ], "the union of the cell's box and the dynamic's");
 });
 
 test("an avatar in the interior draws in the space scene's batch lists while in the frustum, and leaves them when culled or removed", { skip, timeout: 3600000 }, async t =>
