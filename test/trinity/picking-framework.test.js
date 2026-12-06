@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
 import { EveSpaceScene, EvePendingPickingReadback, Tr2RenderContext, Tr2PrimitiveScene,
-  Tr2PerObjectData, ITr2PickableScene } from "../../npm/dist/trinity/index.js";
+  Tr2PerObjectData, ITr2PickableScene, TriDevice } from "../../npm/dist/trinity/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 
 function Pixel(objectId, areaId)
@@ -47,6 +47,18 @@ test("legacy BGRA decode preserves both byte pairs and native minus-one offsets"
   assert.deepEqual(request.DecodeResult__ObjectId(new Uint8Array(4), null, false, null), [null, 0, 0]);
   assert.deepEqual(request.DecodeResult__ObjectId(new Uint8Array([0, 1, 0, 0]), null, false, null), [expected, 0xffffffff, 0]);
   assert.deepEqual(request.DecodeResult__ObjectId(new Uint8Array([255, 255, 255, 255]), null, false, null), [null, 0, 0]);
+});
+
+test("a legacy request's by-value pick buffers are deleted by its member release", () =>
+{
+  const request = new EvePendingPickingReadback(0, 0, "objectId");
+  const buffers = [request.mainPickBuffer, request.debugPickBuffer];
+  buffers.forEach(buffer => buffer.KeepAlive());
+  assert.ok(buffers.every(buffer => TriDevice.GetResourcesRegistered().includes(buffer)));
+  request.Destruct();
+  assert.ok(buffers.every(buffer => !TriDevice.GetResourcesRegistered().includes(buffer)));
+  assert.equal(request.mainPickBuffer, null);
+  assert.equal(request.debugPickBuffer, null);
 });
 
 test("legacy debug precedence and immediate versus retained instanced traceback follow the old revision", t =>

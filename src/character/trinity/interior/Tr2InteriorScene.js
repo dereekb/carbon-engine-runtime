@@ -19,7 +19,6 @@ import { PixelFormat, DepthStencilFormat } from "#consts/render-context";
 import { Tr2RenderTarget } from "../../../trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../../trinity/core/device/Tr2DepthStencil.js";
 import { Tr2DeviceResource } from "../../../trinity/core/device/Tr2DeviceResource.js";
-import { TriDevice } from "../../../trinity/core/device/TriDevice.js";
 import { Tr2DeviceResourceState } from "../../../trinity/core/device/deviceResourceState.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
 import { Tr2DebugRenderer } from "../../../trinity/core/line/Tr2DebugRenderer.js";
@@ -188,10 +187,11 @@ export class Tr2InteriorScene extends IInitialize
   _pickingBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
   /**
-   * Native m_pickBuffer (h:269, cpp:126): a one-pixel float target, cleared to zero (cpp:160).
+   * Native m_pickBuffer (h:270, cpp:126): a one-pixel float target, cleared to zero (cpp:160). Held by value.
    *
    * @carbon
    */
+  @type.object.embed("Tr2PickBuffer")
   _pickBuffer = new Tr2PickBuffer(PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT, 1);
 
   /** @carbon */
@@ -1907,8 +1907,7 @@ export class Tr2InteriorScene extends IInitialize
     this._primaryRenderBatches.Clear();
     this._pickingBatches.Clear();
     this._opaquePickingBatches.Clear();
-    // m_pickBuffer is a by-value device resource: its destructor unregisters and releases it.
-    TriDevice.UnregisterResource(this._pickBuffer);
+    this._pickBuffer.ReleaseResources();
     const store = Tr2VariableStore.globalStore();
     for (let index = 0; index < 4; index++) store.FindVariable(`SpotlightShadow${index}`).SetValue(null);
     this.dynamics.SetNotify(null);

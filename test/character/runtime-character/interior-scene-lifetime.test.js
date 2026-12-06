@@ -21,12 +21,15 @@ test("public interior teardown releases owned shadows before unregistering its d
     t.mock.method(target, "Destroy", () => order.push("shadow"));
     scene.lightRenderTargets.Append(target);
     const targets = scene.lightRenderTargets;
+    const picker = scene._pickBuffer;
+    picker.KeepAlive();
     scene.Destruct();
     scene.Destruct();
     assert.deepEqual(order, ["shadow", "base"], "the second Destruct answers false and repeats nothing");
     assert.equal(targets.length, 0);
     assert.equal(scene.lightRenderTargets, null, "member release lets go of the list");
     assert.equal(TriDevice.GetResourcesRegistered().includes(scene), false);
+    assert.equal(TriDevice.GetResourcesRegistered().includes(picker), false, "member release deletes the by-value picker");
     assert.equal(scene.IsGood(), false, "final scene teardown must not re-register the device resource");
 });
 

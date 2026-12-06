@@ -1,11 +1,10 @@
 // Source: trinity/trinity/Eve/EvePicking.h
 // Source: trinity/trinity/Eve/EveSpaceScene.cpp (PerformPicking)
 import { BeClasses } from "../../../../global/blueexposure/registry.js";
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2ReadbackAL } from "#trinityal";
 import { PixelFormat } from "#consts/render-context";
 import { Tr2PickBuffer } from "../../../core/scene/Tr2PickBuffer.js";
-import { TriDevice } from "../../../core/device/TriDevice.js";
 
 // No identity registry: a sequence only distinguishes independently retained
 // requests. Refuse exhaustion instead of reusing a sequence still in flight.
@@ -21,10 +20,23 @@ export class EvePendingPickingReadback
   readback = new Tr2ReadbackAL();
   sequence = 0;
 
-  /** Pre-92483097 request-owned buffers and retained collision/traceback records. */
-  mainPickBuffer = null;
+  /**
+   * Pre-92483097 m_debugPickBuffer (EvePicking.h:31): held by value; null on the pointer framework, which has none.
+   * @type {?Tr2PickBuffer}
+   */
+  @type.object.embed("Tr2PickBuffer")
   debugPickBuffer = null;
+
+  /**
+   * Pre-92483097 m_mainPickBuffer (EvePicking.h:37): held by value and declared after the debug buffer, so it ends first; null on the pointer framework.
+   * @type {?Tr2PickBuffer}
+   */
+  @type.object.embed("Tr2PickBuffer")
+  mainPickBuffer = null;
+
   debugReadback = new Tr2ReadbackAL();
+
+  /** Pre-92483097 retained collision/traceback records. */
   collisionSet = [];
   instancedTraceback = [];
   debugLineObjects = [];
@@ -186,8 +198,6 @@ export class EvePendingPickingReadback
   _Destructor()
   {
     this.Unmap();
-    if (this.mainPickBuffer) TriDevice.UnregisterResource(this.mainPickBuffer);
-    if (this.debugPickBuffer) TriDevice.UnregisterResource(this.debugPickBuffer);
     this.blueObjects.length = 0;
     this.collisionSet.length = this.instancedTraceback.length = 0;
     this.debugLineObjects.length = this.debugTriangleObjects.length = 0;

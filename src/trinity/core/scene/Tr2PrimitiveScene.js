@@ -232,13 +232,13 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * Explicit destruction releases the owned picker and device registration.
    *
    * Carbon: ~Tr2PrimitiveScene (trinity/trinity/Tr2PrimitiveScene.cpp:38-44).
-   * @adapted The batches and allocator are embedded members, so member release ends them where Carbon's CCP_DELETE does. The picker is a by-value device resource that is not a graph root: unregistering it releases it, as its destructor does (Tr2PickBuffer.cpp:18-21).
+   * @adapted The batches and allocator are embedded members, so member release ends them where Carbon's CCP_DELETE does. The picker is an embedded member too: member release deletes it after this body.
    * @returns {void}
    */
   _Destructor()
   {
     this.ReleaseResources();
-    TriDevice.UnregisterResource(this._pickBuffer);
+    this._pickBuffer.ReleaseResources();
     this._opaqueBatches.Clear();
     this._pickingBatches.Clear();
   }
