@@ -54,7 +54,7 @@ import { TriProjection } from "../../../trinity/core/view/TriProjection.js";
 import { Tr2InteriorLightSource } from "./Tr2InteriorLightSource.js";
 import { Tr2SkinnedObject } from "../trinityCore/Tr2SkinnedObject.js";
 import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
-import { Tr2InteriorCell } from "../../incarna/interior/Tr2InteriorCell.js";
+import { CjsSpaceInteriorCell } from "../../space/CjsSpaceInteriorCell.js";
 
 /** RenderShadows' light up vector (cpp:744). */
 const Z_UP = vec3.fromValues(0, 0, 1);
@@ -385,10 +385,11 @@ export class Tr2InteriorScene extends IInitialize
    * the scene draws them through their cells.
    *
    * Incarna: retired from current Carbon. Donor: Interior/Tr2InteriorScene_Blue.cpp:410
-   * at trinity 24d033fa~1, removed in 24d033fa with Tr2InteriorCell.
+   * at trinity 24d033fa~1, removed in 24d033fa with Tr2InteriorCell. The cells are
+   * CjsSpaceInteriorCell placeholders until our own cell class exists.
    */
-  @type.list("Tr2InteriorCell")
-  cells = new BlueList(Tr2InteriorCell, { className: "Tr2InteriorCell" });
+  @type.list("CjsSpaceInteriorCell")
+  cells = new BlueList(CjsSpaceInteriorCell, { className: "CjsSpaceInteriorCell" });
 
   /** m_lights (PITr2InteriorLightVector) [READ, PERSIST, NOTIFY] */
 
