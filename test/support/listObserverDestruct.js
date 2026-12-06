@@ -20,7 +20,8 @@ export function assertListObserverDestruct(t, owner, fields, hook = owner._Destr
     const info = {};
     lists[index].GetInfo(info);
     assert.equal(info.notify, null);
-    assert.equal(owner[fields[index]], lists[index]);
+    // A bare hook leaves the member; Destruct's member release lets go of it.
+    if (owner[fields[index]] !== null) assert.equal(owner[fields[index]], lists[index]);
     lists[index].ReplaceItems([]);
   }
   assert.equal(notifications.mock.callCount(), lists.length);

@@ -48,10 +48,12 @@ test("effect teardown detaches shared material resources and cached handles whil
     assert.equal(parameter.usedByCurrentEffect, false);
     // Existing Tr2Effect.Destruct (6f2915406:289-301) cleared these ownership slots.
     assert.equal(effect.effectResource, null);
-    assert.equal(effect.resources, resources);
-    assert.equal(effect.parameters, parameters);
+    // Member release ends both lists and lets go of what they held.
+    assert.equal(effect.resources, null);
+    assert.equal(effect.parameters, null);
     assert.equal(resources.length, 0);
-    assert.equal(parameters.length, 1);
+    assert.equal(parameters.length, 0);
+    assert.equal(parameter.IsPendingDestruct(), true, "a let-go parameter waits for the claims pass");
     assert.deepEqual(manager.notify.GetByOwner(effect), []);
     assert.equal(manager.notify.GetByOwner(peer).length, 1);
     peer.Destruct();
@@ -102,5 +104,5 @@ test("public effect teardown releases pass and inherited library buffers once", 
   assert.equal(releases, buffers.length);
   for (const buffer of buffers) assert.equal(buffer.IsValid(), false);
   assert.deepEqual(effect.parametersForPasses, []);
-  assert.deepEqual(effect.parametersForLibraries, [libraries]);
+  assert.deepEqual(effect.parametersForLibraries, [], "member release ends the library techniques too");
 });

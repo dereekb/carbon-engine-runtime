@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveDistributionPlacementGeneratorVolume, EveSphereVolume } from "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 for (const hydrated of [false, true])
 {
@@ -18,14 +18,14 @@ for (const hydrated of [false, true])
     peer.SetVolume(volume);
     assert.equal(volume._callbacks.size, 2);
     owner._isRequestingRegeneration = peer._isRequestingRegeneration = false;
-    CjsGraph.finalDelete(owner);
-    CjsGraph.finalDelete(owner);
+    blue.desMan.FinalDelete(owner);
+    blue.desMan.FinalDelete(owner);
     assert.equal(volume._callbacks.size, 1);
     volume.OnModified("radius");
     assert.equal(owner.IsRequestingRegeneration(), false);
     assert.equal(peer.IsRequestingRegeneration(), true);
-    assert.equal(owner.GetVolume(), volume);
-    CjsGraph.finalDelete(peer);
+    assert.equal(owner.GetVolume(), null, "member release lets go of the volume");
+    blue.desMan.FinalDelete(peer);
     assert.equal(volume._callbacks.size, 0);
   });
 }
@@ -39,8 +39,8 @@ test("native duplicate acquisition leaves an overwritten subscription outside de
   assert.equal(volume._callbacks.size, 2);
   try
   {
-    CjsGraph.finalDelete(generator);
-    CjsGraph.finalDelete(generator);
+    blue.desMan.FinalDelete(generator);
+    blue.desMan.FinalDelete(generator);
     assert.equal(volume._callbacks.size, 1);
     generator._isRequestingRegeneration = false;
     volume.OnModified("radius");

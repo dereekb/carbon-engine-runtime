@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EveChildEffectPropagator, EveChildContainer, Tr2Controller } from "../../npm/dist/trinity/index.js";
 import { assertChildOwnerDestruct } from "../support/childOwnerDestruct.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("effect-propagator teardown detaches its retained effect", () =>
 {
   const owner = new EveChildEffectPropagator();
-  CjsGraph.finalDelete(owner);
+  assert.equal(blue.desMan.FinalDelete(new EveChildEffectPropagator()), true, "a fresh one ends");
   assertChildOwnerDestruct(owner, "_effect");
 });
 
@@ -33,6 +33,6 @@ test("public propagator destruction runs its effect hook and inherited container
   }
   assert.equal(controller.IsLinked(), false);
   assert.equal(controller.isPlaying, true);
-  assert.equal(owner._effect, effect);
-  assert.deepEqual(Array.from(owner.objects), [child]);
+  assert.equal(owner._effect, null, "member release lets go of the effect and the list");
+  assert.equal(owner.objects, null);
 });

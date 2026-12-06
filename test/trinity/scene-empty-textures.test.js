@@ -122,13 +122,13 @@ test("a new Tr2ShadowMap's empty registration ends the store's reference and its
     shadows.shadowMap = EveSpaceSceneRenderDriver.getEmptySSAO(pool);
     const backend = shadows.shadowMap.Get().TrinityALImpl_GetObject();
     EveSpaceScene.registerWithVariableStore(shadows, pool);
-    const reference = store.FindVariable("EveSpaceSceneShadowMap").GetValue();
-    assert.equal(reference.GetTexture().IsValid(), true);
+    const reference = store.FindVariable("EveSpaceSceneShadowMap").GetValue(), texture = reference.GetTexture();
+    assert.equal(texture.IsValid(), true);
 
     // The null provider replaces the store's reference, which, as Carbon's smart pointer lets it go, ends.
     new Tr2ShadowMap();
     assert.equal(store.FindVariable("EveSpaceSceneShadowMap").GetValue(), null);
-    assert.equal(reference.GetTexture().IsValid(), false, "the replaced reference released its share");
+    assert.equal(texture.IsValid(), false, "the replaced reference released its share");
 
     // With the pool's share gone too, nothing holds the texture.
     pool.Free(shadows.shadowMap);

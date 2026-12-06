@@ -12,10 +12,11 @@ test("Tr2GpuParticleSystem public teardown detaches all nine authored effect sto
 {
   const system = new Tr2GpuParticleSystem();
   const slots = ["emit", "update", "render", "clear", "setDrawParameters", "setSortParameters", "sort", "sortStep", "sortInner"];
-  const store = system._variableStore;
+  const store = system._variableStore, effects = new Map();
   for (const slot of slots)
   {
     system[slot] = new Tr2Effect();
+    effects.set(slot, system[slot]);
     system.SetVariableStore(system[slot]);
     assert.equal(system[slot].variableStore, store, slot);
   }
@@ -24,7 +25,10 @@ test("Tr2GpuParticleSystem public teardown detaches all nine authored effect sto
   assert.equal(system._variableStore, null);
   for (const slot of slots)
   {
-    const effect = system[slot];
+    // Member release lets go of each effect; it waits for the claims pass and is not ended.
+    const effect = effects.get(slot);
+    assert.equal(system[slot], null, slot);
+    assert.equal(effect.IsPendingDestruct(), true, slot);
     assert.equal(effect.variableStore, null, slot);
     assert.equal(effect._destroyed, false, slot);
     effect.SetVariableStore(store);

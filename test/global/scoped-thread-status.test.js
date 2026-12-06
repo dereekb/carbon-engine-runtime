@@ -3,6 +3,8 @@ import test from "node:test";
 import { ScopedThreadStatus } from "../../npm/dist/blue/services/ScopedThreadStatus.js";
 import { BeThreadMonitor, BlueThreadMonitor } from "../../npm/dist/blue/services/BlueThreadMonitor.js";
 import { IBlueThreadMonitor } from "../../npm/dist/blue/interfaces/IBlueThreadMonitor.js";
+// Ending goes through the composed Blue's desMan.
+import "../../npm/dist/blue/index.js";
 
 test("nested status scopes restore their predecessor through graph teardown", () =>
 {

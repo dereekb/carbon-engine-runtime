@@ -49,7 +49,8 @@ test("turret teardown stops firing, detaches animation and registry, and frees o
     assert.ok(owner._systemBoneID.every(value => value === 0xffffffff));
     assert.equal(allocation.IsValid(), false);
     assert.equal(peerAllocation.IsValid(), true);
-    assert.equal(owner.firingEffect, firing);
+    assert.equal(owner.firingEffect, null, "member release lets go of the firing effect");
+    assert.equal(firing.IsPendingDestruct(), true);
     // EveTurretSet.Destruct (d091008aa, lines 609-620) already cleared this slot.
     assert.equal(owner.geometryResource, null);
     assert.deepEqual(manager.notify.GetByOwner(owner), []);

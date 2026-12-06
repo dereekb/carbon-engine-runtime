@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 // Ours: the WebGL2 backend's asynchronous video average colour, behind
 // Tr2TextureAL.RequestAverageColor, as CjsWebgpuVideoColorSampler is WebGPU's.
 //
@@ -312,7 +313,7 @@ export class CjsWebgl2VideoColorSampler
    */
   Destruct()
   {
-    return CjsGraph.destruct(this);
+    return BeClasses.graph.desMan._End(this);
   }
 
   /**

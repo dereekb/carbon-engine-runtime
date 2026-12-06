@@ -22,7 +22,7 @@
 // layer is imported straight from source by its tests and raw Node cannot parse
 // decorator syntax.
 
-import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { isNumber } from "#utils/is";
 import { Tr2MsaaDesc } from "./Tr2HalHelperStructures/Tr2MsaaDesc.js";
@@ -139,7 +139,7 @@ export class Tr2MemoryCounterAL
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { TriSettingNames } from "../../npm/dist/global/consts/trinity.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { AudGeometry } from "../../npm/dist/audio/trinity/audio/AudGeometry.js";
@@ -109,7 +109,7 @@ test("EveAudioOccluder registers, moves, re-registers on reload and releases (Ev
   // The destructor releases (cpp:16-19).
   occluder.Update(audio, MakeGeometry(loaded), 0, Translation(0, 0, 0));
   audio.calls.length = 0;
-  CjsGraph.finalDelete(occluder);
+  blue.desMan.FinalDelete(occluder);
   assert.deepEqual(audio.calls, [ [ "remove", loaded.id, id ] ]);
 });
 

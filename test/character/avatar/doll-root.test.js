@@ -4,7 +4,7 @@ import { CjsAvatarDoll } from "../../../npm/dist/character/avatar/CjsAvatarDoll.
 import { IRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { ICjsGraphRoot } from "../../../npm/dist/global/graph/ICjsGraphRoot.js";
-import { CjsGraphState } from "../../../npm/dist/global/graph/CjsGraphState.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 
 test("a doll has the selected IRoot identity and allocation-free initial graph state", () =>
 {
@@ -29,8 +29,8 @@ test("doll ending uses the inherited door once and exposes ended state to resour
 test("pending doll state remains alive and OnDestruct delegates after existing cleanup", t =>
 {
     const doll = new CjsAvatarDoll(), options = { reason: "fixture" };
-    doll.__cjs = new CjsGraphState();
-    doll.__cjs.state = CjsGraphState.State.PENDING;
+    // Pending as a released pointer's target is: marked, and on the desMan's list.
+    blue.desMan._QueueDelete(doll, null);
     assert.equal(doll.IsPendingDestruct(), true);
     assert.equal(doll.IsDestructed(), false);
     let called = 0;

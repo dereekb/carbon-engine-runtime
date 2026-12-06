@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsWebgl2VideoColorSampler } from "../../../npm/dist/trinityal/webgl2/index.js";
+// Ending goes through the composed Blue's desMan.
+import "../../../npm/dist/blue/index.js";
 
 /** A uniform frame's planes in `format`, with each plane's layout. */
 function uniformFrame(format, width, height, [ y, u, v ], alpha = 255)

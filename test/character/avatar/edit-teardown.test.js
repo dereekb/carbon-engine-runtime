@@ -381,7 +381,10 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     const second = await WithTattoo(t, factory, mgr, "female", found.option);
     assert.ok(second !== null, "a second head tattoo projects");
     second.doll.Destruct();
-    const start = Held(doll), seen = new Set(doll.layers);
+    // An ended bake lets go of its members, so the effect each bake built is noted while it is alive.
+    const start = Held(doll), seen = new Set(doll.layers), overrides = new Map();
+    const Note = entry => { if (entry.bake !== null) overrides.set(entry, entry.bake.effectOverride); };
+    for (const entry of seen) Note(entry);
     for (let i = 1; i <= 3; i++)
     {
         tattoo.SetValues({ option: i % 2 === 1 ? second.option : found.option });
@@ -390,7 +393,7 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
         factory.UpdateSlots(definition, doll, [ "tattoo" ]);
         tattoo.ClearDirty();
         await Commit(device, doll);
-        for (const entry of doll.layers) seen.add(entry);
+        for (const entry of doll.layers) { seen.add(entry); Note(entry); }
         assert.deepEqual(Held(doll), start, "edit " + i + ": as many layers, targets and jobs");
     }
 
@@ -402,7 +405,7 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
         assert.ok(entry.effect.IsDestructed(), entry.output + ": a dropped layer's effect ends");
         if (entry.bake === null) continue;
         assert.ok(entry.bake.IsDestructed(), entry.output + ": its bake ends");
-        assert.ok(entry.bake.effectOverride.IsDestructed(), entry.output + ": and the effect the bake built");
+        assert.ok(overrides.get(entry).IsDestructed(), entry.output + ": and the effect the bake built");
         assert.equal(entry.bakeTarget.wrappedRenderTarget, null, entry.output + ": and its target is released");
         dropped++;
     }
@@ -410,9 +413,9 @@ test("recomposing a tattoo's output ends the dropped layers' effects, bakes and 
     await ComposeUntilDone(doll, context, jobs);
 
     // The doll's end takes its last composition's bakes with it.
-    const bakes = doll.layers.filter(entry => entry.bake !== null);
+    const bakes = doll.layers.filter(entry => entry.bake !== null).map(entry => [ entry.bake.effectOverride, entry.bakeTarget ]);
     doll.Destruct();
-    for (const entry of bakes) assert.ok(entry.bake.effectOverride.IsDestructed() && entry.bakeTarget.wrappedRenderTarget === null, "the doll's end ends its bakes");
+    for (const [ effect, target ] of bakes) assert.ok(effect.IsDestructed() && target.wrappedRenderTarget === null, "the doll's end ends its bakes");
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
 

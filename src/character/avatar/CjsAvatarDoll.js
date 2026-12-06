@@ -723,6 +723,9 @@ export class CjsAvatarDoll extends IRoot
                 {
                     if (area.effect === null) continue;
                     effects.add(area.effect);
+                    // Areas share effects, and the slot's other items end some first; an ended effect has let go of
+                    // its members, as a holder outside finds on use (blue-lifetime-plan, round 3 point 10).
+                    if (area.effect.IsDestructed()) continue;
                     for (const parameter of area.effect.resources)
                     {
                         parameters.add(parameter);
@@ -738,7 +741,7 @@ export class CjsAvatarDoll extends IRoot
                 if (area.effect !== null)
                 {
                     effects.add(area.effect);
-                    for (const parameter of area.effect.resources) this._debugSaved.delete(parameter);
+                    if (!area.effect.IsDestructed()) for (const parameter of area.effect.resources) this._debugSaved.delete(parameter);
                 }
                 for (const owner of Array.from(area.GetOwnerMeshes()))
                 {

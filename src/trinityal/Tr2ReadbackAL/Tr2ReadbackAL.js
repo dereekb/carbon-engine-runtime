@@ -1,6 +1,6 @@
 // Source: trinity/trinityal/include/Tr2TextureAL.h
 // Source: trinity/trinityal/src/Tr2TextureAL.cpp
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { ALResult } from "../ALResult.js";
 
@@ -59,7 +59,7 @@ export class Tr2ReadbackAL
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

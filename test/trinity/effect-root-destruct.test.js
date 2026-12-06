@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveEffectRoot2, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { assertControllerDestruct } from "../support/controllerDestruct.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 test("effect-root teardown detaches retained effect children and controllers", () =>
 {
@@ -16,5 +16,5 @@ test("effect-root teardown detaches retained effect children and controllers", (
   assert.equal(child.GetOwner(), null);
   assert.equal(peerChild.GetOwner(), peer);
   assert.deepEqual(Array.from(owner.effectChildren), [child]);
-  CjsGraph.finalDelete(peer);
+  blue.desMan.FinalDelete(peer);
 });

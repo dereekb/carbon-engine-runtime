@@ -116,7 +116,7 @@ test('ContainerBase Destruct detaches background then children (Tr2Sprite2dConta
   assert.equal(child._parent, null);
   assert.equal(backdrop._parent, null);
 
-  // The destructor detaches without editing the lists.
-  assert.equal(container.children.length, 1);
-  assert.equal(container.background.length, 1);
+  // Member release then ends both lists, and the container lets go of them.
+  assert.equal(container.children, null);
+  assert.equal(container.background, null);
 });

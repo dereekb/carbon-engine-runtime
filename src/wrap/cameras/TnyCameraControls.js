@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 import { TnyInputMan } from "../input/TnyInputMan.js";
@@ -719,7 +719,7 @@ export class TnyCameraControls
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 
 // Ours: browsers do not expose VpxDecoder's CPU BGRA frame. Reduce the already
@@ -128,7 +128,7 @@ export class CjsWebgpuVideoColorSampler
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

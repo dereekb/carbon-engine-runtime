@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Shader/Tr2EffectStateManager.h
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta, type, SettingCategory, SettingBackend } from "#schema";
 import { Tr2BufferAL } from "../../trinityal/Tr2BufferAL/index.js";
 import { Tr2VertexLayoutAL } from "../../trinityal/Tr2VertexLayoutAL/index.js";
@@ -1471,7 +1471,7 @@ export class Tr2EffectStateManager
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

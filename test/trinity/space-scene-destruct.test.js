@@ -32,7 +32,9 @@ test("space-scene teardown clears owned batches, publications and component regi
   for (const handle of handles) assert.equal(handle.GetValue(), null);
   assert.equal(registry.registeredEntities.length, 0);
   assert.equal(scene.componentRegistry, null);
-  assert.deepEqual(Array.from(scene.objects), [child]);
+  // scene.objects holds boundaries (blue-lifetime-plan, desMan point 3): its objects end with the scene.
+  assert.equal(scene.objects, null);
+  assert.equal(child.IsDestructed(), true);
   assert.ok(peerRegistry.registeredEntities.includes(peerChild));
   assert.equal(peer._pickingBatches.batches.length, 1);
   peer.Destruct();

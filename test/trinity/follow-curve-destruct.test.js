@@ -13,7 +13,7 @@ test("FollowCurve public destruction clears keys before detaching its observer",
   assert.equal(notify.mock.callCount(), 1, "explicit native Clear notifies before implicit member detach");
   owner.Destruct();
   assert.equal(notify.mock.callCount(), 1);
-  assert.equal(owner.keys, keys);
+  assert.equal(owner.keys, null, "member release lets go of the list");
   assert.equal(keys.length, 0);
   const info = {};
   keys.GetInfo(info);

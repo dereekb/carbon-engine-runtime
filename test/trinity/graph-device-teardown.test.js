@@ -161,8 +161,9 @@ test("sprite layer runs layer, cached display and parent-detachment cleanup in o
   assert.equal(layer._cachedDisplayList, null);
   assert.equal(background._parent, null);
   assert.equal(child._parent, null);
-  assert.equal(layer.background.length, 1, "does not introduce generic list clearing");
-  assert.equal(layer.children.length, 1);
+  // Member release then ends both lists, and the layer lets go of them.
+  assert.equal(layer.background, null);
+  assert.equal(layer.children, null);
   events.length = 0;
   assert.equal(layer.Destruct(), false);
   assert.deepEqual(events, [], "a second Destruct repeats nothing");

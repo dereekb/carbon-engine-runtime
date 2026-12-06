@@ -20,6 +20,6 @@ test("swarm renderable destruction detaches native owner and mesh without cascad
   assert.equal(meshDestruct.mock.callCount(), 0);
   assert.equal(peer.owner, owner);
   assert.equal(peer.mesh, mesh);
-  assert.deepEqual(Array.from(renderable.decals), [decal]);
+  assert.equal(renderable.decals, null, "member release lets go of the decal list");
   peer.Destruct();
 });

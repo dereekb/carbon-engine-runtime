@@ -391,9 +391,9 @@ test("scene and context setters preserve a shared system until its final caller 
     assert.ok(TriDevice.GetResourcesRegistered().includes(finalSystem), "even final setter is assignment only");
     finalSystem.Destruct();
     assert.equal(scene.GetGpuParticleSystem(), null);assert.equal(TriDevice.GetResourcesRegistered().includes(shared), false);
-    assert.equal(shared._variableStore, null);for (const slot of slots) assert.equal(shared[slot].variableStore, null);
+    assert.equal(shared._variableStore, null);for (const effect of effects) assert.equal(effect.variableStore, null);
     assert.ok(context.GetGpuParticleSystem() === replacement && TriDevice.GetResourcesRegistered().includes(replacement), "other system remains owned and registered");
-    assert.ok(slots.every((slot, i) => shared[slot] === effects[i]), "final owner detaches effect stores without destroying shared effect objects");
+    assert.ok(slots.every(slot => shared[slot] === null) && effects.every(effect => effect.IsPendingDestruct()), "final owner detaches effect stores and lets go of its effects without ending them");
     finalSystem.Destruct();assert.equal(TriDevice.GetResourcesRegistered().includes(shared), false);
   }
   finally {scene.SetGpuParticleSystem(null);context.SetGpuParticleSystem(null);shared.Destruct();replacement.Destruct();}

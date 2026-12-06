@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/EvePicking.h
 // Source: trinity/trinity/Eve/EveSpaceScene.cpp (PerformPicking)
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { Tr2ReadbackAL } from "#trinityal";
 import { PixelFormat } from "#consts/render-context";
@@ -171,7 +171,7 @@ export class EvePendingPickingReadback
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

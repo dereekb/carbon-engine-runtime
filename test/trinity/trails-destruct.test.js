@@ -33,7 +33,7 @@ test("trails teardown frees its shared allocation while preserving peer storage 
     assert.equal(trails._trailVertexDeclElementCount, 0);
     // EveTrailsSet.Destruct (e3f2aea3f, lines 408-414) already cleared this slot.
     assert.equal(trails.geometryResource, null);
-    assert.equal(trails.trailData.length, 1);
+    assert.equal(trails.trailData.length, 0, "member release empties the trail array");
     assert.deepEqual(manager.notify.GetByOwner(trails), []);
     const replacement = buffer.Allocate(16, 1, null, context);
     assert.equal(replacement.GetOffset(), allocation.GetOffset());

@@ -23,7 +23,7 @@
 // layer is imported straight from source by its tests and raw Node cannot parse
 // decorator syntax.
 
-import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { BeClasses } from "../global/blueexposure/registry.js";
 import { meta } from "#schema";
 
 
@@ -76,7 +76,7 @@ export class Tr2LockGuard
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

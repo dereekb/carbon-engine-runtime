@@ -3,6 +3,8 @@ import test from "node:test";
 
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import { Tr2LockGuard, Tr2MemoryCounterAL, Tr2MsaaDesc, Tr2BitmapDimensions } from "../../npm/dist/trinityal/index.js";
+// Ending goes through the composed Blue's desMan.
+import "../../npm/dist/blue/index.js";
 
 const { MemoryType } = Tr2MemoryCounterAL;
 

@@ -11,8 +11,8 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 
 // Every registered class with its own hook (OnDestruct, or _Destructor on a Carbon class): Destruct runs once
-// and a second call answers false; a resource refuses; and the runner may run the destructors again,
-// each built bare on the stub backend.
+// and a second call answers false; a resource refuses; and a second FinalDelete runs nothing, each built bare on
+// the stub backend.
 await ImportAllDistModules();
 
 /** Classes that cannot be built with no arguments, with the reason. */
@@ -70,10 +70,10 @@ for (const { name, type: Owner } of owners)
       }
       else
       {
-        // A value class has no public Destruct; its owner still reaches the legacy runner until that caller migrates.
-        assert.doesNotThrow(() => CjsGraph.finalDelete(owner), "the owner's runner call");
+        // A value class has no public Destruct; its owner's member release ends it.
+        assert.equal(blue.desMan.FinalDelete(owner), true, "the owner's FinalDelete");
       }
-      assert.doesNotThrow(() => CjsGraph.finalDelete(owner), "the destructors are safe to run again");
+      assert.equal(blue.desMan.FinalDelete(owner), false, "an ended object is not ended again");
     }
     finally
     {

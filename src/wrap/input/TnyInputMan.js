@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { Tr2MainWindow } from "#input/Tr2MainWindow";
 
@@ -221,7 +221,7 @@ export class TnyInputMan
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

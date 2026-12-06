@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { vec4 } from "#math/vec4";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../global/blueexposure/registry.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 
@@ -223,7 +223,7 @@ export class CjsAvatarSculptOverlay
      */
     Destruct(options)
     {
-        return CjsGraph.destruct(this, options);
+        return BeClasses.graph.desMan._End(this, options);
     }
 
     /**

@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { CjsGraphState, ICjsGraphRoot } from "../../src/global/graph/index.js";
 import { meta } from "../../src/global/blueexposure/index.js";
 import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
+// Destruct goes through the composed Blue's desMan.
+import "../../src/blue/index.js";
 
 const { State } = CjsGraphState;
 

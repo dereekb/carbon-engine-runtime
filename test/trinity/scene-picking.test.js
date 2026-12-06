@@ -98,7 +98,9 @@ test("scene destruction releases owned frame buffers and unregisters borrowed li
   assert.equal(releaseDataTexture.mock.callCount(), 1);
   assert.deepEqual(events, [["register", manager], ["unregister", manager], ["clear"]]);
   assert.equal(h.scene.shLightingManager, null);
-  assert.equal(h.scene.objects[0], h.object, "shared authored objects are not recursively destroyed");
+  // scene.objects holds boundaries (blue-lifetime-plan, desMan point 3): its objects end with the scene.
+  assert.equal(h.scene.objects, null);
+  assert.equal(h.object.IsDestructed(), true);
 });
 
 test("immediate EVE picks await their own request and restore the view before awaiting", async t =>

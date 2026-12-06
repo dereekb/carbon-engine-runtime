@@ -5,6 +5,8 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuConstantBufferAL, CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuConstantArena, CONST_PAGE_SIZE } from "../../../npm/dist/trinityal/webgpu/core/CjsWebgpuConstantArena.js";
 import { ALResult, Tr2ConstantBufferAL, Tr2ConstantUsageAL } from "../../../npm/dist/trinityal/index.js";
+// Ending goes through the composed Blue's desMan.
+import "../../../npm/dist/blue/index.js";
 
 // Carbon's constant buffer is a CPU shadow and a token; Lock invalidates the
 // token (Tr2ConstantBufferALMetal.mm:60-69), Unlock is a no-op, and the bind

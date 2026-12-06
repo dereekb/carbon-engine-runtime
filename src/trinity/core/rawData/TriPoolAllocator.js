@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 // Source: trinity/trinity/TriPoolAllocator.h
 // Source: trinity/trinity/TriPoolAllocator.cpp
@@ -197,7 +197,7 @@ export class TriPoolAllocator
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

@@ -45,16 +45,17 @@ export class ICjsGraphRoot
   }
 
   /**
-   * Ends this object, once: its OnDestruct, then its C++ destruction.
+   * Ends this object, once: its OnDestruct, then the desMan's FinalDelete (each level's `_Destructor` and member
+   * release). What its pointer members held waits for the desMan's claims pass.
    *
-   * Thin forward to the graph, which holds the steps and the state.
+   * Thin forward to the desMan, which holds the steps and the state.
    *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

@@ -1,5 +1,5 @@
 import { meta } from "#schema";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { ITr2PoseModifier } from "../../../trinity/core/animation/ITr2PoseModifier.js";
 
 /**
@@ -127,7 +127,7 @@ export class CjsAvatarPoseModifier
      */
     Destruct(options)
     {
-        return CjsGraph.destruct(this, options);
+        return BeClasses.graph.desMan._End(this, options);
     }
 
     /**

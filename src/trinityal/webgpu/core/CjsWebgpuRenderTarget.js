@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Attachment and target ownership for the WebGPU backend.
 import { meta } from "#schema";
 //
@@ -408,7 +408,7 @@ export class CjsWebgpuRenderTarget
   /** Generic lifetime dispatch while retaining the existing fluent public return. */
   Destruct()
   {
-    CjsGraph.destruct(this);
+    BeClasses.graph.desMan._End(this);
     return this;
   }
 

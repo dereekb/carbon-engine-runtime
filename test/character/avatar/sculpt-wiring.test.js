@@ -15,7 +15,6 @@ import {
     Tr2InteriorScene
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeClasses } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2VisibilityResults } from "../../../npm/dist/trinity/core/context/Tr2VisibilityResults/Tr2VisibilityResults.js";
@@ -317,7 +316,7 @@ test("the controller's highlight: shown on the doll, kept by a sculpt and a colo
         });
         avatar.Destruct();
         assert.deepEqual(removed, [ 0 ], sex + ": the copies left the front doll before it ended");
-        assert.equal(CjsGraph.isDestructed(overlay), true, sex + ": the highlight ended");
+        assert.equal(overlay.Destruct(), false, sex + ": the highlight ended, so a second Destruct runs nothing");
         assert.ok(effects.every(effect => effect.IsDestructed()), sex + ": its effects ended");
         assert.equal(avatar._sculptOverlay, null);
         t.diagnostic(sex + ": " + location + " " + JSON.stringify(morphs) + "; feet " + option + "; " + colour.name + " " + colour.palette + "; "

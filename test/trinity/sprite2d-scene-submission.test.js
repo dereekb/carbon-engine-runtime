@@ -141,7 +141,7 @@ test("container destruction releases its captured list before detaching children
   assert.equal(list.Destruct.mock.callCount(), 1);
   assert.ok(allocations.every(buffer => !buffer.alive));
   assert.equal(child._parent, null);
-  assert.deepEqual(Array.from(container.children), [child]);
+  assert.equal(container.children, null, "member release lets go of the list");
   scene._CleanUpStacksAfterRender();
 });
 

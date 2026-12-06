@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
+// Ending goes through the composed Blue's desMan.
+import "../../../npm/dist/blue/index.js";
 
 function deferred()
 {

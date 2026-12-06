@@ -115,9 +115,10 @@ test('a rebuild at the same size and count keeps every target and the depth surf
   s.SetupShadowMaps();
   assert.equal(s.lightRenderTargets[0],target);assert.equal(s._lightDepthStencil,depth);
   for(const destroy of watched.values())assert.equal(destroy.mock.callCount(),0);
+  const targets=s.lightRenderTargets;
   s.Destruct();s.Destruct();
   for(const destroy of watched.values())assert.equal(destroy.mock.callCount(),1);
-  assert.equal(target.IsValid(),false);assert.equal(depth.IsValid(),false);assert.equal(s.lightRenderTargets.length,0);assert.equal(s._lightDepthStencil,null);
+  assert.equal(target.IsValid(),false);assert.equal(depth.IsValid(),false);assert.equal(targets.length,0);assert.equal(s._lightDepthStencil,null);
 });
 
 test('a higher count keeps the existing targets and creates only the missing ones (cpp:693-700)',t=>{

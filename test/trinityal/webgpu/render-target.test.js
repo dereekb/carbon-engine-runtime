@@ -6,6 +6,8 @@ import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/render
 
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL, CjsWebgpuRenderTarget } from "../../../npm/dist/trinityal/webgpu/internal.js";
+// Ending goes through the composed Blue's desMan.
+import "../../../npm/dist/blue/index.js";
 
 const TEXTURE_USAGE = Object.freeze({ RENDER_ATTACHMENT: 16, TEXTURE_BINDING: 4, COPY_DST: 8 });
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });

@@ -21,7 +21,7 @@
 // dynamic offset must be a multiple of.
 
 
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../global/blueexposure/registry.js";
 import { meta } from "#schema";
 import { CjsWebgpuDevice } from "../CjsWebgpuDevice.js";
 function fail(message)
@@ -178,7 +178,7 @@ export class CjsWebgpuConstantArena
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TriValueBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 for (const weak of [false, true])
 {
@@ -24,21 +24,21 @@ for (const weak of [false, true])
     destination.SetDestination(first);
     assert.equal(owner._reroutedDestination, first);
     assert.equal(peer._reroutedDestination, first);
-    CjsGraph.finalDelete(owner);
-    CjsGraph.finalDelete(owner);
+    blue.desMan.FinalDelete(owner);
+    blue.desMan.FinalDelete(owner);
     destination.SetDestination(second);
     assert.equal(owner._reroutedDestination, first);
     assert.equal(peer._reroutedDestination, second);
     assert.equal(owner.GetCurrentDestinationObject(), destination);
-    CjsGraph.finalDelete(peer);
+    blue.desMan.FinalDelete(peer);
   });
 }
 
 test("value-binding teardown accepts absent and non-reroutable endpoints", () =>
 {
   const binding = new TriValueBinding();
-  CjsGraph.finalDelete(binding);
+  blue.desMan.FinalDelete(binding);
   binding.SetDestination("value", { value: 0 });
-  CjsGraph.finalDelete(binding);
-  CjsGraph.finalDelete(binding);
+  blue.desMan.FinalDelete(binding);
+  blue.desMan.FinalDelete(binding);
 });

@@ -11,14 +11,16 @@ test("sprite container public teardown detaches parents and observers without cl
   peer.children.Append(peerChild);
   assert.equal(child._parent, owner);
   const notify = t.mock.method(owner, "OnListModified");
+  const lists = [owner.children, owner.background];
   owner.Destruct();
   owner.Destruct();
   assert.equal(child._parent, null);
   assert.equal(background._parent, null);
   assert.equal(peerChild._parent, peer);
-  assert.equal(owner.children[0], child);
-  assert.equal(owner.background[0], background);
-  for (const list of [owner.children, owner.background])
+  // Member release ends both lists and the owner lets go of them.
+  assert.equal(owner.children, null);
+  assert.equal(owner.background, null);
+  for (const list of lists)
   {
     const info = {};
     list.GetInfo(info);

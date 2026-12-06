@@ -18,7 +18,7 @@
 //
 // Resource release and public allocation destruction return ranges through Free.
 // MapForReading remains unported.
-import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
+import { BeClasses } from "../../../../global/blueexposure/registry.js";
 import { type, meta } from "#schema";
 
 
@@ -45,7 +45,7 @@ export class Tr2SuballocatedBufferAllocation
    */
   Destruct(options)
   {
-    return CjsGraph.destruct(this, options);
+    return BeClasses.graph.desMan._End(this, options);
   }
 
   /**
