@@ -254,6 +254,18 @@ export class Tr2ConstantBufferAL
     this._buffer = nullCB;
     if (--owned.owners === 0) owned.implementation.Destroy();
   }
+
+  /**
+   * C++ destruction: the `shared_ptr` member lets go of its share.
+   *
+   * Carbon: ~Tr2ConstantBufferAL, implicit: m_buffer (trinity/trinityal/include/Tr2ConstantBufferAL.h:49).
+   * @adapted a hand share count stands in for the shared_ptr, so its release is explicit.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Destroy();
+  }
 }
 
 meta.define("Tr2ConstantBufferAL")(Tr2ConstantBufferAL);

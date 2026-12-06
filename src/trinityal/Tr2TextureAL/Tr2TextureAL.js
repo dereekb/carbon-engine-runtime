@@ -543,6 +543,18 @@ export class Tr2TextureAL
     this._texture = null;
     if (owned && --owned.owners === 0) owned.implementation.Destroy();
   }
+
+  /**
+   * C++ destruction: the `shared_ptr` member lets go of its share.
+   *
+   * Carbon: ~Tr2TextureAL, implicit: m_texture (trinity/trinityal/include/Tr2TextureAL.h:98).
+   * @adapted a hand share count stands in for the shared_ptr, so its release is explicit.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.Destroy();
+  }
 }
 
 meta.define("Tr2TextureAL")(Tr2TextureAL);
