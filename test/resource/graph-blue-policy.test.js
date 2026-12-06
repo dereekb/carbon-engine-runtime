@@ -10,6 +10,7 @@ import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { type } from "../../npm/dist/global/blueexposure/index.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 await ImportAllDistModules();
 
@@ -234,24 +235,33 @@ test("a member that declares a Carbon interface holds a class that maps it", () 
 
 test("a mapped interface counts as assignable, and a legacy material sits in an effect member", () =>
 {
+  // The material's own values have none: its parameters are a BlueDict, which values do not carry.
   const area = create("Tr2MeshArea");
-  area.effect = create("Tr2ShaderMaterial");
-  assert.equal(area.GetValues().effect._type, "Tr2ShaderMaterial");
+  area.SetValues({ effect: { _type: "Tr2ShaderMaterial" } });
+  assert.equal(area.effect.constructor, blue.classes.GetClassRegistration("Tr2ShaderMaterial").type);
 });
+
+/** A class of ours holding a JavaScript Map of objects, which values carry as a bag keyed by name. */
+class GraphPolicyMapHolder extends IRoot
+{
+  parameters = new Map();
+}
+meta.decorateField(GraphPolicyMapHolder, "parameters", type.map("Tr2FloatParameter"));
+meta.define(GraphPolicyMapHolder, { name: "GraphPolicyMapHolder", members: [ [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ] ] });
 
 test("a Map of objects reads and writes as a bag keyed by name", () =>
 {
-  const material = create("Tr2ShaderMaterial");
+  const holder = new GraphPolicyMapHolder();
   const parameter = create("Tr2FloatParameter");
   parameter.name = "x";
-  material.parameters.set("x", parameter);
+  holder.parameters.set("x", parameter);
 
-  const values = material.GetValues();
+  const values = holder.GetValues();
 
-  const built = material.constructor.from(values);
+  const built = GraphPolicyMapHolder.from(values);
   assert.equal(built.parameters.get("x").constructor, parameter.constructor);
   assert.equal(built.SetValues(values), false);
-  assert.deepEqual(material.Traverse(() => {}), 2);
+  assert.deepEqual(holder.Traverse(() => {}), 2);
 });
 
 test("a member the class's own declaration dropped stays dropped, though a JS base declares it", () =>

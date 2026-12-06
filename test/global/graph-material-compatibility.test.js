@@ -88,9 +88,8 @@ await test("registered legacy materials satisfy the effect edge without acquirin
   assert.equal(query(IInitialize), null);
   assert.equal(query(INotify), null);
   assert.equal(material.IsGood(), false);
-  const values = area.GetValues({ skipGUIDs: true });
-  assert.equal(values.effect._type, "Tr2ShaderMaterial");
-  const copy = Tr2MeshArea.from(values);
+  // Values have no BlueDict form, so the material's values name no parameters.
+  const copy = Tr2MeshArea.from({ effect: { _type: "Tr2ShaderMaterial" } });
   assert.equal(copy.effect.constructor, Tr2ShaderMaterial);
 });
 
@@ -104,7 +103,7 @@ await test("interior binding skips an unconverted material and binds its convert
   const parameter = new Tr2FloatParameter();
   parameter.name = "Strength";
   parameter.value = 0.5;
-  material.parameters.set(parameter.name, parameter);
+  material.parameters.AssignSubscript(parameter.name, parameter);
   const resolve = t.mock.method(material, "_ResolveEffectPath", async () => {});
   const owner = new Tr2InteriorStatic();
   owner.detailMeshes.push({ GetAreas: index => index === 0 ? [ area ] : [] });
@@ -117,7 +116,7 @@ await test("interior binding skips an unconverted material and binds its convert
   assert.equal(effect.constructor, Tr2Effect);
   assert.equal(effect.name, "SyntheticMaterial");
   assert.deepEqual([ ...effect.parameters ], [ parameter ]);
-  assert.equal(material.parameters.size, 0);
+  assert.equal(material.parameters.GetLength(), 0);
   assert.equal(resolve.mock.calls[0].arguments[0], effect);
   const store = {};
   owner._parentCell = { GetVariableStore: () => store };

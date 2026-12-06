@@ -211,7 +211,8 @@ meta.define(InitializeHolder, { name: "GraphUpdaterInitializeHolder", members: [
  */
 const REFUSED = new Map([
   [ "TriTextureRes", "type: a LONG member that starts null" ],
-  [ "CjsCharacterSceneCharacter", "animation_lipsync_audio_delay: a row of type INVALID, written as \"Error\"" ]
+  [ "CjsCharacterSceneCharacter", "animation_lipsync_audio_delay: a row of type INVALID, written as \"Error\"" ],
+  [ "Tr2ShaderMaterial", "parameters: a BlueDict, which values do not carry" ]
 ]);
 
 /**

@@ -1,7 +1,7 @@
 import { BeClasses } from "../../../global/blueexposure/registry.js";
 // Incarna: retired from Carbon. Donor: trinity a198e5da~1, Shader/Tr2ShaderMaterial.h and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
-import { blue } from "#blue";
+import { BlueDict, blue } from "#blue";
 import { IRoot } from "#exposure/IRoot";
 import { meta, type } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
@@ -55,12 +55,14 @@ export class Tr2ShaderMaterial extends IRoot
   highLevelShaderName = "";
 
   /**
-   * The shader's parameters, keyed by parameter name. The records store a
-   * dictionary of the ordinary parameter classes (TriTextureParameter,
-   * Tr2FloatParameter, Tr2Vector2/3/4Parameter), each carrying its own name.
+   * `m_parameters` (PITriEffectParameterDict, Shader/Tr2ShaderMaterial.h:155 at trinity a198e5da~1): the shader's
+   * parameters, keyed by parameter name, an embedded BlueDict<ITriEffectParameter> (ITriEffectParameter.h:25-26), so
+   * the readers cast it to IBlueDict and fill it (IRootReader.cpp:161-188). The records hold the ordinary parameter
+   * classes (TriTextureParameter, Tr2FloatParameter, Tr2Vector2/3/4Parameter), each carrying its own name. Values
+   * have no BlueDict form, so a material's values fail at this member.
    */
   @type.map("ITriEffectParameter")
-  parameters = new Map();
+  parameters = new BlueDict();
 
   /**
    * Space-separated situation names, such as "TwoSided SHLighting FlatNormal".
@@ -108,9 +110,8 @@ export class Tr2ShaderMaterial extends IRoot
   {
     const effect = new Tr2Effect();
     effect.name = this.highLevelShaderName;
-    for (const parameter of this.parameters.values())
+    for (const [ , parameter ] of this.parameters.begin())
     {
-      if (!parameter) continue;
       if (BeClasses.DynamicCast(parameter, ITriEffectResourceParameter)) effect.resources.push(parameter);
       else effect.parameters.push(parameter);
     }

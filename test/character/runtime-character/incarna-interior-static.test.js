@@ -58,9 +58,9 @@ test("a walkway record hydrates the Incarna static and its shader material in fi
   assert.equal(material.constructor, Tr2ShaderMaterial);
   assert.equal(material.highLevelShaderName, "IncarnaDetailed");
   assert.equal(material.defaultSituation, "TwoSided SHLighting");
-  assert.deepEqual([ ...material.parameters.keys() ], [ "OverlayMap", "ShadowTransparency" ]);
-  assert.equal(material.parameters.get("OverlayMap").resourcePath, "res:/graphics/test/piece_os.dds");
-  assert.equal(material.parameters.get("ShadowTransparency").value, 0.25);
+  assert.deepEqual([ material.parameters.GetKey(0), material.parameters.GetKey(1) ], [ "OverlayMap", "ShadowTransparency" ]);
+  assert.equal(material.parameters.Subscript("OverlayMap").resourcePath, "res:/graphics/test/piece_os.dds");
+  assert.equal(material.parameters.Subscript("ShadowTransparency").value, 0.25);
   assert.equal(material.IsGood(), false, "read without initializing, the material stays, and a material never draws");
   assert.equal(reader.GetErrorMessage(), "");
 });
@@ -313,14 +313,15 @@ test("a material becomes a Tr2Effect holding its parameters, with its path from 
   material.highLevelShaderName = "IncarnaSimple_Shadow";
   const overlay = new TriTextureParameter(); overlay.name = "OverlayMap"; overlay.resourcePath = "res:/graphics/test/piece_os.dds";
   const intensity = new Tr2FloatParameter(); intensity.name = "MaterialDiffuseIntensity"; intensity.value = 0.5;
-  material.parameters.set("OverlayMap", overlay).set("MaterialDiffuseIntensity", intensity);
+  material.parameters.AssignSubscript("OverlayMap", overlay);
+  material.parameters.AssignSubscript("MaterialDiffuseIntensity", intensity);
 
   const effect = material.CreateEffect();
   assert.equal(effect.constructor, Tr2Effect);
   assert.equal(effect.name, "IncarnaSimple_Shadow");
   assert.deepEqual([ ...effect.resources ], [ overlay ], "textures go to resources");
   assert.deepEqual([ ...effect.parameters ], [ intensity ], "constants go to parameters");
-  assert.equal(material.parameters.size, 0, "the parameters moved, so the material is spent");
+  assert.equal(material.parameters.GetLength(), 0, "the parameters moved, so the material is spent");
 
   await settled();
   // The source names the file, not the material's name: no shader uses
