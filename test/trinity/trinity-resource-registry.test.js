@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsTrinity, trinity, TriDevice, CjsTriDeviceResources, TriStorageFlags } from "../../npm/dist/index.js";
+import { CjsTrinity, trinity, TriDevice, CjsTriDeviceResources, TriStorageFlags, Tr2Renderer } from "../../npm/dist/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { CjsLibrary } from "../../npm/dist/core/index.js";
 
@@ -20,6 +20,8 @@ beforeEach(() => {
   TriDevice.resources._registeredGenerations = [];
 });
 afterEach(() => {
+  // The tests below use the one trinity; none leaves a device behind.
+  trinity.device = null;
   TriDevice.resources._resourcesRegistered = previousResources;
   TriDevice.resources._registeredGenerations = previousGenerations;
 });
@@ -54,9 +56,15 @@ function device()
   };
 }
 
+test("there is one trinity: a second construction throws", () =>
+{
+  assert.throws(() => new CjsTrinity(), /singleton/);
+  assert.equal(CjsTrinity.instance, trinity);
+});
+
 test("Carbon's registry: registering twice keeps one entry, before any device", () =>
 {
-  const holder = new CjsTrinity();
+  const holder = trinity;
   const r = resource("r");
   TriDevice.RegisterResource(r);
   TriDevice.RegisterResource(r);
@@ -72,7 +80,7 @@ test("Carbon's registry: registering twice keeps one entry, before any device", 
 
 test("SetDevice: the same device again does nothing", () =>
 {
-  const holder = new CjsTrinity();
+  const holder = trinity;
   const d = device();
   holder.SetDevice(d);
   holder.SetDevice(d);
@@ -82,7 +90,7 @@ test("SetDevice: the same device again does nothing", () =>
 
 test("SetDevice: a swap releases from the old device, then prepares on the new", () =>
 {
-  const holder = new CjsTrinity();
+  const holder = trinity;
   const order = [];
   const first = device(), second = device();
   first.ReleaseDeviceResources = storage => order.push([ "release first", storage, holder.device === first ]);
@@ -95,29 +103,28 @@ test("SetDevice: a swap releases from the old device, then prepares on the new",
 
 test("SetDevice(null) throws: clearing is Shutdown's", () =>
 {
-  const holder = new CjsTrinity();
+  const holder = trinity;
   assert.throws(() => holder.SetDevice(null), /Shutdown clears it/);
 });
 
-test("Initialize needs a device and runs Trinity's start-up once", () =>
+test("Initialize runs Trinity's start-up; SetDevice takes the device", t =>
 {
-  const holder = new CjsTrinity();
-  const renderer = { started: 0, initialize() { this.started++; } };
-  const fontManager = {};
-  assert.throws(() => holder.Initialize({ fontManager, renderer }), /no device backend chosen/);
-  const d = device();
-  holder.Initialize({ device: d, fontManager, renderer });
+  const holder = trinity;
+  const renderer = t.mock.method(Tr2Renderer, "initialize", () => {});
+  assert.equal(holder.Initialize(), holder);
   for (const name of [ "BlitOriginal", "BlitCurrent", "g_texelSize" ]) assert.ok(holder.variableStore.FindVariable(name), `${name} is registered`);
-  assert.equal(renderer.started, 1);
-  assert.equal(holder.fontManager, fontManager);
-  assert.equal(holder.device, d);
-  assert.equal(d.prepared, 1, "what is already registered is prepared");
+  assert.equal(renderer.mock.callCount(), 1);
+  assert.ok(holder.fontManager, "Initialize creates the font manager (trinity.cpp:290)");
+  assert.equal(holder.device, null, "the device comes through SetDevice");
   assert.equal(blue.os.IsRegisteredForTicks(holder), true);
-  assert.throws(() => holder.Initialize({ device: device(), fontManager, renderer }), /already initialized/);
+  const d = device();
+  holder.SetDevice(d);
+  assert.equal(d.prepared, 1, "what is already registered is prepared");
   holder.Shutdown();
   assert.equal(blue.os.IsRegisteredForTicks(holder), false);
   assert.deepEqual(d.released, [ TriStorageFlags.TRISTORAGE_ALL ]);
   assert.equal(holder.device, null);
+  assert.equal(holder.fontManager, null);
 });
 
 test("CjsLibrary builds the device for the host's abstraction layer and starts trinity", async () =>

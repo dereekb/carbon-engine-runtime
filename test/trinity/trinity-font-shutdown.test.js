@@ -3,16 +3,15 @@ import test from "node:test";
 import { blue } from "../../src/blue/index.js";
 import { trinity } from "../../src/trinity/CjsTrinity.js";
 import { Tr2FontManager } from "../../src/trinity/font/Tr2FontManager.js";
+import { Tr2Renderer } from "../../src/trinity/core/Tr2Renderer.js";
 import { CjsLibrary } from "../../src/core/CjsLibrary.js";
 import { TriStorageFlags } from "../../src/global/consts/graphics/index.js";
 
-test("Trinity shutdown ends its font singleton and leaves other font managers alone", () =>
+test("Trinity shutdown ends its font singleton and leaves other font managers alone", t =>
 {
-  const owner = Tr2FontManager.initialize();
+  t.mock.method(Tr2Renderer, "initialize", () => {});
   const peer = Tr2FontManager.initialize();
   const glyph = { sbit: {}, lastFrameUsed: 0, memoryUsage: 4 };
-  owner._glyphs.set("owner", glyph);
-  owner.totalGlyphsCachedSize = 4;
   peer._glyphs.set("peer", glyph);
   const released = [];
   const device = {
@@ -24,13 +23,12 @@ test("Trinity shutdown ends its font singleton and leaves other font managers al
       released.push(mask);
     }
   };
-  const renderer = {
-    initialize()
-    {
-    }
-  };
   const store = trinity.variableStore;
-  trinity.Initialize({ device, fontManager: owner, renderer });
+  trinity.Initialize();
+  trinity.SetDevice(device);
+  const owner = trinity.fontManager;
+  owner._glyphs.set("owner", glyph);
+  owner.totalGlyphsCachedSize = 4;
   try
   {
     assert.equal(blue.os.IsRegisteredForTicks(owner), true);

@@ -12,7 +12,7 @@ import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { TriSettingsRegistrar } from "../trinity/core/TriSettingsRegistrar.js";
 import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
-import { trinity, TriDevice, CjsTriDeviceResources, Tr2FontManager, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
+import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
 import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { FORCED_SETTINGS } from "./data/forcedSettings.js";
@@ -243,10 +243,10 @@ export class CjsLibrary
 
 
   /**
-   * Builds the device for the backend the host chose and starts Trinity with it:
-   * sets the host's abstraction layer on the main render context, constructs the
-   * `TriDevice`, creates the font manager (`Tr2FontManager::Initialize`) and calls
-   * `trinity.Initialize`, which runs Carbon's InitializeTrinity for them.
+   * Starts Trinity and builds the device for the backend the host chose: sets the
+   * host's abstraction layer on the main render context, calls `trinity.Initialize`
+   * (Carbon's InitializeTrinity), constructs the `TriDevice` and hands it to
+   * `trinity.SetDevice`.
    *
    * Ours: Carbon's host builds the device itself (Python's `trinity.TriDevice()`)
    * and Trinity starts when its module loads; here the composition does both, so
@@ -279,8 +279,9 @@ export class CjsLibrary
     // Forced settings hold before the renderer reads them at creation.
     this._ApplySettingsPolicy(false);
     Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(renderContextAL);
+    trinity.Initialize();
     const device = new TriDevice();
-    trinity.Initialize({ device, fontManager: Tr2FontManager.initialize(), renderer: Tr2Renderer });
+    trinity.SetDevice(device);
     this._startedTrinity = true;
     return device;
   }

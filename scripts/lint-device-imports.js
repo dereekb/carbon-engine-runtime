@@ -1,9 +1,8 @@
 // Nothing reaches the device by importing it, and nothing keeps it.
 //
 // Trinity holds the device as `trinity.device` (Carbon's gTriDev,
-// TriDevice.h:347). The host's composition builds it for the backend it chose
-// (`CjsLibrary.AttachTrinity`) and hands it to `trinity.Initialize`, and
-// `trinity.SetDevice` can replace it; every class reads `trinity.device` when it
+// TriDevice.h:347). The library builds it for the backend it chose and hands it
+// to `trinity.SetDevice`, which can also replace it; every class reads `trinity.device` when it
 // uses it (docs internal/decisions/device-resource-registration.md). So:
 //
 // 1. Importing TriDevice.js elsewhere is refused. It brings back the import

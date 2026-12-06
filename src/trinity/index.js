@@ -5,8 +5,9 @@
  * `/trinity/core`, `/trinity/shader`, ...) let a consumer import one.
  *
  * Importing any of them creates no graphics device or backend context:
- * `trinity.device` (Carbon's `gTriDev`) is null until the host calls
- * `trinity.Initialize({ renderContextAL })` with the backend it chose.
+ * `trinity.device` (Carbon's `gTriDev`) is null until the library starts Trinity
+ * (`trinity.Initialize()`) and hands it the device for the backend it chose
+ * (`trinity.SetDevice`).
  *
  * This entry also hands TriDevice the classes it cannot import
  * (`TriDevice.registerClasses`), here and nowhere else. Trinity loads before anything

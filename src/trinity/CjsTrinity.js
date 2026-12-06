@@ -7,25 +7,36 @@ import { blue, IBlueEvents } from "#blue";
 import { TriStorageFlags } from "#consts/graphics";
 import { noise } from "../global/math/noise.js";
 import { Tr2FontManager } from "./font/Tr2FontManager.js";
+import { Tr2Renderer } from "./core/Tr2Renderer.js";
 import { TRINITY } from "./core/device/trinityTickCookie.js";
 import { Tr2GlobalVariableStore } from "./core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "./generated/trinityCore/enums.js";
 
-// The host supplies the device, font-manager instance and renderer during
-// attachment. The font-manager class is imported for its shutdown door; no
-// device or font singleton is acquired here on import. Fresh-process tests in
+// The library calls Initialize and hands in the device it built; no device or
+// font singleton is acquired here on import. Fresh-process tests in
 // test/trinity/trinity-load-order.test.js cover the holder and resource entries.
 
 /**
  * Gives runtime classes one import for the state Carbon exposes through its Trinity Python module
  * (`trinity.cpp:131-138`) and native globals. The `trinity` instance owns the global variable store,
- * accepts the host's device and font manager at initialization, and forwards Blue ticks to the current device.
+ * starts the font manager and renderer at initialization, takes the library's device, and forwards Blue ticks
+ * to the current device. There is one, the exported `trinity`; a second construction throws.
  */
 export class CjsTrinity extends IBlueEvents
 {
+  /** The one instance, set by its construction; a second construction throws. */
+  static instance = null;
+
+  /** Constructs the one Trinity; `trinity` is it. */
+  constructor()
+  {
+    super();
+    if (CjsTrinity.instance) throw new Error("CjsTrinity is a singleton: use the exported trinity");
+    CjsTrinity.instance = this;
+  }
 
   /**
-   * The device, null until `Initialize` builds it for the backend the host chose.
+   * The device, null until the library builds it for the backend it chose and calls `SetDevice`.
    *
    * Carbon: gTriDev (TriDevice.h:347)
    * @type {TriDevice|null}
@@ -71,55 +82,39 @@ export class CjsTrinity extends IBlueEvents
   }
 
   /**
-   * Carbon's `InitializeTrinity` (trinity.cpp:200-296), for the device the host
-   * built: registers the global variables, takes the font manager and runs the
-   * renderer's start-up, prepares every resource already registered as
-   * `TriDevice::CreateDevice` does (TriDevice.cpp:1041), and registers Trinity for
-   * Blue's tick. The font manager and the device are assigned last, once every
-   * other step has succeeded.
+   * Carbon's `InitializeTrinity` (trinity.cpp:200-296): registers the global
+   * variables, creates the font manager (`Tr2FontManager::Initialize`, :290),
+   * runs the renderer's start-up (`Tr2Renderer::Initialize`, :292) and warms the
+   * noise table (:295), then registers Trinity for Blue's tick. The device comes
+   * separately, through `SetDevice`, as Carbon's host builds its `TriDevice` after
+   * the module has started.
    *
-   * Ported from InitializeTrinity: the `BlitOriginal`, `BlitCurrent` and
-   * `g_texelSize` variables (:204-206), the font manager (:290), the renderer's
-   * global variables (:292) and the Perlin noise warm-up (:295). Not ported,
-   * because nothing here consumes them: `TrinityALCrashes`, parallel encoding
-   * (:216-242, Metal and DX12 only), the start-up arguments (:244-284) and the
-   * Granny allocator (:286-288).
+   * Not ported, because nothing here consumes them: `TrinityALCrashes`, parallel
+   * encoding (:216-242, Metal and DX12 only), the start-up arguments (:244-284) and
+   * the Granny allocator (:286-288).
    *
-   * @adapted Carbon runs InitializeTrinity when the module loads, and the host
-   *   builds the device itself (Python's `trinity.TriDevice()`). Here the host's
-   *   composition (`CjsLibrary.AttachTrinity`) builds the device for the
-   *   backend it chose and hands it in with the font manager (Carbon's
-   *   `Tr2FontManager::Initialize`, trinity.cpp:290) and the renderer whose
-   *   `Initialize` runs at :292. The font-manager class also supplies Shutdown;
-   *   every class can import `trinity`. Trinity never chooses a backend.
-   * @param {object} options Start-up options.
-   * @param {object} options.device The `TriDevice` the host built.
-   * @param {object} options.fontManager The font manager, from `Tr2FontManager.initialize()`.
-   * @param {object} options.renderer The renderer, `Tr2Renderer`, whose static `initialize` runs here.
+   * @adapted Carbon runs InitializeTrinity when the module loads; here the library
+   *   calls it at its start-up, so importing Trinity starts nothing. Carbon's device
+   *   registers itself for Blue's tick (TriDevice.cpp:310); here Trinity registers
+   *   and forwards to whichever device it holds.
    * @returns {CjsTrinity} This.
-   * @throws {Error} When no device is given, or Trinity is already initialized.
    */
-  Initialize({ device = null, fontManager = null, renderer = null } = {})
+  Initialize()
   {
-    if (this.device) throw new Error("trinity is already initialized");
-    if (!device) throw new Error("no device backend chosen");
-    if (!fontManager || !renderer) throw new TypeError("trinity.Initialize needs the font manager and the renderer.");
-
     // trinity.cpp:204-206.
     const store = this.variableStore;
     store.RegisterVariableInternal("BlitOriginal", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
     store.RegisterVariableInternal("BlitCurrent", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, null);
     store.RegisterVariableInternal("g_texelSize", TriVariableContentType.TRIVARIABLE_FLOAT4, [ 0, 0, 0, 0 ]);
 
-    renderer.initialize();
+    this.fontManager = Tr2FontManager.initialize();
+    Tr2Renderer.initialize();
 
     // Carbon builds the noise table here before other threads call it; ours is
     // built when noise.js loads, so this call only matches the order.
     noise.perlin1DCarbon(0.0, 1.0, 1.0, 1);
 
     blue.os.RegisterForTicks(this, TRINITY);
-    this.fontManager = fontManager;
-    this.SetDevice(device);
     return this;
   }
 
@@ -186,9 +181,6 @@ export class CjsTrinity extends IBlueEvents
   {
     this.device.OnTick(realTime, simTime, cookie, activeTime);
   }
-
-  static className = "CjsTrinity";
-
 }
 
 /** Trinity: the one instance classes import. */

@@ -43,8 +43,8 @@ process.on("unhandledRejection", () => {});
 process.on("uncaughtException", () => {});
 if (mode === "real")
 {
-  const { trinity, TriDevice, Tr2FontManager, Tr2Renderer } = await load("trinity/index.js");
-  if (!trinity.device) trinity.Initialize({ device: new TriDevice(), fontManager: Tr2FontManager.initialize(), renderer: Tr2Renderer });
+  const { trinity, TriDevice } = await load("trinity/index.js");
+  if (!trinity.device) trinity.Initialize().SetDevice(new TriDevice());
 }
 
 // Quiet the runtime's own logging of bad content; the harness counts what it needs.
