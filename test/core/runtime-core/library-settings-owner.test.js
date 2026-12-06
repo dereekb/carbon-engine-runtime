@@ -23,7 +23,7 @@ async function start(t, configuration = {})
         Object.assign(blue, previous);
     });
     await library.Initialize({ sof: null });
-    assert.equal(library.GetBackendDecision().effective, Backend.GPU_FREE);
+    assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
     return library;
 }
 

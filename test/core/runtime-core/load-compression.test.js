@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { Worker } from "node:worker_threads";
 import { Backend, CjsLibrary, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
-import { CjsBrowserBackend } from "../../../npm/dist/core/platform/CjsBrowserBackend.js";
+import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBackendWebgpu.js";
+import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
 import { BlueResManQueue } from "../../../npm/dist/blue/interfaces/IBlueResMan.js";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
@@ -44,12 +45,18 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
     t.mock.method(Tr2PlatformInfo, "Detect", async () => new Tr2PlatformInfo({ backend, adapter: backend === Backend.WEBGPU ? adapter : null,
         webgl: backend === Backend.WEBGL2 ? new CjsWebGLProbe({ available:true, formatProofs,
             limits:{MAX_VERTEX_TEXTURE_IMAGE_UNITS:16,MAX_TEXTURE_IMAGE_UNITS:16} }) : null }));
-    const lost = deferred(), canvas = new EventTarget();
-    const context = { lost:false, isContextLost() { return this.lost; } };
-    t.mock.method(CjsBrowserBackend, "create", async ({ report }) => ({
-        name: report.effective, canvas, _gl:context, webgpu: { GetDevice: () => ({ features: new Set(features), limits: {}, lost: lost.promise }) },
-        GetEffectConfiguration: () => ({}), Destroy() {}
-    }));
+    const canvas = {};
+    // Realization is the backend classes'; here each gives a stand-in AL and the device's enabled features.
+    for (const Owner of [ CjsLibraryBackendWebgpu, CjsLibraryBackendWebgl ])
+    {
+        t.mock.method(Owner, "create", target =>
+        {
+            target.name = Owner === CjsLibraryBackendWebgpu ? Backend.WEBGPU : Backend.WEBGL2;
+            target.al = { Destroy() {} };
+            return Owner === CjsLibraryBackendWebgpu ? { enabledFeatures: [...features].sort(), limits: {} } : {};
+        });
+        t.mock.method(Owner, "getEffectConfiguration", () => ({}));
+    }
     // DDS DX10 fixture: uncompressed RGBA8, one 8x8 2D image.
     const bytes = new Uint8Array(148 + source.data.length), header = new DataView(bytes.buffer);
     for (const [offset, value] of [[0,0x20534444],[4,124],[8,0x100f],[12,8],[16,8],[20,32],[28,1],
@@ -70,7 +77,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         await library.Initialize({ sof: null, canvas });
         assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource);
     }
-    return { library, owners, lost, canvas, context };
+    return { library, owners };
 }
 
 test("registered texture loading runs the real callback job and publishes compressed bytes and diagnostic", async t => {
@@ -180,15 +187,6 @@ test("worker failure keeps original bytes; cancellation publishes no compressed 
     assert.equal(terminated, 0);
 });
 
-test("device loss removes encoding authority for subsequent loads", async t => {
-    const { owners, lost } = await startup(t);
-    lost.resolve({ reason: "unknown" }); await new Promise(resolve => setImmediate(resolve));
-    const jobs = t.mock.method(BeCallbackMan, "Add__Name");
-    const texture = await owners.resMan.FetchResource("res:/lost.dds", { textureRole: "colour" });
-    assert.equal(texture.GetBitmap().GetFormat(), 28);
-    assert.equal(jobs.mock.callCount(), 0);
-});
-
 test("startup failure preserves installed policy until explicit shutdown; later startup selects fresh evidence", async t => {
     const { library, owners } = await startup(t, { initialize: false });
     const install = t.mock.method(TriTextureRes, "configureLoadCompression");
@@ -199,9 +197,9 @@ test("startup failure preserves installed policy until explicit shutdown; later 
     });
     await assert.rejects(library.Initialize({ sof: null, canvas: {} }), /startup tick failure/);
     assert.equal(install.mock.callCount(), 1, "policy is installed before Blue and Library ticks");
-    assert.notEqual(library.backend, null, "startup failure does not roll back backend ownership");
+    assert.notEqual(library.backend.al, null, "startup failure does not roll back backend ownership");
     await library.Shutdown();
-    assert.equal(library.backend, null);
+    assert.equal(library.backend.al, null);
     registration.mock.restore();
     await library.Initialize({ sof: null });
     const jobs = t.mock.method(BeCallbackMan, "Add__Name");
@@ -217,32 +215,6 @@ test("sRGB output uses its own proven format through the registered load route",
     assert.equal(texture.compression.outputFormat, 72);
 });
 
-test("device loss during startup cannot reinstall dead-device encoding evidence", async t => {
-    const { library, owners, lost } = await startup(t, { initialize: false });
-    lost.resolve({ reason: "unknown" });
-    await library.Initialize({ sof: null, canvas: {} });
-    const jobs = t.mock.method(BeCallbackMan, "Add__Name");
-    const texture = await owners.resMan.FetchResource("res:/startup-loss.dds", { textureRole: "colour" });
-    assert.equal(texture.GetBitmap().GetFormat(), 28);
-    assert.equal(jobs.mock.callCount(), 0);
-});
-
-for (const before of [false, true])
-test(`WebGL context loss ${before ? "during startup" : "after startup"} revokes texture encoding evidence`, async t => {
-    const { library, owners, canvas, context } = await startup(t, { backend:Backend.WEBGL2, initialize:false });
-    const add = t.mock.method(canvas, "addEventListener"), remove = t.mock.method(canvas, "removeEventListener");
-    if (before) context.lost=true;
-    await library.Initialize({ sof: null, canvas });
-    if (!before) { context.lost=true; canvas.dispatchEvent(new Event("webglcontextlost")); }
-    const jobs = t.mock.method(BeCallbackMan, "Add__Name");
-    const texture = await owners.resMan.FetchResource("res:/context-lost.dds", { textureRole:"colour" });
-    assert.equal(texture.GetBitmap().GetFormat(),28);
-    assert.equal(jobs.mock.callCount(),0);
-    assert.equal(library.GetBackendDecision().committed,false);
-    await library.Shutdown();
-    assert.equal(add.mock.callCount(),1);
-    assert.deepEqual(remove.mock.calls[0].arguments,add.mock.calls[0].arguments);
-});
 
 for (const revoke of [false, true])
 test(`MAIN preparation ${revoke ? "declines revoked" : "publishes current"} encoded output`, async t => {

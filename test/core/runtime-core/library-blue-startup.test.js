@@ -88,9 +88,9 @@ test("Library child failure propagates without rolling back completed Blue start
     assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
     assert.equal(library.GetConfiguration().initialized, false);
     assert.equal(CjsLibrary.instance, null);
-    assert.notEqual(library.backend, null, "explicit Shutdown releases the acquired backend");
+    assert.notEqual(library.backend.al, null, "explicit Shutdown releases the acquired backend");
     await library.Shutdown();
-    assert.equal(library.backend, null);
+    assert.equal(library.backend.al, null);
     assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
 });
 

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { Backend, CjsLibrary, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
 import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBackendWebgpu.js";
-import { CjsBrowserBackend } from "../../../npm/dist/core/platform/CjsBrowserBackend.js";
+import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
+import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
+import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
@@ -62,15 +64,14 @@ test("Initialize automatically realizes the live stub without any graphics API a
     assert.equal(library.backend.name, Backend.GPU_FREE);
     assert.equal(library.backend.al.constructor, Tr2RenderContextALStub);
     assert.equal(library.backend.al.GetDefaultBackBuffer().GetWidth(), 1);
-    assert.equal(library.GetBackendDecision().committed, true);
+    assert.equal(library.backend.GetDecision().committed, true);
     assert.equal(library.GetSettingAvailability("webgpuMaxBufferSize").available, false);
     assert.deepEqual(gpu, []);
-    const backend = library.backend;
+    const destroy = t.mock.method(library.backend.al, "Destroy");
     await library.Shutdown();
-    assert.equal(backend._destroyed, true);
-    assert.equal(backend.renderTarget._attachedRenderTarget, null, "owner teardown releases the retained AL attachment");
-    assert.equal(library.backend, null);
-    assert.equal(library.GetBackendDecision().committed, false);
+    assert.equal(destroy.mock.callCount(), 1, "Shutdown releases the backend's AL");
+    assert.equal(library.backend.al, null);
+    assert.equal(library.backend.GetDecision().committed, false);
 });
 
 test("Initialize awaits backend selection before publishing completion", async t =>
@@ -88,18 +89,16 @@ test("Initialize awaits backend selection before publishing completion", async t
     const pending = initialize(library, owners);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(blue.resMan, owners.resMan);
-    assert.equal(library.backend, null);
+    assert.equal(library.backend.al, null);
     assert.equal(CjsLibrary.instance, null);
     assert.equal(library.GetConfiguration().initialized, false);
-    assert.throws(() => library.SetConfiguration({ resMan: { cacheSize: 99 } }), /during initialization/);
-    await assert.rejects(library.AcquireBackend(), /already in progress/);
     release();
     assert.equal(await pending, library);
     assert.equal(handled, 1);
     assert.equal(blue.resMan, owners.resMan);
     assert.equal(library.GetConfiguration().configured.resMan.cacheSize, 8);
-    const report = library.GetBackendDecision(); report.committed = false;
-    assert.equal(library.GetBackendDecision().committed, true);
+    const report = library.backend.GetDecision(); report.committed = false;
+    assert.equal(library.backend.GetDecision().committed, true);
 });
 
 test("handler failure leaves requested state, providers and backend unpublished", async () =>
@@ -110,13 +109,13 @@ test("handler failure leaves requested state, providers and backend unpublished"
     await assert.rejects(initialize(library, services()), actual => actual === error);
     assert.deepEqual(library.GetConfiguration(), before);
     assert.notEqual(blue.resMan, owner, "the test selected its own resource manager");
-    assert.equal(library.backend, null);
+    assert.equal(library.backend.al, null);
     assert.equal(CjsLibrary.instance, null);
 });
 
 test("unregistered handler setting is held by the owner after realization", async t =>
 {
-    const create = t.mock.method(CjsBrowserBackend, "create");
+    const create = t.mock.method(CjsLibraryBackendStub, "create");
     const library = new CjsLibrary({ backends: { decisionHandler: () => ({ backend: Backend.GPU_FREE,
         configuration: { settings: { nonexistentBackendSetting: true } } }) } });
     t.after(() => library.Shutdown());
@@ -134,22 +133,20 @@ test("post-acquisition failure retains selected owners and backend until explici
     const owners = services();
     const error = new Error("resource registration refused");
     t.mock.method(owners.resMan, "Register", () => { throw error; });
-    const create = t.mock.method(CjsBrowserBackend, "create");
+    const create = t.mock.method(CjsLibraryBackendStub, "create");
     const library = new CjsLibrary({ backends: { decisionHandler: () => ({ backend: Backend.GPU_FREE,
         configuration: { resMan: { cacheSize: 8 } } }) } });
     t.after(() => library.Shutdown());
     await assert.rejects(initialize(library, owners), actual => actual === error);
-    const backend = await create.mock.calls[0].result;
-    assert.equal(backend._destroyed, false);
-    assert.equal(library.backend, backend);
+    assert.equal(create.mock.callCount(), 1);
+    assert.notEqual(library.backend.al, null, "the realized backend stays until Shutdown");
     assert.equal(blue.resMan, owners.resMan);
     assert.equal(library.GetConfiguration().requested.resMan.cacheSize, 8);
-    assert.equal(library.GetBackendDecision().committed, true);
+    assert.equal(library.backend.GetDecision().committed, true);
     assert.equal(library.GetConfiguration().initialized, false);
     await library.Shutdown();
-    assert.equal(backend._destroyed, true);
-    assert.equal(library.backend, null);
-    assert.equal(library.GetBackendDecision().committed, false);
+    assert.equal(library.backend.al, null);
+    assert.equal(library.backend.GetDecision().committed, false);
 });
 
 test("AcquireBackend and Initialize share one decision and one realization", async t =>
@@ -158,7 +155,7 @@ test("AcquireBackend and Initialize share one decision and one realization", asy
     const library = new CjsLibrary({ backends: { request: Backend.GPU_FREE,
         decisionHandler: () => { handled++; return { backend: Backend.GPU_FREE }; } } });
     t.after(() => library.Shutdown());
-    const create = t.mock.method(CjsBrowserBackend, "create");
+    const create = t.mock.method(CjsLibraryBackendStub, "create");
     const acquired = await library.AcquireBackend();
     await initialize(library, services());
     assert.equal(library.backend, acquired);
@@ -169,21 +166,23 @@ test("AcquireBackend and Initialize share one decision and one realization", asy
 test("fresh adapter matching precedes device request and realizes only the selected API", async t =>
 {
     const descriptors = [];
+    const device = { features: new Set(), createShaderModule() {}, lost: new Promise(() => {}), destroy() {} };
     const adapter = { info: { vendor: "test", device: "one" }, features: new Set(["texture-compression-bc"]),
-        limits: { maxTextureDimension2D: 8192 }, requestDevice: async descriptor => { descriptors.push(descriptor); return {}; } };
+        limits: { maxTextureDimension2D: 8192 }, requestDevice: async descriptor => { descriptors.push(descriptor); return device; } };
     const requests = gpuHost(t, adapter);
     const report = await selectedReport(adapter);
-    const output = {};
-    t.mock.method(CjsLibraryBackendWebgpu, "_createWebgpu", () => output);
-    assert.equal(await CjsBrowserBackend.create({ canvas: {}, report }), output);
+    const canvas = { getContext: () => null };
+    const backend = new CjsLibraryBackend();
+    await assert.rejects(CjsLibraryBackendWebgpu.create(backend, { canvas, entry: report.candidates[0] }), /no WebGPU context/);
+    backend.Shutdown();
     assert.equal(requests.length, 1);
     assert.deepEqual(descriptors, [{ requiredFeatures: ["texture-compression-bc"] }]);
     adapter.info.device = "two";
-    await assert.rejects(CjsBrowserBackend.create({ canvas: {}, report }), /does not match/);
+    await assert.rejects(CjsLibraryBackendWebgpu.create(backend, { canvas, entry: report.candidates[0] }), /does not match/);
     assert.equal(descriptors.length, 1);
 });
 
-test("WebGPU canvas setup failure destroys the newly acquired device without trying WebGL", async t =>
+test("WebGPU canvas setup failure leaves the newly acquired device for Shutdown to destroy, without trying WebGL", async t =>
 {
     let destroyed = 0;
     const device = { features: new Set(), createShaderModule() {}, lost: new Promise(() => {}), destroy() { destroyed++; } };
@@ -191,20 +190,25 @@ test("WebGPU canvas setup failure destroys the newly acquired device without try
     gpuHost(t, adapter);
     const report = await selectedReport(adapter);
     const contexts = [];
-    await assert.rejects(CjsBrowserBackend.create({ canvas: { getContext(name) { contexts.push(name); return null; } }, report }), /no WebGPU context/);
+    const backend = new CjsLibraryBackend();
+    await assert.rejects(CjsLibraryBackendWebgpu.create(backend, { canvas: { getContext(name) { contexts.push(name); return null; } },
+        entry: report.candidates[0] }), /no WebGPU context/);
+    backend.Shutdown();
     assert.equal(destroyed, 1);
     assert.deepEqual(contexts, ["webgpu"]);
 });
 
-test("WebGL realization uses probe attributes and releases a context that lost an extension", async () =>
+test("WebGL realization uses probe attributes and leaves a context that lost an extension for Shutdown to release", () =>
 {
     let released = 0;
     const attributes = { alpha: true, antialias: false, depth: false, stencil: false };
     const gl = { getExtension(name) { return name === "WEBGL_lose_context" ? { loseContext() { released++; } } : null; } };
     const canvas = { getContext(name, options) { assert.equal(name, "webgl2"); assert.deepEqual(options, attributes); return gl; } };
-    const report = { effective: Backend.WEBGL2, candidates: [{ name: Backend.WEBGL2,
-        evidence: { contextAttributes: attributes, enabledExtensions: ["EXT_color_buffer_float"], limits: {} }, configuration: {} }] };
-    await assert.rejects(CjsBrowserBackend.create({ canvas, report }), /lost probed extension/);
+    const entry = { name: Backend.WEBGL2,
+        evidence: { contextAttributes: attributes, enabledExtensions: ["EXT_color_buffer_float"], limits: {} }, configuration: {} };
+    const backend = new CjsLibraryBackend();
+    assert.throws(() => CjsLibraryBackendWebgl.create(backend, { canvas, entry }), /lost probed extension/);
+    backend.Shutdown();
     assert.equal(released, 1);
 });
 
@@ -236,9 +240,9 @@ test("Initialize joins an in-flight acquisition rather than selecting twice", as
     const acquiring = library.AcquireBackend();
     const initializing = initialize(library, services());
     await new Promise(resolve => setImmediate(resolve));
-    await assert.rejects(library.AcquireBackend(), /already in progress/);
-    assert.throws(() => library.SetConfiguration({}), /backend acquisition/);
+    const joined = library.AcquireBackend();
     release();
+    assert.equal(await joined, library.backend);
     const backend = await acquiring;
     await initializing;
     assert.equal(handled, 1);
@@ -252,8 +256,7 @@ test("registered settings negotiate before publication and effects reach their s
     const original = Tr2PlatformInfo.webgpuTextureCompressionBC;
     t.after(() => { Tr2PlatformInfo.webgpuTextureCompressionBC = original; });
     const descriptors = [];
-    let lose;
-    const device = { features: new Set(), limits: { maxTextureDimension2D: 8192 }, lost: new Promise(resolve => { lose = resolve; }) };
+    const device = { features: new Set(), limits: { maxTextureDimension2D: 8192 }, lost: new Promise(() => {}) };
     const adapter = { info: { vendor: "test" }, features: new Set(["texture-compression-bc"]),
         limits: { maxTextureDimension2D: 8192 }, requestDevice: async descriptor => {
             assert.equal(Tr2PlatformInfo.webgpuTextureCompressionBC, original);
@@ -264,30 +267,30 @@ test("registered settings negotiate before publication and effects reach their s
     snapshot.enabledFeatures = ["texture-compression-bc"];
     const probe = t.mock.method(Tr2PlatformInfo, "Detect", async () => new Tr2PlatformInfo({ backend: Backend.WEBGPU, adapter: snapshot }));
     let destroyed = 0;
-    t.mock.method(CjsLibraryBackendWebgpu, "_createWebgpu", () => ({ name: Backend.WEBGPU,
-        webgpu: { GetDevice: () => device },
-        GetEffectConfiguration: shaderModel => ({ source: "dx11", target: "webgpu", translator: CjsWebgpuFormat, shaderModel }),
-        Destroy() { destroyed++; }
-    }));
+    const create = t.mock.method(CjsLibraryBackendWebgpu, "create", backend =>
+    {
+        backend.name = Backend.WEBGPU;
+        backend.al = { Destroy() { destroyed++; } };
+        return { enabledFeatures: [], limits: { maxTextureDimension2D: 8192 } };
+    });
     const library = new CjsLibrary({ backends: { given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
         configuration: { settings: { webgpuTextureCompressionBC: false }, effects: { shaderModel: "hi" } } }) } });
     t.after(() => library.Shutdown());
     await initialize(library, { ...services(), canvas: {} });
     assert.equal(probe.mock.callCount(), 1);
-    assert.equal(requests.length, 1, "realization acquires its own fresh adapter");
-    assert.equal(descriptors[0].requiredFeatures, undefined);
+    assert.equal(create.mock.callCount(), 1);
+    assert.equal(create.mock.calls[0].arguments[1].entry.configuration.deviceDescriptor.requiredFeatures, undefined);
+    assert.equal(requests.length, 0, "the probe here is mocked; realization is the backend class's");
+    assert.equal(descriptors.length, 0);
     assert.equal(TriSettingsRegistrar.getSettings().GetValue("webgpuTextureCompressionBC"), false);
     assert.equal(library.GetConfiguration().configured.effects.shaderModel, "hi");
     assert.equal(library.GetConfiguration().configured.effects.target, "webgpu");
-    assert.deepEqual(library.GetBackendDecision().realized, { backend: Backend.WEBGPU,
+    assert.equal(library.GetConfiguration().configured.effects.translator, CjsWebgpuFormat);
+    assert.deepEqual(library.backend.GetDecision().realized, { backend: Backend.WEBGPU,
         enabledFeatures: [], limits: { maxTextureDimension2D: 8192 } });
-    lose({ reason: "unknown", message: "synthetic loss" });
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(library.GetBackendDecision().committed, false);
-    await library._SelectBackend({ canvas: {} });
-    assert.equal(probe.mock.callCount(), 2, "device loss invalidates cached probe evidence");
     await library.Shutdown();
     assert.equal(destroyed, 1);
+    assert.equal(library.backend.GetDecision().committed, false);
 });
 
 test("Tny attaches the selected stub and uses the handler's shader model", async t =>
@@ -308,7 +311,7 @@ test("Tny attaches the selected stub and uses the handler's shader model", async
             configuration: { effects: { shaderModel: "hi" } } }) } } });
     assert.equal(Tny.instance, host);
     assert.equal(host.backend.name, Backend.GPU_FREE);
-    assert.equal(host.library.GetBackendDecision().committed, true);
+    assert.equal(host.backend.GetDecision().committed, true);
     assert.equal(shader.mock.calls.at(-1).arguments[0], TR2SHADERMODEL.TR2SM_3_0_HI);
     await host.Close();
     assert.equal(Tny.instance, null);

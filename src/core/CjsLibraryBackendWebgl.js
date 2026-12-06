@@ -1,8 +1,8 @@
-import { CjsBrowserBackend } from "./platform/CjsBrowserBackend.js";
 import { Tr2RenderContextALWebgl2 } from "../trinityal/webgl2/Tr2RenderContextALWebgl2.js";
 import { CjsWebglFormat } from "../resource/formats/webgl/CjsWebglFormat.js";
 import { Backend } from "../global/blueexposure/meta.js";
 import { Tr2PlatformInfo } from "./platform/Tr2PlatformInfo.js";
+import { Failed } from "../trinityal/ALResult.js";
 
 /**
  * Dx11 effects lowered to GLSL with packed lights, within the texture units the
@@ -31,7 +31,7 @@ function Webgl2Translator(textureUnitBudget)
 
 
 /**
- * Probes WebGL2 support and derives its per-stage texture-unit budget.
+ * Probes WebGL2 support, derives its per-stage texture-unit budget and realizes the selected context.
  * Modelled on: D3D11Info::InitializeD3D (d3dinfo/D3D11Info.cpp:130-217);
  * browser extension and format evidence comes from the existing disposable WebGL probe.
  */
@@ -87,45 +87,43 @@ export class CjsLibraryBackendWebgl
     }
 
     /**
-     * Acquires the selected WebGL context, verifies its evidence and composes its AL.
+     * Acquires the selected WebGL context, verifies its evidence and composes its AL on the library's backend.
+     * The context is released by the backend's Shutdown, also when creation fails after it was acquired.
      * @adapted Browser context acquisition preserves probed attributes and releases failed contexts.
+     * @param {import("./CjsLibraryBackend.js").CjsLibraryBackend} backend The library's backend, which receives the AL.
      * @param {object} options Selected acquisition inputs.
      * @param {object} options.canvas Destination canvas.
      * @param {object} options.entry Selected candidate evidence and texture budget.
-     * @returns {CjsBrowserBackend} The owned device-facing backend.
+     * @returns {object} Realization evidence: none beyond the probe's for WebGL2.
      */
-    static create({ canvas, entry })
+    static create(backend, { canvas, entry })
     {
+        if (!canvas) throw new TypeError("A graphics backend requires a canvas.");
         const gl = canvas.getContext("webgl2", entry.evidence.contextAttributes);
         if (!gl) throw new Error("The selected WebGL2 context is no longer available.");
-        try
-        {
-            for (const extension of entry.evidence.enabledExtensions)
-                if (!gl.getExtension(extension)) throw new Error(`WebGL2 lost probed extension ${extension}.`);
-            for (const [key, value] of Object.entries(entry.evidence.limits))
-                if (gl.getParameter(gl[key]) !== value) throw new Error(`WebGL2 limit ${key} no longer matches the probe.`);
-        }
-        catch (error)
-        {
-            gl.getExtension("WEBGL_lose_context")?.loseContext();
-            throw error;
-        }
-        const backend = new CjsBrowserBackend();
+        backend._release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+        for (const extension of entry.evidence.enabledExtensions)
+            if (!gl.getExtension(extension)) throw new Error(`WebGL2 lost probed extension ${extension}.`);
+        for (const [key, value] of Object.entries(entry.evidence.limits))
+            if (gl.getParameter(gl[key]) !== value) throw new Error(`WebGL2 limit ${key} no longer matches the probe.`);
+        if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Content HDR targets require EXT_color_buffer_float");
         backend.name = Backend.WEBGL2;
-        backend.canvas = canvas;
-        backend._gl = gl;
-        try
-        {
-            if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Content HDR targets require EXT_color_buffer_float");
-            backend.compressed = gl.getSupportedExtensions().includes("EXT_texture_compression_bptc");
-            backend._webgl2Translator = Webgl2Translator(entry.configuration.textureUnitBudget);
-            backend.al = new Tr2RenderContextALWebgl2({ gl });
-            return CjsBrowserBackend._createRaster(backend);
-        }
-        catch (error)
-        {
-            backend.Destroy();
-            throw error;
-        }
+        backend.al = new Tr2RenderContextALWebgl2({ gl });
+        if (Failed(backend.al.CreateDevice({ mode: { width: canvas.width, height: canvas.height } })))
+            throw new Error(`${Backend.WEBGL2} device creation failed`);
+        return {};
+    }
+
+    /**
+     * The `effects` configuration WebGL2 draws: shipped dx11 containers lowered to GLSL as they load,
+     * within the selected texture-unit budget, one permutation at a time.
+     * @param {object} entry The selected candidate, with its texture-unit budget.
+     * @param {string} shaderModel The shader model `/effect/` paths resolve to.
+     * @returns {object} The configuration's `effects` section.
+     */
+    static getEffectConfiguration(entry, shaderModel)
+    {
+        return { source: "dx11", target: "webgl", translator: Webgl2Translator(entry.configuration.textureUnitBudget),
+            shaderModel, permutations: "onDemand" };
     }
 }

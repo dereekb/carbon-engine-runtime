@@ -4,13 +4,10 @@ import { meta, SettingCategory } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { CopyConfiguration, ValidateConfiguration } from "./configurationValues.js";
-import { snapshotWebIdl } from "./platform/browserHelpers.js";
-import { Backend } from "../global/blueexposure/meta.js";
 import { CjsLibraryBackend } from "./CjsLibraryBackend.js";
 import { DefaultConfiguration } from "./configuration.js";
 import { ImageIO } from "../resource/imageio/ImageIO.js";
 import { TriSettingsRegistrar } from "../trinity/core/TriSettingsRegistrar.js";
-import { TriTextureRes } from "../trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../trinity/shader/Tr2EffectRes.js";
 import { trinity, TriDevice, CjsTriDeviceResources, Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/index.js";
 import { SetEffectPathDefaults } from "#utils/effectPath";
@@ -93,7 +90,6 @@ export class CjsLibrary
   SetConfiguration(configuration)
   {
     ValidateConfiguration(configuration);
-    if (this._acquisition) throw new Error("Configuration cannot change during initialization or backend acquisition.");
     const patch = CopyConfiguration(configuration);
     const immediate = this._initialized
       ? LiveConfiguration(patch)
@@ -112,7 +108,7 @@ export class CjsLibrary
    * this API never purges or reloads resources implicitly.
    * Settings write immediately; LOAD/CREATE describe when owners read them. CREATE settings affect later
    * device creation. Backend decisions and realized support are read separately
-   * through GetBackendDecision; changing requests does not recreate a live device. Shutdown does not undo global registry mutations.
+   * through `backend.GetDecision()`; changing requests does not recreate a live device. Shutdown does not undo global registry mutations.
    */
   GetConfiguration()
   {
@@ -287,139 +283,26 @@ export class CjsLibrary
   }
 
   /**
-   * The browser backend AcquireBackend acquired (CjsBrowserBackend), owned by
-   * this library and released by Shutdown; null otherwise.
+   * The library's backend (`cjs.backend`): it probes, picks and realizes one backend, produces its
+   * abstraction layer and configures what depends on it. Shutdown releases it.
    */
-  backend = null;
+  backend = new CjsLibraryBackend();
 
   /**
-   * Selects and acquires one backend using the same preparation as Initialize,
-   * and stages its effect policy. Initialize reuses this acquired backend.
-   * Runs before Initialize, because effects are committed at startup. Attach
-   * its abstraction layer with AttachTrinity after Initialize. Ours: Carbon's
-   * client builds its device itself.
+   * Selects and acquires one backend, as Initialize does, and stages its effect policy; Initialize
+   * joins this acquisition. Runs before Initialize, because effects are committed at startup.
+   * Ours: Carbon's client builds its device itself.
    *
    * @adapted Browser backend preparation replaces native client device creation.
    * @param {object} options Canvas and alphaMode; legacy preference maps to given/request.
    * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
-   * @returns {Promise<CjsBrowserBackend>} The backend, also `this.backend`.
-   * @throws {Error} After Initialize, or when a backend is already held.
+   * @returns {Promise<CjsLibraryBackend>} The backend, `this.backend`.
    */
-  async AcquireBackend({ shaderModel = "depth", ...options } = {})
+  async AcquireBackend(options = {})
   {
-    if (this._initialized) throw new Error("AcquireBackend runs before Initialize.");
-    if (this.backend) throw new Error("This library already holds a backend.");
-    if (this._acquisition) throw new Error("Backend acquisition is already in progress.");
-    this._acquisition = Promise.resolve().then(async () =>
-    {
-      const prepared = await this._PrepareBackend({ ...options, shaderModel });
-      this.backend = prepared.backend;
-      this._backend = prepared.backend.name;
-      this._configuration = prepared.configuration;
-      return this.backend;
-    });
-    try { return await this._acquisition; }
-    finally { this._acquisition = null; }
-  }
-
-  /** A pre-initialization acquisition that Initialize and Shutdown must join. */
-  _acquisition = null;
-
-  /** Selection, diagnostic readback and session evidence have one owner. */
-  _backendOwner = new CjsLibraryBackend();
-
-  /**
-   * Prepares selection and a handler's configuration patch without publishing it.
-   * Initialize uses the same selector before realizing the selected backend.
-   * @adapted Browser selection and its session evidence belong to the backend owner.
-   * @param {object} options Canvas presence and optional per-backend probe.
-   * @returns {Promise<object>} Decision and staged configuration; no acquired renderer.
-   */
-  _SelectBackend(options = {})
-  {
-    return this._backendOwner.Select({ ...options, configuration: this._configuration });
-  }
-
-  /** Releases only this library's texture LOAD evidence, without changing cache policy. */
-  _releaseLoadCompression = null;
-
-  /**
-   * Returns evidence and the realization result without exposing owned GPU resources.
-   * @adapted Browser decision readback is detached by the backend owner.
-   */
-  GetBackendDecision()
-  {
-    return this._backendOwner.GetDecision();
-  }
-
-  /**
-   * Selects and realizes unpublished startup state without entering public mutation methods.
-   * @adapted The browser composition root replaces the native client's platform/device startup.
-   */
-  async _PrepareBackend({ canvas = null, alphaMode = "opaque", shaderModel = "depth", preference } = {})
-  {
-    // Compatibility input for existing AcquireBackend/Tny callers; configuration
-    // is canonical and cannot silently conflict with a second requested order.
-    if (preference !== undefined && Object.keys(this._configuration.backends).length)
-      throw new TypeError("Use backends configuration instead of combining it with preference.");
-    const configuration = CopyConfiguration(this._configuration);
-    if (preference !== undefined) configuration.backends = { given: preference, request: preference[0] ?? null };
-    const prepared = await this._backendOwner.Select({ configuration, canvas, alphaMode });
-    const { CjsBrowserBackend } = await import("./platform/CjsBrowserBackend.js");
-    const backend = await CjsBrowserBackend.create({ canvas, alphaMode, report: prepared.report });
-    try
-    {
-      const defaults = backend.GetEffectConfiguration(shaderModel);
-      const effects = { ...defaults, ...prepared.configuration.effects };
-      if (backend.name !== Backend.GPU_FREE && effects.target !== defaults.target)
-        throw new Error("Effect target does not match the selected backend.");
-      prepared.configuration.effects = effects;
-      prepared.report.realized = { backend: backend.name };
-      if (backend.name === Backend.WEBGPU)
-      {
-        const device = backend.webgpu.GetDevice();
-        prepared.report.realized.enabledFeatures = [...device.features].sort();
-        prepared.report.realized.limits = snapshotWebIdl(device.limits);
-        device.lost.then(() =>
-        {
-          prepared.report.committed = false;
-          if (this.backend === backend)
-          {
-            this._backendOwner.Invalidate();
-            if (this._releaseLoadCompression !== null)
-            {
-              this._releaseLoadCompression();
-              this._releaseLoadCompression = null;
-            }
-          }
-        });
-      }
-      prepared.report.committed = true;
-      return { ...prepared, backend };
-    }
-    catch (error)
-    {
-      backend.Destroy();
-      throw error;
-    }
-  }
-
-  /**
-   * Releases the owned backend and its texture LOAD evidence.
-   * @adapted Browser startup owns device evidence separately from retained resource preferences.
-   */
-  _ReleaseBackend()
-  {
-    if (this._releaseLoadCompression !== null)
-    {
-      this._releaseLoadCompression();
-      this._releaseLoadCompression = null;
-    }
-    if (!this.backend) return;
-    const backend = this.backend;
-    this.backend = null;
-    this._backend = null;
-    backend.Destroy();
+    this._configuration = await this.backend.Acquire({ ...options, configuration: this._configuration });
+    this._backend = this.backend.name;
+    return this.backend;
   }
 
   /** Whether AttachTrinity started Trinity, so Shutdown stops it. */
@@ -612,15 +495,12 @@ export class CjsLibrary
    */
   async Initialize({ sof, characterLibrary = null, audio, ...options } = {})
   {
-    if (this._acquisition) await this._acquisition;
-    if (!this.backend) await this.AcquireBackend(options);
-    else if (options.canvas != null && this.backend.canvas !== options.canvas)
-      throw new Error("Initialize cannot replace an already acquired backend canvas.");
+    await this.AcquireBackend(options);
 
     if (sof === undefined) sof = await this._CreateSof();
     await this._RegisterOwners();
     this._ConfigureCallbackMan();
-    this._ConfigureTextureLoads();
+    this.backend.ConfigureTextureLoads(blue.resMan);
     await blue.Initialize({ sof, characterLibrary, audio });
 
     blue.os.RegisterForTicks(this._settingsTicker, "CjsLibrarySettings");
@@ -674,47 +554,12 @@ export class CjsLibrary
   }
 
   /**
-   * Installs the selected device's existing texture policy before any child loads.
-   * @adapted Browser texture-load evidence remains scoped to the acquired device.
-   * @returns {void}
-   */
-  _ConfigureTextureLoads()
-  {
-    const decision = this._backendOwner.GetDecision();
-    const evidence = decision.candidates.find(entry => entry.name === decision.effective).evidence;
-    if (decision.committed) this._releaseLoadCompression = TriTextureRes.configureLoadCompression(blue.resMan, {
-      backend: decision.effective,
-      features: decision.realized.enabledFeatures ?? [],
-      formatProofs: evidence?.formatProofs ?? {}
-    });
-    if (decision.committed && decision.effective === Backend.WEBGL2)
-    {
-      const { canvas, _gl: gl } = this.backend;
-      const release = this._releaseLoadCompression;
-      const lost = () =>
-      {
-        release();
-        this._backendOwner.Invalidate();
-      };
-      canvas.addEventListener("webglcontextlost", lost);
-      this._releaseLoadCompression = () =>
-      {
-        canvas.removeEventListener("webglcontextlost", lost);
-        release();
-      };
-      if (gl.isContextLost()) lost();
-    }
-  }
-
-  /**
    * Releases this library's attachments and backend; Blue services remain alive.
    * @adapted Application cleanup delegates font/device shutdown to Trinity and leaves process-wide Blue owners alive.
    * @returns {Promise<CjsLibrary>} This library after application cleanup.
    */
   async Shutdown()
   {
-    if (this._acquisition) await this._acquisition;
-    this._backendOwner.Invalidate();
     if (this._startedTrinity)
     {
       trinity.Shutdown();
@@ -725,7 +570,8 @@ export class CjsLibrary
     this.DetachAudio();
     this._initialized = false;
     if (activeLibrary === this) activeLibrary = null;
-    this._ReleaseBackend();
+    this.backend.Shutdown();
+    this._backend = null;
     return this;
   }
 

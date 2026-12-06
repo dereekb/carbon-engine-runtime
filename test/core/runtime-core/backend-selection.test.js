@@ -225,14 +225,15 @@ test("library preparation preserves public configuration and shutdown clears its
     let calls = 0;
     const options = { canvas: {}, probe: async () => { calls++; return evidence(); } };
     const before = library.GetConfiguration();
-    const prepared = await library._SelectBackend(options);
+    const select = () => library.backend.Select({ ...options, configuration: library.GetConfiguration().requested });
+    const prepared = await select();
     assert.equal(prepared.configuration.resMan.cacheSize, 9);
     assert.deepEqual(library.GetConfiguration(), before);
-    assert.equal(library.backend, null);
-    await library._SelectBackend(options);
+    assert.equal(library.backend.al, null);
+    await select();
     assert.equal(calls, 1);
     await library.Shutdown();
-    await library._SelectBackend(options);
+    await select();
     assert.equal(calls, 2);
 });
 

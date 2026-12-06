@@ -21,7 +21,7 @@ test("Library publishes the existing settings owner and late registrations reach
   t.after(() => library.Shutdown());
 
   await library.Initialize({ sof: null });
-  assert.equal(library.GetBackendDecision().effective, Backend.GPU_FREE);
+  assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
   assert.equal(blue.sof, null);
   assert.equal(owner.value, 4);
   assert.equal(blue.settings === settings, true, "Blue publishes the existing settings owner");

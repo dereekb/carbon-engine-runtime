@@ -58,10 +58,16 @@ export class Tny
     library = null;
 
     /**
-     * The library's device backend (CjsBrowserBackend), owned by the library; null before Initialize.
+     * The library's backend (CjsLibraryBackend: its `name` and `al`), owned by the library; null before Initialize.
      * @type {object|null}
      */
     backend = null;
+
+    /**
+     * The canvas the engine draws to; null before Initialize.
+     * @type {HTMLCanvasElement|null}
+     */
+    canvas = null;
 
     /**
      * The TnyScene being drawn; null before Initialize.
@@ -242,6 +248,7 @@ export class Tny
 
         const engine = this._engine = await LoadEngine();
         this.pixelRatio = pixelRatio;
+        this.canvas = canvas;
 
         try
         {
@@ -404,18 +411,31 @@ export class Tny
     }
 
     /**
-     * Draws the scene through the driver into the canvas: the default frame.
-     * On WebGL2 the driver's anti-aliasing is held at Low or below: the shipped
-     * Medium and High TAA passes read and write a UAV in the pixel shader,
-     * which WebGL2 cannot run. The host holds the preference; the runtime does
-     * not substitute (as Graphene's host does).
+     * Draws the scene through the driver into the canvas: the default frame. It runs inside
+     * the device's render job (`TriDevice.Render`), as a Carbon client's Python callback step
+     * does, and draws into the abstraction layer's own back buffer through the layer's methods:
+     * the driver validates against the back buffer's size, then executes into it, as
+     * `Tr2StepExecuteRenderNode` does (Tr2StepExecuteRenderNode.cpp), and the canvas owns its
+     * depth attachment. On WebGL2 the driver's anti-aliasing is held at Low or below: the
+     * shipped Medium and High TAA passes read and write a UAV in the pixel shader, which WebGL2
+     * cannot run. The host holds the preference; the runtime does not substitute (as
+     * Graphene's host does).
      */
     RenderScene()
     {
         const { blue, Tr2RenderContext_GetMainThreadRenderContext, EveSpaceSceneRenderDriver } = this._engine;
         if (this.backend.name === "webgl2")
             this.driver.antiAliasingQuality = Math.min(this.driver.antiAliasingQuality, EveSpaceSceneRenderDriver.AntiAliasingQuality.Low);
-        this.backend.Render(this.driver, blue.os.GetRealTime(), blue.os.GetCurrentFrameTime(), Tr2RenderContext_GetMainThreadRenderContext());
+        const realTime = blue.os.GetRealTime(), simTime = blue.os.GetCurrentFrameTime();
+        const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
+        const al = this.backend.al;
+        const backBuffer = al.GetDefaultBackBuffer();
+        al.SetRenderTarget(0, backBuffer);
+        al.SetDepthStencil(null);
+        if (this.driver.Validate([ { width: backBuffer.GetWidth(), height: backBuffer.GetHeight() } ], [], realTime, simTime))
+            this.driver.Execute([ backBuffer ], null, realTime, simTime, null, renderContext);
+        al.SetRenderTarget(0, backBuffer);
+        al.SetDepthStencil(null);
     }
 
     /**
@@ -536,11 +556,13 @@ export class Tny
     }
 
     /**
-     * Keeps the canvas back buffer at its displayed size times `pixelRatio`.
+     * Keeps the canvas back buffer at its displayed size times `pixelRatio`. A new size goes to the
+     * device's present parameters (`TriDevice.SetPresentParameters`), whose abstraction layer resizes
+     * the canvas and its back buffer.
      */
     _FitCanvas()
     {
-        const canvas = this.backend.canvas;
+        const canvas = this.canvas;
         const width = Math.max(1, Math.round(canvas.clientWidth * this.pixelRatio));
         const height = Math.max(1, Math.round(canvas.clientHeight * this.pixelRatio));
         const device = this._engine.trinity.device;
@@ -549,7 +571,10 @@ export class Tny
         // TriDevice.CreateDevice, which records these (TriDevice.cpp).
         device.width = width;
         device.height = height;
-        if (width !== canvas.width || height !== canvas.height) this.backend.Resize(width, height);
+        if (width !== canvas.width || height !== canvas.height)
+        {
+            if (!device.SetPresentParameters(device.adapter, { mode: { width, height } })) throw new Error("Tny: resize failed");
+        }
     }
 
     /**
@@ -571,7 +596,7 @@ export class Tny
         const library = this.library;
         this.library = null;
         this.scene = this.camera = this.driver = this.controls = this.input = this.focus = null;
-        this.backend = null;
+        this.backend = this.canvas = null;
         if (library) await library.Shutdown();
     }
 

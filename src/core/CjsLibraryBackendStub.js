@@ -1,35 +1,39 @@
 import { Backend } from "../global/blueexposure/meta.js";
-import { CjsBrowserBackend } from "./platform/CjsBrowserBackend.js";
+import { Failed } from "../trinityal/ALResult.js";
 import { Tr2RenderContextALStub } from "../trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 
 /**
- * Composes Carbon's real data-bearing stub as a device-facing library backend.
+ * Realizes Carbon's real data-bearing stub as the library's backend, without touching graphics APIs.
  * Modelled on: Tr2RenderContextAL::CreateDevice and SetPresentParameters
  * (trinity/trinityal/stub/Tr2RenderContextStub.cpp:230-261).
  */
 export class CjsLibraryBackendStub
 {
     /**
-     * Creates the stub AL and its sized back buffer without touching graphics APIs.
+     * Creates the stub AL and its sized back buffer.
      * @adapted The browser library can own a stub with an optional sizing canvas.
+     * @param {import("./CjsLibraryBackend.js").CjsLibraryBackend} backend The library's backend, which receives the AL.
      * @param {object} options Selected acquisition inputs.
      * @param {object|null} options.canvas Optional sizing canvas.
-     * @returns {CjsBrowserBackend} The real stub backend.
+     * @returns {object} Realization evidence: none for the stub.
      */
-    static create({ canvas })
+    static create(backend, { canvas })
     {
-        const backend = new CjsBrowserBackend();
         backend.name = Backend.GPU_FREE;
-        backend.canvas = canvas;
-        try
-        {
-            backend.al = new Tr2RenderContextALStub();
-            return CjsBrowserBackend._createRaster(backend);
-        }
-        catch (error)
-        {
-            backend.Destroy();
-            throw error;
-        }
+        backend.al = new Tr2RenderContextALStub();
+        if (Failed(backend.al.CreateDevice({ mode: { width: canvas?.width ?? 1, height: canvas?.height ?? 1 } })))
+            throw new Error(`${Backend.GPU_FREE} device creation failed`);
+        return {};
+    }
+
+    /**
+     * The `effects` configuration the stub draws: none, as nothing is translated for it.
+     * @param {object} _entry The selected candidate.
+     * @param {string} _shaderModel The shader model `/effect/` paths resolve to.
+     * @returns {object} The configuration's `effects` section.
+     */
+    static getEffectConfiguration(_entry, _shaderModel)
+    {
+        return {};
     }
 }

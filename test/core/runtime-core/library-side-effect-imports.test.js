@@ -34,7 +34,7 @@ test("Library leaves Publisher and audio registration to explicit consumer impor
   };
   Object.assign(blue, { resMan, paths, os });
   await library.Initialize({ sof });
-  assert.equal(library.GetBackendDecision().effective, Backend.GPU_FREE);
+  assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
   assert.equal(blue.resMan, resMan);
   assert.equal(blue.paths, paths);
   assert.equal(blue.os, os);
