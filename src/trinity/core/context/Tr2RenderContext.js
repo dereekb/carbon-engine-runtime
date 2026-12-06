@@ -183,21 +183,16 @@ export class Tr2RenderContext extends Tr2RenderContextBase
   }
 
   /**
-   * Ends this level: the shared geometry buffer, then the backend.
+   * Releases the shared geometry buffer, which is ours. Carbon writes no ~Tr2RenderContext: the backend (`_al`) and
+   * the base's state manager and constant buffers are embedded members, which member release ends in C++'s order.
    *
-   * Carbon writes no ~Tr2RenderContext; its own members are the parallel
-   * contexts (h:104-108), not held here. C++ then destroys the bases in reverse
-   * order, Tr2RenderContextAL (h:86) before Tr2RenderContextBase (h:85), so the
-   * backend ends here and the base's state manager and constant buffers after it,
-   * in Tr2RenderContextBase's _Destructor.
-   *
-   * Carbon: ~Tr2RenderContext, implicit: m_parallelContexts (trinity/trinity/Tr2RenderContext.h:104).
-   * @adapted The backend is a held field, not a base, so this level destroys it; the shared geometry buffer is ours.
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
    */
-  _Destructor()
+  OnDestruct(options)
   {
     ReleaseSharedGeometryBuffer(this);
-    this._al.Destroy();
+    return super.OnDestruct(options);
   }
 
   /** The installed backend; never null. */

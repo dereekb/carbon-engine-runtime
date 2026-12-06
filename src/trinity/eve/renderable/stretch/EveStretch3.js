@@ -132,23 +132,27 @@ export class EveStretch3 extends IEveFiringEffectElement
   controllers = new BlueList(ITr2Controller);
 
   /**
-   * Unlinks controllers for deletion and detaches this owner's native back pointers.
+   * Unlinks controllers for deletion. The lists, and the weak references to the space objects, end afterwards in
+   * member release.
    * Carbon: ~EveStretch3 (trinity/trinity/Eve/Renderable/Stretch/EveStretch3.cpp:42-48).
-   * @adapted Detaches owned list observers as BlueList member destruction does (blueexposure/include/BlueListUtil.h:198-204), retaining content.
-   * @adapted Detaches JS strong back references; native BlueList destruction suppresses removal callbacks.
-   * Native removal behavior: EveStretch3.cpp:369; blueexposure/include/BlueListUtil.h:198-204.
-   * The two weak members end as Carbon's implicit ~BlueWeakRefBase does (blueexposure/include/BlueSmartPtr.h:392-395),
-   * leaving their space objects' weak lists.
+   * @implemented
    * @returns {void}
    */
   _Destructor()
   {
     for (const controller of this.controllers) controller.Unlink(UnlinkReason.DELETING);
+  }
+
+  /**
+   * Lets go of this stretch as its dynamic bindings' owner: the binding's owner pointer is ours.
+   *
+   * @param {object} [options] What Destruct was given.
+   * @returns {boolean} The parent's answer.
+   */
+  OnDestruct(options)
+  {
     for (const binding of this.dynamicBindings) binding.SetOwner(null);
-    this.controllers.SetNotify(null);
-    this.dynamicBindings.SetNotify(null);
-    this._sourceSpaceObject._Destructor();
-    this._destSpaceObject._Destructor();
+    return super.OnDestruct(options);
   }
 
  @type.list("TriCurveSet")

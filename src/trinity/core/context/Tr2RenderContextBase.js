@@ -89,20 +89,6 @@ export class Tr2RenderContextBase extends IRoot
   }
 
   /**
-   * Ends the base's by-value members in C++'s order, the reverse of their
-   * declaration: the per-object constant buffers (h:60), then the state manager
-   * (h:35). It runs after Tr2RenderContext's _Destructor, so after the backend.
-   *
-   * Carbon: ~Tr2RenderContextBase, implicit: m_perObjectConstantBuffers, m_esm (trinity/trinity/Tr2RenderContext.h:35-60).
-   * @adapted Runs the implicit member destruction explicitly.
-   */
-  _Destructor()
-  {
-    for (const buffer of this._perObjectConstantBuffers) buffer.Destroy();
-    this._esm.Destruct();
-  }
-
-  /**
    * Called by Tr2RenderContextAL when a primary or secondary context is created
    * (Tr2RenderContext.cpp:131-136). Carbon attaches m_backBuffer to the AL's
    * default back buffer, and m_backBuffer is not held.

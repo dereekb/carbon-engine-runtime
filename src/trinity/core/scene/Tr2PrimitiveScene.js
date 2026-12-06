@@ -232,7 +232,7 @@ export class Tr2PrimitiveScene extends ITr2Scene
    * Explicit destruction releases the owned picker and device registration.
    *
    * Carbon: ~Tr2PrimitiveScene (trinity/trinity/Tr2PrimitiveScene.cpp:38-44).
-   * @adapted Explicit owned allocator destruction replaces CCP_DELETE; existing batch/picker cleanup remains, and the graph dispatches each base hook.
+   * @adapted The batches and allocator are embedded members, so member release ends them where Carbon's CCP_DELETE does; the picker still ends here, as device resources keep their own end until their guard is ruled.
    * @returns {void}
    */
   _Destructor()
@@ -241,7 +241,6 @@ export class Tr2PrimitiveScene extends ITr2Scene
     this._pickBuffer.Destruct();
     this._opaqueBatches.Clear();
     this._pickingBatches.Clear();
-    this._allocator.Destruct();
   }
 
   /**
