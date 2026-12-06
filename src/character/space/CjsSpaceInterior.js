@@ -6,7 +6,7 @@ import { vec3 } from "#math/vec3";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { IEveSpaceObject2 } from "../../trinity/eve/IEveSpaceObject2.js";
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
-import { Tr2InteriorCell } from "../incarna/interior/Tr2InteriorCell.js";
+import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
 
 /**
  * Characters and Incarna cells in a space scene: an `IEveSpaceObject2` that sits in `EveSpaceScene.objects` and holds
@@ -40,9 +40,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   @type.list("ITr2InteriorDynamic")
   dynamics = new BlueList(ITr2InteriorDynamic);
 
-  /** The Incarna cells it holds, each a room of statics, as `Tr2InteriorScene.cells`. */
-  @type.list("Tr2InteriorCell")
-  cells = new BlueList(Tr2InteriorCell, { className: "Tr2InteriorCell" });
+  /** The cells it holds, as `Tr2InteriorScene.cells`; placeholders until our own cell class exists. */
+  @type.list("CjsSpaceInteriorCell")
+  cells = new BlueList(CjsSpaceInteriorCell, { className: "CjsSpaceInteriorCell" });
 
   /** The statics and dynamics `UpdateVisibility` found in the frustum, which `GetRenderables__Impostors` hands out. */
   _visibleObjects = [];
