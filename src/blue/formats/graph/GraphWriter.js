@@ -1,5 +1,5 @@
-// Modelled on: YamlWriter (blue/src/YamlWriter.h, YamlWriter.cpp, YamlWriter_Blue.cpp), through next/blue/YamlWriter.js,
-// of which this file is a copy.
+// Modelled on: YamlWriter (blue/src/YamlWriter.h, YamlWriter.cpp, YamlWriter_Blue.cpp), through
+// src/blue/formats/yaml/YamlWriter.js, of which this file is a copy.
 //
 // Graph's writer: YamlWriter.js copied, changed only where Graph's shape allows. Each event is
 // a JSON value, made where Red makes the yaml package's node, and the root's value is written once as JSON text.

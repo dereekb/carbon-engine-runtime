@@ -1,5 +1,5 @@
-// Modelled on: YamlReader (blue/src/YamlReader.h, YamlReader.cpp), through next/blue/YamlReader.js, of which this file
-// is a copy.
+// Modelled on: YamlReader (blue/src/YamlReader.h, YamlReader.cpp), through src/blue/formats/yaml/YamlReader.js, of
+// which this file is a copy.
 //
 // Ours: the reader of Graph files, which are Red's document as JSON. It differs from YamlReader.js only where Graph's
 // shape allows: the tree is `GraphReader.parseJSON`'s, an object's type
