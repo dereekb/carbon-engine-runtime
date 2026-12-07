@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
@@ -91,8 +90,8 @@ const owners = [
 ];
 
 // A class has one public entry: IRoot's Destruct, the graph root's, or a one-line method of its own (or of a class
-// it extends) that only calls the graph. The WebGPU render target's also returns itself.
-const ONE_LINE = /^Destruct\((options)?\) ?\{ ?(return )?CjsGraph\.destruct\(this(, options)?\);( return this;)? ?\}$/;
+// it extends) that only calls the desMan. The WebGPU render target's also returns itself.
+const ONE_LINE = /^Destruct\((options)?\) ?\{ ?(return )?BeClasses\.graph\.desMan\._End\(this(, options)?\);( return this;)? ?\}$/;
 
 for (const [name, file] of owners)
 {
@@ -100,7 +99,7 @@ for (const [name, file] of owners)
   {
     const Constructor = (await import(new URL(`../../npm/dist/${file}`, import.meta.url)))[name];
     assert.equal(typeof Constructor, "function");
-    const record = CjsGraph._classes.get(Constructor);
+    const record = ClassInfo.getData(Constructor);
     assert.ok(record?.lifetime, "class registration must supply ancestry independent of value exposure");
     const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor")?.value;
     if (destructor)

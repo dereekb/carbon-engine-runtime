@@ -6,7 +6,6 @@ import { type } from "../../npm/dist/global/blueexposure/index.js";
 import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../npm/dist/global/blueexposure/ClassInfoCompile.js";
 
@@ -41,7 +40,7 @@ test("every OnDestruct is resolved from the class record, and no resource subcla
   for (const { name, type } of getClassRegistrations())
   {
     if (!("OnDestruct" in type.prototype)) continue;
-    const record = CjsGraph._classes.get(type);
+    const record = ClassInfo.getData(type);
     if (!record?.lifetime || !ClassInfoCompile.compileTeardown(record).onDestruct) lacking.push(name);
     if (type.prototype instanceof BlueAsyncRes && Object.hasOwn(type.prototype, "OnDestruct")) overriding.push(name);
   }

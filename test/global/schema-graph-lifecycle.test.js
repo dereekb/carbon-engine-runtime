@@ -4,7 +4,6 @@ import test from "node:test";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { be } from "../../src/global/blueexposure/index.js";
-import { getRegisteredClassName } from "../../src/global/blueexposure/className.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { blue } from "../../src/blue/index.js";
 
@@ -198,7 +197,7 @@ function publicNames(root)
 test("public traversal crosses plain/resource/collection edges while construction initializes only newly created objects", () =>
 {
     const { Root, calls } = fixture();
-    const root = CjsGraph.from(getRegisteredClassName(Root), {});
+    const root = blue.classes.graph.ClassFrom(Root, {});
     assert.deepEqual(calls, ["root"], "constructor-owned defaults are borrowed; only the reader-created root initializes");
     assert.deepEqual(publicNames(root), ["root", "owned", "plain", "behindPlain", "resource", "listA", "listB", "map", "set", "borrowed"]);
     assert.equal(root.plain.__state, undefined);
@@ -237,7 +236,7 @@ test("public inherited traversal order is independent of reader ownership", () =
     [ be.ATTR, "derived", 3 ]
   ] });
     // Carbon walks the parent's rows only through EXPOSURE_CHAINTO (Find.h:72-94).
-    const root = CjsGraph.from(getRegisteredClassName(Derived), {});
+    const root = blue.classes.graph.ClassFrom(Derived, {});
     assert.deepEqual(calls, ["root"]);
     assert.deepEqual(publicNames(root), ["root", "derived", "base"]);
 });
@@ -251,7 +250,7 @@ test("values initialization is independent of public Traverse overrides", () =>
     }
     // A subclass keeps its parent's interfaces only through EXPOSURE_CHAINTO (BlueClasses.cpp:376-400).
     meta.define(Overridden, { name: `${prefix}Overridden`, chainTo: Root });
-    const root = CjsGraph.from(getRegisteredClassName(Overridden), {});
+    const root = blue.classes.graph.ClassFrom(Overridden, {});
     assert.deepEqual(calls, ["root"]);
 });
 
@@ -287,29 +286,30 @@ test("native initialization ignores a false return but propagates a thrown failu
     {
         meta.define(Type, { name: "ReaderCompletion" + Type.name, interfaces: [ IInitialize ] });
     }
-    assert.ok(CjsGraph.from("ReaderCompletionReturnsFalse", {}) instanceof ReturnsFalse);
-    assert.throws(() => CjsGraph.from("ReaderCompletionThrows", {}), /fixture initialization error/);
+    assert.ok(blue.classes.graph.ClassFrom(ReturnsFalse, {}) instanceof ReturnsFalse);
+    assert.throws(() => blue.classes.graph.ClassFrom(Throws, {}), /fixture initialization error/);
 });
 
 test("method presence alone never opts a plain class into reader initialization", () =>
 {
     class Unmapped { Initialize() { assert.fail("unmapped hook called"); } }
     meta.define(Unmapped, { name: "ReaderUnmappedInitializer" });
-    assert.ok(CjsGraph.from("ReaderUnmappedInitializer", {}) instanceof Unmapped);
+    assert.ok(blue.classes.graph.ClassFrom(Unmapped, {}) instanceof Unmapped);
 });
 
 test("class registration hands the graph a class's own _Destructor; OnDestruct is found by dispatch", () =>
 {
     const calls = [];
-    class Base { OnDestruct() { calls.push("Base.OnDestruct"); return true; } _Destructor() { calls.push("~Base"); } }
+    class Base extends IRoot { OnDestruct() { calls.push("Base.OnDestruct"); return true; } _Destructor() { calls.push("~Base"); } }
     class Owner extends Base { _Destructor() { calls.push("~Owner"); } }
     meta.define(Base, { name: "LifetimeDestructorBase" });
     meta.define(Owner, { name: "LifetimeDestructorOwner" });
     const owner = new Owner();
-    CjsGraph.finalDelete(owner);
+    blue.desMan.FinalDelete(owner);
     assert.deepEqual(calls, ["~Owner", "~Base"]);
+    assert.equal(owner.Destruct(), false, "FinalDelete leaves it ended");
     calls.length = 0;
-    CjsGraph.destruct(owner);
+    new Owner().Destruct();
     assert.deepEqual(calls, ["Base.OnDestruct", "~Owner", "~Base"]);
 });
 
@@ -317,18 +317,19 @@ test("an explicit secondary-base method does not copy teardown, so its _Destruct
 {
     const calls = [];
     class Second { OnDestruct() { calls.push("Second.OnDestruct"); return true; } _Destructor() { calls.push("~Second"); } Shared() {} }
-    class Owner { Shared() { return Second.prototype.Shared.call(this); } }
+    class Owner extends IRoot { Shared() { return Second.prototype.Shared.call(this); } }
     meta.define("LifetimeInheritSecond")(Second);
     meta.define({ name: "LifetimeInheritOwner", inherit: [ Second ] })(Owner);
     assert.equal(Object.hasOwn(Owner.prototype, "Shared"), true);
     assert.equal(Object.hasOwn(Owner.prototype, "_Destructor"), false);
     assert.equal(Object.hasOwn(Owner.prototype, "OnDestruct"), false);
     const owner = new Owner();
-    CjsGraph.finalDelete(owner);
+    blue.desMan.FinalDelete(owner);
     assert.deepEqual(calls, ["~Second"]);
+    assert.equal(owner.Destruct(), false, "FinalDelete leaves it ended");
     calls.length = 0;
     // OnDestruct is one method on the object's own prototype chain; a second base's is not copied, so not called.
-    CjsGraph.destruct(owner);
+    new Owner().Destruct();
     assert.deepEqual(calls, ["~Second"]);
 });
 
@@ -348,12 +349,11 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
     assert.equal(object.Destruct(), false);
     assert.deepEqual(calls, ["~Blue"]);
 
-    // An object made without its constructor has no state field; it reads as alive and can still be destructed.
-    const bare = Object.create(Blue.prototype);
-    assert.equal(Object.hasOwn(bare, "__cjs"), false);
-    assert.equal(bare.IsDestructed(), false);
-    assert.equal(bare.Destruct(), true);
-    assert.equal(bare.IsDestructed(), true);
+    // A second object keeps its own state: it reads as alive until it is destructed.
+    const second = new Blue();
+    assert.equal(second.IsDestructed(), false);
+    assert.equal(second.Destruct(), true);
+    assert.equal(second.IsDestructed(), true);
 
     // A class that is no IRoot gets no Destruct from registration; the graph's own door ends it, if it declares destruct.
     class Plain { _Destructor() { calls.push("~Plain"); } }
@@ -374,7 +374,7 @@ test("registered lifetimes keep bodies and ancestry without capability policy", 
     assert.equal(new Blue().Destruct(), true);
     class Value { _Destructor() {} }
     meta.define(Value, { name: "NoCapabilityPlain" });
-    assert.doesNotThrow(() => CjsGraph.finalDelete(new Value()));
+    assert.doesNotThrow(() => blue.desMan.FinalDelete(new Value()));
     class Inert {}
     meta.define(Inert, { name: "NoCapabilityInert" });
     assert.deepEqual(ClassInfo.exposeToBlue(Inert).compiled.teardown.destructors, []);
@@ -401,12 +401,12 @@ test("initialize: false builds without Initialize alike through the graph and Di
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice().sort(), value: root.child.value }; };
 
   // Carbon (BlueResMan.cpp:780, DictReader.cpp:85-94, 163-169): no Initialize, and an IInitialize class is not told per member.
-  const graphOff = run(() => CjsGraph.from(InitRoot, values, { initialize: false }));
+  const graphOff = run(() => blue.classes.graph.ClassFrom(InitRoot, values, { skipInitialize: true }));
   const readerOff = run(() => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, InitRoot));
   assert.deepEqual(graphOff, { calls: [], value: 3 });
   assert.deepEqual(readerOff, graphOff);
 
-  const graphOn = run(() => CjsGraph.from(InitRoot, values));
+  const graphOn = run(() => blue.classes.graph.ClassFrom(InitRoot, values));
   const readerOn = run(() => new DictReader().CreateObject(values, InitRoot));
   assert.deepEqual(graphOn, { calls: [ "leaf.Initialize 3", "root.Initialize" ], value: 3 });
   assert.deepEqual(readerOn, graphOn);
@@ -432,7 +432,8 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice(), value: root.child.value }; };
 
   // DictReader.cpp:163-169: an IInitialize class gets no per-member notification, Initialize or not.
-  assert.deepEqual(run(() => CjsGraph.from(HeldRoot, values, { initialize: false })), { calls: [], value: 4 });
+  // HOLD: GraphUpdater updates the held embedded child with created=false (GraphUpdater.js:782), so INotify may be told
+  assert.deepEqual(run(() => blue.classes.graph.ClassFrom(HeldRoot, values, { skipInitialize: true })), { calls: [], value: 4 });
   assert.deepEqual(run(() => DictReader.convertOptionsToCarbon({ skipInitialize: true }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
 });
 
