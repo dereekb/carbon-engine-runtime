@@ -90,6 +90,34 @@ function lazyDoor()
   return sof;
 }
 
+/** A door in lazy mode, prewarmed with LoadData. */
+async function prewarmedLazyDoor()
+{
+  const sof = lazyDoor();
+  await sof.LoadData();
+  return sof;
+}
+
+/** A door in full mode. */
+function fullDoor()
+{
+  const sof = new CjsLibrarySOF();
+  sof.lazyData = false;
+  return sof;
+}
+
+/** The small catalogue full mode installs from data.black. */
+function catalogue()
+{
+  return sofCatalogue({
+    generic: {},
+    hull: [ record(EveSOFDataHull, { name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }) ],
+    faction: [ record(EveSOFDataFaction, { name: "neutral" }) ],
+    race: [ record(EveSOFDataRace, { name: "neutral" }) ],
+    material: [], pattern: [], layout: []
+  });
+}
+
 test("the mode is read from the setting when a door is made", () =>
 {
   const saved = CjsLibrarySOF.lazyData;
@@ -107,19 +135,46 @@ test("the mode is read from the setting when a door is made", () =>
   assert.equal(CjsLibrarySOF.dataPath, `${BASE}/data.black`);
 });
 
-test("lazy Initialize reads generic.black and its generic wreck materials, nothing else", async () =>
+test("Initialize loads nothing and resolves while resMan is never ticked, in either mode", async () =>
+{
+  // A load that never settles, as a MAIN-queue build waits for a tick that has not come.
+  const reads = installSofResMan(() => new Promise(() => {})).requests;
+  for (const sof of [ lazyDoor(), fullDoor() ])
+  {
+    assert.equal(await sof.Initialize(), sof);
+  }
+  assert.deepEqual(reads, []);
+});
+
+test("lazy LoadData prewarms generic.black and its generic wreck materials, nothing else", async () =>
 {
   const reads = serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
   assert.deepEqual(reads, [`${BASE}/generic.black`, `${BASE}/materials/wreck.black`]);
   assert.equal(sof.factory.dataMgr.HasGenericData(), true);
   assert.equal(sof.factory.dataMgr.HasMaterialData("wreck"), true);
+
+  reads.length = 0;
+  await sof.LoadData();
+  assert.deepEqual(reads, [], "the manager holds the generic record now");
+});
+
+test("a lazy door with no prior LoadData loads generic.black and its wreck materials with what the DNA names", async () =>
+{
+  const reads = serveFiles();
+  const sof = lazyDoor();
+  await sof.Initialize();
+  assert.ok(await sof.BuildValuesFromDNA(DNA));
+  assert.ok(reads.includes(`${BASE}/generic.black`));
+  assert.ok(reads.includes(`${BASE}/materials/wreck.black`));
+  assert.ok(reads.includes(`${BASE}/hulls/test.black`));
+  assert.equal(sof.factory.dataMgr.HasGenericData(), true);
 });
 
 test("a lazy DNA request fetches only what the DNA needs, once", async () =>
 {
   const reads = serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
   reads.length = 0;
 
   const values = await sof.BuildValuesFromDNA(`${DNA}:material?chrome;none`);
@@ -142,7 +197,7 @@ test("a lazy DNA request fetches only what the DNA needs, once", async () =>
 test("a lazy DNA request walks each layout's placements, nested layouts included", async () =>
 {
   const reads = serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
   reads.length = 0;
 
   assert.equal(await sof.ValidateDNA(`${DNA}:layout?ring`), true);
@@ -156,7 +211,7 @@ test("a lazy DNA request walks each layout's placements, nested layouts included
 test("missing parts follow Carbon's nulls: the build answers null and nothing throws", async () =>
 {
   serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
   assert.equal(await sof.BuildValuesFromDNA("missing:neutral:neutral"), null);
   assert.equal(await sof.BuildValuesFromDNA("test:neutral"), null, "a DNA that does not parse fetches nothing");
   assert.equal(await sof.FetchHull("missing"), null);
@@ -165,25 +220,18 @@ test("missing parts follow Carbon's nulls: the build answers null and nothing th
 test("the object build builds the object the values describe", async () =>
 {
   serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
   const object = await sof.BuildFromDNA(DNA);
   assert.ok(object);
   assert.equal(getRegisteredClassName(object.constructor), "EveShip2");
 });
 
-test("full mode installs data.black with Carbon's LoadData and reads nothing per record", async () =>
+test("full LoadData installs data.black with Carbon's LoadData, and no door reads it again or per record", async () =>
 {
-  const catalogue = sofCatalogue({
-    generic: {},
-    hull: [ record(EveSOFDataHull, { name: "test", buildClass: 0, opaqueAreas: [], boundingSphere: [0, 0, 0, 1] }) ],
-    faction: [ record(EveSOFDataFaction, { name: "neutral" }) ],
-    race: [ record(EveSOFDataRace, { name: "neutral" }) ],
-    material: [], pattern: [], layout: []
-  });
-  const reads = installSofResMan(path => path === CjsLibrarySOF.dataPath ? catalogue : null).requests;
-  const sof = new CjsLibrarySOF();
-  sof.lazyData = false;
-  await sof.Initialize();
+  const installed = catalogue();
+  const reads = installSofResMan(path => path === CjsLibrarySOF.dataPath ? installed : null).requests;
+  const sof = fullDoor();
+  await sof.LoadData();
   assert.deepEqual(reads, [ CjsLibrarySOF.dataPath ]);
 
   assert.ok(await sof.BuildValuesFromDNA(DNA));
@@ -193,10 +241,33 @@ test("full mode installs data.black with Carbon's LoadData and reads nothing per
   assert.deepEqual(await sof.FetchFactionNames(), [ "neutral" ]);
 });
 
+test("a full door with no prior LoadData loads data.black; one during an in-flight LoadData does not load it twice", async () =>
+{
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const reads = installSofResMan(path => path === CjsLibrarySOF.dataPath ? pending : null).requests;
+
+  const alone = fullDoor();
+  const loading = alone.LoadData();
+  const values = alone.BuildValuesFromDNA(DNA);
+  const names = alone.FetchHullNames();
+  release(catalogue());
+  await loading;
+  assert.ok(await values);
+  assert.deepEqual(await names, [ "test" ]);
+  assert.deepEqual(reads, [ CjsLibrarySOF.dataPath ]);
+
+  reads.length = 0;
+  const sof = fullDoor();
+  await sof.Initialize();
+  assert.ok(await sof.BuildValuesFromDNA(DNA));
+  assert.deepEqual(reads, [ CjsLibrarySOF.dataPath ]);
+});
+
 test("Fetch[Kind] installs the record and answers its values; a file of another name installs under its own", async () =>
 {
   serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
 
   const hull = await sof.FetchHull("test");
   assert.equal(hull._type, "EveSOFDataHull");
@@ -246,7 +317,7 @@ test("Fetch[Kind]Names lists the folders through the door's paths, and names a r
 test("the turret doors fetch the faction before the factory applies it", async () =>
 {
   const reads = serveFiles();
-  const sof = await lazyDoor().Initialize();
+  const sof = await prewarmedLazyDoor();
   reads.length = 0;
   const asked = [];
   const turret = { ApplySofTurretMaterial: lookup => asked.push(lookup) };
