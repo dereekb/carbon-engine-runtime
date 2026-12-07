@@ -26,12 +26,16 @@ const KINDS = {
  * holds an `EveSOF` (`factory`) and calls it; neither the factory nor its `dataMgr` knows the door. Ours: Carbon
  * installs its SOF data whole and builds synchronously, which a browser loading per record cannot.
  *
- * Its data comes one of two ways, chosen by `lazyData` when the door is made:
- * - full: `Initialize` calls Carbon's `LoadData` with `CjsLibrarySOF.dataPath`, and nothing else is read;
- * - lazy: `Initialize` reads generic.black and its generic wreck materials, and each door reads, before it calls
- *   the factory, the records its DNA names that the manager lacks: hulls, faction, race, materials, pattern, the
- *   faction's default pattern and area materials, and each layout's placements, recursively. Each record is read
- *   through resMan and installed under its own name with the manager's `Update*`, as Carbon installs one record.
+ * `Initialize` loads nothing: the door is async so that nothing waits on SOF data. `LoadData` is an optional
+ * prewarm; without it each door loads what it needs on its first call. Every door's first need is `LoadData`'s, and
+ * its data comes one of two ways, chosen by `lazyData` when the door is made:
+ * - full: `LoadData` is Carbon's `LoadData` with `CjsLibrarySOF.dataPath`, made once; every door awaits that one load,
+ *   and nothing else is read;
+ * - lazy: `LoadData` reads generic.black and its generic wreck materials when the manager lacks them, and each door
+ *   also reads, before it calls the factory, the records its DNA names that the manager lacks: hulls, faction, race,
+ *   materials, pattern, the faction's default pattern and area materials, and each layout's placements, recursively.
+ *   Each record is read through resMan and installed under its own name with the manager's `Update*`, as Carbon
+ *   installs one record.
  *
  * A name that names nothing follows Carbon's nulls; there is no error path of the door's own. resMan's LoadObject
  * logs a file it cannot read and answers null, so nothing is installed; the factory's Setup then logs a missing
@@ -81,26 +85,42 @@ export class CjsLibrarySOF
   /** Record names learned from files that hold another name, keyed `kind:fileName`. */
   _recordNames = new Map();
 
+  /** Full mode's one data load, made by the first `LoadData`; every later call answers it. */
+  _dataLoad = null;
+
   /**
-   * Installs the SOF data: data.black in full mode, generic.black and its generic wreck materials in lazy mode.
-   * Missing data follows Carbon: `LoadData` logs and installs nothing, and an unreadable generic.black leaves the
-   * empty generic record.
+   * Sets the door up. It loads nothing, so nothing waits on the SOF: `LoadData` prewarms, and otherwise each door
+   * loads what it needs on its first call.
    *
    * @returns {Promise<CjsLibrarySOF>} This door.
    */
   async Initialize()
   {
+    return this;
+  }
+
+  /**
+   * Loads the SOF data every door needs first. Full mode installs data.black with Carbon's `LoadData`, once: a call
+   * during or after that load answers the same load. Lazy mode reads generic.black and its generic wreck materials
+   * when the manager lacks them. Missing data follows Carbon: `LoadData` logs and installs nothing, and an
+   * unreadable generic.black leaves the empty generic record, read again by the next call.
+   *
+   * @adapted browser async I/O: Carbon's EveSOFDataMgr::LoadData (EveSOFDataMgr.cpp:592-610) reads synchronously; here the read is awaited, made once and shared, and lazy mode reads the generic record alone.
+   * @returns {Promise<void>}
+   */
+  async LoadData()
+  {
     if (!this.lazyData)
     {
-      await this.factory.LoadData(CjsLibrarySOF.dataPath);
-      return this;
+      this._dataLoad ??= this.factory.LoadData(CjsLibrarySOF.dataPath);
+      await this._dataLoad;
+      return;
     }
 
     const dataMgr = this.factory.dataMgr;
-    dataMgr.UpdateGeneric(await this._LoadObject(`${BASE_PATH}/generic.black`));
+    if (!dataMgr.HasGenericData()) dataMgr.UpdateGeneric(await this._LoadObject(`${BASE_PATH}/generic.black`));
     await Promise.all(Array.from(dataMgr.GetGenericData().genericWreckMaterialData.materialNames.values(),
       name => this._Need("material", name)));
-    return this;
   }
 
   /**
@@ -198,7 +218,7 @@ export class CjsLibrarySOF
    */
   async SetupTurretMaterialFromFaction(turretSet, factionName)
   {
-    if (this.lazyData) await this._NeedFaction(factionName);
+    await this._FetchFaction(factionName);
     await this.factory.SetupTurretMaterialFromFaction(turretSet, factionName);
   }
 
@@ -212,7 +232,7 @@ export class CjsLibrarySOF
    */
   async SetupChildTurretMaterialFromFaction(childTurret, factionName)
   {
-    if (this.lazyData) await this._NeedFaction(factionName);
+    await this._FetchFaction(factionName);
     await this.factory.SetupChildTurretMaterialFromFaction(childTurret, factionName);
   }
 
@@ -350,7 +370,8 @@ export class CjsLibrarySOF
   }
 
   /**
-   * One record's values: the record as `_Fetch` reads it, written with GetValues.
+   * One record's values: the record as `_Fetch` reads it after `LoadData`, written with GetValues. The record is read
+   * after the data load, so full mode's catalogue cannot replace it.
    *
    * @param {string} kind A record kind (`KINDS`).
    * @param {string} name The record file's name.
@@ -359,20 +380,22 @@ export class CjsLibrarySOF
    */
   async _FetchValues(kind, name, options)
   {
+    await this.LoadData();
     const record = await this._Fetch(kind, name);
     return record === null ? null : record.GetValues({ skipGUIDs: true, ...options });
   }
 
   /**
-   * One kind's names. Full mode answers the manager's names. Lazy mode lists the kind's folder through `paths`
-   * without reading a file: each record file's name, lowercase, or the record's own name once its file has been
-   * read and named it otherwise. Async, as names from later sources need not come from `paths`.
+   * One kind's names, after `LoadData`. Full mode answers the manager's names. Lazy mode lists the kind's folder
+   * through `paths` without reading a file: each record file's name, lowercase, or the record's own name once its
+   * file has been read and named it otherwise. Async, as names from later sources need not come from `paths`.
    *
    * @param {string} kind A record kind (`KINDS`).
    * @returns {Promise<string[]>} The names, sorted.
    */
   async _FetchNames(kind)
   {
+    await this.LoadData();
     if (!this.lazyData) return this.factory.dataMgr[KINDS[kind].list]();
 
     const names = [];
@@ -387,22 +410,24 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches what a DNA names that the manager lacks, in lazy mode: hulls, faction (with what it names), race, the
-   * `material` command's materials, the `pattern` command's pattern and materials, and each layout. The names come
-   * from `EveSOFDNA.parse`, the grammar the factory's Setup reads them with; a DNA that does not parse names nothing.
+   * Fetches what a DNA request needs: `LoadData`'s data, and in lazy mode what the DNA names that the manager lacks:
+   * hulls, faction (with what it names), race, the `material` command's materials, the `pattern` command's pattern
+   * and materials, and each layout. The names come from `EveSOFDNA.parse`, the grammar the factory's Setup reads them
+   * with; a DNA that does not parse names nothing.
    *
    * @param {string} dnaString The DNA.
    * @returns {Promise<void>}
    */
   async _FetchDna(dnaString)
   {
-    if (!this.lazyData) return;
+    if (!this.lazyData) return this.LoadData();
     const parsed = EveSOFDNA.parse(dnaString);
     if (parsed.parseError !== null) return;
 
     const pattern = parsed.commands.get("pattern") ?? [];
     const visited = new Set();
     await Promise.all([
+      this.LoadData(),
       ...parsed.hullNames.map(name => this._Need("hull", name)),
       this._NeedFaction(parsed.factionName),
       this._Need("race", parsed.raceName),
@@ -412,6 +437,18 @@ export class CjsLibrarySOF
       ...(parsed.commands.get("layout") ?? []).map(name =>
         this._NeedLayout(name, parsed.factionName, parsed.raceName, visited))
     ]);
+  }
+
+  /**
+   * Fetches what a faction request needs: `LoadData`'s data, and in lazy mode the faction as `_NeedFaction` does.
+   *
+   * @param {string} name The faction's name.
+   * @returns {Promise<void>}
+   */
+  async _FetchFaction(name)
+  {
+    if (!this.lazyData) return this.LoadData();
+    await Promise.all([ this.LoadData(), this._NeedFaction(name) ]);
   }
 
   /**
