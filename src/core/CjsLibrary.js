@@ -14,7 +14,8 @@ import { CjsLibrarySettingsTicker } from "./CjsLibrarySettingsTicker.js";
 import { FORCED_SETTINGS } from "./data/forcedSettings.js";
 import { CjsAudioMan } from "../audio/CjsAudioMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
-import { CjsLibrarySOF } from "../sof/CjsLibrarySOF.js";
+// The SOF's index registers its data classes, which its door's reads through resMan create.
+import { CjsLibrarySOF } from "../sof/index.js";
 import { Backend } from "../global/blueexposure/meta.js";
 
 /** The device backends, as a setting's `backend` names them, with their labels. */
