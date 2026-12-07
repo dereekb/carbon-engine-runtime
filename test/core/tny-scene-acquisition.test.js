@@ -6,7 +6,6 @@ import { TnyScene } from "../../npm/dist/wrap/TnyScene.js";
 import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
 import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js";
-import "../support/librarySof.js";
 
 async function setup(t)
 {

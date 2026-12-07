@@ -5,7 +5,6 @@ import * as blueModule from "../../../src/blue/blue.js";
 import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriTextureRes } from "../../../src/trinity/resources/texture/TriTextureRes.js";
 import { CjsLibrarySOF } from "../../../src/sof/CjsLibrarySOF.js";
-import "../../support/librarySof.js";
 
 function fixture(t)
 {

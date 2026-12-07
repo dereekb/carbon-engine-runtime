@@ -20,7 +20,6 @@ import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.
 import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { dirtLevelFromWeeks } from "../../npm/dist/wrap/objects/TnySpaceObject.js";
 import { Tr2PostProcess2 } from "../../npm/dist/trinity/postProcess/Tr2PostProcess2.js";
-import "../support/librarySof.js";
 
 test("mobile wrapper teardown visits slots before detaching base listeners", () =>
 {

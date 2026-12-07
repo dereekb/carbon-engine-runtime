@@ -4,7 +4,6 @@ import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js"
 import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Backend, SettingCategory, SettingApplies } from "../../../src/global/blueexposure/meta.js";
-import "../../support/librarySof.js";
 
 function register(name, value, applies = SettingApplies.ALWAYS)
 {

@@ -11,7 +11,6 @@ import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.j
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { selectCompression } from "../../../npm/dist/resource/codecs/bcn/core/compressionPolicy.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
-import "../../support/librarySof.js";
 
 const proof = () => ({ sample: { status: "proven" }, filter: { status: "proven" }, texture3D: { status: "unproven" } });
 const proofs = () => Object.fromEntries(["bc1-rgba-unorm", "bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"].map(name => [name, proof()]));

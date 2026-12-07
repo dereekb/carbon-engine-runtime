@@ -5,7 +5,6 @@ import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Tr2Renderer } from "../../../src/trinity/core/Tr2Renderer.js";
 import { meta, Backend, SettingCategory } from "../../../src/global/blueexposure/meta.js";
-import "../../support/librarySof.js";
 
 test("Library publishes the existing settings owner and late registrations reach it", async t =>
 {

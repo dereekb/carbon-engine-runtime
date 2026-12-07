@@ -11,7 +11,6 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { CjsTrinity, trinity, TriDevice, CjsTriDeviceResources, TriStorageFlags, Tr2Renderer } from "../../npm/dist/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { cjs } from "../../npm/dist/core/index.js";
-import "../support/librarySof.js";
 
 let previousResources, previousGenerations;
 beforeEach(() => {

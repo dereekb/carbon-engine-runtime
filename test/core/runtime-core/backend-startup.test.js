@@ -13,7 +13,6 @@ import { SettingCategory } from "../../../npm/dist/global/blueexposure/meta.js";
 import { GetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import "../../support/frameLoop.js";
-import "../../support/librarySof.js";
 
 let previousServices;
 beforeEach(() =>

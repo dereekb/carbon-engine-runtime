@@ -4,7 +4,6 @@ import { blue, BlueResMan, BluePaths, BlueOS } from "../../../src/blue/index.js"
 import { cjs } from "../../../src/core/CjsLibrary.js";
 import { TriSettingsRegistrar } from "../../../src/trinity/core/TriSettingsRegistrar.js";
 import { Backend } from "../../../src/global/blueexposure/meta.js";
-import "../../support/librarySof.js";
 
 test("the library's audio and characters come with it, and its backend decides the avatar's sRGB copies", async t =>
 {

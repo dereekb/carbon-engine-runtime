@@ -13,7 +13,6 @@ import { Tr2RenderContextALWebgl2 } from "../../../npm/dist/trinityal/webgl2/ind
 import { ALResult, Tr2TextureAL, Tr2BitmapDimensions } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
-import "../../support/librarySof.js";
 
 test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resize", async t =>
 {

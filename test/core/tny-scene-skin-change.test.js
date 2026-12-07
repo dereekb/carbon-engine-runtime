@@ -16,7 +16,6 @@ import { TriValueBinding } from "../../src/trinity/core/binding/TriValueBinding.
 import { Tr2ExternalParameter } from "../../src/trinity/core/binding/Tr2ExternalParameter.js";
 import { TriTextureParameter } from "../../src/trinity/shader/parameter/TriTextureParameter.js";
 import { ExecuteMainThreadActions } from "../../src/trinity/core/continueOnMainThread.js";
-import "../support/librarySof.js";
 
 const OLD_DNA = "old:faction:race";
 const NEW_DNA = "new:faction:race";

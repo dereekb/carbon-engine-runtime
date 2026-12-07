@@ -11,7 +11,6 @@ import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTe
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/global/utils/effectPath.js";
 import "../../support/frameLoop.js";
-import "../../support/librarySof.js";
 
 // The library keeps no copy of its configuration (settings plan § 2): each start applies what it is given to
 // the owners, and these tests read the owners. Restarting the one library is test setup; a host starts it once.

@@ -11,7 +11,6 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
 import "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
-import "../../support/librarySof.js";
 
 // Core reference isolation is test setup; Library does not replace Blue's services.
 let previous;

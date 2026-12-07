@@ -5,7 +5,6 @@ import { test } from "node:test";
 import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResOutputMemory, CjsBlueResOutputs } from "../../npm/dist/blue/index.js";
 import { cjs } from "../../npm/dist/core/index.js";
 import "../support/frameLoop.js";
-import "../support/librarySof.js";
 
 /** A memory output for a second protocol. */
 class TestCacheOutput extends CjsBlueResOutputMemory
