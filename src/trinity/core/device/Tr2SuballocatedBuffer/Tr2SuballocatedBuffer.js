@@ -22,8 +22,14 @@ import { Tr2DeviceResourceState } from "../deviceResourceState.js";
 /** `SHARED_BUFFER_BLOCK_SIZE` (`TriGeometryRes.h:15`). */
 export const SHARED_BUFFER_BLOCK_SIZE = 32 * 1024 * 1024;
 
-/** `SHARED_BUFFER_MAX_SIZE` (`TriGeometryRes.h:16`). */
+/**
+ * Adapted: the budget the shared pool warns past, not a limit (`TriGeometryRes.h:16` capped it and refused).
+ * Growth beyond it is allowed; each crossing logs an error, then another every SHARED_BUFFER_WARN_STEP.
+ */
 export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
+
+/** Bytes of further growth between budget warnings once past SHARED_BUFFER_MAX_SIZE. */
+export const SHARED_BUFFER_WARN_STEP = 1024 * 1024 * 1024;
 
 /**
  * Carbon's `Tr2SuballocatedBuffer`: one growable pool of device buffer blocks
@@ -42,6 +48,9 @@ export class Tr2SuballocatedBuffer
   _blockSize = SHARED_BUFFER_BLOCK_SIZE;
 
   _maxSize = SHARED_BUFFER_MAX_SIZE;
+
+  /** Adapted: the next capacity at which the budget warning fires again. */
+  _warnAt = 0;
 
   /** Physical blocks, each a whole multiple of the growth block size. */
   _blocks = [];
@@ -80,7 +89,7 @@ export class Tr2SuballocatedBuffer
    * @param {string} name A debug name.
    * @param {number} gpuUsage `Tr2GpuUsage` flags for every block.
    * @param {number} [blockSize] Bytes per block.
-   * @param {number} [maxSize] Bytes in total before allocation refuses.
+   * @param {number} [maxSize] Bytes in total before the budget warning fires (growth is not refused).
    */
   constructor(name, gpuUsage, blockSize = SHARED_BUFFER_BLOCK_SIZE, maxSize = SHARED_BUFFER_MAX_SIZE)
   {
@@ -111,7 +120,7 @@ export class Tr2SuballocatedBuffer
   {
     if (!Number.isInteger(stride) || stride <= 0 || !Number.isInteger(count) || count <= 0) return null;
     const size = stride * count;
-    if (!Number.isSafeInteger(size) || size > this._maxSize) return null;
+    if (!Number.isSafeInteger(size)) return null;
     const alignment = Lcm(stride, 4);
     const reservation = {};
     let blockIndex = 0;
@@ -129,7 +138,7 @@ export class Tr2SuballocatedBuffer
       // growth step (for example, station interiors), including stride padding.
       const blockSize = Math.ceil(reservedSize / this._blockSize) * this._blockSize;
       const capacity = this._allocators.reduce((sum, allocator) => sum + allocator.GetCurrentSize(), 0);
-      if (capacity + blockSize > this._maxSize) return null;
+      this._NoteBudget(capacity + blockSize);
       if (!this._AddBlock(renderContext, blockSize)) return null;
       if (!this._allocators[blockIndex].Allocate(size, alignment, reservation)) return null;
     }
@@ -207,6 +216,19 @@ export class Tr2SuballocatedBuffer
   GetBuffer()
   {
     return this._blocks[this._blocks.length - 1] ?? null;
+  }
+
+  /**
+   * Adapted: the budget is a warning, not a limit. The first time capacity passes `_maxSize` it logs an error,
+   * then again each SHARED_BUFFER_WARN_STEP further, so a pool that keeps growing shows up in the console.
+   * @param {number} nextCapacity The capacity once the block is added.
+   * @returns {void}
+   */
+  _NoteBudget(nextCapacity)
+  {
+    if (nextCapacity <= this._maxSize || nextCapacity < this._warnAt) return;
+    this._warnAt = nextCapacity + SHARED_BUFFER_WARN_STEP;
+    CcpLog.CCP_LOGERR(`Shared geometry buffer ${this._name} is ${(nextCapacity / 1048576).toFixed(0)} MB, past its ${(this._maxSize / 1048576).toFixed(0)} MB budget; allocation continues (watch GPU memory)`);
   }
 
   /** Custom: all physical blocks of the JavaScript growth adaptation. */
