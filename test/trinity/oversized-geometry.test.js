@@ -18,12 +18,12 @@ test("oversized reservations include stride padding, reuse freed storage and acc
     const second = pool.Allocate(4, 16, null, context);
     assert.ok(second);
     assert.equal(second.GetBuffer().GetSize(), 64);
-    assert.equal(pool.Allocate(4, 16, null, context), null, "physical sizes, not number of blocks, enforce the cap");
+    assert.ok(pool.Allocate(4, 16, null, context), "the budget warns; it does not refuse growth");
     const old = first.GetBuffer();
     pool.Free(first);
     const reused = pool.Allocate(12, 10, null, context);
     assert.equal(reused.GetBuffer(), old);
-    assert.equal(pool.GetBlocks().length, 2);
+    assert.equal(pool.GetBlocks().length, 3, "growth past the budget adds a block; it is warned, not refused");
   }
   finally { pool.ReleaseResources(); context.Destruct(); }
 });
