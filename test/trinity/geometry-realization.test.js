@@ -82,7 +82,7 @@ test("the suballocated buffer hands out element-aligned regions of one block, an
   const oversized = buffer.Allocate(4, 100, new Uint8Array(400), renderContext);
   assert.ok(oversized, "a reservation may span more than one growth step");
   assert.equal(oversized.GetBuffer().GetSize(), 512);
-  assert.equal(buffer.Allocate(4, 100, null, renderContext), null, "total physical capacity remains bounded");
+  assert.ok(buffer.Allocate(4, 100, null, renderContext), "past the budget the pool warns and keeps growing");
   assert.equal(buffer.Allocate(0, 1, null, renderContext), null);
 
   buffer.ReleaseResources();
