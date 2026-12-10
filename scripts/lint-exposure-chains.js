@@ -14,7 +14,7 @@
 //   chain to anything but the registered class it extends. When that ancestor
 //   is an interface, the bag's `interfaces` must list it instead, and a chain to
 //   the interface does not stand in for that: Carbon's actions MAP_INTERFACE(
-//   ITr2ControllerAction ) and chain to nothing (Tr2ActionPython_Blue.cpp:12-17),
+//   ITr2ControllerAction ) and chain to nothing (Tr2ActionPlaySound_Blue.cpp:12-25),
 //   as `extends` carries nothing and the bag does. An interface is a class
 //   registered as one (meta.interface, be.interface), or IRoot, the one
 //   implicit interface: EXPOSURE_BEGIN pushes IRoot itself into every class's

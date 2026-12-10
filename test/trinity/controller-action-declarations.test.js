@@ -23,7 +23,6 @@ import { Tr2ActionOverlay } from "../../npm/dist/trinity/controllers/action/Tr2A
 import { Tr2ActionPlayCurveSet } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayCurveSet.js";
 import { Tr2ActionPlayMeshAnimation } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlayMeshAnimation.js";
 import { Tr2ActionPlaySound } from "../../npm/dist/trinity/controllers/action/Tr2ActionPlaySound.js";
-import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
 import { Tr2ActionResetClipSphereCenter } from "../../npm/dist/trinity/controllers/action/Tr2ActionResetClipSphereCenter.js";
 import { Tr2ActionSetAttenuationScaling } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAttenuationScaling.js";
 import { Tr2ActionSetAudioEmitterPrefix } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetAudioEmitterPrefix.js";
@@ -77,11 +76,6 @@ const cases = [
   {
     name: "Tr2ActionPlaySound", Type: Tr2ActionPlaySound, modelFree: true, nominal: [A], query: [Tr2ActionPlaySound, A],
     own: ["Start"]
-  },
-  {
-    name: "Tr2ActionPython", Type: Tr2ActionPython, modelFree: true, nominal: [A, U, N, I, P], query: [Tr2ActionPython, A, U, N, I, P],
-    own: ["Initialize", "_OnNotifyMember", "Link", "Unlink", "Start", "Stop", "Update",
-      "GetWriteBufferAndSize", "ReleaseWriteBuffer", "AllocateReadBuffer", "SetBufferAndSize"]
   },
   {
     name: "Tr2ActionResetClipSphereCenter", Type: Tr2ActionResetClipSphereCenter, modelFree: true, nominal: [A], query: [Tr2ActionResetClipSphereCenter, A],
@@ -265,45 +259,6 @@ test("Copier dispatches mapped SetValue notifications to the concrete expression
   assert.equal(destination.GetValue(), 7);
   assert.equal(source.value, "7");
   assert.equal(source.IsExpressionValid(), false, "copying must not link or initialize the source");
-});
-
-test("Copier runs the concrete Python Initialize after copying fields, never the state block, and suppresses member notifications", t =>
-{
-  const source = new Tr2ActionPython();
-  source.module = "controller_action_test";
-  source.className = "HostAction";
-  source.state = Uint8Array.of(3, 5, 8);
-  const destination = new Tr2ActionPython();
-  const initializes = observeMethod(t, destination, "Initialize");
-  const notifications = observeMethod(t, destination, "OnModified");
-  const factories = [], loads = [];
-  const host = { OnLoad(bytes) { loads.push(bytes); } };
-  const previousFactory = Tr2ActionPython.registerFactory((moduleName, className, action) =>
-  {
-    factories.push({ moduleName, className, action, state: [...action.state] });
-    return host;
-  });
-  t.after(() => Tr2ActionPython.registerFactory(previousFactory));
-
-  assert.equal(new Copier().CopyTo(source, destination), destination);
-  assert.equal(initializes.length, 1);
-  assert.equal(initializes[0].receiver, destination);
-  assert.deepEqual(initializes[0].args, []);
-  assert.deepEqual(notifications, []);
-  assert.equal(factories.length, 1);
-  assert.equal(factories[0].action, destination);
-  assert.equal(factories[0].moduleName, "controller_action_test");
-  assert.equal(factories[0].className, "HostAction");
-  // "state" is a binary block, whose member size is 0: Copier.cpp:173-176
-  // always skips it, so the copy's host starts with no saved state.
-  assert.deepEqual(factories[0].state, []);
-  assert.notEqual(destination.state, source.state);
-  assert.equal(loads.length, 0, "empty state skips OnLoad");
-  // GetInstance lazily creates a host, so inspect all dispatch evidence first.
-  // Do not call it on the source: that would initialize the source in this test.
-  assert.equal(destination.GetInstance(), host);
-  assert.equal(factories.length, 1);
-  assert.deepEqual([...source.state], [3, 5, 8]);
 });
 
 test("all action tables have a null chain: a table on the JavaScript parent is not reached", () =>

@@ -2,7 +2,7 @@ import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwn
 import test from "node:test";
 import { Tr2CameraFollowCurveKey } from "../../npm/dist/trinity/curves/key/Tr2CameraFollowCurveKey.js";
 import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
-import { CjsControllerExpressionProgram, ExecuteMainThreadActions, EveChildUpdateParams, ITr2ControllerAction, ITr2GenericEmitterUpdateArguments, ITr2StateMachineStateFinalizer, Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionPython, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2Controller, Tr2ControllerEventHandler, Tr2ControllerExpression, Tr2ControllerFloatVariable, Tr2ControllerReference, Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2SyncToAnimation, Tr2TimelineController, PlayAction, ResetBehavior, StopAction, Type } from "../../npm/dist/trinity/index.js";
+import { CjsControllerExpressionProgram, ExecuteMainThreadActions, EveChildUpdateParams, ITr2ControllerAction, ITr2GenericEmitterUpdateArguments, ITr2StateMachineStateFinalizer, Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2Controller, Tr2ControllerEventHandler, Tr2ControllerExpression, Tr2ControllerFloatVariable, Tr2ControllerReference, Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2SyncToAnimation, Tr2TimelineController, PlayAction, ResetBehavior, StopAction, Type } from "../../npm/dist/trinity/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { meta } from "../../npm/dist/global/blueexposure/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -99,14 +99,13 @@ test("controller methods expose source-backed Carbon metadata", () =>
 });
 test("promoted controller families expose source-backed Carbon metadata", () =>
 {
-  const constructors = [Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionPython, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2ControllerExpression, Tr2ControllerReference, Tr2SyncToAnimation, Tr2TimelineController];
+  const constructors = [Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2ControllerExpression, Tr2ControllerReference, Tr2SyncToAnimation, Tr2TimelineController];
   for (const ctor of constructors)
   {
     new ctor();
   }
   assertEquals(getRegisteredConstructor("Tr2Controller"), Tr2Controller);
-  assertEquals(getRegisteredConstructor("Tr2ActionPython"), Tr2ActionPython);
-  const sourceBackedMethods = [[Tr2ActionAnimateCurveSet, "Link", "adapted"], [Tr2ActionAnimateCurveSet, "Unlink", "adapted"], [Tr2ActionAnimateCurveSet, "Start", "adapted"], [Tr2ActionAnimateCurveSet, "Stop", "adapted"], [Tr2ActionAnimateCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionAnimateCurveSet, "Update", "adapted"], [Tr2ActionAnimateCurveSet, "_OnNotifyMember", "implemented"], [Tr2ActionAnimateCurveSet, "IsExpressionValid", "adapted"], [Tr2ActionAnimateCurveSet, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateCurveSet, "EvaluateExpression", "adapted"], [Tr2ActionAnimateValue, "Link", "adapted"], [Tr2ActionAnimateValue, "Unlink", "adapted"], [Tr2ActionAnimateValue, "Start", "adapted"], [Tr2ActionAnimateValue, "Stop", "adapted"], [Tr2ActionAnimateValue, "RebaseSimTime", "implemented"], [Tr2ActionAnimateValue, "Update", "adapted"], [Tr2ActionAnimateValue, "_OnNotifyMember", "adapted"], [Tr2ActionAnimateValue, "IsBindingValid", "implemented"], [Tr2ActionAnimateValue, "IsExpressionValid", "adapted"], [Tr2ActionAnimateValue, "GetCurveValue", "adapted"], [Tr2ActionAnimateValue, "GetDestination", "implemented"], [Tr2ActionAnimateValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateValue, "EvaluateExpression", "adapted"], [Tr2ActionBindRTPC, "Link", "adapted"], [Tr2ActionBindRTPC, "Unlink", "adapted"], [Tr2ActionBindRTPC, "Start", "adapted"], [Tr2ActionBindRTPC, "StartWithController", "adapted"], [Tr2ActionBindRTPC, "Stop", "adapted"], [Tr2ActionBindRTPC, "StopWithController", "adapted"], [Tr2ActionBindRTPC, "Update", "adapted"], [Tr2ActionBindRTPC, "_OnNotifyMember", "implemented"], [Tr2ActionBindRTPC, "IsExpressionValid", "adapted"], [Tr2ActionBindRTPC, "GetCurveValue", "implemented"], [Tr2ActionBindRTPC, "GetExpressionTermInfo", "adapted"], [Tr2ActionBindRTPC, "EvaluateExpression", "adapted"], [Tr2ActionCallback, "Start", "implemented"], [Tr2ActionChildEffect, "Link", "adapted"], [Tr2ActionChildEffect, "Start", "adapted"], [Tr2ActionChildEffect, "Stop", "adapted"], [Tr2ActionOverlay, "Start", "adapted"], [Tr2ActionOverlay, "Stop", "adapted"], [Tr2ActionPlayCurveSet, "Start", "implemented"], [Tr2ActionPlayCurveSet, "Stop", "implemented"], [Tr2ActionPlayCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionPlayCurveSet, "CanTransition", "implemented"], [Tr2ActionPlayCurveSet, "Update", "implemented"], [Tr2ActionPlayMeshAnimation, "Link", "adapted"], [Tr2ActionPlayMeshAnimation, "Unlink", "implemented"], [Tr2ActionPlayMeshAnimation, "Start", "adapted"], [Tr2ActionPlayMeshAnimation, "Stop", "adapted"], [Tr2ActionPlayMeshAnimation, "_OnNotifyMember", "implemented"], [Tr2ActionPlayMeshAnimation, "IsBindingValid", "adapted"], [Tr2ActionPlayMeshAnimation, "GetDestination", "adapted"], [Tr2ActionPlaySound, "Start", "adapted"], [Tr2ActionPlaySound, "StartWithController", "adapted"], [Tr2ActionPython, "Initialize", "adapted"], [Tr2ActionPython, "_OnNotifyMember", "implemented"], [Tr2ActionPython, "Link", "adapted"], [Tr2ActionPython, "Unlink", "adapted"], [Tr2ActionPython, "Start", "adapted"], [Tr2ActionPython, "Stop", "adapted"], [Tr2ActionPython, "Update", "adapted"], [Tr2ActionPython, "GetInstance", "adapted"], [Tr2ActionPython, "GetWriteBufferAndSize", "adapted"], [Tr2ActionPython, "ReleaseWriteBuffer", "adapted"], [Tr2ActionPython, "AllocateReadBuffer", "adapted"], [Tr2ActionPython, "SetBufferAndSize", "adapted"], [Tr2ActionResetClipSphereCenter, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "Link", "implemented"], [Tr2ActionSetAttenuationScaling, "Unlink", "implemented"], [Tr2ActionSetAttenuationScaling, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "StartWithController", "adapted"], [Tr2ActionSetAttenuationScaling, "GetScalingFactor", "adapted"], [Tr2ActionSetAudioEmitterPrefix, "Start", "implemented"], [Tr2ActionSetAudioEmitterPrefix, "StartWithController", "adapted"], [Tr2ActionSetAudioSwitch, "Start", "implemented"], [Tr2ActionSetAudioSwitch, "StartWithController", "adapted"], [Tr2ActionSetExternalControllerVariable, "Link", "adapted"], [Tr2ActionSetExternalControllerVariable, "Unlink", "implemented"], [Tr2ActionSetExternalControllerVariable, "Start", "adapted"], [Tr2ActionSetExternalControllerVariable, "_OnNotifyMember", "implemented"], [Tr2ActionSetExternalControllerVariable, "IsDestinationValid", "implemented"], [Tr2ActionSetShaderOption, "Start", "adapted"], [Tr2ActionSetValue, "Link", "adapted"], [Tr2ActionSetValue, "Unlink", "implemented"], [Tr2ActionSetValue, "Start", "adapted"], [Tr2ActionSetValue, "_OnNotifyMember", "implemented"], [Tr2ActionSetValue, "IsBindingValid", "implemented"], [Tr2ActionSetValue, "IsExpressionValid", "implemented"], [Tr2ActionSetValue, "GetDestination", "implemented"], [Tr2ActionSetValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionSetValue, "EvaluateExpression", "adapted"], [Tr2ActionSpawnParticles, "Start", "adapted"], [Tr2BindingPoint, "Link", "implemented"], [Tr2BindingPoint, "Unlink", "implemented"], [Tr2BindingPoint, "IsValid", "implemented"], [Tr2BindingPoint, "SetValue", "adapted"], [Tr2BindingPoint, "GetValue", "adapted"], [Tr2BindingPoint, "GetBoundObject", "implemented"], [Tr2BindingPoint, "SetDestination", "implemented"], [Tr2ControllerExpression, "SetExpr", "adapted"], [Tr2ControllerExpression, "Eval", "adapted"], [Tr2ControllerExpression, "Clear", "adapted"], [Tr2ControllerExpression, "IsExpressionValid", "implemented"], [Tr2ControllerExpression, "GetVariableMask", "adapted"], [Tr2ControllerExpression, "GetExpressionTermInfo", "adapted"], [Tr2ControllerReference, "Initialize", "adapted"], [Tr2ControllerReference, "_OnNotifyMember", "adapted"], [Tr2ControllerReference, "Link", "adapted"], [Tr2ControllerReference, "Unlink", "adapted"], [Tr2ControllerReference, "IsLinked", "implemented"], [Tr2ControllerReference, "Start", "adapted"], [Tr2ControllerReference, "Stop", "adapted"], [Tr2ControllerReference, "Update", "implemented"], [Tr2ControllerReference, "SetVariable", "adapted"], [Tr2ControllerReference, "HandleEvent", "implemented"], [Tr2ControllerReference, "GetOwner", "implemented"], [Tr2SyncToAnimation, "CanTransition", "adapted"], [Tr2TimelineController, "Link", "adapted"], [Tr2TimelineController, "Unlink", "implemented"], [Tr2TimelineController, "IsLinked", "implemented"], [Tr2TimelineController, "Start", "adapted"], [Tr2TimelineController, "Stop", "adapted"], [Tr2TimelineController, "Update", "adapted"], [Tr2TimelineController, "SetVariable", "implemented"], [Tr2TimelineController, "HandleEvent", "implemented"], [Tr2TimelineController, "GetOwner", "implemented"], [Tr2TimelineController, "Callback", "adapted"], [Tr2TimelineController, "RegisterUpdateable", "implemented"], [Tr2TimelineController, "UnRegisterUpdateable", "implemented"], [Tr2TimelineController, "GetBindingPathRoots", "adapted"], [Tr2TimelineController, "GetFloatVariableByName", "implemented"], [Tr2TimelineController, "GetExpressionTermInfo", "implemented"], [Tr2TimelineController, "GetVariableView", "implemented"], [Tr2TimelineController, "GetVariableBuffer", "implemented"], [Tr2TimelineController, "EnsureTempArenaSize", "implemented"], [Tr2TimelineController, "GetTempArena", "implemented"], [Tr2TimelineController, "OnSimClockRebase", "adapted"], [Tr2TimelineController, "GetActionCount", "implemented"], [Tr2TimelineController, "GetAction", "adapted"], [Tr2TimelineController, "GetActionStartTime", "adapted"], [Tr2TimelineController, "GetActionEndTime", "adapted"], [Tr2TimelineController, "GetActionTrackID", "adapted"], [Tr2TimelineController, "SetActionStartTime", "adapted"], [Tr2TimelineController, "SetActionEndTime", "adapted"], [Tr2TimelineController, "SetActionTrackID", "adapted"], [Tr2TimelineController, "AddAction", "adapted"], [Tr2TimelineController, "RemoveAction", "adapted"], [Tr2TimelineController, "IsActionEnabled", "implemented"], [Tr2TimelineController, "IsTrackEnabled", "implemented"], [Tr2TimelineController, "EnableTrack", "adapted"], [Tr2TimelineController, "RegisterCallback", "adapted"], [Tr2TimelineController, "ClearCallbacks", "implemented"], [Tr2TimelineController, "GetTime", "implemented"], [Tr2TimelineController, "SetTime", "adapted"], [Tr2TimelineController, "Pause", "implemented"], [Tr2TimelineController, "Resume", "implemented"], [Tr2TimelineController, "ReLink", "implemented"]];
+  const sourceBackedMethods = [[Tr2ActionAnimateCurveSet, "Link", "adapted"], [Tr2ActionAnimateCurveSet, "Unlink", "adapted"], [Tr2ActionAnimateCurveSet, "Start", "adapted"], [Tr2ActionAnimateCurveSet, "Stop", "adapted"], [Tr2ActionAnimateCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionAnimateCurveSet, "Update", "adapted"], [Tr2ActionAnimateCurveSet, "_OnNotifyMember", "implemented"], [Tr2ActionAnimateCurveSet, "IsExpressionValid", "adapted"], [Tr2ActionAnimateCurveSet, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateCurveSet, "EvaluateExpression", "adapted"], [Tr2ActionAnimateValue, "Link", "adapted"], [Tr2ActionAnimateValue, "Unlink", "adapted"], [Tr2ActionAnimateValue, "Start", "adapted"], [Tr2ActionAnimateValue, "Stop", "adapted"], [Tr2ActionAnimateValue, "RebaseSimTime", "implemented"], [Tr2ActionAnimateValue, "Update", "adapted"], [Tr2ActionAnimateValue, "_OnNotifyMember", "adapted"], [Tr2ActionAnimateValue, "IsBindingValid", "implemented"], [Tr2ActionAnimateValue, "IsExpressionValid", "adapted"], [Tr2ActionAnimateValue, "GetCurveValue", "adapted"], [Tr2ActionAnimateValue, "GetDestination", "implemented"], [Tr2ActionAnimateValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionAnimateValue, "EvaluateExpression", "adapted"], [Tr2ActionBindRTPC, "Link", "adapted"], [Tr2ActionBindRTPC, "Unlink", "adapted"], [Tr2ActionBindRTPC, "Start", "adapted"], [Tr2ActionBindRTPC, "StartWithController", "adapted"], [Tr2ActionBindRTPC, "Stop", "adapted"], [Tr2ActionBindRTPC, "StopWithController", "adapted"], [Tr2ActionBindRTPC, "Update", "adapted"], [Tr2ActionBindRTPC, "_OnNotifyMember", "implemented"], [Tr2ActionBindRTPC, "IsExpressionValid", "adapted"], [Tr2ActionBindRTPC, "GetCurveValue", "implemented"], [Tr2ActionBindRTPC, "GetExpressionTermInfo", "adapted"], [Tr2ActionBindRTPC, "EvaluateExpression", "adapted"], [Tr2ActionCallback, "Start", "implemented"], [Tr2ActionChildEffect, "Link", "adapted"], [Tr2ActionChildEffect, "Start", "adapted"], [Tr2ActionChildEffect, "Stop", "adapted"], [Tr2ActionOverlay, "Start", "adapted"], [Tr2ActionOverlay, "Stop", "adapted"], [Tr2ActionPlayCurveSet, "Start", "implemented"], [Tr2ActionPlayCurveSet, "Stop", "implemented"], [Tr2ActionPlayCurveSet, "RebaseSimTime", "implemented"], [Tr2ActionPlayCurveSet, "CanTransition", "implemented"], [Tr2ActionPlayCurveSet, "Update", "implemented"], [Tr2ActionPlayMeshAnimation, "Link", "adapted"], [Tr2ActionPlayMeshAnimation, "Unlink", "implemented"], [Tr2ActionPlayMeshAnimation, "Start", "adapted"], [Tr2ActionPlayMeshAnimation, "Stop", "adapted"], [Tr2ActionPlayMeshAnimation, "_OnNotifyMember", "implemented"], [Tr2ActionPlayMeshAnimation, "IsBindingValid", "adapted"], [Tr2ActionPlayMeshAnimation, "GetDestination", "adapted"], [Tr2ActionPlaySound, "Start", "adapted"], [Tr2ActionPlaySound, "StartWithController", "adapted"], [Tr2ActionResetClipSphereCenter, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "Link", "implemented"], [Tr2ActionSetAttenuationScaling, "Unlink", "implemented"], [Tr2ActionSetAttenuationScaling, "Start", "implemented"], [Tr2ActionSetAttenuationScaling, "StartWithController", "adapted"], [Tr2ActionSetAttenuationScaling, "GetScalingFactor", "adapted"], [Tr2ActionSetAudioEmitterPrefix, "Start", "implemented"], [Tr2ActionSetAudioEmitterPrefix, "StartWithController", "adapted"], [Tr2ActionSetAudioSwitch, "Start", "implemented"], [Tr2ActionSetAudioSwitch, "StartWithController", "adapted"], [Tr2ActionSetExternalControllerVariable, "Link", "adapted"], [Tr2ActionSetExternalControllerVariable, "Unlink", "implemented"], [Tr2ActionSetExternalControllerVariable, "Start", "adapted"], [Tr2ActionSetExternalControllerVariable, "_OnNotifyMember", "implemented"], [Tr2ActionSetExternalControllerVariable, "IsDestinationValid", "implemented"], [Tr2ActionSetShaderOption, "Start", "adapted"], [Tr2ActionSetValue, "Link", "adapted"], [Tr2ActionSetValue, "Unlink", "implemented"], [Tr2ActionSetValue, "Start", "adapted"], [Tr2ActionSetValue, "_OnNotifyMember", "implemented"], [Tr2ActionSetValue, "IsBindingValid", "implemented"], [Tr2ActionSetValue, "IsExpressionValid", "implemented"], [Tr2ActionSetValue, "GetDestination", "implemented"], [Tr2ActionSetValue, "GetExpressionTermInfo", "adapted"], [Tr2ActionSetValue, "EvaluateExpression", "adapted"], [Tr2ActionSpawnParticles, "Start", "adapted"], [Tr2BindingPoint, "Link", "implemented"], [Tr2BindingPoint, "Unlink", "implemented"], [Tr2BindingPoint, "IsValid", "implemented"], [Tr2BindingPoint, "SetValue", "adapted"], [Tr2BindingPoint, "GetValue", "adapted"], [Tr2BindingPoint, "GetBoundObject", "implemented"], [Tr2BindingPoint, "SetDestination", "implemented"], [Tr2ControllerExpression, "SetExpr", "adapted"], [Tr2ControllerExpression, "Eval", "adapted"], [Tr2ControllerExpression, "Clear", "adapted"], [Tr2ControllerExpression, "IsExpressionValid", "implemented"], [Tr2ControllerExpression, "GetVariableMask", "adapted"], [Tr2ControllerExpression, "GetExpressionTermInfo", "adapted"], [Tr2ControllerReference, "Initialize", "adapted"], [Tr2ControllerReference, "_OnNotifyMember", "adapted"], [Tr2ControllerReference, "Link", "adapted"], [Tr2ControllerReference, "Unlink", "adapted"], [Tr2ControllerReference, "IsLinked", "implemented"], [Tr2ControllerReference, "Start", "adapted"], [Tr2ControllerReference, "Stop", "adapted"], [Tr2ControllerReference, "Update", "implemented"], [Tr2ControllerReference, "SetVariable", "adapted"], [Tr2ControllerReference, "HandleEvent", "implemented"], [Tr2ControllerReference, "GetOwner", "implemented"], [Tr2SyncToAnimation, "CanTransition", "adapted"], [Tr2TimelineController, "Link", "adapted"], [Tr2TimelineController, "Unlink", "implemented"], [Tr2TimelineController, "IsLinked", "implemented"], [Tr2TimelineController, "Start", "adapted"], [Tr2TimelineController, "Stop", "adapted"], [Tr2TimelineController, "Update", "adapted"], [Tr2TimelineController, "SetVariable", "implemented"], [Tr2TimelineController, "HandleEvent", "implemented"], [Tr2TimelineController, "GetOwner", "implemented"], [Tr2TimelineController, "Callback", "adapted"], [Tr2TimelineController, "RegisterUpdateable", "implemented"], [Tr2TimelineController, "UnRegisterUpdateable", "implemented"], [Tr2TimelineController, "GetBindingPathRoots", "adapted"], [Tr2TimelineController, "GetFloatVariableByName", "implemented"], [Tr2TimelineController, "GetExpressionTermInfo", "implemented"], [Tr2TimelineController, "GetVariableView", "implemented"], [Tr2TimelineController, "GetVariableBuffer", "implemented"], [Tr2TimelineController, "EnsureTempArenaSize", "implemented"], [Tr2TimelineController, "GetTempArena", "implemented"], [Tr2TimelineController, "OnSimClockRebase", "adapted"], [Tr2TimelineController, "GetActionCount", "implemented"], [Tr2TimelineController, "GetAction", "adapted"], [Tr2TimelineController, "GetActionStartTime", "adapted"], [Tr2TimelineController, "GetActionEndTime", "adapted"], [Tr2TimelineController, "GetActionTrackID", "adapted"], [Tr2TimelineController, "SetActionStartTime", "adapted"], [Tr2TimelineController, "SetActionEndTime", "adapted"], [Tr2TimelineController, "SetActionTrackID", "adapted"], [Tr2TimelineController, "AddAction", "adapted"], [Tr2TimelineController, "RemoveAction", "adapted"], [Tr2TimelineController, "IsActionEnabled", "implemented"], [Tr2TimelineController, "IsTrackEnabled", "implemented"], [Tr2TimelineController, "EnableTrack", "adapted"], [Tr2TimelineController, "RegisterCallback", "adapted"], [Tr2TimelineController, "ClearCallbacks", "implemented"], [Tr2TimelineController, "GetTime", "implemented"], [Tr2TimelineController, "SetTime", "adapted"], [Tr2TimelineController, "Pause", "implemented"], [Tr2TimelineController, "Resume", "implemented"], [Tr2TimelineController, "ReLink", "implemented"]];
   for (const [ctor, methodName, status] of sourceBackedMethods)
   {
     assertCarbonMethod(ctor, methodName, status);
@@ -1683,118 +1682,6 @@ test("Tr2ActionChildEffect.Link forwards prefetch through controller resource ho
   assertEquals(prefetch.join(","), "prefetch:res:/child.red");
   Tr2ActionChildEffect.registerResourcePrefetcher(stopHost);
   Tr2ActionChildEffect.clearResourcePrefetcher();
-});
-test("Tr2ActionPython delegates lifecycle to a JS host bridge", () =>
-{
-  const events = [];
-  let updateCount = 0;
-  const updateables = [];
-  const owner = {
-    name: "owner"
-  };
-  const controller = Object.assign(new Tr2Controller(), {
-    GetOwner()
-    {
-      return owner;
-    },
-    RegisterUpdateable(updateable)
-    {
-      updateables.push(updateable);
-      events.push("register");
-    },
-    UnRegisterUpdateable(updateable)
-    {
-      const index = updateables.indexOf(updateable);
-      if (index !== -1)
-      {
-        updateables.splice(index, 1);
-      }
-      events.push("unregister");
-    }
-  });
-  Tr2ActionPython.clearFactory();
-  Tr2ActionPython.registerFactory((moduleName, className) =>
-  {
-    events.push(`factory:${moduleName}.${className}`);
-    return {
-      OnLink(linkOwner, linkController)
-      {
-        assertEquals(linkOwner, owner);
-        assertEquals(linkController, controller);
-        events.push("link");
-      },
-      OnUnlink()
-      {
-        events.push("unlink");
-      },
-      OnStart(startOwner, startController)
-      {
-        assertEquals(startOwner, owner);
-        assertEquals(startController, controller);
-        events.push("start");
-      },
-      OnStop(stopOwner, stopController)
-      {
-        assertEquals(stopOwner, owner);
-        assertEquals(stopController, controller);
-        events.push("stop");
-      },
-      OnUpdate(updateOwner, updateController, realDt, simDt)
-      {
-        assertEquals(updateOwner, owner);
-        assertEquals(updateController, controller);
-        if (updateCount === 0)
-        {
-          assert(Number.isFinite(realDt));
-          assert(Number.isFinite(simDt));
-          events.push("update:first");
-        }
-        else
-        {
-          events.push(`update:${realDt}:${simDt}`);
-        }
-        updateCount++;
-      },
-      OnLoad(state)
-      {
-        events.push(`load:${state[0]}:${state[1]}`);
-      },
-      OnSave()
-      {
-        events.push("save");
-        return Uint8Array.from([7, 8]);
-      }
-    };
-  });
-  const action = new Tr2ActionPython();
-  action.module = "mod";
-  action.className = "Action";
-  action.SetBufferAndSize("state", Uint8Array.from([1, 2, 3]), 2);
-  ExecuteMainThreadActions();
-  action.Link(controller);
-  action.Start(controller);
-  assertEquals(updateables.length, 1);
-  // Carbon queues OnStart/OnStop/OnUpdate (Tr2ActionPython.cpp:108,124,131).
-  assert(!events.includes("start"));
-  ExecuteMainThreadActions();
-  // Update receives Blue ticks; the deltas are TimeAsFloat seconds.
-  action.Update(120000000, 200000000);
-  action.Update(150000000, 210000000);
-  assertEquals(updateCount, 0);
-  ExecuteMainThreadActions();
-  action.Stop(controller);
-  assertEquals(events.at(-1), "unregister");
-  ExecuteMainThreadActions();
-  action.Unlink();
-  // No OnSave is Carbon's none (Tr2ActionPython.cpp:185-191): an empty buffer.
-  assertEquals(new Tr2ActionPython().GetWriteBufferAndSize("state").byteLength, 0);
-  const saved = action.GetWriteBufferAndSize("state");
-  assertEquals(saved?.[0], 7);
-  assertEquals(saved?.[1], 8);
-  assertEquals(action.state?.[0], 7);
-  assertEquals(action.GetInstance() !== null, true);
-  assertEquals(events.join(","), "factory:mod.Action,load:1:2,link,register,start,update:first,update:3:1,unregister,stop,unlink,save");
-  Tr2ActionPython.clearFactory();
 });
 test("controller actions match Carbon reset and attenuation edge cases", () =>
 {

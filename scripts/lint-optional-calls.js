@@ -45,8 +45,8 @@
 // getters, may answer null - out of the count. `thing?.GetY() ?? z` is not
 // counted either: that default covers a null receiver.
 //
-// A host object's callables - a scripted action instance, a platform object -
-// are not ours, and Carbon tests those too (Tr2ActionPython's ExtractMethod
+// A host object's callables - a script callback, a platform object -
+// are not ours, and Carbon tests those too (BlueScriptCallback.cpp:325
 // checks PyCallable_Check). Such a probe is written as Carbon's is, against a
 // string-keyed lookup, and this check does not see it.
 //

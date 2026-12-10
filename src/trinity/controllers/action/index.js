@@ -8,7 +8,6 @@ export * from "./Tr2ActionOverlay.js";
 export * from "./Tr2ActionPlayCurveSet.js";
 export * from "./Tr2ActionPlayMeshAnimation.js";
 export * from "./Tr2ActionPlaySound.js";
-export * from "./Tr2ActionPython.js";
 export * from "./Tr2ActionResetClipSphereCenter.js";
 export * from "./Tr2ActionSetAttenuationScaling.js";
 export * from "./Tr2ActionSetAudioEmitterPrefix.js";

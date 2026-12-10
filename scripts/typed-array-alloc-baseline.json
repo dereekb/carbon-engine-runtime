@@ -124,7 +124,6 @@
     "src/sof/shared/EveSOFDataParameterInt.js": 1,
     "src/sof/shared/EveSOFDataParameterVector2.js": 1,
     "src/sof/shared/EveSOFDataParameterVector3.js": 1,
-    "src/trinity/controllers/action/Tr2ActionPython.js": 5,
     "src/trinity/controllers/timeline/Tr2TimelineController.js": 2,
     "src/trinity/controllers/Tr2Controller.js": 2,
     "src/trinity/core/animation/GrannyBoneOffset.js": 6,

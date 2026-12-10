@@ -2,11 +2,11 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPython.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPython_Blue.cpp
 import { exposure as be } from "#be";
-import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
-import { ITr2Updateable } from "../../core/ITr2Updateable.js";
+import { ITr2ControllerAction } from "../controllers/action/ITr2ControllerAction.js";
+import { ITr2Updateable } from "../core/ITr2Updateable.js";
 import { type } from "#schema";
 import { IsMatch, blue, INotify, IInitialize, ICustomPersist, CcpTime } from "#blue";
-import { ContinueOnMainThread } from "../../core/continueOnMainThread.js";
+import { ContinueOnMainThread } from "../core/continueOnMainThread.js";
 
 
 /**

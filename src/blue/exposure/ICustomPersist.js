@@ -20,7 +20,7 @@ export class ICustomPersist extends IRoot
    *
    * @abstract
    * @adapted returns the buffer, its byteLength the size, in place of the two output pointers;
-   *   Carbon's none (nullptr and 0, Tr2ActionPython.cpp:185-186) is an empty Uint8Array.
+   *   Carbon's none (NULL and 0, BlackWriter.cpp:309-311) is an empty Uint8Array.
    * @param {string} _memberName The persisted member's name.
    * @returns {Uint8Array} The bytes to write, empty for none.
    * @carbon

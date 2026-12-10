@@ -5,20 +5,15 @@ import test from "node:test";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { blue, DictReader, Copier, INotify, IInitialize, ICustomPersist } from "../../npm/dist/blue/index.js";
+import { blue, DictReader, Copier } from "../../npm/dist/blue/index.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
-import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
-import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2ActionChildEffect } from "../../npm/dist/trinity/controllers/action/Tr2ActionChildEffect.js";
-import { Tr2ActionPython } from "../../npm/dist/trinity/controllers/action/Tr2ActionPython.js";
-import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { EveChildContainer } from "../../npm/dist/trinity/index.js";
 const { memberRows } = classRows(ClassInfo);
 
 for (const [Type, values, extra] of [
-  [Tr2ActionChildEffect, { childName: "spark", path: "res:/child.red", addOnStart: false }, []],
-  [Tr2ActionPython, { module: "fixture", className: "Host" }, [ITr2Updateable, INotify, IInitialize, ICustomPersist]]
+  [Tr2ActionChildEffect, { childName: "spark", path: "res:/child.red", addOnStart: false }, []]
 ]) test(`${getRegisteredClassName(Type)} has native contracts and Blue construction without model state`, () =>
 {
   const instance = new Type();
@@ -77,81 +72,4 @@ test("ChildEffect discards an older load and releases its cache without removing
   action.removeOnStop = true;
   action.Stop(controller);
   assert.deepEqual([ ...owner.objects ], [second]);
-});
-
-function HostFactory(t, factory)
-{
-  const previous = Tr2ActionPython.registerFactory(factory);
-  t.after(() => { Tr2ActionPython.registerFactory(previous); ExecuteMainThreadActions(); });
-}
-
-test("Python state is a binary block: DictReader refuses it, SetBufferAndSize loads it, the Copier never copies it", t =>
-{
-  const calls = [];
-  HostFactory(t, (_module, _class, action) => ({ OnLoad: bytes => calls.push([action, bytes]) }));
-  assert.throws(() => new DictReader().CreateObject({
-    _type: "Tr2ActionPython", module: "m", className: "c", state: Uint8Array.of(1, 2)
-  }), /DictReader does not support binary blocks/);
-  const action = new DictReader().CreateObject({ _type: "Tr2ActionPython", module: "m", className: "c" });
-  assert.equal(calls.length, 0, "empty state skips OnLoad");
-  action.SetBufferAndSize("state", action.AllocateReadBuffer("state", 2).fill(1), 2);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], action);
-  assert.equal(calls[0][1], action.state);
-  const clone = new Copier().CloneTo(action);
-  assert.equal(calls.length, 1, "the clone's state is empty");
-  assert.deepEqual([...clone.state], []);
-  action.SetBufferAndSize("state", new Uint8Array(0));
-  assert.equal(calls.length, 1, "retained JS adapter skips empty OnLoad");
-});
-
-test("Python retains queued host capture across notification and requires controller registration", t =>
-{
-  const events = [], updates = new Set();
-  HostFactory(t, (_module, className) => ({
-    OnStart: () => events.push(`${className}:start`),
-    OnStop: () => events.push(`${className}:stop`),
-    OnUpdate: (_owner, _controller, real, sim) => events.push([className, real, sim])
-  }));
-  t.mock.method(blue.os, "GetActualTime", () => 10000000);
-  t.mock.method(blue.os, "GetCurrentFrameTime", () => 20000000);
-  const controller = Object.assign(new Tr2Controller(), { GetOwner: () => null, RegisterUpdateable: x => updates.add(x), UnRegisterUpdateable: x => updates.delete(x) });
-  const action = new Tr2ActionPython();
-  action.module = "m";
-  action.className = "old";
-  action.Link(controller);
-  action.Start(controller);
-  action.Update(30000000, 50000000);
-  // A live edit: Tr2ActionPython is IInitialize, so Carbon's reader sends it no member notifications
-  // (DictReader.cpp:162-168); the editor's write is the field plus OnModified.
-  action.className = "new";
-  action.OnModified("className");
-  ExecuteMainThreadActions();
-  assert.deepEqual(events, ["old:start", ["old", 2, 3], "old:stop", "new:start"]);
-  assert.equal(updates.has(action), true);
-  action.Stop(controller);
-  ExecuteMainThreadActions();
-  assert.equal(updates.size, 0);
-  action.Unlink();
-  assert.throws(() => action.Start(Object.assign(new Tr2Controller(), { RegisterUpdateable: undefined })), TypeError);
-  assert.throws(() => action.Stop(Object.assign(new Tr2Controller(), { UnRegisterUpdateable: undefined })), TypeError);
-});
-
-test("Python preserves optional host hooks and visible factory or queued host failures", t =>
-{
-  HostFactory(t, () => ({}));
-  const action = new Tr2ActionPython(), controller = new Tr2Controller();
-  action.module = "m";
-  action.className = "c";
-  action.Link(controller);
-  assert.doesNotThrow(() => action.Start(controller));
-  assert.doesNotThrow(() => action.Update(1, 1));
-  action.Stop(controller);
-  const failure = new Error("host failure");
-  Tr2ActionPython.registerFactory(() => { throw failure; });
-  assert.throws(() => action.OnModified("module"), error => error === failure);
-  Tr2ActionPython.registerFactory(() => ({ OnStart() { throw failure; } }));
-  action.Initialize();
-  action.Start(controller);
-  assert.throws(() => ExecuteMainThreadActions(), error => error === failure);
 });
