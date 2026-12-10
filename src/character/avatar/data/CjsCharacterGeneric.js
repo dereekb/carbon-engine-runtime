@@ -1,11 +1,12 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { vec2 } from "#math/vec2";
 import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
-import "./CjsCharacterDataCategory.js";
-import "./CjsCharacterDataShader.js";
+import { CjsCharacterDataCategory } from "./CjsCharacterDataCategory.js";
+import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
 import "./CjsCharacterDataSex.js";
 import "./CjsCharacterDataTextureRole.js";
-import "./CjsCharacterDataString.js";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import "../../../global/data/CjsDataString.js";
 import "../../../global/data/CjsDataVector4.js";
 import "./CjsCharacterDataMorphCorrection.js";
@@ -194,14 +195,14 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
      * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataCategory")
-    categories = [];
+    categories = new BlueList(CjsCharacterDataCategory, { className: "CjsCharacterDataCategory" });
 
     /**
      * Area shaders' generic data, each overriding the shipped default for the same shader
      * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataShader")
-    areaShaders = [];
+    areaShaders = new BlueList(CjsCharacterDataShader, { className: "CjsCharacterDataShader" });
 
     /**
      * Each character sex's resource facts, one per sex `name`, each replacing the shipped default of that sex
@@ -220,7 +221,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** Texture roles required to offer a foundation; empty uses the shipped list. */
     @type.list("CjsCharacterDataString")
-    foundationRequiredMaps = [];
+    foundationRequiredMaps = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** Model filename inside the configured generic-head folder; empty uses the shipped filename. */
     @type.string
@@ -262,7 +263,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** The regions a texture file name can carry (`head`, `body`, `hair`, `acc`); one set with `textureRoles`. */
     @type.list("CjsCharacterDataString")
-    textureRegions = [];
+    textureRegions = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The character atlas's regions, as an area's `TransformUV0` places them: each region `name` and its [u0, v0, u1, v1]. */
     @type.list("CjsDataVector4")
@@ -314,7 +315,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** The dependant categories whose models are body pieces a garment can ask for (sleeves, collar, hood). */
     @type.list("CjsCharacterDataString")
-    bodyCarrierGarmentDependants = [];
+    bodyCarrierGarmentDependants = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The resource a nude carrier area the composed cut mask clips holds (`CutMaskMap`). */
     @type.string

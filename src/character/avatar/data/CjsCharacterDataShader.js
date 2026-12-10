@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
-import { IRoot } from "#blue";
-import "./CjsCharacterDataString.js";
+import { IRoot, BlueList } from "#blue";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import "../../../global/data/CjsDataVector4.js";
 import "../../../global/data/CjsDataPath.js";
 import "./CjsCharacterDataShaderRule.js";
@@ -38,7 +38,7 @@ export class CjsCharacterDataShader extends IRoot
      * Carbon holds `EveSOFDataGenericString` records (EveSOFData.h:2241).
      */
     @type.list("CjsCharacterDataString")
-    parameters = [];
+    parameters = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The textures an area starts from, each filling only a slot the area leaves empty. */
     @type.list("CjsDataPath")

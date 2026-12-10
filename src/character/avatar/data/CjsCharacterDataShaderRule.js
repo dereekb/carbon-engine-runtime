@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataString.js";
+import { BlueList } from "#blue";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import "../../../global/data/CjsDataVector4.js";
 
 /**
@@ -24,15 +25,15 @@ export class CjsCharacterDataShaderRule
 
     /** The part categories it applies to (`hair`, `topinner`); empty for any. */
     @type.list("CjsCharacterDataString")
-    categories = [];
+    categories = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The batches it applies to, by `TriBatchType` name (`TRIBATCHTYPE_DECAL`); empty for any. */
     @type.list("CjsCharacterDataString")
-    batches = [];
+    batches = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The atlas regions it applies to (the generic's `textureAtlas`: `body`, `head`, `hair`, `acc`); empty for any. */
     @type.list("CjsCharacterDataString")
-    regions = [];
+    regions = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The parameters it sets. */
     @type.list("CjsDataVector4")

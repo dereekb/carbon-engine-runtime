@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataString.js";
+import { BlueList } from "#blue";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 
 /**
  * One group of paper doll parts that cannot be worn together: definition members of which at most one is worn (on
@@ -19,6 +20,6 @@ export class CjsCharacterDataPartGroup
 
     /** The group's definition members (`topMiddle`, `topOuter`), in order: with no earlier state, the later one stays. */
     @type.list("CjsCharacterDataString")
-    members = [];
+    members = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
 }

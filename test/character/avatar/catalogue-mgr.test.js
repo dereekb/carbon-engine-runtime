@@ -17,7 +17,7 @@ function data({ parts = [ "hair/hair_long_01" ], partTypes = [ "hair" ], generic
 {
     const result = new CjsAvatarData();
     result.generic = generic ? new CjsAvatarDataGeneric() : null;
-    result.partType = partTypes.map(name => Object.assign(new CjsAvatarDataPartType(), { name, buildClass: "CjsAvatarBuildHair" }));
+    for (const name of partTypes) result.partType.Append(Object.assign(new CjsAvatarDataPartType(), { name, buildClass: "CjsAvatarBuildHair" }));
     result.part = parts.map(name => Object.assign(new CjsCharacterPart(), { name, _pdpID: name }));
     return result;
 }

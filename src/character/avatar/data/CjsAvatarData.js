@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
-import { IRoot } from "#blue";
+import { IRoot, BlueList } from "#blue";
 import "./CjsAvatarDataGeneric.js";
-import "./CjsAvatarDataPartType.js";
+import { CjsAvatarDataPartType } from "./CjsAvatarDataPartType.js";
 import "../../model/catalog/CjsCharacterPart.js";
 
 /**
@@ -37,7 +37,7 @@ export class CjsAvatarData extends IRoot
 
     /** @type {CjsAvatarDataPartType[]} Every part type's rules. */
     @type.list("CjsAvatarDataPartType")
-    partType = [];
+    partType = new BlueList(CjsAvatarDataPartType, { className: "CjsAvatarDataPartType" });
 
     /** @type {CjsCharacterPart[]} Every item of every part type that is loaded. */
     @type.list("CjsCharacterPart")

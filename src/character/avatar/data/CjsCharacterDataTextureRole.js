@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataString.js";
+import { BlueList } from "#blue";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import "../../../global/data/CjsDataString.js";
 
 /**
@@ -39,7 +40,7 @@ export class CjsCharacterDataTextureRole
 
     /** The name prefixes it is sourced for (`comp`, `colorize`). */
     @type.list("CjsCharacterDataString")
-    families = [];
+    families = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The effect texture parameter the composed map feeds (`DiffuseMap`). */
     @type.string

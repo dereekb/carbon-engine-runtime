@@ -1,7 +1,8 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import "../../../global/data/CjsDataString.js";
 import "../../../global/data/CjsDataFloat.js";
-import "./CjsCharacterDataString.js";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 
 /**
  * One character sex's resource facts. The generic holds these in a list keyed by `name` (`CjsCharacterGeneric.sexes`),
@@ -52,15 +53,15 @@ export class CjsCharacterDataSex
 
     /** The generic head's meshes carrying the composed face maps and sculpt-zone UVs. */
     @type.list("CjsCharacterDataString")
-    headSkinMeshes = [];
+    headSkinMeshes = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The generic head's meshes receiving the composed iris material. */
     @type.list("CjsCharacterDataString")
-    headEyeMeshes = [];
+    headEyeMeshes = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The generic head's meshes receiving the composed lash material. */
     @type.list("CjsCharacterDataString")
-    headLashMeshes = [];
+    headLashMeshes = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The category supplying the generic head's eyelash material. */
     @type.string

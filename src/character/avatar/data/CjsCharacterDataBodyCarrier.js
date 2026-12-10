@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataString.js";
+import { BlueList } from "#blue";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 
 /**
  * One nude body carrier: a part every character wears under its garments, drawn while nothing covers or replaces it
@@ -24,6 +25,6 @@ export class CjsCharacterDataBodyCarrier
 
     /** The dependant categories whose dependants its metadata names as its own carriers (the torso's sleeves). */
     @type.list("CjsCharacterDataString")
-    dependants = [];
+    dependants = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
 }

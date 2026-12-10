@@ -1,17 +1,17 @@
 import { meta, type } from "#schema";
-import { IRoot } from "#blue";
+import { IRoot, BlueList } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import "./CjsCharacterDataSex.js";
-import "./CjsCharacterDataShader.js";
+import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
 import "./CjsCharacterDataMorphCorrection.js";
 import "./CjsAvatarDataBuildStep.js";
 import "./CjsAvatarDataOutput.js";
 import "./CjsCharacterDataPartGroup.js";
 import "./CjsCharacterDataMeshDependant.js";
 import "./CjsCharacterDataBodyCarrier.js";
-import "./CjsCharacterDataString.js";
+import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import "./CjsCharacterDataTextureRole.js";
 import "../../../global/data/CjsDataString.js";
 import "../../../global/data/CjsDataVector4.js";
@@ -370,7 +370,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataString[]}
      */
     @type.list("CjsCharacterDataString")
-    bodyCarrierGarmentDependants = [];
+    bodyCarrierGarmentDependants = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /**
      * The paper doll texture roles: what a map whose name ends in a suffix is (its property, operation, the role it is
@@ -387,7 +387,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataString[]}
      */
     @type.list("CjsCharacterDataString")
-    textureRegions = [];
+    textureRegions = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /**
      * Where each region sits in the character atlas, as an area's `TransformUV0` places it: [u0, v0, u1, v1] by region.
@@ -518,7 +518,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataShader[]}
      */
     @type.list("CjsCharacterDataShader")
-    areaShaders = [];
+    areaShaders = new BlueList(CjsCharacterDataShader, { className: "CjsCharacterDataShader" });
 
     /** The parameter whose rect places an area in the character atlas (`textureAtlas`), which area setup rewrites. */
     @type.string
@@ -538,7 +538,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataString[]}
      */
     @type.list("CjsCharacterDataString")
-    foundationRequiredMaps = [];
+    foundationRequiredMaps = new BlueList(CjsCharacterDataString, { className: "CjsCharacterDataString" });
 
     /** The model file name in the sex's generic head folder. Today's generic's, read in place. */
     @type.string
