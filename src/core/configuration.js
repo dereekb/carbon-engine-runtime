@@ -1,4 +1,3 @@
-import { CjsBlackFormat } from "../blue/formats/black/CjsBlackFormat.js";
 import { CjsPngFormat } from "../resource/formats/png/CjsPngFormat.js";
 import { CjsVtaFormat } from "../resource/formats/vta/CjsVtaFormat.js";
 import { CjsGr2Format } from "../resource/formats/gr2/CjsGr2Format.js";
@@ -66,13 +65,9 @@ export const DefaultConfiguration = {
     gsfraw: Tr2GrannyStateRes.readGStateResource
   },
 
-  // Carbon's LoadObject chooses its reader by header, so a YAML object file (a
-  // character lighting rig) loads through the same builder (BlueResMan.cpp:807-841).
-  objectBuilders: {
-    black: CjsBlackFormat.createBlackObjectBuilder,
-    red: CjsBlackFormat.createBlackObjectBuilder,
-    yaml: CjsBlackFormat.createBlackObjectBuilder
-  },
+  // resMan registers its own object-file reader, GetReaderForStream, for .black, .red and .yaml; a host adds its own
+  // builders here.
+  objectBuilders: {},
 
   resourceConstructors: {
     color: SolidColorTextureConstructor,

@@ -5,7 +5,7 @@ import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, IBlu
 import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
 import { TriSettingsRegistrar } from "../../../npm/dist/trinity/core/TriSettingsRegistrar.js";
 import { SettingApplies, SettingCategory } from "../../../npm/dist/global/blueexposure/index.js";
-import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/CjsBlackFormat.js";
+import { Tr2GrannyStateRes } from "../../../npm/dist/trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
@@ -73,10 +73,11 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   assert.notEqual(blue.resMan.GetFormat("gr2"), blue.resMan.GetFormat("gr2", "raw"));
   assert.equal(blue.resMan.GetFormat("gr2").GetConfiguration().grannyFileInfo, true, "geometry reads the granny file info");
   assert.equal(blue.resMan.GetFormat("gr2", "raw").GetConfiguration().rebuildMissingBounds, true);
-  assert.equal(owners.resMan.GetObjectLoader("red"), CjsBlackFormat.createBlackObjectBuilder);
-  assert.equal(owners.resMan.GetObjectLoader("black"), CjsBlackFormat.createBlackObjectBuilder);
-  assert.equal(owners.resMan.GetObjectLoader("yaml"), CjsBlackFormat.createBlackObjectBuilder);
-  assert.throws(() => owners.resMan.GetObjectLoader("red")(new Uint8Array(), { path: "a.red" }), /Error reading a\.red: /);
+  // The object-file extensions read through resMan's own GetReaderForStream (BlueResMan.cpp:777), not configuration's.
+  const reader = owners.resMan.GetObjectLoader("black");
+  assert.equal(owners.resMan.GetObjectLoader("red"), reader);
+  assert.equal(owners.resMan.GetObjectLoader("yaml"), reader);
+  assert.throws(() => reader(new Uint8Array(), { path: "a.red" }), /Error reading a\.red: /);
   assert.equal(owners.paths.IsFileSystemRegistered(content), true);
   assert.equal(owners.os.IsRegisteredForTicks(owners.resMan), true);
   assert.equal(owners.os.GetInfo().pumpTicksTotal, 0, "registration does not pump resource work");
@@ -121,19 +122,19 @@ test("a startup registration failure propagates without rolling back what was re
 test("a failed start can start again on the same resource manager once shut down", async t =>
 {
   const owners = services();
-  const register = owners.resMan.RegisterObjectBuilder;
+  const register = owners.resMan.RegisterObjectLoader;
   let fail = true;
-  t.mock.method(owners.resMan, "RegisterObjectBuilder", function(key, value)
+  t.mock.method(owners.resMan, "RegisterObjectLoader", function(key, value)
   {
-    if (key === "red" && fail) throw new Error("initial policy failure");
+    if (key === "gsfraw" && fail) throw new Error("initial policy failure");
     return register.call(this, key, value);
   });
   await assert.rejects(initialize(owners), /initial policy failure/);
-  assert.equal(owners.resMan.GetObjectLoader("black"), CjsBlackFormat.createBlackObjectBuilder, "earlier registrations stay");
+  assert.equal(owners.resMan.GetObjectLoader("dds"), TriTextureRes.readImageResource, "earlier registrations stay");
   await cjs.Shutdown();
   fail = false;
   await initialize(owners);
-  assert.equal(owners.resMan.GetObjectLoader("red"), CjsBlackFormat.createBlackObjectBuilder);
+  assert.equal(owners.resMan.GetObjectLoader("gsfraw"), Tr2GrannyStateRes.readGStateResource);
 });
 
 test("plain provider objects remain borrowed references", async () =>

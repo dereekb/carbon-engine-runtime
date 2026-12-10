@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/index.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -32,6 +33,9 @@ test("real Apocalypse Lavacore DNA builds with an absent authored material", {
   const messages = [];
   const echo = (channel, type, userData, message) => messages.push({type, message});
   CcpLog.RegisterLogEcho(echo);
+  // The documents a build inlines (effects, controllers) are not in this test's data: resMan cannot load them, and
+  // LoadObject answers null for such a file (BlueResMan.cpp:765-768).
+  t.mock.method(blue.resMan, "LoadObject", async () => null);
   try
   {
     const sof = (await new EveSOF().Register({

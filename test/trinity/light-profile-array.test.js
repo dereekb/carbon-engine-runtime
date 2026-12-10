@@ -223,7 +223,6 @@ test("a lightProfilePath of one space loads with a null profile, as Carbon's doe
   const { Tr2SpotLight } = await import("../../npm/dist/trinity/index.js");
   const { blue } = await import("../../npm/dist/blue/index.js");
   const { BlueResMan } = await import("../../npm/dist/resource/index.js");
-  const { CjsBlackFormat } = await import("../../npm/dist/blue/formats/black/CjsBlackFormat.js");
   const CcpLog = await import("../../npm/dist/global/logging/ccpLog.js");
   const { Fixture } = await import("../support/blackFixture.js");
 
@@ -237,7 +236,6 @@ test("a lightProfilePath of one space loads with a null profile, as Carbon's doe
   {
     const resMan = new BlueResMan({ source: { Read() { return bytes; } } });
     blue.resMan = resMan;
-    resMan.RegisterObjectBuilder("black", CjsBlackFormat.createBlackObjectBuilder);
 
     const light = await resMan.LoadObject("res:/data/space_profile_light.black");
     assert.equal(BeClasses.DynamicCast(light, Tr2SpotLight), light, "the load did not complete");

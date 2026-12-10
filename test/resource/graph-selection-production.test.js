@@ -12,7 +12,6 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { cjs } from "../../npm/dist/core/CjsLibrary.js";
 import { AllReferences, BlueResMan, MotherLode, blue } from "../../npm/dist/blue/index.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
@@ -119,7 +118,6 @@ before(async () =>
   if (skip) return;
   previous = blue.resMan;
   manager = new BlueResMan({ motherLode: new MotherLode(), autoPurgePolicy: false, source: { Read: path => resources.Read(path.replace(/\.red$/i, ".black")) } });
-  manager.RegisterObjectBuilder("red", input => CjsBlackFormat.createObjectBuilder(input));
   library = cjs;
   await library.Initialize({ resMan: manager });
 

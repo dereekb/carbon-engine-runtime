@@ -1,4 +1,7 @@
-import { BeClasses } from "../../global/blueexposure/registry.js";
+import { BeClasses, createInstance } from "../../global/blueexposure/registry.js";
+// The readers GetReaderForStream makes through Blue's class factory (BlueResMan.cpp:802-803, :827-828).
+import "../formats/black/BlackReader.js";
+import "../formats/yaml/YamlReader.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
 // Source: blue/src/BlueResMan.cpp
@@ -516,6 +519,10 @@ export class BlueResMan extends IBlueResMan
     this.loadObjectCache = BlueResMan._createLoadObjectCache(this.loadObjectCacheSize, () => this.motherLode.GetActivityTime());
     this.workerLoader = new CjsResManWorkerLoader({ fallback: this.mainThreadLoader });
     this.resourceLoader = this.workerLoader;
+    // Carbon's LoadObject reads every object file through GetReaderForStream (BlueResMan.cpp:777); ours routes by
+    // extension, so the object-file extensions are routed to it.
+    const readerForStream = (bytes, context) => this.GetReaderForStream(context.path, bytes);
+    for (const ext of [ "black", "red", "yaml" ]) this.RegisterObjectBuilder(ext, readerForStream);
     this.Register(options);
   }
 
@@ -1727,6 +1734,45 @@ export class BlueResMan extends IBlueResMan
   {
     if (this._objectBuilders.has(resource)) return this._BuildObject(resource, init);
     return this._RefusePlainObject(path);
+  }
+
+  /**
+   * The reader an object file is built from: a BlackReader when the stream has a valid Black header, otherwise a
+   * YamlReader, each made through Blue's class factory and reading the file for caching, so every LoadObject builds
+   * a new object from it. The reader follows the bytes, not the extension: a .red path normally arrives as compiled
+   * Black, since the file system swaps .red for .black (BlueFileUtil.cpp:374-387).
+   *
+   * Carbon: BlueResMan::GetReaderForStream (blue/src/BlueResMan.cpp:796-842)
+   *
+   * @adapted the stream is the file's bytes, which both readers take as their stream, so it is not rewound between
+   *   them. The reader is returned, not set through an out parameter. A reader that cannot read the file throws Carbon's
+   *   "Error reading %S: %s" as an IRootReaderException, which LoadObject logs before it answers null
+   *   (BlueResMan.cpp:765-768), as the read runs inside the resource load.
+   * @param {string} filename The file's path.
+   * @param {Uint8Array} sourceStream The file's bytes.
+   * @returns {IRootReader} The reader, holding the file.
+   * @throws {IRootReaderException} When the reader the bytes select cannot read them.
+   */
+  GetReaderForStream(filename, sourceStream)
+  {
+    const blackReader = createInstance("BlackReader");
+
+    CcpLog.CCP_LOG_CH(s_ch, "Reading %S", filename);
+    blackReader.SetFileName(filename);
+
+    if (blackReader.IsHeaderValid(sourceStream))
+    {
+      if (!blackReader.ReadForCachingFromStream(sourceStream))
+        throw new IRootReaderException(`Error reading ${filename}: ${blackReader.GetErrorMessage()}`);
+      return blackReader;
+    }
+
+    const yamlReader = createInstance("YamlReader");
+    yamlReader.SetFileName(filename);
+
+    if (!yamlReader.ReadForCachingFromStream(sourceStream))
+      throw new IRootReaderException(`Error reading ${filename}: ${yamlReader.GetErrorMessage()}`);
+    return yamlReader;
   }
 
   /**
