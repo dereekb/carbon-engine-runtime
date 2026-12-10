@@ -1,6 +1,7 @@
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { vec4 } from "#math/vec4";
@@ -204,7 +205,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {TnyExternalParameter[]}
      */
     @type.list("TnyExternalParameter")
-    externalParameters = [];
+    externalParameters = new BlueList(TnyExternalParameter, { className: "TnyExternalParameter" });
 
     /**
      * The controller variables the object's content declares, one item per name, found at discovery from the
@@ -218,7 +219,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {TnyControllerVariable[]}
      */
     @type.list("TnyControllerVariable")
-    controllerVariables = [];
+    controllerVariables = new BlueList(TnyControllerVariable, { className: "TnyControllerVariable" });
 
     /**
      * The borrowed native object; a UI never reads it.
@@ -381,7 +382,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         item.name = externalParameter.GetName();
         item.BindToExternalParameter(externalParameter);
         item.SetValueToDefault();
-        this.externalParameters.push(item);
+        this.externalParameters.Append(item);
         return true;
     }
 
@@ -405,7 +406,7 @@ export class TnySpaceObject extends ICjsGraphRoot
                 item.variableType = variable.variableType;
                 item.value = variable.GetValue();
                 item.SetDestinationObject(object);
-                this.controllerVariables.push(item);
+                this.controllerVariables.Append(item);
             }
         }
     }
