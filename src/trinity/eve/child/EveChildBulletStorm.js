@@ -153,7 +153,13 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
 
   _clipSphereMultiplier = 0;
 
-  @type.list("EveChildBulletStormInstance")
+  /**
+   * The per-instance vertices Rebuild makes: Carbon's local `std::vector<PerInstanceVertex> verts` (cpp:21-26, 179),
+   * kept here because the upload is split from the build (`_CreateInstanceBuffer`). Not a Blue list.
+   *
+   * @cjs
+   */
+  @type.array({ kind: "rawStruct", className: "PerInstanceVertex" })
   instances = [];
 
   /** @carbon */
