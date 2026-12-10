@@ -165,7 +165,8 @@ export class ICjsGraphRoot
    *   per object with where it was found: its holder, the member's row and the list index, or -1 outside a list; this
    *   object comes first with null, null and -1. Returning false skips that object's children.
    * @param {object} [options] The walk.
-   * @param {number} [options.mask=ClassInfo.RowMask.BLUE] The kinds of row to read.
+   * @param {number} [options.mask=BLUE | BLUE_IMPOSTER | CJS] The kinds of row to read: by default every typed row,
+   *   members never exposed included; `ClassInfo.RowMask.BLUE` or `BLUE_IMPOSTER` on request.
    * @returns {number} How many objects it reached.
    */
   Traverse(visit, options)

@@ -167,10 +167,12 @@ export class CjsBlueTraversal
    * @param {object} root Where the walk starts.
    * @param {(object: object, parent: (object|null), row: (object|null), index: number) => (boolean|void)} visit The visit.
    * @param {object} [options] The walk.
-   * @param {number} [options.mask=ClassInfo.RowMask.BLUE] The kinds of row to read.
+   * @param {number} [options.mask=BLUE | BLUE_IMPOSTER | CJS] The kinds of row to read: by default every typed row, so
+   *   the walk reaches what `@type` declares, members never exposed included; `ClassInfo.RowMask.BLUE` or
+   *   `BLUE_IMPOSTER` on request.
    * @returns {number} How many objects it reached.
    */
-  Traverse(root, visit, { mask = ClassInfo.RowMask.BLUE } = {})
+  Traverse(root, visit, { mask = ALL_ROWS } = {})
   {
     return this._Run(root, this._plans[mask] ??= new CjsBlueTraversalPlan({ mask, match: Every }), visit);
   }

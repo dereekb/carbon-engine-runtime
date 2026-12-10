@@ -7,7 +7,6 @@ import { BeClasses } from "../global/blueexposure/registry.js";
 // Headless-first: constructing the system does NOT require an AudioContext -
 // pass one (or a factory) only when sound should actually be realized. Without
 // it, the graph runs in Carbon's null-manager/headless mode untouched.
-import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../global/audio/CjsWwiseSoundEngineStub.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
@@ -35,9 +34,6 @@ import {
     normalizeWwiseObstructionOcclusionMode,
 } from "./internal/obstructionOcclusion.js";
 import { meta } from "#schema";
-
-/** Every kind of row: Carbon's, our exposed ones and our JavaScript members. */
-const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 /** Audio system composition root: repository + manager + backend, attached to the graph seams. */
 export class CjsAudioSystem
@@ -595,7 +591,7 @@ export class CjsAudioSystem
             {
                 adopted.push(this.AdoptCurveSetDriver(value));
             }
-        }, { mask: ALL_ROWS });
+        });
         return adopted;
     }
 
@@ -654,7 +650,7 @@ export class CjsAudioSystem
             {
                 released.push(value);
             }
-        }, { mask: ALL_ROWS });
+        });
         return released;
     }
 

@@ -1,7 +1,6 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses } from "#blue";
@@ -9,8 +8,6 @@ import { type } from "#schema";
 import { BeClasses, getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 
-/** Every kind of row: Carbon's, our exposed ones and our JavaScript members. */
-const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 
 
 /**
@@ -306,7 +303,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
     const behaviorType = getRegisteredConstructor("EveChildBehaviorSystem");
 
     const retained = new Set();
-    owner.Traverse(model => { retained.add(model); }, { mask: ALL_ROWS });
+    owner.Traverse(model => { retained.add(model); });
 
     const resources = [];
     child.Traverse(model =>
@@ -317,7 +314,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
       {
         resources.push(model);
       }
-    }, { mask: ALL_ROWS });
+    });
     for (const resource of resources) resource.Destruct();
   }
 }
