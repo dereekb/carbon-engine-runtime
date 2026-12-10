@@ -10,7 +10,6 @@ import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { type } from "../../npm/dist/global/blueexposure/index.js";
-import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 await ImportAllDistModules();
 
@@ -126,26 +125,22 @@ test("a member keeps the class it declares, though that class is defined after i
   assert.equal(CjsGraph.get(holder, { full: true }).held.name, "late");
 });
 
-test("a Map and a member of two classes keep what they declare, and set and diff ask the graph as get does", () =>
+test("a member of two classes keeps what it declares, and set and diff ask the graph as get does", () =>
 {
 
   class GraphPolicyBag
   {
-    byName = new Map();
     either = null;
   }
-  meta.decorateField(GraphPolicyBag, "byName", type.map("GraphPolicyMapped"));
   meta.decorateField(GraphPolicyBag, "either", type.object.ref([ "Tr2MeshArea", "GraphPolicyMapped" ]));
   be.define({
     name: "GraphPolicyBag",
     members: [
-      [ be.ATTR, "byName", be.READWRITE | be.PERSIST ],
       [ be.ATTR, "either", be.READWRITE | be.PERSIST ]
     ]
   })(GraphPolicyBag);
 
   const info = ClassInfo.exposeToBlue(GraphPolicyBag);
-  assert.deepEqual(CjsGraph._FindEntry(info, "byName").edgeType, [ "GraphPolicyMapped" ]);
   assert.deepEqual(CjsGraph._FindEntry(info, "either").edgeType, [ "Tr2MeshArea", "GraphPolicyMapped" ]);
 
   // The first class a member accepts is defined, and an object of it is held without asking for the second.
@@ -154,12 +149,6 @@ test("a Map and a member of two classes keep what they declare, and set and diff
   bag.either.name = "area";
   assert.equal(CjsGraph.get(bag, { full: true, typeTags: true }).either.name, "area");
   assert.deepEqual(CjsGraph.diff(bag, { either: { name: "other" } }), { either: { name: "other" } });
-
-  // The Map's class is not defined yet: writing one names it. Asking what the write would change creates
-  // nothing, so it answers.
-  const mapped = { byName: { a: { name: "a" } } };
-  assert.throws(() => CjsGraph.set(bag, mapped, { skipEvents: true }), /Unknown graph class: GraphPolicyMapped/);
-  assert.deepEqual(CjsGraph.diff(bag, mapped), mapped);
 
   class GraphPolicyMapped
   {
@@ -172,11 +161,6 @@ test("a Map and a member of two classes keep what they declare, and set and diff
       [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
     ]
   })(GraphPolicyMapped);
-
-  CjsGraph.set(bag, mapped, { skipEvents: true });
-  assert.equal(bag.byName.get("a").constructor, GraphPolicyMapped);
-  assert.equal(bag.byName.get("a").name, "a");
-  assert.equal(CjsGraph.diff(bag, mapped), false);
 
   // The second accepted class, by its tag.
   CjsGraph.set(bag, { either: { _type: "GraphPolicyMapped", name: "second" } }, { skipEvents: true });
@@ -239,29 +223,6 @@ test("a mapped interface counts as assignable, and a legacy material sits in an 
   const area = create("Tr2MeshArea");
   area.SetValues({ effect: { _type: "Tr2ShaderMaterial" } });
   assert.equal(area.effect.constructor, blue.classes.GetClassRegistration("Tr2ShaderMaterial").type);
-});
-
-/** A class of ours holding a JavaScript Map of objects, which values carry as a bag keyed by name. */
-class GraphPolicyMapHolder extends IRoot
-{
-  parameters = new Map();
-}
-meta.decorateField(GraphPolicyMapHolder, "parameters", type.map("Tr2FloatParameter"));
-meta.define(GraphPolicyMapHolder, { name: "GraphPolicyMapHolder", members: [ [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ] ] });
-
-test("a Map of objects reads and writes as a bag keyed by name", () =>
-{
-  const holder = new GraphPolicyMapHolder();
-  const parameter = create("Tr2FloatParameter");
-  parameter.name = "x";
-  holder.parameters.set("x", parameter);
-
-  const values = holder.GetValues();
-
-  const built = GraphPolicyMapHolder.from(values);
-  assert.equal(built.parameters.get("x").constructor, parameter.constructor);
-  assert.equal(built.SetValues(values), false);
-  assert.deepEqual(holder.Traverse(() => {}), 2);
 });
 
 test("a member the class's own declaration dropped stays dropped, though a JS base declares it", () =>

@@ -365,57 +365,30 @@ test("missing edges, sparse collections and invalid indexed storage fail instead
 test("the visitor is told where each object was found, and every later sighting is reported", () =>
 {
   class Leaf {}
-  class Holder { first = null; items = []; byKey = new Map(); }
+  class Holder { first = null; items = []; }
   meta.define({ name: "WalkWhereLeaf" })(Leaf);
   meta.decorateField(Holder, "first", type.object.ref("WalkWhereLeaf"));
   meta.decorateField(Holder, "items", type.list("WalkWhereLeaf"));
-  meta.decorateField(Holder, "byKey", type.map("WalkWhereLeaf"));
   meta.define({
     name: "WalkWhereHolder",
     members: [
       [ meta.ATTR, "first", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "byKey", meta.READWRITE | meta.PERSIST ]
+      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ]
     ]
   })(Holder);
   const holder = new Holder(), a = new Leaf(), b = new Leaf();
   holder.first = a;
   holder.items = [ b, a ];
-  holder.byKey.set("key", b);
 
   // Carbon's EnumerateChildren gives each child with its parent, member and index (Find.h:66-137).
   const where = (object, info, parent, member, index) => [ object, parent, member === null ? null : member.name, index ];
   const visited = [], seenAgain = [];
   CjsGraph.traverse(holder, (...found) => { visited.push(where(...found)); }, { revisit: (...found) => { seenAgain.push(where(...found)); } });
   assert.deepEqual(visited, [ [ holder, null, null, -1 ], [ a, holder, "first", -1 ], [ b, holder, "items", 0 ] ]);
-  assert.deepEqual(seenAgain, [ [ a, holder, "items", 1 ], [ b, holder, "byKey", 0 ] ]);
+  assert.deepEqual(seenAgain, [ [ a, holder, "items", 1 ] ]);
 
   const plan = CjsGraph.compileSelection({ matchClass: info => info.ctor === Leaf });
   const matched = [];
   CjsGraph.select(holder, plan, (...found) => { matched.push(where(...found)); });
   assert.deepEqual(matched, [ [ a, holder, "first", -1 ], [ b, holder, "items", 0 ] ]);
-});
-
-test("Map and Set collections are walked by their values", () =>
-{
-  class Leaf {}
-  class Holder { byKey = new Map(); tags = new Set(); }
-  meta.define({ name: "WalkCollectionLeaf" })(Leaf);
-  meta.decorateField(Holder, "byKey", type.map("WalkCollectionLeaf"));
-  meta.decorateField(Holder, "tags", type.set("WalkCollectionLeaf"));
-  meta.define({
-    name: "WalkCollectionHolder",
-    members: [
-      [ meta.ATTR, "byKey", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "tags", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Holder);
-  const holder = new Holder(), a = new Leaf(), b = new Leaf();
-  holder.byKey.set("a", a);
-  holder.tags.add(b);
-  const visited = [];
-  assert.equal(CjsGraph.traverse(holder, object => { visited.push(object); }), 3);
-  assert.deepEqual(visited, [ holder, a, b ]);
-  holder.tags = {};
-  assert.throws(() => CjsGraph.traverse(holder, () => {}), /array, Map or Set/);
 });

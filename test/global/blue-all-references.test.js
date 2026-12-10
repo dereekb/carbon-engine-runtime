@@ -15,11 +15,9 @@ class Node
 }
 meta.decorateField(Node, "child", type.rootRef(Node));
 meta.decorateField(Node, "items", type.list("AllReferencesTestNode"));
-meta.decorateField(Node, "byName", type.map(Node));
 meta.define(Node, { name: "AllReferencesTestNode", interfaces: [ Marked ], members: [
     [ be.ATTR, "child", 3 ],
-    [ be.ATTR, "items", 3 ],
-    [ be.ATTR, "byName", 3 ]
+    [ be.ATTR, "items", 3 ]
   ] });
 
 /** A class whose exposure chains to Node's, so its chain is two classes long. */
@@ -29,19 +27,18 @@ meta.define(Leaf, { name: "AllReferencesTestLeaf", chainTo: Node });
 const MARKED = "AllReferencesTestMarked";
 
 /**
- * root.child = a, root.items = [ b, shared ], root.byName = { key: c }, a.child = shared, b.child = leaf.
+ * root.child = a, root.items = [ b, shared ], a.child = shared, b.child = leaf.
  * `shared` has two holders: a's attribute and the root's list.
  */
 function Graph()
 {
-  const root = new Node("root"), a = new Node("a"), b = new Node("b"), c = new Node("c");
+  const root = new Node("root"), a = new Node("a"), b = new Node("b");
   const shared = new Node("shared"), leaf = new Leaf("leaf");
   root.child = a;
   root.items = [ b, shared ];
-  root.byName = new Map([[ "key", c ]]);
   a.child = shared;
   b.child = leaf;
-  return { root, a, b, c, shared, leaf };
+  return { root, a, b, shared, leaf };
 }
 
 /** Runs Update until a pass is complete, returning the number of calls. */
@@ -67,7 +64,6 @@ function State(index, nodes)
 {
   const labels = new Map(Object.entries(nodes).map(([ label, object ]) => [ object, label ]));
   labels.set(nodes.root.items, "root.items");
-  labels.set(nodes.root.byName, "root.byName");
   const state = {};
   for (const [ object, label ] of labels) state[label] = Labelled(index.GetReferences(object), labels);
   state.marked = index.FindInterface(nodes.root, MARKED).map(object => labels.get(object));
@@ -120,8 +116,6 @@ test("GetReferences lists every holder as [parent, type, name or index] (AllRefe
   // A list is Carbon's object of its own: the item names the array, and the array names its owner's member.
   assert.deepEqual(state["root.items"], [[ "root", 0, "items" ]]);
   assert.deepEqual(state.b, [[ "root.items", 1, 0 ]]);
-  // Carbon quirk: a dict item is type 1, as a list item is (AllReferences.cpp:188).
-  assert.deepEqual(state.c, [[ "root.byName", 1, "key" ]]);
   assert.deepEqual(state.root, [], "the root is not referenced within its own tree");
   assert.deepEqual(index.GetReferences(new Node("stranger")), []);
 });
@@ -154,7 +148,7 @@ test("FindInterface answers from the root and from a subtree (AllReferences.cpp:
   Pass(index, 10);
 
   const all = index.FindInterface(nodes.root, MARKED);
-  assert.deepEqual(new Set(all), new Set([ nodes.root, nodes.a, nodes.b, nodes.c, nodes.shared ]));
+  assert.deepEqual(new Set(all), new Set([ nodes.root, nodes.a, nodes.b, nodes.shared ]));
   // In the recorded list's order, which is the walk's.
   assert.deepEqual(index.FindInterface(nodes.a, MARKED), all.filter(object => object === nodes.a || object === nodes.shared));
   assert.deepEqual(index.FindInterface(nodes.b, MARKED), [ nodes.b ]);

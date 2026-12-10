@@ -165,8 +165,6 @@ function fixture()
         plain = new Plain();
         resource = new Resource();
         list = [new Leaf("listA"), new Leaf("listB")];
-        map = new Map([["item", new Leaf("map")]]);
-        set = new Set([new Leaf("set")]);
         borrowed = new Leaf("borrowed");
         Initialize() { calls.push(this.name); }
     }
@@ -174,16 +172,12 @@ function fixture()
     meta.decorateField(Root, "plain", type.rootRef(Plain));
     meta.decorateField(Root, "resource", type.rootRef(`${prefix}Resource`));
     meta.decorateField(Root, "list", type.list(Leaf));
-    meta.decorateField(Root, "map", type.map(Leaf));
-    meta.decorateField(Root, "set", type.set(Leaf));
     meta.decorateField(Root, "borrowed", type.rootRef(Leaf));
     meta.define(Root, { name: `${prefix}Root`, interfaces: [ IInitialize ], members: [
     [ be.ATTR, "child", 3 ],
     [ be.ATTR, "plain", 3 ],
     [ be.ATTR, "resource", 3 ],
     [ be.ATTR, "list", 3 ],
-    [ be.ATTR, "map", 3 ],
-    [ be.ATTR, "set", 3 ],
     [ be.ATTR, "borrowed", 3 ]
   ] });
     return { prefix, Leaf, Plain, Resource, Root, calls };
@@ -199,7 +193,7 @@ test("public traversal crosses plain/resource/collection edges while constructio
     const { Root, calls } = fixture();
     const root = blue.classes.graph.ClassFrom(Root, {});
     assert.deepEqual(calls, ["root"], "constructor-owned defaults are borrowed; only the reader-created root initializes");
-    assert.deepEqual(publicNames(root), ["root", "owned", "plain", "behindPlain", "resource", "listA", "listB", "map", "set", "borrowed"]);
+    assert.deepEqual(publicNames(root), ["root", "owned", "plain", "behindPlain", "resource", "listA", "listB", "borrowed"]);
     assert.equal(root.plain.__state, undefined);
     assert.equal(root.resource.__state, undefined);
 });

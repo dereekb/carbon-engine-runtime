@@ -28,7 +28,6 @@ class Owner {
     after = 0;
     ordinary = [];
     values = [];
-    unique = new Set();
     notifications = [];
     OnModified(name) { this.notifications.push(name); }
 }
@@ -43,13 +42,11 @@ meta.decorateField(Owner, "items", type.list("BlackNativeListItem"));
 meta.decorateField(Owner, "after", type.uint32);
 meta.decorateField(Owner, "ordinary", type.list("BlackNativeListItem"));
 meta.decorateField(Owner, "values", type.array("BlackNativeListItem"));
-meta.decorateField(Owner, "unique", type.set("BlackNativeListItem"));
 meta.define(Owner, { name: "BlackNativeListOwner", interfaces: [ INotify ], members: [
   [ be.ATTR, "items", 20 ],
   [ be.ATTR, "after", 16 ],
   [ be.ATTR, "ordinary", 16 ],
-  [ be.ATTR, "values", 16 ],
-  [ be.ATTR, "unique", 16 ]
+  [ be.ATTR, "values", 16 ]
 ] });
 
 class Observer extends IListNotify {
@@ -181,16 +178,14 @@ test("a non-Array exact mapped IList is populated once and retained through shar
     assert.deepEqual(observer.events.map(e=>e.event),[BELIST_UNLOADSTART,BELIST_LOADFINISHED]);
 });
 
-test("ordinary list, array and set retain their prior null and reference behavior", () => {
+test("ordinary list and array retain their prior null and reference behavior", () => {
     begin();
     const { root } = read(wire(f => [f.Object(2,"BlackNativeListItem")], f => [
         ["ordinary",concat([u32(3),f.Object(2),f.Object(0),f.Object(2)])],
-        ["values",concat([u32(2),f.Object(0),f.Object(2)])],
-        ["unique",concat([u32(3),f.Object(2),f.Object(0),f.Object(2)])]
+        ["values",concat([u32(2),f.Object(0),f.Object(2)])]
     ]));
     assert.deepEqual(root.ordinary,[root.items[0],root.items[0]]);
     assert.deepEqual(root.values,[null,root.items[0]]);
-    assert.deepEqual([...root.unique],[root.items[0]]);
 });
 
 class UnmappedList extends BlueList {}

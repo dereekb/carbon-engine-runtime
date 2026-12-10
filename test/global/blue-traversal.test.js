@@ -11,8 +11,6 @@ class Graph
     // Every declared member has its default: GetResources walks the declared graph and reads each one.
     child = null;
     list = null;
-    map = null;
-    set = null;
     embedded = null;
     weak = null;
     raw = null;
@@ -24,8 +22,6 @@ class Graph
 }
 meta.decorateField(Graph, "child", type.rootRef(Graph));
 meta.decorateField(Graph, "list", type.list("BlueTraversalGraph"));
-meta.decorateField(Graph, "map", type.map(Graph));
-meta.decorateField(Graph, "set", type.set({ kind: "rootRef", className: Graph }));
 meta.decorateField(Graph, "embedded", type.object.embed(Graph));
 meta.decorateField(Graph, "weak", type.object.weak(Graph));
 meta.decorateField(Graph, "raw", type.rawStruct(Graph));
@@ -37,8 +33,6 @@ meta.define(Graph, {
     members: [
         [ be.ATTR, "child", 3 ],
         [ be.ATTR, "list", 3 ],
-        [ be.ATTR, "map", 3 ],
-        [ be.ATTR, "set", 3 ],
         [ be.ATTR, "embedded", 3 ],
         [ be.ATTR, "weak", 3 ],
         [ be.ATTR, "raw", 3 ],
@@ -92,22 +86,28 @@ test("immediate enumeration reports repeated edges; recursive visitation handles
     assert.deepEqual(names(root), ["root", "child"]);
 });
 
-test("the filtered overload reports attributes, list items and map values separately (Find.h:66-137)", () =>
+test("the filtered overload reports attributes and list items separately, and skips filtered members (Find.h:66-137)", () =>
 {
     const root = new Graph("root");
     root.child = new Graph("a");
     root.list = [new Graph("c"), new Graph("d")];
-    root.map = new Map([["borrowed", new Graph("e")]]);
-    const calls = [];
-    blue.EnumerateChildren__Filter(root,
-        (child, type, member, offset) => calls.push(["attribute", child.name, type, member.name, offset]),
-        (child, index, member, list) => calls.push(["list", child.name, index, member.name, list === root.list]),
-        (child, key, member, map) => calls.push(["dict", child.name, key, member.name, map === root.map]),
-        member => member.name !== "map");
-    assert.deepEqual(calls, [
+    const enumerate = filter =>
+    {
+        const calls = [];
+        blue.EnumerateChildren__Filter(root,
+            (child, type, member, offset) => calls.push(["attribute", child.name, type, member.name, offset]),
+            (child, index, member, list) => calls.push(["list", child.name, index, member.name, list === root.list]),
+            (child, key, member, map) => calls.push(["dict", child.name, key, member.name, map]),
+            filter);
+        return calls;
+    };
+    assert.deepEqual(enumerate(() => true), [
         ["attribute", "a", Graph, "child", 0],
         ["list", "c", 0, "list", true],
         ["list", "d", 1, "list", true]
+    ]);
+    assert.deepEqual(enumerate(member => member.name !== "list"), [
+        ["attribute", "a", Graph, "child", 0]
     ]);
 });
 
@@ -184,36 +184,6 @@ test("stored aliases and indexed slots select backing data without accessor exec
     assert.deepEqual(names(root), ["root", "first", "second"]);
 });
 
-test("declared Map/Set and Black record/array representations visit only data values", () =>
-{
-    const root = new Graph("root");
-    const key = new Graph("never map keys");
-    root.map = new Map([[key, new Graph("map1")], ["two", new Graph("map2")]]);
-    root.set = new Set([new Graph("set1"), new Graph("set2")]);
-    assert.deepEqual(names(root), ["root", "map1", "map2", "set1", "set2"]);
-    root.map = Object.create({ inherited: new Graph("never inherited") });
-    root.map.first = new Graph("record1");
-    Object.defineProperty(root.map, "getter", { enumerable: true, get() { throw new Error("map getter"); } });
-    root.map.second = new Graph("record2");
-    root.set = [new Graph("array-set")];
-    Object.defineProperty(root.set, 1, { get() { throw new Error("array getter"); } });
-    assert.deepEqual(names(root), ["root", "record1", "record2", "array-set"]);
-});
-
-// A map whose values are lists of objects has no row form (a row holds one item type), so no class declares one.
-test("opaque collection values do not expand", () =>
-{
-    class Nested {}
-    meta.decorateField(Nested, "opaque", type.map({ kind: "rawStruct" }));
-    meta.define(Nested, { name: "BlueTraversalNested", members: [
-        [ be.ATTR, "opaque", 3 ]
-    ] });
-    const root = new Nested();
-    root.name = "root";
-    root.opaque = { items: [new Graph("hidden")] };
-    assert.deepEqual(names(root), ["root"]);
-});
-
 test("Carbon's stack walk handles a deep graph without recursion", () =>
 {
     const root = new Graph("root");
@@ -231,46 +201,32 @@ class Resource
     static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
     child = null;
     list = [];
-    map = new Map();
-    // The graph stores a set member as an array.
-    set = [];
 
     constructor(name) { this.name = name; }
 }
 meta.decorateField(Resource, "child", type.rootRef(Resource));
 meta.decorateField(Resource, "list", type.list("BlueTraversalResource"));
-meta.decorateField(Resource, "map", type.map(Resource));
-meta.decorateField(Resource, "set", type.set({ kind: "rootRef", className: Resource }));
 meta.define(Resource, { name: "BlueTraversalResource", members: [
     [ be.ATTR, "child", 3 ],
-    [ be.ATTR, "list", 3 ],
-    [ be.ATTR, "map", 3 ],
-    [ be.ATTR, "set", 3 ]
+    [ be.ATTR, "list", 3 ]
 ] });
 
-test("list, map and set members collect each resource once, and never a resource's own dependencies", () =>
+test("list members collect each resource once, and never a resource's own dependencies", () =>
 {
-    class Holder { list = []; map = new Map(); set = []; }
+    class Holder { list = []; }
     meta.decorateField(Holder, "list", type.list("BlueTraversalResource"));
-    meta.decorateField(Holder, "map", type.map(Resource));
-    meta.decorateField(Holder, "set", type.set({ kind: "rootRef", className: Resource }));
     meta.define(Holder, { name: "BlueTraversalResourceMembers" });
     const root = new Holder();
     const listed = new Resource("listed");
-    const mapped = new Resource("mapped");
     const shared = new Resource("shared");
     const hidden = new Resource("hidden");
     listed.child = hidden;
-    mapped.list = [hidden];
-    shared.map = new Map([["hidden", hidden]]);
-    shared.set = [hidden];
-    root.list = [listed, shared];
-    root.map = new Map([["mapped", mapped], ["shared", shared]]);
-    root.set = [shared];
+    shared.list = [hidden];
+    root.list = [listed, shared, shared];
     const out = ["stale"];
     assert.equal(blue.traversal.GetResources(root, out), out);
-    assert.equal(out.length, 3);
-    assert.deepEqual(new Set(out), new Set([listed, mapped, shared]));
+    assert.equal(out.length, 2);
+    assert.deepEqual(new Set(out), new Set([listed, shared]));
 });
 
 test("runtime-only resource declarations are followed and collected once", () =>

@@ -32,8 +32,6 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
   // A container's IID is the interface Carbon's reader casts it to (BlueTypeTraits.h:376-389, IRootReader.cpp:160-187).
   const facts = declared => { const { type, collection, iid } = memberFacts(declared, "value"); return { type, collection, iid }; };
   assert.deepEqual(facts({ kind: "list", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "list", iid: "IList" });
-  assert.deepEqual(facts({ kind: "map", valueType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "map", iid: "IBlueDict" });
-  assert.deepEqual(facts({ kind: "set", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "set", iid: null });
   assert.deepEqual(facts({ kind: "array", itemType: "EveLocator" }), { type: VARTYPE.STD_VECTOR, collection: "array", iid: null });
   assert.deepEqual(facts({ kind: "structList", className: "EveLocator" }), { type: VARTYPE.IROOT, collection: "list", iid: "IBlueStructureList" });
   // A std::vector of values is STD_VECTOR too; a list of values has our VALUES, as Carbon has none, which Blue's

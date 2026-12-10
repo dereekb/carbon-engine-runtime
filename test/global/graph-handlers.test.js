@@ -259,24 +259,6 @@ test("a live float array takes a non-finite element over a finite one, and back,
       assert.equal(object[key][1], 0, `${key} 0 over ${incoming}`);
     }
   }
-
-  // The same through a map of vec3: each item is written whatever AreEqual says.
-  class LiveMap { m = new Map([ [ "x", new Float32Array(3) ] ]); }
-  meta.decorateField(LiveMap, "m", type.map("vec3"));
-  meta.define({
-    name: "NonFiniteLiveMap",
-    members: [
-      [ meta.ATTR, "m", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(LiveMap);
-  for (const incoming of [ NaN, Infinity ])
-  {
-    const object = new LiveMap();
-    CjsGraph.set(object, { m: { x: [ 0, incoming, 0 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
-    assert.equal(Object.is(object.m.get("x")[1], Number(incoming)), true, `map item takes ${incoming}`);
-    CjsGraph.set(object, { m: { x: [ 0, 0, 0 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
-    assert.equal(object.m.get("x")[1], 0, `map item takes 0 over ${incoming}`);
-  }
 });
 
 test("get writes a non-finite number as the number itself, and from reads it back", () =>
@@ -706,36 +688,6 @@ test("a structure list load appends to a constructor's rows, as Carbon's DictRea
   // Quirk, reproduced (CE-240, cppctamber 2026-11-16): DictReader.cpp:533-654 appends, so the constructor's row stays
   // first and a bag of such a class does not round-trip. No class in the runtime fills a structure list this way.
   assert.deepEqual(CjsGraph.from(Rows, bag, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), [ 9, 0 ]);
-});
-
-test("a Map of plain values reads, writes and compares through its item, nested vectors included", () =>
-{
-  class Maps { weights = new Map(); curves = new Map(); }
-  meta.decorateField(Maps, "weights", type.map("float64"));
-  meta.decorateField(Maps, "curves", type.map({ kind: "array", itemType: "float64" }));
-  meta.define({
-    name: "ValuesMaps",
-    members: [
-      [ meta.ATTR, "weights", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "curves", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Maps);
-
-  const object = new Maps(), { weights } = object;
-  object.weights.set("a", 1);
-  object.curves.set("b", [ 1, 2 ]);
-
-  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), { weights: { a: 1 }, curves: { b: [ 1, 2 ] } });
-  assert.equal(CjsGraph.set(object, { weights: { a: 1 }, curves: { b: [ 1, 2 ] } }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-
-  CjsGraph.set(object, { weights: { a: 2, c: 3 } }, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.equal(object.weights, weights, "the Map keeps its identity");
-  assert.deepEqual(Array.from(object.weights), [ [ "a", 2 ], [ "c", 3 ] ]);
-
-  const built = CjsGraph.from(Maps, { weights: { x: 1 } }, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.equal(built.weights.get("x"), 1);
-  assert.throws(() => CjsGraph.set(object, { weights: { a: "no" } }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
-  assert.throws(() => CjsGraph.set(object, { weights: { a: "NaN" } }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/, "values take a non-finite item as a number, never as text");
 });
 
 test("metadata travels with a get and a set through the store it is given, and copy leaves it", () =>

@@ -115,18 +115,6 @@ test("each array's row is a STD_VECTOR with no Blue interface", () =>
   assert.equal(entries.get("fixed").length, 3);
 });
 
-test("the graph writes a set's storage as the schema's compile does, so the readers' set branch is reached", () =>
-{
-  class ObjectSetOwner { items = []; }
-  meta.decorateField(ObjectSetOwner, "items", type.set("ObjectArrayItem"));
-  meta.define(ObjectSetOwner, { name: "ObjectSetOwner", members: [
-    [ meta.ATTR, "items", be.PERSIST ]
-  ] });
-  const row = ClassInfo.exposeToBlue(ObjectSetOwner).entriesWithOurs.get("items");
-  assert.equal(row, ClassInfo.exposeToBlue(ObjectSetOwner).compiled.members.find(member => member.name === "items"));
-  assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind }, { vartype: VARTYPE.IROOT, collection: "set", edgeKind: "ref" });
-});
-
 test("an array whose item names its object type holds any object that way, in both compiles", () =>
 {
   class AnyRefOwner { items = []; }

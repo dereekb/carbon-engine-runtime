@@ -10,11 +10,9 @@ class Node
 }
 meta.decorateField(Node, "child", type.rootRef(Node));
 meta.decorateField(Node, "items", type.list("BlueFindNode"));
-meta.decorateField(Node, "byName", type.map(Node));
 meta.define(Node, { name: "BlueFindNode", members: [
     [ be.ATTR, "child", 3 ],
-    [ be.ATTR, "items", 3 ],
-    [ be.ATTR, "byName", 3 ]
+    [ be.ATTR, "items", 3 ]
   ] });
 
 function graph()
@@ -22,7 +20,6 @@ function graph()
   const root = new Node("root"), a = new Node("a"), b = new Node("b"), c = new Node("c");
   root.child = a;
   root.items = [ b ];
-  root.byName = new Map([[ "key", c ]]);
   a.child = c;
   return { root, a, b, c };
 }
@@ -41,12 +38,11 @@ test("FindRoute returns every route as [parent, type, key] steps (Find.cpp:436-4
     {
       assert.ok(type === 0 || type === 1);
       if (type === 0) { assert.equal(parent, at); at = parent[key]; }
-      else at = parent instanceof Map ? parent.get(key) : parent[key];
+      else at = parent[key];
     }
     assert.equal(at, c, "every route replays to the destination");
   }
   assert.deepEqual(routes.find(route => route[0][2] === "child"), [[ root, 0, "child" ], [ a, 0, "child" ]]);
-  assert.deepEqual(routes.find(route => route[0][2] === "byName"), [[ root, 0, "byName" ], [ root.byName, 1, "key" ]]);
   assert.deepEqual(blue.FindRoute(root, root), [[]]);
   assert.throws(() => blue.FindRoute(null, c), /neither from nor to/);
 });
@@ -73,8 +69,7 @@ test("FindAllReferences maps each reached object to the references reaching it (
   const references = blue.FindAllReferences(root);
   assert.deepEqual(references.get(a), [[ root, 0, "child" ]]);
   assert.deepEqual(references.get(b), [[ root.items, 1, 0 ]]);
-  assert.deepEqual(references.get(c).map(([ parent, type, key ]) => [ parent === a || parent === root.byName, type, key ]).sort(),
-    [[ true, 0, "child" ], [ true, 1, "key" ]].sort());
+  assert.deepEqual(references.get(c), [[ a, 0, "child" ]]);
   assert.equal(references.has(root), false, "the root is not referenced within its own tree");
   // Carbon dereferences root unchecked (Find.cpp:556).
   assert.throws(() => blue.FindAllReferences(null), TypeError);

@@ -21,25 +21,23 @@ test("anchored references enforce declared types in either input order", () =>
   class Expected {}
   class Derived extends Expected {}
   class Wrong {}
-  class Aliases { anchor = null; object = null; items = []; map = new Map(); }
+  class Aliases { anchor = null; object = null; items = []; }
   meta.define({ name: "GraphAliasExpected" })(Expected);
   meta.define({ name: "GraphAliasDerived", chainTo: Expected })(Derived);
   meta.define({ name: "GraphAliasWrong" })(Wrong);
   meta.decorateField(Aliases, "anchor", type.object.ref());
   meta.decorateField(Aliases, "object", type.object.ref("GraphAliasExpected"));
   meta.decorateField(Aliases, "items", type.list("GraphAliasExpected"));
-  meta.decorateField(Aliases, "map", type.map("GraphAliasExpected"));
   meta.define({
     name: "GraphAliasOwner",
     members: [
       [ meta.ATTR, "anchor", meta.READWRITE | meta.PERSIST ],
       [ meta.ATTR, "object", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "map", meta.READWRITE | meta.PERSIST ]
+      [ meta.ATTR, "items", meta.READWRITE | meta.PERSIST ]
     ]
   })(Aliases);
   const options = { allowedOrigins: ClassInfo.typedOrigins };
-  const shapes = [ ["object", ref => ref], ["items", ref => [ref]], ["map", ref => ({ item: ref })] ];
+  const shapes = [ ["object", ref => ref], ["items", ref => [ref]] ];
   for (const [key, wrap] of shapes)
   {
     for (const forward of [false, true])
@@ -50,13 +48,13 @@ test("anchored references enforce declared types in either input order", () =>
       assert.throws(() => CjsGraph.from(Aliases, values("GraphAliasWrong"), options), /not assignable/);
       assert.throws(() => CjsGraph.set(new Aliases(), values("GraphAliasWrong"), options), /not assignable/);
       const result = CjsGraph.from(Aliases, values("GraphAliasDerived"), options);
-      const held = key === "object" ? result.object : key === "items" ? result.items[0] : result.map.get("item");
+      const held = key === "object" ? result.object : result.items[0];
       assert.equal(held, result.anchor);
       assert.ok(held instanceof Derived);
     }
     // Equality shortcuts must not admit a previously invalid stored alias either.
     const invalid = new Aliases(), wrong = new Wrong();
-    invalid[key] = key === "map" ? new Map([["item", wrong]]) : wrap(wrong);
+    invalid[key] = wrap(wrong);
     assert.throws(() => CjsGraph.set(invalid, { [key]: wrap({ _ref: "target" }) },
       { ...options, idMap: new Map([["target", wrong]]) }), /not assignable/);
   }
@@ -919,87 +917,6 @@ test("a list of values reads, writes and compares through its item handler", () 
   assert.throws(() => CjsGraph.set(object, { names: "a" }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
 });
 
-test("a Map of objects behaves as a list keyed by name", () =>
-{
-  class Named
-  {
-    entries = new Map();
-    other = null;
-  }
-  meta.decorateField(Named, "entries", type.map("GraphValueLeaf"));
-  meta.decorateField(Named, "other", type.object.ref("GraphValueLeaf"));
-  meta.define({
-    name: "GraphValueNamed",
-    members: [
-      [ meta.ATTR, "entries", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "other", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Named);
-
-  const object = new Named(), entries = object.entries, stays = leaf("stays");
-  entries.set("a", stays);
-  entries.set("gone", leaf("gone"));
-
-  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true }).entries.a.name, "stays");
-  assert.equal(CjsGraph.traverse(object, () => {}), 3);
-
-  const changes = CjsGraph.set(object, { entries: { a: stays, b: { name: "new" } } }, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.equal(object.entries, entries, "the Map keeps its identity");
-  assert.equal(entries.get("a"), stays);
-  assert.equal(entries.get("b").name, "new");
-  assert.equal(entries.has("gone"), false);
-  assert.equal(changes.entries.b, entries.get("b"));
-
-  assert.equal(CjsGraph.set(object, { entries: { a: stays, b: entries.get("b") } }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-  assert.equal(CjsGraph.set(object, { entries: CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true }).entries }, { allowedOrigins: ClassInfo.typedOrigins }), false);
-
-  const forward = CjsGraph.set(object, { entries: { c: { _ref: 4 } }, other: { _id: 4, name: "later" } }, { allowedOrigins: ClassInfo.typedOrigins });
-  assert.equal(entries.get("c"), object.other);
-  assert.equal(forward.entries.c, object.other);
-
-  const idMap = new Map();
-  const mapped = CjsGraph.set(object, { entries: { d: leaf("d") } }, { allowedOrigins: ClassInfo.typedOrigins, idMap });
-  assert.equal(idMap.get(mapped.entries.d._ref), entries.get("d"));
-
-  assert.deepEqual(CjsGraph.set(object, { entries: null }, { allowedOrigins: ClassInfo.typedOrigins }), { entries: {} });
-  assert.equal(object.entries, entries);
-  assert.equal(entries.size, 0);
-  assert.throws(() => CjsGraph.set(object, { entries: [] }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
-});
-
-test("a comparison reaching a Map inside a list reads the Map's own declared type", () =>
-{
-  class Inner
-  {
-    entries = new Map();
-  }
-  class Outer
-  {
-    inners = [];
-  }
-  meta.decorateField(Inner, "entries", type.map("GraphValueRow"));
-  meta.define({
-    name: "GraphValueInner",
-    members: [
-      [ meta.ATTR, "entries", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Inner);
-  meta.decorateField(Outer, "inners", type.list("GraphValueInner"));
-  meta.define({
-    name: "GraphValueOuter",
-    members: [
-      [ meta.ATTR, "inners", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Outer);
-
-  const outer = new Outer(), inner = new Inner();
-  inner.entries.set("a", new Row());
-  outer.inners.push(inner);
-
-  assert.equal(CjsGraph.set(outer, CjsGraph.get(outer, { full: true })), false);
-  assert.equal(outer.inners[0], inner);
-});
-
 test("a list holding a stored NaN is not called equal", () =>
 {
   const holder = new Holder();
@@ -1601,43 +1518,6 @@ test("Copier fills plain arrays without inventing a BlueList observer", () =>
   const emptied = new Listed();
   Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(new Listed(), emptied);
   assert.deepEqual(emptied.events, []);
-});
-
-test("a load leaves a class's captured Map default empty", () =>
-{
-  class Weights { values = new Map(); }
-  meta.decorateField(Weights, "values", type.map("float64"));
-  meta.define({
-    name: "GraphDefaultMap",
-    members: [
-      [ meta.ATTR, "values", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Weights);
-
-  const first = CjsGraph.from(null, { _type: "GraphDefaultMap", values: { a: 1 } }, { allowedOrigins: ClassInfo.typedOrigins });
-
-  assert.deepEqual(CjsGraph.get(first, { allowedOrigins: ClassInfo.typedOrigins }), { values: { a: 1 } });
-  assert.deepEqual(CjsGraph.get(new Weights(), { allowedOrigins: ClassInfo.typedOrigins }), {});
-});
-
-test("a Map of typed values keeps each key's storage when it is written, in the value's key order", () =>
-{
-  class Colors { values = new Map(); }
-  meta.decorateField(Colors, "values", type.map("vec4"));
-  meta.define({
-    name: "GraphTypedValuesMap",
-    members: [
-      [ meta.ATTR, "values", meta.READWRITE | meta.PERSIST ]
-    ]
-  })(Colors);
-
-  const colors = CjsGraph.from(null, { _type: "GraphTypedValuesMap", values: { a: [ 1, 2, 3, 4 ], b: [ 5, 6, 7, 8 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
-  const a = colors.values.get("a");
-  CjsGraph.set(colors, { values: { b: [ 0, 0, 0, 1 ], a: [ 9, 9, 9, 9 ], c: [ 1, 1, 1, 1 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
-
-  assert.equal(colors.values.get("a"), a, "no new typed array for a key the Map holds");
-  assert.deepEqual(Array.from(a), [ 9, 9, 9, 9 ]);
-  assert.deepEqual([ ...colors.values.keys() ], [ "b", "a", "c" ]);
 });
 
 test("writable references do not anchor inside a skipped read-only member", () =>

@@ -33,7 +33,6 @@ class CopierNode extends IRoot
   left = null;
   right = null;
   items = [];
-  byName = new Map();
   modified = [];
 
   _OnNotifyMember(name)
@@ -46,13 +45,11 @@ meta.decorateField(CopierNode, "position", type.vec3);
 meta.decorateField(CopierNode, "left", type.rootRef("CopierLeaf"));
 meta.decorateField(CopierNode, "right", type.rootRef("CopierLeaf"));
 meta.decorateField(CopierNode, "items", type.list("CopierLeaf"));
-meta.decorateField(CopierNode, "byName", type.map("CopierLeaf"));
 be.define({ name: "CopierNode", interfaces: [ INotify ], members: [
     [ be.ATTR, "position", be.PERSIST ],
     [ be.ATTR, "left", be.PERSIST ],
     [ be.ATTR, "right", be.PERSIST ],
-    [ be.ATTR, "items", be.PERSIST ],
-    [ be.ATTR, "byName", be.PERSIST ]
+    [ be.ATTR, "items", be.PERSIST ]
   ] })(CopierNode);
 
 
@@ -151,16 +148,14 @@ test("a destination with Initialize is initialized instead of notified", () =>
   assert.equal(dest.modified, 0);
 });
 
-test("lists and maps of objects are rebuilt from copied items", () =>
+test("lists of objects are rebuilt from copied items", () =>
 {
   const source = new CopierNode();
   source.items = [ Leaf(1), Leaf(2) ];
-  source.byName = new Map([ [ "a", source.items[0] ] ]);
 
   const copy = blue.classes.CopyTo(source, null);
   assert.deepEqual(copy.items.map(item => item.value), [ 1, 2 ]);
   assert.notEqual(copy.items[0], source.items[0]);
-  assert.equal(copy.byName.get("a"), copy.items[0], "one identity map spans lists and maps");
 });
 
 test("a destination of another class fails the copy", () =>
@@ -514,7 +509,7 @@ test("embedded members keep destination objects while pointer members allocate",
   assert.equal(dest.pointer.value, 42);
 });
 
-test("list child failure aborts with its copied prefix while map child failure is skipped", () =>
+test("list child failure aborts with its copied prefix", () =>
 {
   const rejected = Leaf(2);
   const override = source => source === rejected
@@ -526,13 +521,6 @@ test("list child failure aborts with its copied prefix while map child failure i
   assert.equal(blue.classes.CopyTo__Callbacks(listSource, listDest, override, null), null);
   assert.deepEqual(listDest.items.map(item => item.value), [ 1 ]);
   assert.deepEqual(listDest.modified, [], "failed list assignment does not notify the enclosing member");
-
-  const mapSource = new CopierNode();
-  mapSource.byName = new Map([ [ "first", Leaf(1) ], [ "rejected", rejected ], [ "last", Leaf(3) ] ]);
-  const mapDest = new CopierNode();
-  assert.equal(blue.classes.CopyTo__Callbacks(mapSource, mapDest, override, null), mapDest);
-  assert.deepEqual(Array.from(mapDest.byName, ([ key, value ]) => [ key, value.value ]), [ [ "first", 1 ], [ "last", 3 ] ]);
-  assert.deepEqual(mapDest.modified, [ "byName" ]);
 });
 
 test("weak-reference members retain their referents rather than cloning them", () =>

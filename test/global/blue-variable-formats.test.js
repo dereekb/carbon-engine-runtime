@@ -105,10 +105,10 @@ test("a wrapped variable copies the eight operations, and floats and value conta
   assert.ok(wrapped.AreEqual === BlueVariable.areEqual__IROOT, "a wrapped member compares as Carbon's embedded object");
 
   const jsonTypes = new Set([ VARTYPE.FLOAT, VARTYPE.DOUBLE, VARTYPE.FLOATARRAY, VARTYPE.DOUBLEARRAY,
-    VARTYPE.STD_VECTOR, VARTYPE.VALUES, VARTYPE.VALUESMAP ]);
+    VARTYPE.STD_VECTOR, VARTYPE.VALUES ]);
   const types = Array.from(new Set(Object.values(VARTYPE)))
     .filter(type => BlueVariable.getBlueVariableFromVarType(type) !== null);
-  assert.ok(types.includes(VARTYPE.FLOAT) && types.includes(VARTYPE.VALUESMAP));
+  assert.ok(types.includes(VARTYPE.FLOAT));
   for (const type of types)
   {
     const variable = BlueVariable.getBlueVariableFromVarType(type), shared = !jsonTypes.has(type);

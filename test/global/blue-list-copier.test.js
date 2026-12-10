@@ -333,21 +333,17 @@ for (const failure of [ "false", "throw" ])
   });
 }
 
-test("plain list and map fallback keeps its established shared-child copy behavior", () =>
+test("plain list fallback copies its children into a plain array", () =>
 {
-  class PlainHost extends IRoot { items = []; byName = new Map(); }
+  class PlainHost extends IRoot { items = []; }
   meta.decorateField(PlainHost, "items", type.list("BlueListCopierItem"));
-  meta.decorateField(PlainHost, "byName", type.map("BlueListCopierItem"));
   be.define({ name: "BlueListCopierPlainHost", members: [
-    [ be.ATTR, "items", be.PERSIST ],
-    [ be.ATTR, "byName", be.PERSIST ]
+    [ be.ATTR, "items", be.PERSIST ]
   ] })(PlainHost);
   const source = new PlainHost(), shared = MakeLeaf(6);
   source.items.push(shared);
-  source.byName.set("same", shared);
   const copy = new Copier().CopyTo(source);
   assert.equal(copy.items.constructor, Array);
   assert.notEqual(copy.items[0], shared);
-  assert.equal(copy.items[0], copy.byName.get("same"));
   assert.equal(new Copier().CopyTo(new PlainHost()).items.length, 0);
 });

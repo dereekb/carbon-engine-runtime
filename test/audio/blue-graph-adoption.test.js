@@ -6,13 +6,13 @@ import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 class AudioGraph
 {
     child = null;
-    emitters = new Map();
-    drivers = new Set();
+    emitters = [];
+    drivers = [];
     Traverse() { throw new Error("audio must use canonical graph traversal"); }
 }
 meta.decorateField(AudioGraph, "child", type.rootRef(AudioGraph));
-meta.decorateField(AudioGraph, "emitters", type.map(AudGameObjResource));
-meta.decorateField(AudioGraph, "drivers", type.set(AudioCurveSetDriver));
+meta.decorateField(AudioGraph, "emitters", type.array(AudGameObjResource));
+meta.decorateField(AudioGraph, "drivers", type.array(AudioCurveSetDriver));
 meta.define(AudioGraph, { name: "BlueAudioAdoptionGraph" });
 
 test("headless audio adoption/release reaches a declared non-model graph with cycles and collections", () =>
@@ -30,10 +30,9 @@ test("headless audio adoption/release reaches a declared non-model graph with cy
     const root = new AudioGraph();
     const child = root.child = new AudioGraph();
     child.child = root;
-    child.emitters.set("first", first);
-    root.emitters.set("shared", first);
-    root.emitters.set("second", second);
-    root.drivers.add(driver);
+    child.emitters.push(first);
+    root.emitters.push(first, second);
+    root.drivers.push(driver);
     system.Attach();
     try
     {

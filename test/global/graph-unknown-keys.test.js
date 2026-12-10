@@ -12,7 +12,6 @@ class KeyNode extends IRoot
     child = null;
     other = null;
     items = [];
-    raw = new Map();
     hidden = null;
     privateOnly = null;
 }
@@ -22,7 +21,6 @@ for (const key of [ "child", "other", "hidden", "privateOnly" ])
     meta.decorateField(KeyNode, key, type.object.ref("UnknownKeyNode"));
 }
 meta.decorateField(KeyNode, "items", type.object.ref.array("UnknownKeyNode"));
-meta.decorateField(KeyNode, "raw", type.map("string"));
 be.define({
     name: "UnknownKeyNode",
     inherit: [ IRoot ],
@@ -33,7 +31,6 @@ be.define({
         [ be.ATTR, "child", be.PERSIST ],
         [ be.ATTR, "other", be.PERSIST ],
         [ be.ATTR, "items", be.PERSIST ],
-        [ be.ATTR, "raw", be.PERSIST ],
         [ be.ATTR, "hidden", be.READWRITE ]
     ]
 })(KeyNode);
@@ -284,17 +281,15 @@ for (const target of [ "values", "json" ])
         assert.equal(owner.child.child, null);
     });
 
-    test(`${target}: control raw map keys and known unselected payloads remain opaque`, () =>
+    test(`${target}: control known unselected payloads remain opaque`, () =>
     {
         const owner = new KeyNode();
         const untouched = new KeyNode();
         owner.hidden = untouched;
         owner.privateOnly = untouched;
         graph.SetValues(owner, {
-            raw: { _type: "UnknownKeyNode", _id: "opaque", unknownField: "data" },
             hidden: nodeValues({ unknownField: 1 }), privateOnly: nodeValues({ unknownField: 1 })
         }, options);
-        assert.deepEqual(owner.raw, new Map([["_type", "UnknownKeyNode"], ["_id", "opaque"], ["unknownField", "data"]]));
         assert.equal(owner.hidden, untouched);
         assert.equal(owner.privateOnly, untouched);
     });
@@ -348,25 +343,22 @@ test("control fixture exposure aliases share a JS key and unmapped typed fields 
     assert.ok(info._typedFields.some(row => row.key === "privateOnly"));
 });
 
-test("control Copy and Clone preserve shared objects and raw values", () =>
+test("control Copy and Clone preserve shared objects", () =>
 {
     const source = new KeyNode(), dest = new KeyNode(), child = new KeyNode();
     child.value = 7;
     source.child = child;
     source.other = child;
     source.items = [ child, child ];
-    source.raw = new Map([["_type", "UnknownKeyNode"], ["unknownField", "opaque"]]);
     assert.equal(graph.Copy(dest, source), dest);
     assert.notEqual(dest.child, child);
     assert.equal(dest.child, dest.other);
     assert.equal(dest.items[0], dest.child);
     assert.equal(dest.items[1], dest.child);
-    assert.deepEqual(dest.raw, source.raw);
     const clone = graph.Clone(source);
     assert.notEqual(clone.child, child);
     assert.equal(clone.child, clone.other);
     assert.equal(clone.items[0], clone.child);
-    assert.deepEqual(clone.raw, source.raw);
 });
 
 

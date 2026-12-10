@@ -218,32 +218,22 @@ test("an embedded member is read into the object its owner holds, before that ob
   assert.equal(owner.embedded.value, 12);
 });
 
-test("reference collections keep the owner's storage; a list drops nulls, a map keeps its keys, a set its members once", () =>
+test("a reference list keeps the owner's storage and drops nulls", () =>
 {
-  let list, map, set;
+  let list;
   class Item {}
-  class Collections { list = (list = []); map = (map = new Map()); set = (set = new Set()); }
+  class Collections { list = (list = []); }
   meta.define(Item, { name: "BlackReadsItem", members: [] });
   meta.decorateField(Collections, "list", type.list("BlackReadsItem"));
-  meta.decorateField(Collections, "map", type.map("BlackReadsItem"));
-  meta.decorateField(Collections, "set", type.set("BlackReadsItem"));
   meta.define(Collections, { name: "BlackReadsCollections", members: [
-    [ be.ATTR, "list", be.PERSIST ],
-    [ be.ATTR, "map", be.PERSIST ],
-    [ be.ATTR, "set", be.PERSIST ]
+    [ be.ATTR, "list", be.PERSIST ]
   ] });
   const f = new Fixture();
   const root = readBlack(f.Finish(f.Object(1, "BlackReadsCollections", [
-    [ "list", concat([ i32(2), f.Object(2, "BlackReadsItem"), f.Object(0) ]) ],
-    [ "map", concat([ i32(1), f.S("__proto__"), f.Object(2) ]) ],
-    [ "set", concat([ i32(2), f.Object(2), f.Object(2) ]) ]
+    [ "list", concat([ i32(2), f.Object(2, "BlackReadsItem"), f.Object(0) ]) ]
   ])));
   assert.equal(root.list, list);
-  assert.equal(root.map, map);
-  assert.equal(root.set, set);
   assert.equal(root.list.length, 1);
-  assert.equal(root.map.get("__proto__"), root.list[0]);
-  assert.deepEqual([ ...root.set ], root.list);
 });
 
 const itemName = "BlackReadsListItem", ownerName = "BlackReadsListOwner";

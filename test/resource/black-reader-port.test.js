@@ -104,8 +104,6 @@ class Owner
     embedded = new Inner();
     array = [];
     held = [ "old" ];
-    unique = new Set();
-    named = new Map();
     records = new BlueStructureList(Record);
     list = new BlueList(Leaf, { className: "BlackPortLeaf" });
     notified = [];
@@ -127,8 +125,6 @@ be.define({ name: "BlackPortOwner", interfaces: [ INotify ], members: persisted(
     embedded: type.object.embed(),
     array: type.array("BlackPortLeaf"),
     held: type.list("BlackPortLeaf"),
-    unique: type.set("BlackPortLeaf"),
-    named: type.map("BlackPortLeaf"),
     records: type.structList("BlackPortRecord"),
     list: type.list("BlackPortLeaf"),
     // MAP_ATTRIBUTE on the accessor: read and written through it.
@@ -275,18 +271,6 @@ test("a list member holding a plain array keeps its identity and drops nulls", (
     assert.ok(root.held[0] instanceof Leaf);
 });
 
-test("a dictionary keeps old entries and skips nulls; a set takes its items", () =>
-{
-    const f = new Fixture();
-    const dict = concat([ i32(2), f.S("a"), f.Object(2, "BlackPortLeaf"), f.S("b"), f.Object(0) ]);
-    const root = read(f.Finish(f.Object(1, "BlackPortOwner", [
-        [ "named", dict ],
-        [ "unique", f.List([ f.Object(2), f.Object(0) ]) ]
-    ])));
-    assert.deepEqual([ ...root.named.keys() ], [ "a" ]);
-    assert.deepEqual([ ...root.unique ], [ root.named.get("a") ]);
-});
-
 test("a structure list becomes item instances; a short record keeps later members' defaults", () =>
 {
     const record = (x, weight, name) => concat([ floats([ x, 2, 3 ]), f32(weight), name, new Uint8Array(6) ]);
@@ -363,7 +347,6 @@ test("a record is the file's values: names, new storage, markers, and nothing co
         [ "typed", f.Object(2) ],
         [ "embedded", f.Embedded("BlackPortInner", [ [ "value", u32(9) ] ]) ],
         [ "list", f.List([ f.Object(0), f.Object(2) ]) ],
-        [ "named", concat([ i32(1), f.S("__proto__"), f.Object(0) ]) ],
         [ "records", concat([ i32(1), u16(16), floats([ 7, 8, 9 ]), f32(.75) ]) ]
     ])));
 
@@ -379,7 +362,6 @@ test("a record is the file's values: names, new storage, markers, and nothing co
     assert.deepEqual({ ...object.typed }, { _ref: 2 });
     assert.equal(object.embedded.value, 9);
     assert.deepEqual([ object.list[0], { ...object.list[1] } ], [ null, { _ref: 2 } ]);
-    assert.equal(Object.hasOwn(object.named, "__proto__"), true);
     assert.deepEqual(object.records, [ { position: [ 7, 8, 9 ], weight: .75 } ]);
     assert.equal(before.initialized, 0);
 });

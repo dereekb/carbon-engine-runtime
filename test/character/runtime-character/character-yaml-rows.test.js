@@ -19,14 +19,12 @@ meta.define(CharacterYamlRowItem, { name: "CharacterYamlRowItem", members: [
 class CharacterYamlRowOwner
 {
     items = [];
-    byName = {};
     selected = null;
 }
 meta.decorateField(CharacterYamlRowOwner, "items", type.list(CharacterYamlRowItem));
-meta.decorateField(CharacterYamlRowOwner, "byName", type.map(CharacterYamlRowItem));
 meta.decorateField(CharacterYamlRowOwner, "selected", type.object.ref(CharacterYamlRowItem));
 meta.define(CharacterYamlRowOwner, { name: "CharacterYamlRowOwner", members: [
-    [meta.ATTR, "items", meta.PERSIST], [meta.ATTR, "byName", meta.PERSIST], [meta.ATTR, "selected", meta.PERSIST]
+    [meta.ATTR, "items", meta.PERSIST], [meta.ATTR, "selected", meta.PERSIST]
 ] });
 
 const forms = {
@@ -34,15 +32,14 @@ const forms = {
     CharacterYamlRowItem: { colors: ["tint"] }
 };
 
-test("character YAML normalizes keyed records and nested list, map and reference values", () =>
+test("character YAML normalizes keyed records and nested list and reference values", () =>
 {
     const record = { label: null, colors: [[0.25, 0.5, 0.75]] };
-    const source = { items: { "12": record }, byName: { selected: record }, selected: record };
+    const source = { items: { "12": record }, selected: record };
     const before = structuredClone(source);
     const values = normalizeCharacterYamlValues(CharacterYamlRowOwner, source, forms);
     const expected = { label: "", tint: [0.25, 0.5, 0.75, 1] };
     assert.deepEqual(values.items, [{ ...expected, index: 12 }]);
-    assert.deepEqual(values.byName, { selected: expected });
     assert.deepEqual(values.selected, expected);
     assert.deepEqual(source, before, "source values are not rewritten in place");
 });
@@ -50,9 +47,8 @@ test("character YAML normalizes keyed records and nested list, map and reference
 test("character YAML preserves references and refuses noncanonical integer keys", () =>
 {
     const reference = { _ref: "selected" };
-    const values = normalizeCharacterYamlValues(CharacterYamlRowOwner, { items: null, selected: reference, byName: null }, {});
+    const values = normalizeCharacterYamlValues(CharacterYamlRowOwner, { items: null, selected: reference }, {});
     assert.deepEqual(values.items, []);
     assert.equal(values.selected, reference);
-    assert.equal(values.byName, null);
     assert.throws(() => normalizeCharacterYamlValues(CharacterYamlRowOwner, { items: { "02": {} } }, forms), /keyed by a whole number/);
 });

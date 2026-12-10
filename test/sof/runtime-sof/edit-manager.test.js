@@ -8,7 +8,7 @@ import { EveSOFDataFactionColorSet } from "../../../npm/dist/sof/faction/EveSOFD
 import { ColorType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 
-// Small classes whose rows the edits name: a list, an indexed element, a read-only string, a map and a set.
+// Small classes whose rows the edits name: a list, an indexed element and a read-only string.
 class EditItems { items = []; }
 meta.decorateField(EditItems, "items", type.list("EveSOFDataGenericString"));
 meta.define({ name: "EditManagerTestItems", members: [ [ meta.ATTR, "items", meta.READWRITE ] ] })(EditItems);
@@ -18,10 +18,6 @@ meta.define({ name: "EditManagerTestIndexed", members: [ [ meta.ATTR_INDEX, "y",
 class EditReadOnly { str = ""; }
 meta.decorateField(EditReadOnly, "str", type.string);
 meta.define({ name: "EditManagerTestReadOnly", members: [ [ meta.ATTR, "str", meta.READ ] ] })(EditReadOnly);
-class EditCollections { map = new Map(); set = new Set(); }
-meta.decorateField(EditCollections, "map", type.map("EveSOFDataGenericString"));
-meta.decorateField(EditCollections, "set", type.set("EveSOFDataGenericString"));
-meta.define({ name: "EditManagerTestCollections", members: [ [ meta.ATTR, "map", meta.READWRITE ], [ meta.ATTR, "set", meta.READWRITE ] ] })(EditCollections);
 
 test("SOF definition edits use one direct receiver and ignore equal writes", () =>
 {
@@ -93,24 +89,6 @@ test("unknown and read-only fields are rejected before mutation", () =>
   assert.equal(target.str, "");
   assert.throws(() => new CjsSOFEditManager().SetValues(new EditReadOnly(), { str: "changed" }), /not editable/);
   assert.equal(changes.length, 0);
-});
-
-test("map and set mutations snapshot membership and order without cloning objects", () =>
-{
-  const a = {}, b = {}, target = new EditCollections(), changes = [];
-  target.map.set(a, 1);
-  target.set.add(a).add(b);
-  const manager = new CjsSOFEditManager({ receive: change => changes.push(change) });
-  manager.Apply(target, ["map", "set"], () => { target.map.set(a, 2); target.set.delete(a); target.set.add(a); });
-  const [map, set] = changes[0].changes;
-  assert.equal(map.before.get(a), 1);
-  assert.equal(map.after.get(a), 2);
-  assert.deepEqual([...set.before], [a, b]);
-  assert.deepEqual([...set.after], [b, a]);
-  target.map.set(a, 3);
-  assert.equal(map.after.get(a), 2);
-  manager.Apply(target, ["map", "set"], () => { target.map.set(a, 3); target.set.add(a); });
-  assert.equal(changes.length, 1);
 });
 
 test("banner authoring uses live properties while dictionary writes retain persisted storage", t =>

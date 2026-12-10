@@ -1,6 +1,6 @@
 // A warm repeat walk allocates nothing: traverse with no options, traverse with one reused options bag, and select.
-// The graph has what used to allocate per walk: a subclass in a slot typed as its chain parent, Map and Set
-// collections, plain structs, a shared object and a cycle. The measurement runs in a child process with a young
+// The graph has what used to allocate per walk: a subclass in a slot typed as its chain parent, plain structs, a
+// shared object and a cycle. The measurement runs in a child process with a young
 // generation large enough that no collection runs inside the measured walks, and reads the heap before and after.
 // A collection inside the window would hide allocation, so the child reports any and the test fails on one. A control
 // walk whose visitor allocates must measure above the limit, so a broken measurement cannot pass.
@@ -48,7 +48,7 @@ async function Measure()
 {
   class Leaf {}
   class Base { next = null; }
-  class Node extends Base { leaves = new Map(); tags = new Set(); record = {}; shared = null; }
+  class Node extends Base { record = {}; shared = null; }
   class Root { nodes = []; }
   meta.define({ name: "AllocationLeaf" })(Leaf);
   meta.decorateField(Base, "next", type.object.ref("AllocationBase"));
@@ -58,16 +58,12 @@ async function Measure()
       [ meta.ATTR, "next", meta.READWRITE | meta.PERSIST ]
     ]
   })(Base);
-  meta.decorateField(Node, "leaves", type.map("AllocationLeaf"));
-  meta.decorateField(Node, "tags", type.set("AllocationLeaf"));
   meta.decorateField(Node, "record", type.object.embed("AllocationLeaf"));
   meta.decorateField(Node, "shared", type.object.ref("AllocationLeaf"));
   meta.define({
     name: "AllocationNode",
     chainTo: Base,
     members: [
-      [ meta.ATTR, "leaves", meta.READWRITE | meta.PERSIST ],
-      [ meta.ATTR, "tags", meta.READWRITE | meta.PERSIST ],
       [ meta.ATTR, "record", meta.READWRITE | meta.PERSIST ],
       [ meta.ATTR, "shared", meta.READWRITE | meta.PERSIST ]
     ]
@@ -84,9 +80,6 @@ async function Measure()
   for (let i = 0; i < 500; i++)
   {
     const node = new Node();
-    node.leaves.set(`a${i}`, new Leaf());
-    node.leaves.set(`b${i}`, new Leaf());
-    node.tags.add(new Leaf());
     node.shared = shared;
     root.nodes.push(node);
   }
