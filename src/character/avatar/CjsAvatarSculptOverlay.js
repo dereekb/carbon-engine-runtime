@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue } from "#blue";
+import { blue, BlueList } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { vec4 } from "#math/vec4";
 import { BeClasses } from "../../global/blueexposure/registry.js";
@@ -45,7 +45,7 @@ export class CjsAvatarSculptOverlay
 
     /** @type {Tr2Effect[]} Each region's highlight effect, in the generic's `sculptZoneMaps` order. */
     @type.list("Tr2Effect")
-    transparentEffects = [];
+    transparentEffects = new BlueList(Tr2Effect, { className: "Tr2Effect" });
 
     /**
      * @type {Map<string, { effect: Tr2Effect, consumer: string }>} Each region's effect and the consumer group whose
@@ -93,7 +93,7 @@ export class CjsAvatarSculptOverlay
             effect.SetResourceTexture2D(generic.sculptPatternParameter, sculpt.regions.find(region => region.name === map.name).pattern);
             for (const parameter of generic.sculptOverlayParameters) effect.SetParameter__Vector4(parameter.name, parameter.value);
 
-            this.transparentEffects.push(effect);
+            this.transparentEffects.Append(effect);
             this._regions.set(map.name, { effect, consumer: map.consumer });
         }
     }
@@ -235,7 +235,7 @@ export class CjsAvatarSculptOverlay
     {
         this.Hide();
         for (const effect of this.transparentEffects) effect.Destruct();
-        this.transparentEffects.length = 0;
+        this.transparentEffects.Remove(-1);
         this._regions.clear();
         return true;
     }

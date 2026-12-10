@@ -335,7 +335,7 @@ test("the highlight adds a copy of each region area to the transparent batches, 
         assert.deepEqual(transparent(), lengths, sex + ": Destruct leaves no copy");
         assert.ok(doll.model.GetMeshes().every(mesh => mesh.transparentAreas.every(area => !effects.includes(area.effect))));
         for (const effect of effects) assert.equal(effect.IsDestructed(), true, "the effect is ended");
-        assert.equal(overlay.transparentEffects.length, 0);
+        assert.equal(overlay.transparentEffects, null, "the ended overlay's list is released");
     }
     assert.ok(notGood > 0, "a Show before the effect was good was tried");
 });
