@@ -53,9 +53,9 @@ nothing is allocated per member.
 
 Object copying belongs to Blue's `Copier`, exported by `@carbonenginejs/runtime/blue`.
 `CopyTo(source, target)` writes into an existing target; `CloneTo(source)` creates one.
-Both return the destination or null. Native copies select Blue rows by default;
-authored records explicitly select `ClassInfo.valuesOrigins` through
-`Copier.convertOptionsToCarbon`. The old graph `copy`/`clone` and root
+Both return the destination or null. Copies walk Carbon's and our imposter rows
+(`ClassInfo.valuesOrigins`), the rows Blue's readers and writers accept; a record
+is usually copied through its values door, `record.Clone()`. The old graph `copy`/`clone` and root
 `CopyValues`/`CloneValues` forwarding methods are removed. Graph imports no Blue
 operation, and supplies no replacement copy facade.
 

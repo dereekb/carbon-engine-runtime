@@ -23,7 +23,7 @@ import { GraphUpdater } from "./GraphUpdater.js";
 /**
  * Ours: the values doors of the graph root, reached as `blue.classes.graph`.
  *
- * Values are plain objects keyed by each member's JavaScript key. Every object carries its class as `_type`; an
+ * Values are plain objects keyed by each member's exposed name. Every object carries its class as `_type`; an
  * object-list item that is a graph root carries its session id as `_guid`. An object met twice is written once
  * with an `_id`, then as `{ _ref }`. SetValues edits a held object list by item: an item without `_guid` is appended,
  * an item with a held `_guid` is updated in place, `{ _guid, _delete: true }` removes that item through the

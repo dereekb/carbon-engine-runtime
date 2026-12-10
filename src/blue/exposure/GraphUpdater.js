@@ -470,11 +470,12 @@ export class GraphUpdater
 
   /**
    * Ours: takes values into an object: a JSON file's, another object's `GetValues()` or a plain object, one shape keyed
-   * by JavaScript key. Only the members the values name are touched; each is compared with what the object holds and
+   * by exposed name. Only the members the values name are touched; each is compared with what the object holds and
    * stored only when it differs; an object member is matched or made (`_UpdateObject`). Each live object's changed
    * members are all stored first, then each changed NOTIFY member is told, so its hooks see the final
-   * state; it is never initialized. An object Update makes is not told, and is initialized once its members are set,
-   * as Carbon's readers initialize what they create (DictReader.cpp:157-168), unless `skipInitialize`.
+   * state; it is never initialized. An object Update makes follows Carbon's readers (DictReader.cpp:143-168): with
+   * IInitialize it is not told and is initialized once its members are set, unless `skipInitialize`; without it, it is
+   * told of its changed NOTIFY members.
    *
    * Carbon has no values reader of its own kind; BluePyWrap sets one member at a time (BluePyWrap.cpp:925-952).
    *
@@ -518,8 +519,8 @@ export class GraphUpdater
 
   /**
    * Ours: a new object from values: made through the registry from their `_type`, then its members set as `Update`
-   * sets an object it makes. It hears nothing, and it and the objects made for its members are initialized once their
-   * members are set, unless `skipInitialize`.
+   * sets an object it makes: it and the objects made for its members are initialized once their members are set,
+   * unless `skipInitialize`, or, without IInitialize, told of their changed NOTIFY members.
    *
    * Carbon has no values reader of its own kind; its Copier makes a destination through the registry
    * (Copier.cpp:84-94).
