@@ -171,6 +171,7 @@ blue.traversal = new CjsBlueTraversal();
 blue.scheduler = new CjsBlueScheduler();
 blue.desMan = new CjsBlueDesMan();
 blue.classes.graph.desMan = blue.desMan;
+blue.classes.graph.traversal = blue.traversal;
 export * from "./interfaces/Tr2DebugColor.js";
 export * from "./interfaces/Tr2DebugObjectReference.js";
 export * from "./interfaces/ITr2DebugRenderer2.js";

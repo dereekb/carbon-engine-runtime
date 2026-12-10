@@ -49,6 +49,9 @@ export class CjsBlueClassesGraph
   /** Pointer retirement supplied by Blue composition, independently of caller options. @type {?import("./CjsBlueDesMan.js").CjsBlueDesMan} */
   desMan = null;
 
+  /** The object walk supplied by Blue composition, behind ICjsGraphRoot's Traverse door. @type {?import("../services/CjsBlueTraversal.js").CjsBlueTraversal} */
+  traversal = null;
+
   /**
    * Tells one object about explicit keys or all its declared NOTIFY members.
    * @adapted one native notification body call per supplied key, with ordered batch refusal aggregation.

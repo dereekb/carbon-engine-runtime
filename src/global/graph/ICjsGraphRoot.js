@@ -159,15 +159,18 @@ export class ICjsGraphRoot
 
 
   /**
-   * Visits this object and what its declared members reach, once each.
-   * @param {function(object, object, ?object, ?object, number): (boolean|void)} visit Called per object with its class
-   *   and where it was found (parent, member, index); false skips its children.
-   * @param {object} [options] As CjsGraph.traverse.
-   * @returns {number} How many objects were visited.
+   * Visits this object and every object its members reach, once each, this object first. The walk is Blue's
+   * (`BeClasses.graph.traversal`); callers use this door, not the service.
+   * @param {(object: object, parent: (object|null), row: (object|null), index: number) => (boolean|void)} visit Called
+   *   per object with where it was found: its holder, the member's row and the list index, or -1 outside a list; this
+   *   object comes first with null, null and -1. Returning false skips that object's children.
+   * @param {object} [options] The walk.
+   * @param {number} [options.mask=ClassInfo.RowMask.BLUE] The kinds of row to read.
+   * @returns {number} How many objects it reached.
    */
   Traverse(visit, options)
   {
-    return CjsGraph.traverse(this, visit, options);
+    return BeClasses.graph.traversal.Traverse(this, visit, options);
   }
 
   /**
