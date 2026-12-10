@@ -634,8 +634,9 @@ export class GraphUpdater
    * (blueexposure/Copier.cpp:150-188: PERSIST rows, an equal member skipped). A live INotify object, its changed
    * members all stored, is then told per changed NOTIFY member; a false answer fails the walk, as it fails Carbon's
    * attribute set (BluePyWrap.cpp:944-950). An object without INotify is told nothing, as Carbon's cast finds none
-   * (Copier.cpp:140-145, BluePyWrap.cpp:944-945). An object the walk made hears nothing and initializes when
-   * `_initialize` says.
+   * (Copier.cpp:140-145, BluePyWrap.cpp:944-945). An object the walk made follows Carbon's reader: with IInitialize it
+   * is told nothing per member and initializes when `_initialize` says; without it, it is told of its changed NOTIFY
+   * members (DictReader.cpp:143-168; graph-methods-review § 5, rule 5).
    *
    * Copies keep notification off for an IInitialize destination, then call the source's
    * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
@@ -664,7 +665,9 @@ export class GraphUpdater
     this._CheckMemberKeys(dest, values);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
 
-    const init = this._copying || (created && this._initialize) ? this._QueryThisInterface(dest, IInitialize) : null;
+    // A copy or a new object casts for IInitialize, which turns its per-member notification off (DictReader.cpp:163-168,
+    // Copier.cpp:138-146) whether or not it is then initialized.
+    const init = this._copying || created ? this._QueryThisInterface(dest, IInitialize) : null;
 
     const changed = [];
     const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
@@ -686,7 +689,7 @@ export class GraphUpdater
     // Only an INotify destination is told: Carbon casts for it (Copier.cpp:140-145, BluePyWrap.cpp:944-945).
     // Quirk (Copier.cpp:140-145; Carbon known defect CE-315): the cast reads the interface table only, so a class
     // that inherits INotify without mapping it is never told.
-    if (changed.length !== 0 && (this._copying ? init === null : !created) && this._QueryThisInterface(dest, INotify) !== null)
+    if (changed.length !== 0 && init === null && this._QueryThisInterface(dest, INotify) !== null)
     {
       const keys = [ ...new Set(changed) ].filter(key => entries.some(entry => entry.key === key && entry.notify));
       if (keys.length !== 0 && dest.OnModified(keys) === false) throw GraphUpdater._FAILED;
@@ -698,7 +701,7 @@ export class GraphUpdater
       if (assignment !== null && assignment.AssignTo(this._QueryThisInterface(dest, ICopierCustomAssignment), this) === false)
         throw GraphUpdater._FAILED;
     }
-    if (init !== null && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
+    if (init !== null && (this._copying || this._initialize) && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
     return changed.length !== 0;
   }
 
