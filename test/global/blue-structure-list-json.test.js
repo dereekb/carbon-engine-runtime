@@ -27,7 +27,7 @@ class Observer extends IBlueStructureListNotify
   events = [];
   OnStructureListModified(event) { this.events.push(event); }
 }
-const JSON_OPTIONS = { target: "json", skipInitialize: true };
+const JSON_OPTIONS = { target: "json", source: "json", skipInitialize: true };
 
 function source()
 {

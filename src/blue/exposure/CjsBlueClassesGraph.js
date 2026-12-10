@@ -3,15 +3,17 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { GraphUpdater } from "./GraphUpdater.js";
 
 /**
- * The options of the values doors. `target` picks the form; the rest are passed to GraphUpdater, and each applies
- * only where its description says.
+ * The options of the values doors. `target` picks the output form and `source` the input form; the rest are passed
+ * to GraphUpdater, and each applies only where its description says.
  *
  * `skipEvents` is reserved for graph events and is not built. SetValues always sends its final notification
  * batch; its internal removals suppress only their own scalar notice, independently of caller options.
  *
  * @typedef {object} CjsBlueClassesGraphOptions
- * @property {string} [target="values"] A `CjsBlueClassesGraph.Target`: `"values"` or `"json"`. `"red"` and
- *   `"black"` are named but not built, and throw.
+ * @property {string} [target="values"] GetValues: a `CjsBlueClassesGraph.Target`, `"values"` or `"json"`.
+ *   `"red"` and `"black"` are named but not built, and throw.
+ * @property {string} [source="values"] SetValues and ClassFrom: a `CjsBlueClassesGraph.Target`, `"values"` or
+ *   `"json"`. `"red"` and `"black"` are named but not built, and throw.
  * @property {number} [mask] The rows walked, as `ClassInfo.RowMask` bits. Blue rows by default.
  * @property {boolean} [skipDefaults=false] Reading values out: members equal to their class default are left out.
  * @property {boolean} [skipGUIDs=false] Reading values out: `_guid` is left out.
@@ -40,7 +42,7 @@ import { GraphUpdater } from "./GraphUpdater.js";
  * @example
  * // JSON text, with non-finite floats carried as strings
  * const text = JSON.stringify(graph.GetValues(transform, { target: "json" }));
- * const copy = graph.ClassFrom(EveTransform, JSON.parse(text), { target: "json" });
+ * const copy = graph.ClassFrom(EveTransform, JSON.parse(text), { source: "json" });
  */
 export class CjsBlueClassesGraph
 {
@@ -99,15 +101,14 @@ export class CjsBlueClassesGraph
    */
   SetValues(target, values, options = {})
   {
-    if (!isPlainObject(values)) throw new TypeError("SetValues: values must be a plain object");
-    switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
+    switch (options.source ?? CjsBlueClassesGraph.Target.VALUES)
     {
       case CjsBlueClassesGraph.Target.VALUES:
       case CjsBlueClassesGraph.Target.JSON:
         return new GraphUpdater().Update(target, values, options, this.desMan);
 
       default:
-        throw new TypeError(`SetValues: no ${options.target} target`);
+        throw new TypeError(`SetValues: no ${options.source} source`);
     }
   }
 
@@ -126,7 +127,7 @@ export class CjsBlueClassesGraph
   {
     if (!isPlainObject(values)) throw new TypeError("ClassFrom: values must be a plain object");
     const classId = ClassInfo.exposeToBlue(clazz).classId;
-    switch (options.target ?? CjsBlueClassesGraph.Target.VALUES)
+    switch (options.source ?? CjsBlueClassesGraph.Target.VALUES)
     {
       case CjsBlueClassesGraph.Target.VALUES:
       case CjsBlueClassesGraph.Target.JSON:
@@ -135,7 +136,7 @@ export class CjsBlueClassesGraph
         return new GraphUpdater().FromValues(values, options);
 
       default:
-        throw new TypeError(`ClassFrom: no ${options.target} target`);
+        throw new TypeError(`ClassFrom: no ${options.source} source`);
     }
   }
 
@@ -167,7 +168,8 @@ export class CjsBlueClassesGraph
   }
 
   /**
-   * The forms a door reads and writes, passed as `options.target`. Strings, so a caller needs no import.
+   * The forms a door reads and writes: output as `options.target`, input as `options.source`. Strings, so a caller
+   * needs no import.
    *
    * @enum {string}
    */

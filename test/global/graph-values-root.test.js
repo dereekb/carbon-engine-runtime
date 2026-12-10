@@ -67,14 +67,14 @@ test("ClassFrom rejects a live values root before reading members or constructin
   assert.equal(constructed, count);
 });
 
-test("SetValues refuses non-record roots for both values and JSON targets", () =>
+test("SetValues refuses non-record roots for both values and JSON sources", () =>
 {
   const target = new ValuesRoot();
   for (const format of [ "values", "json" ])
   {
     for (const values of [ [], null, undefined, new Uint8Array(1), new Map(), new Set(), new Date(), 3, "value", true, () => {} ])
     {
-      assert.throws(() => blue.classes.graph.SetValues(target, values, { target: format }), {
+      assert.throws(() => blue.classes.graph.SetValues(target, values, { source: format }), {
         name: "TypeError", message: "SetValues: values must be a plain object"
       });
       assert.equal(target.value, 2);
@@ -89,7 +89,7 @@ test("ClassFrom refuses non-record roots without constructing a target", () =>
   {
     for (const values of [ [], null, undefined, new Uint8Array(1), new Map(), new Set(), new Date(), 3, "value", true, () => {} ])
     {
-      assert.throws(() => blue.classes.graph.ClassFrom(ValuesRoot, values, { target: format }), {
+      assert.throws(() => blue.classes.graph.ClassFrom(ValuesRoot, values, { source: format }), {
         name: "TypeError", message: "ClassFrom: values must be a plain object"
       });
       assert.equal(constructed, count);
@@ -104,7 +104,7 @@ test("SetValues accepts ordinary, null-prototype and other-realm records", () =>
     for (const format of [ "values", "json" ])
     {
       const target = new ValuesRoot();
-      assert.ok(blue.classes.graph.SetValues(target, values, { target: format }));
+      assert.ok(blue.classes.graph.SetValues(target, values, { source: format }));
       assert.equal(target.value, 7);
       assert.equal(Object.hasOwn(values, "_type"), false);
       assert.equal(values.value, 7);
@@ -118,7 +118,7 @@ test("ClassFrom accepts ordinary, null-prototype and other-realm records", () =>
   {
     for (const format of [ "values", "json" ])
     {
-      const object = blue.classes.graph.ClassFrom(ValuesRoot, values, { target: format });
+      const object = blue.classes.graph.ClassFrom(ValuesRoot, values, { source: format });
       assert.equal(object.constructor, ValuesRoot);
       assert.equal(object.value, 7);
       assert.equal(Object.hasOwn(values, "_type"), false);

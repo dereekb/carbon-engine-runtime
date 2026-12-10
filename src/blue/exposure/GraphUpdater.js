@@ -476,18 +476,20 @@ export class GraphUpdater
    * @adapted partial JavaScript-keyed values use member converters with operation-scoped pointer retirement and return whether anything changed.
    * @param {object} object The object.
    * @param {object} values Its values, whole or partial, in `GetValues`' form.
-   * @param {{mask?: number, skipInitialize?: boolean}} [options={}] The rows
-   *   walked (`ClassInfo.RowMask` bits), and whether
-   *   the objects made are left for the caller to initialize.
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string}} [options={}] The rows
+   *   walked (`ClassInfo.RowMask` bits), whether
+   *   the objects made are left for the caller to initialize, and the input form (`CjsBlueClassesGraph.Target`).
    * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when this update removes an existing pointer.
    * @returns {boolean} True when a member of any object changed; false when nothing changed or a container operation
    *   or OnModified answered false, which fails the update as it fails Carbon's attribute set (BluePyWrap.cpp:944-950).
+   * @throws {TypeError} When the values are not a plain object.
    */
   Update(object, values, options = {}, desMan = null)
   {
+    if (!isPlainObject(values)) throw new TypeError("SetValues: values must be a plain object");
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
-    this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
+    this._convertFrom = options.source === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
       this._updateOperation = { desMan };
@@ -519,16 +521,18 @@ export class GraphUpdater
    *
    * @adapted JavaScript values create registered objects through the same update walk.
    * @param {object} values The object's values, with `_type`.
-   * @param {{mask?: number, skipInitialize?: boolean}} [options={}] The rows walked
-   *   (`ClassInfo.RowMask` bits), and whether the objects made are left for the caller to initialize.
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string}} [options={}] The rows walked
+   *   (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, and the input
+   *   form (`CjsBlueClassesGraph.Target`).
    * @returns {object} The new object.
-   * @throws {TypeError} When the values name no registered class.
+   * @throws {TypeError} When the values are not a plain object or name no registered class.
    */
   FromValues(values, options = {})
   {
+    if (!isPlainObject(values)) throw new TypeError("from: values must be a plain object");
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
-    this._convertFrom = options.target === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
+    this._convertFrom = options.source === CjsBlueClassesGraph.Target.JSON ? "ConvertFromJSON" : "ConvertFromValues";
     try
     {
       this._IndexValues(values);

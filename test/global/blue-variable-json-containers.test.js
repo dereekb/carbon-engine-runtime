@@ -64,10 +64,10 @@ test("GraphUpdater JSON creation/update restores containers from actual stringif
   source.array = [NaN, Infinity];
   source.list = [-Infinity, null];
   const json = JSON.parse(JSON.stringify(new GraphUpdater().GetValues(source, { target: "json" })));
-  const copy = new GraphUpdater().FromValues(json, { target: "json", skipInitialize: true });
+  const copy = new GraphUpdater().FromValues(json, { source: "json", skipInitialize: true });
   assert.deepEqual(copy.array, source.array);
   assert.deepEqual(copy.list, source.list);
-  assert.ok(new GraphUpdater().Update(copy, { array: ["-Infinity"] }, { target: "json" }));
+  assert.ok(new GraphUpdater().Update(copy, { array: ["-Infinity"] }, { source: "json" }));
   assert.deepEqual(copy.array, [-Infinity]);
 });
 

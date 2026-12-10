@@ -98,10 +98,10 @@ for (const [ Constructor, classId ] of [
         assert.equal(JSON.parse(JSON.stringify(json)).value, "Infinity");
     });
 
-    test(`${classId}: JSON target reads nonfinite text`, () =>
+    test(`${classId}: JSON source reads nonfinite text`, () =>
     {
         const object = new Constructor();
-        assert.equal(object.SetValues({ value: "-Infinity" }, { target: "json" }), true);
+        assert.equal(object.SetValues({ value: "-Infinity" }, { source: "json" }), true);
         assert.equal(object.value, -Infinity);
     });
 
@@ -126,10 +126,10 @@ for (const [ Constructor, classId ] of [
             assert.throws(() => object.GetValues({ target }), TypeError);
         });
 
-        test(`${classId}: SetValues rejects unsupported ${target} target`, () =>
+        test(`${classId}: SetValues rejects unsupported ${target} source`, () =>
         {
             const object = new Constructor();
-            assert.throws(() => object.SetValues({ value: 9 }, { target }), TypeError);
+            assert.throws(() => object.SetValues({ value: 9 }, { source: target }), TypeError);
             assert.equal(object.value, 1);
         });
     }
@@ -176,21 +176,21 @@ for (const target of [ "values", "json" ])
 {
     test(`${target}: structure-list items carry _type out and accept it in`, () =>
     {
-        const object = DoorStructures.from({ rows: [ { _type: "GraphDoorRow", name: "a", weight: 2 } ] }, { target });
+        const object = DoorStructures.from({ rows: [ { _type: "GraphDoorRow", name: "a", weight: 2 } ] }, { source: target });
         assert.equal(object.rows.GetSize(), 1);
         assert.equal(object.rows.GetAt(0).weight, 2);
 
         const values = object.GetValues({ target });
         assert.deepEqual(values.rows, [ { _type: "GraphDoorRow", name: "a", weight: 2 } ]);
-        assert.equal(object.SetValues(values, { target }), false);
-        assert.equal(object.SetValues({ rows: [ { name: "a", weight: 2 } ] }, { target }), false);
-        assert.equal(DoorStructures.from(values, { target }).rows.GetAt(0).name, "a");
+        assert.equal(object.SetValues(values, { source: target }), false);
+        assert.equal(object.SetValues({ rows: [ { name: "a", weight: 2 } ] }, { source: target }), false);
+        assert.equal(DoorStructures.from(values, { source: target }).rows.GetAt(0).name, "a");
     });
 
     test(`${target}: a structure-list item whose _type names another class is refused`, () =>
     {
         const object = new DoorStructures();
-        assert.throws(() => object.SetValues({ rows: [ { _type: "GraphDoorStructures", name: "a", weight: 2 } ] }, { target }),
+        assert.throws(() => object.SetValues({ rows: [ { _type: "GraphDoorStructures", name: "a", weight: 2 } ] }, { source: target }),
             /values of GraphDoorStructures cannot go into a GraphDoorRow/);
         assert.equal(object.rows.GetSize(), 0);
     });

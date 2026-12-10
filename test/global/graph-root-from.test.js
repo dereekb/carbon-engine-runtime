@@ -37,22 +37,22 @@ test("inherited from uses the concrete class and initializes through the graph s
   assert.equal(FromChild.from({}, { skipInitialize: true }).initialized, 0);
 });
 
-test("from forwards the JSON target to the shared values service", () =>
+test("from forwards the JSON source to the shared values service", () =>
 {
   const values = JSON.parse(JSON.stringify(blue.classes.graph.GetValues(
     Object.assign(new FromChild(), { value: Infinity }), { target: "json" }
   )));
-  const object = FromChild.from(values, { target: "json" });
+  const object = FromChild.from(values, { source: "json" });
   assert.equal(object.constructor, FromChild);
   assert.equal(object.value, Infinity);
   assert.equal(object.initialized, 1);
 });
 
-test("from preserves service target and exact-class refusals", () =>
+test("from preserves service source and exact-class refusals", () =>
 {
   for (const target of [ "red", "black", "unknown" ])
   {
-    assert.throws(() => FromChild.from({}, { target }), /ClassFrom: no .* target/);
+    assert.throws(() => FromChild.from({}, { source: target }), /ClassFrom: no .* source/);
   }
   assert.throws(() => FromRoot.from({ _type: "GraphFromChild" }), /ClassFrom: values of GraphFromChild cannot make a GraphFromRoot/);
   assert.equal(FromChild.from({ _type: "GraphFromChild" }).constructor, FromChild);
