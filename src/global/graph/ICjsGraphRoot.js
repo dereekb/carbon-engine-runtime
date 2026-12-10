@@ -1,6 +1,7 @@
 import { CjsGraphState } from "./CjsGraphState.js";
 import { guid } from "../utils/guid.js";
 import { BeClasses } from "../blueexposure/registry.js";
+import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
 
 /**
  * Our graph ingress for exposure, reading and writing: thin doors over the Blue graph classes (GraphUpdater,
@@ -225,4 +226,8 @@ export class ICjsGraphRoot
   static className = "ICjsGraphRoot";
 
 }
+
+// The root's lifetime record precedes the classes that inherit its state and doors: a define with
+// `chainTo: ICjsGraphRoot` needs it before that class's own registerLifetime would write it.
+ClassInfoCompile.registerLifetime(ICjsGraphRoot);
 
