@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
@@ -23,8 +24,11 @@ import { meta, type } from "#schema";
  *
  * Ours (extensions register): one record per composed layer, so the doll keeps one list.
  */
-@meta.define("CjsAvatarDollLayer")
-export class CjsAvatarDollLayer
+@meta.define({
+    name: "CjsAvatarDollLayer",
+    chainTo: ICjsGraphRoot
+})
+export class CjsAvatarDollLayer extends ICjsGraphRoot
 {
 
     /** The name of the output it draws into (`CjsAvatarDataOutput.name`), or a texture's path for a full-colour copy. */

@@ -153,9 +153,9 @@ export class CjsAvatarCompositor
         }
 
         // The doll's layers in the new order: the outputs' layers, then the copies'.
-        doll.layers.length = 0;
-        for (const entry of entries) doll.layers.push(entry);
-        for (const entry of copies) doll.layers.push(entry);
+        doll.layers.Remove(-1);
+        for (const entry of entries) doll.layers.Append(entry);
+        for (const entry of copies) doll.layers.Append(entry);
         for (const name of changed) doll.MarkOutput(name);
         for (const name of valued) doll.MarkOutput(name);
     }
@@ -284,7 +284,7 @@ export class CjsAvatarCompositor
         const layer = CjsAvatarSources.layer("", "", "", output.baseOperation, { texture: path }, null, 1);
         layer.output = path;
         const entry = CjsAvatarCompositor.getLayer(doll, path, layer, generic.operations.find(row => row.name === output.baseOperation), []);
-        doll.layers.push(entry);
+        doll.layers.Append(entry);
         doll.jobs.set(path, CjsAvatarCompositor.getJob(doll, generic, output, [ entry ], []));
         doll.MarkOutput(path);
         return doll.targets.get(path);

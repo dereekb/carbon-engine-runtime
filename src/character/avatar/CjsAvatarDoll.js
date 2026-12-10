@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue, IRoot } from "#blue";
+import { blue, IRoot, BlueList } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
@@ -13,7 +13,7 @@ import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTextur
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import "./CjsAvatarDollSlot.js";
-import "./CjsAvatarDollLayer.js";
+import { CjsAvatarDollLayer } from "./CjsAvatarDollLayer.js";
 import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 import { CjsAvatarDollPublisher } from "./CjsAvatarDollPublisher.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
@@ -150,7 +150,7 @@ export class CjsAvatarDoll extends IRoot
      *   its effect and its tattoo bake, by output in the generic's order, then the full-colour copies'.
      */
     @type.list("CjsAvatarDollLayer")
-    layers = [];
+    layers = new BlueList(CjsAvatarDollLayer, { className: "CjsAvatarDollLayer" });
 
     /** @type {Array<{ name: string, reads: string }>} The outputs whose base is another output, and that output. */
     readers = [];
@@ -788,7 +788,7 @@ export class CjsAvatarDoll extends IRoot
     {
         const layers = this.layers.filter(entry => entry.output === name);
         CjsAvatarCompositor.releaseOutput(this, name, layers);
-        for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === name) this.layers.splice(i, 1);
+        for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === name) this.layers.Remove(i);
         this.jobs.delete(name);
         this.marked.delete(name);
         this._ReleaseTarget(name);
@@ -1239,7 +1239,7 @@ export class CjsAvatarDoll extends IRoot
     {
         for (const name of this.jobs.keys()) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
         this.jobs.clear();
-        this.layers.length = 0;
+        this.layers.Remove(-1);
         this.readers.length = 0;
         this.marked.clear();
     }
