@@ -7,13 +7,13 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { EveChildContainer, EveChildExplosion, EveComponentRegistry, EveUpdateContext, Tr2QuadRenderer } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 const fixturePath = process.env.EXPLOSION_BLACK_CORPUS_FILE;
 const skip = !fixturePath && "set EXPLOSION_BLACK_CORPUS_FILE to the indexed fisfx/explosion/ecx_generic_explosive_01a.black";
@@ -33,7 +33,7 @@ async function realExplosion(t)
   const previous = blue.resMan;
   blue.resMan = new StubResMan();
   t.after(() => { blue.resMan = previous; });
-  const root = CjsBlackFormat.readRuntime(bytes).root;
+  const root = readBlack(bytes);
   assert.equal(root.effectChildren.length, 1);
   const explosion = root.effectChildren[0];
   assert.equal(getRegisteredClassName(explosion.constructor), "EveChildExplosion");

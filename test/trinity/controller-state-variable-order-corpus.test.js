@@ -21,10 +21,10 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import "../../npm/dist/audio/index.js";
 import { ExecuteMainThreadActions, Tr2ControllerExpression } from "../../npm/dist/trinity/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 const corpus = process.env.CONTROLLER_BLACK_CORPUS_DIR;
 const NAME = "gbc3_t1_empire_fx.black";
@@ -69,7 +69,7 @@ async function load(t)
   blue.os.GetActualTime = () => clock.ticks;
   blue.os.GetCurrentFrameTime = () => clock.ticks;
   blue.resMan = new StubResMan();
-  const root = CjsBlackFormat.readRuntime(data).root;
+  const root = readBlack(data);
   return { root, clock };
 }
 

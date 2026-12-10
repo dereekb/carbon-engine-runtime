@@ -15,6 +15,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
 import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
+import { readBlack } from "../support/blackReader.js";
 const { fieldRow } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -32,7 +33,7 @@ function DecalBlack()
   const stringBlock = Concat(U16(strings.length), ...stringBytes.map(bytes => Concat(bytes, Uint8Array.of(0))));
   const payload = Concat(U16(0), U16(1), I32(BLOCK.byteLength), BLOCK);
   return Concat(
-    U32(CjsBlackFormat.fourCC), U32(CjsBlackFormat.version), U32(stringBlock.length), stringBlock,
+    U32(CjsBlackFormat.fourCC), U32(1), U32(stringBlock.length), stringBlock,
     U32(2), U16(0), U32(1), U32(payload.length), payload
   ).buffer;
 }
@@ -41,13 +42,13 @@ const RED = `type: EveSOFDataDecalIndexBuffer\nindexBuffer: !!binary ${Buffer.fr
 
 test("a decal index buffer reads through its ICustomPersist from Black", () =>
 {
-  const runtime = CjsBlackFormat.readRuntime(DecalBlack()).root;
+  const runtime = readBlack(DecalBlack());
   assert.equal(runtime.constructor, EveSOFDataDecalIndexBuffer);
   assert.ok(runtime.indexBuffer instanceof Uint32Array);
   assert.deepEqual([ ...runtime.indexBuffer ], INDICES);
 
   // The snapshot schema names the block binaryBlock; the class still decodes it.
-  assert.deepEqual([ ...CjsBlackFormat.readRuntime(DecalBlack()).root.indexBuffer ], INDICES);
+  assert.deepEqual([ ...readBlack(DecalBlack()).indexBuffer ], INDICES);
   // A file-record payload retains the owner's decoded custom binary block.
   const payload = CjsBlackFormat.readPayload(DecalBlack()).object;
   assert.deepEqual([ ...payload.indexBuffer ], INDICES);
@@ -72,7 +73,7 @@ test("the reader hands the bytes to AllocateReadBuffer and SetBufferAndSize with
   original.SetBufferAndSize = function (name, buffer, size) { calls.push([ "SetBufferAndSize", name, size ]); return set.call(this, name, buffer, size); };
   try
   {
-    CjsBlackFormat.readRuntime(DecalBlack());
+    readBlack(DecalBlack());
   }
   finally
   {
@@ -117,7 +118,7 @@ test("the client's data.black decals decode their index buffers through ICustomP
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 
   // Each block decodes through the class's ICustomPersist.
-  const runtime = Collect(CjsBlackFormat.readRuntime(buffer).root, value => value instanceof EveSOFDataDecalIndexBuffer);
+  const runtime = Collect(readBlack(buffer), value => value instanceof EveSOFDataDecalIndexBuffer);
   assert.ok(runtime.length > 100, `decal index buffers in data.black: ${runtime.length}`);
   assert.ok(runtime.every(record => record.indexBuffer instanceof Uint32Array));
 });

@@ -8,9 +8,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveChildContainer, ExecuteMainThreadActions, Tr2ControllerReference } from "../../npm/dist/trinity/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 const corpus = process.env.CONTROLLER_BLACK_CORPUS_DIR;
 const fixtures = [
@@ -53,13 +53,12 @@ test("real fx_01a loads its stand-alone controller and animates all five rib Dif
     reads += 1;
     return bytes[1];
   } } });
-  manager.RegisterObjectBuilder("red", input => CjsBlackFormat.createObjectBuilder(input));
   // Meshes, shaders and textures remain unloaded CPU resource handles. Only
   // controller objects use the real manager and Black object-builder route.
   const resourceHandles = new StubResMan();
   manager.GetResource = resourceHandles.GetResource.bind(resourceHandles);
   blue.resMan = manager;
-  const root = CjsBlackFormat.readRuntime(bytes[0]).root;
+  const root = readBlack(bytes[0]);
   root.SetInheritProperties(Array.from({ length: 128 }, () => [ 1, 1, 1, 1 ]));
   root.StartControllers();
   const reference = root.controllers.find(value => value.path?.includes("ShipStandard_FxStandAlone"));

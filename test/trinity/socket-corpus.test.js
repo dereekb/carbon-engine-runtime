@@ -7,11 +7,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveChildSocket, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 const corpus = process.env.SOCKET_BLACK_CORPUS_DIR;
 const skip = !corpus && "set SOCKET_BLACK_CORPUS_DIR for the published plug and real Aurora proofs";
@@ -26,7 +26,6 @@ function manager(t, read)
 {
   const previous = blue.resMan;
   const result = new BlueResMan({source:{Read:read}});
-  result.RegisterObjectBuilder("red", bytes => CjsBlackFormat.createObjectBuilder(bytes));
   const handles = new StubResMan();
   result.GetResource = handles.GetResource.bind(handles);
   blue.resMan = result;
@@ -79,7 +78,7 @@ test("real Aurora requests its absent authored plug and preserves its owner on f
   const echo = (channel,type,data,message) => messages.push(message);
   CcpLog.RegisterLogEcho(echo);
   t.after(() => CcpLog.UnregisterLogEcho(echo));
-  const root = CjsBlackFormat.readRuntime(bytes).root;
+  const root = readBlack(bytes);
   const aurora = root.objects.find(child=>child.name==="Aurora");
   assert.ok(aurora);
   const authored = "res:/dx9/model/Shared/fx/Skin/PLUG_Aurora01.red";

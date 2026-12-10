@@ -1,9 +1,8 @@
 // Source: blue/src/IRootReader.h
 //
 // The reader as a stream's CALLER sees it: read an object tree from a stream.
-// Carbon's YamlReader and BlackReader implement it; DictReader does not (it
-// reads a dictionary, through IRootReaderBase). Our stream readers are the
-// formats (CjsBlackFormat, the yaml format), which do not implement it yet.
+// YamlReader and BlackReader implement it, as Carbon's do; DictReader does not
+// (it reads a dictionary, through IRootReaderBase).
 import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { exposure as be } from "#be";

@@ -24,6 +24,7 @@ import { EveMissile, EveMissileWarhead, EveShip2, EveSpaceObject2, EveTransform,
   ITriTargetable, EveEffectRoot2, Tr2DataTextureManager, Tr2ScalarFader } from "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 const { memberRows } = classRows(ClassInfo);
 
 const fixturePath = process.env.MISSILE_BLACK_CORPUS_FILE;
@@ -45,7 +46,7 @@ async function realMissile(t)
     blue.resMan = managers.get(t);
     t.after(() => { blue.resMan = previous; managers.delete(t); });
   }
-  const missile = CjsBlackFormat.readRuntime(bytes).root;
+  const missile = readBlack(bytes);
   assert.equal(missile.warheads.length, 1, "one authored warhead, not an authored MIRV recipe");
   const warhead = missile.warheads[0];
   assert.equal(warhead.children.length, 0);
@@ -778,7 +779,7 @@ async function templateMissile(name)
   const bytes = await readFile(join(templateDir, name));
   assert.equal(bytes.length, size, name);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), hash, name);
-  const missile = CjsBlackFormat.readRuntime(bytes).root;
+  const missile = readBlack(bytes);
   assert.equal(missile.warheads.length, 1, `${name}: every client template authors one warhead`);
   return missile;
 }

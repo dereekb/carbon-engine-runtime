@@ -6,7 +6,6 @@ import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveSOFData, EveSOFDataGeneric, EveSOFDataHullDecalSetItem } from "../../npm/dist/sof/index.js";
 import { EveChildParticleSystem, Tr2DynamicEmitter, ITr2GenericEmitter, EveThrottleable, Tr2Effect, Tr2Controller, Tr2TimelineController } from "../../npm/dist/trinity/index.js";
 import { blue, IInitialize, INotify } from "../../npm/dist/blue/index.js";
@@ -14,6 +13,7 @@ import { StubResMan } from "../support/stubResMan.js";
 import { exposedInterfaces } from "../support/exposedInterfaces.js";
 import { clientResources } from "../support/clientResources.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
+import { readBlack } from "../support/blackReader.js";
 
 // The client's SOF data.black through BePaths; its bytes change per build, so none are pinned.
 const sofData = await clientResources();
@@ -53,7 +53,7 @@ test("real SOF generic and decal data retain concrete nested records through the
 {
   const bytes = await sofData.Read("res:/dx9/model/spaceobjectfactory/data.black");
   // Parity values come from the built object; an inspection payload retains decoded binary blocks.
-  const raw = CjsBlackFormat.readRuntime(bytes).root.GetValues({ skipGUIDs: true });
+  const raw = readBlack(bytes).GetValues({ skipGUIDs: true });
   const catalog = EveSOFData.from({ generic: raw.generic });
   assert.equal(catalog.constructor, EveSOFData);
   assert.equal(catalog.generic.constructor, EveSOFDataGeneric);

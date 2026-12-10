@@ -21,6 +21,7 @@ import "../../npm/dist/audio/index.js";
 import { CjsWebgpuRenderContextAL } from "../../npm/dist/trinityal/webgpu/internal.js";
 import { WebgpuVertexBufferLayout } from "../../npm/dist/trinityal/webgpu/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { readBlack } from "../support/blackReader.js";
 
 function setup(t)
 {
@@ -125,7 +126,7 @@ test("real green Crisis smoke on two hulls reaches a nonzero instanced stub draw
     if(file.startsWith("angbc")){
       child=CjsGraph.from("EveChildParticleSystem", values.objects[2].objects[0]);child.particleEmitters[0].UpdateSimulation(4);
     }else{
-      const root=CjsBlackFormat.readRuntime(bytes).root,ship=new EveShip2();ship.effectChildren.Append(root);
+      const root=readBlack(bytes),ship=new EveShip2();ship.effectChildren.Append(root);
       child=root.objects[1].objects[0];ship.lodLevel=3;ship.isVisible=true;ship.StartControllers();
       const update=new EveUpdateContext();
       const zapMax=root.objects[4].objects.map(()=>0);
@@ -177,7 +178,7 @@ test("every CPU particle declaration in the copied Crisis and VDS graphs fits it
 }, async t => {
   setup(t);
   for (const file of ["angbc1_t1_crisis_fx.black","angde1_t1_crisis_fx.black","vds_trail_fire_01a.black"]) {
-    const root=CjsBlackFormat.readRuntime(await readFile(join(corpus,file))).root,systems=new Set(),seen=new Set();
+    const root=readBlack(await readFile(join(corpus,file))),systems=new Set(),seen=new Set();
     function visit(child) {
       if(!child||seen.has(child))return;seen.add(child);
       for(const p of child.particleSystems??[])systems.add(p);
@@ -271,7 +272,7 @@ test("real Mabebu traffic geometry hydrates and submits nonzero instances from w
     provider.ReadGrannyFile(await readFile(join(mabebuCorpus,"gfr1_mabebu_traffic.gr2")));
     if(warm){prepareResourceFixture(base);prepareResourceFixture(provider);}
     blue.resMan=new StubResMan(path=>path.endsWith("gfr1_mabebu_traffic.gr2")?provider:base);
-    const root=CjsBlackFormat.readRuntime(bytes).root,child=root.objects[0],mesh=child.mesh;
+    const root=readBlack(bytes),child=root.objects[0],mesh=child.mesh;
     assert.equal(child.name,"traffic");assert.equal(mesh.GetInstanceGeometryResource(),provider);
     assert.deepEqual(provider.GetMeshVertexElements(0).map(element=>element.elementCount),[4,4],"authored Position4 and TexCoord4 survive projection");
     if(!warm){prepareResourceFixture(base);prepareResourceFixture(provider);}
@@ -306,7 +307,7 @@ test("real angde1 and angbc2 warp electricity draws repeatedly while kill lightn
       ticks=100*1e7;let seed=123456789;
       Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
       const registered=new Set(TriDevice.GetResourcesRegistered());
-      const root=CjsBlackFormat.readRuntime(bytes).root,ship=new EveShip2();
+      const root=readBlack(bytes),ship=new EveShip2();
       ship.effectChildren.Append(root);
       const electric=root.objects.find(child=>child.name==="Electric"),owners=[];
       electric.Traverse(child=>{if(child.particleEmitters?.length)owners.push(child);});

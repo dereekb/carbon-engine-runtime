@@ -1,4 +1,4 @@
-// CjsBlackFormat builds runtime classes or reads authored records; inspect reports header tables.
+// CjsBlackFormat reads a Black file's authored records as plain data; objects load through resMan (GetReaderForStream).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
@@ -7,6 +7,7 @@ import { exposure as be } from "../../../../../npm/dist/global/blueexposure/be.j
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";
+import { blackBuilder, readBlack } from "../../../../support/blackReader.js";
 import { Fixture, f32 } from "../../../../support/blackFixture.js";
 
 let constructed = 0;
@@ -44,15 +45,19 @@ test("the package root exports the format and the writer", () =>
 test("the format exposes the standard profile API", () =>
 {
     assert.deepEqual(Object.getOwnPropertyNames(CjsBlackFormat.prototype).sort(),
-        [ "GetConfiguration", "Inspect", "Read", "ReadPayload", "ReadRuntime", "SetConfiguration", "ToJSON", "constructor" ].sort());
-    for (const name of [ "read", "readPayload", "readRuntime", "inspect", "createObjectBuilder", "createBlackObjectBuilder", "toJSON", "probeSupport" ])
+        [ "GetConfiguration", "Read", "ReadPayload", "SetConfiguration", "ToJSON", "constructor" ].sort());
+    for (const name of [ "read", "readPayload", "toJSON", "probeSupport" ])
     {
         assert.equal(typeof CjsBlackFormat[name], "function", name);
     }
+    for (const name of [ "readRuntime", "inspect", "createObjectBuilder", "createBlackObjectBuilder" ])
+    {
+        assert.equal(Object.hasOwn(CjsBlackFormat, name), false, name);
+    }
     assert.equal(CjsBlackFormat.getID(), "CjsBlackFormat");
-    assert.equal(CjsBlackFormat.version, 1);
+    assert.deepEqual(Object.keys(CjsBlackFormat.outputs).sort(), [ "json", "payload" ]);
     assert.equal(new CjsBlackFormat().GetConfiguration().emit, "json");
-    assert.equal(new CjsBlackFormat({ emit: "runtime" }).GetConfiguration().emit, "runtime");
+    assert.equal(new CjsBlackFormat({ emit: "payload" }).GetConfiguration().emit, "payload");
 });
 
 test("the support probe recognizes Black's magic without parsing the body", () =>
@@ -64,26 +69,14 @@ test("the support probe recognizes Black's magic without parsing the body", () =
     assert.equal(CjsBlackFormat.is(null, new Uint8Array([ 1, 2, 3 ])), false);
 });
 
-test("inspect reports the header and string tables", () =>
+test("an object load through resMan builds the registered classes, sharing what the file shares", () =>
 {
-    const info = CjsBlackFormat.inspect(parentBytes());
-    assert.equal(info.format.id, "black");
-    assert.equal(info.format.version, 1);
-    assert.ok(info.dataOffset > 0);
-    assert.deepEqual([ ...info.strings ].sort(), [ "BlackFormatApiChild", "BlackFormatApiParent", "child", "first", "name", "second", "weight" ]);
-    assert.deepEqual(info.wideStrings, []);
-});
-
-test("a runtime read builds the registered classes, sharing what the file shares", () =>
-{
-    const { root, format } = CjsBlackFormat.readRuntime(parentBytes());
+    const root = readBlack(parentBytes());
     assert.equal(root.constructor, Parent);
     assert.equal(root.first.constructor, Child);
     assert.equal(root.first, root.second);
     assert.equal(root.first.weight, 2.5);
-    assert.deepEqual(format, { id: "black", version: 1 });
-    assert.equal(CjsBlackFormat.read(parentBytes(), { emit: "runtime" }).root.first.name, "child");
-    const builder = CjsBlackFormat.createObjectBuilder(parentBytes());
+    const builder = blackBuilder(parentBytes());
     assert.equal(builder.constructor, BlackReader);
     assert.notEqual(builder.CreateObject(0), builder.CreateObject(0));
 });
@@ -107,16 +100,15 @@ test("a failed read carries BlackReader's message", () =>
 {
     const f = new Fixture();
     const bytes = f.Finish(f.Object(1, "BlackFormatApiChild", [ [ "unknown", f32(1) ] ]));
-    assert.throws(() => CjsBlackFormat.readRuntime(bytes), /Invalid attribute: unknown/);
+    assert.throws(() => readBlack(bytes), /Invalid attribute: unknown/);
     assert.throws(() => CjsBlackFormat.readPayload(bytes), /Invalid attribute: unknown/);
-    assert.throws(() => CjsBlackFormat.createObjectBuilder(new Uint8Array(8)), /Invalid file/);
 });
 
-test("the dropped plain-data reader's options and the removed outputs are refused", () =>
+test("unknown options and outputs are refused", () =>
 {
     for (const option of [ "schema", "classes", "payloadRootFields", "adapter" ])
     {
-        assert.throws(() => CjsBlackFormat.read(parentBytes(), { [option]: null }), new RegExp(`option "${option}" belonged to the dropped plain-data reader`));
+        assert.throws(() => CjsBlackFormat.read(parentBytes(), { [option]: null }), new RegExp(`unknown option "${option}"`));
     }
-    for (const emit of [ "document", "raw" ]) assert.throws(() => CjsBlackFormat.read(parentBytes(), { emit }), /unknown output/);
+    for (const emit of [ "document", "raw", "runtime" ]) assert.throws(() => CjsBlackFormat.read(parentBytes(), { emit }), /unknown output/);
 });

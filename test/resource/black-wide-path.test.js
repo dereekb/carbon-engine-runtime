@@ -5,13 +5,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { classRows } from "../support/classRows.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../npm/dist/global/blueexposure/type.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { EveSOFDataHullLightSetTexturedPointLight } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
+import { readBlack } from "../support/blackReader.js";
 const { fieldRow } = classRows(ClassInfo);
 
 const sofData = await clientResources();
@@ -30,7 +30,7 @@ test("the client's data.black textured point light path reads from the wide tabl
   const bytes = await sofData.Read("res:/dx9/model/spaceobjectfactory/data.black");
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const lights = [];
-  const seen = new Set(), stack = [ CjsBlackFormat.readRuntime(buffer).root ];
+  const seen = new Set(), stack = [ readBlack(buffer) ];
   while (stack.length)
   {
     const value = stack.pop();

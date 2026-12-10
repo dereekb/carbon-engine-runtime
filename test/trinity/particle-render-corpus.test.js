@@ -5,12 +5,12 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { EveChildParticleSystem, Tr2EffectStateManager, ITr2GenericEmitterUpdateArguments,
   Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 const corpus = process.env.PARTICLE_BLACK_CORPUS_DIR;
 
@@ -31,7 +31,7 @@ test("real Crisis Dark_Front smoke emits into Carbon's physical particle layout"
   blue.resMan = new StubResMan();
   t.after(() => { context.SetRenderContextAL(previousAL); blue.resMan = previousManager; });
   // Read the whole file through its reader so mesh, emitter and system references stay shared.
-  const child = CjsBlackFormat.readRuntime(bytes).root.objects[2].objects[0];
+  const child = readBlack(bytes).objects[2].objects[0];
   assert.equal(child.name, "Dark_Front");
   const system = child.particleSystems[0];
   t.after(() => system.ReleaseResources());

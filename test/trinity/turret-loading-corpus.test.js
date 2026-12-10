@@ -18,6 +18,7 @@ import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { classRows } from "../support/classRows.js";
+import { readBlack } from "../support/blackReader.js";
 const { memberRows, propertyRows } = classRows(ClassInfo);
 // Real client files through BePaths (test/support/clientResources.js).
 const client=await clientResources();
@@ -44,7 +45,6 @@ test("synthetic child turrets load separate real pulse FX graphs; real set accep
   const turretBytes=await fixture("pulse_mega_t1.black",2290,"dc7be4c9cf75bd167b36f807837488ef04cab90a8c5479f86bbd7e34ae65fdd9");
   const previous=blue.resMan; let reads=0;
   const manager=new BlueResMan({source:{Read(path){assert.equal(path,fxPath);reads++;return fx;}}});
-  manager.RegisterObjectBuilder("red",bytes=>CjsBlackFormat.createObjectBuilder(bytes));
   const handles=new StubResMan(); manager.GetResource=handles.GetResource.bind(handles);
   blue.resMan=manager; t.after(()=>{blue.resMan=previous;});
   const children=[new EveChildTurret(),new EveChildTurret()];
@@ -65,7 +65,7 @@ test("synthetic child turrets load separate real pulse FX graphs; real set accep
   }
   assert.notEqual(children[0].firingEffect,children[1].firingEffect);
   assert.notEqual(children[0].firingEffect.stretch[0],children[1].firingEffect.stretch[0]);
-  const set=CjsBlackFormat.readRuntime(turretBytes).root;
+  const set=readBlack(turretBytes);
   assert.equal(set.firingEffect,null,"native set loading is caller-owned");
   set.SetFiringEffect(children[0].firingEffect);
   assert.equal(set.firingEffect,children[0].firingEffect,"SetFiringEffect takes the FX root, not its stretch child");
@@ -93,7 +93,7 @@ async function realPulse(t)
 {
   const bytes=await fixture("pulse_mega_fx.black",2483,"ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
   useFixtureResources(t);
-  return CjsBlackFormat.readRuntime(bytes).root;
+  return readBlack(bytes);
 }
 
 async function realBreacher(t)
@@ -102,7 +102,7 @@ async function realBreacher(t)
   assert.equal(bytes.length,5470);
   assert.equal(createHash("sha256").update(bytes).digest("hex"),"706005c7b2ad7026a3ce933c4578db4e11cf4461bd95c196b87eb5e4d72da282");
   useFixtureResources(t);
-  return CjsBlackFormat.readRuntime(bytes).root;
+  return readBlack(bytes);
 }
 
 function quadView()
@@ -347,7 +347,7 @@ for (const [method, args] of [
   {
     const bytes=await fixture("pulse_mega_fx.black",2483,"ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
     const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
-    const effect=CjsBlackFormat.readRuntime(bytes).root;
+    const effect=readBlack(bytes);
     assert.equal(getRegisteredClassName(effect.stretch[0].constructor),"EveStretch2");
     assert.doesNotThrow(()=>effect[method](...args));
     assert.equal(method in effect.stretch[0],false,"do not invent controller methods on the authored Stretch2");
@@ -562,7 +562,7 @@ test("real Breacher FX forwards variable writes and start to its authored Stretc
   assert.equal(bytes.length,5470);
   assert.equal(createHash("sha256").update(bytes).digest("hex"),"706005c7b2ad7026a3ce933c4578db4e11cf4461bd95c196b87eb5e4d72da282");
   const previous=blue.resMan;blue.resMan=new StubResMan();t.after(()=>{blue.resMan=previous;});
-  const effect=CjsBlackFormat.readRuntime(bytes).root;
+  const effect=readBlack(bytes);
   const stretch=effect.stretch[0];
   assert.equal(getRegisteredClassName(stretch.constructor),"EveStretch3");
   assert.equal(stretch.controllers.length,1);

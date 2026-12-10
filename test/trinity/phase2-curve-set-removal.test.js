@@ -32,6 +32,7 @@ import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
 import { EveMeshOverlayEffect } from "../../npm/dist/trinity/eve/overlays/EveMeshOverlayEffect.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 const { fieldRow, memberRows, propertyRows } = classRows(ClassInfo);
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
@@ -327,7 +328,7 @@ for (const route of ["declared dictionary", "canonical Black runtime", "default 
     assert.equal(getRegisteredConstructor("EveMeshOverlayEffect"), EveMeshOverlayEffect);
     const overlay = route === "declared dictionary"
       ? new DictReader().CreateObject(CjsBlackFormat.readPayload(bytes).object)
-      : CjsBlackFormat.read(bytes, { emit: "runtime" }).root;
+      : readBlack(bytes);
     const set = overlay.curveSet;
     assert.equal(set.curves.GetSize(), 2);
     assert.equal(set.bindings.GetSize(), 4);

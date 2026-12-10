@@ -7,12 +7,12 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {EveShip2,EveChildContainer,EveUpdateContext,Tr2Mesh} from "../../npm/dist/trinity/index.js";
 import {TriGeometryRes} from "../../npm/dist/resource/index.js";
-import {CjsBlackFormat} from "../../npm/dist/blue/formats/black/index.js";
 import {blue} from "../../npm/dist/blue/index.js";
 import {quat} from "../../npm/dist/global/math/quat.js";
 import {Tr2Lod} from "../../npm/dist/global/consts/trinity.js";
 import "../../npm/dist/audio/index.js";
 import {StubResMan} from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 test("root effect-child sync and async handoffs preserve the native no-bones result",()=>{
   const ship=new EveShip2();
@@ -36,7 +36,7 @@ test("real Crisis Angel destroyer bone children follow all warp clips through no
   assert.equal(createHash("md5").update(fx).digest("hex"),"007204e6136609a2969ddb38e7a57a8d");
   const ship=new EveShip2(),mesh=new Tr2Mesh(),geometry=new TriGeometryRes();
   geometry.ReadGrannyFile(bytes);prepareResourceFixture(geometry);mesh.SetGeometryRes(geometry);ship.SetMesh(mesh);
-  const crisis=CjsBlackFormat.readRuntime(fx).root;
+  const crisis=readBlack(fx);
   ship.effectChildren.Append(crisis);
   ship.lodLevel=Tr2Lod.TR2_LOD_HIGH;ship.isVisible=true;
   const updater=ship.animationUpdater;

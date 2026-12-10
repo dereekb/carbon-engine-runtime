@@ -4,12 +4,12 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {blue} from "../../npm/dist/blue/index.js";
-import {CjsBlackFormat} from "../../npm/dist/blue/formats/black/index.js";
 import {Tr2ParticleSystem,Tr2ParticleElementDeclaration,Tr2GpuSharedEmitter,Tr2GpuUniqueEmitter,
   ITr2GenericEmitterUpdateArguments,EveChildContainer,Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/index.js";
 import {Tr2RenderContextALStub} from "../../npm/dist/trinityal/index.js";
 import {StubResMan} from "../support/stubResMan.js";
 import "../../npm/dist/audio/index.js";
+import { readBlack } from "../support/blackReader.js";
 
 function setup(t)
 {
@@ -51,7 +51,7 @@ test("real VDS fire during-life smoke reaches GPU Emit with distinct segment end
 },async t=>{
   setup(t);const bytes=await readFile(join(corpus,"vds_trail_fire_01a.black"));
   assert.equal(createHash("md5").update(bytes).digest("hex"),"bad944852d13145ae96983af73858927");
-  const root=CjsBlackFormat.readRuntime(bytes).root;
+  const root=readBlack(bytes);
   const source=root.objects[0].effect.source;
   const p=source.objects[0].objects[2].objects[1].objects[1].mesh.instanceGeometryResource;
   assert.equal(p.name,"FireMainParticleSystem");const emitter=p.emitParticleDuringLifeEmitter;assert.equal(emitter.name,"postSmoke");

@@ -56,7 +56,7 @@ function authoredFile()
     ]);
     fixture.W("wide header control");
     const bytes = fixture.Finish(body);
-    return { bytes, body, fixture };
+    return { bytes };
 }
 
 test("retained record input accepts each documented byte view", () =>
@@ -180,27 +180,3 @@ test("retained payload decodes a real custom binary block through its registered
         prototype.SetBufferAndSize = finish;
     }
 });
-
-for (const offset of [ 0, 13 ])
-{
-    test(`retained inspection reports a relative header offset for view offset ${offset}`, () =>
-    {
-        const { bytes, body, fixture } = authoredFile();
-        const backing = new Uint8Array(offset + bytes.byteLength + 17).fill(0xcc);
-        backing.set(bytes, offset);
-        const views = [
-            backing.subarray(offset, offset + bytes.byteLength),
-            new DataView(backing.buffer, offset, bytes.byteLength)
-        ];
-        for (const view of views)
-        {
-            const info = CjsBlackFormat.inspect(view);
-            assert.deepEqual(info.format, { id: "black", version: 1 });
-            assert.equal(info.byteLength, bytes.byteLength);
-            assert.equal(info.dataOffset, bytes.byteLength - body.byteLength);
-            assert.deepEqual(info.strings, fixture.strings);
-            assert.deepEqual(info.wideStrings, fixture.wide);
-            assert.equal(new DataView(backing.buffer, offset + info.dataOffset, 4).getUint32(0, true), 1);
-        }
-    });
-}

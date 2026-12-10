@@ -32,6 +32,7 @@ import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { Tr2Controller, TriObserverLocal, IEveSpaceObject2ParentData } from "../../npm/dist/trinity/index.js";
+import { readBlack } from "../support/blackReader.js";
 const { fieldRow } = classRows(ClassInfo);
 
 /** A hull record carrying only a transform, as EveMobile publishes it to its turret sets. */
@@ -100,7 +101,7 @@ async function assets(t)
   blue.resMan=manager;t.after(()=>{blue.resMan=previous;});
   const makeResource=(prepared=true)=>{const value=new TriGeometryRes();value.ReadGrannyFile(bytes);if(prepared)prepareResourceFixture(value);return value;};
   const resource=makeResource();resources.set(geometryPath,resource);
-  const set=CjsBlackFormat.readRuntime(turretBytes).root;set.geometryResPath=geometryPath;set.lodLevel=EveTurretSet.LOD.LOD_HIGHEST;set.slotNumber=1;
+  const set=readBlack(turretBytes);set.geometryResPath=geometryPath;set.lodLevel=EveTurretSet.LOD.LOD_HIGHEST;set.slotNumber=1;
   t.after(()=>{TriDevice.UnregisterResource(set);});
   const ship=new EveShip2();// The catalog entry is an EveSOFDataHullLocator (_type); the ship locator takes its name and transform, as SOF builds it.
   ship.locators=hull.locatorTurrets.map(value=>EveLocator2.from({ name:value.name, transform:value.transform }));ship.turretSets.push(set);
@@ -338,7 +339,7 @@ for(const geometryFirst of [false,true])test(`real muzzle binding handles ${geom
   const {set,ship}=await assets(t);ship.RebuildTurretPositions();
   set.geometryResPath="";set.InitializeGeometryResource();assert.equal(set.geometryResource,null);
   const bytes=await client.Read("res:/dx9/model/turret/energy/pulse/l/pulse_mega_fx.black");assert.equal(createHash("sha256").update(bytes).digest("hex"),"ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
-  const effect=CjsBlackFormat.readRuntime(bytes).root;
+  const effect=readBlack(bytes);
   const duration=effect.firingDuration,initialize=t.mock.method(effect,"Initialize");
   const loadGeometry=()=>{set.geometryResPath=geometryPath;set.Initialize();};
   if(geometryFirst)loadGeometry();set.firingEffect=effect;if(!geometryFirst)loadGeometry();
@@ -367,7 +368,7 @@ for(const geometryFirst of [false,true])test(`real muzzle binding handles ${geom
 test("native missing-joint and unloaded-pose muzzle fallbacks preserve transform order and effect registry",{skip},async t=>
 {
   const {set,ship,resource}=await assets(t);ship.RebuildTurretPositions();set.Initialize();
-  const bytes=await client.Read("res:/dx9/model/turret/energy/pulse/l/pulse_mega_fx.black"),makeEffect=()=>CjsBlackFormat.readRuntime(bytes).root;
+  const bytes=await client.Read("res:/dx9/model/turret/energy/pulse/l/pulse_mega_fx.black"),makeEffect=()=>readBlack(bytes);
   const registry=new EveComponentRegistry();set.Register(registry);
   const old=makeEffect(),effect=makeEffect();set.firingEffect=old;set.firingEffect=effect;
   assert.equal(old.GetComponentRegistry(),null);assert.ok(effect.GetComponentRegistry()===registry);
@@ -394,7 +395,7 @@ test("first actual firing without an active turret initializes muzzle positions 
 {
   const {set,ship}=await assets(t);ship.RebuildTurretPositions();set.Initialize();
   const bytes=await client.Read("res:/dx9/model/turret/energy/pulse/l/pulse_mega_fx.black");
-  const effect=CjsBlackFormat.readRuntime(bytes).root;set.SetFiringEffect(effect);
+  const effect=readBlack(bytes);set.SetFiringEffect(effect);
   const parent=mat4.fromTranslation(mat4.create(),[80,20,-30]);
   effect.PrepareFiring(0);set.UpdateAsyncronous(updateContext({deltaTime:.1,currentTime:1}),hull(parent));
   assert.equal(set._firingEffectMuzzlePosSet,false,"no active turret: do not replace the muzzle with a closest mount during update");
@@ -690,7 +691,7 @@ async function pulseStateAssets(t)
   set.Initialize();
   const bytes = await client.Read("res:/dx9/model/turret/energy/pulse/l/pulse_mega_fx.black");
   assert.equal(createHash("sha256").update(bytes).digest("hex"), "ec84e9ee2b9d9af295dff3ad7ad79551e8785027fd30a5121d4d92eaa31a1eb2");
-  const effect = CjsBlackFormat.readRuntime(bytes).root;
+  const effect = readBlack(bytes);
   set.firingEffect = effect;
   set.useRandomFiringDelay = false;
   set.chooseRandomLocator = false;
