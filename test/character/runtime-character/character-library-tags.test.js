@@ -46,7 +46,7 @@ test("one handler supports registry names and preserves YAML alias identity", ()
     const value = Read(source);
     assert.equal(Object.getPrototypeOf(value.first), CjsAvatarPartMetaData.prototype);
     assert.equal(value.first, value.second);
-    assert.deepEqual(value.first.dependantModifiers.map(entry => ({ ...entry })), [ { path: "hair/style", weight: 0.5 } ]);
+    assert.deepEqual(value.first.dependantModifiers.map(entry => ({ path: entry.path, weight: entry.weight })), [ { path: "hair/style", weight: 0.5 } ]);
     assert.equal(value.first.numColorAreas, 2);
     assert.notEqual(Read(source).first, value.first);
 });
@@ -69,7 +69,7 @@ test("unknown object tags and non-mapping values are rejected without execution"
 test("tag hydration normalizes declared nulls: a string or list reads empty, any other value member keeps its default", () =>
 {
     const metadata = Read("!!python/object:paperDoll.AvatarPartMetaData\noccludesModifiers: null\nalternativeTextureSourcePath: null\nwap: null\nsoundTag: null\n");
-    assert.deepEqual(metadata.occludesModifiers, []);
+    assert.equal(metadata.occludesModifiers.length, 0);
     assert.equal(metadata.alternativeTextureSourcePath, "");
     assert.equal(metadata.wap, false);
     assert.equal(metadata.soundTag, 0);
@@ -87,12 +87,13 @@ test("a metadata file without soundTag or wap reads 0 and false, a modifier with
     const metadata = Read("!!python/object:paperDoll.AvatarPartMetaData\ndependantModifiers: [hair/style, utilityshapes/pinchtuckshape###0.5]\noccludesModifiers: [utilityshapes/tucktopshape]\n");
     assert.equal(metadata.soundTag, 0);
     assert.equal(metadata.wap, false);
-    assert.deepEqual(metadata.dependantModifiers.map(entry => ({ ...entry })), [ { path: "hair/style", weight: 1 }, { path: "utilityshapes/pinchtuckshape", weight: 0.5 } ]);
-    assert.deepEqual(metadata.occludesModifiers.map(entry => ({ ...entry })), [ { path: "utilityshapes/tucktopshape", weight: 1 } ]);
+    assert.deepEqual(metadata.dependantModifiers.map(entry => ({ path: entry.path, weight: entry.weight })), [ { path: "hair/style", weight: 1 }, { path: "utilityshapes/pinchtuckshape", weight: 0.5 } ]);
+    assert.deepEqual(metadata.occludesModifiers.map(entry => ({ path: entry.path, weight: entry.weight })), [ { path: "utilityshapes/tucktopshape", weight: 1 } ]);
 
     // No member holds a null its type refuses, so the values make a new record with the same values.
+    // Each modifier is an object with its own GUID, which a new record makes anew: the values are equal without them.
     const values = metadata.GetValues();
-    assert.deepEqual(CjsAvatarPartMetaData.from(values).GetValues(), values);
+    assert.deepEqual(CjsAvatarPartMetaData.from(values).GetValues({ skipGUIDs: true }), metadata.GetValues({ skipGUIDs: true }));
 });
 
 test("only the two reviewed light YAML flags accept numeric boolean normalization", () =>

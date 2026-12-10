@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterFaceMappingEntry.js";
+import { BlueList } from "#blue";
+import { CjsCharacterFaceMappingEntry } from "./CjsCharacterFaceMappingEntry.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
@@ -26,6 +27,6 @@ export class CjsCharacterFaceMapping extends CjsCharacterRecord
 
     /** The joints' mappings, each named by its joint, the key in the file. */
     @type.list("CjsCharacterFaceMappingEntry")
-    value = [];
+    value = new BlueList(CjsCharacterFaceMappingEntry, { className: "CjsCharacterFaceMappingEntry" });
 
 }

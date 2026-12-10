@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataDouble.js";
+import { BlueList } from "#blue";
+import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
@@ -22,7 +23,7 @@ export class CjsCharacterFaceTweakSettings extends CjsCharacterRecord
 
     /** The wrinkle maps' fade-in powers, each named by its joint pair (or `default`), the key in the file. */
     @type.list("CjsDataDouble")
-    gammaCurves = [];
+    gammaCurves = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
 
     /** Authored numeric value, retained at JavaScript number precision. */
     @type.float64

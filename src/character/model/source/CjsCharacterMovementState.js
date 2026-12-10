@@ -1,4 +1,8 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsCharacterStaticState } from "./CjsCharacterStaticState.js";
+import { CjsCharacterKeymap } from "./CjsCharacterKeymap.js";
 
 // Resource pattern: res:/animation/*
 
@@ -15,9 +19,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "runningMod", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "staticStates", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "keymaplist", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterMovementState
+export class CjsCharacterMovementState extends ICjsGraphRoot
 {
 
     /** Authored string, retained without normalization of spelling. */
@@ -38,10 +43,10 @@ export class CjsCharacterMovementState
 
     /** Ordered authored static states. */
     @type.list("CjsCharacterStaticState")
-    staticStates = [];
+    staticStates = new BlueList(CjsCharacterStaticState, { className: "CjsCharacterStaticState" });
 
     /** Ordered authored input mappings. */
     @type.list("CjsCharacterKeymap")
-    keymaplist = [];
+    keymaplist = new BlueList(CjsCharacterKeymap, { className: "CjsCharacterKeymap" });
 
 }

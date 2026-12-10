@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/animation/*
 
@@ -15,9 +16,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "targetRotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "tolerance", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "executeRotation", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterTransition
+export class CjsCharacterTransition extends ICjsGraphRoot
 {
 
     /** Authored numeric value, retained at JavaScript number precision. */

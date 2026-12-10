@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterMaterial } from "./CjsCharacterMaterial.js";
 
 // Resource pattern: res:/graphics/character/*
 
@@ -19,6 +21,6 @@ export class CjsCharacterMaterialSet extends CjsCharacterRecord
 
     /** The file's materials, each named by its key. */
     @type.list("CjsCharacterMaterial")
-    Materials = [];
+    Materials = new BlueList(CjsCharacterMaterial, { className: "CjsCharacterMaterial" });
 
 }

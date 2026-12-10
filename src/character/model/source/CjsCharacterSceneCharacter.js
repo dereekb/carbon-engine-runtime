@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/animation_gstate/scenes/*
 
@@ -18,9 +19,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "prs_name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "prs_path", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "custom", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterSceneCharacter
+export class CjsCharacterSceneCharacter extends ICjsGraphRoot
 {
 
     /** Authored audio event name, not a resource path. */

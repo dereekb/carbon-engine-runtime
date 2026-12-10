@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterPoseTransform } from "./CjsCharacterPoseTransform.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -24,6 +26,6 @@ export class CjsCharacterBindPose extends CjsCharacterRecord
 
     /** The bind pose's bone records, each named by its bone. */
     @type.list("CjsCharacterPoseTransform")
-    value = [];
+    value = new BlueList(CjsCharacterPoseTransform, { className: "CjsCharacterPoseTransform" });
 
 }

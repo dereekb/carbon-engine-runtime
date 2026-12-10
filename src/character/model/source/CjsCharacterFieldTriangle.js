@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -11,9 +12,10 @@ import { meta, type } from "#schema";
   members: [
     [ meta.ATTR, "index", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "vertices", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterFieldTriangle
+export class CjsCharacterFieldTriangle extends ICjsGraphRoot
 {
 
     /** The triangle's key in the file. */

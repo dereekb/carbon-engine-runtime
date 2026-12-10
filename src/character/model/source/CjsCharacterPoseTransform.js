@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Additional discovery: basefemalebindpose.yaml, basemalebindpose.yaml
 // Resource pattern: res:/graphics/character/*
@@ -14,9 +15,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "orientation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "rotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "translation", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterPoseTransform
+export class CjsCharacterPoseTransform extends ICjsGraphRoot
 {
 
     /** The bone name, its key in the file. */

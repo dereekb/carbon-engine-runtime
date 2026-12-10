@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/animation/*
 
@@ -10,9 +11,10 @@ import { meta, type } from "#schema";
   members: [
     [ meta.ATTR, "input", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "state", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterKeymap
+export class CjsCharacterKeymap extends ICjsGraphRoot
 {
 
     /** Three authored integer input components (each -1, 0 or 1). */

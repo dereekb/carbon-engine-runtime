@@ -1,4 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsCharacterTransition } from "./CjsCharacterTransition.js";
 
 // Resource pattern: res:/animation/*
 
@@ -16,9 +19,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "transitions", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "minSpeed", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "camOffset", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterStaticState
+export class CjsCharacterStaticState extends ICjsGraphRoot
 {
 
     /** Authored string, retained without normalization of spelling. */
@@ -39,7 +43,7 @@ export class CjsCharacterStaticState
 
     /** Ordered authored transitions. */
     @type.list("CjsCharacterTransition")
-    transitions = [];
+    transitions = new BlueList(CjsCharacterTransition, { className: "CjsCharacterTransition" });
 
     /** Authored numeric value, retained at JavaScript number precision. */
     @type.float64

@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/scultpinglimits/*.yaml
 
@@ -13,9 +14,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "min", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "max", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterSculptingLimit
+export class CjsCharacterSculptingLimit extends ICjsGraphRoot
 {
 
     /** The shape name, its key in the file. */

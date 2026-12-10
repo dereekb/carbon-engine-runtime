@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataDouble.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -13,9 +15,10 @@ import "../../../global/data/CjsDataDouble.js";
   members: [
     [ meta.ATTR, "index", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterFieldVertexData
+export class CjsCharacterFieldVertexData extends ICjsGraphRoot
 {
 
     /** The vertex index, its key in the file. */
@@ -24,6 +27,6 @@ export class CjsCharacterFieldVertexData
 
     /** Its named values, in file order. */
     @type.list("CjsDataDouble")
-    parameters = [];
+    parameters = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
 
 }

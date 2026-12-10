@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataDouble.js";
+import { BlueList } from "#blue";
+import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 // Resource pattern: res:/graphics/character/unique/characterselect/*
@@ -25,6 +26,6 @@ export class CjsCharacterBlendShapes extends CjsCharacterRecord
 
     /** The blend shapes' weights, each named by its shape, the key in the file. */
     @type.list("CjsDataDouble")
-    value = [];
+    value = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
 
 }

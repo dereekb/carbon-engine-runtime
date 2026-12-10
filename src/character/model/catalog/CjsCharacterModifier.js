@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One modifier of a part's metadata, as the character format reads it (`CjsCharacterYamlFormat.decodeModifier`):
@@ -10,9 +11,10 @@ import { meta, type } from "#schema";
   members: [
     [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterModifier
+export class CjsCharacterModifier extends ICjsGraphRoot
 {
 
     /** The modifier's path, as written. */

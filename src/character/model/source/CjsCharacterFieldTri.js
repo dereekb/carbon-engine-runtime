@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterFieldTriCorner.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsCharacterFieldTriCorner } from "./CjsCharacterFieldTriCorner.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -12,13 +14,14 @@ import "./CjsCharacterFieldTriCorner.js";
   name: "CjsCharacterFieldTri",
   members: [
     [ meta.ATTR, "corners", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterFieldTri
+export class CjsCharacterFieldTri extends ICjsGraphRoot
 {
 
     /** Its corners, in file order. */
     @type.list("CjsCharacterFieldTriCorner")
-    corners = [];
+    corners = new BlueList(CjsCharacterFieldTriCorner, { className: "CjsCharacterFieldTriCorner" });
 
 }

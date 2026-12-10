@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -12,9 +13,10 @@ import { meta, type } from "#schema";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "female", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "male", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterAnimationDataEntry
+export class CjsCharacterAnimationDataEntry extends ICjsGraphRoot
 {
 
     /** The entry name, its key in the file. */

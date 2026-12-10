@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterAnimationOffset.js";
+import { BlueList } from "#blue";
+import { CjsCharacterAnimationOffset } from "./CjsCharacterAnimationOffset.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 // Resource pattern: res:/graphics/character/unique/characterselect/*
@@ -25,6 +26,6 @@ export class CjsCharacterAnimationOffsets extends CjsCharacterRecord
 
     /** The bones' offsets, each named by its bone, the key in the file. */
     @type.list("CjsCharacterAnimationOffset")
-    value = [];
+    value = new BlueList(CjsCharacterAnimationOffset, { className: "CjsCharacterAnimationOffset" });
 
 }

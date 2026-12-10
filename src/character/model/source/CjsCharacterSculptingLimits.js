@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterSculptingLimit.js";
+import { BlueList } from "#blue";
+import { CjsCharacterSculptingLimit } from "./CjsCharacterSculptingLimit.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/scultpinglimits/*
@@ -30,6 +31,6 @@ export class CjsCharacterSculptingLimits extends CjsCharacterRecord
 
     /** The shapes' limits, each named by its shape, the key in the file (a repeated key keeps its last pair). */
     @type.list("CjsCharacterSculptingLimit")
-    limits = [];
+    limits = new BlueList(CjsCharacterSculptingLimit, { className: "CjsCharacterSculptingLimit" });
 
 }

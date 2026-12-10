@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterAnimationDataEntry } from "./CjsCharacterAnimationDataEntry.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -24,6 +26,6 @@ export class CjsCharacterAnimationData extends CjsCharacterRecord
 
     /** The file's entries, each named by its key. */
     @type.list("CjsCharacterAnimationDataEntry")
-    value = [];
+    value = new BlueList(CjsCharacterAnimationDataEntry, { className: "CjsCharacterAnimationDataEntry" });
 
 }

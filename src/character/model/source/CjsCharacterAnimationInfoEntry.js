@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataDouble.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataDouble } from "../../../global/data/CjsDataDouble.js";
 
 // Resource pattern: res:/animation/*
 
@@ -18,9 +20,10 @@ import "../../../global/data/CjsDataDouble.js";
     [ meta.ATTR, "startDistance", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "synchronized", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "id", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterAnimationInfoEntry
+export class CjsCharacterAnimationInfoEntry extends ICjsGraphRoot
 {
 
     /** The animation name, its key in the file. */
@@ -33,7 +36,7 @@ export class CjsCharacterAnimationInfoEntry
 
     /** Its control parameters, each named by its key in the file. */
     @type.list("CjsDataDouble")
-    ControlParameters = [];
+    ControlParameters = new BlueList(CjsDataDouble, { className: "CjsDataDouble" });
 
     /** Authored string, retained without normalization of spelling. */
     @type.string

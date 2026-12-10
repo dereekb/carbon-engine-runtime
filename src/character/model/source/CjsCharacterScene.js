@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterSceneCharacter } from "./CjsCharacterSceneCharacter.js";
 
 // Resource pattern: res:/animation_gstate/scenes/*
 
@@ -19,6 +21,6 @@ export class CjsCharacterScene extends CjsCharacterRecord
 
     /** Ordered authored character records. */
     @type.list("CjsCharacterSceneCharacter")
-    characters = [];
+    characters = new BlueList(CjsCharacterSceneCharacter, { className: "CjsCharacterSceneCharacter" });
 
 }

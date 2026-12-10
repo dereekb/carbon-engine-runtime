@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/graphics/character/unique/characterselect/*/animationoffsets.yaml
 
@@ -12,9 +13,10 @@ import { meta, type } from "#schema";
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterAnimationOffset
+export class CjsCharacterAnimationOffset extends ICjsGraphRoot
 {
 
     /** The bone name, its key in the file. */

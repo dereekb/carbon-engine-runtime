@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 // Resource pattern: res:/graphics/character/global/facesetup/*
 
@@ -13,9 +14,10 @@ import { meta, type } from "#schema";
   members: [
     [ meta.ATTR, "vertex", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterFieldTriCorner
+export class CjsCharacterFieldTriCorner extends ICjsGraphRoot
 {
 
     /** The vertex index (`CjsCharacterField.VertPositions`). */

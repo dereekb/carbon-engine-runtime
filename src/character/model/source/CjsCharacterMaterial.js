@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataString.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
 
 // Resource pattern: res:/graphics/character/*
 
@@ -13,9 +15,10 @@ import "../../../global/data/CjsDataString.js";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "Attributes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "Textures", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterMaterial
+export class CjsCharacterMaterial extends ICjsGraphRoot
 {
 
     /** The material name, its key in the file. */
@@ -28,6 +31,6 @@ export class CjsCharacterMaterial
 
     /** Its textures by name. Every shipped file writes none (`Textures: {}`), so the value's type is not evidenced; it is read as a string (a number or list warns and reads "", a mapping reads as its text). */
     @type.list("CjsDataString")
-    Textures = [];
+    Textures = new BlueList(CjsDataString, { className: "CjsDataString" });
 
 }

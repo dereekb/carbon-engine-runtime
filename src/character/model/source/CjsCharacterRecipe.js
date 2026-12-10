@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterRecipeModifier } from "./CjsCharacterRecipeModifier.js";
 
 // Resource pattern: res:/graphics/character/*
 
@@ -34,6 +36,6 @@ export class CjsCharacterRecipe extends CjsCharacterRecord
 
     /** The file's modifier records, in file order. */
     @type.list("CjsCharacterRecipeModifier")
-    modifiers = [];
+    modifiers = new BlueList(CjsCharacterRecipeModifier, { className: "CjsCharacterRecipeModifier" });
 
 }

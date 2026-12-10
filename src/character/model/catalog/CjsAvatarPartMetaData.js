@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterModifier } from "./CjsCharacterModifier.js";
 
 /**
  * Authored metadata associated with one character part source.
@@ -58,10 +60,10 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
     numColorAreas = -1;
 
     @type.list("CjsCharacterModifier")
-    dependantModifiers = [];
+    dependantModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
 
     @type.list("CjsCharacterModifier")
-    occludesModifiers = [];
+    occludesModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
 
     /** The part's sound tag; 0 when the file states none. */
     @type.int32

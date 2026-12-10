@@ -1,5 +1,10 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { CjsCharacterType } from "../source/CjsCharacterType.js";
+import { CjsCharacterColorVariation } from "../source/CjsCharacterColorVariation.js";
+import { CjsProjectedDecal } from "./CjsProjectedDecal.js";
+import { CjsCharacterModifier } from "./CjsCharacterModifier.js";
 
 /** Character library value record; no resource decoding or character construction. */
 @meta.define({
@@ -36,22 +41,22 @@ export class CjsCharacterPart extends CjsCharacterRecord
 
     /** The part's types, each identified by its library ID (`_pdpID`, its file). */
     @type.list("CjsCharacterType")
-    types = [];
+    types = new BlueList(CjsCharacterType, { className: "CjsCharacterType" });
 
     /** The part's colour variations, each identified by its library ID (`_pdpID`, its file). */
     @type.list("CjsCharacterColorVariation")
-    colorVariations = [];
+    colorVariations = new BlueList(CjsCharacterColorVariation, { className: "CjsCharacterColorVariation" });
 
     /** The part's projections, each identified by its library ID (`_pdpID`, its file). */
     @type.list("paperDoll.ProjectedDecal")
-    projectedDecals = [];
+    projectedDecals = new BlueList(CjsProjectedDecal, { className: "paperDoll.ProjectedDecal" });
 
     /** Parsed dependencies beside the raw metadata strings. */
     @type.list("CjsCharacterModifier")
-    dependantModifiers = [];
+    dependantModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
 
     /** Parsed occlusions beside the raw metadata strings. */
     @type.list("CjsCharacterModifier")
-    occludesModifiers = [];
+    occludesModifiers = new BlueList(CjsCharacterModifier, { className: "CjsCharacterModifier" });
 
 }
