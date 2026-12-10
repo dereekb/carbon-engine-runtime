@@ -2201,7 +2201,7 @@ export class CjsAvatarFactory
             rules: { fitting: data.rules.fitting },
             foundation: data.foundation,
             morphTarget: data.morphTarget,
-            archetype: { strength: part.strength, sculpt: Object.fromEntries(part.sculpt) },
+            archetype: { strength: part.strength, sculpt: Object.fromEntries(part.sculpt.map(row => [ row.name, row.value ])) },
             parts
         };
     }

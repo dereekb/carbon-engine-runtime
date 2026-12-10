@@ -584,7 +584,8 @@ test("a definition's values load back into a controller whose definition gives e
         assert.deepEqual(stored, values, sex + ": the values survive JSON");
         const second = Controller(), avatar = await second.controller.LoadValues(stored);
         t.after(() => avatar.Destruct());
-        assert.deepEqual(second.controller.GetDefinition().GetValues(), values, sex + ": the loaded definition gives equal values");
+        // Each sculpt entry is an object with its own GUID, which a load makes anew: the values are equal without them.
+        assert.deepEqual(second.controller.GetDefinition().GetValues({ skipGUIDs: true }), controller.GetDefinition().GetValues({ skipGUIDs: true }), sex + ": the loaded definition gives equal values");
 
         const loaded = avatar.GetFrontDoll();
         await UntilGood(device, loaded);

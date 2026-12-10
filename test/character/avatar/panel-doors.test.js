@@ -196,6 +196,12 @@ function TodayPalette(path, specular)
     return read;
 }
 
+/** A part's sculpt (`CjsAvatarPart.sculpt`, a list of name and weight) as a Map from morph name to weight. */
+const Sculpt = list => new Map(Array.from(list, row => [ row.name, row.value ]));
+
+/** Sculpt values, a list of name and weight, from a plain object of weights by morph name. */
+const SculptRows = weights => Object.entries(weights).map(([ name, value ]) => ({ name, value }));
+
 test("the controller hands each panel door on to the avatar factory, with the definition's sex", async () =>
 {
     const calls = [], factory = {};
@@ -256,7 +262,7 @@ test("the sculpt range setting: free within the data's range (-1..1 shipped) by 
     definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/cdshape" }));
     controller._definition = definition;
     controller._SetPartValues = (name, values) => definition.GetPart(name).SetValues(values);
-    const sculpt = () => Object.fromEntries(definition.GetPart("archetype").sculpt);
+    const sculpt = () => Object.fromEntries(Sculpt(definition.GetPart("archetype").sculpt));
 
     // Free: a face morph goes below its limits' 0 and above their greatest, to the range and no further.
     controller.SetSculpt({ Chin_forwardShape: -0.5, NoseTip_upShape: 3, fatShape: -2.5 });
@@ -277,7 +283,7 @@ test("the sculpt range setting: free within the data's range (-1..1 shipped) by 
     controller.SetSculpt({ Chin_forwardShape: 0.5, NoseTip_upShape: -3 });
     assert.deepEqual(sculpt(), { chin_forwardshape: Math.fround(0.14), nosetip_upshape: -1, fatshape: -1.5 });
     controller.SetSculpt({ Chin_forwardShape: -1 });
-    assert.equal(definition.GetPart("archetype").sculpt.has("chin_forwardshape"), false);
+    assert.equal(Sculpt(definition.GetPart("archetype").sculpt).has("chin_forwardshape"), false);
 });
 
 test("the sculpt range setting over each sex's real limits", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
@@ -293,14 +299,14 @@ test("the sculpt range setting over each sex's real limits", { skip: resources.s
 
         // Free by default: -0.5 stays, -3 stops at the range's -1; held: 0, so the morph leaves the sculpt.
         controller.SetSculpt({ Chin_forwardShape: -0.5 });
-        assert.equal(controller.GetDefinition().GetPart("archetype").sculpt.get("chin_forwardshape"), -0.5, sex);
+        assert.equal(Sculpt(controller.GetDefinition().GetPart("archetype").sculpt).get("chin_forwardshape"), -0.5, sex);
         controller.SetSculpt({ Chin_forwardShape: -3 });
-        assert.equal(controller.GetDefinition().GetPart("archetype").sculpt.get("chin_forwardshape"), -1, sex);
+        assert.equal(Sculpt(controller.GetDefinition().GetPart("archetype").sculpt).get("chin_forwardshape"), -1, sex);
         CjsAvatarController.characterSculptRestricted = true;
         controller.SetSculpt({ Chin_forwardShape: -1 });
-        assert.equal(controller.GetDefinition().GetPart("archetype").sculpt.has("chin_forwardshape"), false, sex);
+        assert.equal(Sculpt(controller.GetDefinition().GetPart("archetype").sculpt).has("chin_forwardshape"), false, sex);
         controller.SetSculpt({ Chin_forwardShape: 5 });
-        assert.equal(controller.GetDefinition().GetPart("archetype").sculpt.get("chin_forwardshape"), Math.fround(face.max), sex);
+        assert.equal(Sculpt(controller.GetDefinition().GetPart("archetype").sculpt).get("chin_forwardshape"), Math.fround(face.max), sex);
     }
 });
 
@@ -589,7 +595,7 @@ test("the morph groups and fitting weights, both sexes' default dolls, equal Gra
         {
             controller._SetPartValues = (name, values) => definition.GetPart(name).SetValues(values);
             controller.SetSculptControl("weight", -0.5);
-            const sculpt = definition.GetPart("archetype").sculpt;
+            const sculpt = Sculpt(definition.GetPart("archetype").sculpt);
             assert.equal(sculpt.get("thinshape"), 0.5);
             assert.equal(sculpt.get("fatshape") ?? 0, 0);
         }

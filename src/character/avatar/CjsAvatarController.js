@@ -400,13 +400,16 @@ export class CjsAvatarController
 
     /**
      * Puts the sculpt back to the sex's default: the archetype's part takes the sculpt its default part has (none), as
-     * `SetSculpt` writes it (`_SetPartValues`).
+     * `SetSculpt` writes it (`_SetPartValues`): each entry it holds is deleted and each default one added, the edits
+     * a held list takes by GUID.
      * @returns {void}
      */
     ResetSculpt()
     {
         const archetype = this._factory.GetArchetypeName(), fresh = this._factory.ReadDefault(this._definition.sex).GetPart(archetype);
-        this._SetPartValues(archetype, { sculpt: fresh === null ? {} : Object.fromEntries(fresh.sculpt) });
+        const edits = this._definition.GetPart(archetype).sculpt.map(row => ({ _guid: row.GetGuid(), _delete: true }));
+        if (fresh !== null) for (const row of fresh.sculpt) edits.push({ name: row.name, value: row.value });
+        this._SetPartValues(archetype, { sculpt: edits });
     }
 
     /**
@@ -858,22 +861,22 @@ export class CjsAvatarController
         // The limits and default morphs name each morph in the bake's spelling already.
         const limits = this._GetSculptLimits(), defaults = this._GetDefaultMorphs();
 
-        // The part's sculpt, keyed in the bake's spelling, then the weights clamped and laid over it; a weight it
-        // already bakes is no edit.
-        const sculpt = new Map(part.sculpt);
-        let changed = false;
+        // The weights clamped and laid over the part's sculpt, as the edits a held list takes by GUID: an entry it holds
+        // is deleted, and a changed or new weight added as a new entry, so the part hears its list change (an entry
+        // edited in place would tell only the entry); a weight it already bakes is no edit.
+        const edits = [];
         for (const name in weights)
         {
             const key = name.toLowerCase(), range = this._GetSculptRange(key, limits);
             const weight = Math.fround(Math.min(range.max, Math.max(range.min, weights[name])));
-            if (weight === this._GetSculptWeight(key, sculpt, defaults)) continue;
-            if (weight === 0 && !defaults.has(key)) sculpt.delete(key);
-            else sculpt.set(key, weight);
-            changed = true;
+            if (weight === this._GetSculptWeight(key, part.sculpt, defaults)) continue;
+            const row = part.sculpt.find(entry => entry.name === key);
+            if (row !== undefined) edits.push({ _guid: row.GetGuid(), _delete: true });
+            if (weight !== 0 || defaults.has(key)) edits.push({ name: key, value: weight });
         }
-        if (!changed) return;
+        if (edits.length === 0) return;
 
-        this._SetPartValues(archetype, { sculpt: Object.fromEntries(sculpt) });
+        this._SetPartValues(archetype, { sculpt: edits });
     }
 
     /**
@@ -892,13 +895,14 @@ export class CjsAvatarController
      * A morph's current weight, as a sculpt edit compares a new one with it (`SetSculpt`) and the panel shows it
      * (`GetSculptControlData`, `GetMorphListData`): its sculpt, else the sex's default morph, else 0.
      * @param {string} key The morph's name in the bake's spelling.
-     * @param {Map<string, number>} sculpt The archetype part's sculpt, or the copy of it an edit is writing.
+     * @param {Iterable<{ name: string, value: number }>} sculpt The archetype part's sculpt (`CjsAvatarPart.sculpt`).
      * @param {Map<string, number>} defaults The sex's default morphs (`_GetDefaultMorphs`).
      * @returns {number}
      */
     _GetSculptWeight(key, sculpt, defaults)
     {
-        return sculpt.get(key) ?? defaults.get(key) ?? 0;
+        for (const row of sculpt) if (row.name === key) return row.value;
+        return defaults.get(key) ?? 0;
     }
 
     /**

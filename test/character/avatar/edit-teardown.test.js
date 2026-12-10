@@ -192,12 +192,18 @@ function Definition()
 {
     const definition = new CjsAvatarDefinition();
     definition.sex = "female";
-    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/a", sculpt: { fatshape: 0.5, cheeksupper_rightshape: 0.75 } }));
+    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/a", sculpt: SculptRows({ fatshape: 0.5, cheeksupper_rightshape: 0.75 }) }));
     definition.SetPart("skin", CjsAvatarPart.from({ option: "skin/a" }));
     for (const name of definition.GetPartTypeNames()) definition.GetPart(name).ClearDirty();
     definition.ClearDirty();
     return definition;
 }
+
+/** A part's sculpt (`CjsAvatarPart.sculpt`, a list of name and weight) as a Map from morph name to weight. */
+const Sculpt = list => new Map(Array.from(list, row => [ row.name, row.value ]));
+
+/** Sculpt values, a list of name and weight, from a plain object of weights by morph name. */
+const SculptRows = weights => Object.entries(weights).map(([ name, value ]) => ({ name, value }));
 
 test("SetSculpt keys each morph in lower case and updates the doll without loading records", t =>
 {
@@ -209,21 +215,21 @@ test("SetSculpt keys each morph in lower case and updates the doll without loadi
 
     // A caller's spelling of a morph the part holds: one key, taken out at 0.
     controller.SetSculpt({ fatShape: 0 });
-    assert.deepEqual(Object.fromEntries(archetype.sculpt), { cheeksupper_rightshape: 0.75 });
+    assert.deepEqual(Object.fromEntries(Sculpt(archetype.sculpt)), { cheeksupper_rightshape: 0.75 });
     assert.deepEqual(calls, [ [ "UpdateSlots", doll, [ "archetype" ] ] ], "no record load: the one door");
     assert.equal(archetype.IsDirty(), false, "the flags are taken");
 
     // Any spelling, clamped to the limit the files spell otherwise.
     calls.length = 0;
     controller.SetSculpt({ FATSHAPE: 3 });
-    assert.equal(archetype.sculpt.get("fatshape"), 1);
+    assert.equal(Sculpt(archetype.sculpt).get("fatshape"), 1);
     controller.SetSculpt({ FatShape: 1, CHEEKSUPPER_RIGHTSHAPE: 0.75 });
     assert.equal(calls.length, 1, "the weights it already bakes are no edit");
 
     // A default morph keeps its 0.
     controller.SetSculpt({ thinShape: 0 });
-    assert.equal(archetype.sculpt.get("thinshape"), 0);
-    assert.deepEqual(Array.from(archetype.sculpt.keys()).sort(), [ "cheeksupper_rightshape", "fatshape", "thinshape" ]);
+    assert.equal(Sculpt(archetype.sculpt).get("thinshape"), 0);
+    assert.deepEqual(Array.from(Sculpt(archetype.sculpt).keys()).sort(), [ "cheeksupper_rightshape", "fatshape", "thinshape" ]);
 });
 
 test("SetColors updates the doll without loading records; an update that throws leaves the part flags set", async () =>

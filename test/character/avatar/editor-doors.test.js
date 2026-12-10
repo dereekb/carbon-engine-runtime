@@ -16,8 +16,7 @@ function setup(t, sex, restricted)
     definition.sex = sex;
     body.option = "archetypes/synthetic";
     body.strength = 0.75;
-    body.sculpt.set("face", 0.25);
-    body.sculpt.set("thin", 0.5);
+    body.SetValues({ sculpt: SculptRows({ face: 0.25, thin: 0.5 }) });
     outfit.option = "synthetic-shirt";
     outfit.palette = "synthetic-palette";
     definition.SetPart("archetype", body);
@@ -58,10 +57,10 @@ for (const sex of ["female", "male"])
         const { controller, definition, body, outfit, updates } = setup(t, sex, true);
         const before = outfit.GetValues();
         controller.SetSculpt({ heavy: 2, thin: 0, muscle: -1 });
-        assert.equal(body.sculpt.get("heavy"), 0.75);
-        assert.equal(body.sculpt.get("thin"), 0, "explicit zero overrides the default morph");
-        assert.equal(body.sculpt.get("muscle"), 0.125);
-        assert.equal(body.sculpt.get("face"), 0.25);
+        assert.equal(Sculpt(body.sculpt).get("heavy"), 0.75);
+        assert.equal(Sculpt(body.sculpt).get("thin"), 0, "explicit zero overrides the default morph");
+        assert.equal(Sculpt(body.sculpt).get("muscle"), 0.125);
+        assert.equal(Sculpt(body.sculpt).get("face"), 0.25);
         assert.equal(body.option, "archetypes/synthetic");
         assert.equal(body.strength, 0.75);
         assert.equal(definition.sex, sex);
@@ -73,13 +72,19 @@ for (const sex of ["female", "male"])
     });
 }
 
+/** A part's sculpt (`CjsAvatarPart.sculpt`, a list of name and weight) as a Map from morph name to weight. */
+const Sculpt = list => new Map(Array.from(list, row => [ row.name, row.value ]));
+
+/** Sculpt values, a list of name and weight, from a plain object of weights by morph name. */
+const SculptRows = weights => Object.entries(weights).map(([ name, value ]) => ({ name, value }));
+
 test("SetSculpt retains unrestricted ranges and SetScale remains an ordinary unrestricted door", t =>
 {
     const { controller, body, definition, updates, doll } = setup(t, "female", false);
     controller.SetSculpt({ heavy: 0, thin: 9, muscle: -9 });
-    assert.equal(body.sculpt.has("heavy"), false);
-    assert.equal(body.sculpt.get("thin"), 2);
-    assert.equal(body.sculpt.get("muscle"), -2);
+    assert.equal(Sculpt(body.sculpt).has("heavy"), false);
+    assert.equal(Sculpt(body.sculpt).get("thin"), 2);
+    assert.equal(Sculpt(body.sculpt).get("muscle"), -2);
     assert.equal(updates.mock.calls.length, 1);
     controller.SetScale(3);
     assert.equal(definition.scale, 3);

@@ -144,6 +144,12 @@ async function UntilGood(device, doll)
     throw new Error("the doll never became good");
 }
 
+/** A part's sculpt (`CjsAvatarPart.sculpt`, a list of name and weight) as a Map from morph name to weight. */
+const Sculpt = list => new Map(Array.from(list, row => [ row.name, row.value ]));
+
+/** Sculpt values, a list of name and weight, from a plain object of weights by morph name. */
+const SculptRows = weights => Object.entries(weights).map(([ name, value ]) => ({ name, value }));
+
 test("the section fields' labels are the old part classes' for every class that has the field", () =>
 {
     const { mgr } = Controller(), rows = new Map(mgr.GetGenericData().sectionFields.map(row => [ row.name, row.label ]));
@@ -325,7 +331,7 @@ test("the catalogue refuses a section map that places a section twice or not at 
     assert.throws(() => mgr.SetData(twice), /places section hair 2 times, not once/u);
 
     const missing = CjsAvatarDataMgr.shippedData();
-    missing.generic.sectionMap[2].contents = [];
+    missing.generic.sectionMap[2].contents.Remove(-1);
     assert.throws(() => mgr.SetData(missing), /places section eyes 0 times, not once/u);
 
     const unknown = CjsAvatarDataMgr.shippedData();
@@ -594,7 +600,7 @@ test("the sculpt groups and controls carry their titles, and each group's morphs
             for (const morph of morphs)
             {
                 assert.equal(morph.label, spelled.get(morph.name).replace(/Shape$/u, "").replaceAll("_", " "), sex + " " + morph.name);
-                const sculpt = definition.GetPart("archetype").sculpt;
+                const sculpt = Sculpt(definition.GetPart("archetype").sculpt);
                 assert.equal(morph.weight, sculpt.get(morph.name) ?? defaults.get(morph.name) ?? 0, sex + " " + morph.name + " weight");
                 assert.deepEqual({ min: morph.min, max: morph.max }, controller.GetSculptRangeData(morph.name), sex + " " + morph.name + " range");
             }
@@ -834,7 +840,7 @@ test("a part's values come as a plain copy, never the live part", { skip, timeou
         for (const key of [ "enabled", "option", "tuck", "overridable", "palette", "secondaryPalette", "customColors", "weight", "strength" ])
             assert.ok(data[key] === part[key], name + " " + key);
         assert.deepEqual(data.color1, Array.from(part.color1), name + " color1");
-        if (part.sculpt.size > 0) assert.deepEqual(data.sculpt, Object.fromEntries(part.sculpt), name + " sculpt");
+        if (part.sculpt.length > 0) assert.deepEqual(Object.fromEntries(Sculpt(data.sculpt)), Object.fromEntries(Sculpt(part.sculpt)), name + " sculpt");
 
         // Changing the copy leaves the part.
         data.option = "changed";

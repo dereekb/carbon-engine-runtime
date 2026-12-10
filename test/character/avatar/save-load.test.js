@@ -226,7 +226,8 @@ async function AssertLoadsBack(t, device, context, jobs, controller, doll, label
 
     const second = Controller(), avatar = await second.controller.LoadValues(stored);
     t.after(() => avatar.Destruct());
-    assert.deepEqual(second.controller.GetDefinition().GetValues(), values, label + ": the loaded definition gives equal values");
+    // Each sculpt entry is an object with its own GUID, which a load makes anew: the values are equal without them.
+    assert.deepEqual(second.controller.GetDefinition().GetValues({ skipGUIDs: true }), controller.GetDefinition().GetValues({ skipGUIDs: true }), label + ": the loaded definition gives equal values");
     const loaded = avatar.GetFrontDoll();
     await UntilGood(device, loaded);
     await ComposeUntilDone(loaded, context, jobs);

@@ -2,7 +2,7 @@
 // with, as `EveSOFDNA::ValidateContent` checks a DNA's names (EveSOFDNA.cpp:130-199); the lists Graphene's panel
 // shows: the tuck states and sculpt limits, each equal to the old library's answers for the same
 // records, and the sculpt zones, equal to the literal tables pinned below; the controller handing each on to the avatar factory; and the
-// archetype part's sculpt map, round-tripping through the values a definition is read from and written to.
+// archetype part's sculpt list, round-tripping through the values a definition is read from and written to.
 //
 // Game files are never committed. The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
@@ -116,38 +116,43 @@ function TodayOptions(today, sex, name)
     return new Map(Object.entries(options));
 }
 
-test("the archetype's sculpt map has an empty default and round-trips through the part's values", () =>
+/** A part's sculpt (`CjsAvatarPart.sculpt`, a list of name and weight) as a Map from morph name to weight. */
+const Sculpt = list => new Map(Array.from(list, row => [ row.name, row.value ]));
+
+/** Sculpt values, a list of name and weight, from a plain object of weights by morph name. */
+const SculptRows = weights => Object.entries(weights).map(([ name, value ]) => ({ name, value }));
+
+test("the archetype's sculpt list has an empty default and round-trips through the part's values", () =>
 {
     const fresh = new CjsAvatarPart();
-    assert.ok(fresh.sculpt instanceof Map);
-    assert.equal(fresh.sculpt.size, 0);
+    assert.equal(fresh.sculpt.length, 0);
 
     // The values a definition's parts are read from (`CjsAvatarFactory.ReadRecipe`, `ReadDefault`).
     const weights = { CheeksUpper_rightShape: 0.5, NoseTip_upShape: -1.25, fatShape: 0.75 };
-    const part = CjsAvatarPart.from({ option: "archetypes/cdshape", sculpt: weights });
-    assert.deepEqual(Object.fromEntries(part.sculpt), weights);
+    const part = CjsAvatarPart.from({ option: "archetypes/cdshape", sculpt: SculptRows(weights) });
+    assert.deepEqual(Object.fromEntries(Sculpt(part.sculpt)), weights);
 
     // Written out as values and read back, and copied, it is equal and its own.
     const values = part.GetValues();
     const read = CjsAvatarPart.from(values);
-    assert.deepEqual(Object.fromEntries(read.sculpt), weights);
+    assert.deepEqual(Object.fromEntries(Sculpt(read.sculpt)), weights);
     assert.notEqual(read.sculpt, part.sculpt);
     const copy = part.Clone();
-    assert.deepEqual(Object.fromEntries(copy.sculpt), weights);
-    copy.sculpt.set("fatShape", 0);
-    assert.equal(part.sculpt.get("fatShape"), 0.75);
+    assert.deepEqual(Object.fromEntries(Sculpt(copy.sculpt)), weights);
+    copy.SetValues({ sculpt: [ { _guid: copy.sculpt.find(row => row.name === "fatShape").GetGuid(), value: 0 } ] });
+    assert.equal(Sculpt(part.sculpt).get("fatShape"), 0.75);
 
     // A part type that does not sculpt keeps the default through the same trip.
     const plain = CjsAvatarPart.from(CjsAvatarPart.from({ option: "basic" }).GetValues());
-    assert.equal(plain.sculpt.size, 0);
+    assert.equal(plain.sculpt.length, 0);
 
     // Set through the attribute set, it notifies, as the other members do.
     const definition = new CjsAvatarDefinition();
     definition.SetPart("archetype", part);
     part.ClearDirty();
     definition.ClearDirty();
-    part.SetValues({ sculpt: { fatShape: 1 } });
-    assert.equal(part.sculpt.get("fatShape"), 1);
+    part.SetValues({ sculpt: [ { _guid: part.sculpt.find(row => row.name === "fatShape").GetGuid(), _delete: true }, { name: "fatShape", value: 1 } ] });
+    assert.equal(Sculpt(part.sculpt).get("fatShape"), 1);
     assert.equal(part.IsDirty(), true);
     assert.equal(definition.IsDirty(), true);
 });

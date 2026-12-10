@@ -243,7 +243,7 @@ function Picker(hits, zone, morphs)
     const controller = new CjsAvatarController();
     controller.SetFactory(factory);
     const definition = new CjsAvatarDefinition();
-    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/cdshape", sculpt: { nosetip_upshape: 0.5 } }));
+    definition.SetPart("archetype", CjsAvatarPart.from({ option: "archetypes/cdshape", sculpt: [ { name: "nosetip_upshape", value: 0.5 } ] }));
     controller._definition = definition;
     controller._avatar = avatar;
 

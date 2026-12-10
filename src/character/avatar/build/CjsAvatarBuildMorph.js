@@ -428,7 +428,7 @@ export class CjsAvatarBuildMorph
      * `decodeModifier`), the sculpt as `CjsAvatarController.SetSculpt` writes it.
      * @param {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs.
      * @param {Object<string, number>} fitting The fitting weights, by lower-case name.
-     * @param {Map<string, number>} sculpt The archetype's sculpt, by lower-case morph name (`CjsAvatarPart.sculpt`).
+     * @param {Iterable<{ name: string, value: number }>} sculpt The archetype's sculpt, each a lower-case morph name and its weight (`CjsAvatarPart.sculpt`).
      * @returns {Map<string, number>}
      */
     static namedWeights(defaultMorphs, fitting, sculpt)
@@ -436,7 +436,7 @@ export class CjsAvatarBuildMorph
         const named = new Map();
         for (const entry of defaultMorphs) named.set(entry.name, entry.value);
         for (const name in fitting) named.set(name, fitting[name]);
-        for (const [ name, weight ] of sculpt) named.set(name, weight);
+        for (const row of sculpt) named.set(row.name, row.value);
         return named;
     }
 

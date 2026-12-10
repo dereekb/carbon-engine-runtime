@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import { INotify, IsMatch } from "#blue";
+import { INotify, IsMatch, BlueList } from "#blue";
+import { CjsDataFloat } from "../../global/data/CjsDataFloat.js";
 import { vec4 } from "#math/vec4";
 
 /**
@@ -169,11 +170,11 @@ export class CjsAvatarPart extends INotify
      * The archetype's sculpt: a weight per morph, by its name in lower case, the spelling the bake keys by
      * (`cheeksupper_rightshape`), laid over the sex's default morphs and the fitting (`CjsAvatarBuildMorph.namedWeights`,
      * which compares the names as they are); set through the controller's `SetSculpt`, which reads a caller's names in
-     * lower case. Only the weights set on this character.
-     * @type {Map<string, number>}
+     * lower case. Only the weights set on this character: each entry's `name` is the morph, its `value` the weight.
+     * @type {BlueList<CjsDataFloat>}
      */
-    @type.map("float32")
-    sculpt = new Map();
+    @type.list("CjsDataFloat")
+    sculpt = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * The part folder below the sex's root that a recipe names when no `.type` presets its entry, or empty. Persisted,

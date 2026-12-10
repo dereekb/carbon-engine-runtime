@@ -117,13 +117,14 @@ export class CjsAvatarDefinition
      *
      * Ours: the Blue wrappers' `GetValues` (every member; runtime `src/wrap/README.md`), for a definition, which is not on
      * the graph.
+     * @param {object} [options] Handed to each part's and modifier's `GetValues` (`skipGUIDs`).
      * @returns {CjsAvatarDefinitionValues} A new object.
      */
-    GetValues()
+    GetValues(options)
     {
         const parts = {};
-        for (const [ name, part ] of this._parts) parts[name] = part.GetValues();
-        return { sex: this.sex, scale: this.scale, modifiers: this.modifiers.map(modifier => modifier.GetValues()), parts };
+        for (const [ name, part ] of this._parts) parts[name] = part.GetValues(options);
+        return { sex: this.sex, scale: this.scale, modifiers: this.modifiers.map(modifier => modifier.GetValues(options)), parts };
     }
 
     /**
