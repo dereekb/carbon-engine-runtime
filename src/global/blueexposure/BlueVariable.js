@@ -1194,7 +1194,7 @@ export class BlueVariable
    * Carbon: ConvertFromPython<PYOBJECTPTR> (blueexposure/BlueVariable.cpp:606-613) and the script callback's
    * extraction (:998-1002): any object is held.
    *
-   * @adapted A JavaScript value stands for a Python object.
+   * @adapted The member holds a JavaScript value as given (`type.jsObject`); there is no Python object.
    * @param {object} entry The row.
    * @param {object} holder The holder.
    * @param {string|number} key The slot.

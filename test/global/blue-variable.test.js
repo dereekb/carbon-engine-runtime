@@ -17,7 +17,7 @@ const row = type => VarEntry.create__TypedMember(Object, "value", { role: "membe
 const LEAF_TYPES = [
   "float32", "float64", "boolean", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64",
   "string", "wstring", "path", "wpath", "expression", "cstring", "wcstring", "reference", "wreference",
-  "sharedString", "sharedStringW", "pyObject", "scriptCallback", "vec2", "vec3", "vec4", "quat", "color", "mat3", "mat4",
+  "sharedString", "sharedStringW", "jsObject", "pyObject", "scriptCallback", "vec2", "vec3", "vec4", "quat", "color", "mat3", "mat4",
   "float32Array", "vec2d", "vec3d", "vec4d", "float64Array", "vec3i", "int8Array", "uint8Array", "uint8ClampedArray",
   "int16Array", "uint16Array", "int32Array", "uint32Array"
 ];

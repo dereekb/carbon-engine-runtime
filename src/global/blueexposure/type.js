@@ -66,6 +66,12 @@ export const type = {
     int32: valueTypeDecorator("int32"),
     int64: valueTypeDecorator("int64"),
     /**
+     * A JavaScript value, as given: how Carbon's `PyObject*` members (PYOBJECTPTR, `BlueTypeTraits.h:76`) port, the
+     * port having no Python. It holds any value, functions included; it equals only itself, a copy shares it by
+     * reference, values hand it out as it is, and a writer refuses it, as Carbon's refuses PYOBJECTPTR.
+     */
+    jsObject: fieldDecorator("type", { kind: "jsObject" }),
+    /**
      * Declares list item types; native struct layout belongs to the item class.
      */
     list: (itemType, options) => collectionDecorator("list", itemType, options),

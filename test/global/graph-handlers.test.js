@@ -49,10 +49,11 @@ test("a compiled member is one flat shape, whatever its type", () =>
 test("a script object and a callback are held by reference and equal only to themselves (AreEqual<PYOBJECT>, BlueVariable.cpp:601)", () =>
 {
   // Be::PYOBJECTPTR is 11 and Be::SCRIPTCALLBACK 33 (blueexposure/include/BlueTypes.h:230,247).
+  assert.equal(member("jsObject").type, VARTYPE.PYOBJECTPTR);
   assert.equal(member("pyObject").type, VARTYPE.PYOBJECTPTR);
   assert.equal(member("scriptCallback").type, VARTYPE.SCRIPTCALLBACK);
 
-  for (const kind of [ "pyObject", "scriptCallback" ])
+  for (const kind of [ "jsObject", "pyObject", "scriptCallback" ])
   {
     const row = member(kind), holder = { value: null }, callback = () => 1;
 

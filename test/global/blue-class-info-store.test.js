@@ -58,6 +58,7 @@ test("the record's factory follows the class's first live registration as names 
 test("a PyObject* member is Be::PYOBJECTPTR, as Carbon's type trait says", () =>
 {
   // BLUE_DEFINE_TYPE_TRAIT( PyObject*, Be::PYOBJECTPTR ) (BlueTypeTraits.h:76); PYOBJECTPTR is 11 (BlueTypes.h:230).
+  assert.equal(memberFacts({ kind: "jsObject" }, "value").type, 11);
   assert.equal(memberFacts({ kind: "pyObject" }, "value").type, 11);
   const frameClock = ClassInfo.exposeToBlue(getRegisteredConstructor("BlueOS")).memberTable.find(row => row.name === "frameClock");
   assert.equal(frameClock.type, 11);
