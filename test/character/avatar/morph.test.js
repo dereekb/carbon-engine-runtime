@@ -294,11 +294,11 @@ test("a morph source reloaded, or expired and requested again, bakes again once"
     }
     assert.ok(Agree(Vertices(written, head.slot.built[0], face.meshIndex), before));
 
-    // The doll ends the geometry it baked.
+    // The doll drops the geometry it baked; nothing ends it: a resource is resMan's, and its GPU buffers are
+    // Trinity's device resources.
     const geometry = head.slot.built[0];
     doll.Destruct();
-    assert.equal(geometry.IsGood(), false);
-    assert.equal(geometry.GetMeshCount(), 0);
+    assert.equal(geometry.IsGood(), true);
 });
 
 /** A SHA-256 of bytes, as hex. */

@@ -3,7 +3,6 @@ import { blue, IRoot, BlueList } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResPath } from "#utils/path";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
@@ -749,10 +748,9 @@ export class CjsAvatarDoll extends IRoot
                 }
             }
 
-            // A resource refuses graph Destruct (`BlueAsyncRes.OnDestruct`: resMan ends a shared one); the geometry a
-            // morph bake made is pathless and the doll's alone, so its destructor runs as the last reference dropping.
-            if (BeClasses.DynamicCast(item, TriGeometryRes) !== null) CjsGraph.finalDelete(item);
-            else item.Destruct();
+            // A resource is resMan's and is only dropped here: a holder keeps one by asking IsGood, and its GPU buffers
+            // are Trinity's device resources, released by TriDevice.resources. Everything else the slot made ends.
+            if (BeClasses.DynamicCast(item, TriGeometryRes) === null) item.Destruct();
         }
 
         this._debugBinds = null;
