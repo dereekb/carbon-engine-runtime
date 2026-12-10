@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "./CjsAvatarDataOutput.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
 
 /**
  * @typedef {import("./CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
@@ -25,9 +27,10 @@ import "./CjsAvatarDataOutput.js";
         [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "channels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "outputs", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataTarget
+export class CjsAvatarDataTarget extends ICjsGraphRoot
 {
 
     /** The target's name (`SKIN`, `SURFACE`, `EYES`, `HEAD`, `BODY`), as part types name it in their `targets`. */
@@ -56,6 +59,6 @@ export class CjsAvatarDataTarget
      * @type {CjsAvatarDataOutput[]}
      */
     @type.list("CjsAvatarDataOutput")
-    outputs = [];
+    outputs = new BlueList(CjsAvatarDataOutput, { className: "CjsAvatarDataOutput" });
 
 }

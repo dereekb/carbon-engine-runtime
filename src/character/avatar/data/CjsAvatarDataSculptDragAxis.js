@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { vec2 } from "#math/vec2";
 
 /**
@@ -22,9 +23,10 @@ import { vec2 } from "#math/vec2";
         [ meta.ATTR, "negativeDirection", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "drag", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "oneModeDrag", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSculptDragAxis
+export class CjsAvatarDataSculptDragAxis extends ICjsGraphRoot
 {
 
     /** The axis's name (`vertical`, `horizontal`). */

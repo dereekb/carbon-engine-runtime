@@ -1,6 +1,8 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataPath.js";
-import "../../../global/data/CjsDataVector4.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataPath } from "../../../global/data/CjsDataPath.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 
 /**
  * The setup an area takes when a build class swaps its effect for another (`CjsAvatarBuildLayer.swapEffects`): the
@@ -18,9 +20,10 @@ import "../../../global/data/CjsDataVector4.js";
         [ meta.ATTR, "effect", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "textures", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataEffectSetup
+export class CjsAvatarDataEffectSetup extends ICjsGraphRoot
 {
 
     /** The effect path a swapped area draws, normalised as Carbon normalises a res path (`normalizeResPath`). */
@@ -29,10 +32,10 @@ export class CjsAvatarDataEffectSetup
 
     /** The textures set on the effect by path, each replacing a binding of its name. */
     @type.list("CjsDataPath")
-    textures = [];
+    textures = new BlueList(CjsDataPath, { className: "CjsDataPath" });
 
     /** The Vector4 parameters set on the effect, each replacing the authored value of its name. */
     @type.list("CjsDataVector4")
-    parameters = [];
+    parameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
 }

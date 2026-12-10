@@ -1,7 +1,8 @@
 import { meta, type } from "#schema";
 import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
-import "../../../global/data/CjsDataString.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
 
 /**
  * One paper doll texture role: what a map whose name ends in a suffix is (`CjsCharacterTextureRoles.lookup`). The
@@ -23,9 +24,10 @@ import "../../../global/data/CjsDataString.js";
     [ meta.ATTR, "covered", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "derived", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataTextureRole
+export class CjsCharacterDataTextureRole extends ICjsGraphRoot
 {
 
     /**
@@ -48,7 +50,7 @@ export class CjsCharacterDataTextureRole
 
     /** What each of the file's channels holds, by channel `name` (`rgb`, `a`). */
     @type.list("CjsDataString")
-    channels = [];
+    channels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The generic's operation (`CjsAvatarDataOperation`) that draws it; empty for an input of another role's. */
     @type.string

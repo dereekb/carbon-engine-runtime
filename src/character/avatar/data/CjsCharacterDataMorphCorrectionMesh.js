@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataMirrorRegion.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsCharacterDataMirrorRegion } from "./CjsCharacterDataMirrorRegion.js";
 
 /**
  * One mesh a morph correction covers (`CjsAvatarBuildMorph.offsetsFor`): either mirrored in its regions, or
@@ -13,9 +15,10 @@ import "./CjsCharacterDataMirrorRegion.js";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "carry", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "mirror", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataMorphCorrectionMesh
+export class CjsCharacterDataMorphCorrectionMesh extends ICjsGraphRoot
 {
 
     /** The mesh's name in the model (`meshShape`). */
@@ -28,6 +31,6 @@ export class CjsCharacterDataMorphCorrectionMesh
 
     /** The regions in which the mesh is mirrored; empty for a carried mesh. */
     @type.list("CjsCharacterDataMirrorRegion")
-    mirror = [];
+    mirror = new BlueList(CjsCharacterDataMirrorRegion, { className: "CjsCharacterDataMirrorRegion" });
 
 }

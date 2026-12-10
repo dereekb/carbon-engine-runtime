@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One row of a projected part type's bake packing, as data: a projection field (`CjsProjectedDecal`) that adds, times
@@ -16,9 +17,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "component", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "field", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataBakeValue
+export class CjsAvatarDataBakeValue extends ICjsGraphRoot
 {
 
     /** The bake effect's Vector4 parameter (`TattooOptions`). */

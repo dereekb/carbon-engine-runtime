@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One row of the consumer binding table, as data: the composed output a group of built areas samples through one of
@@ -15,9 +16,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "parameter", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "output", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataBinding
+export class CjsAvatarDataBinding extends ICjsGraphRoot
 {
 
     /** The group of built areas that samples the output (`bodyCarriers`, `headSkinMeshes`, `garment`, ...). */

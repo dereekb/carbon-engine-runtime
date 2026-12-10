@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { vec3 } from "#math/vec3";
 
 /**
@@ -20,9 +21,10 @@ import { vec3 } from "#math/vec3";
         [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "color", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "location", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSculptZone
+export class CjsAvatarDataSculptZone extends ICjsGraphRoot
 {
 
     /** The region whose zone map holds the zone (`head`, `body`), as `sculptZoneMaps` names it. */

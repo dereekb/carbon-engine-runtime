@@ -1,6 +1,8 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { vec2 } from "#math/vec2";
-import "./CjsAvatarDataMovementStep.js";
+import { CjsAvatarDataMovementStep } from "./CjsAvatarDataMovementStep.js";
 
 /**
  * A named movement sequence of a sex's character, as data: the movement states it requests, each at its time
@@ -22,9 +24,10 @@ import "./CjsAvatarDataMovementStep.js";
         [ meta.ATTR, "offset", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "offsetYaw", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "steps", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataMovementSequence
+export class CjsAvatarDataMovementSequence extends ICjsGraphRoot
 {
 
     /** The sex whose character plays it (a `CjsCharacterDataSex` name). */
@@ -52,6 +55,6 @@ export class CjsAvatarDataMovementSequence
      * @type {import("./CjsAvatarDataMovementStep.js").CjsAvatarDataMovementStep[]}
      */
     @type.list("CjsAvatarDataMovementStep")
-    steps = [];
+    steps = new BlueList(CjsAvatarDataMovementStep, { className: "CjsAvatarDataMovementStep" });
 
 }

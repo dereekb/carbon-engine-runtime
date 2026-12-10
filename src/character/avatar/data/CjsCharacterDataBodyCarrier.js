@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { BlueList } from "#blue";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 
@@ -14,9 +15,10 @@ import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
   members: [
     [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "dependants", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataBodyCarrier
+export class CjsCharacterDataBodyCarrier extends ICjsGraphRoot
 {
 
     /** The part's folder below the sex's paper doll root (`topinner/torso_nude`). */

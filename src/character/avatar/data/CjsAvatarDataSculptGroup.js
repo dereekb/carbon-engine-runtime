@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One group of the sculpt morphs the body carries, as data: its name, its title, and which morphs it takes, by a
@@ -17,9 +18,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "title", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "pattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "exclude", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSculptGroup
+export class CjsAvatarDataSculptGroup extends ICjsGraphRoot
 {
 
     /** The group's name (`face`, `body`). */

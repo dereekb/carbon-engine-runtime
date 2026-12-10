@@ -4,20 +4,32 @@ import { vec2 } from "#math/vec2";
 import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { CjsCharacterDataCategory } from "./CjsCharacterDataCategory.js";
 import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
-import "./CjsCharacterDataSex.js";
-import "./CjsCharacterDataTextureRole.js";
+import { CjsCharacterDataSex } from "./CjsCharacterDataSex.js";
+import { CjsCharacterDataTextureRole } from "./CjsCharacterDataTextureRole.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
-import "../../../global/data/CjsDataString.js";
-import "../../../global/data/CjsDataVector4.js";
-import "./CjsCharacterDataMorphCorrection.js";
-import "./CjsCharacterDataMeshDependant.js";
-import "./CjsCharacterDataPartGroup.js";
-import "./CjsCharacterDataBodyCarrier.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
+import { CjsCharacterDataMorphCorrection } from "./CjsCharacterDataMorphCorrection.js";
+import { CjsCharacterDataMeshDependant } from "./CjsCharacterDataMeshDependant.js";
+import { CjsCharacterDataPartGroup } from "./CjsCharacterDataPartGroup.js";
+import { CjsCharacterDataBodyCarrier } from "./CjsCharacterDataBodyCarrier.js";
 import "./CjsCharacterDataSourceType.js";
 import "./CjsCharacterDataSourceRow.js";
 import "./CjsCharacterDataListForm.js";
 import "./CjsCharacterDataListFormPositional.js";
 import "./CjsCharacterDataListFormRecords.js";
+import { CjsCharacterAnimationInfo } from "../../model/source/CjsCharacterAnimationInfo.js";
+import { CjsCharacterMovementStates } from "../../model/source/CjsCharacterMovementStates.js";
+import { CjsCharacterAnimationData } from "../../model/source/CjsCharacterAnimationData.js";
+import { CjsCharacterAnimationOffsets } from "../../model/source/CjsCharacterAnimationOffsets.js";
+import { CjsCharacterBindPose } from "../../model/source/CjsCharacterBindPose.js";
+import { CjsCharacterPostBaseNames } from "../../model/source/CjsCharacterPostBaseNames.js";
+import { CjsCharacterBlendShapes } from "../../model/source/CjsCharacterBlendShapes.js";
+import { CjsCharacterFaceMapping } from "../../model/source/CjsCharacterFaceMapping.js";
+import { CjsCharacterFaceTweakSettings } from "../../model/source/CjsCharacterFaceTweakSettings.js";
+import { CjsCharacterModifierNames } from "../../model/source/CjsCharacterModifierNames.js";
+import { CjsCharacterSculptingLimits } from "../../model/source/CjsCharacterSculptingLimits.js";
+import { CjsCharacterFieldSet } from "../../model/source/CjsCharacterFieldSet.js";
 
 // Resource patterns: res:/graphics/character/*; res:/animation/*.yaml
 
@@ -144,51 +156,51 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** Distinct animationInfo source documents, indexed by the library. */
     @type.list("CjsCharacterAnimationInfo")
-    animationInfo = [];
+    animationInfo = new BlueList(CjsCharacterAnimationInfo, { className: "CjsCharacterAnimationInfo" });
 
     /** Distinct movementStates source documents, indexed by the library. */
     @type.list("CjsCharacterMovementStates")
-    movementStates = [];
+    movementStates = new BlueList(CjsCharacterMovementStates, { className: "CjsCharacterMovementStates" });
 
     /** Distinct animationData source documents, indexed by the library. */
     @type.list("CjsCharacterAnimationData")
-    animationData = [];
+    animationData = new BlueList(CjsCharacterAnimationData, { className: "CjsCharacterAnimationData" });
 
     /** Distinct animationOffsets source documents, indexed by the library. */
     @type.list("CjsCharacterAnimationOffsets")
-    animationOffsets = [];
+    animationOffsets = new BlueList(CjsCharacterAnimationOffsets, { className: "CjsCharacterAnimationOffsets" });
 
     /** Distinct bindPoses source documents, indexed by the library. */
     @type.list("CjsCharacterBindPose")
-    bindPoses = [];
+    bindPoses = new BlueList(CjsCharacterBindPose, { className: "CjsCharacterBindPose" });
 
     /** Distinct postBaseNames source documents, indexed by the library. */
     @type.list("CjsCharacterPostBaseNames")
-    postBaseNames = [];
+    postBaseNames = new BlueList(CjsCharacterPostBaseNames, { className: "CjsCharacterPostBaseNames" });
 
     /** Distinct blendShapes source documents, indexed by the library. */
     @type.list("CjsCharacterBlendShapes")
-    blendShapes = [];
+    blendShapes = new BlueList(CjsCharacterBlendShapes, { className: "CjsCharacterBlendShapes" });
 
     /** Distinct faceMappings source documents, indexed by the library. */
     @type.list("CjsCharacterFaceMapping")
-    faceMappings = [];
+    faceMappings = new BlueList(CjsCharacterFaceMapping, { className: "CjsCharacterFaceMapping" });
 
     /** Distinct faceTweakSettings source documents, indexed by the library. */
     @type.list("CjsCharacterFaceTweakSettings")
-    faceTweakSettings = [];
+    faceTweakSettings = new BlueList(CjsCharacterFaceTweakSettings, { className: "CjsCharacterFaceTweakSettings" });
 
     /** Distinct modifierNames source documents, indexed by the library. */
     @type.list("CjsCharacterModifierNames")
-    modifierNames = [];
+    modifierNames = new BlueList(CjsCharacterModifierNames, { className: "CjsCharacterModifierNames" });
 
     /** Distinct sculptingLimits source documents, indexed by the library. */
     @type.list("CjsCharacterSculptingLimits")
-    sculptingLimits = [];
+    sculptingLimits = new BlueList(CjsCharacterSculptingLimits, { className: "CjsCharacterSculptingLimits" });
 
     /** Distinct fieldSets source documents, indexed by the library. */
     @type.list("CjsCharacterFieldSet")
-    fieldSets = [];
+    fieldSets = new BlueList(CjsCharacterFieldSet, { className: "CjsCharacterFieldSet" });
 
     /**
      * Paper doll category rules, one per category path `name`, each overriding the shipped default of that name
@@ -209,15 +221,15 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
      * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataSex")
-    sexes = [];
+    sexes = new BlueList(CjsCharacterDataSex, { className: "CjsCharacterDataSex" });
 
     /** Named light-rig folders; an installed entry replaces the shipped set of the same name. */
     @type.list("CjsDataString")
-    lightSets = [];
+    lightSets = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** Foundation texture roles and filename endings; empty uses the shipped list as a whole. */
     @type.list("CjsDataString")
-    foundationMaps = [];
+    foundationMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** Texture roles required to offer a foundation; empty uses the shipped list. */
     @type.list("CjsCharacterDataString")
@@ -259,7 +271,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
      * (`avatar/data/defaults/generic.js`, which says what each value means). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataTextureRole")
-    textureRoles = [];
+    textureRoles = new BlueList(CjsCharacterDataTextureRole, { className: "CjsCharacterDataTextureRole" });
 
     /** The regions a texture file name can carry (`head`, `body`, `hair`, `acc`); one set with `textureRoles`. */
     @type.list("CjsCharacterDataString")
@@ -267,7 +279,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** The character atlas's regions, as an area's `TransformUV0` places them: each region `name` and its [u0, v0, u1, v1]. */
     @type.list("CjsDataVector4")
-    textureAtlas = [];
+    textureAtlas = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /** How far an authored rect may lie outside an atlas region and still be placed in it. */
     @type.float64
@@ -275,28 +287,28 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** The garment map names: each map they give (`name`: `detail`, `normal`) with one name per entry, searched in order. */
     @type.list("CjsDataString")
-    textureGarmentMaps = [];
+    textureGarmentMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * Morph corrections, one per `name`, each replacing the shipped default of that name (`avatar/data/defaults/generic.js`).
      * Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataMorphCorrection")
-    morphCorrections = [];
+    morphCorrections = new BlueList(CjsCharacterDataMorphCorrection, { className: "CjsCharacterDataMorphCorrection" });
 
     /**
      * The dependant meshes the paper doll draws, one per `path`, each replacing the shipped default of that path
      * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataMeshDependant")
-    meshDependants = [];
+    meshDependants = new BlueList(CjsCharacterDataMeshDependant, { className: "CjsCharacterDataMeshDependant" });
 
     /**
      * The paper doll parts that cannot be worn together, one group each. An installed library that holds groups replaces
      * the shipped set whole (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataPartGroup")
-    exclusiveParts = [];
+    exclusiveParts = new BlueList(CjsCharacterDataPartGroup, { className: "CjsCharacterDataPartGroup" });
 
     /**
      * The categories whose items' cover data applies nothing (`avatar/data/defaults/generic.js`), which the avatar
@@ -311,7 +323,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
      * replaces the shipped set whole (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
      */
     @type.list("CjsCharacterDataBodyCarrier")
-    bodyCarriers = [];
+    bodyCarriers = new BlueList(CjsCharacterDataBodyCarrier, { className: "CjsCharacterDataBodyCarrier" });
 
     /** The dependant categories whose models are body pieces a garment can ask for (sleeves, collar, hood). */
     @type.list("CjsCharacterDataString")
@@ -379,7 +391,7 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
 
     /** Python class tags the content writes for a class registered under another name: name the tag's, value the registered. */
     @type.list("CjsDataString")
-    sourceTagNames = [];
+    sourceTagNames = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The `res:/staticdata/<name>.fsdbinary` files it indexes by path. */
     @type.string.array()

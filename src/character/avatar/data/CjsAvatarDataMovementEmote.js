@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One emote of a sex's character, as data: a movement state the character passes through and does not stay in. It is
@@ -23,9 +24,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "graph", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "source", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "emote", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataMovementEmote
+export class CjsAvatarDataMovementEmote extends ICjsGraphRoot
 {
 
     /** The sex whose character plays it (a `CjsCharacterDataSex` name). */

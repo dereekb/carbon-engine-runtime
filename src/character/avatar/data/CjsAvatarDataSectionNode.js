@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataString.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
 
 /**
  * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
@@ -23,9 +25,10 @@ import "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "sexTitles", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "contents", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSectionNode
+export class CjsAvatarDataSectionNode extends ICjsGraphRoot
 {
 
     /** A heading's name, unique in the map (`clothes`, `piercings`); "" for a row. */
@@ -42,7 +45,7 @@ export class CjsAvatarDataSectionNode
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    sexTitles = [];
+    sexTitles = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The part type whose section the row places (`eyeshadow`); "" for a heading. */
     @type.string
@@ -53,6 +56,6 @@ export class CjsAvatarDataSectionNode
      * @type {CjsAvatarDataSectionNode[]}
      */
     @type.list("CjsAvatarDataSectionNode")
-    contents = [];
+    contents = new BlueList(CjsAvatarDataSectionNode, { className: "CjsAvatarDataSectionNode" });
 
 }

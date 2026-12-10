@@ -1,7 +1,8 @@
 import { meta, type } from "#schema";
 import { BlueList } from "#blue";
-import "../../../global/data/CjsDataString.js";
-import "../../../global/data/CjsDataFloat.js";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 
 /**
@@ -30,9 +31,10 @@ import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
     [ meta.ATTR, "defaultMorphs", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "eyeWetReference", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "eyeWetMesh", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataSex
+export class CjsCharacterDataSex extends ICjsGraphRoot
 {
 
     /** The sex this record describes, as the library's queries name it. */
@@ -85,11 +87,11 @@ export class CjsCharacterDataSex
 
     /** By foundation texture `name` (`region.Channel`), the folder below the root that supplies it when an archetype ships none. */
     @type.list("CjsDataString")
-    bodyFallbacks = [];
+    bodyFallbacks = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The morph weights every character of the sex starts from, by morph `name`, under any sculpt. */
     @type.list("CjsDataFloat")
-    defaultMorphs = [];
+    defaultMorphs = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * A workaround (`CjsAvatarDataMgr.GetEyeWetData`): the baked character-select model whose matching area's

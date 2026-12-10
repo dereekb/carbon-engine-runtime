@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One clip a sex's character plays for a movement state, as data: the state it plays in (`state`, a static state of
@@ -19,9 +20,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "fromState", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "executeRotation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clip", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataMovementClip
+export class CjsAvatarDataMovementClip extends ICjsGraphRoot
 {
 
     /** The sex whose character plays the clip (a `CjsCharacterDataSex` name). */

@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "./CjsCharacterDataMorphCorrectionMesh.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsCharacterDataMorphCorrectionMesh } from "./CjsCharacterDataMorphCorrectionMesh.js";
 
 /**
  * One morph correction: a rule the avatar applies on top of a model's shipped morph data in memory, the shipped
@@ -19,9 +21,10 @@ import "./CjsCharacterDataMorphCorrectionMesh.js";
     [ meta.ATTR, "seamPrecision", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "cell", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "carrySmoothing", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataMorphCorrection
+export class CjsCharacterDataMorphCorrection extends ICjsGraphRoot
 {
 
     /** The correction's id (`male-head-weight-face`). */
@@ -38,7 +41,7 @@ export class CjsCharacterDataMorphCorrection
 
     /** The meshes it covers, each by `name`. */
     @type.list("CjsCharacterDataMorphCorrectionMesh")
-    meshes = [];
+    meshes = new BlueList(CjsCharacterDataMorphCorrectionMesh, { className: "CjsCharacterDataMorphCorrectionMesh" });
 
     /** How far, in metres, a mirror partner may sit from the mirrored position. */
     @type.float32

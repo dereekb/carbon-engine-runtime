@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataString.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
 
 /**
  * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
@@ -27,9 +29,10 @@ import "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "partModelRequired", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataBuildStep
+export class CjsAvatarDataBuildStep extends ICjsGraphRoot
 {
 
     /** The registered build class that runs the step (`CjsAvatarBuildBody`). */
@@ -66,6 +69,6 @@ export class CjsAvatarDataBuildStep
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    reads = [];
+    reads = new BlueList(CjsDataString, { className: "CjsDataString" });
 
 }

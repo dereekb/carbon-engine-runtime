@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One part value's range, as data: the value's name (a `CjsAvatarPart` member, `weight`, `strength`; `layerWeight`,
@@ -15,9 +16,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "min", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "max", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "step", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataValueRange
+export class CjsAvatarDataValueRange extends ICjsGraphRoot
 {
 
     /** The part value's name (`weight`, `strength`). */

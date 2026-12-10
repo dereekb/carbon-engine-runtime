@@ -3,36 +3,36 @@ import { IRoot, BlueList } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import "./CjsCharacterDataSex.js";
+import { CjsCharacterDataSex } from "./CjsCharacterDataSex.js";
 import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
-import "./CjsCharacterDataMorphCorrection.js";
-import "./CjsAvatarDataBuildStep.js";
+import { CjsCharacterDataMorphCorrection } from "./CjsCharacterDataMorphCorrection.js";
+import { CjsAvatarDataBuildStep } from "./CjsAvatarDataBuildStep.js";
 import "./CjsAvatarDataOutput.js";
-import "./CjsCharacterDataPartGroup.js";
-import "./CjsCharacterDataMeshDependant.js";
-import "./CjsCharacterDataBodyCarrier.js";
+import { CjsCharacterDataPartGroup } from "./CjsCharacterDataPartGroup.js";
+import { CjsCharacterDataMeshDependant } from "./CjsCharacterDataMeshDependant.js";
+import { CjsCharacterDataBodyCarrier } from "./CjsCharacterDataBodyCarrier.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
-import "./CjsCharacterDataTextureRole.js";
-import "../../../global/data/CjsDataString.js";
-import "../../../global/data/CjsDataVector4.js";
-import "../../../global/data/CjsDataFloat.js";
-import "./CjsAvatarDataTarget.js";
-import "./CjsAvatarDataOperation.js";
-import "./CjsAvatarDataBinding.js";
-import "./CjsAvatarDataAnimationLayer.js";
-import "./CjsAvatarDataMovementClip.js";
-import "./CjsAvatarDataMovementSequence.js";
-import "./CjsAvatarDataMovementEmote.js";
-import "./CjsAvatarDataSculptZone.js";
-import "./CjsAvatarDataSculptZoneMap.js";
-import "./CjsAvatarDataSculptControl.js";
-import "./CjsAvatarDataSculptGroup.js";
-import "./CjsAvatarDataSculptDragAxis.js";
-import "./CjsAvatarDataValueRange.js";
-import "./CjsAvatarDataSection.js";
-import "./CjsAvatarDataSectionNode.js";
-import "./CjsAvatarDataSectionField.js";
-import "./CjsAvatarDataEffectSetup.js";
+import { CjsCharacterDataTextureRole } from "./CjsCharacterDataTextureRole.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
+import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
+import { CjsAvatarDataTarget } from "./CjsAvatarDataTarget.js";
+import { CjsAvatarDataOperation } from "./CjsAvatarDataOperation.js";
+import { CjsAvatarDataBinding } from "./CjsAvatarDataBinding.js";
+import { CjsAvatarDataAnimationLayer } from "./CjsAvatarDataAnimationLayer.js";
+import { CjsAvatarDataMovementClip } from "./CjsAvatarDataMovementClip.js";
+import { CjsAvatarDataMovementSequence } from "./CjsAvatarDataMovementSequence.js";
+import { CjsAvatarDataMovementEmote } from "./CjsAvatarDataMovementEmote.js";
+import { CjsAvatarDataSculptZone } from "./CjsAvatarDataSculptZone.js";
+import { CjsAvatarDataSculptZoneMap } from "./CjsAvatarDataSculptZoneMap.js";
+import { CjsAvatarDataSculptControl } from "./CjsAvatarDataSculptControl.js";
+import { CjsAvatarDataSculptGroup } from "./CjsAvatarDataSculptGroup.js";
+import { CjsAvatarDataSculptDragAxis } from "./CjsAvatarDataSculptDragAxis.js";
+import { CjsAvatarDataValueRange } from "./CjsAvatarDataValueRange.js";
+import { CjsAvatarDataSection } from "./CjsAvatarDataSection.js";
+import { CjsAvatarDataSectionNode } from "./CjsAvatarDataSectionNode.js";
+import { CjsAvatarDataSectionField } from "./CjsAvatarDataSectionField.js";
+import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
 
 /**
  * @typedef {import("./CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -293,7 +293,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataBuildStep[]}
      */
     @type.list("CjsAvatarDataBuildStep")
-    buildOrder = [];
+    buildOrder = new BlueList(CjsAvatarDataBuildStep, { className: "CjsAvatarDataBuildStep" });
 
     /** Part type names in the order their layers bake, first drawn first. */
     @type.string.array()
@@ -304,7 +304,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataTarget[]}
      */
     @type.list("CjsAvatarDataTarget")
-    targetOrder = [];
+    targetOrder = new BlueList(CjsAvatarDataTarget, { className: "CjsAvatarDataTarget" });
 
     /**
      * Each sex's resource facts, keyed by `name`: its paper doll root, below which every part type's category sits,
@@ -312,7 +312,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataSex[]}
      */
     @type.list("CjsCharacterDataSex")
-    sexes = [];
+    sexes = new BlueList(CjsCharacterDataSex, { className: "CjsCharacterDataSex" });
 
     /**
      * Each sex's default DNA, keyed by sex: the sexes a recipe may name are its keys. No record class holds a DNA, so
@@ -336,7 +336,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataPartGroup[]}
      */
     @type.list("CjsCharacterDataPartGroup")
-    exclusiveParts = [];
+    exclusiveParts = new BlueList(CjsCharacterDataPartGroup, { className: "CjsCharacterDataPartGroup" });
 
     /**
      * The categories whose items' cover data applies nothing, as category paths (a part type's `partCategory`): an
@@ -354,7 +354,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataMeshDependant[]}
      */
     @type.list("CjsCharacterDataMeshDependant")
-    meshDependants = [];
+    meshDependants = new BlueList(CjsCharacterDataMeshDependant, { className: "CjsCharacterDataMeshDependant" });
 
     /**
      * The nude body carriers, each its folder below the sex's root and the dependant categories its metadata names as
@@ -362,7 +362,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataBodyCarrier[]}
      */
     @type.list("CjsCharacterDataBodyCarrier")
-    bodyCarriers = [];
+    bodyCarriers = new BlueList(CjsCharacterDataBodyCarrier, { className: "CjsCharacterDataBodyCarrier" });
 
     /**
      * The dependant categories whose model folders are body pieces a garment can ask for (sleeves, collar, hood).
@@ -380,7 +380,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataTextureRole[]}
      */
     @type.list("CjsCharacterDataTextureRole")
-    textureRoles = [];
+    textureRoles = new BlueList(CjsCharacterDataTextureRole, { className: "CjsCharacterDataTextureRole" });
 
     /**
      * The regions a texture file name can carry (`head`, `body`, `hair`, `acc`). Today's generic's.
@@ -395,7 +395,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataVector4[]}
      */
     @type.list("CjsDataVector4")
-    textureAtlas = [];
+    textureAtlas = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /** How far an authored rect may lie outside an atlas region and still be placed in it. Today's generic's. */
     @type.float64
@@ -407,7 +407,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    textureGarmentMaps = [];
+    textureGarmentMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The texture role each garment map draws as, by the map it gives (`name`): a role's suffix (`value`). A map draws
@@ -417,7 +417,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    textureGarmentRoles = [];
+    textureGarmentRoles = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The colour areas a palette file sets, by the ending of its name: the first entry whose `name` ends the file's
@@ -425,7 +425,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataVector4[]}
      */
     @type.list("CjsDataVector4")
-    paletteAreas = [];
+    paletteAreas = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /** The palette names an option takes, in order, when none is chosen and its colour variants name none. */
     @type.string.array()
@@ -441,7 +441,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    coverageClears = [];
+    coverageClears = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The operation a coverage clear (`coverageClears`) draws with. */
     @type.string
@@ -453,7 +453,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    neutralLayers = [];
+    neutralLayers = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The operation a neutral layer (`neutralLayers`) draws with. */
     @type.string
@@ -488,7 +488,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataOperation[]}
      */
     @type.list("CjsAvatarDataOperation")
-    operations = [];
+    operations = new BlueList(CjsAvatarDataOperation, { className: "CjsAvatarDataOperation" });
 
     /**
      * The encoding flag suffixes a compositing effect reads (`name`, as `_L8`) and the pixel formats, by
@@ -497,7 +497,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    textureEncodings = [];
+    textureEncodings = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The grid step, in texels, over which an output's base takes the median alpha of a layer's texture. */
     @type.uint32
@@ -530,7 +530,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    foundationMaps = [];
+    foundationMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The foundation roles an archetype must ship one map of at the character texture quality to be offered. Today's
@@ -550,7 +550,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    foundationBindings = [];
+    foundationBindings = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The generic head's maps the foundation hands on as support maps, each a channel (`name`) and the generic head's
@@ -558,7 +558,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    foundationSupportMaps = [];
+    foundationSupportMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The folder prefix, below the sex's root, of the foundation's one brow carrier. Today's generic's, read in place. */
     @type.string
@@ -601,7 +601,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsCharacterDataMorphCorrection[]}
      */
     @type.list("CjsCharacterDataMorphCorrection")
-    morphCorrections = [];
+    morphCorrections = new BlueList(CjsCharacterDataMorphCorrection, { className: "CjsCharacterDataMorphCorrection" });
 
     /**
      * The pattern whose first group in a dependant model's path, below its folder, is its version (`v1/tuck.black` is 1);
@@ -619,14 +619,14 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bodyMaps = [];
+    bodyMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * Textures the head's eye meshes take by parameter name, in place of the support maps other head meshes take.
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    eyeMaps = [];
+    eyeMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The batch type (a `TriBatchType` name) of the eye-wet area the generic head borrows. */
     @type.string
@@ -638,7 +638,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    eyelashMaps = [];
+    eyelashMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The textures the head's lash meshes take over the support maps, by parameter (`name`): each the sex's eyelash map
@@ -646,7 +646,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    lashMaps = [];
+    lashMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The file name of a beard style's fur effect in its folders. */
     @type.string
@@ -730,7 +730,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    meshDependantEffects = [];
+    meshDependantEffects = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The effect path a body area (a body carrier's, the generic head's and the brow carrier's) draws with (`value`) in
@@ -740,7 +740,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bodyEffects = [];
+    bodyEffects = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The effect path a meshed part's area (`CjsAvatarBuildGarment`) draws with (`value`) in place of the one it authors
@@ -749,7 +749,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    garmentEffects = [];
+    garmentEffects = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The setup an area whose effect a row of `meshDependantEffects`, `bodyEffects` or `garmentEffects` replaces takes
@@ -759,7 +759,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {import("./CjsAvatarDataEffectSetup.js").CjsAvatarDataEffectSetup[]}
      */
     @type.list("CjsAvatarDataEffectSetup")
-    swapEffectSetups = [];
+    swapEffectSetups = new BlueList(CjsAvatarDataEffectSetup, { className: "CjsAvatarDataEffectSetup" });
 
     /** The output region whose foundation maps are the eye meshes' own: the base of the composed eyes. */
     @type.string
@@ -778,7 +778,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataBinding[]}
      */
     @type.list("CjsAvatarDataBinding")
-    outputBindings = [];
+    outputBindings = new BlueList(CjsAvatarDataBinding, { className: "CjsAvatarDataBinding" });
 
     /** The output the sex's eyelash maps compose into, drawn with that output's `baseOperation`. */
     @type.string
@@ -833,7 +833,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataAnimationLayer[]}
      */
     @type.list("CjsAvatarDataAnimationLayer")
-    animationLayers = [];
+    animationLayers = new BlueList(CjsAvatarDataAnimationLayer, { className: "CjsAvatarDataAnimationLayer" });
 
     /**
      * The tuck state names of a garment that owns no mesh dependant: its one untucked state
@@ -860,7 +860,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSculptZoneMap[]}
      */
     @type.list("CjsAvatarDataSculptZoneMap")
-    sculptZoneMaps = [];
+    sculptZoneMaps = new BlueList(CjsAvatarDataSculptZoneMap, { className: "CjsAvatarDataSculptZoneMap" });
 
     /**
      * Every sculpt zone of every region: its value in its region's zone map, the colour its texels are written in and
@@ -868,7 +868,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSculptZone[]}
      */
     @type.list("CjsAvatarDataSculptZone")
-    sculptZones = [];
+    sculptZones = new BlueList(CjsAvatarDataSculptZone, { className: "CjsAvatarDataSculptZone" });
 
     /**
      * The pattern the sculpt zone highlight draws over the zone under the pointer, per sex and region: a `res:` path
@@ -913,7 +913,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataVector4[]}
      */
     @type.list("CjsDataVector4")
-    sculptOverlayParameters = [];
+    sculptOverlayParameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /**
      * The name of a sculpt location's morph for one drag direction, with `{location}` standing for the location
@@ -948,7 +948,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSculptDragAxis[]}
      */
     @type.list("CjsAvatarDataSculptDragAxis")
-    sculptDragAxes = [];
+    sculptDragAxes = new BlueList(CjsAvatarDataSculptDragAxis, { className: "CjsAvatarDataSculptDragAxis" });
 
     /**
      * The whole-body sculpt controls (the creator's Shape step: Weight, Muscularity), each the morphs it drives
@@ -956,14 +956,14 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSculptControl[]}
      */
     @type.list("CjsAvatarDataSculptControl")
-    sculptControls = [];
+    sculptControls = new BlueList(CjsAvatarDataSculptControl, { className: "CjsAvatarDataSculptControl" });
 
     /**
      * The groups the body's other sculpt morphs are listed in, in order (`CjsAvatarFactory.ListMorphNames`).
      * @type {CjsAvatarDataSculptGroup[]}
      */
     @type.list("CjsAvatarDataSculptGroup")
-    sculptGroups = [];
+    sculptGroups = new BlueList(CjsAvatarDataSculptGroup, { className: "CjsAvatarDataSculptGroup" });
 
     /** The name of the group of the morphs only fitted meshes carry (garments, hair), which the worn items weight. */
     @type.string
@@ -994,7 +994,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataValueRange[]}
      */
     @type.list("CjsAvatarDataValueRange")
-    partValueRanges = [];
+    partValueRanges = new BlueList(CjsAvatarDataValueRange, { className: "CjsAvatarDataValueRange" });
 
     /**
      * The uniform scale a definition the avatar factory makes takes (`CjsAvatarDefinition.scale`), and a saved
@@ -1010,7 +1010,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSection[]}
      */
     @type.list("CjsAvatarDataSection")
-    sections = [];
+    sections = new BlueList(CjsAvatarDataSection, { className: "CjsAvatarDataSection" });
 
     /**
      * Where the editor lists the sections, in the creator's order: its top-level headings and rows, each heading holding
@@ -1021,7 +1021,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSectionNode[]}
      */
     @type.list("CjsAvatarDataSectionNode")
-    sectionMap = [];
+    sectionMap = new BlueList(CjsAvatarDataSectionNode, { className: "CjsAvatarDataSectionNode" });
 
     /**
      * Every field an editor's section can show, each its name, label and choices (`CjsAvatarDataSectionField`). A part
@@ -1030,7 +1030,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsAvatarDataSectionField[]}
      */
     @type.list("CjsAvatarDataSectionField")
-    sectionFields = [];
+    sectionFields = new BlueList(CjsAvatarDataSectionField, { className: "CjsAvatarDataSectionField" });
 
     /**
      * The fields, in order, the section of a part type that lists none shows (`sectionFields` names): its switch and its
@@ -1044,7 +1044,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    sexLabels = [];
+    sexLabels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The pattern a recipe's `res:` path matches; its first group is the recipe's label, and a path it does not match is
@@ -1070,14 +1070,14 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    paletteShadeLabels = [];
+    paletteShadeLabels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The label of a skin palette by its whole name, which wins over its shade's (`default` is "Neutral").
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    paletteNameLabels = [];
+    paletteNameLabels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * What separates the words of the name an option's label is made from, where its part type's rule makes it of words
@@ -1096,7 +1096,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    lightSets = [];
+    lightSets = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The folder, with its trailing slash, the character creator's backdrops are listed from (`CjsAvatarDataMgr.ListBackdropNames`). */
     @type.string
@@ -1160,7 +1160,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    stageShadowSizes = [];
+    stageShadowSizes = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * The cube map the stage reflects, a `res:` path, which the host gives its `Tr2InteriorScene` and its environment
@@ -1185,7 +1185,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    stageReflectionMaps = [];
+    stageReflectionMaps = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** The folder, with its trailing slash, the stage's further reflection maps are listed from through `blue.paths`. */
     @type.string
@@ -1392,21 +1392,21 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {import("./CjsAvatarDataMovementClip.js").CjsAvatarDataMovementClip[]}
      */
     @type.list("CjsAvatarDataMovementClip")
-    movementClips = [];
+    movementClips = new BlueList(CjsAvatarDataMovementClip, { className: "CjsAvatarDataMovementClip" });
 
     /**
      * Each sex's named movement sequences (`CjsAvatarController.PlayMovementSequence`).
      * @type {import("./CjsAvatarDataMovementSequence.js").CjsAvatarDataMovementSequence[]}
      */
     @type.list("CjsAvatarDataMovementSequence")
-    movementSequences = [];
+    movementSequences = new BlueList(CjsAvatarDataMovementSequence, { className: "CjsAvatarDataMovementSequence" });
 
     /**
      * Each sex's emotes: states the character passes through and is handed back from (`CjsAvatarBuildMovement`).
      * @type {import("./CjsAvatarDataMovementEmote.js").CjsAvatarDataMovementEmote[]}
      */
     @type.list("CjsAvatarDataMovementEmote")
-    movementEmotes = [];
+    movementEmotes = new BlueList(CjsAvatarDataMovementEmote, { className: "CjsAvatarDataMovementEmote" });
 
     /**
      * The effect a backdrop draws with, as the interior scene's `backgroundEffect` (`CjsAvatarBackdrop`): a `res:` path.
@@ -1419,7 +1419,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataVector4[]}
      */
     @type.list("CjsDataVector4")
-    backdropParameters = [];
+    backdropParameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /** The backdrop effect's texture parameter that takes the backdrop's texture. */
     @type.string
@@ -1442,28 +1442,28 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    backdropFits = [];
+    backdropFits = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * The wrap modes outside the image a backdrop's placement names, each with the value the effect takes for it.
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    backdropWraps = [];
+    backdropWraps = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * Each fit mode's label, by its name (`backdropFits`; `CjsAvatarFactory.GetBackdropPlacementData`).
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    backdropFitLabels = [];
+    backdropFitLabels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * Each wrap mode's label, by its name (`backdropWraps`).
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    backdropWrapLabels = [];
+    backdropWrapLabels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The fit a placement that names none takes (`backdropFits`).
@@ -1495,14 +1495,14 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    debugModes = [];
+    debugModes = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * Each debug mode's label, by its name (`debugModes`); a name they do not label is its own label.
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    debugModeLabels = [];
+    debugModeLabels = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The colours, RGBA, a doll's slots draw in the flat debug mode: each slot takes the next, in the doll's slot order,
@@ -1522,7 +1522,7 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    debugColorScales = [];
+    debugColorScales = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * The other texture parameters the flat debug mode binds on every drawn area's effect that has them, each the
@@ -1530,6 +1530,6 @@ export class CjsAvatarDataGeneric extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    debugTextures = [];
+    debugTextures = new BlueList(CjsDataString, { className: "CjsDataString" });
 
 }

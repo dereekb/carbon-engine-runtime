@@ -1,9 +1,9 @@
 import { meta, type } from "#schema";
 import { IRoot, BlueList } from "#blue";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
-import "../../../global/data/CjsDataVector4.js";
-import "../../../global/data/CjsDataPath.js";
-import "./CjsCharacterDataShaderRule.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
+import { CjsDataPath } from "../../../global/data/CjsDataPath.js";
+import { CjsCharacterDataShaderRule } from "./CjsCharacterDataShaderRule.js";
 
 /**
  * One area shader's generic data: the parameters it takes, the textures and parameters every area drawn with it
@@ -42,7 +42,7 @@ export class CjsCharacterDataShader extends IRoot
 
     /** The textures an area starts from, each filling only a slot the area leaves empty. */
     @type.list("CjsDataPath")
-    defaultTextures = [];
+    defaultTextures = new BlueList(CjsDataPath, { className: "CjsDataPath" });
 
     /**
      * The parameters an area starts from, each set as a Vector4 parameter: a one-component shader constant takes only
@@ -50,10 +50,10 @@ export class CjsCharacterDataShader extends IRoot
      * so a one-component value may also be written [ value, 0, 0, 0 ].
      */
     @type.list("CjsDataVector4")
-    defaultParameters = [];
+    defaultParameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /** The rules that set more parameters on some of its areas. */
     @type.list("CjsCharacterDataShaderRule")
-    rules = [];
+    rules = new BlueList(CjsCharacterDataShaderRule, { className: "CjsCharacterDataShaderRule" });
 
 }

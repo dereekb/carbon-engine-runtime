@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One row of a part type's area routing, as data: the consumer group (`CjsAvatarDataBinding.consumer`) a built area of
@@ -17,9 +18,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "region", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "batchType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataAreaConsumer
+export class CjsAvatarDataAreaConsumer extends ICjsGraphRoot
 {
 
     /** The atlas region of the area, as the catalogue records it for the area (`hair`, `head`, `acc`). */

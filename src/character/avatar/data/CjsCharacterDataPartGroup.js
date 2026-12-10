@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { BlueList } from "#blue";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 
@@ -13,9 +14,10 @@ import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
   name: "CjsCharacterDataPartGroup",
   members: [
     [ meta.ATTR, "members", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataPartGroup
+export class CjsCharacterDataPartGroup extends ICjsGraphRoot
 {
 
     /** The group's definition members (`topMiddle`, `topOuter`), in order: with no earlier state, the later one stays. */

@@ -3873,12 +3873,12 @@ export class CjsAvatarDataMgr extends IRoot
             if (listed[i] === metadataPath)
             {
                 part.metadata = record;
-                part.dependantModifiers = record.dependantModifiers.map(modifier =>
-                    Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
-                part.occludesModifiers = record.occludesModifiers.map(modifier =>
-                    Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
+                for (const modifier of record.dependantModifiers)
+                    part.dependantModifiers.Append(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
+                for (const modifier of record.occludesModifiers)
+                    part.occludesModifiers.Append(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
             }
-            else part[this._sourceKinds.get(listed[i])].push(record);
+            else part[this._sourceKinds.get(listed[i])].Append(record);
         }
         return part;
     }

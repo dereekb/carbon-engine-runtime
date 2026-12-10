@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { vec3 } from "#math/vec3";
 
 /**
@@ -16,9 +17,10 @@ import { vec3 } from "#math/vec3";
     [ meta.ATTR, "center", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "inner", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "outer", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataMirrorRegion
+export class CjsCharacterDataMirrorRegion extends ICjsGraphRoot
 {
 
     /** What the region covers (`right nostril`). */

@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One texture binding of a compositing operation, as data: the effect's texture parameter, what it binds, and which of
@@ -15,9 +16,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "valueType", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataOperationTexture
+export class CjsAvatarDataOperationTexture extends ICjsGraphRoot
 {
 
     /** What a binding's `value` is (`valueType`): a layer texture role, or a texture path. */

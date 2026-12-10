@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One whole-body sculpt control, as data: its name, its title and the morphs it drives, each named as the morph bake keys it (lower
@@ -16,9 +17,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "title", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "morph", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "negativeMorph", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSculptControl
+export class CjsAvatarDataSculptControl extends ICjsGraphRoot
 {
 
     /** The control's name (`weight`, `muscularity`). */

@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One field an editor's section can show, as data: its name (a `CjsAvatarPart` member, or `sex`, the definition's), its
@@ -18,9 +19,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "minimumChoices", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colorArea", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSectionField
+export class CjsAvatarDataSectionField extends ICjsGraphRoot
 {
 
     /**

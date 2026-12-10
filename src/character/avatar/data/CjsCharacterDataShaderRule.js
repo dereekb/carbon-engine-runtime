@@ -1,7 +1,8 @@
 import { meta, type } from "#schema";
 import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
-import "../../../global/data/CjsDataVector4.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 
 /**
  * Parameters a generic area shader sets on the areas a condition picks (`CjsCharacterDataShader.rules`). An area is
@@ -18,9 +19,10 @@ import "../../../global/data/CjsDataVector4.js";
     [ meta.ATTR, "batches", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "regions", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
-  ]
+  ],
+  chainTo: ICjsGraphRoot
 })
-export class CjsCharacterDataShaderRule
+export class CjsCharacterDataShaderRule extends ICjsGraphRoot
 {
 
     /** The part categories it applies to (`hair`, `topinner`); empty for any. */
@@ -37,6 +39,6 @@ export class CjsCharacterDataShaderRule
 
     /** The parameters it sets. */
     @type.list("CjsDataVector4")
-    parameters = [];
+    parameters = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
 }

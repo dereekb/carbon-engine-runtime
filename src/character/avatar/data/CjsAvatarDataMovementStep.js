@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One step of a movement sequence (`CjsAvatarDataMovementSequence`): at `time` seconds into the sequence, the movement
@@ -13,9 +14,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "time", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "state", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "turn", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataMovementStep
+export class CjsAvatarDataMovementStep extends ICjsGraphRoot
 {
 
     /** Seconds into the sequence at which the state is requested. */

@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One animation layer of a sex's character, as data: the Granny State graph (`.gsf`) it is read from, which of the
@@ -46,9 +47,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "clearWhenDone", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "base", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "baseControlParam", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataAnimationLayer
+export class CjsAvatarDataAnimationLayer extends ICjsGraphRoot
 {
 
     /** The sex whose character has the layer (a `CjsCharacterDataSex` name). */

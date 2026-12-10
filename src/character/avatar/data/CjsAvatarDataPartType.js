@@ -1,13 +1,13 @@
 import { meta, type } from "#schema";
-import { IRoot } from "#blue";
+import { IRoot, BlueList } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
-import "../../../global/data/CjsDataString.js";
-import "../../../global/data/CjsDataVector4.js";
-import "../../../global/data/CjsDataFloat.js";
-import "./CjsAvatarDataBakeValue.js";
-import "./CjsAvatarDataAreaConsumer.js";
-import "./CjsAvatarDataAreaBatch.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
+import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
+import { CjsAvatarDataBakeValue } from "./CjsAvatarDataBakeValue.js";
+import { CjsAvatarDataAreaConsumer } from "./CjsAvatarDataAreaConsumer.js";
+import { CjsAvatarDataAreaBatch } from "./CjsAvatarDataAreaBatch.js";
 
 /**
  * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
@@ -332,7 +332,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    regions = [];
+    regions = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The operations its maps of a channel draw with, in place of their texture role's own: one layer per entry of the
@@ -340,7 +340,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    channelOperations = [];
+    channelOperations = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * Whether its layers first clear each channel the generic's `coverageClears` names under its diffuse coverage (the
@@ -385,21 +385,21 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataVector4[]}
      */
     @type.list("CjsDataVector4")
-    bakeVectors = [];
+    bakeVectors = new BlueList(CjsDataVector4, { className: "CjsDataVector4" });
 
     /**
      * The bake effect's float parameters that are not the projection's own, by name.
      * @type {CjsDataFloat[]}
      */
     @type.list("CjsDataFloat")
-    bakeFloats = [];
+    bakeFloats = new BlueList(CjsDataFloat, { className: "CjsDataFloat" });
 
     /**
      * The bake effect's textures that are not the projection's own: the texture path (`value`) by parameter (`name`).
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bakeTextures = [];
+    bakeTextures = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The bake effect's textures that are the projection's own: the projection's path field (`value`, a
@@ -407,14 +407,14 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bakeDecalTextures = [];
+    bakeDecalTextures = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * How the projection's fields pack into the bake effect's Vector4 parameters (`CjsAvatarSources.getBake`).
      * @type {CjsAvatarDataBakeValue[]}
      */
     @type.list("CjsAvatarDataBakeValue")
-    bakeDecalValues = [];
+    bakeDecalValues = new BlueList(CjsAvatarDataBakeValue, { className: "CjsAvatarDataBakeValue" });
 
     /**
      * The bake effect's float parameters that are a projection field: the field (`value`, a `CjsProjectedDecal` member)
@@ -422,7 +422,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    bakeDecalFloats = [];
+    bakeDecalFloats = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /**
      * The consumer group (`CjsAvatarDataBinding.consumer`) a part's built areas join, whose composed maps the binding
@@ -437,7 +437,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsAvatarDataAreaConsumer[]}
      */
     @type.list("CjsAvatarDataAreaConsumer")
-    areaConsumers = [];
+    areaConsumers = new BlueList(CjsAvatarDataAreaConsumer, { className: "CjsAvatarDataAreaConsumer" });
 
     /**
      * The batch type each built area is drawn in, each area the first row it matches by its effect name and authored
@@ -447,7 +447,7 @@ export class CjsAvatarDataPartType extends IRoot
      * @type {CjsAvatarDataAreaBatch[]}
      */
     @type.list("CjsAvatarDataAreaBatch")
-    areaBatches = [];
+    areaBatches = new BlueList(CjsAvatarDataAreaBatch, { className: "CjsAvatarDataAreaBatch" });
 
     /**
      * What the part's chosen palettes do when its option changes (`OptionPalette`); empty for no rule, as `keep`.

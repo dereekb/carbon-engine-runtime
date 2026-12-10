@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
-import "../../../global/data/CjsDataString.js";
+import { BlueList } from "#blue";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
 
 /**
  * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
@@ -23,9 +25,10 @@ import "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "neutral", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "availableOnly", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colors", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSection
+export class CjsAvatarDataSection extends ICjsGraphRoot
 {
 
     /** The part type the section edits (`skin`, `topMiddle`). */
@@ -42,7 +45,7 @@ export class CjsAvatarDataSection
      * @type {CjsDataString[]}
      */
     @type.list("CjsDataString")
-    sexTitles = [];
+    sexTitles = new BlueList(CjsDataString, { className: "CjsDataString" });
 
     /** Whether its palette menu offers a neutral, unpainted choice. */
     @type.boolean

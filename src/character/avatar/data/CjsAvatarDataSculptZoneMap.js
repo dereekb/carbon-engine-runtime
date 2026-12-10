@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { ICjsGraphRoot } from "../../../global/graph/ICjsGraphRoot.js";
 
 /**
  * One sculpt region, as data: its name, the zone map whose texels name the zone under the pointer, and the consumer
@@ -15,9 +16,10 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "zoneMap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ]
-    ]
+    ],
+    chainTo: ICjsGraphRoot
 })
-export class CjsAvatarDataSculptZoneMap
+export class CjsAvatarDataSculptZoneMap extends ICjsGraphRoot
 {
 
     /** The region's name (`head`, `body`), as its zones (`CjsAvatarDataSculptZone.region`) name it. */

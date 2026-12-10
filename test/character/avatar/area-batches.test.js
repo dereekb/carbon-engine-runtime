@@ -20,7 +20,9 @@ function Catalogue(rows = {})
     const data = CjsAvatarDataMgr.shippedData();
     for (const [ name, list ] of Object.entries(rows))
     {
-        data.partType.find(partType => partType.name === name).areaBatches = list.map(row => Object.assign(new CjsAvatarDataAreaBatch(), row));
+        const partType = data.partType.find(row => row.name === name);
+        partType.areaBatches.Remove(-1);
+        for (const row of list) partType.areaBatches.Append(Object.assign(new CjsAvatarDataAreaBatch(), row));
     }
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(data), true);
