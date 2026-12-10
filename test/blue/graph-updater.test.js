@@ -462,7 +462,7 @@ function bothClones(source)
   let theirs;
   try
   {
-    theirs = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(source);
+    theirs = new Copier().CloneTo(source);
   }
   catch
   {
@@ -604,7 +604,7 @@ test("a copy fails when an Initialize answers false, up through every nested cop
   const animation = createInstance("Tr2GrannyAnimation");
   assert.equal(animation.Initialize(), false, "no resource");
   assert.equal(blue.classes.graph.Clone(createInstance("Tr2GrannyAnimation")), null);
-  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(createInstance("Tr2GrannyAnimation")), null);
+  assert.equal(new Copier().CloneTo(createInstance("Tr2GrannyAnimation")), null);
 
   const holder = new FailHolder();
   holder.child = new FailingNode();

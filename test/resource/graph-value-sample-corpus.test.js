@@ -160,7 +160,7 @@ test("graph operations match the old path on a sample of real content", {
     else failures.push(`set ${path}`);
 
     const target = CjsGraph.from(root.constructor, {}, events);
-    assert.equal(Copier.convertOptionsToCarbon({ skipInitialize: true }).CopyTo(root, target), target);
+    assert.equal(new Copier().CopyTo(root, target), target);
     const copyDiff = firstDiff(CjsGraph.get(target, reading), values);
     if (copyDiff) failures.push(`copy ${path} ${copyDiff}`);
     else stats.copySame++;

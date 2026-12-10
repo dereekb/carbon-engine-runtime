@@ -123,7 +123,7 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     owner.item = blue.classes.graph.ClassFrom(DerivedItem, { name: "a", extra: "b" });
     owner.view = owner.item;
 
-    const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(owner);
+    const clone = new Copier().CloneTo(owner);
     assert.equal(clone.item instanceof DerivedItem, true);
     assert.equal(clone.item.extra, "b");
     assert.notEqual(clone.item, owner.item);
@@ -147,7 +147,7 @@ test("a field-less model exports and clones inside a graph", () => {
     assert.deepEqual(blue.classes.graph.GetValues(new EmptyModel()), { _type: "EmptyModel" });
     assert.deepEqual(blue.classes.graph.GetValues(holder), { _type: "HolderModel", items: [ { _type: "EmptyModel" }, { _type: "EmptyModel" } ] });
 
-    const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(holder);
+    const clone = new Copier().CloneTo(holder);
     assert.equal(clone.items.length, 2);
     assert.equal(clone.items[0] instanceof EmptyModel, true);
     assert.notEqual(clone.items[0], holder.items[0]);

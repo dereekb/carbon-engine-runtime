@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../src/blue/index.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { TnySpaceObjectIdentity } from "../../src/wrap/objects/TnySpaceObjectIdentity.js";
 import { TnyShipIdentity } from "../../src/wrap/objects/TnyShipIdentity.js";
@@ -73,7 +72,7 @@ for (const Constructor of constructors)
     test(`${Constructor.name} graph Clone agrees with native Copier`, () =>
     {
         const original = new Constructor();
-        const native = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(original);
+        const native = new Copier().CloneTo(original);
         const clone = graph.Clone(original);
         assert.notEqual(native, null);
         assert.notEqual(clone, null);

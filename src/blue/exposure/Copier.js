@@ -59,27 +59,6 @@ export class Copier extends ICopier
    */
   _pointers = null;
 
-  /** Ours: the rows this copy allows; native Blue rows by default. */
-  allowedOrigins = ClassInfo.blueOrigins;
-
-  /** Ours: Carbon always initializes; the common options bag may suppress that final call. */
-  doInitialize = true;
-
-  /**
-   * Adapts the shared copy options to Carbon's callback members and our initialization/origin switches.
-   * @param {object} [options={}] Copy options.
-   * @returns {Copier} The configured copier.
-   */
-  static convertOptionsToCarbon(options = {})
-  {
-    const copier = new Copier();
-    if (options.skipInitialize === true) copier.doInitialize = false;
-    if (options.allowedOrigins !== undefined) copier.allowedOrigins = options.allowedOrigins;
-    if (options.copyOverride !== undefined) copier.SetCopyOverrideCallback(options.copyOverride, options.overrideContext ?? null);
-    if (options.postCopy !== undefined) copier.SetPostCopyCallback(options.postCopy, options.postCopyContext ?? null);
-    return copier;
-  }
-
   /**
    * Installs the copy-override callback and its context (Copier.cpp:23-27).
    * The callback receives the source, the requested destination (null to
@@ -197,7 +176,8 @@ export class Copier extends ICopier
    * Carbon: Copier::CopyToInternal (Copier.cpp:138-213).
    * @adapted Shared rows and their storage keys replace native member offsets. JavaScript references stand for
    *   interface offsets; every successful interface acquisition is balanced at the native smart-pointer scope.
-   *   The optional doInitialize switch is ours; it does not re-enable notifications on IInitialize classes.
+   *   The rows walked are Carbon's and our imposter rows (`ClassInfo.valuesOrigins`): readers, writers and the
+   *   Copier accept only BLUE and BLUE_IMPOSTER rows (cppctamber, 2026-12-11).
    * @param {object} source The source.
    * @param {object} dest The existing destination.
    * @returns {boolean} Whether all changed rows, custom assignment and initialization succeeded.
@@ -214,7 +194,7 @@ export class Copier extends ICopier
     }
     try
     {
-      for (const it = new BlueMemberIterator(dest, this.allowedOrigins); !it.Eof(); it.Next())
+      for (const it = new BlueMemberIterator(dest, ClassInfo.valuesOrigins); !it.Eof(); it.Next())
       {
         const entry = it.Entry();
         // Ours: runtime-only typed resources remain owned by the destination, even with contradictory edit flags.
@@ -244,7 +224,7 @@ export class Copier extends ICopier
           if (target !== null) this._Unlock(target);
         }
       }
-      return init !== null && this.doInitialize ? init.Initialize() !== false : true;
+      return init !== null ? init.Initialize() !== false : true;
     }
     finally
     {

@@ -65,7 +65,7 @@ test("declared reader and Copier initialize authored defaults without copying de
   source.SetDestinationBuffer(old);
   source.SetDirtyMask(dirty, 8n);
   source.SetValue(19);
-  const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source);
+  const copy = new Copier().CopyTo(source);
   assert.ok(copy);
   assert.equal(copy.name, "speed");
   assert.equal(copy.value, 4, "runtime value is reconstructed from the authored default");

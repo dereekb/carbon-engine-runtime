@@ -614,7 +614,7 @@ test("copy and clone never lose a member to a default", () =>
   const source = new Defaulted(), target = new Defaulted();
   target.weight = 3;
 
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target);
+  new Copier().CopyTo(source, target);
   assert.equal(target.weight, 0.5);
 });
 
@@ -720,7 +720,7 @@ test("metadata travels with a get and a set through the store it is given, and c
     assert.equal(CjsGraph.set(built, bag), false, "metadata is not a member, so it is no change");
 
     const target = new Tagged();
-    Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(object, target);
+    new Copier().CopyTo(object, target);
     assert.equal(store.GetMetadata(target), null, "Copier copies members only");
   }
   finally { CjsGraph.setMetadataStore(null); }

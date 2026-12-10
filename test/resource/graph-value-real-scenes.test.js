@@ -186,9 +186,9 @@ test("graph operations preserve the exact-build scenes and match DictReader hydr
     assert.deepEqual([ ...oldChanged ].sort(), [ "ambientColor", "fogStart" ]);
 
     // Presets.
-    assert.equal(assertSameGraph(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins, skipInitialize: true }).CloneTo(scene), scene), 11);
+    assert.equal(assertSameGraph(new Copier().CloneTo(scene), scene), 11);
     const target = new EveSpaceScene();
-    assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins, skipInitialize: true }).CopyTo(scene, target), target);
+    assert.equal(new Copier().CopyTo(scene, target), target);
     assertSameGraph(target, scene);
 
     context.diagnostic(JSON.stringify({ scene: name, phase: "first get, compiling member tables", ms: +(compiled - first).toFixed(3) }));

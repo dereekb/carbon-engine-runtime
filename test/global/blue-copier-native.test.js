@@ -75,7 +75,7 @@ test("Copy<IROOTPTR> releases the temporary before the old child, after assignin
   assert.deepEqual(events, [ [ "old failure", "not held" ] ]);
 });
 
-test("skipInitialize retains IInitialize's suppression of member notifications", () =>
+test("an IInitialize destination is not notified per member and is always initialized (Copier.cpp:138-146, :207-210)", () =>
 {
   class Host extends IRoot
   {
@@ -89,9 +89,9 @@ test("skipInitialize retains IInitialize's suppression of member notifications",
     [ be.ATTR, "value", be.PERSIST ]
   ] })(Host);
   const source = Object.assign(new Host(), { value: 5 });
-  const dest = Copier.convertOptionsToCarbon({ skipInitialize: true }).CopyTo(source);
+  const dest = new Copier().CopyTo(source);
   assert.equal(dest.value, 5);
-  assert.deepEqual(dest.calls, []);
+  assert.deepEqual(dest.calls, [ "initialize" ]);
   assert.deepEqual(blue.classes.CopyTo(source).calls, [ "initialize" ]);
 });
 
@@ -149,7 +149,7 @@ test("values copying accepts a chained class by its exposure table, as native co
   source.child = source.second = Object.assign(new Derived(), { value: 6, weight: 0.5, extra: "kept" });
   const native = new Copier();
   assert.equal(native._QueryInterface(source.child, Part), source.child);
-  const copier = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins });
+  const copier = new Copier();
   const copy = copier.CopyTo(source);
   assert.equal(copy.child.constructor, Derived);
   assert.notEqual(copy.child, source.child);

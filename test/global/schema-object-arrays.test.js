@@ -255,7 +255,7 @@ test("DictReader and the Copier write a vector of values into the element storag
 
   const source = new ObjectArrayValuesOwner();
   source.colors = [ new Float32Array([ 9, 9, 9, 9 ]), new Float32Array([ 8, 8, 8, 8 ]) ];
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source, owner);
+  new Copier().CopyTo(source, owner);
   assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "Copier: no new typed array");
   assert.deepEqual(owner.colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ], [ 8, 8, 8, 8 ] ]);
 
@@ -280,7 +280,7 @@ test("a vector of values that starts empty gets typed elements, which later read
   new DictReader().ReadIRoot(owner, { colors: [ [ 5, 6, 7, 8 ] ], tints: [ [ 0, 0, 0, 1 ] ] });
   assert.deepEqual([ owner.colors[0] === held[0], owner.tints[0] === held[1] ], [ true, true ], "later reads fill it");
   const source = Object.assign(new StartsEmpty(), { colors: [ new Float32Array([ 9, 9, 9, 9 ]) ], tints: [ new Float32Array([ 2, 2, 2, 2 ]) ] });
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source, owner);
+  new Copier().CopyTo(source, owner);
   assert.deepEqual([ owner.colors[0] === held[0], owner.tints[0] === held[1] ], [ true, true ], "and copies");
   assert.deepEqual([ Array.from(owner.colors[0]), Array.from(owner.tints[0]) ], [ [ 9, 9, 9, 9 ], [ 2, 2, 2, 2 ] ]);
 });
@@ -296,7 +296,7 @@ test("a vector of values given its own elements in another order keeps every val
   assert.deepEqual(owner.colors.map(color => color[0]), [ 1, 2 ], "the graph");
   const source = new ObjectArrayValuesOwner();
   source.colors = reorder();
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source, owner);
+  new Copier().CopyTo(source, owner);
   assert.deepEqual(owner.colors.map(color => color[0]), [ 2, 1 ], "the Copier");
 });
 

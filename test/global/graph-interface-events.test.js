@@ -1,6 +1,5 @@
 import { blue, IRoot } from "../../src/blue/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ICjsGraphRoot } from "../../src/global/graph/ICjsGraphRoot.js";
@@ -155,7 +154,7 @@ test("a list item without _guid is appended to the held plain array; Copier pres
     assert.deepEqual(made.events, [], "plain arrays carry no BlueList observer");
     const target = new Owner();
     const destination = target.items;
-    assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(made, target), target);
+    assert.equal(new Copier().CopyTo(made, target), target);
     assert.equal(target.items, destination);
     assert.deepEqual(target.items.map(item => item.value), [ 1, 2 ]);
     assert.notEqual(target.items[0], made.items[0]);

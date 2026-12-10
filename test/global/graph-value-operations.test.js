@@ -120,11 +120,14 @@ test("value operations honor explicit row origins through nested objects and cac
 
   const made = CjsGraph.from(OriginValue, input, blue);
   assert.deepEqual([ made.native, made.extra, made.privateValue, made.child.native, made.child.extra ], [ 7, 0, 0, 10, 0 ]);
-  const clone = Copier.convertOptionsToCarbon(blue).CloneTo(value);
-  assert.deepEqual(CjsGraph.get(clone, { full: true }), CjsGraph.get(made, { full: true }));
+  // The Copier walks Carbon's and our imposter rows (ClassInfo.valuesOrigins), never CJS rows.
+  const clone = new Copier().CloneTo(value);
+  assert.deepEqual(CjsGraph.get(clone, exposed), CjsGraph.get(value, exposed));
+  assert.deepEqual([ clone.privateValue, clone.child.privateValue ], [ 0, 0 ]);
   const copied = new OriginValue();
-  Copier.convertOptionsToCarbon(blue).CopyTo(value, copied);
-  assert.deepEqual(CjsGraph.get(copied, { full: true }), CjsGraph.get(made, { full: true }));
+  new Copier().CopyTo(value, copied);
+  assert.deepEqual(CjsGraph.get(copied, exposed), CjsGraph.get(value, exposed));
+  assert.deepEqual([ copied.privateValue, copied.child.privateValue ], [ 0, 0 ]);
 
   // Mutating an option array or changing request order cannot retain the previous selection.
   const origins = [ ClassInfo.Origin.BLUE ];
@@ -755,7 +758,14 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
     return object === shared ? { result: Copier.OverrideResult.SUCCESS, dest: object } : { result: Copier.OverrideResult.FALLBACK };
   };
 
-  const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins, copyOverride }).CloneTo(holder);
+  // Carbon's own door for the override (Copier.cpp:23-27).
+  const overriding = override =>
+  {
+    const copier = new Copier();
+    copier.SetCopyOverrideCallback(override, null);
+    return copier;
+  };
+  const clone = overriding(copyOverride).CloneTo(holder);
   assert.equal(clone.child, shared, "held by reference, not copied");
   assert.equal(clone.items[0], shared);
   assert.notEqual(clone.items[1], copied);
@@ -763,14 +773,14 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
   assert.deepEqual(asked, [ "shared", "shared", "copied" ], "asked at every sight, as CopyTo does");
 
   const target = new Holder();
-  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins, copyOverride }).CopyTo(holder, target), target);
+  assert.equal(overriding(copyOverride).CopyTo(holder, target), target);
   assert.equal(target.child, shared);
 
   const failing = () => { throw new Error("override failed"); };
-  assert.throws(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins, copyOverride: failing }).CloneTo(holder), /override failed/);
+  assert.throws(() => overriding(failing).CloneTo(holder), /override failed/);
 
   // Without the option nothing outside the source is shared.
-  assert.notEqual(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(holder).child, shared);
+  assert.notEqual(new Copier().CloneTo(holder).child, shared);
 });
 
 test("values mode leaves _type as data and needs no class", () =>
@@ -794,7 +804,7 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
   holder.items.push(shared);
   holder.rows.push(new Row());
 
-  const clone = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(holder);
+  const clone = new Copier().CloneTo(holder);
   assert.equal(clone.constructor, Holder);
   assert.deepEqual(CjsGraph.get(clone, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
   assert.notEqual(clone.child, shared);
@@ -804,7 +814,7 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
 
   const target = new Holder();
   const items = target.items;
-  const changes = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(holder, target);
+  const changes = new Copier().CopyTo(holder, target);
   assert.equal(changes, target);
   assert.equal(target.items, items);
   assert.equal(target.name, "h");
@@ -839,15 +849,15 @@ test("clone and copy replace a constructor's vector rows like Copier, and from a
 
       // Copier.cpp:37-40, 194-197 reaches BlueStructureList.h:185-195: vector assignment, not append.
       const copied = new Seeded();
-      Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, copied);
+      new Copier().CopyTo(source, copied);
       assert.deepEqual(copied.rows.map(row => row.value), values);
 
-      const cloned = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(source);
+      const cloned = new Copier().CloneTo(source);
       assert.deepEqual(cloned.rows.map(row => row.value), values);
       assert.deepEqual(CjsGraph.get(cloned, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(copied, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
       assert.notEqual(cloned.rows, source.rows);
       for (let i = 0; i < source.rows.length; i++) assert.notEqual(cloned.rows[i], source.rows[i]);
-      assert.deepEqual(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(cloned).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
+      assert.deepEqual(new Copier().CloneTo(cloned).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
       if (cloned.rows.length) cloned.rows[0].value = 99;
       assert.deepEqual(source.rows.map(row => row.value), values, "source rows remain independent");
     });
@@ -1173,18 +1183,18 @@ test("Copier reports a changed float by its stored bits, without AreEqual tolera
 
   // Carbon's memcmp sees a different stored float even inside AreEqual's tolerance (Copier.cpp:170-180).
   source.weight = Math.fround(1 + 1e-7);
-  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(told(() => new Copier().CopyTo(source, target)), [ [ "OnModified", "a", "weight" ] ]);
   assert.equal(target.weight, Math.fround(1 + 1e-7));
   source.weight = 2;
-  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(told(() => new Copier().CopyTo(source, target)), [ [ "OnModified", "a", "weight" ] ]);
 });
 
 test("copy gives Initialize at the end on a target that has it, even an existing one, with no OnModified", () =>
 {
   const source = started("a"), target = started("b");
 
-  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "Initialize", "a" ] ]);
-  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "Initialize", "a" ] ], "Copier always initialises");
+  assert.deepEqual(told(() => new Copier().CopyTo(source, target)), [ [ "Initialize", "a" ] ]);
+  assert.deepEqual(told(() => new Copier().CopyTo(source, target)), [ [ "Initialize", "a" ] ], "Copier always initialises");
 });
 
 test("copy makes a new object for a reference and rebuilds a list, as Copier does", () =>
@@ -1196,7 +1206,7 @@ test("copy makes a new object for a reference and rebuilds a list, as Copier doe
   target.items.push(watched("item"));
 
   const inList = target.items[0];
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target);
+  new Copier().CopyTo(source, target);
 
   assert.notEqual(target.child, held);
   assert.notEqual(target.child, source.child);
@@ -1226,9 +1236,9 @@ test("copy and clone write PERSIST members only, and clone creates", () =>
   source.kept = 5;
   source.runtime = 6;
 
-  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CloneTo(source).runtime, 2);
+  assert.equal(new Copier().CloneTo(source).runtime, 2);
   const target = new Persisted();
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target);
+  new Copier().CopyTo(source, target);
   assert.equal(target.kept, 5);
   assert.equal(target.runtime, 2);
 });
@@ -1494,7 +1504,7 @@ test("copy tells every changed PERSIST member, whether or not it is NOTIFY, as C
   const source = watched("a"), target = watched("a");
   source.quiet = 5;
 
-  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "a", "quiet" ] ]);
+  assert.deepEqual(told(() => new Copier().CopyTo(source, target)), [ [ "OnModified", "a", "quiet" ] ]);
 });
 
 test("copy tells a new child only what differs from its defaults", () =>
@@ -1502,7 +1512,7 @@ test("copy tells a new child only what differs from its defaults", () =>
   const source = watched("a"), target = watched("a");
   source.child = watched("kid");
 
-  assert.deepEqual(told(() => Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(source, target)), [ [ "OnModified", "kid", "name" ], [ "OnModified", "a", "child" ] ]);
+  assert.deepEqual(told(() => new Copier().CopyTo(source, target)), [ [ "OnModified", "kid", "name" ], [ "OnModified", "a", "child" ] ]);
 });
 
 test("Copier fills plain arrays without inventing a BlueList observer", () =>
@@ -1510,13 +1520,13 @@ test("Copier fills plain arrays without inventing a BlueList observer", () =>
   const source = new Listed(), target = new Listed();
   source.plain.push(leaf("a"), leaf("b"));
 
-  assert.equal(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(source, target), target);
+  assert.equal(new Copier().CopyTo(source, target), target);
   assert.deepEqual(target.plain.map(item => item.name), [ "a", "b" ]);
   assert.notEqual(target.plain[0], source.plain[0]);
   assert.deepEqual(target.events, []);
 
   const emptied = new Listed();
-  Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.typedOrigins }).CopyTo(new Listed(), emptied);
+  new Copier().CopyTo(new Listed(), emptied);
   assert.deepEqual(emptied.events, []);
 });
 

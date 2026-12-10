@@ -99,7 +99,7 @@ test(`${getRegisteredClassName(Class)} reads each slot name back to its index`, 
       if (Class !== EveSOFDataFactionColorSet)
         assert.equal(instance[key].filter(slot => slot !== null).length, 1, name);
     }
-    const round = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(viaReader);
+    const round = new Copier().CloneTo(viaReader);
     assert.notEqual(round[key][index], null, name);
   }
 });

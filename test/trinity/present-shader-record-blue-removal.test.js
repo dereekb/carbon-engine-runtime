@@ -54,7 +54,7 @@ test("authored shader option persistence and SOF hydration remain available",()=
  // A record is read, written and copied only through its list's owner.
  const effect=Tr2Effect.from({options:[{name:"QUALITY",value:"高"}]}, { skipInitialize: true });
  const serialized=effect.GetValues().options;assert.deepEqual(serialized,[{_type:"Tr2ShaderOption",name:"QUALITY",value:"高"}]);
- const copy=new Tr2Effect();Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(effect,copy);assert.deepEqual(copy.options.map(option=>[option.name,option.value]),[["QUALITY","高"]]);
+ const copy=new Tr2Effect();new Copier().CopyTo(effect,copy);assert.deepEqual(copy.options.map(option=>[option.name,option.value]),[["QUALITY","高"]]);
  const hydrated=new Tr2Effect();DictReader.convertOptionsToCarbon({ skipPersistedAttributesOnly: true }).ReadIRoot(hydrated, {options:serialized});assert.equal(hydrated.options[0].constructor,Tr2ShaderOption);assert.equal(hydrated.options[0].value,"高");
  effect.Destruct();copy.Destruct();hydrated.Destruct();
 });

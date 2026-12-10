@@ -24,23 +24,23 @@ with ResMan; they are not additional Blue slots.
 
 `Copier.CopyTo(source, destination)` writes into an existing object; omitting the
 destination creates one through the source's registered ClassType factory.
-`CloneTo` is the same operation. Native copies visit persisted Blue rows in
+`CloneTo` is the same operation. Native copies visit persisted rows in
 exposure-chain order through `BlueMemberIterator` and each row's
-`BlueVariable.Copy`; they do not use schema descriptors. Repeated references
-share a copied destination within one successful operation.
+`BlueVariable.Copy`; they do not use schema descriptors. The rows are Carbon's
+and our imposter rows (`ClassInfo.valuesOrigins`), the same set Blue's readers
+and writers accept. Repeated references share a copied destination within one
+successful operation.
 
 Native interfaces select notification, custom assignment and initialization.
-An `IInitialize` destination suppresses per-member notifications, even when
-`Copier.convertOptionsToCarbon({ skipInitialize: true })` disables the final
-initialization call. Native storage comparisons are exact; they do not use the
-tolerance of `BlueVariable.AreEqual`.
+An `IInitialize` destination suppresses per-member notifications and is always
+initialized at the end, as Carbon's Copier has no switch for it. Native storage
+comparisons are exact; they do not use the tolerance of `BlueVariable.AreEqual`.
 
-Authored records explicitly select their values rows with
-`Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins })`.
-That mode accepts their declared class/base identities; it does not widen native
-interface queries. Packed structure-list records copy their layout fields by
-value, without per-record initialization. Runtime-only resource rows are left
-on the destination; a persisted base row remains independently visited.
+Copies accept authored records' declared class/base identities; they do not
+widen native interface queries. Packed structure-list records copy their layout
+fields by value, without per-record initialization. Runtime-only resource rows
+are left on the destination; a persisted base row remains independently visited.
+A record is usually copied through its values door, `record.Clone()`.
 
 Copying calls `Lock` and `Unlock` at the ported acquisition and release points.
 Those methods are currently deferred no-ops; copying implements no destruction
