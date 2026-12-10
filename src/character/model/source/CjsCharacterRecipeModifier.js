@@ -69,7 +69,7 @@ export class CjsCharacterRecipeModifier extends ICjsGraphRoot
      * The modifier's own colours, one per colour area (the file's `colors` text, three tuples); empty when it states
      * none or names a pattern.
      */
-    @type.list("color")
+    @type.color.array()
     colors = [];
 
     /** Colour area 1's specular colour (the file's `specularcolors[0]`); neutral grey when it has none. */

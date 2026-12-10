@@ -23,7 +23,7 @@ export class CjsCharacterCurveCacheList extends CjsCharacterRecord
     name = "";
 
     /** Authored curve-set paths; no .red/.black rewrite is applied. */
-    @type.list({ kind: "path", accepts: ["TriCurveSet"] })
+    @type.array({ kind: "path", accepts: ["TriCurveSet"] })
     value = [];
 
 }

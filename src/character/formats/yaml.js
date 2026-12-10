@@ -113,7 +113,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         const row = fields.get(key);
         let normalized = value;
         if (value === null && row !== undefined && (row.type === VARTYPE.STDSTRING || row.type === VARTYPE.STDWSTRING)) normalized = "";
-        else if (value === null && row !== undefined && row.collection === "list" && row.structClass === null) normalized = [];
+        else if (value === null && row !== undefined && (row.collection === "list" || row.collection === "array") && row.structClass === null) normalized = [];
         else if (value === null && row !== undefined && row.edgeKind === null && row.collection === null)
         {
             // Only an object member holds null: a value member the file leaves null keeps its default.

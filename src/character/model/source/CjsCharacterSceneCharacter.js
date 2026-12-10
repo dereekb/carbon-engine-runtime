@@ -36,7 +36,7 @@ export class CjsCharacterSceneCharacter
     animation_path = "";
 
     /** Authored curve-set paths in source order. */
-    @type.list({ kind: "path", accepts: ["TriCurveSet"] })
+    @type.array({ kind: "path", accepts: ["TriCurveSet"] })
     curveset = [];
 
     /** Authored string, retained without normalization of spelling. */

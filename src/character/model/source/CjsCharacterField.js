@@ -31,7 +31,7 @@ export class CjsCharacterField
     name = "";
 
     /** Authored attribute names. */
-    @type.list("string")
+    @type.string.array()
     Attributes = [];
 
     /** Authored 3-component numeric tuple. Kept at the authored double precision. */

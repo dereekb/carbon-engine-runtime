@@ -43,7 +43,7 @@ export class CjsCharacterFaceMappingEntry
     axis = "";
 
     /** The tuple's trailing numbers, in order: one for the four-slot tuple, four for the seven-slot one. */
-    @type.list("float64")
+    @type.float64.array()
     values = [];
 
 }
