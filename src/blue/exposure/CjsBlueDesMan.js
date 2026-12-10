@@ -503,8 +503,8 @@ export class CjsBlueDesMan
   /**
    * Runs residual JavaScript cleanup before the ordered native/member ending. A pending object is ACTIVE again
    * while OnDestruct runs; refusal or an exception leaves it ACTIVE. An embedded native value need not have state.
-   * Carbon's only two stops are weak-reference resurrection and delayed delete (see ICjsGraphRoot#OnDestruct); the
-   * one refusal here is a resource's (BlueAsyncRes.OnDestruct).
+   * Carbon's one stop is weak-reference resurrection (see ICjsGraphRoot#OnDestruct); the one refusal here is a
+   * resource's (BlueAsyncRes.OnDestruct), which stands in for it.
    * @param {object} object The object.
    * @param {?CjsDestructChildOptions} options What it was handed over with.
    * @param {boolean} [immediate=false] Whether owned reference descendants are exclusive to this ending tree.
