@@ -628,7 +628,7 @@ meta.define(DampingNode, { name: "GraphUpdaterDampingNode", interfaces: [ INotif
 test("OnModified gets the member's JavaScript key from Update, a Copier copy and a library Red read", () =>
 {
   const patched = new DampingNode();
-  blue.classes.graph.SetValues(patched, { dampingRatio: 2 });
+  blue.classes.graph.SetValues(patched, { damping: 2 });
   assert.deepEqual(patched.modified, [ "dampingRatio" ]);
 
   const source = new DampingNode(), copied = new DampingNode();
@@ -665,14 +665,14 @@ test("an OnModified that answers false fails the update, which answers false", (
   assert.deepEqual(refusing.modified, [ "a" ], "b has no NOTIFY");
 });
 
-test("values are keyed by JavaScript key: a JSON file, another object's values and a plain object are one input", () =>
+test("values are keyed by exposed name: a JSON file, another object's values and a plain object are one input", () =>
 {
   const other = new DampingNode();
   other.dampingRatio = 2;
   const values = blue.classes.graph.GetValues(other);
-  assert.deepEqual(values, { _type: "GraphUpdaterDampingNode", dampingRatio: 2 }, "the member under its key, not its exposed name");
+  assert.deepEqual(values, { _type: "GraphUpdaterDampingNode", damping: 2 }, "the member under its exposed name, not its key");
 
-  for (const input of [ JSON.parse("{ \"dampingRatio\": 2 }"), values, { dampingRatio: 2 } ])
+  for (const input of [ JSON.parse("{ \"damping\": 2 }"), values, { damping: 2 } ])
   {
     const object = new DampingNode();
     assert.equal(blue.classes.graph.SetValues(object, input), true);
@@ -680,8 +680,8 @@ test("values are keyed by JavaScript key: a JSON file, another object's values a
     assert.deepEqual(object.modified, [ "dampingRatio" ]);
   }
   const refused = new DampingNode();
-  assert.throws(() => blue.classes.graph.SetValues(refused, { damping: 2 }),
-    error => error instanceof TypeError && error.message.includes("damping"), "an exposed name is not a values key");
+  assert.throws(() => blue.classes.graph.SetValues(refused, { dampingRatio: 2 }),
+    error => error instanceof TypeError && error.message.includes("dampingRatio"), "a storage key is not a values name");
   assert.equal(refused.dampingRatio, 1);
   assert.deepEqual(refused.modified, []);
 });

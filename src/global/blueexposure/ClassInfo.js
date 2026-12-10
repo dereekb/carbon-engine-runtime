@@ -531,21 +531,22 @@ export class ClassInfo
   }
 
   /**
-   * Whether the declaration ancestry contains a JavaScript data-member key, regardless of write selection.
-   * Method names and aliases alone are not member keys. This reads metadata only; it does not read storage.
+   * Ours: whether the declaration ancestry names a data member, regardless of write selection: a row's exposed name,
+   * as Carbon's readers find a row by name, or an unmapped typed field's. Method names and storage keys are not
+   * names. This reads metadata only; it does not read storage.
    *
-   * @adapted values validate JavaScript keys, including known nonpersistent properties and unselected typed fields.
-   * @param {string} key The JavaScript member key.
-   * @returns {boolean} Whether a declaration names the key.
+   * @adapted values shape pending the element-row step (graph-methods-review :489): an element row answers to its
+   *   member's JavaScript key, under which values carry its whole array.
+   * @param {string} name The name in the values.
+   * @returns {boolean} Whether a declaration names it.
    */
-  HasMemberKey(key)
+  HasMemberName(name)
   {
     ClassInfo.ready(this);
     for (const owner of this.compiled.chain)
     {
-      for (const row of owner.memberTable) if (row.key === key) return true;
-      for (const row of owner._typedFields) if (row.key === key) return true;
-      for (const row of owner.storageMembers) if (row.key === key) return true;
+      for (const row of owner.memberTable) if ((row.index >= 0 ? row.key : row.name) === name) return true;
+      for (const row of owner._typedFields) if (row.name === name) return true;
     }
     return false;
   }

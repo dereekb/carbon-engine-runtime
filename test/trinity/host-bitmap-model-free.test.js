@@ -53,7 +53,7 @@ test("maintained Trinity host bitmap shares native storage with a decoded PNG", 
   assert.equal(values.width, bitmap.GetWidth());
   assert.equal(values.height, bitmap.GetHeight());
   assert.equal(values.format, bitmap.GetFormat());
-  bitmap.SetValues({ _name: "decoded-png" });
+  bitmap.SetValues({ name: "decoded-png" });
   assert.equal(bitmap._name, "decoded-png");
   assert.equal(bitmap.name, "decoded-png");
   const control = new Tr2HostBitmap();

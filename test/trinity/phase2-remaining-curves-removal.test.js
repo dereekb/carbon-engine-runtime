@@ -29,7 +29,7 @@ for (const [Type, values, query] of [
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   const written = clone.GetValues();
-  for (const [key, value] of Object.entries(values)) assert.equal(written[fieldRow(Type, key).key], value);
+  for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
   const list = new BlueList(ITriFunction, { className: null, listOps: 0 });
   assert.equal(list.Append(clone), true);
   assert.equal(list.GetAt(0), clone);
@@ -51,8 +51,8 @@ test("Perlin canonical N roundtrips through n storage while phase and cache rema
   assert.equal(clone.n, 5);
   assert.equal(clone._lastUpdated, -1);
   const written = clone.GetValues();
-  assert.equal(written.n, 5);
-  for (const key of ["N", "_startOffset", "_lastUpdated"]) assert.equal(Object.hasOwn(written, key), false);
+  assert.equal(written.N, 5);
+  for (const key of ["n", "_startOffset", "_lastUpdated"]) assert.equal(Object.hasOwn(written, key), false);
   const speed = curve.speed;
   curve.ScaleTime(7);
   assert.equal(curve.scale, 7);

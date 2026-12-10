@@ -218,8 +218,10 @@ export class GraphUpdater
    *
    * @adapted the rows are `GetEntries(mask)`, walked as BlueMemberIterator walks a table
    *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
-   *   into the values under the member's JavaScript key. An array whose elements Carbon names one by one is written
-   *   as the whole array. The default is the
+   *   into the values under its row's exposed name, as Carbon's writers name it.
+   * @adapted values shape pending the element-row step (graph-methods-review :489): an array whose elements Carbon
+   *   names one by one is written whole under the member's JavaScript key, and a member with two PERSIST names is
+   *   written under its first only. The default is the
    *   class's cached one (`ClassInfo.getDefaults`), made only when skipping defaults, where Carbon makes one per object
    *   (:25-30); a class with no factory is written without comparison (CE-260). Carbon's first
    *   step, making the object behind an IBlueObjectProxy resident (:16-21), is left out: the proxy is blue's, which
@@ -252,7 +254,7 @@ export class GraphUpdater
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
         const persist = this._QueryThisInterface(instance, ICustomPersist);
-        if (persist !== null) values[entry.key] = this._WriteBinaryBlock(persist, entry.name);
+        if (persist !== null) values[entry.name] = this._WriteBinaryBlock(persist, entry.name);
         continue;
       }
 
@@ -261,10 +263,10 @@ export class GraphUpdater
       {
         CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Writer writing member '%s' of class %s",
           entry.name, entry.owner.classId);
-        values[entry.key] = "Error";
+        values[entry.name] = "Error";
         return;
       }
-      values[entry.key] = written;
+      values[entry.name] = written;
     }
   }
 
@@ -274,8 +276,11 @@ export class GraphUpdater
    * and Red files need) is left out when a row of the whole member persists, and otherwise stands for the whole array.
    * Kept per row list, which `GetEntries` remakes when a definition changes.
    *
-   * Carbon's formats write each row under its exposed name; values use the JavaScript member keys.
+   * Carbon's formats write each row under its exposed name, and so do values, by the rows this list keeps.
    *
+   * @adapted values shape pending the element-row step (graph-methods-review :489): one row per JavaScript key, so a
+   *   member with two PERSIST names keeps its first, and an element row stands for its whole array; Carbon writes
+   *   every PERSIST row.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's rows, `GetEntries(mask)`.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
    */
@@ -638,6 +643,9 @@ export class GraphUpdater
    *   notifies every changed member inline. Native copying remains in Copier.js.
    *   Outside copying there is no source object for custom assignment.
    * @adapted values reject unknown local keys before walking selected members; copying retains its existing path.
+   *   A row's value is read under its exposed name, as Carbon's readers find a row by name.
+   * @adapted values shape pending the element-row step (graph-methods-review :489): an element row's whole array is
+   *   read under the member's JavaScript key.
    * @adapted graph changes notify one selected-key batch through the public root door.
    * @adapted List-population ancestry reaches embedded members separately from their existing initialization and notification behavior.
    *
@@ -664,9 +672,11 @@ export class GraphUpdater
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
-      if (!Object.hasOwn(values, entry.key)) continue;
-      const value = values[entry.key];
-      if (!(entry.index >= 0 ? this._UpdateElements(dest, entry, value, createdOwner) : this._UpdateMember(dest, entry, value, undefined, undefined, createdOwner))) continue;
+      if (entry.index >= 0)
+      {
+        if (!Object.hasOwn(values, entry.key) || !this._UpdateElements(dest, entry, values[entry.key], createdOwner)) continue;
+      }
+      else if (!Object.hasOwn(values, entry.name) || !this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner)) continue;
       changed.push(entry.key);
     }
     if (changed.length !== 0) this._changed = true;
@@ -696,7 +706,7 @@ export class GraphUpdater
   /**
    * Rejects unknown keys at an object's consumption point, without walking any supplied descendant data.
    *
-   * @adapted Graph values use declared JavaScript keys and reserved graph controls; live copying is unchanged.
+   * @adapted Graph values use declared exposed names and reserved graph controls; live copying is unchanged.
    * @param {object} object The resolved destination whose class supplies the declarations.
    * @param {object} values The original input record or alias.
    * @returns {void}
@@ -709,7 +719,7 @@ export class GraphUpdater
     const info = ClassInfo.exposeToBlue(object.constructor);
     for (const key of Object.keys(values))
     {
-      if (!GRAPH_RESERVED_KEYS.has(key) && !info.HasMemberKey(key))
+      if (!GRAPH_RESERVED_KEYS.has(key) && !info.HasMemberName(key))
         throw new TypeError(`GraphUpdater: unknown key ${key} for ${info.classId}`);
     }
   }

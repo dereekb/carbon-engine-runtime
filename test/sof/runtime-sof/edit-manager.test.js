@@ -122,7 +122,7 @@ test("banner authoring uses live properties while dictionary writes retain persi
   assert.deepEqual(receipts[1].changes.map(change => change.name), ["name", "angleY"]);
 
   const calls = setAngleX.mock.callCount(), scaleBeforeLoad = [...target.scaling];
-  target.SetValues({ _angleX: 20 });
+  target.SetValues({ angleX: 20 });
   assert.equal(target.angleX, 20);
   assert.equal(setAngleX.mock.callCount(), calls, "dictionary loading writes the persisted backing row");
   assert.deepEqual([...target.scaling], scaleBeforeLoad);

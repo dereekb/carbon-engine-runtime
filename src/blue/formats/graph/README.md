@@ -1,8 +1,9 @@
 # Graph reference format
 
 GraphWriter is the near-Red JSON reference writer. Production values/JSON doors use `blue.classes.graph`
-and GraphUpdater with JavaScript keys; files load through their extension's reader. Reference writer member
-names remain the exposed names; this writer is not a substitute values service.
+and GraphUpdater, which key values by exposed name too (for now, an array Carbon names element by element is still
+one value under its JavaScript key); files load through their extension's reader. This writer is not a substitute
+values service.
 
 `GraphReader.CreateObjectFromString(text)` reads JSON text; `CreateObjectFromStream(bytes)` reads UTF-8
 bytes, and async `CreateObjectFromFile(path)` obtains those bytes through Blue's paths service. These doors

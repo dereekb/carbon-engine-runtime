@@ -65,7 +65,7 @@ test("Black reads m_dampingRatio into dampingRatio and keeps the exposed name in
     assert.throws(() => readBlack(keyed), /Invalid attribute: dampingRatio/);
 });
 
-test("YamlReader reads the exposed name, and the values door gives the JavaScript key", () =>
+test("YamlReader and the values door both use the exposed name", () =>
 {
     const red = `type: ${DAMPING}\nm_dampingRatio: 0.25\n`;
     const instance = readRed(red);
@@ -73,8 +73,8 @@ test("YamlReader reads the exposed name, and the values door gives the JavaScrip
     assert.equal(instance.dampingRatio, 0.25);
     assert.equal(Object.hasOwn(instance, "m_dampingRatio"), false);
     const payload = BeClasses.graph.GetValues(instance);
-    assert.equal(payload.dampingRatio, 0.25);
-    assert.equal(Object.hasOwn(payload, "m_dampingRatio"), false);
+    assert.equal(payload.m_dampingRatio, 0.25);
+    assert.equal(Object.hasOwn(payload, "dampingRatio"), false);
 
     // The JS key is not a Red attribute name.
     assert.throws(() => readRed(`type: ${DAMPING}\ndampingRatio: 0.25\n`), /dampingRatio/);

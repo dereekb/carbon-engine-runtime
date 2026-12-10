@@ -37,11 +37,12 @@ test("an attribute row maps an external name without changing storage, and has n
         assert.equal(field.key, field.name, "every declaration stores its JS key");
     }
     const value = new Record();
-    blue.classes.graph.SetValues(value, { ssao: true, Primary: 19 });
+    // Values name the row (`SSAO`); the row stores into its key (`ssao`).
+    blue.classes.graph.SetValues(value, { SSAO: true, Primary: 19 });
     assert.equal(value.ssao, true);
     assert.equal(value.Primary, 19);
     assert.equal(Object.hasOwn(value, "SSAO"), false);
-    assert.deepEqual(blue.classes.graph.GetValues(value), { _type: "KeyMetadataRecord", ssao: true, Primary: 19, ordinary: 3 });
+    assert.deepEqual(blue.classes.graph.GetValues(value), { _type: "KeyMetadataRecord", SSAO: true, Primary: 19, ordinary: 3 });
 });
 
 test("meta has no key or alias decorators, and an ATTR_INDEX row rejects an invalid index", () =>
@@ -57,7 +58,7 @@ test("meta has no key or alias decorators, and an ATTR_INDEX row rejects an inva
     }
 });
 
-test("Stage-3 external keys preserve the JS key", () =>
+test("Stage-3 external names keep the JS key as storage, and values use the name", () =>
 {
     // The row is a line of the bag; the member's decorator declares its type.
     const metadata = {};
@@ -67,5 +68,5 @@ test("Stage-3 external keys preserve the JS key", () =>
     const field = memberRows(Record)[0];
     assert.equal(field.name, "SSAO");
     assert.equal(field.key, "ssao");
-    assert.deepEqual(blue.classes.graph.GetValues(new Record()), { _type: "Stage3Key", ssao: true });
+    assert.deepEqual(blue.classes.graph.GetValues(new Record()), { _type: "Stage3Key", SSAO: true });
 });

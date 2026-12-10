@@ -9,8 +9,8 @@ import { Tr2FloatParameter } from "../../npm/dist/trinity/shader/parameter/Tr2Fl
 
 test("a persisted value reaches the typed storage and GetDestination hands out that storage", () =>
 {
-  // Values are keyed by JavaScript key: the persisted value row stores into _value.
-  const parameter = Tr2FloatParameter.from({ _type: "Tr2FloatParameter", name: "Glow", _value: 2.5 });
+  // Values are keyed by exposed name: the persisted value row stores into _value.
+  const parameter = Tr2FloatParameter.from({ _type: "Tr2FloatParameter", name: "Glow", value: 2.5 });
   assert.equal(parameter.constructor, Tr2FloatParameter);
   assert.equal(parameter.GetValue(), 2.5);
   const { dest, size } = parameter.GetDestination();
@@ -27,8 +27,8 @@ test("the value row writes a scalar to values and to red text and reads back", (
   parameter.name = "Glow";
   parameter.SetValue(0.75);
   const values = parameter.GetValues();
-  assert.equal(values._value, 0.75);
-  assert.equal(typeof values._value, "number");
+  assert.equal(values.value, 0.75);
+  assert.equal(typeof values.value, "number");
 
   const text = new YamlWriter().WriteObjectToString(parameter);
   assert.match(text, /value: 0\.75/);
