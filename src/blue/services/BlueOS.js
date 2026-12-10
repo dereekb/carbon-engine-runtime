@@ -379,7 +379,7 @@ export class BlueOS extends IBlueOS
   static activeTime = 0;
 }
 
-meta.decorateField(BlueOS, "frameClock", type.pyObject);
+meta.decorateField(BlueOS, "frameClock", type.jsObject);
 // Carbon's rows: BlueOS_Blue.cpp:280 (frameClock) and :474-479 (Pump).
 be.define({
   name: "BlueOS",

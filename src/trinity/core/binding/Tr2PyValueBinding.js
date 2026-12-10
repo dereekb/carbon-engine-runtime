@@ -40,7 +40,7 @@ export class Tr2PyValueBinding extends INotify
   isValid = false;
 
   /** m_sourceObject (PyObject*) [READWRITE, NOTIFY] */
-  @type.pyObject
+  @type.jsObject
   sourceObject = null;
 
   /** m_sourceAttribute (std::string) [READWRITE, NOTIFY, PERSIST] */
@@ -48,7 +48,7 @@ export class Tr2PyValueBinding extends INotify
   sourceAttribute = "";
 
   /** m_destinationObject (PyObject*) [READWRITE, NOTIFY] */
-  @type.pyObject
+  @type.jsObject
   destinationObject = null;
 
   /** m_destinationAttribute (std::string) [READWRITE, NOTIFY, PERSIST] */

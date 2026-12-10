@@ -68,7 +68,7 @@ export class Tr2PrimitiveSet extends ITr2Renderable
   worldTransform = mat4.create();
 
   /** m_pythonUserData (PyObject*) [READWRITE] */
-  @type.pyObject
+  @type.jsObject
   _userData = null;
 
   /** m_viewOriented (bool) [READWRITE, PERSIST] */

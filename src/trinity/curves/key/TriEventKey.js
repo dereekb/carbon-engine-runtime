@@ -34,26 +34,12 @@ export class TriEventKey extends IRoot
   @type.wstring
   value = "";
 
-  /**
-   * Host callable; JavaScript GC replaces native Py_XDECREF ownership.
-   *
-   * @adapted
-   */
-  /** Carbon: m_callable (trinity/trinity/Curves/TriEventKey.h:22).
-   * Adapted: Python values use ordinary JavaScript callables; they are not IRoot objects.
-   */
-  @type.pyObject
+  /** The host callable. Carbon: m_callable (trinity/trinity/Curves/TriEventKey.h:22). */
+  @type.jsObject
   callable = null;
 
-  /**
-   * Host callable arguments; runtime-only and owned through ordinary JS references.
-   *
-   * @adapted
-   */
-  /** Carbon: m_callableArgs (trinity/trinity/Curves/TriEventKey.h:23).
-   * Adapted: Python values use ordinary JavaScript argument arrays; they are not IRoot objects.
-   */
-  @type.pyObject
+  /** The host callable's arguments. Carbon: m_callableArgs (trinity/trinity/Curves/TriEventKey.h:23). */
+  @type.jsObject
   callableArgs = null;
 
 
