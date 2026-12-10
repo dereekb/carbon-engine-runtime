@@ -10,6 +10,7 @@ import { IBlueStructureList } from "../exposure/IBlueStructureList.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { beMapMemberOffset } from "../../global/blueexposure/blueUtil.js";
 import { BlueVariable } from "../../global/blueexposure/BlueVariable.js";
 import { meta } from "../../global/blueexposure/index.js";
@@ -67,7 +68,7 @@ export class IRootReaderBase
    */
   _HandleAttribute(attributeName, instance, notify)
   {
-    const ci = instance.ClassType();
+    const ci = ClassInfo.exposeToBlue(instance.constructor);
 
     const entry = this._FindEntry(attributeName, ci);
 
@@ -85,7 +86,7 @@ export class IRootReaderBase
     else if (entry.type === VARTYPE.BINARYBLOCK)
     {
       // Support for generic binary blocks: the instance decodes them, when it implements the interface (:80-83).
-      const customPersist = instance.QueryInterface(ICustomPersist, BEQI_SILENT);
+      const customPersist = BeClasses.QueryThisInterface(instance, ICustomPersist, instance.constructor, BEQI_SILENT);
       if (customPersist !== null)
       {
         this._ReadBinaryBlock(customPersist, attributeName);
@@ -244,7 +245,7 @@ export class IRootReaderBase
     if (obj !== null)
     {
       // Carbon's QueryInterface writes the member, null when the object lacks the interface (:203).
-      const typedObj = obj.QueryInterface(entry.iid === null ? IRoot : BeClasses.GetClassRegistration(entry.iid).type, BEQI_SILENT);
+      const typedObj = BeClasses.QueryThisInterface(obj, entry.iid === null ? IRoot : BeClasses.GetClassRegistration(entry.iid).type, obj.constructor, BEQI_SILENT);
       this._Store(entry, holder, key, typedObj);
       if (typedObj === null)
       {
@@ -277,7 +278,7 @@ export class IRootReaderBase
     if (obj !== null)
     {
       // Typed assignment
-      const typedObj = obj.QueryInterface(entry.iid === null ? IRoot : BeClasses.GetClassRegistration(entry.iid).type, BEQI_SILENT);
+      const typedObj = BeClasses.QueryThisInterface(obj, entry.iid === null ? IRoot : BeClasses.GetClassRegistration(entry.iid).type, obj.constructor, BEQI_SILENT);
 
       if (typedObj === null)
       {

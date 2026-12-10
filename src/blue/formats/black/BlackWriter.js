@@ -524,7 +524,7 @@ export class BlackWriter extends IRootWriter
     const prevStream = this._outputStream;
     this._outputStream = dataStream;
 
-    const typeName = instance.ClassType().classId;
+    const typeName = ClassInfo.exposeToBlue(instance.constructor).classId;
     const typeNameIx = this._GetStringIndex(typeName);
     this._WriteInt16(typeNameIx);
 
@@ -562,7 +562,8 @@ export class BlackWriter extends IRootWriter
       return;
     }
 
-    const theRawRoot = instance.QueryInterface(IRoot);
+    // Carbon queries IRoot for the object's canonical pointer; a JavaScript object is its own identity.
+    const theRawRoot = instance;
 
     const foundIt = this._referenceMap.get(theRawRoot);
     if (foundIt !== undefined)
@@ -601,7 +602,7 @@ export class BlackWriter extends IRootWriter
    */
   _WriteWrapped(entry, member, defaultMember)
   {
-    // The embedded object's own class name, as WriteIRoot writes `instance.ClassType()`'s.
+    // The embedded object's own class name, as WriteIRoot writes the class's own.
     const definition = ClassInfo.exposeToBlue(entry.wrapped);
     this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
       definition);

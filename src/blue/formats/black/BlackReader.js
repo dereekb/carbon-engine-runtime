@@ -684,7 +684,7 @@ export class BlackReader extends IBlueObjectBuilder
       throw new IRootReaderException("Failed to create an instance of " + typeName);
     }
 
-    const proxy = instance.QueryInterface(IBlueObjectProxy, BEQI_SILENT);
+    const proxy = BeClasses.QueryThisInterface(instance, IBlueObjectProxy, instance.constructor, BEQI_SILENT);
 
     if (proxy !== null)
     {
@@ -722,7 +722,7 @@ export class BlackReader extends IBlueObjectBuilder
     if (this._doInitialize)
     {
       // Call Initialize, if IInitialize is provided
-      const init = instance.QueryInterface(IInitialize, BEQI_SILENT);
+      const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
       if (init !== null)
       {
         init.Initialize();
@@ -753,10 +753,10 @@ export class BlackReader extends IBlueObjectBuilder
     // Unless IInitialize is present, we look for INotify to pass down
     // to HandleProperty, to issue notifications to the object.
     let notify = null;
-    const init = instance.QueryInterface(IInitialize, BEQI_SILENT);
+    const init = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BEQI_SILENT);
     if (init === null)
     {
-      notify = instance.QueryInterface(INotify, BEQI_SILENT);
+      notify = BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BEQI_SILENT);
     }
 
     while (this._curData < streamEnd)
@@ -1062,7 +1062,7 @@ export class BlackReader extends IBlueObjectBuilder
     if (this._doInitialize)
     {
       // Call Initialize, if IInitialize is provided
-      const init = obj.QueryInterface(IInitialize, BEQI_SILENT);
+      const init = BeClasses.QueryThisInterface(obj, IInitialize, obj.constructor, BEQI_SILENT);
       if (init !== null)
       {
         init.Initialize();

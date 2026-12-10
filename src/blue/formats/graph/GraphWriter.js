@@ -541,7 +541,7 @@ export class GraphWriter extends IRootWriter
     this._classEventMap.set(instance, this._AddMappingStartEvent());
 
     this._AddScalarEvent("_type");
-    this._AddScalarEvent(instance.ClassType().classId);
+    this._AddScalarEvent(ClassInfo.exposeToBlue(instance.constructor).classId);
 
     const metadata = BeObjectMetadata.GetMetadata(instance);
     if (metadata !== null)
@@ -579,7 +579,8 @@ export class GraphWriter extends IRootWriter
       return;
     }
 
-    const theRawRoot = instance.QueryInterface(IRoot);
+    // Carbon queries IRoot for the object's canonical pointer; a JavaScript object is its own identity.
+    const theRawRoot = instance;
 
     const event = this._classEventMap.get(theRawRoot);
     if (event !== undefined)

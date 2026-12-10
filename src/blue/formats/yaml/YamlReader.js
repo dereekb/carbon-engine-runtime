@@ -1278,9 +1278,9 @@ export class YamlReader extends IBlueObjectBuilder
       }
 
       // assert that the types match:
-      if (instance.ClassType().classId !== clsid)
+      if (ClassInfo.exposeToBlue(instance.constructor).classId !== clsid)
       {
-        const message = "Expected type '" + instance.ClassType().classId + "' but got object of type '" + clsid + "' - skipping it";
+        const message = "Expected type '" + ClassInfo.exposeToBlue(instance.constructor).classId + "' but got object of type '" + clsid + "' - skipping it";
         this._ReportWarning(message);
         this._ParseUntilMatchingMappingEnd();
         return;

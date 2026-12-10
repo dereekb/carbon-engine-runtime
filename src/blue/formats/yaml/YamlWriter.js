@@ -606,7 +606,7 @@ export class YamlWriter extends IRootWriter
     this._classEventMap.set(instance, this._AddMappingStartEvent());
 
     this._AddScalarEvent("type");
-    this._AddScalarEvent(instance.ClassType().classId);
+    this._AddScalarEvent(ClassInfo.exposeToBlue(instance.constructor).classId);
 
     const metadata = BeObjectMetadata.GetMetadata(instance);
     if (metadata !== null)
@@ -644,7 +644,8 @@ export class YamlWriter extends IRootWriter
       return;
     }
 
-    const theRawRoot = instance.QueryInterface(IRoot);
+    // Carbon queries IRoot for the object's canonical pointer; a JavaScript object is its own identity.
+    const theRawRoot = instance;
 
     const event = this._classEventMap.get(theRawRoot);
     if (event !== undefined)
@@ -984,7 +985,7 @@ export class YamlWriter extends IRootWriter
    */
   _WriteWrapped(entry, member, defaultMember)
   {
-    // The embedded object's own class name, as WriteIRoot writes `instance.ClassType()`'s.
+    // The embedded object's own class name, as WriteIRoot writes the class's own.
     const definition = ClassInfo.exposeToBlue(entry.wrapped);
     this._WriteEmbeddedRecord(definition.classId, entry.wrapped.writeWrapped(member, defaultMember, this._skipDefaults),
       definition);

@@ -19,6 +19,7 @@ import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { blue } from "../../blue.js";
 import { BeClasses } from "../../../global/blueexposure/registry.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../../global/blueexposure/ClassInfoCompile.js";
 import { BlueStructureDefinition } from "../../../global/blueexposure/BlueStructureDefinition.js";
 import { BlueVariable } from "../../../global/blueexposure/BlueVariable.js";
@@ -1274,9 +1275,9 @@ export class GraphReader extends IBlueObjectBuilder
       }
 
       // assert that the types match:
-      if (instance.ClassType().classId !== clsid)
+      if (ClassInfo.exposeToBlue(instance.constructor).classId !== clsid)
       {
-        const message = "Expected type '" + instance.ClassType().classId + "' but got object of type '" + clsid + "' - skipping it";
+        const message = "Expected type '" + ClassInfo.exposeToBlue(instance.constructor).classId + "' but got object of type '" + clsid + "' - skipping it";
         this._ReportWarning(message);
         this._ParseUntilMatchingMappingEnd();
         return;

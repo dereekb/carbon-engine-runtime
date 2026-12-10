@@ -12,6 +12,7 @@ import { BlueClasses } from "../exposure/BlueClasses.js";
 import { IBlueObjectProxy } from "../interfaces/IBlueObjectProxy.js";
 import { blue } from "../blue.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { meta } from "../../global/blueexposure/index.js";
 import { exposure as be } from "../../global/blueexposure/be.js";
@@ -295,7 +296,7 @@ export class IRootWriter extends IRoot
       proxy.GetObject();
     }
 
-    const classInfo = instance.ClassType();
+    const classInfo = ClassInfo.exposeToBlue(instance.constructor);
 
     // An instance for the default values, not initialized: it is only compared with (:25-26).
     if (defaultInstance === null)
@@ -330,7 +331,7 @@ export class IRootWriter extends IRoot
       if (entry.type === VARTYPE.BINARYBLOCK)
       {
         // Support for generic binary blocks: the instance encodes them, when it implements the interface (:58-61).
-        const customPersist = instance.QueryInterface(ICustomPersist, BEQI_SILENT);
+        const customPersist = BeClasses.QueryThisInterface(instance, ICustomPersist, instance.constructor, BEQI_SILENT);
         if (customPersist !== null)
         {
           this._WriteBinaryBlock(customPersist, entry.name);
