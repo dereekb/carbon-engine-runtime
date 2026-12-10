@@ -89,6 +89,14 @@ export class ICjsGraphRoot
    * for state JavaScript added and ends with `return super.OnDestruct(options)`; one that must
    * not be destructed returns false and does nothing else.
    *
+   * Carbon has exactly two things that stop or delay an object's ending, and no veto hook:
+   * - a weak reference that takes a strong one while being told the object is going (RootRefLockWR::Unlock,
+   *   blueexposure/include/BlueWeakRef.h:117-134), as MotherLode does for a cached resource;
+   * - a delayed delete, which only queues the ending for ProcessPendingDeletes (RootRefLock::destroy,
+   *   blueexposure/include/BlueClass.h:147-155).
+   * Our refusals stand in for the first: BlueAsyncRes returns false, because resMan ends resources. Nothing else
+   * should refuse.
+   *
    * Only Destruct calls it. It never hands its own object to the desMan or ends it: ending runs it again, without
    * bound.
    *
