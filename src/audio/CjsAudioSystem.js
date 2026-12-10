@@ -35,7 +35,6 @@ import {
     normalizeWwiseObstructionOcclusionMode,
 } from "./internal/obstructionOcclusion.js";
 import { meta } from "#schema";
-import { blue } from "#blue";
 
 /** Every kind of row: Carbon's, our exposed ones and our JavaScript members. */
 const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
@@ -573,7 +572,7 @@ export class CjsAudioSystem
     }
 
     /**
-     * Adopts every audio game object and curve driver in a declared graph. Ours: `blue.traversal` walks the graph
+     * Adopts every audio game object and curve driver in a declared graph. Ours: the root's `Traverse` walks the graph
      * over every kind of row, our members included, and visits each object it reaches once; the walk follows owned
      * members only, does not enter a resource and stops at an ended or indestructible object. Carbon has no such walk:
      * each emitter registers itself with the audio manager when made (AudGameObjResource.cpp:54-61, the call at :60).
@@ -586,7 +585,7 @@ export class CjsAudioSystem
         const adopted = [];
         if (!root) return adopted;
 
-        blue.traversal.Traverse(root, value =>
+        root.Traverse(value =>
         {
             if (BeClasses.DynamicCast(value, AudGameObjResource))
             {
@@ -645,7 +644,7 @@ export class CjsAudioSystem
         const released = [];
         if (!root) return released;
 
-        blue.traversal.Traverse(root, value =>
+        root.Traverse(value =>
         {
             if (BeClasses.DynamicCast(value, AudGameObjResource) && this.ReleaseEmitter(value))
             {

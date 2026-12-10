@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AudEmitter, AudGameObjResource, AudioCurveSetDriver, CjsAudioSystem } from "../../npm/dist/audio/index.js";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 
-class AudioGraph
+class AudioGraph extends ICjsGraphRoot
 {
     child = null;
     emitters = [];
     drivers = [];
-    Traverse() { throw new Error("audio must use canonical graph traversal"); }
 }
 meta.decorateField(AudioGraph, "child", type.rootRef(AudioGraph));
 meta.decorateField(AudioGraph, "emitters", type.array(AudGameObjResource));

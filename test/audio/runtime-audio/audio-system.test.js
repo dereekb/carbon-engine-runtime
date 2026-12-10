@@ -1,4 +1,5 @@
 import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
+import { ICjsGraphRoot } from "../../../npm/dist/global/graph/ICjsGraphRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -2759,7 +2760,7 @@ test("graph adoption owns AudioCurveSetDriver monitored watchers", () =>
   const second = new AudioCurveSetDriver();
   second.audioParameterName = "boost";
   second.Initialize();
-  class WatcherGraph { drivers = [first, second]; }
+  class WatcherGraph extends ICjsGraphRoot { drivers = [first, second]; }
   meta.decorateField(WatcherGraph, "drivers", type.list(AudioCurveSetDriver));
   meta.define(WatcherGraph, { name: "AudioSystemWatcherGraph" });
   const graph = new WatcherGraph();

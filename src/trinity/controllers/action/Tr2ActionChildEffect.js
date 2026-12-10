@@ -286,7 +286,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * EveChildBehaviorSystem.cpp:63-65 and its two AL buffer members). JS
    * device registration is strong, so dropping the graph alone cannot call
    * their destructors. Collect before destroying a mesh, which detaches its
-   * shared instance provider. Ours: `blue.traversal` walks the owner and the child over every kind of
+   * shared instance provider. Ours: the owner's and the child's `Traverse` walk them over every kind of
    * row, our members included; what the child reaches and the owner does not
    * is destroyed. The walk follows owned members only, as reference counts do,
    * so what the child holds through a member it does not own is left to its
@@ -306,10 +306,10 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
     const behaviorType = getRegisteredConstructor("EveChildBehaviorSystem");
 
     const retained = new Set();
-    blue.traversal.Traverse(owner, model => { retained.add(model); }, { mask: ALL_ROWS });
+    owner.Traverse(model => { retained.add(model); }, { mask: ALL_ROWS });
 
     const resources = [];
-    blue.traversal.Traverse(child, model =>
+    child.Traverse(model =>
     {
       if (!retained.has(model)
         && ((particleType && BeClasses.DynamicCast(model, particleType)) || (meshType && BeClasses.DynamicCast(model, meshType))
