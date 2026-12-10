@@ -45,6 +45,32 @@ export class ICjsGraphRoot
   }
 
   /**
+   * `Lock()`: a holder takes this object. Carbon's `RootRefLock` adds a reference (BlueClass.h:85-89); here it is
+   * the desMan's door for a hold, on the root that owns destruction, so every graphable class has it.
+   *
+   * @carbon
+   * @notImplemented the desMan door is not wired: a hold will clear a pending mark (graph-methods-review round 3,
+   *   point 5). Until then a no-op.
+   * @returns {void}
+   */
+  Lock()
+  {
+  }
+
+  /**
+   * `Unlock()`: a holder lets this object go. Carbon's `RootRefLock` releases a reference and deletes the object at
+   * zero (BlueClass.h:91-98); here it is the desMan's door for a release, on the root that owns destruction.
+   *
+   * @carbon
+   * @notImplemented the desMan door is not wired: a release will hand the object to the desMan as pending
+   *   (graph-methods-review round 3, point 6). Until then a no-op.
+   * @returns {void}
+   */
+  Unlock()
+  {
+  }
+
+  /**
    * Ends this object, once: its OnDestruct, then the desMan's FinalDelete (each level's `_Destructor` and member
    * release). What its pointer members held waits for the desMan's claims pass.
    *

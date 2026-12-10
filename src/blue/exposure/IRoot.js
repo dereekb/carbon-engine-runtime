@@ -8,8 +8,8 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 /**
  * Carbon's `IRoot`: the interface every Blue object implements, responsible only for real Blue behaviour.
  * Carbon's interface is pure virtual; `RootQIImpl` and `RootRefLock` supply the bodies, which live here in JavaScript.
- * `QueryInterface` forwards to `BeClasses`. Lock and Unlock remain deferred no-ops; reference-count introspection
- * remains unsupported.
+ * `QueryInterface` forwards to `BeClasses`. Lock and Unlock are inherited from {@link ICjsGraphRoot}, which owns
+ * destruction; reference-count introspection remains unsupported.
  *
  * Our graph ingress belongs to {@link ICjsGraphRoot}: values, guid, the planned OnModified door and destruct doors.
  * The graph state and doors are inherited from that root; Carbon's methods remain declared here.
@@ -49,29 +49,6 @@ export class IRoot extends ICjsGraphRoot
   QueryInterface(riid, options = 0)
   {
     return BeClasses.QueryThisInterface(this, riid, this.constructor, options);
-  }
-
-  /**
-   * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
-   * @returns {void}
-   */
-  Lock()
-  {
-  }
-
-  /**
-   * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
-   * zero (BlueClass.h:91-98).
-   *
-   * @carbon
-   * @notImplemented No reference counting or destruction is performed; this is a no-op until lifetime policy is implemented.
-   * @returns {void}
-   */
-  Unlock()
-  {
   }
 
   /**

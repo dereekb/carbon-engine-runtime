@@ -89,6 +89,9 @@ test("IRoot lock operations are deferred no-ops and introspection stays refused 
 {
   // Carbon's IRoot declares Lock, Unlock, GetFlags, GetRefCount and FinalDelete (BlueTypes.h:483-510); garbage
   // collection does not reproduce native counts. Lock/Unlock remain no-ops until lifetime policy is implemented.
+  // They live on ICjsGraphRoot, which owns destruction, so every graphable class has them, as a BlueList needs.
+  assert.equal(IRoot.prototype.Lock, ICjsGraphRoot.prototype.Lock);
+  assert.equal(IRoot.prototype.Unlock, ICjsGraphRoot.prototype.Unlock);
   const value = new RootTestObject();
   const before = value.GetValues();
   const state = value.__cjs;
