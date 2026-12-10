@@ -15,7 +15,7 @@ handler. They go when E2 ports Carbon's own walks.
 | `CjsGraphTypeObject`, `CjsGraphTypeIRoot` | IROOTPTR, IROOTWEAKREF; IROOT and RAWSTRUCT |
 | `CjsGraphTypeList`, `CjsGraphTypeMap` | an IROOT list; an IROOT map of objects |
 | `CjsGraphTypeStructureList` | a structure list: each record by the list's structure definition |
-| `CjsGraphTypeValues`, `CjsGraphTypeValuesMap`, `CjsGraphTypeArray` | VALUES, VALUESMAP, STD_VECTOR (ours) |
+| `CjsGraphTypeValues`, `CjsGraphTypeArray` | VALUES, STD_VECTOR (ours) |
 | `CjsGraphTypeInvalid` | an IROOT set: describes and walks, and refuses every value operation |
 
 Each takes the member: `Get(holder, key, member, options)`, `Set(holder, key, value, member, options)`,

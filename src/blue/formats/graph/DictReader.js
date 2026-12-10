@@ -176,7 +176,6 @@ export class DictReader extends IRoot
       case VARTYPE.UINT16ARRAY:
       case VARTYPE.UINT32ARRAY:
       case VARTYPE.VALUES:
-      case VARTYPE.VALUESMAP:
         return this.ReadVariable;
       default: return null;
     }
@@ -863,19 +862,6 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Values carry no set: a member declared as one refuses them.
-   *
-   * @notImplemented Carbon has no set member
-   * @param {object} holder The object holding the member.
-   * @param {string|number} key The member's place in the holder.
-   * @param {object} entry The member's row.
-   */
-  ReadSet(holder, key, entry)
-  {
-    this.ThrowError(`Unsupported declared member type 'set' for ${entry.name}`);
-  }
-
-  /**
    * Reads a dict of objects into the member's Map. Old entries stay, as Carbon's do, and a null is skipped.
    *
    * @adapted values carry a dict as an object of name to value, or a Map, where Carbon's dict reader takes a list of
@@ -1268,22 +1254,6 @@ export class DictReader extends IRoot
           }
         }
         return;
-      case VARTYPE.VALUESMAP:
-        for (const [name, element] of value)
-        {
-          if (element === null)
-          {
-            continue;
-          }
-          if (entry.item.type !== VARTYPE.FLOAT && entry.item.type !== VARTYPE.DOUBLE)
-          {
-            this._ReplaceNonFiniteVariable(entry.item, element);
-          }
-          else if (!Number.isFinite(element))
-          {
-            value.set(name, this._ReplaceNonFinite(entry.name));
-          }
-        }
     }
   }
 
@@ -1531,10 +1501,6 @@ export class DictReader extends IRoot
     else if (entry.iid === "IBlueDict")
     {
       return this._ReadDict(holder, key, entry);
-    }
-    else if (entry.collection === "set")
-    {
-      return this.ReadSet(holder, key, entry);
     }
     else if (value != null && BeClasses.QueryThisInterface(value, IBlueStructureList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
     {

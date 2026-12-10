@@ -281,7 +281,7 @@ export class CjsBlueDesMan
         for (let i = value.length - 1; i >= 0; i--) this._ReleaseValue(value[i], row.edgeKind, immediate, boundary);
         value.length = 0;
       }
-      else if (row.collection === "set" || value instanceof Map)
+      else if (value instanceof Map)
       {
         for (const item of value.values()) this._ReleaseValue(item, row.edgeKind, immediate, boundary);
         value.clear();

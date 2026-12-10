@@ -1,4 +1,4 @@
-// The graph's handlers for members that hold objects, or lists, maps and vectors of values. A leaf value has none:
+// The graph's handlers for members that hold objects, or lists and vectors of values. A leaf value has none:
 // its row's BlueVariable converts and compares it (CjsGraph.value*). Until E2 replaces these with Carbon's own walks.
 import { CjsGraphTypeArray } from "./CjsGraphTypeArray.js";
 import { CjsGraphTypeInvalid } from "./CjsGraphTypeInvalid.js";
@@ -8,11 +8,10 @@ import { CjsGraphTypeMap } from "./CjsGraphTypeMap.js";
 import { CjsGraphTypeStructureList } from "./CjsGraphTypeStructureList.js";
 import { CjsGraphTypeObject } from "./CjsGraphTypeObject.js";
 import { CjsGraphTypeValues } from "./CjsGraphTypeValues.js";
-import { CjsGraphTypeValuesMap } from "./CjsGraphTypeValuesMap.js";
 
 export {
   CjsGraphTypeArray, CjsGraphTypeInvalid, CjsGraphTypeIRoot, CjsGraphTypeList, CjsGraphTypeMap, CjsGraphTypeObject,
-  CjsGraphTypeStructureList, CjsGraphTypeValues, CjsGraphTypeValuesMap
+  CjsGraphTypeStructureList, CjsGraphTypeValues
 };
 
 /** The handlers, built on first use: the object handlers and CjsGraph import each other. */
@@ -29,7 +28,7 @@ export function getGraphHandler(name)
   handlers ??= {
     array: new CjsGraphTypeArray(), invalid: new CjsGraphTypeInvalid(), iroot: new CjsGraphTypeIRoot(),
     list: new CjsGraphTypeList(), map: new CjsGraphTypeMap(), object: new CjsGraphTypeObject(),
-    structureList: new CjsGraphTypeStructureList(), values: new CjsGraphTypeValues(), valuesMap: new CjsGraphTypeValuesMap()
+    structureList: new CjsGraphTypeStructureList(), values: new CjsGraphTypeValues()
   };
 
   return handlers[name];

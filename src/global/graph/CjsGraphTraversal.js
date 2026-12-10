@@ -3,7 +3,7 @@ import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
 import { getGraphObjectInfo } from "./graphClassInfo.js";
 
 /**
- * A walk's Map or Set forEach callback: one value into the frame's copied items.
+ * A walk's Map forEach callback: one value into the frame's copied items.
  * @this {{copied: Array<*>, itemCount: number}} The frame.
  * @param {*} item The value.
  * @returns {void}
@@ -297,7 +297,7 @@ export class CjsGraphTraversal
       frame.itemCount = value.length;
       return;
     }
-    if (!(value instanceof Map) && !(value instanceof Set)) throw new TypeError(`Graph collection must be an array, Map or Set: ${member.name}`);
+    if (!(value instanceof Map)) throw new TypeError(`Graph collection must be an array or Map: ${member.name}`);
     frame.items = frame.copied;
     frame.itemCount = 0;
     value.forEach(CopyItem, frame);

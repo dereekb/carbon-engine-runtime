@@ -94,8 +94,7 @@ export const GRAPH_TRAITS = {
   structList: scalar(VARTYPE.IROOT),
   map: scalar(VARTYPE.IROOT),
   values: scalar(VARTYPE.VALUES),
-  array: scalar(VARTYPE.STD_VECTOR),
-  valuesMap: scalar(VARTYPE.VALUESMAP)
+  array: scalar(VARTYPE.STD_VECTOR)
 };
 
 /** The bag key that holds an object's metadata, as Carbon's readers name it (DictReader.cpp:186). */

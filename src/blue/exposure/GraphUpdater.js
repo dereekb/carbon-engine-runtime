@@ -312,7 +312,7 @@ export class GraphUpdater
    *
    * @adapted each value is its row's `ConvertToValues`, where Carbon's writer hands the member to a format primitive.
    *   DOUBLEARRAY and INTARRAY, missing from Carbon's switch, convert as FLOATARRAY does, and so do our typed arrays.
-   *   Our containers of values (STD_VECTOR, VALUES, VALUESMAP) hold their items' values, each by the item row; our raw
+   *   Our containers of values (STD_VECTOR, VALUES) hold their items' values, each by the item row; our raw
    *   struct (RAWSTRUCT) is written as an embedded object of its class.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's value.
@@ -343,13 +343,6 @@ export class GraphUpdater
         for (const item of value) items.push(this._WriteMember(entry.item, item, null));
         return items;
       }
-      case VARTYPE.VALUESMAP:
-      {
-        if (value === null) return null;
-        const items = {};
-        for (const [ key, item ] of value instanceof Map ? value : Object.entries(value)) items[key] = this._WriteMember(entry.item, item, null);
-        return items;
-      }
       case VARTYPE.RAWSTRUCT:
         return this._WriteIRoot__Reference(value, defaults);
       case VARTYPE.CHARARRAY: case VARTYPE.PYOBJECTPTR:
@@ -364,7 +357,7 @@ export class GraphUpdater
    * Carbon: IRootWriter::WriteMembers' IROOT case (blue/src/IRootWriter.cpp:103-135): a list, a dict, a structure
    * list, or an embedded object written with its default.
    *
-   * @adapted a plain array, a Set or a Map cannot be cast, so the row's collection says what it holds; a wrapped member
+   * @adapted a plain array or a Map cannot be cast, so the row's collection says what it holds; a wrapped member
    *   holds its wrapper's value, which is its row's `ConvertToValues`.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} value The embedded member.
@@ -394,7 +387,7 @@ export class GraphUpdater
   /**
    * Carbon: IRootWriter::WriteList (blue/src/IRootWriter.cpp:244-254): each item as a pointer, in order.
    *
-   * @adapted the items are iterated, a BlueList, a plain array or a Set alike, where Carbon calls GetSize and GetAt.
+   * @adapted the items are iterated, a BlueList or a plain array alike, where Carbon calls GetSize and GetAt.
    *   An item written here that is a graph root (`_IsGraphRoot`: an IRoot or an ICjsGraphRoot) carries its guid as
    *   `_guid` (ours, `ICjsGraphRoot.GetGuid`) unless
    *   skipping guids: list matching in `Update` is its one reader.
@@ -759,8 +752,6 @@ export class GraphUpdater
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
         if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(object, holder, slot, current, value, entry, createdOwner);
         return this._UpdateByValues(entry, holder, slot, current, value);
-      case VARTYPE.VALUESMAP:
-        return this._UpdateByValues(entry, holder, slot, current, value);
       case VARTYPE.IROOT:
         if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
         // ConvertFromPython<IROOT> refuses None (BlueVariable.cpp:318-327): an embedded member stays with its owner.
@@ -1053,7 +1044,7 @@ export class GraphUpdater
    * readers fill a new object's list: emptied with Remove(-1), its items appended with its notify off, then its
    * notify given back and told LOADFINISHED once (DictReader::ReadList, blue/src/DictReader.cpp:428-477;
    * BlackReader::ReadList, blue/src/BlackReader.cpp:483-511), so its owner hears no INSERTED before its other
-   * members are set. Other collections are replaced whole in their array or Set storage.
+   * members are set. Other collections are replaced whole in their array storage.
    *
    * @adapted live IList item inference uses its own canonical IID metadata; optional CLSID and owning row item names do not select a factory.
    * @adapted A refused Remove or Append fails the walk, where ReadList ignores both answers.
@@ -1106,16 +1097,8 @@ export class GraphUpdater
     }
 
     if (same) return false;
-    if (list instanceof Set)
-    {
-      list.clear();
-      for (const item of next) list.add(item);
-    }
-    else
-    {
-      list.length = 0;
-      list.push(...next);
-    }
+    list.length = 0;
+    list.push(...next);
     return true;
   }
 

@@ -304,7 +304,7 @@ export class VarEntry
 
   /**
    * How JavaScript stores a container member: "list" (a BlueList or a plain array, and a structure list's
-   * records), "array" (a ported std::vector), "set", "map", or null.
+   * records), "array" (a ported std::vector), "map", or null.
    *
    * Carbon casts the live member to find out (IRootReader.cpp:161-188); a plain JavaScript array cannot be cast, so the row says.
    *

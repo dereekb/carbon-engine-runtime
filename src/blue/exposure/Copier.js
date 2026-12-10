@@ -445,7 +445,7 @@ export class Copier extends ICopier
     if (entry.type === VARTYPE.IROOT && from !== null && to !== null)
     {
       if (entry.collection === "list") return from.length === 0 && to.length === 0;
-      if (entry.collection === "map" || entry.collection === "set") return from.size === 0 && to.size === 0;
+      if (entry.collection === "map") return from.size === 0 && to.size === 0;
     }
     return false;
   }

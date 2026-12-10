@@ -908,7 +908,6 @@ export class BlueVariable
       case "array":
         return a.length === 0 && b.length === 0;
       case "map":
-      case "set":
         return a.size === 0 && b.size === 0;
       default:
         return false;
@@ -1266,40 +1265,6 @@ export class BlueVariable
     return true;
   }
 
-  /**
-   * Copies a values map through its compiled item row, retaining its Map and the source key order.
-   * Ours: Carbon has no VALUESMAP; each item uses the same per-type Copy as a member.
-   * @param {object} entry The container row.
-   * @param {object} dst Destination holder.
-   * @param {object} src Source holder.
-   * @param {string|number} key Storage slot.
-   * @param {object} copier Active copier.
-   * @returns {boolean} Whether every item copied.
-   */
-  static copy__VALUESMAP(entry, dst, src, key, copier)
-  {
-    const from = src[key], to = dst[key] ?? new Map(), item = entry.item; // alloc: storage for a previously absent map.
-    const entries = new Map(), source = { value: null }, target = { value: null }; // alloc: staged source order and two member slots.
-    dst[key] = to;
-    for (const [name, value] of from)
-    {
-      source.value = value;
-      target.value = to.get(name);
-      if (value === null)
-      {
-        if (item.type === VARTYPE.IROOTPTR && target.value != null) copier._Unlock(target.value);
-        target.value = null;
-      }
-      else if (!item.variable.Copy(item, target, source, "value", copier)) return false;
-      entries.set(name, target.value);
-    }
-    if (item.type === VARTYPE.IROOTPTR)
-      for (const [name, value] of to) if (!entries.has(name) && value !== null) copier._Unlock(value);
-    to.clear();
-    for (const [name, value] of entries) to.set(name, value);
-    return true;
-  }
-
 
 
   /**
@@ -1339,35 +1304,6 @@ export class BlueVariable
   }
 
   /**
-   * Ours: a map of values (`VALUESMAP`) from a plain object or a Map, each entry through the item row's variable; a null
-   * entry stays null. The member's Map is refilled in the source's order, or made when it holds none.
-   *
-   * Carbon exposes no container of values (BlueTypeTraits.h:376-389).
-   *
-   * @param {object} entry The row; its `item` row converts each entry.
-   * @param {object} holder The holder.
-   * @param {string|number} key The slot.
-   * @param {*} value The value.
-   * @returns {boolean} False for a value that is not an object or a Map, or an entry the item refuses.
-   */
-  static convertFromValues__VALUESMAP(entry, holder, key, value, options = BlueVariable._noOptions)
-  {
-    if (value === null || typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value)) return false;
-    const item = entry.item, map = holder[key] ?? new Map(); // alloc: a member holding no Map gets one.
-    const entries = value instanceof Map ? Array.from(value) : Object.entries(value), slot = { value: null }, written = []; // alloc: the new order.
-    for (const [ name, element ] of entries)
-    {
-      slot.value = element === null ? null : map.get(name) ?? null;
-      if (element !== null && !item.variable.ConvertFromValues(item, slot, "value", element, options)) return false;
-      written.push(name, slot.value);
-    }
-    map.clear();
-    for (let i = 0; i < written.length; i += 2) map.set(written[i], written[i + 1]);
-    holder[key] = map;
-    return true;
-  }
-
-  /**
    * Ours: a JSON array read through each item's JSON converter, retaining nulls and existing member storage.
    * Carbon has no JSON form; its Python converters are unchanged.
    *
@@ -1403,34 +1339,6 @@ export class BlueVariable
   }
 
   /**
-   * Ours: a JSON map read through each item's JSON converter, retaining nulls and existing member storage.
-   * Carbon has no JSON form; its Python converters are unchanged.
-   *
-   * @param {object} entry The container row with its item row.
-   * @param {object} holder The holder.
-   * @param {string|number} key The slot.
-   * @param {*} value The JSON container.
-   * @param {object} [options] Options passed to each item's conversion.
-   * @returns {boolean} False when the container shape or an item is refused.
-   */
-  static convertFromJSON__VALUESMAP(entry, holder, key, value, options = BlueVariable._noOptions)
-  {
-    if (value === null || typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value)) return false;
-    const item = entry.item, map = holder[key] ?? new Map(); // alloc: a member holding no Map gets one.
-    const entries = value instanceof Map ? Array.from(value) : Object.entries(value), slot = { value: null }, written = []; // alloc: the new order.
-    for (const [ name, element ] of entries)
-    {
-      slot.value = element === null ? null : map.get(name) ?? null;
-      if (element !== null && !item.variable.ConvertFromJSON(item, slot, "value", element, options)) return false;
-      written.push(name, slot.value);
-    }
-    map.clear();
-    for (let i = 0; i < written.length; i += 2) map.set(written[i], written[i + 1]);
-    holder[key] = map;
-    return true;
-  }
-
-  /**
    * Ours: an array's JSON form, each non-null item through its own JSON converter.
    *
    * @param {object} entry The container row with its item row.
@@ -1442,20 +1350,6 @@ export class BlueVariable
     const item = entry.item, result = new Array(value.length);
     for (let i = 0; i < value.length; i++) result[i] = value[i] === null ? null : item.variable.ConvertToJSON(item, value[i]);
     return result;
-  }
-
-  /**
-   * Ours: a map's JSON form, each non-null item through its own JSON converter.
-   *
-   * @param {object} entry The container row with its item row.
-   * @param {Map<string, *>} value The stored map.
-   * @returns {object} A new JSON record.
-   */
-  static convertToJSON__VALUESMAP(entry, value)
-  {
-    const item = entry.item;
-    return Object.fromEntries(Array.from(value, ([ name, element ]) =>
-      [ name, element === null ? null : item.variable.ConvertToJSON(item, element) ]));
   }
 
   /** The options of a conversion given none. */
@@ -1524,7 +1418,7 @@ export class BlueVariable
   /**
    * Carbon: InitializeBlueVariables (blueexposure/BlueVariable.cpp:1104-1137), with ours after Carbon's.
    *
-   * @adapted Our VARTYPEs (from 100) follow Carbon's. STD_VECTOR, VALUES and VALUESMAP compare and convert through their
+   * @adapted Our VARTYPEs (from 100) follow Carbon's. STD_VECTOR and VALUES compare and convert through their
    *   item's variable. JSON has its own container pairs; Values output and comparison remain graph operations.
    * @returns {Map<number, BlueVariable>} The table.
    */
@@ -1593,8 +1487,6 @@ export class BlueVariable
       B.convertFromValues__values, B.convertToValues, B.convertFromJSON__values, B.convertToJSON__values));
     table.set(VARTYPE.VALUES, B._define(B.areEqual, B.convertFromValues__values, B.convertToValues, B.copy__values,
       B.convertFromValues__values, B.convertToValues, B.convertFromJSON__values, B.convertToJSON__values));
-    table.set(VARTYPE.VALUESMAP, B._define(B.areEqual, B.convertFromValues__VALUESMAP, B.convertToValues, B.copy__VALUESMAP,
-      B.convertFromValues__VALUESMAP, B.convertToValues, B.convertFromJSON__VALUESMAP, B.convertToJSON__VALUESMAP));
     table.set(VARTYPE.RAWSTRUCT, B._define(B.areEqual, B.convertFromValues, B.convertToValues, B.copy));
     return table;
   }

@@ -122,7 +122,6 @@ export const type = {
      * writer or values handler reads one.
      */
     scriptCallback: fieldDecorator("type", { kind: "scriptCallback" }),
-    set: itemType => fieldDecorator("type", { kind: "set", itemType }),
     string: valueTypeDecorator("string"),
     wstring: valueTypeDecorator("wstring"),
     /** Object storage spellings retain Carbon's native type; ownership is a separate row fact. */
@@ -508,13 +507,13 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
  * A declared container's interface, the member's IID in Carbon (BlueTypeTraits.h:376-389), which Carbon's reader
  * casts the member to (IRootReader.cpp:161-188). A std::vector or std::set member has no Blue interface.
  */
-const CONTAINER_IIDS = Object.freeze({ list: "IList", set: null, map: "IBlueDict" });
+const CONTAINER_IIDS = Object.freeze({ list: "IList", map: "IBlueDict" });
 
 /** The graph type of a std::vector's item row, by the edge that holds its objects. */
 const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", weak: "rootWeak" });
 
 /** Object storage edges; a row's notOwned flag is independent of these Carbon type facts. */
-const KIND_EDGES = Object.freeze({ rootRef: "ref", rootWeak: "weak", root: "embed", rawStruct: "embed", list: "ref", array: "ref", set: "ref", structList: "embed" });
+const KIND_EDGES = Object.freeze({ rootRef: "ref", rootWeak: "weak", root: "embed", rawStruct: "embed", list: "ref", array: "ref", structList: "embed" });
 
 /** The object types an array's item may be: `type.object.embed`, `ref` and `weak`. */
 const OBJECT_ITEMS = new Set([ "root", "rootRef", "rootWeak" ]);
@@ -538,7 +537,7 @@ function isTypeName(name)
  */
 function heldClass(type)
 {
-  const item = type.kind === "list" || type.kind === "array" || type.kind === "set" ? type.itemType : type.kind === "map" ? type.valueType : undefined;
+  const item = type.kind === "list" || type.kind === "array" ? type.itemType : type.kind === "map" ? type.valueType : undefined;
   if (item === undefined) return type.className ?? null;
   // A type name is no class: `type.array("rootRef")` holds any object, `type.array("uint32")` none.
   if (typeof item === "string") return isTypeName(item) ? null : item;
@@ -628,11 +627,6 @@ function graphMemberOf(type, key)
   const kind = type.kind;
   const mapClasses = mapValueClasses(type);
   if (mapClasses !== undefined) return { type: "map", edge: { kind: "ref", collection: "map", type: mapClasses } };
-  if (kind === "map")
-  {
-    const item = plainItem(type.valueType);
-    if (item !== undefined) return { type: "valuesMap", item, edge: null };
-  }
   const item = valuesItem(type);
   // A ported std::vector is the graph's `array`, of values or objects; its item row says which.
   if (item !== null) return { type: kind === "array" ? "array" : "values", item, collection: kind, length: type.length, edge: null };
@@ -648,7 +642,7 @@ function graphMemberOf(type, key)
     options: kind === "path" || kind === "wpath" ? { accepts: type.accepts ?? [] } : undefined,
     edge: edge ? {
       kind: edge,
-      collection: kind === "structList" ? "list" : kind === "list" || kind === "array" || kind === "set" ? kind : null,
+      collection: kind === "structList" ? "list" : kind === "list" || kind === "array" ? kind : null,
       type: declaredTypes(type)
     } : null
   };
@@ -755,7 +749,7 @@ function declaredTypes(type)
  * what it holds) and the graph's (`graph`, its definition's type facts). The one translation of a declared type. A
  * type with no VARTYPE gives INVALID, so reading it gives Carbon's "Invalid attribute type".
  *
- * `collection` is how JavaScript stores a container member ("list", "array", "set", "map"), and `edgeType` the
+ * `collection` is how JavaScript stores a container member ("list", "array", "map"), and `edgeType` the
  * classes an object member may hold, both as the graph holds them; `iid` is the interface Carbon's member has, or
  * the wrapper class of a wrapped member, which `wrappedClass` names too.
  *
@@ -831,7 +825,7 @@ function declaredMemberType(declared, key = undefined)
     // container of values. A set of values has none.
     if (isValueItem(itemType))
     {
-      if (graph.type === "values" || graph.type === "valuesMap") result.type = GRAPH_TRAITS[graph.type].storage;
+      if (graph.type === "values") result.type = GRAPH_TRAITS[graph.type].storage;
       result.length = type.length ?? 0;
       return result;
     }

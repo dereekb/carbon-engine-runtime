@@ -93,7 +93,7 @@ export class CjsSOFEditManager
     fields.forEach((field, index) =>
     {
       const after = this._Read(target, field), previous = before[index];
-      if (!this._Equal(previous, after)) changes.push({ name: field.name, kind: field.collection === "set" ? "set" : VarEntry.typeNameOf(field), before: previous, after });
+      if (!this._Equal(previous, after)) changes.push({ name: field.name, kind: VarEntry.typeNameOf(field), before: previous, after });
     });
     if (changes.length && this._receive)
     {
@@ -163,7 +163,6 @@ export class CjsSOFEditManager
     const value = field.index === -1 ? stored : stored[field.index];
     if (Array.isArray(value) || ArrayBuffer.isView(value)) return Array.from(value);
     if (value instanceof Map) return new Map(value);
-    if (value instanceof Set) return new Set(value);
     return value;
   }
 
@@ -177,7 +176,6 @@ export class CjsSOFEditManager
       const entries = [...b];
       return [...a].every(([key, value], index) => Object.is(key, entries[index][0]) && Object.is(value, entries[index][1]));
     }
-    if (a instanceof Set && b instanceof Set) return this._Equal([...a], [...b]);
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
   }
 }

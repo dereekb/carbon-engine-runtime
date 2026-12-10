@@ -1086,14 +1086,11 @@ export class CjsGraph
         if (member.iid === "IBlueStructureList") return getGraphHandler("structureList");
         if (member.collection === "list") return getGraphHandler("list");
         if (member.collection === "map") return getGraphHandler("map");
-        if (member.collection === "set") return getGraphHandler("invalid");
         return getGraphHandler("iroot");
       case VARTYPE.RAWSTRUCT:
         return getGraphHandler("iroot");
       case VARTYPE.VALUES:
         return getGraphHandler("values");
-      case VARTYPE.VALUESMAP:
-        return getGraphHandler("valuesMap");
       case VARTYPE.STD_VECTOR:
         return getGraphHandler("array");
       default:
@@ -1423,7 +1420,7 @@ export class CjsGraph
       {
         for (let index = 0; index < list.GetSize(); index++) visit(list.GetAt(index), type);
       }
-      else if (Array.isArray(object) || object instanceof Map || object instanceof Set)
+      else if (Array.isArray(object) || object instanceof Map)
       {
         for (const item of object.values()) visit(item, type);
       }

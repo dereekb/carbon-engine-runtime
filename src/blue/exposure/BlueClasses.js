@@ -950,18 +950,7 @@ export class BlueClasses extends IBlueClasses
 
       case "list":
       case "array":
-      case "set":
       {
-        if (value instanceof Set)
-        {
-          let index = 0;
-          for (const item of value)
-          {
-            if (item !== null && typeof item === "object") onListItem(item, index, row, value);
-            index++;
-          }
-          return;
-        }
         if (!Array.isArray(value)) return;
         for (let i = 0; i < value.length; i++)
         {

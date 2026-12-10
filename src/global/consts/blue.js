@@ -157,10 +157,9 @@ export const VARTYPE = Object.freeze({
   // Ours: an opaque native struct (`type.rawStruct`). Carbon cannot expose one: VarTypeForVariable has no trait for
   // it (BlueTypeTraits.h:216-223).
   RAWSTRUCT: 107,
-  // Ours: a list, and a map, of plain values. Carbon exposes no container of values: its IList and IBlueDict hold
-  // objects (BlueTypeTraits.h:376-389).
-  VALUES: 108,
-  VALUESMAP: 109
+  // Ours: a list of plain values. Carbon exposes no container of values: its IList and IBlueDict hold objects
+  // (BlueTypeTraits.h:376-389).
+  VALUES: 108
 });
 
 // Source: blueexposure/include/IBlueStructureList.h:15-113 (Be::BlueStructureDataType)
