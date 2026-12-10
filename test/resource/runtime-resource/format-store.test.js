@@ -104,14 +104,14 @@ test("content decides between formats sharing one extension", () =>
 {
   // The routing case: one suffix, several containers. Each candidate is asked
   // in registration order and the first to recognise the bytes wins.
-  class First
+  class First extends CjsFormat
   {
     static { CjsFormat.register(this, "First"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".shared" ]);
     static is(data) { return data?.[0] === 1; }
   }
-  class Second
+  class Second extends CjsFormat
   {
     static { CjsFormat.register(this, "Second"); }
     static read(data) { return data; }
@@ -130,14 +130,14 @@ test("a probe that throws declines, and does not mask a later format", () =>
 {
   // Probes read headers of files they may not own. One throwing probe must not
   // fail the resolve for a format that would have said yes.
-  class Throws
+  class Throws extends CjsFormat
   {
     static { CjsFormat.register(this, "Throws"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".shared" ]);
     static is() { throw new Error("not my file"); }
   }
-  class Accepts
+  class Accepts extends CjsFormat
   {
     static { CjsFormat.register(this, "Accepts"); }
     static read(data) { return data; }
@@ -152,14 +152,14 @@ test("a probe that throws declines, and does not mask a later format", () =>
 
 test("nothing recognising the bytes resolves to null rather than a guess", () =>
 {
-  class Never
+  class Never extends CjsFormat
   {
     static { CjsFormat.register(this, "Never"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".shared" ]);
     static is() { return false; }
   }
-  class AlsoNever
+  class AlsoNever extends CjsFormat
   {
     static { CjsFormat.register(this, "AlsoNever"); }
     static read(data) { return data; }
@@ -178,7 +178,7 @@ test("a single candidate is not probed, so it can reject its own file properly",
   // With one candidate the extension already decided. Asking would let the
   // store refuse a file the format would have explained better.
   let probed = false;
-  class Only
+  class Only extends CjsFormat
   {
     static { CjsFormat.register(this, "Only"); }
     static read(data) { return data; }
@@ -273,7 +273,7 @@ test("the route applies its output as the reader's emit", () =>
 {
   // What a registered output actually does at the read.
   let seen = null;
-  class Recording
+  class Recording extends CjsFormat
   {
     static { CjsFormat.register(this, "Recording"); }
     static extensions = Object.freeze([ ".rec" ]);
@@ -295,7 +295,7 @@ test("the route applies its output as the reader's emit", () =>
 test("an output that selects an unpinned route is applied to its reader", () =>
 {
   let seen = null;
-  class Recording
+  class Recording extends CjsFormat
   {
     static { CjsFormat.register(this, "UnpinnedRecording"); }
     static extensions = Object.freeze([ ".rec" ]);
@@ -336,14 +336,14 @@ test("a Carbon request suffix does not replace the source container extension", 
 test("routing accepts only the boolean is contract", () =>
 {
   // A stale report object must not become a match merely because it is truthy.
-  class Declines
+  class Declines extends CjsFormat
   {
     static { CjsFormat.register(this, "Declines"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".report" ]);
     static is() { return { recognized: true, supported: true }; }
   }
-  class Partial
+  class Partial extends CjsFormat
   {
     static { CjsFormat.register(this, "Partial"); }
     static read(data) { return data; }
@@ -359,14 +359,14 @@ test("routing accepts only the boolean is contract", () =>
   );
 
   // Truthy non-booleans do not count.
-  class Full
+  class Full extends CjsFormat
   {
     static { CjsFormat.register(this, "Full"); }
     static read(data) { return data; }
     static extensions = Object.freeze([ ".verdict" ]);
     static is() { return true; }
   }
-  class Unknown
+  class Unknown extends CjsFormat
   {
     static { CjsFormat.register(this, "Unknown"); }
     static read(data) { return data; }

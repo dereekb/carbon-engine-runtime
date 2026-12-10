@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsFormat } from "../../../../src/resource/format/CjsFormat.js";
 
 import { CjsPngFormat } from "../../../../src/resource/formats/png/index.js";
 import { CjsJpegFormat } from "../../../../src/resource/formats/jpeg/index.js";
@@ -48,8 +47,8 @@ test("garbage is answered false, never thrown", () =>
     {
         for (const bytes of [ new Uint8Array(0), new Uint8Array(3), "not bytes", 42, {}, [] ])
         {
-            assert.doesNotThrow(() => Format.is("x.tga", bytes), CjsFormat.getID(Format));
-            assert.equal(Format.is(null, bytes), false, `${CjsFormat.getID(Format)} ${JSON.stringify(bytes)}`);
+            assert.doesNotThrow(() => Format.is("x.tga", bytes), Format.getID());
+            assert.equal(Format.is(null, bytes), false, `${Format.getID()} ${JSON.stringify(bytes)}`);
         }
     }
 });

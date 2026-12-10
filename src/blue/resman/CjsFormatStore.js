@@ -1,4 +1,3 @@
-import { CjsFormat } from "../../resource/format/CjsFormat.js";
 import { normalizeResourceExtension } from "#utils/path";
 import { meta } from "#schema";
 
@@ -56,7 +55,7 @@ class CjsFormatRoute
     this.read = options.read || "read";
     this.output = options.output || null;
     this.accepts = options.accepts || null;
-    this.name = options.name || `${CjsFormat.getID(Format)}.${this.read}`;
+    this.name = options.name || `${Format.getID()}.${this.read}`;
 
     if (typeof Format[this.read] !== "function")
     {

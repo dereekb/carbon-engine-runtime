@@ -66,7 +66,7 @@ export class CjsSqliteFormat extends CjsFormat {
   static probeSupport(input, options = null) {
     const recognized = this.is(null, input);
     return {
-      format: CjsFormat.getID(this),
+      format: this.getID(),
       source: options?.source || "buffer",
       recognized,
       supported: recognized,
@@ -80,7 +80,7 @@ export class CjsSqliteFormat extends CjsFormat {
         { kind: OUTPUT_PAYLOAD, supported: recognized },
         { kind: OUTPUT_RAW, supported: recognized }
       ],
-      metadata: recognized ? this.inspect(input) : { family: CjsFormat.getID(this), decodable: false }
+      metadata: recognized ? this.inspect(input) : { family: this.getID(), decodable: false }
     };
   }
 
@@ -92,7 +92,7 @@ export class CjsSqliteFormat extends CjsFormat {
    */
   static inspect(input) {
     const header = ReadHeader(Normalize(input));
-    return { family: CjsFormat.getID(this), decodable: true, header };
+    return { family: this.getID(), decodable: true, header };
   }
 
   /**

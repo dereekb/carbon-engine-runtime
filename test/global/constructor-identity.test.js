@@ -11,10 +11,10 @@ import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthSten
 
 test("format routes use registered IDs and reject an unregistered format", () =>
 {
-    class a { static { CjsFormat.register(this, "RegisteredFixture"); } static extensions = [".fixture"]; static read() {} }
+    class a extends CjsFormat { static { CjsFormat.register(this, "RegisteredFixture"); } static extensions = [".fixture"]; static read() {} }
     const store = new CjsFormatStore().Register(a);
     assert.equal(store.Get(".fixture")[0].name, "RegisteredFixture.read");
-    class b { static extensions = [".fixture"]; static read() {} }
+    class b extends CjsFormat { static extensions = [".fixture"]; static read() {} }
     assert.throws(() => store.Register(b), /is not a registered format/u);
 });
 
@@ -47,7 +47,7 @@ test("typed-array view names use intrinsic storage rather than subclass names", 
 test("format-cache view identity ignores constructor names but tracks bytes and distinct views", async () =>
 {
     let reads = 0;
-    class Format
+    class Format extends CjsFormat
     {
         static { CjsFormat.register(this, "ViewIdentityFormat"); }
         static extensions = [".viewidentity"];

@@ -10,7 +10,7 @@ import { StreamType } from "#consts/media";
  */
 function FormatName(Constructor)
 {
-  return CjsFormat.getID(Constructor);
+  return Constructor.getID();
 }
 
 /**
@@ -351,7 +351,7 @@ export class CjsFormat
     try
     {
       return {
-        format: CjsFormat.getID(this),
+        format: this.getID(),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: true,
         metadata: this.inspect(input, options || {}),
@@ -361,7 +361,7 @@ export class CjsFormat
     catch (error)
     {
       return {
-        format: CjsFormat.getID(this),
+        format: this.getID(),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         metadata: null,
@@ -395,7 +395,7 @@ export class CjsFormat
     catch (error)
     {
       report = {
-        format: CjsFormat.getID(this),
+        format: this.getID(),
         source: typeof input === "string" ? "path" : "buffer",
         recognized: false,
         reason: error?.message || "Support probe failed.",
@@ -630,7 +630,7 @@ export class CjsFormat
     {
       throw new TypeError("CjsFormat.validateContract requires a CjsFormat subclass.");
     }
-    CjsFormat.getID(Constructor);
+    Constructor.getID();
     if (!Array.isArray(Constructor.extensions))
     {
       throw new TypeError(`${FormatName(Constructor)} must declare extensions.`);
@@ -754,20 +754,20 @@ export class CjsFormat
   }
 
   /**
-   * Get a format class's registered id. Every read of a format id goes through
-   * here, and a class answers only for its own registration.
+   * Get this format class's registered id: callers ask the format they hold,
+   * `Format.getID()`. Every read of a format id goes through here, and a class
+   * answers only for its own registration.
    *
-   * @param {Function} Format The format class.
    * @returns {string} The registered id.
    * @throws {TypeError} When the class is not a registered format.
    */
-  static getID(Format)
+  static getID()
   {
-    const id = CjsFormat._ids.get(Format);
+    const id = CjsFormat._ids.get(this);
 
     if (id === undefined)
     {
-      throw new TypeError(`${Format.name} is not a registered format.`);
+      throw new TypeError(`${this.name} is not a registered format.`);
     }
 
     return id;
@@ -842,7 +842,7 @@ function normalizeSupportReport(Format, rawReport, options)
     || outputs.find(entry => entry.supported)?.output
     || "";
 
-  const format = CjsFormat.getID(Format);
+  const format = Format.getID();
 
   return {
     format,

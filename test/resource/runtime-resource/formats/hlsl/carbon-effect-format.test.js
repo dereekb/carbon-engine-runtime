@@ -2,7 +2,6 @@ import { writeBackendBlock } from "../../../../../src/resource/format/carbonEffe
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCarbonEffectFormat } from "../../../../../src/resource/formats/carbonEffect/index.js";
-import { CjsFormat } from "../../../../../src/resource/format/CjsFormat.js";
 import { CjsCarbonEffectReader } from "../../../../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { CjsCarbonEffectWriter } from "../../../../../src/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
 import { buildSyntheticDescription } from "../../format/carbonEffectSynthetic.js";
@@ -53,7 +52,7 @@ for (const backend of [false, true])
 
 test("the compiled effect format registers under its class name", () =>
 {
-    assert.equal(CjsFormat.getID(CjsCarbonEffectFormat), "CjsCarbonEffectFormat");
+    assert.equal(CjsCarbonEffectFormat.getID(), "CjsCarbonEffectFormat");
 });
 
 test("write failures retain the shared writer validation", () =>

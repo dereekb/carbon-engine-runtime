@@ -49,7 +49,7 @@ class AudioFormat extends CjsFormat {
   static extensions = [".streams"];
   static outputs = CjsFormat.defineOutputs({ packet: { default: true, outputStreams: STREAM_AUDIO }, inspect: {} });
   static is() { return true; }
-  static read(_bytes, options) { return { format: CjsFormat.getID(this), outputStreams: options.outputStreams }; }
+  static read(_bytes, options) { return { format: this.getID(), outputStreams: options.outputStreams }; }
 }
 class VideoFormat extends AudioFormat {
   static { CjsFormat.register(this, "VideoFormat"); }

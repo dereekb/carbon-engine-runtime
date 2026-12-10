@@ -20,7 +20,7 @@ test("pickle facade declares protocol 0 and the standard format vocabulary", () 
     "GetConfiguration", "Read", "ReadJSON", "ReadPayload", "ReadRaw", "SetConfiguration",
     "ToJSON", "constructor"
   ].sort());
-  assert.equal(CjsFormat.getID(CjsPickleFormat), "CjsPickleFormat");
+  assert.equal(CjsPickleFormat.getID(), "CjsPickleFormat");
   assert.deepEqual(CjsPickleFormat.extensions, [ ".pickle" ]);
   assert.deepEqual(CjsPickleFormat.supportedProtocols, [ 0, 1, 2, 3, 4 ]);
   assert.equal(typeof CjsPickleFormat.normalizeValues, "function");

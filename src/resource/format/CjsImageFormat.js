@@ -256,7 +256,7 @@ export class CjsImageFormat extends CjsFormat
       throw error;
     }
     return {
-      sourceFormat: CjsFormat.getID(this),
+      sourceFormat: this.getID(),
       description: {
         type: bitmap.GetType(), format: bitmap.GetFormat(),
         width: bitmap.GetWidth(), height: bitmap.GetHeight(), depth: bitmap.GetDepth(),

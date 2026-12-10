@@ -33,7 +33,7 @@ for (const { name, Format } of FORMATS)
 {
     test(`${name} declares the canonical identity`, () =>
     {
-        const id = CjsFormat.getID(Format);
+        const id = Format.getID();
         assert.equal(typeof id, "string", `${name} registers its own id`);
         assert.notEqual(id, "", "id is the routing identity and cannot be empty");
 
@@ -118,7 +118,7 @@ for (const { name, Format } of FORMATS)
         const report = Format.getSupport(new Uint8Array([ 0xde, 0xad, 0xbe, 0xef ]));
 
         assert.equal(typeof report, "object");
-        assert.equal(report.format, CjsFormat.getID(Format));
+        assert.equal(report.format, Format.getID());
         assert.equal(report.verified, false, "advice never claims verification");
         assert.equal(report.error, null);
         assert.ok(Array.isArray(report.outputs));
@@ -165,7 +165,7 @@ test("format ids are unique across the set", () =>
     const seen = new Map();
     for (const { name, Format } of FORMATS)
     {
-        const id = CjsFormat.getID(Format);
+        const id = Format.getID();
         const previous = seen.get(id);
         assert.equal(previous, undefined, `id "${id}" is claimed by both ${previous} and ${name}`);
         seen.set(id, name);
@@ -188,7 +188,7 @@ test("a class that did not register itself has no id", () =>
     for (const Format of [ CjsFormat, CjsImageFormat, UnnamedFormat, UnregisteredPng ])
     {
         const error = { name: "TypeError", message: `${Format.name} is not a registered format.` };
-        assert.throws(() => CjsFormat.getID(Format), error);
+        assert.throws(() => Format.getID(), error);
         assert.throws(() => Format.getSupport(new Uint8Array([ 1 ])), error);
     }
 });
@@ -203,16 +203,16 @@ test("register refuses a bad id, a second registration and a held id", () =>
     {
         assert.throws(() => CjsFormat.register(FirstFormat, id), TypeError);
     }
-    assert.throws(() => CjsFormat.getID(FirstFormat), TypeError, "a refused registration registers nothing");
+    assert.throws(() => FirstFormat.getID(), TypeError, "a refused registration registers nothing");
 
     CjsFormat.register(FirstFormat, "conformance-first");
-    assert.equal(CjsFormat.getID(FirstFormat), "conformance-first");
+    assert.equal(FirstFormat.getID(), "conformance-first");
     assert.throws(() => CjsFormat.register(FirstFormat, "conformance-other"), /already registered/);
-    assert.equal(CjsFormat.getID(FirstFormat), "conformance-first", "a refused second registration changes nothing");
+    assert.equal(FirstFormat.getID(), "conformance-first", "a refused second registration changes nothing");
 
     assert.throws(() => CjsFormat.register(SecondFormat, "conformance-first"), /already held by FirstFormat/);
-    assert.throws(() => CjsFormat.getID(SecondFormat), TypeError);
+    assert.throws(() => SecondFormat.getID(), TypeError);
 
     CjsFormat.register(ThirdFormat, "conformance-third");
-    assert.equal(CjsFormat.getID(ThirdFormat), "conformance-third");
+    assert.equal(ThirdFormat.getID(), "conformance-third");
 });

@@ -16,7 +16,6 @@ import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { IRootReader } from "../format/IRootReader.js";
 import { IRootReaderException } from "../format/IRootReaderException.js";
-import { CjsFormat } from "../../resource/format/CjsFormat.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -4036,7 +4035,7 @@ export class BlueResMan extends IBlueResMan
     const error = new Error(`No registered format supports the content for .${ext}`);
     error.code = "CJS_RESOURCE_FORMAT_UNSUPPORTED";
     error.ext = ext;
-    error.formats = candidates.map(({ Format }) => CjsFormat.getID(Format));
+    error.formats = candidates.map(({ Format }) => Format.getID());
     throw error;
   }
 
@@ -4096,7 +4095,7 @@ export class BlueResMan extends IBlueResMan
     error.code = "CJS_RESOURCE_FORMAT_OUTPUT_MISSING";
     error.ext = ext;
     error.emit = emit;
-    error.formats = descriptors.map(({ Format }) => CjsFormat.getID(Format));
+    error.formats = descriptors.map(({ Format }) => Format.getID());
     return error;
   }
 
@@ -4161,7 +4160,7 @@ export class BlueResMan extends IBlueResMan
       const error = new Error(`Ambiguous formats registered for .${ext}`);
       error.code = "CJS_RESOURCE_FORMAT_AMBIGUOUS";
       error.ext = ext;
-      error.formats = candidates.map(({ Format }) => CjsFormat.getID(Format));
+      error.formats = candidates.map(({ Format }) => Format.getID());
       throw error;
     }
     return candidates[0];

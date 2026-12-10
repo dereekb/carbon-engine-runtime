@@ -1,5 +1,4 @@
 import { blue } from "../../../npm/dist/blue/index.js";
-import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -409,7 +408,7 @@ test("BNK and WEM format facades declare worker module identities; Black has no 
   for (const Format of [ CjsBnkFormat, CjsWemFormat ]) {
     assert.equal(typeof Format.worker.module, "string");
     assert.equal(Format.worker.module.startsWith("file:"), true);
-    assert.equal(Format.worker.exportName, CjsFormat.getID(Format));
+    assert.equal(Format.worker.exportName, Format.getID());
   }
   // BlackReader builds the classes Blue's registry holds, which a worker does not have.
   assert.equal(CjsBlackFormat.worker, null);

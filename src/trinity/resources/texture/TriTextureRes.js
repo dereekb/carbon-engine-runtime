@@ -13,7 +13,6 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { ImageIO } from "../../../resource/imageio/ImageIO.js";
 import { createDdsBitmap } from "../../../resource/formats/dds/ddsBitmap.js";
 import { CjsDdsFormat } from "../../../resource/formats/dds/CjsDdsFormat.js";
-import { CjsFormat } from "../../../resource/format/CjsFormat.js";
 import { compressBitmapAsync, selectCompression } from "#resource/codecs/bcn";
 import { DECODE_BITMAP_CALLBACK, IMAGE_DECODE_FORMATS } from "../../../resource/imageio/imageDecodeCallbacks.js";
 import { BeCallbackMan, BlueCallbackMan } from "../../../blue/services/BlueCallbackMan.js";
@@ -138,7 +137,7 @@ export class TriTextureRes extends BlueAsyncRes
     try
     {
       return await BeCallbackMan.Add__Name(DECODE_BITMAP_CALLBACK,
-        { format: CjsFormat.getID(Format), input: asUint8Array(bytes), source: context.path }, BlueCallbackMan.BCBF_NONE, id);
+        { format: Format.getID(), input: asUint8Array(bytes), source: context.path }, BlueCallbackMan.BCBF_NONE, id);
     }
     finally
     {
@@ -212,7 +211,7 @@ export class TriTextureRes extends BlueAsyncRes
    */
   static _isDecodedImage(Format)
   {
-    return Format !== null && IMAGE_DECODE_FORMATS.get(CjsFormat.getID(Format)) === Format;
+    return Format !== null && IMAGE_DECODE_FORMATS.get(Format.getID()) === Format;
   }
 
   /**

@@ -14,7 +14,6 @@ import {
   DecodeBitmap,
   IMAGE_DECODE_CALLBACK_MODULES
 } from "../../src/resource/imageio/imageDecodeCallbacks.js";
-import { CjsFormat } from "../../src/resource/format/CjsFormat.js";
 
 // Not everyone can run workers, and a worker that fails must not fail the
 // load: the job runs on the main thread instead (cppctamber, 2026-11-16). These
@@ -388,8 +387,8 @@ async function drain(man, job)
 
 const pngPixels = Uint8Array.from({ length: 3 * 2 * 4 }, (_, i) => (i * 41 + 3) & 255);
 const pngBytes = await CjsPngFormat.writeAsync({ width: 3, height: 2, data: pngPixels });
-const decodeJob = () => ({ format: CjsFormat.getID(CjsPngFormat), input: pngBytes, source: "res:/fallback.png" });
-const badDecodeJob = () => ({ format: CjsFormat.getID(CjsPngFormat), input: new Uint8Array([ 0x89, 0x50, 0x4e, 0x47, 1, 2, 3 ]), source: "res:/bad.png" });
+const decodeJob = () => ({ format: CjsPngFormat.getID(), input: pngBytes, source: "res:/fallback.png" });
+const badDecodeJob = () => ({ format: CjsPngFormat.getID(), input: new Uint8Array([ 0x89, 0x50, 0x4e, 0x47, 1, 2, 3 ]), source: "res:/bad.png" });
 const expectedBitmap = await DecodeBitmap(decodeJob());
 
 test("callback manager: no Worker global decodes through Update, logging once", async t =>
@@ -527,7 +526,7 @@ test("callback manager: a context the worker cannot clone rejects instead of wai
   const man = imageManager(make).Start(true);
   t.after(() => man.Stop());
 
-  await assert.rejects(man.Add__Name(DECODE_BITMAP_CALLBACK, { format: CjsFormat.getID(CjsPngFormat), input: () => {} }), { name: "DataCloneError" });
+  await assert.rejects(man.Add__Name(DECODE_BITMAP_CALLBACK, { format: CjsPngFormat.getID(), input: () => {} }), { name: "DataCloneError" });
   assert.deepEqual(await man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob()), expectedBitmap);
 });
 

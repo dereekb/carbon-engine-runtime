@@ -257,7 +257,7 @@ test("BMP save support follows Carbon dimensions/formats and writes only the top
 test("BMP format contract, shared conversions, async fallbacks and support verification", async () =>
 {
     CjsFormat.validateContract(CjsBmpFormat);
-    assert.equal(CjsFormat.getID(CjsBmpFormat), "CjsBmpFormat");
+    assert.equal(CjsBmpFormat.getID(), "CjsBmpFormat");
     assert.equal(CjsBmpFormat.canWrite(), true);
     assert.equal(CjsBmpFormat.canWrite("rgba"), true);
     assert.equal(CjsBmpFormat.canWrite("pcm"), false);

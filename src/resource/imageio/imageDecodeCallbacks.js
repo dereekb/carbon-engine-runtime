@@ -14,7 +14,6 @@ import { CjsTgaFormat } from "../formats/tga/CjsTgaFormat.js";
 import { CjsVtaFormat } from "../formats/vta/CjsVtaFormat.js";
 import { CjsGifFormat } from "../formats/gif/CjsGifFormat.js";
 import { CjsImageFormat } from "../format/CjsImageFormat.js";
-import { CjsFormat } from "../format/CjsFormat.js";
 import { createDdsBitmap } from "../formats/dds/ddsBitmap.js";
 
 /** The job's name on BeCallbackMan. */
@@ -25,7 +24,7 @@ export const CONVERT_BITMAP_CALLBACK = "image.convertBitmap";
 
 /** The image formats the job decodes, by format id. */
 export const IMAGE_DECODE_FORMATS = new Map([ CjsPngFormat, CjsJpegFormat, CjsTgaFormat, CjsVtaFormat, CjsGifFormat ]
-  .map(Format => [ CjsFormat.getID(Format), Format ]));
+  .map(Format => [ Format.getID(), Format ]));
 
 /**
  * The module for BeCallbackMan's composition to register

@@ -66,7 +66,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
   static probeSupport(input, options = null) {
     const usable = this.is(null, input, options);
     return {
-      format: CjsFormat.getID(this),
+      format: this.getID(),
       source: options?.source || "buffer",
       recognized: usable,
       supported: usable,
@@ -79,7 +79,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
         { kind: OUTPUT_PAYLOAD, supported: usable }
       ],
       metadata: usable ? this.inspect(input, options) : {
-        family: CjsFormat.getID(this),
+        family: this.getID(),
         requiresSchema: true,
         decodable: false
       }
@@ -97,7 +97,7 @@ export class CjsSchemaBoundFormat extends CjsFormat {
   static inspect(input, options = null) {
     const schema = this.schema(options?.schema ?? input);
     return {
-      family: CjsFormat.getID(this),
+      family: this.getID(),
       rootType: schema.type,
       requiresSchema: true,
       decodable: ROOT_TYPES.has(schema.type),
