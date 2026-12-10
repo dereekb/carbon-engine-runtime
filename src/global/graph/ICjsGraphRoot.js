@@ -1,4 +1,3 @@
-import { CjsGraph } from "./CjsGraph.js";
 import { CjsGraphState } from "./CjsGraphState.js";
 import { guid } from "../utils/guid.js";
 import { BeClasses } from "../blueexposure/registry.js";
@@ -8,7 +7,7 @@ import { BeClasses } from "../blueexposure/registry.js";
  * the formats and ClassInfo), with per-object state. It has no Carbon donor; its ownership is recorded in
  * the non-Carbon extension register, under ICjsGraphRoot.
  *
- * Creation and values route through Blue's graph service; the remaining doors still use CjsGraph. This root owns our values,
+ * Every door routes through Blue's graph service (`BeClasses.graph`). This root owns our values,
  * guid and destruct doors; {@link IRoot} owns Carbon's Blue behaviour.
  *
  * OnModified tells this object about selected keys through Blue's graph service. Native notification bodies
@@ -227,5 +226,3 @@ export class ICjsGraphRoot
 
 }
 
-// The root's lifetime record precedes the classes that inherit its state and doors.
-CjsGraph.defineLifetime(ICjsGraphRoot, { name: "ICjsGraphRoot" });
