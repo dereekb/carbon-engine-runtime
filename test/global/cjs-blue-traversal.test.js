@@ -222,7 +222,7 @@ test("every walk visits a resource and never enters it; claims and keep-alive me
   assert.deepEqual(claimed, [ root ]);
 });
 
-test("Traverse reads Carbon's rows by default, ours on request, and false skips the children", () =>
+test("Traverse reads every typed row by default, Carbon's alone on request, and false skips the children", () =>
 {
   const traversal = new CjsBlueTraversal();
   const root = new TravNode("root");
@@ -236,11 +236,11 @@ test("Traverse reads Carbon's rows by default, ours on request, and false skips 
     return object.name !== "child";
   };
 
-  assert.equal(traversal.Traverse(root, visit), 2);
+  assert.equal(traversal.Traverse(root, visit, { mask: ClassInfo.RowMask.BLUE }), 2);
   assert.deepEqual(visited, [ [ "root", null, null, -1 ], [ "child", "root", "child", -1 ] ]);
 
   visited.length = 0;
-  assert.equal(traversal.Traverse(root, visit, { mask: ALL }), 3);
+  assert.equal(traversal.Traverse(root, visit), 3);
   assert.deepEqual(visited.map(entry => entry[0]).sort(), [ "child", "ours", "root" ]);
 });
 
@@ -331,12 +331,12 @@ test("a new definition drops the compiled parts", () =>
 {
   const traversal = new CjsBlueTraversal();
   const root = new TravNode("root");
-  traversal.Traverse(root, () => {});
+  traversal.Traverse(root, () => {}, { mask: ClassInfo.RowMask.BLUE });
   const plan = traversal._plans[ClassInfo.RowMask.BLUE];
   assert.ok(plan._parts[ClassInfo.exposeToBlue(TravNode).index]);
   class Later {}
   meta.define({ name: "CjsTravLater" })(Later);
-  traversal.Traverse(root, () => {});
+  traversal.Traverse(root, () => {}, { mask: ClassInfo.RowMask.BLUE });
   assert.equal(plan._revision, ClassInfo._revision);
 });
 

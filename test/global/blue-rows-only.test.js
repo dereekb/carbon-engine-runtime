@@ -137,7 +137,7 @@ test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ou
   const blueChildren = [];
   blue.EnumerateChildren(parent, child => blueChildren.push(child));
   assert.deepEqual(blueChildren, [ parent.carbon ], "Blue's walk skips our BLUE_IMPOSTER row");
-  assert.deepEqual(children(), [ parent.carbon ], "our walk reads Carbon's rows by default");
+  assert.deepEqual(children(BLUE), [ parent.carbon ], "our walk reads Carbon's rows alone with the BLUE mask");
   assert.deepEqual(children(BLUE | BLUE_IMPOSTER), [ parent.carbon, parent.ours ]);
   assert.deepEqual(children(BLUE | BLUE_IMPOSTER | CJS), [ parent.carbon, parent.ours ], "every typed member, exposed or not");
   assert.deepEqual(blue.traversal.GetResources(parent, []).length, 2);
