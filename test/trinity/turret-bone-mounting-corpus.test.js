@@ -15,6 +15,7 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 // Real client files through BePaths (test/support/clientResources.js).
 const client = await clientResources();
@@ -71,7 +72,7 @@ async function assets(t, slots = [1, 2, 8])
   ship.PrepareForAnimation();
   const sets = slots.map(slot =>
   {
-    const set = CjsBlackFormat.readRuntime(data.turretBytes).root;
+    const set = readBlack(data.turretBytes);
     set.geometryResPath = turretGeometryPath;
     set.slotNumber = slot;
     set.lodLevel = EveTurretSet.LOD.LOD_HIGHEST;

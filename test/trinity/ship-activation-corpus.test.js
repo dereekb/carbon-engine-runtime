@@ -15,6 +15,7 @@ import { EveShip2, EveUpdateContext } from "../../npm/dist/trinity/index.js";
 import { Tr2Lod } from "../../npm/dist/global/consts/trinity.js";
 import "../../npm/dist/audio/index.js";
 import { StubResMan } from "../support/stubResMan.js";
+import { readBlack } from "../support/blackReader.js";
 
 const corpus=process.env.ACTIVATION_BLACK_CORPUS_DIR;
 const skip=!corpus && "set ACTIVATION_BLACK_CORPUS_DIR for the real ship activation proof";
@@ -62,7 +63,7 @@ test("real Apocalypse skin-change bindings fade ship constants and authored spri
   // same-start CPU probe: two render owners, each binding both ships.
   for(const owner of ships)
   {
-    const overlay=CjsBlackFormat.read(bytes,{emit:"runtime"}).root;
+    const overlay=readBlack(bytes);
     for(const binding of overlay.curveSet.bindings)
     {
       binding.destinationObject=binding.name.startsWith("old_")?ships[0]:ships[1];
