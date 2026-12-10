@@ -89,11 +89,14 @@ export class ICjsGraphRoot
    * for state JavaScript added and ends with `return super.OnDestruct(options)`; one that must
    * not be destructed returns false and does nothing else.
    *
-   * Carbon has one thing that stops an object's ending, and no veto hook: a weak reference that takes a strong one
-   * while being told the object is going (RootRefLockWR::Unlock, blueexposure/include/BlueWeakRef.h:117-134), as
-   * MotherLode does for a cached resource. Our one refusal stands in for it: BlueAsyncRes returns false, because
-   * resMan ends resources. Nothing else should refuse. Carbon's delayed delete (RootRefLock::destroy,
-   * blueexposure/include/BlueClass.h:147-155) only defers; that is the desMan's pending queue, not a refusal.
+   * Only two things keep an object from ending, as in Carbon, which has no veto hook:
+   * - a resource: Carbon's cache takes a strong reference while being told the resource is going
+   *   (RootRefLockWR::Unlock, blueexposure/include/BlueWeakRef.h:117-134; MotherLode). Here BlueAsyncRes returns
+   *   false, because resMan ends resources;
+   * - a manager, service or system that holds a count it never releases. Here the desMan skips it as INDESTRUCTIBLE
+   *   before this is called.
+   * Nothing else should refuse. Carbon's delayed delete (RootRefLock::destroy, blueexposure/include/BlueClass.h:147-155)
+   * only defers; that is the desMan's pending queue, not a refusal.
    *
    * Only Destruct calls it. It never hands its own object to the desMan or ends it: ending runs it again, without
    * bound.
