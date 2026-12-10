@@ -140,7 +140,7 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
   const {transform} = records();
   const values = CjsGraph.get(transform, { full: true, persistOnly: true, forceTypeTags: true });
   for (const field of memberRows(Transform)) assert.ok(Object.hasOwn(values, field.name), field.name);
-  for (const copy of [new DictReader().CreateObject(values), Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(transform)])
+  for (const copy of [new DictReader().CreateObject(values), new Copier().CloneTo(transform)])
     assertDetached(copy, transform, "position");
 
   // A structure record has no identity of its own: it is read, written and copied through its owner's list.
@@ -149,7 +149,7 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
   mesh.instances.push(instance);
   const meshValues = CjsGraph.get(mesh, { full: true, persistOnly: true, forceTypeTags: true });
   assert.deepEqual(Object.keys(meshValues.instances[0]), ["rotation", "scaling", "translation", "boneIndex"]);
-  for (const copy of [new DictReader().CreateObject(meshValues), Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(mesh)])
+  for (const copy of [new DictReader().CreateObject(meshValues), new Copier().CloneTo(mesh)])
     assertDetached(copy.instances[0], instance, "translation");
 });
 

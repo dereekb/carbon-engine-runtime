@@ -53,7 +53,7 @@ test("sampler declared reader and Copier preserve full unsigned authored values"
   const row = effect.samplerOverrides[0];
   assert.equal(row.addressU, 0xffffffff);
   assert.equal(row.filter, 0xfffffffe);
-  const copy = Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CopyTo(effect).samplerOverrides[0];
+  const copy = new Copier().CopyTo(effect).samplerOverrides[0];
   assert.equal(copy.addressU, 0xffffffff);
   assert.equal(copy.filter, 0xfffffffe);
   assert.equal(copy.lodBias, 1.5);
