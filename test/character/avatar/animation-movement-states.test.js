@@ -887,7 +887,7 @@ test("a movement states file that cannot be read is logged, and the character an
     const errors = CaptureErrors(t);
     const { controller } = Controller(data => { data.generic.movementStatesFile = "res:/animation/no_such_movementstates.yaml"; });
     const { avatar, scene } = await LoadDefault(t, device, controller, "female");
-    assert.deepEqual(avatar.controllers, [], "no movement");
+    assert.equal(avatar.controllers.length, 0, "no movement");
     assert.ok(errors.some(line => line.includes("no_such_movementstates")), "logged");
     const drive = Driver(device, clock, scene, avatar);
     for (let i = 0; i < 5; i++) drive.Step();

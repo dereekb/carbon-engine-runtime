@@ -237,7 +237,7 @@ test("the factory gives the avatar one graph instance per graph, its parameters 
         const animations = [ ...avatar.gStateAnimations ];
         assert.equal(avatar.Destruct(), true);
         assert.ok(animations.every(animation => animation.IsDestructed()), sex + ": the avatar ends its graph instances");
-        assert.equal(avatar.gStateAnimations.length, 0);
+        assert.equal(avatar.gStateAnimations, null, sex + ": the ended avatar's list is released");
     }
 });
 

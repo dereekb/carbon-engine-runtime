@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { blue } from "#blue";
+import { blue, BlueList } from "#blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BeClasses } from "../../global/blueexposure/registry.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
@@ -7,6 +7,8 @@ import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
 import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2GrannyAnimationOwner.js";
 import { ITr2ControllerOwner } from "../../trinity/controllers/ITr2ControllerOwner.js";
 import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2TimelineController.js";
+import { ITr2Controller } from "../../trinity/controllers/ITr2Controller/ITr2Controller.js";
+import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
 
@@ -15,7 +17,6 @@ import "./animation/CjsAvatarPoseModifier.js";
  * @typedef {import("./CjsAvatarSculptOverlay.js").CjsAvatarSculptOverlay} CjsAvatarSculptOverlay
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationLayer} CjsAvatarAnimationLayer
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
- * @typedef {import("../trinity/trinityCore/Tr2GStateAnimation.js").Tr2GStateAnimation} Tr2GStateAnimation
  * @typedef {import("../trinity/trinityCore/Tr2GStateParameter.js").Tr2GStateParameter} Tr2GStateParameter
  * @typedef {import("./animation/CjsAvatarPoseModifier.js").CjsAvatarPoseModifier} CjsAvatarPoseModifier
  * @typedef {import("../../trinity/core/animation/ITr2PoseModifier.js").ITr2PoseModifier} ITr2PoseModifier
@@ -106,7 +107,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {Tr2GStateAnimation[]}
      */
     @type.list("Tr2GStateAnimation")
-    gStateAnimations = [];
+    gStateAnimations = new BlueList(Tr2GStateAnimation, { className: "Tr2GStateAnimation" });
 
     /**
      * Each named layer whose row names a parameter, with that parameter's object, found once when the layers are set
@@ -139,7 +140,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {import("../../trinity/controllers/ITr2Controller/ITr2Controller.js").ITr2Controller[]}
      */
     @type.list("ITr2Controller")
-    controllers = [];
+    controllers = new BlueList(ITr2Controller);
 
     /**
      * The place the character stood at its first movement request: x, z and its heading in degrees
@@ -542,7 +543,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     AddController(controller)
     {
-        this.controllers.push(controller);
+        this.controllers.Append(controller);
         controller.Link(this);
     }
 
@@ -758,7 +759,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._front = null;
 
         for (let i = 0; i < this.controllers.length; i++) this.controllers[i].Unlink();
-        this.controllers.length = 0;
+        this.controllers.Remove(-1);
 
         // The plugins are not the avatar's: both lists are emptied, and the pose modifier ends, unhooked.
         this._updateables = [];
@@ -775,7 +776,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._animationNames = [];
 
         for (const animation of this.gStateAnimations) animation.Destruct();
-        this.gStateAnimations.length = 0;
+        this.gStateAnimations.Remove(-1);
         this._layerParameters = [];
         return super.OnDestruct(options);
     }

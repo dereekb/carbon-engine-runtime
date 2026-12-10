@@ -1984,17 +1984,15 @@ export class CjsAvatarFactory
         }
 
         // One graph instance per graph, its parameter objects at the graph's defaults.
-        const animations = [];
         for (const graph of data.graphs)
         {
             const animation = new Tr2GStateAnimation();
             animation.gStateResPath = graph.path;
             animation.InstantiateCharacter(graph.parameterNodes);
-            animations.push(animation);
+            avatar.gStateAnimations.Append(animation);
         }
 
         avatar.animationUpdater = updater;
-        avatar.gStateAnimations = animations;
         avatar.poseModifier = new CjsAvatarPoseModifier();
         avatar.SetAnimationLayers(data.layers);
 
