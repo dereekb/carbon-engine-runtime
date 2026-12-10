@@ -1,6 +1,4 @@
 import { meta, SettingCategory } from "#schema";
-import { Copier } from "#blue";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
@@ -498,8 +496,8 @@ export class CjsAvatarController
     }
 
     /**
-     * A copy of the definition for an edit's loads (`_Apply`): its sex and scale, and a copy of each part (Copier with the authored values rows) set on
-     * it. Its flags are its own and are dropped with it.
+     * A copy of the definition for an edit's loads (`_Apply`): its sex and scale, and a copy of each part (its `Clone()`,
+     * which copies the authored values rows) set on it. Its flags are its own and are dropped with it.
      * @returns {CjsAvatarDefinition}
      */
     _CopyDefinition()
@@ -508,7 +506,7 @@ export class CjsAvatarController
         copy.sex = definition.sex;
         copy.scale = definition.scale;
         for (const name of definition.GetPartTypeNames())
-            copy.SetPart(name, Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(definition.GetPart(name)));
+            copy.SetPart(name, definition.GetPart(name).Clone());
         return copy;
     }
 

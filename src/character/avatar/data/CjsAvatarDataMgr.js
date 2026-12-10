@@ -1,7 +1,6 @@
 import { CjsAvatarModelData } from "../CjsAvatarModelData.js";
-import { blue, Copier, IRoot } from "#blue";
+import { blue, IRoot } from "#blue";
 import { meta } from "#schema";
-import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
 import { normalizeResourcePath, normalizeResPath } from "#utils/path";
@@ -2263,11 +2262,9 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
-     * A loaded model, for the avatar factory: a new object built from its authored values without initializing, so
-     * nothing it names is requested until the factory makes it real. Null for a model that did not load. Made as resMan
-     * makes an object from the builder it keeps (`BlueResMan.cpp:722-794`): the class its values name, created afresh
-     * and not initialized. A copy of a held model would not do: Carbon's Copier initializes what it copies
-     * (`Copier.cpp:207-210`), and the factory writes its setup into the answer before it makes it real.
+     * A loaded model, for the avatar factory: a new object built from its authored values and initialized, as every
+     * object made new is (graph-methods-review § 5, rule 5). Null for a model that did not load. Made as resMan makes an
+     * object from the builder it keeps (`BlueResMan.cpp:722-794`): the class its values name, created afresh.
      * @adapted Carbon answers a const pointer into its map (`EveSOFDataMgr.cpp:201-209`); JavaScript has no const, so
      *   the answer is a new object.
      * @param {string} path The model's `res:` path.
@@ -2277,7 +2274,7 @@ export class CjsAvatarDataMgr extends IRoot
     {
         if (!this.HasModelData(path)) return null;
         const values = this._modelData.get(path);
-        return blue.classes.GetClassRegistration(values._type).type.from(values, { skipInitialize: true });
+        return blue.classes.GetClassRegistration(values._type).type.from(values);
     }
 
     /** The resMan route the mesh copy reads a Granny file's bind-pose positions on, as the morph bake reads its sources. */
@@ -2744,8 +2741,8 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
-     * A light rig, read (`LoadLightData`): a new `CjsCharacterLightRig` built from its authored values without
-     * initializing, whose `lights` a caller adds to a scene of its own. Made as `GetModelData` makes a model.
+     * A light rig, read (`LoadLightData`): a new `CjsCharacterLightRig` built from its authored values, whose `lights`
+     * a caller adds to a scene of its own. Made as `GetModelData` makes a model.
      * @param {string} name The rig's `res:` path.
      * @returns {CjsCharacterLightRig}
      * @throws {Error} For a rig not read.
@@ -2754,7 +2751,7 @@ export class CjsAvatarDataMgr extends IRoot
     {
         const values = this._lightData.get(name);
         if (values === undefined) throw new Error("Avatar catalogue: the light rig " + name + " is not loaded");
-        return blue.classes.GetClassRegistration(values._type).type.from(values, { skipInitialize: true });
+        return blue.classes.GetClassRegistration(values._type).type.from(values);
     }
 
     /**
@@ -3873,10 +3870,8 @@ export class CjsAvatarDataMgr extends IRoot
             if (listed[i] === metadataPath)
             {
                 part.metadata = record;
-                for (const modifier of record.dependantModifiers)
-                    part.dependantModifiers.Append(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
-                for (const modifier of record.occludesModifiers)
-                    part.occludesModifiers.Append(Copier.convertOptionsToCarbon({ allowedOrigins: ClassInfo.valuesOrigins }).CloneTo(modifier, null));
+                for (const modifier of record.dependantModifiers) part.dependantModifiers.Append(modifier.Clone());
+                for (const modifier of record.occludesModifiers) part.occludesModifiers.Append(modifier.Clone());
             }
             else part[this._sourceKinds.get(listed[i])].Append(record);
         }
