@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { Tr2SuballocatedBuffer, SHARED_BUFFER_BLOCK_SIZE } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
+import { Tr2SuballocatedBuffer, SHARED_BUFFER_BLOCK_SIZE, SHARED_BUFFER_MAX_SIZE, SHARED_BUFFER_WARN_STEP } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBuffer.js";
 import { CreateLodAllocations, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { Tr2GpuUsage } from "../../npm/dist/global/consts/renderContext/index.js";
@@ -18,7 +19,9 @@ test("oversized reservations include stride padding, reuse freed storage and acc
     const second = pool.Allocate(4, 16, null, context);
     assert.ok(second);
     assert.equal(second.GetBuffer().GetSize(), 64);
+    assert.equal(pool._budgetWarnings, 0, "no warning inside the budget");
     assert.ok(pool.Allocate(4, 16, null, context), "the budget warns; it does not refuse growth");
+    assert.equal(pool._budgetWarnings, 1, "the crossing is counted once");
     const old = first.GetBuffer();
     pool.Free(first);
     const reused = pool.Allocate(12, 10, null, context);
@@ -26,6 +29,41 @@ test("oversized reservations include stride padding, reuse freed storage and acc
     assert.equal(pool.GetBlocks().length, 3, "growth past the budget adds a block; it is warned, not refused");
   }
   finally { pool.ReleaseResources(); context.Destruct(); }
+});
+
+test("the pool's constants have one home and its budget warnings are counted a step apart", () =>
+{
+  // The barrel star-exports both files; a name both declare is ambiguous, and importing it through the barrel is a
+  // link-time SyntaxError. The barrel is not emitted into npm/dist (rollup inlines it), so read the source.
+  const folder = new URL("../../src/trinity/core/device/Tr2SuballocatedBuffer/", import.meta.url);
+  const homes = new Map();
+  for (const [, file] of readFileSync(new URL("index.js", folder), "utf8").matchAll(/export \* from "\.\/([^"]+)"/g))
+  {
+    for (const [, name] of readFileSync(new URL(file, folder), "utf8").matchAll(/^export (?:const|let|var|class|function) (\w+)/gm))
+      homes.set(name, [...(homes.get(name) ?? []), file]);
+  }
+  assert.deepEqual([...homes].filter(([, files]) => files.length > 1), [], "every star-exported name has one home");
+  assert.deepEqual(homes.get("SHARED_BUFFER_MAX_SIZE"), ["Tr2SuballocatedBuffer.js"]);
+  assert.deepEqual(homes.get("SHARED_BUFFER_WARN_STEP"), ["Tr2SuballocatedBuffer.js"]);
+  assert.equal(SHARED_BUFFER_MAX_SIZE, 2048 * 1024 * 1024);
+  assert.equal(SHARED_BUFFER_WARN_STEP, 1024 * 1024 * 1024);
+
+  const context = new StubContext(), defaults = new Tr2SuballocatedBuffer("defaults", Tr2GpuUsage.VERTEX_BUFFER);
+  const pool = new Tr2SuballocatedBuffer("stepped", Tr2GpuUsage.VERTEX_BUFFER, 64, 128);
+  try
+  {
+    assert.equal(defaults._blockSize, SHARED_BUFFER_BLOCK_SIZE);
+    assert.equal(defaults._maxSize, SHARED_BUFFER_MAX_SIZE);
+    assert.equal(defaults._budgetWarnings, 0);
+    for (let block = 0; block < 2; block++) assert.ok(pool.Allocate(4, 16, null, context));
+    assert.equal(pool._budgetWarnings, 0, "reaching the budget exactly is not past it");
+    assert.ok(pool.Allocate(4, 16, null, context));
+    assert.equal(pool._budgetWarnings, 1);
+    for (let block = 0; block < 3; block++) assert.ok(pool.Allocate(4, 16, null, context));
+    assert.equal(pool._budgetWarnings, 1, "growth short of SHARED_BUFFER_WARN_STEP past the last warning stays quiet");
+    assert.equal(pool.GetBlocks().length, 6);
+  }
+  finally { pool.ReleaseResources(); defaults.ReleaseResources(); context.Destruct(); }
 });
 
 test("Chjita-sized mesh realizes once and reuses its allocation across render passes", () =>

@@ -22,19 +22,6 @@ import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { type, meta } from "#schema";
 
 
-/** `SHARED_BUFFER_BLOCK_SIZE` (`TriGeometryRes.h:15`). */
-export const SHARED_BUFFER_BLOCK_SIZE = 32 * 1024 * 1024;
-
-/**
- * Adapted: the budget the shared pool warns past, not a limit (`TriGeometryRes.h:16` capped it and refused).
- * Growth beyond it is allowed; each crossing logs an error, then another every SHARED_BUFFER_WARN_STEP.
- */
-export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
-
-/** Bytes of further growth between budget warnings once past SHARED_BUFFER_MAX_SIZE. */
-export const SHARED_BUFFER_WARN_STEP = 1024 * 1024 * 1024;
-
-
 /**
  * Carbon's `Tr2SuballocatedBuffer::Allocation`: where in which buffer, at
  * what stride.

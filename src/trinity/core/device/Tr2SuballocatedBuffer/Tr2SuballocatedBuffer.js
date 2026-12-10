@@ -52,6 +52,9 @@ export class Tr2SuballocatedBuffer
   /** Adapted: the next capacity at which the budget warning fires again. */
   _warnAt = 0;
 
+  /** Ours: the budget warnings logged so far; scene-director's memory report reads it. */
+  _budgetWarnings = 0;
+
   /** Physical blocks, each a whole multiple of the growth block size. */
   _blocks = [];
 
@@ -220,7 +223,8 @@ export class Tr2SuballocatedBuffer
 
   /**
    * Adapted: the budget is a warning, not a limit. The first time capacity passes `_maxSize` it logs an error,
-   * then again each SHARED_BUFFER_WARN_STEP further, so a pool that keeps growing shows up in the console.
+   * then again each SHARED_BUFFER_WARN_STEP further, so a pool that keeps growing shows up in the console. Each
+   * warning is counted in `_budgetWarnings`.
    * @param {number} nextCapacity The capacity once the block is added.
    * @returns {void}
    */
@@ -228,6 +232,7 @@ export class Tr2SuballocatedBuffer
   {
     if (nextCapacity <= this._maxSize || nextCapacity < this._warnAt) return;
     this._warnAt = nextCapacity + SHARED_BUFFER_WARN_STEP;
+    this._budgetWarnings++;
     CcpLog.CCP_LOGERR(`Shared geometry buffer ${this._name} is ${(nextCapacity / 1048576).toFixed(0)} MB, past its ${(this._maxSize / 1048576).toFixed(0)} MB budget; allocation continues (watch GPU memory)`);
   }
 
