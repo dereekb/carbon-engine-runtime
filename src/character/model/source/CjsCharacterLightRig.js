@@ -1,5 +1,7 @@
 import { meta, type } from "#schema";
+import { BlueList } from "#blue";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
+import { Tr2InteriorLightSource } from "../../trinity/interior/Tr2InteriorLightSource.js";
 
 // Resource pattern: res:/graphics/character/global/paperdolllibrary/lights/*.yaml, res:/animation_gstate/scenes/**/lights.yaml
 
@@ -20,6 +22,6 @@ export class CjsCharacterLightRig extends CjsCharacterRecord
 
     /** The rig's lights, as the file's scene held them. */
     @type.list("Tr2InteriorLightSource")
-    lights = [];
+    lights = new BlueList(Tr2InteriorLightSource, { className: "Tr2InteriorLightSource" });
 
 }

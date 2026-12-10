@@ -139,7 +139,7 @@ test("every light rig and backdrop answers as today's, and each answer is the ca
     const rig = mgr.GetLightData(name);
     rig._pdpID = "changed";
     if (rig.lights.length > 0) rig.lights[0].radius = -1;
-    rig.lights.length = 0;
+    rig.lights.Remove(-1);
     assert.deepEqual(Values(mgr.GetLightData(name)), before, "a rig");
 
     const backdrop = mgr.GetBackdropData(backdrops[0].name);
