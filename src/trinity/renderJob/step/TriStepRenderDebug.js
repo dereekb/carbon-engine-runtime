@@ -42,10 +42,18 @@ export class TriStepRenderDebug extends TriRenderStep
   @type.object.ref("TriLineSet")
   lineSet = new TriLineSet();
 
-  @type.list("TriDebugText2D")
+  /**
+   * The 2D text queued this frame, which Carbon holds in its text renderer: `TriDebugTextRenderer::m_entries`, a
+   * `TrackableStdList<TextEntry>` (TriDebugTextRenderer.h:51-60). Not a Blue list; the renderer is not ported.
+   */
+  @type.array({ kind: "rawStruct", className: "TriDebugTextRenderer::TextEntry" })
   text2d = [];
 
-  @type.list("TriDebugText3D")
+  /**
+   * The 3D text queued this frame: Carbon's `m_projectedText`, a `TrackableStdList<ProjectedTextEntry>`
+   * (TriStepRenderDebug.h:76-83). Not a Blue list.
+   */
+  @type.array({ kind: "rawStruct", className: "TriStepRenderDebug::ProjectedTextEntry" })
   text3d = [];
 
   /** m_autoClear (bool) [READWRITE] */
