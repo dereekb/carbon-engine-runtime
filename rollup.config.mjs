@@ -23,9 +23,7 @@ const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", 
     // isAbstractMethod, which tests read and no module imports since the method table stopped recording statuses.
     "src/global/blueexposure/abstract.js",
     // The graph barrel, which tests and Graphene's bundle import and no module has since CjsLibrary stopped loading SOF documents itself.
-    "src/global/graph/index.js",
-    // The Incarna barrel, which the character barrel does not export (nothing in Incarna is exported) and its tests import.
-    "src/character/incarna/index.js" ];
+    "src/global/graph/index.js" ];
 
 function collectTargets(value, out = [])
 {
