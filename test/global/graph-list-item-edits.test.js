@@ -123,7 +123,7 @@ for (const target of ["values", "json"])
             assert.equal(owner.items[1], b);
             assert.equal(owner.items[2].value, 3);
             assert.notEqual(owner.items[2], a);
-            assert.deepEqual(owner.items[2].notices, [], "created item gets no own change notice");
+            assert.deepEqual(owner.items[2].notices, [["value", 3]], "a created item without IInitialize hears its NOTIFY members (rule 5)");
         }));
 
         test(`${prefix}: matching guid edits in place and preserves omitted entries`, () => withoutRemoval(() =>
@@ -307,7 +307,7 @@ be.define({ name: "ListEditCreationHolder", inherit: [IRoot], chainTo: IRoot,
 
 for (const target of ["values", "json"])
 {
-    test(`${target}: nested lists created within SetValues populate supplied guids without own notice`, () => withoutRemoval(() =>
+    test(`${target}: nested lists created within SetValues populate supplied guids, and each new object hears its NOTIFY members`, () => withoutRemoval(() =>
     {
         const holder = new CreationHolder();
         const input = {
@@ -319,13 +319,14 @@ for (const target of ["values", "json"])
         assert.equal(holder.listOwner.items.length, 1);
         assert.equal(holder.listOwner.items[0].value, 31);
         assert.equal(holder.listOwner.other, 21);
-        assert.deepEqual(holder.listOwner.notices, []);
-        assert.deepEqual(holder.listOwner.items[0].notices, []);
+        // Rule 5: new objects without IInitialize hear their NOTIFY members once all are set (DictReader.cpp:157-168).
+        assert.deepEqual(holder.listOwner.notices, [["items", [holder.listOwner.items[0]], 21], ["other", [holder.listOwner.items[0]], 21]]);
+        assert.deepEqual(holder.listOwner.items[0].notices, [["value", 31]]);
         assert.equal(holder.arrayOwner.items.length, 1);
         assert.equal(holder.arrayOwner.items[0].value, 32);
         assert.equal(holder.arrayOwner.other, 22);
-        assert.deepEqual(holder.arrayOwner.notices, []);
-        assert.deepEqual(holder.arrayOwner.items[0].notices, []);
+        assert.deepEqual(holder.arrayOwner.notices, [["items", [holder.arrayOwner.items[0]], 22], ["other", [holder.arrayOwner.items[0]], 22]]);
+        assert.deepEqual(holder.arrayOwner.items[0].notices, [["value", 32]]);
         assert.equal(JSON.stringify(input), before);
     }));
 }
@@ -360,7 +361,7 @@ for (const target of ["values", "json"])
         assert.equal(holder.child.owner.other, 41);
         assert.deepEqual(holder.child.owner.notices.map(row => row[0]), ["items", "other"],
             "the existing embedded-object notice behavior is distinct from list population context");
-        assert.deepEqual(holder.child.owner.items[0].notices, []);
+        assert.deepEqual(holder.child.owner.items[0].notices, [["value", 41]], "a new item hears its NOTIFY members (rule 5)");
         assert.equal(JSON.stringify(input), before);
     });
 }

@@ -6,7 +6,6 @@ import { DictReader, blue } from "../../npm/dist/blue/index.js";
 import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
-import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import {
   EveSocketParameterFloat,
@@ -40,7 +39,10 @@ test("a binding read from values copies on its first CopyValue", () =>
 
 test("a binding built by the graph from values copies on its first CopyValue", () =>
 {
-  const binding = CjsGraph.from("TriValueBinding", {
+  // Values name the PERSISTONLY rows (`sourceObject` -> _sourceObject). A new object without IInitialize is told of
+  // its NOTIFY members, and OnModified initializes, as Carbon's reader does (TriValueBinding_Blue.cpp:40-48;
+  // DictReader.cpp:157-168; TriValueBinding.cpp:93-103, 350-365).
+  const binding = TriValueBinding.from({
     sourceObject: { _type: "Tr2FloatParameter", value: 6 },
     sourceAttribute: "value",
     destinationObject: { _type: "Tr2FloatParameter", value: 0 },

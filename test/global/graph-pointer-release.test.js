@@ -257,13 +257,14 @@ for (const target of ["values", "json"])
     }));
   }
 
-  test(`${target}: newly created nested child receives no own notification`, () => withRemovalObservation(calls =>
+  test(`${target}: a newly created nested child hears its NOTIFY members`, () => withRemovalObservation(calls =>
   {
     const owner = new Owner();
     owner.SetValues({ child: { _type: "PointerReleaseB", value: 12 } }, options);
     assert.ok(owner.child instanceof ChildB);
     assert.equal(owner.child.value, 12);
-    assert.deepEqual(owner.child.notices, []);
+    // Rule 5: a new object without IInitialize hears its NOTIFY members (DictReader.cpp:157-168).
+    assert.deepEqual(owner.child.notices, ["value"]);
     assert.deepEqual(owner.notices, [["child", owner.child, 0]]);
     assert.deepEqual(calls, []);
   }));
@@ -463,7 +464,9 @@ for (const target of ["values", "json"])
       assert.ok(created.child instanceof ChildB);
       assert.notEqual(created.child, created.initialChild);
       assert.equal(created.initialChild.IsPendingDestruct(), false);
-      assert.deepEqual(created.notices, []);
+      // Rule 5: the new owner, which has no IInitialize, hears its changed NOTIFY member.
+      assert.deepEqual(created.notices, [["child", created.child, 0]]);
+      assert.deepEqual(created.child.notices, ["value"]);
       const source = new Owner(), destination = new Owner(), old = destination.child = new ChildA();
       source.child = new ChildB();
       source.child.value = 33;
