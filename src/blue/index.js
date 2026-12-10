@@ -149,11 +149,6 @@ export { CjsBlueScenes } from "./exposure/CjsBlueScenes.js";
 
 export * from "./interfaces/ITriObserverLocal.js";
 
-// The graph reads and writes object metadata through Blue's store.
-import { CjsGraph } from "../global/graph/CjsGraph.js";
-import { BeObjectMetadata } from "./services/BlueObjectMetadata.js";
-CjsGraph.setMetadataStore(BeObjectMetadata);
-
 // Composition owns the concrete manager dependency. The holder module imports
 // no manager or resource implementation, so resources and MotherLode can use
 // its live references without an import cycle or deferred constructor lookup.
