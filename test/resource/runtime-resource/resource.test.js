@@ -15,8 +15,6 @@ import { getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/
 import { ICacheable } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 import * as runtimeResource from "../../../npm/dist/resource/index.js";
-import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/index.js";
-import { CjsRedFormat } from "../../../npm/dist/blue/formats/red/index.js";
 import { Tr2ImageRes, TriGeometryRes, TriTextureRes, MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, CjsResourceProbe, ResourceHandlerMode, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes, getMotherLodeKey } from "../../../npm/dist/resource/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { LoadData } from "../../support/loadData.js";
@@ -160,8 +158,9 @@ test("BlueResMan ordered extension formats probe once and use only a final fallb
   );
 });
 
-test("BlueResMan uses Black-first content routing for both red and black suffixes", async () =>
+test("LoadObject reads .red and .black by content: a Black header gets BlackReader, anything else YamlReader", async () =>
 {
+  // BlueResMan::GetReaderForStream (BlueResMan.cpp:796-842) follows the bytes, not the extension.
   class RedRouteRoot { name = ""; }
   meta.decorateField(RedRouteRoot, "name", type.string);
   meta.define(RedRouteRoot, { name: "RedRouteRoot", members: [
@@ -171,14 +170,14 @@ test("BlueResMan uses Black-first content routing for both red and black suffixe
   const source = { Read() { return encoded; } };
   const resMan = new BlueResMan({ source });
   blue.resMan = resMan;
-  resMan.RegisterExtension("red", TestDataRes, [ CjsBlackFormat, CjsRedFormat ]);
-  resMan.RegisterExtension("black", TestDataRes, [ CjsBlackFormat, CjsRedFormat ]);
 
-  const fromRed = await LoadData(resMan, "res:/data/value.red");
-  const fromBlack = await LoadData(resMan, "res:/data/value.black");
+  const fromRed = await resMan.LoadObject("res:/data/value.red");
+  const fromBlack = await resMan.LoadObject("res:/data/value.black");
   assert.equal(fromRed.constructor, RedRouteRoot);
   assert.equal(fromRed.name, "yaml-content");
+  assert.notEqual(fromBlack, fromRed);
   assert.deepEqual(fromBlack, fromRed);
+  assert.equal(resMan.GetReaderForStream("res:/data/value.red", encoded).constructor.name, "YamlReader");
 });
 
 test("BlueResMan never falls through after an ordered format is selected", async () =>

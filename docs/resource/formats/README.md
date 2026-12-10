@@ -133,8 +133,8 @@ const bytes = output.toBytes();
 ```
 
 The sink is synchronous and receives byte chunks. File output through
-`WriteObjectToFile` remains unported. `CjsBlackFormat` remains the read facade;
-this native writer is a separate class, not an added facade write capability.
+`WriteObjectToFile` remains unported. Black objects are read through resMan's
+`LoadObject`; this native writer is a separate class.
 
 Members follow declared persisted order and omit factory defaults. Shared
 object references retain their identity. `GetStrings()` and `GetWStrings()`
@@ -229,7 +229,6 @@ directly. See [geometry interchange](geometry-interchange.md).
 | Python pickle (`.pickle`, protocol 0 data subset) | `CjsPickleFormat` | `@carbonenginejs/runtime/resource/formats/pickle` |
 | PNG (`.png`) | `CjsPngFormat` | `@carbonenginejs/runtime/resource/formats/png` |
 | [PSD merged images](psd.md) (`.psd`) | `CjsPsdFormat` | `@carbonenginejs/runtime/resource/formats/psd` |
-| Red (`.red`) | `CjsRedFormat` | `@carbonenginejs/runtime/blue/formats/red` |
 | Schema-bound containers (layout in a sibling schema) | `CjsSchemaBoundFormat` | `@carbonenginejs/runtime/resource/formats/schemabound` |
 | SQLite 3 (`.sqlite`/`.db`) | `CjsSqliteFormat` | `@carbonenginejs/runtime/resource/formats/sqlite` |
 | Client static data (`.static`, identification) | `CjsStaticFormat` | `@carbonenginejs/runtime/resource/formats/static` |
@@ -277,8 +276,10 @@ The resource-index CSV, ResourceGroup YAML and their JSON persistence are specif
 
 ## Blue object formats
 
-Black and Red belong to Blue. Import their individual
-`@carbonenginejs/runtime/blue/formats/black` or `/red`
-subpaths. Their former `resource/formats` exports are removed. These readers
-do not import Trinity; callers supply the class registrations needed for
-object hydration. Plain-data output remains available where the format supports it.
+Black and Red belong to Blue. Their objects load through resMan's `LoadObject`,
+whose `GetReaderForStream` reads a file with BlackReader when it has a Black
+header and with YamlReader otherwise, as Carbon's resource manager does. These
+readers do not import Trinity; callers supply the class registrations needed
+for object hydration. `@carbonenginejs/runtime/blue/formats/black` exports
+`BlackWriter`, and `CjsBlackFormat`, whose payload and JSON outputs read a Black
+file's authored records as plain data. Red has no format of its own.
