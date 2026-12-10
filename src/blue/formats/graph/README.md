@@ -14,7 +14,7 @@ marker operation, not a plain-object values API. There is no old third-argument 
 The reader follows the selected Red-style file contract: `_type` precedes members, names are exposed names,
 and scalar input uses JSON conversion. Definitions and `_ref` aliases follow file order; an alias before its
 definition fails. The retained anchor-length and active-reference limitations are exercised by the fresh
-reader tests. Set the native `doInitialize` property to control initialization; no old `skipEvents`, `idMap`,
+reader tests. `SetDoInitialize(false)` turns initialization off; no old `skipEvents`, `idMap`,
 `onCreated`, `allowedOrigins` or `skipInitialize` compatibility options are supplied.
 
 `GraphWriter.WriteObjectToString(object)` returns JSON text. `WriteObjectToStream` writes UTF-8 and returns
