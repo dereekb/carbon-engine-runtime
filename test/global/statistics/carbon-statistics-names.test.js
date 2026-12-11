@@ -40,7 +40,11 @@ const OURS = new Map([
     [ "Blue/scheduler/wholeWalkTime", true ],
     [ "Blue/scheduler/wholeWalks", true ],
     [ "Blue/scheduler/keepAlive/time", true ],
-    [ "Blue/scheduler/keepAlive/objects", true ]
+    [ "Blue/scheduler/keepAlive/objects", true ],
+    // The pending-delete pass: Carbon's commented-out declarations (BlueClasses.cpp:19, :21), and its time.
+    [ "Blue/Classes/PendingDeletes", true ],
+    [ "Blue/Classes/PerformedDeletes", true ],
+    [ "Blue/Classes/PendingDeletesTime", true ]
 ]);
 
 await ImportAllDistModules();

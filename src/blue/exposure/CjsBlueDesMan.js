@@ -6,6 +6,16 @@ import { BlueStructureList } from "./BlueStructureList.js";
 import { BeClasses } from "./classes/registry.js";
 import { BlueClasses } from "./BlueClasses.js";
 import { INotify } from "./INotify.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+
+// BlueClasses.cpp:19, :21: Carbon's pending-delete statistics, which it declares but has commented out; revived here
+// (non-carbon-extensions: the scheduler's statistics entries).
+const pendingDeletes = new CcpStaticStatisticsEntry("Blue/Classes/PendingDeletes", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of pending object deletes per frame");
+const performedDeletes = new CcpStaticStatisticsEntry("Blue/Classes/PerformedDeletes", true, CcpStatisticsType_t.CST_COUNTER_LOW, "Number of objects deleted per frame");
+// Ours (non-carbon-extensions: the scheduler's statistics entries): the pass's time each frame, which Carbon marks only
+// with a zone (BlueClasses.cpp:520).
+const pendingDeletesTime = new CcpStaticStatisticsEntry("Blue/Classes/PendingDeletesTime", true, CcpStatisticsType_t.CST_TIME, "Time the pending-delete pass took per frame");
 
 /** @import { CjsBlue } from "../services/CjsBlue.js" */
 
@@ -467,10 +477,14 @@ export class CjsBlueDesMan
    * whole walk and can pass waiting scene-wide entries. It stops when
    * `maxTimeForPendingDeletes` has run out, unless more than `maxPendingDeletes` still wait; what it did not reach waits
    * for the next pass. As Carbon's, it ends at least one, and takes each object off the list before ending it
-   * (BlueClasses.cpp:535-538), so one whose ending throws does not hold up the rest.
+   * (BlueClasses.cpp:535-538), so one whose ending throws does not hold up the rest. It counts each object it ends
+   * into `Blue/Classes/PerformedDeletes`, leaves what still waits in `Blue/Classes/PendingDeletes` (:546), and adds
+   * its own time to `Blue/Classes/PendingDeletesTime`.
    *
    * @adapted Carbon ends its queue's objects, oldest first, within the same limits (BlueClasses.cpp:518-547); this
    *   waits for a completed scene-wide walk or runs a whole scoped claims walk, then calls OnDestruct and FinalDelete.
+   * @adapted Carbon counts PerformedDeletes as each object's memory is freed (BlueInternalFreeObject, :710); this
+   *   counts the objects a pass ends, not those ended at once (a boundary, Destruct).
    * @returns {void}
    */
   ProcessPendingDeletes()
@@ -498,12 +512,15 @@ export class CjsBlueDesMan
         if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
         {
           entry.object.__cjs.state = CjsGraphState.State.ACTIVE;
-          this._End(entry.object, entry.options, false, entry.boundary);
+          if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
         }
       }
 
       if (maxTime > 0 && pending.length < this.maxPendingDeletes && performance.now() - start > maxTime) break;
     }
+
+    pendingDeletes.Set(pending.length);
+    pendingDeletesTime.Add__double((performance.now() - start) / 1000);
   }
 
   /**
@@ -523,7 +540,7 @@ export class CjsBlueDesMan
       if (entry.object.__cjs.state === CjsGraphState.State.PENDING)
       {
         entry.object.__cjs.state = CjsGraphState.State.ACTIVE;
-        this._End(entry.object, entry.options, false, entry.boundary);
+        if (this._End(entry.object, entry.options, false, entry.boundary)) performedDeletes.Inc();
       }
     }
   }

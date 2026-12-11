@@ -221,9 +221,12 @@
         "blue/exposure/classes",
         "blue/schema",
         "global/utils",
-        "global/logging"
+        "global/logging",
+        "global/statistics"
       ],
       "why": [
+        "global/statistics is Carbon's CcpCore CcpStatistics, which blueexposure links: BlueClasses declares the pending-delete",
+        "entries (BlueClasses.cpp:15-22).",
         "Carbon's blueexposure layer (decorator-upgrade.md Â§ 000): IRoot, BlueClasses, Copier,",
         "BlueList, BlueScriptCallback and the interfaces Carbon declares there (be is global/blueexposure's). Carbon's blueexposure links",
         "only CcpCore and Python and blue links it, never the reverse, so this imports nothing from blue."
