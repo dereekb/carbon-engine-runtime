@@ -183,7 +183,8 @@ export class BlueList extends Array
    * Keys failing RangeCheck return false without mutation (BlueListUtil.h:643-646).
    *
    * @carbon
-   * @adapted JavaScript storage replaces the native vector; native release points call the deferred Unlock operation.
+   * @adapted JavaScript storage replaces the native vector. Where Carbon unlocks an item, it goes to the desMan's
+   *   ReleaseListItem, which needs no parent: the interim until BlueList is an IRoot (scheduler page step 11).
    * @param {number} key Item index or -1 to clear.
    * @returns {boolean} Whether the index was valid.
    */
@@ -193,7 +194,7 @@ export class BlueList extends Array
     {
       if (!this.length) return true;
       if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_UNLOADSTART, 0, 0, null, this);
-      while (this.length) Array.prototype.pop.call(this).Unlock();
+      while (this.length) BeClasses.graph.desMan.ReleaseListItem(Array.prototype.pop.call(this));
       return true;
     }
     if (!BlueList._RangeCheck(key, this.length, false)) return false;
@@ -203,7 +204,7 @@ export class BlueList extends Array
     if (value)
     {
       if (this._notify) this._notify.OnListModified(BLUELISTEVENT.BELIST_REMOVED, key, 0, value, this);
-      value.Unlock();
+      BeClasses.graph.desMan.ReleaseListItem(value);
     }
     return true;
   }

@@ -1,18 +1,31 @@
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
-import { IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
+import { blue, IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
 
+// A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan, scheduler step 11), so the
+// manager a test drives is the door while it runs; Blue's own is put back after each test.
+function asDoor(manager)
+{
+  BeClasses.graph.desMan = manager;
+  return manager;
+}
+afterEach(() =>
+{
+  BeClasses.graph.desMan = blue.desMan;
+});
+
 async function makeManager()
 {
-  const manager = new CjsBlueDesMan();
+  const manager = asDoor(new CjsBlueDesMan());
   const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
   scheduler.traversal = traversal;
   await manager.Initialize({ traversal, scheduler, scenes: [] });

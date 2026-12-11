@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import { meta, type } from "../../npm/dist/global/blueexposure/index.js";
 import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
@@ -11,6 +11,19 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 import { BlueWeakHelper } from "../../npm/dist/global/blueexposure/BlueWeakHelper.js";
 import { BlueWrapper } from "../../npm/dist/blue/exposure/BlueWrapper.js";
 import { BlueStructureList } from "../../npm/dist/blue/exposure/BlueStructureList.js";
+import { BeClasses } from "../../npm/dist/global/blueexposure/registry.js";
+
+// A list or reader reaches the desMan through the graph's door (BeClasses.graph.desMan, scheduler step 11), so the
+// manager a test drives is the door while it runs; Blue's own is put back after each test.
+function asDoor(manager)
+{
+  BeClasses.graph.desMan = manager;
+  return manager;
+}
+afterEach(() =>
+{
+  BeClasses.graph.desMan = blue.desMan;
+});
 
 const calls = [];
 class DeleteLeaf extends ICjsGraphRoot
@@ -43,7 +56,7 @@ meta.define({ name: "DesManDeleteOwner", members: [
 test("FinalDelete interleaves each body and reverse own embedded members before its base", () =>
 {
   calls.length = 0;
-  const manager = new CjsBlueDesMan(), owner = new DeleteOwner();
+  const manager = asDoor(new CjsBlueDesMan()), owner = new DeleteOwner();
   manager.FinalDelete(owner);
   assert.deepEqual(calls, ["owner body", "second member", "first member", "base body", "base member"]);
   assert.equal(owner.IsDestructed(), true);
@@ -61,7 +74,7 @@ meta.decorateField(ReferenceOwner, "borrowed", type.object.ref(DeleteLeaf));
 meta.define({ name: "DesManReferenceOwner", notOwned: ["borrowed"] })(ReferenceOwner);
 test("member release queues an ordinary owned reference and never ends a borrowed target", () =>
 {
-  const manager = new CjsBlueDesMan(), owner = new ReferenceOwner();
+  const manager = asDoor(new CjsBlueDesMan()), owner = new ReferenceOwner();
   const held = owner.owned = leaf("held"), borrowed = owner.borrowed = leaf("borrowed");
   manager.FinalDelete(owner);
   assert.equal(owner.owned, null);
@@ -79,7 +92,7 @@ meta.define({ name: "DesManOwnedValue" })(OwnedValue);
 test("FinalDelete also ends a registered non-root value once without adding root state", () =>
 {
   calls.length = 0;
-  const manager = new CjsBlueDesMan(), value = new OwnedValue();
+  const manager = asDoor(new CjsBlueDesMan()), value = new OwnedValue();
   manager.FinalDelete(value); manager.FinalDelete(value);
   assert.deepEqual(calls, ["owned value"]);
   assert.equal(Object.hasOwn(value, "__cjs"), false);
@@ -92,7 +105,7 @@ meta.decorateField(ListOwner, "children", type.list(IRoot));
 meta.define({ name: "DesManListOwner" })(ListOwner);
 test("ending a BlueList preserves its release targets before the native clear", () =>
 {
-  const manager = new CjsBlueDesMan(), owner = new ListOwner(), child = new ListedChild();
+  const manager = asDoor(new CjsBlueDesMan()), owner = new ListOwner(), child = new ListedChild();
   const list = owner.children;
   list.Append(child);
   manager.FinalDelete(owner);
@@ -112,7 +125,7 @@ class DerivedList extends BlueList
 be.define({ name: "DesManDerivedList", inherit: [BlueList] })(DerivedList);
 test("BlueList releases the storage left by its derived destructor", () =>
 {
-  const manager = new CjsBlueDesMan(), list = new DerivedList();
+  const manager = asDoor(new CjsBlueDesMan()), list = new DerivedList();
   list.added = new ListedChild();
   manager.FinalDelete(list);
   assert.equal(list.GetSize(), 0);
@@ -133,7 +146,7 @@ be.define({ name: "DesManStructureOwner" })(StructureOwner);
 test("ending a structure list destroys its by-value records without removal notifications", () =>
 {
   calls.length = 0;
-  const owner = new StructureOwner(), list = owner.rows, manager = new CjsBlueDesMan();
+  const owner = new StructureOwner(), list = owner.rows, manager = asDoor(new CjsBlueDesMan());
   const first = new StructureItem(), second = new StructureItem();
   first.value = 1; second.value = 2;
   list.Append(first); list.Append(second);
@@ -153,7 +166,7 @@ meta.decorateField(VectorOwner, "embeds", type.object.embed.array(DeleteLeaf));
 meta.define({ name: "DesManVectorOwner" })(VectorOwner);
 test("native vector members release pointers but end embedded elements", () =>
 {
-  const manager = new CjsBlueDesMan(), owner = new VectorOwner();
+  const manager = asDoor(new CjsBlueDesMan()), owner = new VectorOwner();
   const ref = leaf("vector ref"), embed = leaf("vector embed");
   owner.refs.push(ref); owner.embeds.push(embed);
   manager.FinalDelete(owner);
@@ -180,7 +193,7 @@ test("ending leaves resource notification links to their owners and the registry
   meta.define({ name: "DesManResource" })(Resource);
   const resource = new Resource();
   service.notify.Add(owner, resource); service.notify.Add(other, resource);
-  const manager = new CjsBlueDesMan();
+  const manager = asDoor(new CjsBlueDesMan());
   manager.FinalDelete(owner);
   assert.equal(service.notify.GetByOwner(owner).length, 1, "the manager never reaches into resMan");
   assert.equal(service.notify.GetByOwner(other).length, 1);
@@ -190,7 +203,7 @@ test("ending leaves resource notification links to their owners and the registry
 
 test("the final release notifies weak holders and invalidates the existing Blue wrapper", () =>
 {
-  const owner = new ListedChild(), manager = new CjsBlueDesMan();
+  const owner = new ListedChild(), manager = asDoor(new CjsBlueDesMan());
   const wrapper = BlueWrapper.create(owner);
   let observed = null;
   owner.__cjs.weak = new BlueWeakHelper();

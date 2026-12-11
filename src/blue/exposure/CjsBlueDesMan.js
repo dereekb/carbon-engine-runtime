@@ -159,9 +159,14 @@ export class CjsBlueDesMan
       if (position === -1) return false;
       if (nativeList)
       {
-        // BlueList erases before notifying. Notification failure cannot restore the released slot.
+        // BlueList erases before notifying. Notification failure cannot restore the released slot. Remove hands the
+        // item over without this removal's member, boundary or options (ReleaseListItem); take that back first.
         try { held.Remove(position); }
-        finally { this.ReleaseChild(row, child, boundary, options); }
+        finally
+        {
+          this.Claim(child);
+          this.ReleaseChild(row, child, boundary, options);
+        }
         return true;
       }
       held.splice(position, 1);
@@ -194,6 +199,20 @@ export class CjsBlueDesMan
   {
     if (row.notOwned || row.edgeKind === "weak") return;
     this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
+  }
+
+  /**
+   * Hands over an item a BlueList let go. It takes no parent, so the item waits for the scene-wide claims walk,
+   * which decides; a boundary list's item waits too, where its parent would end it at once.
+   * Temporary (scheduler page step 11, cppctamber 2026-12-12): it goes when BlueList is an IRoot (graph-methods-review
+   * item 8), and a list removal then reaches ReleaseChild with the list as the item's parent, as Carbon's IList is an
+   * IRoot (IList.h:69).
+   * @param {object} item The item the list let go.
+   * @returns {void}
+   */
+  ReleaseListItem(item)
+  {
+    this._QueueDelete(item, null);
   }
 
   /**
@@ -240,15 +259,20 @@ export class CjsBlueDesMan
       for (const level of teardown.levels)
       {
         // These two native templates store their vector in the JavaScript Array itself, not a field.
-        // BlueList_Impl's body clears it through Remove(-1), whose Unlock is inert in JavaScript.
-        // Capture at this level, after derived bodies, and queue the released pointers before its bases.
+        // BlueList_Impl's body clears it through Remove(-1), which hands each item over without this ending's
+        // context (ReleaseListItem). Capture at this level, after derived bodies, take those back, and release the
+        // items with this ending's context before its bases.
         const listItems = level.owner.ctor === BlueList ? Array.from(object) : null;
         if (level.destructor !== null) level.destructor.call(object);
         for (const row of level.members) this._ReleaseMember(object, row, immediate, boundary);
 
         if (listItems !== null)
           for (let i = listItems.length - 1; i >= 0; i--)
-            if (listItems[i] !== null) this._ReleaseValue(listItems[i], "ref", immediate, boundary);
+          {
+            if (listItems[i] === null) continue;
+            this.Claim(listItems[i]);
+            this._ReleaseValue(listItems[i], "ref", immediate, boundary);
+          }
 
         // BlueStructureList.h:439 owns a vector<T>; its empty body does not remove or notify.
         // Destroy the by-value records as implicit storage release, before the native base levels.

@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { blue, IRoot, BlueList } from "../../npm/dist/blue/index.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
+
+// Scheduler step 11, item 2, the interim until BlueList is an IRoot: a list hands each item it lets go to the
+// desMan with no parent, and the claims walk decides.
+
+class InterimLeaf extends IRoot
+{
+  value = 0;
+}
+meta.decorateField(InterimLeaf, "value", type.int32);
+be.define({ name: "ListInterimLeaf", inherit: [IRoot], chainTo: IRoot,
+  members: [[be.ATTR, "value", be.PERSIST]] })(InterimLeaf);
+
+class ListOwner extends IRoot
+{
+  items = new BlueList(InterimLeaf);
+}
+meta.decorateField(ListOwner, "items", type.list("ListInterimLeaf"));
+be.define({ name: "ListInterimOwner", inherit: [IRoot], chainTo: IRoot,
+  members: [[be.ATTR, "items", be.PERSIST]] })(ListOwner);
+
+class BoundaryListOwner extends IRoot
+{
+  items = new BlueList(InterimLeaf);
+}
+meta.decorateField(BoundaryListOwner, "items", type.list("ListInterimLeaf"));
+be.define({ name: "ListInterimBoundaryOwner", inherit: [IRoot], chainTo: IRoot, boundaries: ["items"],
+  members: [[be.ATTR, "items", be.PERSIST]] })(BoundaryListOwner);
+
+const manager = blue.desMan;
+const entryOf = object => manager._pending.find(entry => entry.object === object);
+const leaves = count => Array.from({ length: count }, (_, value) => Object.assign(new InterimLeaf(), { value }));
+
+test("Remove, Clear and Replace hand each item they let go to the desMan, with no parent", t =>
+{
+  t.after(() => manager.ProcessAllPendingDeletes());
+  const list = new BlueList(InterimLeaf), [ a, b, c, d ] = leaves(4);
+  for (const leaf of [ a, b, c ]) list.Append(leaf);
+
+  list.Remove(0);
+  assert.equal(a.IsPendingDestruct(), true);
+  assert.equal(entryOf(a).boundary, null);
+  assert.equal(entryOf(a).options, null);
+
+  list.Replace(0, d);
+  assert.equal(b.IsPendingDestruct(), true, "Replace removes the old item");
+  assert.equal(d.IsPendingDestruct(), false, "and takes the new one");
+
+  list.Clear();
+  assert.equal(list.length, 0);
+  assert.equal(c.IsPendingDestruct(), true);
+  assert.equal(d.IsPendingDestruct(), true);
+});
+
+test("an item taken out and put back before the claims walk stays held", t =>
+{
+  t.after(() => manager.ProcessAllPendingDeletes());
+  const owner = new ListOwner(), [ a, b ] = leaves(2);
+  owner.items.Append(a);
+  owner.items.Append(b);
+  owner.items.ReplaceItems([ b, a ]);
+  assert.deepEqual([ ...owner.items ], [ b, a ]);
+  assert.equal(a.IsPendingDestruct(), false);
+  assert.equal(b.IsPendingDestruct(), false);
+
+  const moved = owner.items.splice(0, 1)[0];
+  assert.equal(moved.IsPendingDestruct(), true);
+  owner.items.splice(1, 0, moved);
+  assert.equal(moved.IsPendingDestruct(), false);
+  assert.equal(entryOf(moved), undefined);
+});
+
+test("DestructChild on a list item keeps its boundary and options, which Remove alone does not carry", t =>
+{
+  t.after(() => manager.ProcessAllPendingDeletes());
+  const owner = new ListOwner(), scope = new IRoot(), [ a ] = leaves(1);
+  owner.items.Append(a);
+  const options = { parent: owner, member: "items", child: a, boundary: scope };
+  assert.equal(manager.DestructChild(options), true);
+  assert.equal(owner.items.length, 0);
+  assert.equal(entryOf(a).boundary, scope);
+  assert.equal(entryOf(a).options, options);
+
+  const bounded = new BoundaryListOwner(), [ b ] = leaves(1);
+  bounded.items.Append(b);
+  manager.DestructChild({ parent: bounded, member: "items", child: b });
+  assert.equal(b.IsDestructed(), true, "a boundary list's item ends at once through DestructChild");
+  assert.equal(entryOf(b), undefined);
+});
