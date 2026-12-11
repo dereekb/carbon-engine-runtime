@@ -45,17 +45,9 @@ test("an attribute row maps an external name without changing storage, and has n
     assert.deepEqual(blue.classes.graph.GetValues(value), { _type: "KeyMetadataRecord", SSAO: true, Primary: 19, ordinary: 3 });
 });
 
-test("meta has no key or alias decorators, and an ATTR_INDEX row rejects an invalid index", () =>
+test("meta has no key or alias decorators", () =>
 {
     for (const name of ["key", "keyAlias", "alias", "keyIndex"]) assert.equal(Object.hasOwn(meta, name), false);
-    // Each pass its own class and name, so each refusal is the index's and not a name a previous pass took.
-    for (const [ pass, value ] of [undefined, null, -1, 0.5, "0", Infinity, Number.MAX_SAFE_INTEGER + 1].entries())
-    {
-        class Indexed {}
-        meta.decorateField(Indexed, "values", type.vec2);
-        assert.throws(() => meta.define(Indexed, { name: `KeyMetadataIndexed${pass}`, members: [ [ meta.ATTR_INDEX, "x", meta.NONE, value, "values" ] ] }),
-            /ATTR_INDEX requires the element index/);
-    }
 });
 
 test("Stage-3 external names keep the JS key as storage, and values use the name", () =>

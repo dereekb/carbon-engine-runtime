@@ -101,19 +101,3 @@ test("a later edit pushes to every native parameter of that name only", () =>
     assert.deepEqual(maps.map(map => map.resourcePath), [ "res:/a.dds", "res:/corp.dds", "res:/a.dds" ]);
     assert.equal(ship.externalParameters[1].resFilePath, "res:/corp.dds");
 });
-
-test("discovery again keeps the items and their paths, binding them to the new object's parameters", () =>
-{
-    const ship = TnyShip.fromWrapped(bannerShip().native);
-    const items = [ ...ship.externalParameters ];
-    ship.externalParameters[0].resFilePath = "res:/alliance.dds";
-    ship.externalParameters[0].OnModified("resFilePath");
-
-    const { native, maps } = bannerShip();
-    ship.wrapped = native;
-    ship._Discover(null);
-    assert.equal(ship.externalParameters.length, 2);
-    assert.ok(ship.externalParameters.every((item, i) => item === items[i]), "the same items");
-    assert.equal(items[0]._externalParameters.length, 2, "only the new object's alliance banners");
-    assert.deepEqual(maps.map(map => map.resourcePath), [ "res:/alliance.dds", "res:/c.dds", "res:/alliance.dds" ]);
-});

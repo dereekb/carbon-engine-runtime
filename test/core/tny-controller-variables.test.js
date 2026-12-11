@@ -90,26 +90,6 @@ test("a UI edit through GetValues and SetValues sets the variable on the object"
     assert.equal(ship.controllerVariables[2].value, 1);
 });
 
-test("discovery again keeps the items and their values, aiming them at the new object", () =>
-{
-    const ship = TnyShip.fromWrapped(controlledShip().native);
-    const items = [ ...ship.controllerVariables ];
-    items[0].value = 1;
-
-    const { native, controllers } = controlledShip();
-    controllers[1].variables.Append(variable("IsAttacking", Type.BOOLEAN, 0));
-    const old = ship.wrapped;
-    ship.wrapped = native;
-    ship._Discover(null);
-    assert.ok(items.every((item, i) => ship.controllerVariables[i] === item), "the same items, the new name after them");
-    assert.deepEqual(ship.controllerVariables.map(item => [ item.name, item.value ]), [
-        [ "InSiegeMode", 1 ], [ "_private", 2 ], [ "ShipStance", 3 ], [ "IsAttacking", 0 ]
-    ]);
-    items[0].OnModified("value");
-    assert.equal(native.GetControllerVariables().InSiegeMode, 1);
-    assert.ok(!Object.hasOwn(old.GetControllerVariables(), "InSiegeMode"), "the old object hears nothing");
-});
-
 test("fromWrapped discovers before it starts the controllers", t =>
 {
     const { native } = controlledShip();

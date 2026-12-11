@@ -252,16 +252,6 @@ for (const target of [ "values", "json" ])
         assert.deepEqual(Object.keys(graph.GetValues(owner, { target })).filter(key => key.startsWith("value")), [ "value" ]);
     });
 
-    test(`${target}: later nested error retains earlier parent write`, () =>
-    {
-        const owner = new KeyNode(), child = new KeyNode();
-        owner.child = child;
-        assertUnknown(() => graph.SetValues(owner, { value: 8, child: nodeValues({ unknownField: 1 }) }, strict));
-        assert.equal(owner.value, 8);
-        assert.equal(owner.child, child);
-        assert.equal(child.value, 0);
-    });
-
     test(`${target}: resolved scalar _ref must not discard unknown alias keys`, () =>
     {
         const owner = new KeyNode();

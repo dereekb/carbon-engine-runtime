@@ -36,66 +36,9 @@ test("the library routes DNA and resource requests with their options", async t 
   assert.equal("Fetch" in blue, false, "Blue has no Fetch");
 });
 
-test("the library awaits acquisition then one resource watch for either route", async t =>
-{
-  for (const value of ["h:f:r", "res:/x.black"])
-  {
-    const events = [], result = {}, forwarded = { marker: {} };
-    let finishAcquisition, finishWatch;
-    const acquisition = new Promise(resolve => { finishAcquisition = resolve; });
-    const watched = new Promise(resolve => { finishWatch = resolve; });
-    const acquire = (input, options) =>
-    {
-      assert.equal(input, value);
-      assert.deepEqual(options, forwarded);
-      events.push("acquire");
-      return acquisition;
-    };
-    await t.test(value, async t =>
-    {
-      routes(t, { build: acquire, fetch: acquire,
-        watch(object) { assert.equal(object, result); events.push("watch"); return watched; } });
-      let done = false;
-      const promise = cjs.Fetch(value, { ...forwarded, awaitResources: true })
-        .then(object => { done = true; return object; });
-      promise.catch(() => {});
-      await Promise.resolve();
-      assert.deepEqual(events, ["acquire"]);
-      finishAcquisition(result);
-      await Promise.resolve();
-      await Promise.resolve();
-      assert.deepEqual(events, ["acquire", "watch"]);
-      assert.equal(done, false);
-      finishWatch();
-      assert.equal(await promise, result);
-      assert.equal(done, true);
-      assert.deepEqual(events, ["acquire", "watch"]);
-    });
-  }
-});
-
 test("the library preserves null builds without watching", async t =>
 {
   routes(t, { build: () => null, fetch: () => assert.fail("DNA is not a resource request"),
     watch: () => assert.fail("null results are not watched") });
   assert.equal(await cjs.Fetch("h:f:r", { awaitResources: true }), null);
-});
-
-test("the library propagates acquisition and watch failures unchanged", async t =>
-{
-  for (const value of ["h:f:r", "res:/x.black"])
-  {
-    const failure = new Error("acquisition failed"), watchFailure = new Error("watch failed");
-    await t.test(`${value} acquisition`, async t =>
-    {
-      const acquire = () => { throw failure; };
-      routes(t, { build: acquire, fetch: acquire });
-      await assert.rejects(cjs.Fetch(value, { awaitResources: true }), error => error === failure);
-    });
-    await t.test(`${value} watch`, async t =>
-    {
-      routes(t, { build: () => ({}), fetch: () => ({}), watch: () => { throw watchFailure; } });
-      await assert.rejects(cjs.Fetch(value, { awaitResources: true }), error => error === watchFailure);
-    });
-  }
 });

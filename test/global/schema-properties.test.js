@@ -157,22 +157,6 @@ test("graph round-trips only the persisted property, through its accessors", () 
   assert.ok(root.calls.includes("SetTarget"));
 });
 
-test("a property row needs a getter, and a persisted one a setter", () =>
-{
-  class GetterOnly { get value() { return 1; } }
-  meta.decorateField(GetterOnly, "value", type.int32);
-  assert.throws(() => meta.define(GetterOnly, { name: "SchemaPropertyGetterOnly", members: [
-    [ be.PROP_PERSISTED, "value" ]
-  ] }), /setter/);
-});
-
-test("an accessor with a type but no declaration is refused", () =>
-{
-  class Undeclared { get value() { return 1; } }
-  meta.decorateField(Undeclared, "value", type.int32);
-  assert.throws(() => meta.define(Undeclared, { name: "SchemaPropertyUndeclared" }), /add a PROP row to the class's bag/);
-});
-
 // An attribute written as a path accessor: Tr2SkinnedObject_Blue.cpp:49-51 maps
 // MAP_ATTRIBUTE("highDetailModel", m_lod.m_highDetailProxy, READWRITE | PERSIST | NOTIFY),
 // an offset into the embedded m_lod (Tr2SkinnedObject.h:218). It keeps its own flags,

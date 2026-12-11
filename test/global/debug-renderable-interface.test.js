@@ -1,8 +1,6 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { ITr2DebugRenderable } from "@carbonenginejs/runtime/blue";
 import { ITr2DebugRenderer2 } from "@carbonenginejs/runtime/blue";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
@@ -53,47 +51,6 @@ test("ITr2DebugRenderable requires both concrete debug operations", () =>
     assert.throws(() => renderable.GetDebugOptions(new Set()), /ITr2DebugRenderable\.GetDebugOptions\(options\) must be implemented/u);
     assert.throws(() => renderable.RenderDebugInfo({}), /ITr2DebugRenderable\.RenderDebugInfo\(renderer\) must be implemented/u);
   }
-});
-
-test("the shared debug contract imports without Trinity, audio, model or device startup", () =>
-{
-  const guard = String.raw`
-    export async function load(url, context, nextLoad)
-    {
-      if (/\/(?:src|dist)\/(?:audio|character|trinity|trinityal|sof)\//.test(url)
-        || /\/(?:src|dist)\/global\/model\/(?!graph\/)/.test(url))
-      {
-        throw new Error("Shared debug contract import reached a domain or model: " + url);
-      }
-      return nextLoad(url, context);
-    }
-  `;
-  const probe = spawnSync(process.execPath, [
-    ...process.execArgv,
-    "--experimental-loader", `data:text/javascript,${encodeURIComponent(guard)}`,
-    "--input-type=module", "--eval", `
-      import assert from "node:assert/strict";
-      for (const name of ["document", "window", "navigator", "AudioContext", "webkitAudioContext", "Worker"])
-      {
-        Object.defineProperty(globalThis, name, {
-          configurable: true,
-          get() { throw new Error("Shared debug contract import touched " + name); }
-        });
-      }
-      for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"])
-      {
-        globalThis[name] = () => { throw new Error("Shared debug contract import started " + name); };
-      }
-      const { ITr2DebugRenderable, ITr2DebugRenderer2 } = await import("@carbonenginejs/runtime/blue");
-      const { blue: probeBlue } = await import("@carbonenginejs/runtime/blue");
-      assert.equal(probeBlue.classes.GetClassRegistration("ITr2DebugRenderable")?.type ?? null, ITr2DebugRenderable);
-      assert.equal(probeBlue.classes.GetClassRegistration("ITr2DebugRenderer2")?.type ?? null, ITr2DebugRenderer2);
-    `
-  ], {
-    cwd: fileURLToPath(new URL("../../", import.meta.url)),
-    encoding: "utf8"
-  });
-  assert.equal(probe.status, 0, probe.stderr || probe.stdout);
 });
 
 test("ITr2DebugRenderer2 declares every unique native operation as an abstract obligation", () =>

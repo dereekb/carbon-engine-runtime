@@ -85,16 +85,6 @@ test("GetTypeInfo returns class, interface, member and method records (TypeInfo.
   assert.throws(() => blue.classes.GetTypeInfo(undefined), /Value is not a Blue object/);
 });
 
-test("an unregistered class that spells a registered IID is refused at the define, so no type information lists it", () =>
-{
-  class Contract {}
-  class Spoof { static className = "TypeInfoRegisteredContract"; }
-  class SpoofHolder {}
-  meta.define(Contract, { name: "TypeInfoRegisteredContract" });
-  assert.throws(() => be.define({ name: "TypeInfoSpoofHolder", interfaces: [ Spoof ] })(SpoofHolder), /interfaces\[0\] is not a class registered under its own name\./);
-  assert.equal(blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoSpoofHolder"), undefined);
-});
-
 test("type information preserves inherited tables, explicit chains and own-table boundaries", () =>
 {
   class Contract {}

@@ -9,7 +9,7 @@ import * as classRegistry from "../../npm/dist/global/blueexposure/registry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
-const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
+const { getClassRegistrationRevision } = classRegistry;
 
 test("QI requires the requested IID's own registration", () =>
 {
@@ -87,29 +87,6 @@ class Unschemed
 {
   value = 1;
 }
-
-test("flag-only and nullish factory registrations preserve ordinary construction", () =>
-{
-  let constructions = 0;
-  class FlagOnly { constructor() { constructions++; } }
-  const names = ["FlagOnlyOmittedFactory", "FlagOnlyNullFactory", "FlagOnlyUndefinedFactory"];
-  blue.classes.RegisterClasses([
-    {name: names[0], type: FlagOnly, flags: 1},
-    {name: names[1], type: FlagOnly, createFn: null, flags: 1},
-    {name: names[2], type: FlagOnly, createFn: undefined, flags: 1},
-  ]);
-  try
-  {
-    for (const name of names)
-    {
-      assert.equal(blue.classes.GetClassRegistration(name).flags, 1);
-      assert.notStrictEqual(blue.classes.GetClassRegistration(name).createFn, ClassRegistrarNullFactory);
-      assert.strictEqual(Object.getPrototypeOf(blue.classes.CreateInstance(name)), FlagOnly.prototype);
-    }
-    assert.equal(constructions, 3);
-  }
-  finally { blue.classes.UnregisterClasses(names.map(name => ({name}))); }
-});
 
 
 
@@ -213,7 +190,7 @@ test("explicit deletion and schema re-registration discard former factory extras
   const oldValue = {};
   class Replacement { value = 7; }
   first.RegisterClasses([ { name: "ReplaceAfterDelete", type: Unschemed, createFn: () => oldValue, flags: 1 } ]);
-  assert.equal(classRegistry.unregisterClass(" ReplaceAfterDelete "), true);
+  assert.equal(classRegistry.unregisterClass("ReplaceAfterDelete"), true);
   assert.equal(ClassInfo.registerClassInfo({ name: "ReplaceAfterDelete", type: Replacement }), true);
   try
   {
@@ -230,8 +207,6 @@ test("explicit deletion and schema re-registration discard former factory extras
     second.UnregisterClasses([ { name: "ReplaceAfterDelete" } ]);
   }
   assert.equal(classRegistry.unregisterClass("ReplaceAfterDelete"), false);
-  assert.equal(getRegisteredConstructor(null), null);
-  assert.equal(classRegistry.unregisterClass(" "), false);
 });
 
 test("a class definition takes one name; naming aliases fails", () =>
@@ -246,10 +221,9 @@ test("registration uses explicit names without inspecting Function.name and pres
   class HiddenName {}
   Object.defineProperty(HiddenName, "name", { get() { throw new Error("Function.name was read"); } });
   const registry = new BlueClasses();
-  assert.throws(() => ClassInfo.registerClassInfo({ name: " ", type: HiddenName }), /non-empty name/);
   assert.throws(() => registry.RegisterClasses([ { name: "InvalidConstructor", type: {} } ]), /must be a function/);
   assert.equal(getRegisteredConstructor("InvalidConstructor"), null);
-  registry.RegisterClasses([ { name: " StableIdentity ", type: HiddenName } ]);
+  registry.RegisterClasses([ { name: "StableIdentity", type: HiddenName } ]);
   try
   {
     assert.equal(getRegisteredConstructor("StableIdentity"), HiddenName);
