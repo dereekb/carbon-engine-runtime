@@ -66,14 +66,13 @@ let s_generatedFpsSum = 0;
 // back to a Tr2DeviceResource, whose module imports this one, so the Trinity index hands them in
 // (TriDevice.registerClasses).
 let Tr2GpuResourcePool, TriGeometryRes;
-let Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer, Tr2GpuProfiler;
+let Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer;
 
 /** @typedef {typeof import("../Tr2GpuResourcePool/Tr2GpuResourcePool.js").Tr2GpuResourcePool} Tr2GpuResourcePoolClass */
 /** @typedef {typeof import("../../resources/geometry/TriGeometryRes.js").TriGeometryRes} TriGeometryResClass */
 /** @typedef {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext} Tr2RenderContextClass */
 /** @typedef {typeof import("../context/Tr2RenderContext.js").Tr2RenderContext_GetMainThreadRenderContext} Tr2RenderContext_GetMainThreadRenderContextFunction */
 /** @typedef {typeof import("../Tr2Renderer.js").Tr2Renderer} Tr2RendererClass */
-/** @typedef {typeof import("../Tr2GpuProfiler.js").Tr2GpuProfiler} Tr2GpuProfilerClass */
 
 /**
  * The classes and functions the Trinity index hands to TriDevice, under Carbon's names.
@@ -84,7 +83,6 @@ let Tr2RenderContext, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer, 
  * @property {Tr2RenderContextClass} Tr2RenderContext
  * @property {Tr2RenderContext_GetMainThreadRenderContextFunction} Tr2RenderContext_GetMainThreadRenderContext
  * @property {Tr2RendererClass} Tr2Renderer
- * @property {Tr2GpuProfilerClass} Tr2GpuProfiler
  */
 
 /** TriDevice reasons for throttling; Carbon's chooser lists the first two and does not register the enum. */
@@ -200,8 +198,7 @@ export class TriDevice extends ITriDevice
       TriGeometryRes,
       Tr2RenderContext,
       Tr2RenderContext_GetMainThreadRenderContext,
-      Tr2Renderer,
-      Tr2GpuProfiler
+      Tr2Renderer
     } = classes);
   }
 
@@ -1535,12 +1532,14 @@ export class TriDevice extends ITriDevice
    * - PRESENTATION IS NOT HERE. The previous frame is presented at the top of
    *   the NEXT tick, which is what overlaps CPU and GPU work.
    *
-   * ONE CARBON STEP IS MISSING, and it is absent rather than reworked:
-   * `Tr2SyncToGpu::GetInstance().Tick()` has no port at all. It is named here
-   * so the gap is visible at the site that needs it.
+   * TWO CARBON STEPS ARE MISSING, and they are absent rather than reworked.
+   * `Tr2SyncToGpu::GetInstance().Tick()` has no port at all, and
+   * `Tr2GpuProfiler` exists only as a generated shell with fields and no
+   * `BeginFrame`/`EndFrame`. Both are named here so the gap is visible at the
+   * site that needs them, rather than being discovered as a silent omission.
    *
-   * @adapted Tr2SyncToGpu is unported, so its call is absent from the body.
-   *   Everything else is Carbon's order verbatim.
+   * @adapted Tr2SyncToGpu is unported and Tr2GpuProfiler is a fields-only shell, so their
+   *   two calls are absent from the body. Everything else is Carbon's order verbatim.
    * @returns {boolean} True, as Carbon's does.
    */
   Render()
@@ -1553,7 +1552,7 @@ export class TriDevice extends ITriDevice
 
     if (this.viewport) renderContext.SetViewport(this.viewport);
 
-    Tr2GpuProfiler.GetProfiler().BeginFrame(Tr2Renderer.GetCurrentFrameCounter());
+    // Tr2GpuProfiler::GetProfiler().BeginFrame(Tr2Renderer.GetCurrentFrameCounter()) belongs here - unported.
 
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
@@ -1561,7 +1560,7 @@ export class TriDevice extends ITriDevice
 
     this._renderJobs?.Run(this.realTime, this.simTime);
 
-    Tr2GpuProfiler.GetProfiler().EndFrame();
+    // Tr2GpuProfiler::GetProfiler().EndFrame() belongs here - unported.
 
     Tr2Renderer.EndRenderContext();
     Tr2Renderer.EndFrame();
