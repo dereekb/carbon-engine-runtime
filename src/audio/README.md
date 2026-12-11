@@ -85,12 +85,16 @@ Already-supported parentless direct Sounds retain their original scalar conversi
 Continuous Random/Sequence supports forward, per-object playback with
 `resetPlaylistEachPlay=true`, no loop-count modulation, and either completion
 advancement, a fixed nonnegative delay after the whole batch ends, or fixed
-Trigger Rate intervals with overlapping batches. Trigger Rate uses the existing
+Trigger Rate intervals with overlapping batches. Fixed amplitude/power Crossfade
+also uses the existing scheduler, with direct nonlooping Sound alternatives only.
+Every selected Crossfade buffer must have finite positive duration and rate before
+voice publication; overlap retains the existing outgoing-duration clamp.
+Trigger Rate uses the existing
 render clock: a late tick issues one batch and rebases its next deadline; a zero
 interval issues at most one batch per render call. Each post
 captures its node table; later posts cannot replace its continuation data. Mixed
 direct and container actions keep authored order and existing program identities.
-Nested Continuous containers, reverse traversal, reset=false, Crossfade and
+Nested Continuous containers, reverse traversal, reset=false and
 randomized transition delays remain refused on this bank route.
 Unloading or replacing a dependency prevents its next batch from selecting or
 publishing; already playing voices finish on their existing routes. Stop and Term
@@ -98,6 +102,12 @@ use the existing slot and batch controllers without cancelling shared resource
 acquisition. Trigger Rate batches retain their own signals and identities when
 decoding completes out of order; acquisition failure ends future cadence while
 already published tails keep their existing lifetime.
+Crossfade bank retirement settles selection before clearing history: choices whose
+source start has crossed the context clock commit; unheard choices roll back.
+An already-published future-start source and its scheduled fades still play, but
+its retired selection never commits later. This is the browser bank-lifetime
+adaptation, not a claim of middleware parity. Completion callbacks run only after
+bank removal/replacement is published; a reentrant newer registration wins.
 The route also supports
 root Audio Bus Volume RTPCs and immediate Bus Volume States. STMG supplies
 parameter defaults and default/directed State transition durations; it does not

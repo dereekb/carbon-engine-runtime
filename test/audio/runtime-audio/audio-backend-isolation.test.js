@@ -12544,3 +12544,32 @@ test("prepared Trigger Rate retains callbacks and overlapping tails without bank
   context.currentTime=2;context.sources[1].onended();assert.deepEqual(finished,[]);
   context.sources[0].onended();assert.deepEqual(finished,[id]);backend.Term();
 });
+
+test("bank unload and clear do not retire a prepared-callback Crossfade transaction", async () =>
+{
+  const token = {}, counts = { commit: 0, rollback: 0 };
+  const play = batch => [{
+    kind: "play", actionIndex: 0,
+    selections: [{ actionIndex: 0, leafIndex: 0, programSlotId: "0:c0", programBatchId: `0:c0:b${batch}`, matchIds: ["10"] }],
+    continuations: [{ programSlotId: "0:c0", programBatchId: `0:c0:b${batch}`, token,
+      containerId: "10", advance: "crossfade", crossfadeMode: "crossfade-amplitude", delayMs: 200, doneAfterBatch: batch === 1 }],
+  }];
+  const { backend, context, emitter, finished } = Harness({
+    resolveSfxProgram: () => play(0),
+    prepareSfxProgram: () => ({ program: play(1), commit() { counts.commit++; }, rollback() { counts.rollback++; } }),
+    loadBuffer: async (_id, _name, _controls, program) => ({ voices: program.flatMap(operation => operation.selections.map(selection => ({
+      buffer: { duration: 1 }, programSlotId: selection.programSlotId, programBatchId: selection.programBatchId,
+    }))) }),
+  });
+  const id = backend.PostEvent(7, 1, 0, emitter, "prepared_crossfade");
+  await tick(); await tick(); await tick();
+  const record = backend._playing.get(id), batch = record.programSlots.get("0:c0").preparedBatch;
+  assert.ok(batch.transaction);
+  backend._RegisterBank("Unrelated.bnk", []);
+  backend.UnloadBank("Unrelated.bnk"); backend.ClearBanks();
+  assert.deepEqual(counts, { commit: 0, rollback: 0 }); assert.ok(batch.transaction);
+  context.currentTime = [...batch.voices][0].startContextTime; backend.RenderAudio();
+  assert.deepEqual(counts, { commit: 1, rollback: 0 });
+  context.currentTime = 3; for (const source of context.sources) source.onended();
+  assert.deepEqual(finished, [id]); backend.Term();
+});

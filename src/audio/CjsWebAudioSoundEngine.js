@@ -828,6 +828,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 () => !!this._isLoop(record.eventName),
             );
 
+            if (record.bankPlan && record.sfxProgram) QualifyBankCrossfadeVoices(descriptors, record.programSlots.values());
             const realizedSlots = new Set();
             const initialVoices = [];
 
@@ -1821,6 +1822,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Acquires indexed bank metadata before publishing the existing typed registration.
+     * @adapted Publish pending identity before retired-post callbacks; superseding bank operations win before I/O.
      * @param {string} name Authored bank file name.
      * @param {Function} [callback] Receives success after registration, or false on failure/cancellation.
      * @returns {Promise<void>}
@@ -1833,9 +1835,15 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             return;
         }
         const key = name.toLowerCase();
-        this.UnloadBank(name);
+        const retired = this._RemoveBankRegistration(key);
         const pending = { objects: new Map(), resource: null, nodeBases: null };
         this._bankObjects.set(key, pending);
+        this._FinishRetiredBankPlans(retired);
+        if (!this._initialized || this._bankObjects.get(key) !== pending)
+        {
+            callback?.(false);
+            return;
+        }
         let success = false;
         try
         {
@@ -1848,8 +1856,8 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             if (this._bankObjects.get(key) === pending)
             {
                 const { hirc, bankVersion, globalSettings } = resource.GetBankInfo();
-                this._RegisterBank(name, hirc, resource, bankVersion, globalSettings);
-                success = true;
+                const registered = this._RegisterBank(name, hirc, resource, bankVersion, globalSettings);
+                success = this._initialized && this._bankObjects.get(key) === registered;
             }
         }
         catch (error)
@@ -1860,33 +1868,93 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         callback?.(success);
     }
 
-    /** Drops typed objects and invalidates this bank's pending acquisition without cancelling shared resource work. */
+    /**
+     * Drops typed objects and invalidates pending acquisition without cancelling shared resource work.
+     * @adapted Crossfade transactions settle before history removal; published tails and fades survive bank retirement.
+     * @param {string} name Authored bank name.
+     * @param {Function} [callback] Completion after removal and post settlement.
+     * @returns {void}
+     */
     UnloadBank(name, callback)
     {
-        const key = name.toLowerCase();
-        const bank = this._bankObjects.get(key);
-        this._bankSfxEngine?.ReleaseNodes(bank?.sfxNodes?.keys() ?? []);
-        this._bankObjects.delete(key);
-        if (this._bankSfxGraph) Object.assign(this._bankSfxGraph, { events: {}, programs: {}, nodes: {} });
+        const retired = this._RemoveBankRegistration(name.toLowerCase());
+        this._FinishRetiredBankPlans(retired);
         callback?.();
     }
 
-    /** Drops every registered bank's typed objects. */
+    /**
+     * Drops every registered bank's typed objects.
+     * @adapted Bank Crossfade settlement precedes Reset and completion callbacks, preserving published tails.
+     */
     ClearBanks()
     {
+        const retired = this._RetireBankCrossfadePlans(null);
         this._bankObjects.clear();
         this._bankSfxEngine?.Reset();
         if (this._bankSfxGraph) Object.assign(this._bankSfxGraph, { events: {}, programs: {}, nodes: {} });
+        this._FinishRetiredBankPlans(retired);
+    }
+
+    /**
+     * Removes one registration without delivering post-completion callbacks.
+     * @adapted Browser bank retirement settles speculative selection before history removal.
+     * @param {string} key Existing lower-case bank key.
+     * @returns {Array} Local playing-record pairs to finish after the caller publishes its mutation.
+     */
+    _RemoveBankRegistration(key)
+    {
+        const bank = this._bankObjects.get(key);
+        const retired = bank ? this._RetireBankCrossfadePlans(bank) : [];
+        this._bankSfxEngine?.ReleaseNodes(bank?.sfxNodes?.keys() ?? []);
+        this._bankObjects.delete(key);
+        if (this._bankSfxGraph) Object.assign(this._bankSfxGraph, { events: {}, programs: {}, nodes: {} });
+        return retired;
+    }
+
+    /**
+     * Retires traversal but preserves already-published sources and scheduled fades.
+     * @adapted Bank removal commits clock-heard choices and withdraws unheard history even when the published source will later play.
+     * @param {object|null} bank Exact outgoing registration, or null for all banks.
+     * @returns {Array} Temporary affected playing records; no completion is delivered here.
+     */
+    _RetireBankCrossfadePlans(bank)
+    {
+        const retired = [];
+        for (const [playingID, record] of this._playing)
+        {
+            if (!record.bankPlan || !record.sfxProgram || (bank !== null && ![...record.bankPlan.banks.values()].includes(bank))) continue;
+            let affected = false;
+            for (const slot of record.programSlots.values())
+            {
+                if (slot.advanceMode !== "crossfade") continue;
+                this._FailOverlappingSlot(slot);
+                affected = true;
+            }
+            if (affected) retired.push([playingID, record]);
+        }
+        return retired;
+    }
+
+    /**
+     * Delivers completion only after bank mutation, so reentrant registrations win.
+     * @adapted Uses the existing playing owner after synchronous bank retirement; no deferred callback queue is retained.
+     * @param {Array} retired Temporary playing-record pairs from this operation.
+     * @returns {void}
+     */
+    _FinishRetiredBankPlans(retired)
+    {
+        for (const [playingID, record] of retired) this._MaybeFinishSfxProgram(playingID, record);
     }
 
     /**
      * Registers parsed execution fields without retaining their encoded parser views; this does not acquire bank bytes.
+     * @adapted Complete publication precedes retired-post callbacks, which may supersede this exact registration.
      * @param {string} name Bank name.
      * @param {object[]} objects Existing typed HIRC reader entries.
      * @param {import("./resources/AudioBufferRes.js").AudioBufferRes|null} [resource=null] Indexed bank, or null for metadata-only banks.
      * @param {number|null} [bankVersion=null] Actual BKHD version; null retains ID-only registration.
      * @param {object|null} [globalSettings=null] Parsed STMG defaults and transition timing.
-     * @returns {void}
+     * @returns {object} Exact published registration; reentrant completion may already have superseded it.
      */
     _RegisterBank(name, objects, resource = null, bankVersion = null, globalSettings = null)
     {
@@ -1913,9 +1981,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 if (!old) transitions.set(id,group);
             }
         }
-        // All lowering and timing checks finish before the pending bank can publish.
-        this.UnloadBank(name);
-        this._bankObjects.set(name.toLowerCase(), {
+        // Publish the full replacement before completion can reenter bank operations.
+        const key = name.toLowerCase();
+        const retired = this._RemoveBankRegistration(key);
+        const registered = {
             objects: new Map(objects.map(({ payload, ...object }) => [ object.id, object ])),
             resource,
             nodeBases: parsed?.nodeBases ?? null,
@@ -1924,8 +1993,11 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
             buses:busResult.buses,
             busDiagnostics:busResult.diagnostics,
             globalSettings,
-        });
+        };
+        this._bankObjects.set(key, registered);
         this._stateTransitionCatalog = transitions;
+        this._FinishRetiredBankPlans(retired);
+        return registered;
     }
 
     /**
@@ -1985,7 +2057,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
     /**
      * Captures a complete Play closure before resolving step containers through the existing selector.
-     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch, reset-on-post completion/fixed-delay/Trigger Rate Random/Sequence and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
+     * @adapted This bounded typed-bank route supports scalar Sounds, step Random/Sequence/Switch, reset-on-post completion/fixed-delay/Trigger Rate/Crossfade Random/Sequence and live non-continuous Layer gain associations with qualified root buses; other processing is refused.
      * @param {number} eventID Typed event ID.
      * @param {object} [controls] Existing posting-object controls.
      * @returns {object} Voice selections and the exact bank registrations they depend on.
@@ -6688,7 +6760,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         });
     }
 
-    /** Prefetches and schedules one duration-clamped Crossfade successor. */
+    /**
+     * Prefetches and schedules one duration-clamped Crossfade successor.
+     * @adapted Bank successors use the existing selector transaction and batch-owned resource signal; prepared callbacks retain their path.
+     * @param {number} playingID Owning post identity.
+     * @param {object} record Existing playing record.
+     * @param {object} slot Existing Crossfade program slot.
+     * @returns {void}
+     */
     _PrepareCrossfadeSuccessor(
         playingID,
         record,
@@ -6745,15 +6824,23 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 
         try
         {
-            if (!this._prepareSfxProgram)
+            if (record.bankPlan)
             {
-                this._FailOverlappingSlot(slot);
-                return;
+                this._CheckBankPlan(record.bankPlan, record.controller.signal);
+                transaction = this._bankSfxEngine.PrepareProgram(slot.continuation, record.sfxControls);
             }
-            transaction = this._prepareSfxProgram(
-                slot.continuation,
-                record.sfxControls,
-            );
+            else
+            {
+                if (!this._prepareSfxProgram)
+                {
+                    this._FailOverlappingSlot(slot);
+                    return;
+                }
+                transaction = this._prepareSfxProgram(
+                    slot.continuation,
+                    record.sfxControls,
+                );
+            }
             if (!transaction
                 || typeof transaction.commit !== "function"
                 || typeof transaction.rollback !== "function")
@@ -6867,7 +6954,9 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         slot.batches.set(batch.id, batch);
         slot.state = "active";
 
-        Promise.resolve().then(() => this._loadBuffer(
+        Promise.resolve().then(() => record.bankPlan
+            ? this._LoadBankEvent(record.eventID, batch.controller.signal, record.bankPlan, program)
+            : this._loadBuffer(
                 record.eventID,
                 record.eventName,
                 record.sfxControls,
@@ -6883,6 +6972,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
+            if (record.bankPlan) this._CheckBankPlan(record.bankPlan, batch.controller.signal);
             const descriptors = NormalizeVoiceDescriptors(
                 result,
                 () => !!this._isLoop(record.eventName),
@@ -6901,6 +6991,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
                 return;
             }
 
+            if (record.bankPlan) QualifyBankCrossfadeVoices(descriptors, [slot]);
             const now = Number(this._context.currentTime) || 0;
             const boundary = outgoingVoice.ended
                 ? now + RenderQuantumSeconds(this._context)
@@ -7070,7 +7161,12 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         this._DisposeEndedSlotVoices(record, slot);
     }
 
-    /** Cancels one Trigger Rate traversal after an acquisition failure. */
+    /**
+     * Ends overlapping traversal, settling speculative choices without stopping published tails.
+     * @adapted Bank retirement also uses this failure boundary; scheduled unheard history is withdrawn without unscheduling its source or fades.
+     * @param {object} slot Existing overlapping program slot.
+     * @returns {void}
+     */
     _FailOverlappingSlot(slot)
     {
         const record = this._playing.get(slot.playingID);
@@ -10404,6 +10500,27 @@ function ScheduleWwiseFade(
     param.setValueCurveAtTime(values, when, duration);
 }
 
+/** Returns whether a decoded source has the finite physical extent Crossfade requires. */
+function HasFiniteCrossfadeSource(voice)
+{
+    const duration = Number(voice?.buffer?.duration);
+    const rate = Number(voice?.playbackRate);
+    return !voice?.loop && Number.isFinite(duration) && duration > 0
+        && Number.isFinite(rate) && rate > 0;
+}
+
+/** Qualifies every selected bank Crossfade slot before any physical voice is published. */
+function QualifyBankCrossfadeVoices(descriptors, slots)
+{
+    for (const slot of slots)
+    {
+        if (slot.advanceMode !== "crossfade") continue;
+        const voices = descriptors.filter(value => value.programSlotId === slot.id);
+        if (voices.length !== 1 || !HasFiniteCrossfadeSource(voices[0]))
+            throw new Error("Loaded bank Crossfade requires one finite nonlooping voice");
+    }
+}
+
 function CrossfadeTiming(voice, transitionMs)
 {
     const duration = Number(voice?.buffer?.duration);
@@ -10415,12 +10532,7 @@ function CrossfadeTiming(voice, transitionMs)
         Number(voice?.playCount) || 1,
     );
 
-    if (voice?.loop
-        || !Number.isFinite(duration)
-        || duration <= 0
-        || !Number.isFinite(rate)
-        || rate <= 0
-        || !Number.isFinite(start))
+    if (!HasFiniteCrossfadeSource(voice) || !Number.isFinite(start))
     {
         return null;
     }

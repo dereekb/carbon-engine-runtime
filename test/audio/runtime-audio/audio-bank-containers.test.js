@@ -822,7 +822,7 @@ test("infinite completion traversal stops once and reset=true starts a new playl
     backend.ExecuteActionOnPlayingID("stop",second,0);assert.equal(finished,2);
 });
 for(const [label,options] of [
-    ["reset disabled",{flags:8}], ["crossfade",{flags:10,transitionMode:1}],
+    ["reset disabled",{flags:8}], ["crossfade modulation",{flags:10,transitionMode:1,transitionMin:1}],
     ["trigger rate modulation",{flags:10,transitionMode:5,transitionMs:100,transitionMin:1}], ["reverse",{flags:14}],
     ["loop modulation",{flags:10,loopMin:1}], ["delay modulation",{flags:10,transitionMode:3,transitionMin:1}],
     ["negative delay",{flags:10,transitionMode:3,transitionMs:-1}], ["large loop count",{flags:10,loopCount:32768}],
@@ -1156,4 +1156,263 @@ test("Trigger read failure cancels pending cadence while its prior tail finishes
     await waitForTrigger(()=>record.programSlots.get("0:c0").continuation===null);
     assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);assert.equal(finished,0);
     ctx.currentTime=2;ctx.sources[0].onended();assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+
+for (const [mode,label] of [[1,"amplitude"],[2,"power"]])
+test(`normal bank Crossfade ${label} schedules one transactional successor`,async t=>
+{
+    const {backend,ctx,plan}=await fixture(t,{bodies:files({flags:10,transitionMode:mode,transitionMs:200})});
+    const projected=plan();assert.equal(projected.program[0].continuations[0].advance,"crossfade");
+    assert.equal(projected.program[0].continuations[0].crossfadeMode,`crossfade-${label}`);
+    let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"bank_crossfade");
+    const record=await layerSettle(backend,id);await waitForSources(ctx,2);
+    const slot=record.programSlots.get("0:c0"),batch=slot.preparedBatch;
+    assert.ok(batch.transaction);assert.equal(ctx.sources[0].stops,0);
+    assert.ok(Math.abs(record.voices[1].startContextTime-record.voices[0].startContextTime-0.8)<1e-10);
+    assert.ok(Math.abs(record.voices[0].transitionFadeDuration-0.2)<1e-10);
+    assert.equal(record.voices[1].transitionFadeMode,`crossfade-${label}`);
+    ctx.currentTime=record.voices[1].startContextTime;backend.RenderAudio();assert.equal(batch.transaction,null);
+    ctx.currentTime=2;for(const source of ctx.sources)source.onended();
+    assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+async function crossfadeFixture(t,{pending=false,...options}={})
+{
+    const f=await fixture(t,{bodies:files({flags:10,transitionMode:1,transitionMs:200,...options})});
+    let decodes=0,release;
+    const gate=new Promise(resolve=>release=resolve);t.after(()=>release());
+    f.ctx.decodeAudioData=async()=>{if(++decodes===2&&pending)await gate;return {duration:1,sampleRate:48000,numberOfChannels:1};};
+    let finished=0;const notices=[];
+    const id=f.backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;for(const fn of notices)fn();}},"crossfade_owner");
+    const record=await layerSettle(f.backend,id);
+    if(pending)await waitForTrigger(()=>decodes===2);else await waitForSources(f.ctx,2);
+    const slot=record.programSlots.get("0:c0"),batch=[...slot.batches.values()][1];
+    return {...f,id,record,slot,batch,release,notices,finished:()=>finished};
+}
+
+function observeTransaction(batch)
+{
+    const transaction=batch.transaction,counts={commit:0,rollback:0};
+    for(const name of ["commit","rollback"])
+    {
+        const original=transaction[name];transaction[name]=()=>{counts[name]++;return original();};
+    }
+    return {transaction,counts};
+}
+
+for(const operation of ["unload","replace","register","clear"])
+test(`bank Crossfade ${operation} withdraws unheard history without stopping scheduled sources`,async t=>
+{
+    const f=await crossfadeFixture(t,{mode:0,randomMode:1});
+    const {backend,ctx,slot,batch,record}=f,old=backend._bankObjects.get("container.bnk");
+    const {counts,transaction}=observeTransaction(batch),engine=backend._bankSfxEngine,token=slot.continuation;
+    const envelopes=record.voices.map(v=>({at:v.startContextTime,events:structuredClone(v.transitionGain.gain.events)}));
+    const originalRelease=engine.ReleaseNodes;let cleared=0;
+    engine.ReleaseNodes=function(ids){assert.equal(batch.transaction,null);assert.equal(counts.rollback,1);cleared++;return originalRelease.call(this,ids);};
+    if(operation==="unload")backend.UnloadBank("Container.bnk");
+    else if(operation==="replace")await f.load("Container.bnk");
+    else if(operation==="register")backend._RegisterBank("Container.bnk",[...old.objects.values()]);
+    else backend.ClearBanks();
+    assert.equal(counts.commit,0);assert.equal(counts.rollback,1);assert.equal(batch.transaction,null);
+    assert.equal(engine._selectionLedger._leasedTokens.has(token),false);
+    assert.equal(engine._selectionLedger._selectionReservations.size,0);
+    assert.equal(slot.continuation,null);assert.ok(ctx.sources.every(source=>source.stops===0));
+    assert.deepEqual(record.voices.map(v=>({at:v.startContextTime,events:v.transitionGain.gain.events})),envelopes);
+    engine.ReleaseNodes=originalRelease;
+    if(operation!=="clear")assert.ok(cleared>0);
+    await f.load("Container.bnk");
+    if(operation==="clear"){await f.load("Common.bnk");await f.load("Media.bnk");}
+    f.plan();const history=structuredClone([...engine._shufflePools]);
+    transaction.commit();assert.deepEqual([...engine._shufflePools],history,"retired commit cannot write the new same-ID history");
+    ctx.currentTime=5;backend.RenderAudio();assert.equal(ctx.sources.length,2);
+    for(const source of ctx.sources)source.onended();assert.equal(f.finished(),1);
+});
+
+test("clock-heard bank Crossfade commits before history clear even without RenderAudio",async t=>
+{
+    const f=await crossfadeFixture(t,{mode:0});const {backend,ctx,slot,batch}=f;
+    const {counts}=observeTransaction(batch),engine=backend._bankSfxEngine;
+    ctx.currentTime=[...batch.voices][0].startContextTime+10;
+    const original=engine.ReleaseNodes;
+    engine.ReleaseNodes=function(ids){assert.equal(counts.commit,1);assert.equal(counts.rollback,0);return original.call(this,ids);};
+    backend.UnloadBank("Container.bnk");engine.ReleaseNodes=original;
+    assert.equal(batch.transaction,null);assert.equal(slot.continuation,null);assert.ok(ctx.sources.every(s=>s.stops===0));
+    backend.RenderAudio();assert.equal(counts.commit,1);assert.equal(ctx.sources.length,2);
+});
+
+for(const bankName of ["Container.bnk","Common.bnk","Media.bnk"])
+test(`pending Crossfade ${bankName} removal aborts only its batch and preserves outgoing tail`,async t=>
+{
+    const f=await crossfadeFixture(t,{pending:true});const {backend,ctx,batch,slot}=f;
+    const {counts}=observeTransaction(batch),token=slot.continuation;
+    backend.UnloadBank(bankName);assert.equal(batch.controller.signal.aborted,true);
+    assert.equal(counts.rollback,1);assert.equal(backend._bankSfxEngine._selectionLedger._leasedTokens.has(token),false);
+    assert.ok(f.calls.every(call=>!call.signal.aborted));assert.equal(ctx.sources[0].stops,0);
+    f.release();await waitForTrigger(()=>slot.preparingCrossfade===false);
+    await new Promise(r=>setImmediate(r));assert.equal(ctx.sources.length,1);
+    ctx.currentTime=2;ctx.sources[0].onended();assert.equal(f.finished(),1);
+});
+
+for(const operation of ["stop","term"])
+test(`pending bank Crossfade ${operation} settles lease and never publishes late`,async t=>
+{
+    const f=await crossfadeFixture(t,{pending:true}),engine=f.backend._bankSfxEngine,token=f.slot.continuation;
+    const {counts}=observeTransaction(f.batch);
+    if(operation==="stop")f.backend.ExecuteActionOnPlayingID("stop",f.id,0);else f.backend.Term();
+    assert.equal(counts.rollback,1);assert.equal(engine._selectionLedger._leasedTokens.has(token),false);
+    assert.equal(f.finished(),1);f.release();await new Promise(r=>setImmediate(r));
+    assert.equal(f.ctx.sources.length,1);assert.equal(f.backend._playing.has(f.id),false);
+});
+
+for(const operation of ["load","register","unload","clear","term-in-load"])
+test(`empty retired Crossfade ${operation} callbacks cannot overwrite reentrant registration`,async t=>
+{
+    const f=await crossfadeFixture(t,{pending:true}),{backend,ctx}=f;
+    ctx.currentTime=2;ctx.sources[0].onended();assert.equal(f.finished(),0);
+    let replacement,opens=0;const originalOpen=backend._lowLevelIO.Open;
+    backend._lowLevelIO.Open=function(...args){opens++;return originalOpen.apply(this,args);};
+    const added={id:777,type:4,actionIds:[]};
+    f.notices.push(()=>{
+        if(operation==="term-in-load")backend.Term();
+        else {replacement=backend._RegisterBank("Container.bnk",[added]);}
+    });
+    if(operation==="load"||operation==="term-in-load")
+    {
+        const results=[];await backend.LoadBank("Container.bnk",value=>results.push(value));
+        assert.deepEqual(results,[false]);assert.equal(opens,0);
+    }
+    else if(operation==="register")
+    {
+        const published=backend._RegisterBank("Container.bnk",[{id:888,type:4,actionIds:[]}]);
+        assert.notEqual(published,replacement);
+    }
+    else if(operation==="unload")backend.UnloadBank("Container.bnk");else backend.ClearBanks();
+    if(operation!=="term-in-load")assert.equal(backend._bankObjects.get("container.bnk"),replacement);
+    else assert.equal(backend.IsInitialized(),false);
+    assert.equal(f.finished(),1);f.release();await new Promise(r=>setImmediate(r));assert.equal(ctx.sources.length,1);
+});
+
+test("unrelated bank replacement preserves Crossfade lease and later publication",async t=>
+{
+    const f=await crossfadeFixture(t,{pending:true}),transaction=f.batch.transaction;
+    await f.load("Other.bnk");f.backend.UnloadBank("Other.bnk");
+    assert.equal(f.batch.transaction,transaction);assert.equal(f.batch.controller.signal.aborted,false);
+    f.release();await waitForSources(f.ctx,2);assert.equal(f.batch.transaction,transaction);
+    f.ctx.currentTime=[...f.batch.voices][0].startContextTime;f.backend.RenderAudio();assert.equal(f.batch.transaction,null);
+});
+
+for(const duration of [0,-1,Infinity,NaN])
+test(`bank Crossfade refuses decoded duration ${duration} before initial allocation`,async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10,transitionMode:1})});
+    ctx.decodeAudioData=async()=>({duration,sampleRate:48000,numberOfChannels:1});let finished=0;
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"invalid_duration");
+    await layerSettle(backend,id);assert.equal(ctx.sources.length,0);assert.equal(finished,1);assert.equal(backend._playing.has(id),false);
+});
+
+test("bank Crossfade rejects unusable decoded successor without stopping outgoing voice",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10,transitionMode:1})});let decodes=0,finished=0;
+    ctx.decodeAudioData=async()=>({duration:++decodes===1?1:Infinity,sampleRate:48000,numberOfChannels:1});
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"invalid_successor");
+    const record=await layerSettle(backend,id);await waitForTrigger(()=>record.programSlots.get("0:c0").continuation===null);
+    const slot=record.programSlots.get("0:c0");assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);
+    assert.ok([...slot.batches.values()].every(b=>b.transaction===null));
+    ctx.currentTime=2;ctx.sources[0].onended();assert.equal(finished,1);
+});
+
+test("Crossfade rejects an unselected step descendant before any selection or bus publication",async t=>
+{
+    const bodies=files({flags:10,transitionMode:1,children:[20,31]});
+    bodies["/audio/container.bnk"]=bank([entry(5,30,step({flags:10,transitionMode:1,children:[20,31]})),
+        entry(5,31,step({children:[21],parent:30}))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:31}))],[200,201]);
+    const {plan,backend}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Unsupported loaded bank Crossfade child 31/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+    assert.equal(backend._bankSfxEngine._randomHistory.size,0);
+});
+
+
+for(const mode of [1,2])
+test(`bank Crossfade mode ${mode} clamps long authored overlap to half the source`,async t=>
+{
+    const f=await crossfadeFixture(t,{transitionMode:mode,transitionMs:10000});
+    assert.equal(f.record.voices[0].transitionFadeDuration,0.5);
+    assert.ok(Math.abs(f.record.voices[1].startContextTime-f.record.voices[0].startContextTime-0.5)<1e-10);
+});
+
+test("bank Crossfade zero overlap schedules the next source at natural end",async t=>
+{
+    const f=await crossfadeFixture(t,{transitionMs:0});
+    assert.ok(Math.abs(f.record.voices[1].startContextTime-f.record.voices[0].startContextTime-1)<1e-10);
+    assert.equal(f.record.voices[0].transitionFadeScheduled,false);
+});
+
+test("looping unselected Sound refuses Crossfade before consuming selection",async t=>
+{
+    const bodies=files({flags:10,transitionMode:1});
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:30,props:[[0x54,0]]}))],[200,201]);
+    const {backend,plan}=await fixture(t,{bodies});
+    assert.throws(()=>plan(),/Unsupported loaded bank Crossfade child 21/u);
+    assert.equal(backend._bankSfxEngine._sequencePositions.size,0);
+});
+
+test("bank Crossfade rechecks registration after real member decode before publication",async t=>
+{
+    const {backend,ctx}=await fixture(t,{bodies:files({flags:10,transitionMode:1})});
+    const original=backend._LoadBankEvent;let calls=0;
+    backend._LoadBankEvent=async function(...args)
+    {
+        const result=await original.apply(this,args);
+        if(++calls===2)this.UnloadBank("Container.bnk");
+        return result;
+    };
+    const record=await layerSettle(backend,layerPost(backend));
+    await waitForTrigger(()=>calls===2);await new Promise(r=>setImmediate(r));
+    assert.equal(ctx.sources.length,1);assert.equal(ctx.sources[0].stops,0);
+    assert.equal(record.programSlots.get("0:c0").continuation,null);
+});
+
+test("Crossfade Term settles clock-heard transaction before bank Reset",async t=>
+{
+    const f=await crossfadeFixture(t),engine=f.backend._bankSfxEngine;
+    const {counts}=observeTransaction(f.batch),token=f.slot.continuation,original=engine.Reset;
+    f.ctx.currentTime=[...f.batch.voices][0].startContextTime;
+    engine.Reset=function(){assert.equal(counts.commit,1);assert.equal(counts.rollback,0);return original.call(this);};
+    f.backend.Term();assert.equal(f.finished(),1);assert.equal(engine._selectionLedger._leasedTokens.has(token),false);
+    engine.Reset=original;
+});
+
+test("retired object Crossfade keeps published tails but cannot select on reused object history",async t=>
+{
+    const f=await crossfadeFixture(t,{loopCount:0,mode:0});
+    f.backend.UnregisterGameObj(7);f.backend.RegisterGameObj(7);
+    f.ctx.currentTime=[...f.batch.voices][0].startContextTime;f.backend.RenderAudio();
+    await new Promise(r=>setImmediate(r));assert.equal(f.ctx.sources.length,2);assert.equal(f.slot.continuation,null);
+    assert.ok(f.ctx.sources.every(source=>source.stops===0));
+    assert.equal(f.backend._bankSfxEngine._randomHistory.size,0);
+});
+
+test("mixed bank direct and Crossfade roots preserve scalar conversion, identities and batch signal",async t=>
+{
+    const bodies=files({flags:10,transitionMode:2});
+    bodies["/audio/common.bnk"]=bank([entry(4,10,[3,...[11,13,15].flatMap(u32)]),
+        ...[22,30,23].map((id,i)=>entry(3,[11,13,15][i],[3,4,...u32(id),0,0,0,4,...u32(0),...u32(0)]))]);
+    bodies["/audio/media.bnk"]=bank([entry(2,20,sound(200,{parent:30})),entry(2,21,sound(201,{parent:30})),
+        entry(2,22,sound(202,{props:[[1,3600]]})),entry(2,23,sound(203))],[200,201,202,203]);
+    const {backend,ctx}=await fixture(t,{bodies});let finished=0;
+    const signals=[],original=backend._LoadBankEvent;
+    backend._LoadBankEvent=function(...args){signals.push(args[1]);return original.apply(this,args);};
+    const id=backend.PostEvent(10,7,0,{EventFinishedCallback(){finished++;}},"mixed_crossfade");
+    const record=await layerSettle(backend,id);await waitForSources(ctx,4);
+    assert.equal(record.voices[0].playbackRate,8);
+    assert.deepEqual(record.voices.map(v=>v.programSlotId),["0:0","1:c0","2:0","1:c0"]);
+    const slot=record.programSlots.get("1:c0"),batch=slot.preparedBatch;
+    assert.equal(signals[1],batch.controller.signal);assert.notEqual(signals[0],signals[1]);
+    assert.equal(record.voices[3].programBatchId,"1:c0:b1");
+    ctx.currentTime=record.voices[3].startContextTime;backend.RenderAudio();
+    ctx.currentTime=3;for(const source of ctx.sources)source.onended();assert.equal(finished,1);
 });

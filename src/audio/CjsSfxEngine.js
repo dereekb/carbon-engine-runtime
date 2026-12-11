@@ -913,8 +913,8 @@ export class CjsSfxEngine
 
     /**
      * Releases random/shuffle and step history after its owning bank is unloaded.
-     * Bank callers admit only reset-playlist completion tokens without reservations;
-     * their registration checks invalidate later selection, not this history cleanup.
+     * The bank owner settles all outgoing speculative transactions before this call;
+     * registration checks invalidate later selection, while this removes only history.
      * @param {Iterable<string|number>} nodeIds Removed container IDs.
      * @returns {void}
      */
