@@ -146,7 +146,7 @@ function Sources(doll)
     const found = [];
     for (const [ name, slot ] of doll._slots)
     {
-        for (const entry of slot.geometry.values()) if (doll._IsMorphSource(entry)) found.push({ path: name, slot, entry, morphs: doll._morphBakes.get(entry.path).morphs });
+        for (const entry of slot.geometry) if (doll._IsMorphSource(entry)) found.push({ path: name, slot, entry, morphs: doll._morphBakes.get(entry.path).morphs });
     }
     return found;
 }

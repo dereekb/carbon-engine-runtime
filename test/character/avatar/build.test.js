@@ -163,19 +163,22 @@ function CheckBuilt(doll, avatar, generic)
     let layers = 0, textures = 0;
     for (const [ name, slot ] of slots)
     {
-        for (const [ key, entry ] of [ ...slot.textures, ...slot.geometry ])
+        for (const entry of [ ...slot.textures, ...slot.geometry ])
         {
-            assert.match(entry.path, /^(res|dynamic):\//u, name + " holds " + key + " by a path");
-            assert.equal(key, entry.path);
+            assert.match(entry.path, /^(res|dynamic):\//u, name + " holds " + entry.path + " by a path");
+        }
+        for (const list of [ slot.textures, slot.geometry ])
+        {
+            assert.equal(new Set(list.map(entry => entry.path)).size, list.length, name + " holds each path once");
         }
         layers += slot.layers.length;
-        textures += slot.textures.size;
+        textures += slot.textures.length;
     }
     for (const mesh of meshes)
     {
         const holder = slots.find(([ , slot ]) => slot.built.includes(mesh));
         assert.ok(holder !== undefined, mesh.name + " is held by a slot");
-        assert.ok(holder[1].geometry.has(mesh.geometryResPath), mesh.name + "'s geometry is held by path");
+        assert.ok(holder[1].GetGeometryByPath(mesh.geometryResPath) !== undefined, mesh.name + "'s geometry is held by path");
     }
 
     // The compositor composes each output an area samples (a binding row's output for a group the doll holds an effect

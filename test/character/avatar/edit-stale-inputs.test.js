@@ -286,8 +286,8 @@ function Slotted(doll)
     const slotted = new Set();
     for (const slot of doll._slots.values())
     {
-        for (const entry of slot.textures.values()) if (entry.resource !== null) slotted.add(entry.resource);
-        for (const entry of slot.geometry.values()) if (entry.resource !== null) slotted.add(entry.resource);
+        for (const entry of slot.textures) if (entry.resource !== null) slotted.add(entry.resource);
+        for (const entry of slot.geometry) if (entry.resource !== null) slotted.add(entry.resource);
     }
     return slotted;
 }
@@ -451,12 +451,12 @@ test("a hair edit on a shown avatar after the sweep composes only the outputs th
     await Sweep(run, true);
 
     const before = LayersByOutput(doll), hairBefore = doll.GetSlot("hair");
-    const paths = new Set(hairBefore === null ? [] : hairBefore.textures.keys());
+    const paths = new Set(hairBefore === null ? [] : hairBefore.textures.map(entry => entry.path));
     const marks = t.mock.method(doll, "MarkOutput");
     await WearOtherHair(controller);
     await UntilIn(run);
     assert.ok(doll.GetSlot("hair") !== null, "the hair is worn");
-    for (const path of doll.GetSlot("hair").textures.keys()) paths.add(path);
+    for (const { path } of doll.GetSlot("hair").textures) paths.add(path);
 
     // The outputs the edit touches: those whose layers changed, those a layer of which reads a hair texture, the
     // full-colour copies of hair textures, then each output whose base reads one of those.
@@ -493,7 +493,7 @@ test("a compose input no slot holds, dropped from resMan's cache while hidden an
     // Another request for its path then gets a new handle, and the held one is never revived
     // (`BlueResMan._KeepResourceAlive`): the layer must request its path again.
     const slotted = new Set();
-    for (const slot of doll._slots.values()) for (const path of slot.textures.keys()) slotted.add(path);
+    for (const slot of doll._slots.values()) for (const { path } of slot.textures) slotted.add(path);
     let found = null;
     for (const entry of doll.layers)
     {

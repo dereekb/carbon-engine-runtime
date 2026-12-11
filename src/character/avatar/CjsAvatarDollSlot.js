@@ -18,13 +18,16 @@ import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 export class CjsAvatarDollSlot
 {
 
-    /** @type {Map<string, CjsAvatarDollSlotResource>} The textures, by res path. */
-    @type.map("CjsAvatarDollSlotResource")
-    textures = new Map();
+    // Plain lists, as `built` is: the slot and its entries are ours, not Carbon classes, so they are not Blue lists
+    // (bluelist-conversion-survey: the ruling does not reach a class Carbon lacks).
 
-    /** @type {Map<string, CjsAvatarDollSlotResource>} The geometry, by res path. */
-    @type.map("CjsAvatarDollSlotResource")
-    geometry = new Map();
+    /** @type {CjsAvatarDollSlotResource[]} The textures, each named by its res path (`GetTextureByPath`). */
+    @type.list("CjsAvatarDollSlotResource")
+    textures = [];
+
+    /** @type {CjsAvatarDollSlotResource[]} The geometry, each named by its res path (`GetGeometryByPath`). */
+    @type.list("CjsAvatarDollSlotResource")
+    geometry = [];
 
     /**
      * @type {Array<*>} What the build class made from this slot's resources: meshes and effects; for a morph source's
@@ -65,6 +68,26 @@ export class CjsAvatarDollSlot
     }
 
     /**
+     * The texture it holds at a res path.
+     * @param {string} path The texture's res path.
+     * @returns {CjsAvatarDollSlotResource|undefined} Its entry, or undefined when it holds none there.
+     */
+    GetTextureByPath(path)
+    {
+        return this.textures.find(entry => entry.path === path);
+    }
+
+    /**
+     * The geometry it holds at a res path.
+     * @param {string} path The geometry's res path.
+     * @returns {CjsAvatarDollSlotResource|undefined} Its entry, or undefined when it holds none there.
+     */
+    GetGeometryByPath(path)
+    {
+        return this.geometry.find(entry => entry.path === path);
+    }
+
+    /**
      * Holds a texture by its res path; the doll requests it when the slot is set. A path it already holds keeps its
      * entry, and the resource requested for it.
      * @param {string} path The texture's res path.
@@ -72,11 +95,11 @@ export class CjsAvatarDollSlot
      */
     SetTexture(path)
     {
-        if (this.textures.has(path)) return;
+        if (this.GetTextureByPath(path) !== undefined) return;
 
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
-        this.textures.set(path, entry);
+        this.textures.push(entry);
     }
 
     /**
@@ -130,16 +153,17 @@ export class CjsAvatarDollSlot
         {
             for (const path of CjsAvatarDollSlot.layerTextures(layer))
             {
-                if (read.has(path) || this._effectTextures.has(path) || !this.textures.has(path)) continue;
-                removed.push(this.textures.get(path));
-                this.textures.delete(path);
+                if (read.has(path) || this._effectTextures.has(path)) continue;
+                const index = this.textures.findIndex(entry => entry.path === path);
+                if (index !== -1) removed.push(this.textures.splice(index, 1)[0]);
             }
         }
         return removed;
     }
 
     /**
-     * Holds a geometry by its res path; the doll requests it on the route variant given when the slot is set.
+     * Holds a geometry by its res path; the doll requests it on the route variant given when the slot is set. A path it
+     * already holds takes the new entry in the old one's place.
      * @param {string} path The geometry's res path.
      * @param {string} [ex=""] The route variant (`CjsAvatarDollSlotResource.ex`): "raw" for a morph source.
      * @returns {void}
@@ -149,7 +173,9 @@ export class CjsAvatarDollSlot
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
         entry.ex = ex;
-        this.geometry.set(path, entry);
+        const index = this.geometry.findIndex(held => held.path === path);
+        if (index === -1) this.geometry.push(entry);
+        else this.geometry[index] = entry;
     }
 
     /**

@@ -167,7 +167,7 @@ export class CjsAvatarBuildMorph
                 continue;
             }
             bake.meshes = meshes;
-            const source = bake.slot.geometry.get(path).resource;
+            const source = bake.slot.GetGeometryByPath(path).resource;
             if (source !== null && source.IsGood()) doll.RebuildCachedData(source);
         }
 
@@ -176,7 +176,7 @@ export class CjsAvatarBuildMorph
         for (const path of doll.GetMorphBakePaths())
         {
             if (fresh.has(path)) continue;
-            const morphs = doll.GetMorphBake(path), source = morphs.slot.geometry.get(path).resource;
+            const morphs = doll.GetMorphBake(path), source = morphs.slot.GetGeometryByPath(path).resource;
             if (source === null || !source.IsGood()) continue;
             if (!carried.has(path) && !CjsAvatarBuildMorph.carriesChange(morphs, changed.named, changed.strength)) continue;
             doll.RebuildCachedData(source);
@@ -326,7 +326,7 @@ export class CjsAvatarBuildMorph
             return;
         }
 
-        const source = slot.geometry.get(path).resource;
+        const source = slot.GetGeometryByPath(path).resource;
         if (source !== null && source.IsGood()) doll.RebuildCachedData(source);
     }
 

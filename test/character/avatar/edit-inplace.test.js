@@ -250,7 +250,7 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         const slots = new Map(doll._slots), meshes = Array.from(doll.model.GetMeshes()), outputJobs = new Map(doll.jobs);
         const effectsOf = output => doll.layers.filter(entry => entry.output === output).map(entry => entry.effect);
         const outputEffects = new Map(Array.from(outputJobs.keys(), output => [ output, effectsOf(output) ]));
-        const before = LayersByOutput(doll), editedLayers = doll.GetSlot(name).layers, textures = Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.size, 0);
+        const before = LayersByOutput(doll), editedLayers = doll.GetSlot(name).layers, textures = Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.length, 0);
         const resets = t.mock.method(avatar, "ResetAnimationBindings"), bindings = t.mock.method(doll.model, "ResetBindings");
         const consumers = new Map(Array.from(doll.consumers, ([ group, effects ]) => [ group, Array.from(effects) ]));
 
@@ -330,7 +330,7 @@ test("a colour edit applies in place: the same doll, slots and meshes, only its 
         await controller.SetPalette(name, original);
         await ComposeUntilDone(doll, context, jobs);
         assert.ok(CjsAvatarCompositor.sameValue(Object.fromEntries(LayersByOutput(doll)), Object.fromEntries(before)), sex + ": restored");
-        assert.equal(Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.size, 0), textures, sex + ": the slots hold as many textures");
+        assert.equal(Array.from(doll._slots.values()).reduce((sum, slot) => sum + slot.textures.length, 0), textures, sex + ": the slots hold as many textures");
         assert.equal(resets.mock.callCount(), 0);
         await UntilGood(device, doll);
 

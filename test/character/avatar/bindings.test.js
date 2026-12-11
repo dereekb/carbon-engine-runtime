@@ -385,7 +385,7 @@ test("a morph bake marks the tattoo output whose bake draws the re-baked head", 
 
     // The source good again: baked again, and the tattoo's output marked.
     doll.marked.clear();
-    doll.RebuildCachedData(source.geometry.get(head.geometryResPath).resource);
+    doll.RebuildCachedData(source.GetGeometryByPath(head.geometryResPath).resource);
     assert.ok(doll.marked.has(tattoo.output), "a re-bake marks " + tattoo.output);
 
     // The correction switch bakes again: marked too.

@@ -462,7 +462,7 @@ test("a full-colour copy no area samples any more is released with its slot; swa
     for (let i = 1; i <= 3; i++)
     {
         const { slot, parameter } = SampleSlot(doll, "garment", path, generic);
-        await resMan.Ready(slot.textures.get(path).resource);
+        await resMan.Ready(slot.GetTextureByPath(path).resource);
         doll.SetMaterialExpansion(path, parameter, generic);
         assert.ok(doll.jobs.has(path) && doll.targets.has(path), "swap " + i + ": the map is composed into a copy");
         const copy = doll.layers.find(entry => entry.output === path), target = doll.targets.get(path), job = doll.jobs.get(path);
@@ -479,7 +479,7 @@ test("a full-colour copy no area samples any more is released with its slot; swa
 
     // A second area sampling it keeps the copy until it ends too.
     const first = SampleSlot(doll, "first", path, generic), second = SampleSlot(doll, "second", path, generic);
-    await resMan.Ready(first.slot.textures.get(path).resource);
+    await resMan.Ready(first.slot.GetTextureByPath(path).resource);
     doll.SetMaterialExpansion(path, first.parameter, generic);
     doll.SetMaterialExpansion(path, second.parameter, generic);
     const target = doll.targets.get(path);

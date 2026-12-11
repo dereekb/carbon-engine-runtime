@@ -515,7 +515,7 @@ test("no slot holds a map the binding table binds over; another archetype builds
     const archetype = factory.GetArchetypeName(), root = mgr.GetGenericData().sexes.find(value => value.name === "male").root;
     const foundation = () => mgr.GetFoundationData("male", root + definition.GetPart(archetype).option);
     const maps = record => Object.values(record.bindings).flatMap(region => Object.values(region));
-    const held = names => Array.from(doll._slots).filter(([ name ]) => names(name)).flatMap(([ , slot ]) => Array.from(slot.textures.keys()));
+    const held = names => Array.from(doll._slots).filter(([ name ]) => names(name)).flatMap(([ , slot ]) => slot.textures.map(entry => entry.path));
 
     // Built: only the archetype's base layers read the foundation's maps; every area they name is bound over.
     const before = foundation(), old = maps(before);

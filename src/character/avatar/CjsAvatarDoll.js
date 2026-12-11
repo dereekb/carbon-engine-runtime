@@ -364,8 +364,8 @@ export class CjsAvatarDoll extends IRoot
         slots.set(partType, slot);
         if (this._updating) this._removing.delete(partType);
         else this._debugBinds = null;
-        for (const entry of slot.textures.values()) this._RequestResource(entry);
-        for (const entry of slot.geometry.values()) this._RequestResource(entry);
+        for (const entry of slot.textures) this._RequestResource(entry);
+        for (const entry of slot.geometry) this._RequestResource(entry);
         if (old !== undefined && old !== slot) this._DropSlot(old);
     }
 
@@ -402,8 +402,8 @@ export class CjsAvatarDoll extends IRoot
      */
     _DropSlot(slot)
     {
-        this._UnlinkEntries(slot.textures.values());
-        this._UnlinkEntries(slot.geometry.values());
+        this._UnlinkEntries(slot.textures);
+        this._UnlinkEntries(slot.geometry);
         this._EndSlot(slot);
     }
 
@@ -421,7 +421,7 @@ export class CjsAvatarDoll extends IRoot
     {
         const slot = this.GetUpdateSlot(partType);
         const removed = slot.ReplaceLayers(layers);
-        for (const entry of slot.textures.values()) this._RequestResource(entry);
+        for (const entry of slot.textures) this._RequestResource(entry);
         this._UnlinkEntries(removed);
     }
 
@@ -845,7 +845,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetTexture(partType, path)
     {
-        return this._UseResource(this._slots.get(partType).textures.get(path));
+        return this._UseResource(this._slots.get(partType).GetTextureByPath(path));
     }
 
     /**
@@ -857,7 +857,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetGeometry(partType, path)
     {
-        return this._UseResource(this._slots.get(partType).geometry.get(path));
+        return this._UseResource(this._slots.get(partType).GetGeometryByPath(path));
     }
 
     /**
@@ -932,7 +932,7 @@ export class CjsAvatarDoll extends IRoot
         this.morphCorrection = on;
         for (const slot of this._slots.values())
         {
-            for (const entry of slot.geometry.values())
+            for (const entry of slot.geometry)
             {
                 if (entry.resource === null || !entry.resource.IsGood() || !this._IsMorphSource(entry)) continue;
                 this.morphBake(this, entry.resource, this._morphBakes.get(entry.path).morphs);
@@ -972,7 +972,7 @@ export class CjsAvatarDoll extends IRoot
         {
             for (const slot of slots.values())
             {
-                const entry = slot.textures.get(path);
+                const entry = slot.GetTextureByPath(path);
                 if (entry !== undefined && entry.resource !== null && entry.resource.IsGood())
                 {
                     this._ExpandMaterial(entry.resource, expansion);
@@ -1326,13 +1326,13 @@ export class CjsAvatarDoll extends IRoot
     _IsSlotGood(name, slot)
     {
         let good = true, drawn = true;
-        for (const [ path, entry ] of slot.textures)
+        for (const entry of slot.textures)
         {
             if (this._IsEntryGood(entry, name)) continue;
             good = false;
-            if (slot.SamplesTexture(path)) drawn = false;
+            if (slot.SamplesTexture(entry.path)) drawn = false;
         }
-        for (const entry of slot.geometry.values()) if (!this._IsEntryGood(entry, name)) good = drawn = false;
+        for (const entry of slot.geometry) if (!this._IsEntryGood(entry, name)) good = drawn = false;
         slot.good = drawn;
         return good;
     }
@@ -1468,13 +1468,13 @@ export class CjsAvatarDoll extends IRoot
     {
         for (const slot of slots.values())
         {
-            for (const entry of slot.textures.values())
+            for (const entry of slot.textures)
             {
                 if (!entry.resource) continue;
                 entry.resource.IsGood(this);
                 owned.add(entry.resource);
             }
-            for (const entry of slot.geometry.values())
+            for (const entry of slot.geometry)
             {
                 if (!entry.resource) continue;
                 entry.resource.IsGood(this);
@@ -1539,7 +1539,7 @@ export class CjsAvatarDoll extends IRoot
     {
         for (const slot of this._slots.values())
         {
-            for (const entry of slot.geometry.values())
+            for (const entry of slot.geometry)
             {
                 if (entry.resource !== resource || !this._IsMorphSource(entry)) continue;
                 this.morphBake(this, resource, this._morphBakes.get(entry.path).morphs);
@@ -1627,8 +1627,8 @@ export class CjsAvatarDoll extends IRoot
         {
             for (const slot of slots.values())
             {
-                for (const entry of slot.textures.values()) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
-                for (const entry of slot.geometry.values()) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
+                for (const entry of slot.textures) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
+                for (const entry of slot.geometry) if (entry.resource) entry.resource.RemoveNotifyTarget(this);
                 this._EndSlot(slot);
             }
         }
@@ -1667,8 +1667,8 @@ export class CjsAvatarDoll extends IRoot
         {
             for (const slot of slots.values())
             {
-                for (const entry of slot.textures.values()) if (entry.resource === resource) entry.resource = null;
-                for (const entry of slot.geometry.values()) if (entry.resource === resource) entry.resource = null;
+                for (const entry of slot.textures) if (entry.resource === resource) entry.resource = null;
+                for (const entry of slot.geometry) if (entry.resource === resource) entry.resource = null;
             }
         }
         for (const entry of this._debugTextures.values()) if (entry.resource === resource) entry.resource = null;
@@ -1822,8 +1822,8 @@ export class CjsAvatarDoll extends IRoot
         {
             for (const slot of slots.values())
             {
-                for (const entry of slot.textures.values()) if (entry.resource === resource) return true;
-                for (const entry of slot.geometry.values()) if (entry.resource === resource) return true;
+                for (const entry of slot.textures) if (entry.resource === resource) return true;
+                for (const entry of slot.geometry) if (entry.resource === resource) return true;
             }
         }
         return false;

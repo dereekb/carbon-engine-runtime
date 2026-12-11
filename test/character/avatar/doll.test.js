@@ -83,7 +83,7 @@ function Slot(geometry, textures)
 /** Every resource a slot holds. */
 function Held(slot)
 {
-    return [ ...slot.textures.values(), ...slot.geometry.values() ].map(entry => entry.resource);
+    return [ ...slot.textures, ...slot.geometry ].map(entry => entry.resource);
 }
 
 /** The resources this doll is linked to, as a set. */
@@ -113,7 +113,7 @@ test("slots round-trip, link what they hold, and a slot set over a filled one dr
     assert.equal(doll.GetSlot("body"), body);
     const [ texture0, texture1, carrier ] = Held(body);
     assert.ok(texture0 && texture1 && carrier, "each path is requested through resMan");
-    assert.deepEqual([ ...body.textures.values(), ...body.geometry.values() ].map(entry => entry.path), [ ...textures, geometry ]);
+    assert.deepEqual([ ...body.textures, ...body.geometry ].map(entry => entry.path), [ ...textures, geometry ]);
     assert.deepEqual(Linked(manager, doll), new Set([ texture0, texture1, carrier ]));
 
     await Promise.all([ texture0, texture1, carrier ].map(resource => manager.Ready(resource)));
@@ -124,7 +124,7 @@ test("slots round-trip, link what they hold, and a slot set over a filled one dr
 
     // Another part type holds the first texture too; a link is one per owner and resource.
     doll.SetSlot("head", Slot(null, [ textures[0] ]));
-    assert.equal(doll.GetSlot("head").textures.get(textures[0]).resource, texture0, "one handle per path");
+    assert.equal(doll.GetSlot("head").GetTextureByPath(textures[0]).resource, texture0, "one handle per path");
 
     // The body slot is replaced by one holding only the second texture: the geometry's link goes, the first
     // texture's stays for the head, the second's is renewed.
@@ -155,19 +155,19 @@ test("an expired resource empties its slot and keeps its path; the next use requ
     const held = Held(body);
     await Promise.all([ ...held, model.geometryRes ].map(resource => manager.Ready(resource)));
     assert.equal(doll.IsGood(), true);
-    const paths = [ ...body.textures.values(), ...body.geometry.values() ].map(entry => entry.path);
+    const paths = [ ...body.textures, ...body.geometry ].map(entry => entry.path);
 
     // Expiry empties every entry and the model's geometry, and keeps every path.
     run.Expire();
     assert.deepEqual(Held(body), [ null, null, null ]);
-    assert.deepEqual([ ...body.textures.values(), ...body.geometry.values() ].map(entry => entry.path), paths);
+    assert.deepEqual([ ...body.textures, ...body.geometry ].map(entry => entry.path), paths);
     assert.equal(model.geometryRes, null);
     assert.equal(model.geometryResPath, geometry);
     assert.deepEqual(manager.notify.GetByOwner(doll), []);
 
     // A use requests the one entry again, the same handle, linked again.
     assert.equal(doll.GetTexture("body", textures[1]), held[1]);
-    assert.equal(body.textures.get(textures[1]).resource, held[1]);
+    assert.equal(body.GetTextureByPath(textures[1]).resource, held[1]);
     assert.deepEqual(Linked(manager, doll), new Set([ held[1] ]));
 
     // IsGood requests the rest again, never throws, and the doll is the same.
@@ -197,7 +197,7 @@ test("a morph-baked geometry is baked again once per reload, and once when reque
 
     const body = Slot(geometry, textures);
     doll.SetSlot("body", body);
-    const carrier = body.geometry.get(geometry).resource;
+    const carrier = body.GetGeometryByPath(geometry).resource;
     await Promise.all(Held(body).map(resource => manager.Ready(resource)));
     assert.equal(bakes.length, 1, "baked once the geometry is good; no texture bakes");
     assert.deepEqual(bakes[0], [ doll, carrier, morphs ]);
@@ -211,7 +211,7 @@ test("a morph-baked geometry is baked again once per reload, and once when reque
 
     bakes.length = 0;
     run.Expire();
-    assert.equal(body.geometry.get(geometry).resource, null);
+    assert.equal(body.GetGeometryByPath(geometry).resource, null);
     assert.equal(doll.GetGeometry("body", geometry), carrier);
     assert.equal(bakes.length, 1, "requested again while prepared: the link's rebuild bakes once");
 

@@ -203,7 +203,7 @@ test("a layer's paths, requested through a doll, reach IsGood", { skip: resource
     }
     assert.ok(seen.size > 10, "every composing part type has an option with layers: " + Array.from(seen).join(", "));
 
-    const held = Array.from(seen).flatMap(name => Array.from(doll.GetSlot(name).textures.values(), entry => entry.resource));
+    const held = Array.from(seen).flatMap(name => Array.from(doll.GetSlot(name).textures, entry => entry.resource));
     await Promise.all(held.map(resource => manager.Ready(resource)));
     assert.equal(doll.IsGood(), true);
 });
