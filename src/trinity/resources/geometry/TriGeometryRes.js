@@ -9,7 +9,6 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
 // Source: trinity/trinity/Resources/TriGeometryRes_Blue.cpp
 import { type, meta, SettingApplies, SettingCategory } from "#schema";
-import { TriSettingsRegistrar } from "../../core/TriSettingsRegistrar.js";
 import { box3 } from "#math/box3";
 import { triangleNormalTo } from "#math/mesh";
 import { ray3 } from "#math/ray3";
@@ -154,15 +153,24 @@ function HalfToFloat(h)
 export class TriGeometryRes extends BlueAsyncRes
 {
   /**
-   * g_eveIsAudioOcclusionGeometryEnabled (TriGeometryRes.cpp:24-25): the
-   * "eveIsAudioOcclusionGeometryEnabled" setting, registered after the class (a resource class carries no decorators).
+   * g_eveIsAudioOcclusionGeometryEnabled (TriGeometryRes.cpp:24-25): the "eveIsAudioOcclusionGeometryEnabled"
+   * setting.
    */
+  @be.setting({
+    name: "eveIsAudioOcclusionGeometryEnabled",
+    category: SettingCategory.AUDIO
+  })
   static eveIsAudioOcclusionGeometryEnabled = false;
 
   /**
    * g_eveAudioOcclusionLodFallback (TriGeometryRes.cpp:27-29): meshes without an authored audio
-   * occlusion mesh use their lowest LOD instead. The "eveAudioOcclusionLodFallback" setting, registered after the class.
+   * occlusion mesh use their lowest LOD instead. The "eveAudioOcclusionLodFallback" setting.
    */
+  @be.setting({
+    name: "eveAudioOcclusionLodFallback",
+    category: SettingCategory.AUDIO,
+    applies: SettingApplies.LOAD
+  })
   static eveAudioOcclusionLodFallback = true;
 
   /**
@@ -2941,14 +2949,3 @@ be.define({
 })(TriGeometryRes);
 // MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).
-
-// A resource class carries no decorators, so its settings register here (TriGeometryRes.cpp:24-29).
-new TriSettingsRegistrar(TriGeometryRes, "eveIsAudioOcclusionGeometryEnabled", {
-  name: "eveIsAudioOcclusionGeometryEnabled",
-  category: SettingCategory.AUDIO
-});
-new TriSettingsRegistrar(TriGeometryRes, "eveAudioOcclusionLodFallback", {
-  name: "eveAudioOcclusionLodFallback",
-  category: SettingCategory.AUDIO,
-  applies: SettingApplies.LOAD
-});
