@@ -537,10 +537,6 @@ export class EveChildExplosion extends EveChildContainer
           {
             for (const item of value) if (item) stack.push(item);
           }
-          else if (row.collection === "map")
-          {
-            if (value instanceof Map) for (const item of value.values()) if (item) stack.push(item);
-          }
           else stack.push(value);
         }
       }

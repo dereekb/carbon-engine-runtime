@@ -92,7 +92,6 @@ export const GRAPH_TRAITS = {
   rawStruct: scalar(VARTYPE.RAWSTRUCT),
   list: scalar(VARTYPE.IROOT),
   structList: scalar(VARTYPE.IROOT),
-  map: scalar(VARTYPE.IROOT),
   values: scalar(VARTYPE.VALUES),
   array: scalar(VARTYPE.STD_VECTOR)
 };

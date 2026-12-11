@@ -406,8 +406,9 @@ export class GraphUpdater
    * Carbon: IRootWriter::WriteMembers' IROOT case (blue/src/IRootWriter.cpp:103-135): a list, a dict, a structure
    * list, or an embedded object written with its default.
    *
-   * @adapted a plain array or a Map cannot be cast, so the row's collection says what it holds; a wrapped member
-   *   holds its wrapper's value, which is its row's `ConvertToValues`.
+   * @adapted a plain array cannot be cast, so the row's collection says what it holds; a wrapped member holds its
+   *   wrapper's value, which is its row's `ConvertToValues`. No member holds a dict (member-type-vocabulary, the
+   *   Map/Set row), so Carbon's dict case has nothing to write.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @param {object} value The embedded member.
    * @param {*} defaults The default's value of the member.
@@ -422,7 +423,6 @@ export class GraphUpdater
       if (this._level !== 0) this._sources.set(values, value);
       return values;
     }
-    if (entry.collection === "map") return this._WriteDict(value);
     if (this._QueryThisInterface(value, IBlueStructureList) !== null)
     {
       const values = this._WriteStructureList(value);
@@ -453,20 +453,6 @@ export class GraphUpdater
         values._guid = item.GetGuid();
       items.push(values);
     }
-    return items;
-  }
-
-  /**
-   * Carbon: IRootWriter::WriteDict (blue/src/IRootWriter.cpp:256-268): each key, then its object as a pointer.
-   *
-   * @adapted a Map's entries, and the values keyed by name, where Carbon writes alternating keys and objects.
-   * @param {Map<string, ?object>} dict The dictionary.
-   * @returns {object} The objects' values by key.
-   */
-  _WriteDict(dict)
-  {
-    const items = {};
-    for (const [ key, item ] of dict) items[key] = this._WriteIRoot__Pointer(item);
     return items;
   }
 
@@ -798,7 +784,7 @@ export class GraphUpdater
 
   /**
    * Ours: one member from its values, by its type as `_WriteMember` writes it: a value converted and stored when it
-   * differs, an embedded object updated in place, a pointer matched or made, a list, dict or structure list updated
+   * differs, an embedded object updated in place, a pointer matched or made, a list or structure list updated
    * through its own doors. CHARARRAY and PYOBJECTPTR, which the writer cannot write, are not read.
    *
    * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is converted by
@@ -851,7 +837,6 @@ export class GraphUpdater
           return true;
         }
         if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(object, entry, current, value, null, null, createdOwner);
-        if (entry.collection === "map") return this._UpdateDict(current, value);
         if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value, createdOwner);
         if (entry.collection !== null) return this._UpdateList(object, entry, current, value, entry.edgeType, null, createdOwner);
         if (Object.hasOwn(value, "_guid") && !this._Matches(current, value))
@@ -1324,25 +1309,6 @@ export class GraphUpdater
       return true;
     }
     return this._UpdateList(object, member, current, values, member.item.edgeType, member.item, createdOwner);
-  }
-
-  /**
-   * Ours: a dict's objects from its values, each key matching the object it holds; the dict's entries replaced only
-   * when they changed.
-   *
-   * @adapted JavaScript maps retain their keys while values resolve object identities.
-   * @param {Map<string, ?object>} dict The dict.
-   * @param {object} values Its objects' values by key.
-   * @returns {boolean} Whether its entries changed.
-   */
-  _UpdateDict(dict, values)
-  {
-    const keys = Object.keys(values), next = keys.map(key => this._UpdateObject(dict.get(key) ?? null, values[key]));
-    if (keys.length === dict.size && keys.every((key, i) => dict.has(key) && dict.get(key) === next[i])) return false;
-
-    dict.clear();
-    for (let i = 0; i < keys.length; i++) dict.set(keys[i], next[i]);
-    return true;
   }
 
   /**

@@ -155,19 +155,14 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
         }
     }
 
-    // Records the file nests (a map's values, a list's items, one member's record) normalize by their own class, so
+    // Records the file nests (a list's items, one member's record) normalize by their own class, so
     // their list forms apply too (a material set's materials, each with its attributes' colours).
     for (const [ key, value ] of Object.entries(result))
     {
         const type = fields.get(key);
         if (!type || value === null || typeof value !== "object") continue;
         const nested = (item, Item) => IsPlainRecord(item) ? normalizeCharacterYamlValues(Item, item, sourceLists) : item;
-        if (type.collection === "map")
-        {
-            const Item = RecordClass(type);
-            if (Item && IsPlainRecord(value)) result[key] = Object.fromEntries(Object.entries(value).map(([ name, item ]) => [ name, nested(item, Item) ]));
-        }
-        else if (type.collection === "list" && type.structClass === null)
+        if (type.collection === "list" && type.structClass === null)
         {
             const Item = RecordClass(type);
             if (Item && Array.isArray(value)) result[key] = value.map(item => nested(item, Item));

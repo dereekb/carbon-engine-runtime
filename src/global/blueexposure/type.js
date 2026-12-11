@@ -77,7 +77,6 @@ export const type = {
     list: (itemType, options) => collectionDecorator("list", itemType, options),
     mat3: valueTypeDecorator("mat3"),
     mat4: wrappableTypeDecorator("mat4"),
-    map: valueType => fieldDecorator("type", { kind: "map", valueType }),
     /**
      * Carbon's IROOTPTR: a pointer to an object of the class; the same kind
      * as `object.ref`.
@@ -194,7 +193,6 @@ function RejectRetiredTypeKinds(type)
     if (!type || typeof type !== "object") return;
     if (Object.hasOwn(type, "owned")) throw new TypeError("Type ownership is retired; list the member in its class define bag under notOwned.");
     RejectRetiredTypeKinds(type.itemType);
-    RejectRetiredTypeKinds(type.valueType);
 }
 
 /**
@@ -510,7 +508,7 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
  * A declared container's interface, the member's IID in Carbon (BlueTypeTraits.h:376-389), which Carbon's reader
  * casts the member to (IRootReader.cpp:161-188). A std::vector or std::set member has no Blue interface.
  */
-const CONTAINER_IIDS = Object.freeze({ list: "IList", map: "IBlueDict" });
+const CONTAINER_IIDS = Object.freeze({ list: "IList" });
 
 /** The graph type of a std::vector's item row, by the edge that holds its objects. */
 const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", weak: "rootWeak" });
@@ -533,14 +531,14 @@ function isTypeName(name)
 }
 
 /**
- * The class a declared object type holds: a reference's or embed's class, a container's item or value class.
+ * The class a declared object type holds: a reference's or embed's class, a container's item class.
  *
  * @param {object} type The declared type.
  * @returns {string|Function|null} The class or its registered name, or null.
  */
 function heldClass(type)
 {
-  const item = type.kind === "list" || type.kind === "array" ? type.itemType : type.kind === "map" ? type.valueType : undefined;
+  const item = type.kind === "list" || type.kind === "array" ? type.itemType : undefined;
   if (item === undefined) return type.className ?? null;
   // A type name is no class: `type.array("rootRef")` holds any object, `type.array("uint32")` none.
   if (typeof item === "string") return isTypeName(item) ? null : item;
@@ -548,26 +546,7 @@ function heldClass(type)
 }
 
 /**
- * The classes a map of objects holds, or undefined when the member is not a map of objects. A value named by its
- * object type (`type.map("rootRef")`, `{ kind: "rootRef" }` with no class) holds any object: no names.
- *
- * @param {object} type The declared type.
- * @returns {string[]|undefined} The class names.
- */
-function mapValueClasses(type)
-{
-  if (type.kind !== "map") return undefined;
-  const value = type.valueType;
-  if (value === "rootRef" || (value?.kind === "rootRef" && !value.className)) return [];
-  // A constructor names its class, as `heldClass` and `declaredTypes` read one.
-  // By its own name only: a class its define has not named yet (itself, or one defined later) stays its constructor,
-  // which the build names (ClassInfo._nameRowClasses).
-  const name = typeof value === "function" ? getOwnClassName(value) ?? value : typeof value === "string" ? value : value?.kind === "rootRef" ? value.className : undefined;
-  return name === undefined || isTypeName(name) ? undefined : [ name ];
-}
-
-/**
- * What a map or list of plain values holds on the graph: a type name, or a nested list of one.
+ * What a list of plain values holds on the graph: a type name, or a nested list of one.
  *
  * @param {string|object|undefined} item The declared item.
  * @returns {string|object|undefined} The graph's item, or undefined when it is not plain.
@@ -628,8 +607,6 @@ function edgeKindOf(type, key)
 function graphMemberOf(type, key)
 {
   const kind = type.kind;
-  const mapClasses = mapValueClasses(type);
-  if (mapClasses !== undefined) return { type: "map", edge: { kind: "ref", collection: "map", type: mapClasses } };
   const item = valuesItem(type);
   // A ported std::vector is the graph's `array`, of values or objects; its item row says which.
   if (item !== null) return { type: kind === "array" ? "array" : "values", item, collection: kind, length: type.length, edge: null };
@@ -638,7 +615,7 @@ function graphMemberOf(type, key)
   // A typed array is named for its constructor (`Float32Array` is `float32Array`); one declared without it has none.
   const name = kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : kind;
   return {
-    type: isTypeName(name) && (edge || (name !== "map" && name !== "list" && name !== "array")) ? name : undefined,
+    type: isTypeName(name) && (edge || (name !== "list" && name !== "array")) ? name : undefined,
     // A std::vector's objects are each held as an object member of its edge is.
     item: kind === "array" && edge ? { type: VECTOR_ITEM_TYPES[edge], edge: { kind: edge, type: declaredTypes(type) } } : undefined,
     length: type.length,
@@ -752,7 +729,7 @@ function declaredTypes(type)
  * what it holds) and the graph's (`graph`, its definition's type facts). The one translation of a declared type. A
  * type with no VARTYPE gives INVALID, so reading it gives Carbon's "Invalid attribute type".
  *
- * `collection` is how JavaScript stores a container member ("list", "array", "map"), and `edgeType` the
+ * `collection` is how JavaScript stores a container member ("list", "array"), and `edgeType` the
  * classes an object member may hold, both as the graph holds them; `iid` is the interface Carbon's member has, or
  * the wrapper class of a wrapped member, which `wrappedClass` names too.
  *
@@ -823,7 +800,7 @@ function declaredMemberType(declared, key = undefined)
   else if (Object.hasOwn(CONTAINER_IIDS, kind))
   {
     // A ported std::vector never reaches here: its trait (`array`, STD_VECTOR) answers above, whatever it holds.
-    let itemType = kind === "map" ? type.valueType : type.itemType;
+    let itemType = type.itemType;
     // A container of values (`type.vec4.list()`) has a VARTYPE of ours, its graph type's: Carbon exposes no
     // container of values. A set of values has none.
     if (isValueItem(itemType))

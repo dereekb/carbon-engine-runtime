@@ -11,9 +11,8 @@ import { ITr2EffectValue } from "./ITr2EffectValue.js";
 // bases instead - a universal values hierarchy -
 // carrying the same methods under names Carbon does not have. The methods
 // therefore worked and the CONTRACT did not exist, so nothing could ask for it:
-// `Tr2MaterialParameterStore.parameters` declares `@type.map(
-// "ITriEffectParameter" )` (Tr2MaterialParameterStore.js:30, Carbon's
-// `PITriEffectParameterDict`) and that name resolved to null.
+// `Tr2MaterialParameterStore.parameters`, Carbon's `PITriEffectParameterDict`,
+// named "ITriEffectParameter" as its item class, and that name resolved to null.
 //
 // Carbon derives this from ITr2EffectValue, whose module here carries only its
 // ResourceFlags word - the interface itself has no members we need. The three

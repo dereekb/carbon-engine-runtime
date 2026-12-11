@@ -918,8 +918,9 @@ export class BlueVariable
    * Carbon: AreEqual<IROOT> (blueexposure/BlueVariable.cpp:274-314): two empty lists, two empty dicts or two empty
    * structure lists are equal; any other embedded object is not.
    *
-   * @adapted A list or structure-list member holds an array or a list object with `length`, a dict member a Map; the
-   *   row's collection says which, where Carbon casts to IList, IBlueDict or IBlueStructureList.
+   * @adapted A list or structure-list member holds an array or a list object with `length`; the row's collection says
+   *   which, where Carbon casts to IList or IBlueStructureList. No member holds a dict (member-type-vocabulary, the
+   *   Map/Set row), so Carbon's IBlueDict case has nothing to compare.
    * @param {object} entry The row.
    * @param {*} a A value.
    * @param {*} b A value.
@@ -933,8 +934,6 @@ export class BlueVariable
       case "list":
       case "array":
         return a.length === 0 && b.length === 0;
-      case "map":
-        return a.size === 0 && b.size === 0;
       default:
         return false;
     }
@@ -996,7 +995,6 @@ export class BlueVariable
     }
     if ((from !== null && ClassInfo.hasData(from.constructor)) || (to !== null && ClassInfo.hasData(to.constructor)))
       return copier.CopyTo(from, to) !== null;
-    if (entry.collection === "map") return BlueVariable._copyObjectMap(to, from, copier);
     return BlueVariable._copyObjectList(entry, to, from, copier);
   }
 
@@ -1033,26 +1031,6 @@ export class BlueVariable
       {
         copier._Unlock(copy);
       }
-    }
-    return true;
-  }
-
-  /**
-   * BlueDict.h:67-76,334-356: release existing entries, then keep each successful copy's returned reference.
-   * @adapted JavaScript Map stores the entries; failed child copies are skipped as in Carbon.
-   * @param {Map} to Existing destination storage.
-   * @param {Map} from Source storage.
-   * @param {object} copier Active copier.
-   * @returns {boolean} True.
-   */
-  static _copyObjectMap(to, from, copier)
-  {
-    for (const value of to.values()) copier._Unlock(value);
-    to.clear();
-    for (const [key, value] of from)
-    {
-      const copy = copier.CopyTo(value, null);
-      if (copy !== null) to.set(key, copy);
     }
     return true;
   }

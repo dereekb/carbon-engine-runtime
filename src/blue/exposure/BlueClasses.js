@@ -862,20 +862,20 @@ export class BlueClasses extends IBlueClasses
    * `EnumerateChildren( obj, onAttribute, onListItem, onDictItem, filter )`: one object's children. Walks each
    * class's member table along `mParentClassInfo`, the object's class first; a member that holds an object and passes
    * `filter` gives its object to `onAttribute`, and a collection member gives each object it holds to `onListItem`
-   * (list, array, set) or `onDictItem` (map). A null member or item is skipped.
+   * (list, array, set). A null member or item is skipped. `onDictItem` is Carbon's, for a dictionary's items; no member
+   * holds a dictionary (member-type-vocabulary, the Map/Set row), so it is not called.
    *
    * Carbon: EnumerateChildren (blueexposure/include/Find.h:67)
    *
    * @adapted Carbon reaches a list's items through the list object's own IList or IBlueDict interface
    *   (Find.h:95-135); a JavaScript collection is the member's storage, not an object reached as a child, so its items
-   *   are given here, from the member that holds it, with the row and the collection, and a map item with its key
-   *   where Carbon passes its position. A walk rooted at a list or dictionary does not enumerate its items, where
+   *   are given here, from the member that holds it, with the row and the collection. A walk rooted at a list or dictionary does not enumerate its items, where
    *   Carbon walks the object's interface table (Find.h:95-135). `type` is the class whose table holds the row; the
    *   offset is 0.
    * @param {object} obj Object whose immediate children are enumerated.
    * @param {function(object, Function, object, number): void} onAttribute Direct member child, its class, row and offset.
    * @param {function(object, number, object, (Array<*>|Set<*>)): void} onListItem List or set item, its index, row and collection.
-   * @param {function(object, *, object, (Map<*, *>|object)): void} onDictItem Map value, its key, row and map.
+   * @param {function(object, *, object, object): void} onDictItem A dictionary item, its key, row and dictionary: not called.
    * @param {function(object): boolean} filter Row test, given each member's row that holds objects.
    * @returns {void}
    * @throws {TypeError} For a null obj, which Carbon dereferences unchecked (`obj->ClassType()`, Find.h:72).
@@ -927,7 +927,7 @@ export class BlueClasses extends IBlueClasses
    * @param {object} row The member's row.
    * @param {function(object, Function, object, number): void} onAttribute Direct member child.
    * @param {function(object, number, object, (Array<*>|Set<*>)): void} onListItem List or set item.
-   * @param {function(object, *, object, (Map<*, *>|object)): void} onDictItem Map value.
+   * @param {function(object, *, object, object): void} onDictItem A dictionary item: not called.
    * @param {function(object): boolean} filter Row test.
    * @returns {void}
    */
@@ -957,20 +957,6 @@ export class BlueClasses extends IBlueClasses
           if (entry && entry.value !== null && typeof entry.value === "object") onListItem(entry.value, i, row, value);
         }
         return;
-      }
-
-      case "map":
-      {
-        if (value instanceof Map)
-        {
-          for (const [ key, item ] of value) if (item !== null && typeof item === "object") onDictItem(item, key, row, value);
-          return;
-        }
-        for (const key of Object.keys(value))
-        {
-          const item = Object.getOwnPropertyDescriptor(value, key).value;
-          if (item !== null && typeof item === "object") onDictItem(item, key, row, value);
-        }
       }
     }
   }
