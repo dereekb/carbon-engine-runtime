@@ -32,8 +32,9 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
 /**
  * Allocates frame time for managers and object walks. Carbon's BlueOS pump ticks managers that spend their own
  * time slices. The scheduler writes each registered manager's slice to its existing budget member at frame start
- * and counts reported time over that slice against the walks. Blue's Tick starts each frame with Tick; no manager
- * or walk is added yet, and nothing reports usage. The walks share a time allowance whose
+ * and counts reported time over that slice against the walks. Blue's Tick starts each frame with Tick. The desMan is
+ * a manager, and its claims walks run through `Run` (scheduler page step 7); nothing reports usage yet. The walks
+ * share a time allowance whose
  * initial value is `max(0, walks' slices - overrun so far this frame)`. Each walk can spend up to its remaining
  * slice from the shared balance. A whole walk runs when the root's last walk
  * cost, kept in the root's `__cjs`, fits; a resumable one while anything is left. A walk that has had `deadline`
@@ -43,6 +44,12 @@ import { CjsGraphState } from "../../global/graph/CjsGraphState.js";
  */
 export class CjsBlueScheduler
 {
+  /**
+   * The walker, supplied by Blue's composition.
+   * @type {?import("./CjsBlueTraversal.js").CjsBlueTraversal}
+   */
+  traversal = null;
+
   /**
    * The managers, in the order they were added.
    * @type {CjsBlueSchedulerManager[]}
@@ -81,16 +88,31 @@ export class CjsBlueScheduler
    * @param {number} slice Its slice in milliseconds, above 0, such as Carbon's 1 ms for pending deletes
    *   (BlueClasses.cpp:241) or 5 ms for resMan's main thread (BlueResMan.cpp:78).
    * @param {number} unit Milliseconds in one unit of `member`: 1 for milliseconds, 1000 for seconds.
-   * @returns {void}
+   * @returns {CjsBlueSchedulerManager} Its entry, whose `slice` a setting may own.
    */
   AddManager(manager, member, slice, unit)
   {
-    this._managers.push({
+    const entry = {
       manager,
       member,
       slice,
       unit
-    });
+    };
+    this._managers.push(entry);
+    return entry;
+  }
+
+  /**
+   * Walks a plan whole from each root, now. It is the one place a manager's walk runs: a manager hands the scheduler
+   * its walk and never walks the graph itself (scheduler page, Keep-alive, cppctamber 2026-12-03). Merging other due
+   * walks of the same root into it comes with keep-alive (step 8).
+   * @param {import("./CjsBlueTraversalPlan.js").CjsBlueTraversalPlan} plan The plan, such as the desMan's claims plan.
+   * @param {Iterable<object>} roots The roots, such as the scene list.
+   * @returns {void}
+   */
+  Run(plan, roots)
+  {
+    for (const root of roots) this.traversal.Walk(root, plan);
   }
 
   /**

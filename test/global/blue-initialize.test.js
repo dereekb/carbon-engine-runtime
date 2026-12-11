@@ -27,7 +27,7 @@ function isolated(t, log)
 test("Blue composition attaches one callback manager and does not initialize the desMan on import", () =>
 {
   assert.equal(blue.callbackMan, BeCallbackMan);
-  assert.equal(blue.desMan._traversal, null);
+  assert.equal(blue.desMan._scheduler, null);
   assert.equal(blue.desMan._claimsPlan, null);
   assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), false);
   assert.equal("audio" in blue, false, "audio is the library's, not Blue's");
@@ -81,7 +81,8 @@ test("explicit global startup initializes actual core owners without loading dom
     assert.equal(blue.callbackMan, BeCallbackMan);
     assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
     assert.equal(blue.os.IsRegisteredForTicks(BeCallbackMan._ticker), true);
-    assert.equal(blue.desMan._traversal, blue.traversal);
+    assert.equal(blue.desMan._scheduler, blue.scheduler);
+    assert.equal(blue.scheduler.traversal, blue.traversal);
     assert.equal(blue.desMan._scenes, blue.scenes);
     assert.notEqual(blue.desMan._claimsPlan, null);
     assert.equal("sof" in blue, false, "the SOF is the library's");

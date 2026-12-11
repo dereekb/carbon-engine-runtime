@@ -1,10 +1,10 @@
-import { CjsGraphState } from "../../src/global/graph/CjsGraphState.js";
+import { CjsGraphState } from "../../npm/dist/global/graph/CjsGraphState.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ICjsGraphRoot } from "../../src/global/graph/index.js";
-import { CjsBlueScheduler } from "../../src/blue/services/CjsBlueScheduler.js";
-import { CjsBlueDesMan } from "../../src/blue/exposure/CjsBlueDesMan.js";
-import { CjsBlueTraversal } from "../../src/blue/services/CjsBlueTraversal.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/index.js";
+import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
+import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
 
 const whole = { resumable: false };
 const resumable = { resumable: true };
@@ -200,4 +200,23 @@ test("RecordWalk writes its root state without the legacy Graph helper", () =>
   scheduler.RecordWalk(plan, root, 1);
   assert.equal(root.__cjs.walkCost, 1);
   assert.equal(scheduler.GetWalkTime(plan, root), Infinity);
+});
+
+test("Run walks the plan whole from each root, through its traversal", () =>
+{
+  const scheduler = new CjsBlueScheduler(), walked = [], plan = { resumable: false }, roots = [ {}, {} ];
+  scheduler.traversal = { Walk: (root, given) => walked.push([ root, given ]) };
+  scheduler.Run(plan, roots);
+  assert.deepEqual(walked, [ [ roots[0], plan ], [ roots[1], plan ] ]);
+});
+
+test("AddManager answers its entry, and a changed slice reaches the budget member at the next Tick", () =>
+{
+  const scheduler = new CjsBlueScheduler(), manager = { budget: 0 };
+  const entry = scheduler.AddManager(manager, "budget", 1, 1);
+  scheduler.Tick();
+  assert.equal(manager.budget, 1);
+  entry.slice = 4;
+  scheduler.Tick();
+  assert.equal(manager.budget, 4);
 });

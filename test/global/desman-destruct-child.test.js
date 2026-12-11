@@ -8,11 +8,14 @@ import { IRoot, BlueList, IListNotify, INotify } from "../../npm/dist/blue/index
 import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 import { CjsBlueTraversal } from "../../npm/dist/blue/services/CjsBlueTraversal.js";
+import { CjsBlueScheduler } from "../../npm/dist/blue/services/CjsBlueScheduler.js";
 
 async function makeManager()
 {
   const manager = new CjsBlueDesMan();
-  await manager.Initialize({ traversal: new CjsBlueTraversal(), scenes: [] });
+  const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
+  scheduler.traversal = traversal;
+  await manager.Initialize({ traversal, scheduler, scenes: [] });
   return manager;
 }
 

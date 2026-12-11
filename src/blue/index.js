@@ -184,6 +184,12 @@ blue.scheduler = new CjsBlueScheduler();
 blue.desMan = new CjsBlueDesMan();
 blue.classes.graph.desMan = blue.desMan;
 blue.classes.graph.traversal = blue.traversal;
+blue.scheduler.traversal = blue.traversal;
+
+// The desMan's pass time is the scheduler's to set: a goal, not a rule (settings plan section 2; scheduler page
+// step 7). Carbon's default is 1 ms (BlueClasses.cpp:241).
+registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
+  { name: "desManMaxTimeForPendingDeletes", category: SettingCategory.RESOURCES }, false);
 export * from "./interfaces/Tr2DebugColor.js";
 export * from "./interfaces/Tr2DebugObjectReference.js";
 export * from "./interfaces/ITr2DebugRenderer2.js";

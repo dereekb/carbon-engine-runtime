@@ -129,10 +129,23 @@ test("an ended scene is dropped from the list before the walk", t =>
   assert.equal(lost.IsDestructed(), true, "the ended scene's member is not a claim");
 });
 
+test("a waiting object's claims walk runs through the scheduler, over the scene list (scheduler page step 7)", t =>
+{
+  const lost = make("lost");
+  addScene(t);
+  const run = t.mock.method(blue.scheduler, "Run");
+  desMan._QueueDelete(lost, null);
+  blue.Tick();
+  assert.equal(run.mock.callCount(), 1);
+  assert.equal(run.mock.calls[0].arguments[0], desMan._claimsPlan);
+  assert.equal(run.mock.calls[0].arguments[1], blue.scenes);
+  assert.equal(lost.IsDestructed(), true);
+});
+
 test("with nothing pending, no claims walk runs", t =>
 {
   addScene(t);
-  const walk = t.mock.method(desMan._traversal, "Walk");
+  const walk = t.mock.method(blue.traversal, "Walk");
   const begun = desMan._claimsWalksBegun;
   blue.Tick();
   assert.equal(walk.mock.callCount(), 0);
@@ -143,8 +156,8 @@ test("the walk's cost does not use up the pending deletes' time", t =>
 {
   const first = make("first"), second = make("second");
   addScene(t);
-  const original = desMan._traversal.Walk;
-  t.mock.method(desMan._traversal, "Walk", function (root, plan)
+  const original = blue.traversal.Walk;
+  t.mock.method(blue.traversal, "Walk", function (root, plan)
   {
     const end = performance.now() + 5;
     while (performance.now() < end);
@@ -186,4 +199,14 @@ test("the library's Tick is Blue's", async t =>
   const tick = t.mock.method(blue, "Tick", () => {});
   cjs.Tick();
   assert.equal(tick.mock.callCount(), 1);
+});
+
+test("the desMan's pass time is the scheduler's setting desManMaxTimeForPendingDeletes, 1 ms by default", t =>
+{
+  const before = blue.settings.GetValues().resources.desManMaxTimeForPendingDeletes;
+  t.after(() => blue.settings.SetValues({ desManMaxTimeForPendingDeletes: before }));
+  assert.equal(before, 1, "Carbon's 1 ms (BlueClasses.cpp:241)");
+  blue.settings.SetValues({ desManMaxTimeForPendingDeletes: 3 });
+  blue.scheduler.Tick();
+  assert.equal(desMan.maxTimeForPendingDeletes, 3);
 });

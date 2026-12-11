@@ -84,8 +84,8 @@ export class CjsBlueDesMan
   /** Non-root native values have no __cjs field; remember their ending without retaining them. @type {WeakSet<object>} */
   _endedValues = new WeakSet();
 
-  /** Whole-walk machinery supplied by Blue composition. @type {?import("../services/CjsBlueTraversal.js").CjsBlueTraversal} */
-  _traversal = null;
+  /** The scheduler, supplied by Blue composition: the claims walks run through it. @type {?import("../services/CjsBlueScheduler.js").CjsBlueScheduler} */
+  _scheduler = null;
 
   /** Scene list supplied by Blue composition: the claims pass's roots. @type {?import("./CjsBlueScenes.js").CjsBlueScenes} */
   _scenes = null;
@@ -100,9 +100,9 @@ export class CjsBlueDesMan
    */
   async Initialize(blue)
   {
-    this._traversal = blue.traversal;
+    this._scheduler = blue.scheduler;
     this._scenes = blue.scenes;
-    this._claimsPlan = this._traversal.CreateClaimsPlan((object, parent) =>
+    this._claimsPlan = blue.traversal.CreateClaimsPlan((object, parent) =>
     {
       if (parent !== null) this.Claim(object);
     });
@@ -403,7 +403,7 @@ export class CjsBlueDesMan
 
   /**
    * The scene-wide claims pass. When an object waits for the scene-wide claims walk, it has the scene list drop
-   * ended scenes, then walks every scene whole between BeginClaimsWalk and EndClaimsWalk. With none waiting it does
+   * ended scenes, then has the scheduler walk every scene whole between BeginClaimsWalk and EndClaimsWalk. With none waiting it does
    * nothing. It is apart from ProcessPendingDeletes, so the walk does not spend that pass's time; the walk is whole,
    * never sliced. The name is a working one: the plan's name for the claim is open.
    *
@@ -420,7 +420,7 @@ export class CjsBlueDesMan
 
     this._scenes.Update();
     this.BeginClaimsWalk();
-    for (const scene of this._scenes) this._traversal.Walk(scene, this._claimsPlan);
+    this._scheduler.Run(this._claimsPlan, this._scenes);
     this.EndClaimsWalk();
   }
 
@@ -497,7 +497,7 @@ export class CjsBlueDesMan
    */
   _ClaimBoundary(boundary)
   {
-    this._traversal.Walk(boundary, this._claimsPlan);
+    this._scheduler.Run(this._claimsPlan, [ boundary ]);
   }
 
   /**
