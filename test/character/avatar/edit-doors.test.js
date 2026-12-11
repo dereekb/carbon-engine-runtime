@@ -5,11 +5,12 @@
 // archetype part's sculpt list, round-tripping through the values a definition is read from and written to.
 //
 // Game files are never committed. The real-content tests read through tools-core's service and skip when it
-// is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
+// is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 // The old library's answers are a fixture, `fixtures/edit-doors/old-library.json.gz`
 // (`CjsCharacterLibraryManager.FetchSculptingLimits`, `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the
-// tuck states Graphene's rule makes over `FetchMeshDependants` and `FetchOptionPart`), written by
-// `fixtures/capture/edit-doors.mjs`.
+// tuck states Graphene's rule makes over `FetchMeshDependants` and `FetchOptionPart`), captured from the old library
+// at one client build (`fixtures/readFixture.js` names the runtime commit that can still capture). The content is read
+// at that build: a later build's new options are ones the old library never answered for.
 // No character library service is installed.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -23,6 +24,9 @@ import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 import { ReadFixture } from "./fixtures/readFixture.js";
 
+// Today's library's answers (captured at runtime cbde4be24), by sex, and the client build they were captured at.
+const today = ReadFixture("edit-doors", "old-library");
+process.env.CJS_CLIENT_BUILD = today.clientBuild;
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
@@ -57,9 +61,6 @@ async function Content(t)
     CjsAvatarFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
     const indexed = new Set(lines.map(line => line.slice(0, line.indexOf(","))));
-    // Today's library's answers (`fixtures/capture/edit-doors.mjs`, at runtime cbde4be24), by sex.
-    const today = ReadFixture("edit-doors", "old-library");
-    if (today.clientBuild !== resources.build) t.diagnostic("today's answers are build " + today.clientBuild + "'s; the content is build " + resources.build + "'s");
     return { today: today.answer, mgr, generic: mgr.GetGenericData(), indexed };
 }
 
