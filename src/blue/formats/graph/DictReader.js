@@ -1515,9 +1515,12 @@ export class DictReader extends IRoot
   }
 
   /**
-   * Keeps declared plain-record and deferred-reference destination context.
+   * Keeps declared plain-record and deferred-reference destination context. An object already in the slot goes to
+   * the desMan first, as IRootReaderBase::HandlePropertyIRootPtr unlocks it (blue/src/IRootReader.cpp:192-197),
+   * which Carbon's DictReader inherits (blue/src/DictReader.h:20-22).
    *
    * @adapted Retained dictionary values use BlueVariable extraction and declared storage.
+   * @adapted the old object goes to the desMan's ReleaseChild where Carbon unlocks it, as Unlock counts nothing here.
    * @param {object} holder Destination.
    * @param {string|number} key Slot.
    * @param {object} entry Row.
@@ -1525,6 +1528,10 @@ export class DictReader extends IRoot
    */
   _HandlePropertyIRootPtr(holder, key, entry)
   {
+    if (holder[key] !== null)
+    {
+      BeClasses.graph.desMan.ReleaseChild(entry, holder[key]);
+    }
     const obj = this._ReadIRootClass(holder, key, entry);
     if (obj !== null && !this.IsAccepted(obj, entry))
     {

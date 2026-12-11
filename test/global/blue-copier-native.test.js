@@ -44,7 +44,7 @@ test("Copier compares stored float bytes instead of AreEqual's tolerance", () =>
   assert.deepEqual(dest.changes, [ "value", "vector" ], "memcmp observes signed zero and distinct NaN payloads");
 });
 
-test("Copy<IROOTPTR> releases the temporary before the old child, after assigning the new reference", () =>
+test("Copy<IROOTPTR> releases the temporary before the old child, after assigning the new reference", t =>
 {
   const events = [];
   let owner;
@@ -54,6 +54,18 @@ test("Copy<IROOTPTR> releases the temporary before the old child, after assignin
     label = "copy";
     Unlock() { events.push([ this.label, owner.child === this ? "held" : "not held" ]); }
   }
+  // The old child goes to the desMan where Carbon's dstOld unlocks it (BlueVariable.cpp:419-425).
+  const release = blue.desMan.ReleaseChild;
+  blue.desMan.ReleaseChild = function (row, child, ...rest)
+  {
+    events.push([ child.label, owner.child === child ? "held" : "not held" ]);
+    return release.call(this, row, child, ...rest);
+  };
+  t.after(() =>
+  {
+    delete blue.desMan.ReleaseChild;
+    blue.desMan.ProcessAllPendingDeletes();
+  });
   meta.decorateField(Child, "value", type.int32);
   be.define({ name: "NativeCopierReleaseChild", inherit: [ IRoot ], members: [ [ be.ATTR, "value", be.PERSIST ] ] })(Child);
   class Owner extends IRoot { child = null; }

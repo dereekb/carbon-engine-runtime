@@ -1075,7 +1075,12 @@ export class ClassInfo
         || !(row.collection === null && row.type === VARTYPE.IROOTPTR
           || row.collection === "array" && row.type === VARTYPE.STD_VECTOR && row.item.type === VARTYPE.IROOTPTR)))
         throw new TypeError(`${info.classId}.${name}: notOwned requires an own ref or ref.array member.`);
-      for (const row of members) row.notOwned = true;
+      // A ref.array's items are released through its item row (BlueVariable.copy__values), so it says so too.
+      for (const row of members)
+      {
+        row.notOwned = true;
+        if (row.item !== null) row.item.notOwned = true;
+      }
     }
   }
 

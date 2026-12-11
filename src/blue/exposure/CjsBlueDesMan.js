@@ -161,17 +161,12 @@ export class CjsBlueDesMan
       {
         // BlueList erases before notifying. Notification failure cannot restore the released slot.
         try { held.Remove(position); }
-        finally
-        {
-          if (!row.notOwned && row.edgeKind !== "weak")
-            this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
-        }
+        finally { this.ReleaseChild(row, child, boundary, options); }
         return true;
       }
       held.splice(position, 1);
     }
-    if (!row.notOwned && row.edgeKind !== "weak")
-      this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
+    this.ReleaseChild(row, child, boundary, options);
     // BlueVariable.cpp:353-361 releases the old pointer during conversion, before BluePyWrap.cpp:937-952
     // tells INotify. A false/throwing notification therefore cannot cancel a successfully removed reference.
     if (row.collection === null && row.notify && !skipNotify)
@@ -180,6 +175,25 @@ export class CjsBlueDesMan
       if (notify !== null && notify.OnModified(member) === false) throw new TypeError(member);
     }
     return true;
+  }
+
+  /**
+   * Hands over a child its holder has let go: the slot no longer holds it, or is about to be written. A member that
+   * owns it queues it to wait for claims, a boundary member ends it now, and a weak or not-owned member's child is
+   * left alone. The caller writes the slot and notifies; this does neither. Carbon's smart pointer unlocks its old
+   * target, which queues itself at zero (RootRefLock::destroy, blueexposure/include/BlueClass.h:147-155).
+   * Modelled on: BlueSmartPtr assignment (blueexposure/include/BlueSmartPtr.h:118-132)
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The row that held it: the member's, or for
+   *   an item, its list's or container's item row.
+   * @param {object} child The child let go.
+   * @param {?object} [boundary=null] DestructChild's claims boundary.
+   * @param {?CjsDestructChildOptions} [options=null] DestructChild's removal arguments, for the child's OnDestruct.
+   * @returns {void}
+   */
+  ReleaseChild(row, child, boundary = null, options = null)
+  {
+    if (row.notOwned || row.edgeKind === "weak") return;
+    this._ReleaseValue(child, row.edgeKind, row.boundaries, boundary, options);
   }
 
   /**

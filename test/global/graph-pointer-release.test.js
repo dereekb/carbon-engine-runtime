@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, IRoot, INotify } from "../../npm/dist/blue/index.js";
+import { blue, IRoot, INotify, ClassInfo, DictReader, IRootReaderBase } from "../../npm/dist/blue/index.js";
 import { GraphUpdater } from "../../npm/dist/blue/exposure/GraphUpdater.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
@@ -82,6 +82,30 @@ class IndexedOwner extends IRoot
 meta.decorateField(IndexedOwner, "slots", type.object.ref.array("PointerReleaseBase", 1));
 be.define({ name: "PointerReleaseIndexed", inherit: [IRoot], chainTo: IRoot,
   members: [[be.ATTR_INDEX, "first", be.PERSIST, 0, "slots"]] })(IndexedOwner);
+
+// A dynamic pointer array and a list held as a plain array, each exposed whole: the Copier copies them as
+// containers (BlueVariable.copy__values, _copyObjectList).
+class ArrayOwner extends IRoot
+{
+  refs = [];
+}
+meta.decorateField(ArrayOwner, "refs", type.object.ref.array("PointerReleaseBase"));
+be.define({ name: "PointerReleaseArray", inherit: [IRoot], chainTo: IRoot,
+  members: [[be.ATTR, "refs", be.PERSIST]] })(ArrayOwner);
+class BorrowedArrayOwner extends IRoot
+{
+  refs = [];
+}
+meta.decorateField(BorrowedArrayOwner, "refs", type.object.ref.array("PointerReleaseBase"));
+be.define({ name: "PointerReleaseBorrowedArray", inherit: [IRoot], chainTo: IRoot, notOwned: ["refs"],
+  members: [[be.ATTR, "refs", be.PERSIST]] })(BorrowedArrayOwner);
+class PlainListOwner extends IRoot
+{
+  items = [];
+}
+meta.decorateField(PlainListOwner, "items", type.list("PointerReleaseBase"));
+be.define({ name: "PointerReleasePlainList", inherit: [IRoot], chainTo: IRoot,
+  members: [[be.ATTR, "items", be.PERSIST]] })(PlainListOwner);
 
 // Start only the already composed manager; no Library, content, tick or provider substitution.
 const manager = blue.desMan;
@@ -286,22 +310,116 @@ for (const target of ["values", "json"])
 
 }
 
-test("native Copier retains old-pointer Unlock and does not use graph removal", () => withRemovalObservation(calls =>
+/** Records each ReleaseChild call as [row key, child, what the slot then holds]; restores it after `body`. */
+function withReleaseObservation(holder, key, body)
 {
-  const source = new Owner(), destination = new Owner(), old = destination.child = new ChildA(), releases = [];
+  const original = manager.ReleaseChild, releases = [];
+  manager.ReleaseChild = function (row, child, ...rest)
+  {
+    releases.push([row.key, child, holder[key]]);
+    return original.call(this, row, child, ...rest);
+  };
+  try
+  {
+    return body(releases);
+  }
+  finally
+  {
+    delete manager.ReleaseChild;
+  }
+}
+
+test("native Copier releases the old pointer once its slot holds the copy (BlueVariable.cpp:419-425)", () => withRemovalObservation(calls =>
+{
+  const source = new Owner(), destination = new Owner(), old = destination.child = new ChildA();
   source.child = new ChildB();
   source.child.value = 23;
-  old.Unlock = () =>
+  withReleaseObservation(destination, "child", releases =>
   {
-    releases.push(destination.child);
-  };
+    assert.equal(new Copier().CopyTo(source, destination), destination);
+    assert.ok(destination.child instanceof ChildB);
+    assert.notEqual(destination.child, source.child);
+    assert.equal(destination.child.value, 23);
+    assert.deepEqual(releases, [["child", old, destination.child]]);
+  });
+  assert.equal(old.IsPendingDestruct(), true);
+  assert.deepEqual(calls, [], "the copy writes its own slot; DestructChild is not involved");
+}));
+
+test("native Copier ends a boundary member's old pointer at once and leaves a not-owned one", () => withRemovalObservation(() =>
+{
+  for (const [OwnerType, ended] of [[BoundaryOwner, true], [BorrowedOwner, false]])
+  {
+    const source = new OwnerType(), destination = new OwnerType(), old = destination.child = new ChildA();
+    source.child = new ChildB();
+    assert.equal(new Copier().CopyTo(source, destination), destination);
+    assert.equal(old.IsDestructed(), ended, OwnerType.name);
+    assert.equal(old.IsPendingDestruct(), false, OwnerType.name);
+  }
+}));
+
+test("native Copier releases a fixed element's old pointer through its element row", () => withRemovalObservation(() =>
+{
+  const source = new IndexedOwner(), destination = new IndexedOwner(), old = destination.slots[0] = new ChildA();
+  source.slots[0] = new ChildB();
   assert.equal(new Copier().CopyTo(source, destination), destination);
-  assert.ok(destination.child instanceof ChildB);
-  assert.notEqual(destination.child, source.child);
-  assert.equal(destination.child.value, 23);
-  assert.deepEqual(releases, [destination.child]);
-  assert.equal(old.IsPendingDestruct(), false);
+  assert.ok(destination.slots[0] instanceof ChildB);
+  assert.equal(old.IsPendingDestruct(), true);
+}));
+
+test("native Copier releases a pointer array's replaced and dropped items, unless the array is not owned", () => withRemovalObservation(() =>
+{
+  for (const [OwnerType, owned] of [[ArrayOwner, true], [BorrowedArrayOwner, false]])
+  {
+    const source = new OwnerType(), destination = new OwnerType();
+    const replaced = new ChildA(), dropped = new ChildA();
+    source.refs.push(new ChildB());
+    destination.refs.push(replaced, dropped);
+    assert.equal(new Copier().CopyTo(source, destination), destination);
+    assert.equal(destination.refs.length, 1);
+    assert.ok(destination.refs[0] instanceof ChildB);
+    assert.equal(replaced.IsPendingDestruct(), owned, `${OwnerType.name} replaced`);
+    assert.equal(dropped.IsPendingDestruct(), owned, `${OwnerType.name} dropped`);
+  }
+}));
+
+test("native Copier releases the old items of a list held as a plain array", () => withRemovalObservation(() =>
+{
+  const source = new PlainListOwner(), destination = new PlainListOwner(), old = new ChildA();
+  source.items.push(new ChildB());
+  destination.items.push(old);
+  assert.equal(new Copier().CopyTo(source, destination), destination);
+  assert.ok(destination.items[0] instanceof ChildB);
+  assert.equal(old.IsPendingDestruct(), true);
+}));
+
+test("a reader releases the object already in a pointer member before storing the one it read (IRootReader.cpp:192-197)", () => withRemovalObservation(calls =>
+{
+  const owner = new Owner(), old = owner.child = new ChildA(), read = new ChildB();
+  const row = ClassInfo.exposeToBlue(Owner).GetEntry("child");
+  const reader = { _ReadIRootClass: () => read, _Store: IRootReaderBase.prototype._Store };
+  withReleaseObservation(owner, "child", releases =>
+  {
+    IRootReaderBase.prototype._HandlePropertyIRootPtr.call(reader, owner, "child", row);
+    assert.deepEqual(releases, [["child", old, old]], "released while still in the slot, as Carbon unlocks it");
+  });
+  assert.equal(owner.child, read);
+  assert.equal(old.IsPendingDestruct(), true);
   assert.deepEqual(calls, []);
+}));
+
+test("DictReader reading into a held object releases the pointer it replaces, as the reader it derives from does", () => withRemovalObservation(() =>
+{
+  const owner = new Owner(), old = owner.child = new ChildA();
+  new DictReader().ReadIRoot(owner, { child: { _type: "PointerReleaseB", value: 6 } });
+  assert.ok(owner.child instanceof ChildB);
+  assert.equal(owner.child.value, 6);
+  assert.equal(old.IsPendingDestruct(), true);
+
+  const bounded = new BoundaryOwner(), ended = bounded.child = new ChildA();
+  new DictReader().ReadIRoot(bounded, { child: null });
+  assert.equal(bounded.child, null);
+  assert.equal(ended.IsDestructed(), true);
 }));
 
 test("public graph Copy hands the replaced pointer to DestructChild, as SetValues does", () => withRemovalObservation(calls =>

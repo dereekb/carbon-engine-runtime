@@ -14,7 +14,7 @@
 import * as CcpLog from "../logging/ccpLog.js";
 import { VARTYPE } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
-import { getRegisteredConstructor } from "./registry.js";
+import { BeClasses, getRegisteredConstructor } from "./registry.js";
 
 /** FLOAT_PRECISION_ERROR (BlueVariable.cpp:37), as a float. */
 const FLOAT_PRECISION_ERROR = Math.fround(1e-6);
@@ -1036,6 +1036,7 @@ export class BlueVariable
   /**
    * BlueListUtil.h:507-545 and :620-660: clear old items, copy and query each replacement, retain the successful prefix.
    * @adapted Plain arrays carry no observer or template methods. The row supplies the item interfaces.
+   * @adapted each old item goes to the desMan's ReleaseChild where Carbon unlocks it, as Unlock counts nothing here.
    * @param {object} entry The list row.
    * @param {Array} to Existing destination storage.
    * @param {Array} from Source storage.
@@ -1044,7 +1045,7 @@ export class BlueVariable
    */
   static _copyObjectList(entry, to, from, copier)
   {
-    while (to.length) copier._Unlock(to.pop());
+    while (to.length) BeClasses.graph.desMan.ReleaseChild(entry, to.pop());
     const interfaces = entry.iids;
     for (const source of from)
     {
@@ -1135,8 +1136,8 @@ export class BlueVariable
   /**
    * Carbon: Copy<IROOTPTR> (blueexposure/BlueVariable.cpp:417-438): clear the slot, copy and query, then release
    * the temporary and old destination in reverse local-declaration order, including all failure exits.
-   * @adapted CopyTo returns the object or null instead of bool plus an output pointer. Lock/Unlock remain the
-   *   port's deferred operations; this does not implement a JavaScript lifetime policy.
+   * @adapted CopyTo returns the object or null instead of bool plus an output pointer. The old destination goes to
+   *   the desMan's ReleaseChild where `dstOld` releases it (:419-425), as Unlock counts nothing here.
    * @param {object} entry The member row.
    * @param {object} dst Destination holder.
    * @param {object} src Source holder.
@@ -1161,7 +1162,7 @@ export class BlueVariable
     finally
     {
       if (copy !== null) copier._Unlock(copy);
-      if (old !== null && old !== undefined) copier._Unlock(old);
+      if (old !== null && old !== undefined) BeClasses.graph.desMan.ReleaseChild(entry, old);
     }
   }
 
@@ -1261,7 +1262,8 @@ export class BlueVariable
   // ---- Ours: containers of values.
 
   /**
-   * Copies a ported std::vector or values list through the compiled item row, retaining destination storage.
+   * Copies a ported std::vector or values list through the compiled item row, retaining destination storage. A
+   * pointer item a null or a shorter source leaves behind goes to the desMan's ReleaseChild.
    * Ours: Carbon exposes no container-of-values VARTYPE (BlueTypeTraits.h:376-389).
    * @param {object} entry The container row.
    * @param {object} dst Destination holder.
@@ -1293,13 +1295,13 @@ export class BlueVariable
     {
       if (from[i] === null)
       {
-        if (item.type === VARTYPE.IROOTPTR && to[i] != null) copier._Unlock(to[i]);
+        if (item.type === VARTYPE.IROOTPTR && to[i] != null) BeClasses.graph.desMan.ReleaseChild(item, to[i]);
         to[i] = null;
       }
       else if (!item.variable.Copy(item, to, from, i, copier)) return false;
     }
     if (item.type === VARTYPE.IROOTPTR)
-      for (let i = from.length; i < to.length; i++) if (to[i] != null) copier._Unlock(to[i]);
+      for (let i = from.length; i < to.length; i++) if (to[i] != null) BeClasses.graph.desMan.ReleaseChild(item, to[i]);
     to.length = from.length;
     return true;
   }

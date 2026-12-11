@@ -211,6 +211,7 @@ export class IRootReaderBase
    *
    * @adapted BlueVariable stores the value (class); the row's IID is its interface's registered name, so the interface
    *   is the class registered under it
+   * @adapted the old object goes to the desMan's ReleaseChild where Carbon unlocks it, as Unlock counts nothing here.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
@@ -219,10 +220,10 @@ export class IRootReaderBase
    */
   _HandlePropertyIRootPtr(holder, key, entry)
   {
-    // First, we must check to see if there is an object already in the slot and remove it properly (:192-193)
+    // First, we must check to see if there is an object already in the slot and remove it properly (:192-197)
     if (holder[key] !== null)
     {
-      holder[key].Unlock();
+      BeClasses.graph.desMan.ReleaseChild(entry, holder[key]);
     }
 
     const obj = this._ReadIRootClass();

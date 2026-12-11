@@ -1,4 +1,6 @@
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
+// Composes Blue: a copy over a held pointer hands the old one to its desMan.
+import "../../src/blue/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { meta } from "../../src/global/blueexposure/index.js";
