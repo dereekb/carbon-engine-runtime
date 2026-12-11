@@ -3,7 +3,7 @@ import {CjsBnkFormat} from "../../resource/formats/bnk/CjsBnkFormat.js";
 import {blue} from "../../blue/blue.js";
 import {exposure as be} from "#be";
 import {readFourCc} from "#utils/bytes";
-import {readMediaIndex, readU32, mediaTypeFromMagic} from "../../resource/formats/bnk/core/helpers.js";
+import {readMediaIndex, readHircListing, readU32, mediaTypeFromMagic} from "../../resource/formats/bnk/core/helpers.js";
 
 /**
  * Bank index or encoded media over BufferRes; no prebuilt library is required.
@@ -15,6 +15,8 @@ import {readMediaIndex, readU32, mediaTypeFromMagic} from "../../resource/format
 export class AudioBufferRes extends BufferRes
 {
   _mediaIndex = null;
+  _bankInfo = null;
+  _hircBytes = null;
   _dataOffset = 0;
   _dataLength = 0;
   _audioInfo = {};
@@ -30,6 +32,22 @@ export class AudioBufferRes extends BufferRes
    * @returns {Map<number,object>|null} Parsed bank entries, independent of payload bytes.
    */
   GetMediaIndex() { return this._mediaIndex; }
+
+  /**
+   * @returns {object|null} Resource-owned version and typed HIRC objects, outside the format cache.
+   */
+  GetBankInfo() { return this._bankInfo; }
+
+  /**
+   * @adapted Count retained HIRC storage separately from encoded bank payload.
+   * @returns {number} Owned byte allocations without counting a shared allocation twice.
+   */
+  GetMemoryUsage()
+  {
+    const payload = super.GetMemoryUsage();
+    return payload + (this._hircBytes === null || this._hircBytes.buffer === this._bytes?.buffer
+      ? 0 : this._hircBytes.buffer.byteLength);
+  }
 
   /**
    * @adapted A mediaID resolves through its bank's index-only resource load.
@@ -120,7 +138,7 @@ export class AudioBufferRes extends BufferRes
   }
 
   /**
-   * @adapted Walk actual headers; DIDX and DATA need not be adjacent or ordered.
+   * @adapted Walk all chunk headers, skipping DATA; metadata-only banks need no media payload.
    * @param {object} attempt Originating bank load.
    * @returns {Promise<void>}
    */
@@ -130,15 +148,19 @@ export class AudioBufferRes extends BufferRes
     if (cached !== undefined)
     {
       this._SetIndex(cached);
+      await this._ReadBankInfo(cached, attempt);
       return;
     }
     let offset = 0;
     let entries = null;
     let dataOffset = null;
     let dataLength = 0;
-    while (entries === null || dataOffset === null)
+    let bankVersion = null;
+    let hircOffset = null;
+    let hircLength = 0;
+    while (this._sourceLength === null || offset < this._sourceLength)
     {
-      if (this._sourceLength !== null && offset+8 > this._sourceLength) throw new RangeError("Bank is missing DIDX or DATA");
+      if (this._sourceLength !== null && offset+8 > this._sourceLength) throw new RangeError("Truncated bank chunk header");
       const header = await this._ReadIndexBytes(offset,8,attempt);
       blue.resMan._AssertResourceLoad(this, attempt);
       const tag = readFourCc(header,0);
@@ -146,6 +168,14 @@ export class AudioBufferRes extends BufferRes
       if (offset === 0 && tag !== "BKHD") throw new TypeError("Expected BKHD bank header");
       const body = offset+8;
       if (body+size > this._sourceLength) throw new RangeError(`Truncated bank ${tag} chunk`);
+      if (tag === "BKHD")
+      {
+        if (size < 4) throw new RangeError("Truncated BKHD version");
+        const bytes = await this._ReadIndexBytes(body,4,attempt);
+        blue.resMan._AssertResourceLoad(this, attempt);
+        bankVersion = readU32(bytes,0);
+      }
+      if (tag === "HIRC") { hircOffset=body; hircLength=size; }
       if (tag === "DIDX")
       {
         if (size % 12 !== 0) throw new RangeError("DIDX length must contain complete 12-byte entries");
@@ -157,9 +187,37 @@ export class AudioBufferRes extends BufferRes
       offset=body+size;
     }
     blue.resMan._AssertResourceLoad(this, attempt);
-    const index = {media:entries, dataOffset, dataLength, sourceLength:this._sourceLength};
+    if (entries !== null && entries.length !== 0 && dataOffset === null) throw new RangeError("Bank is missing DIDX or DATA");
+    const index = {media:entries ?? [], dataOffset:dataOffset ?? 0, dataLength,
+      sourceLength:this._sourceLength, bankVersion, hircOffset, hircLength};
+    await this._ReadBankInfo(index, attempt);
+    blue.resMan._AssertResourceLoad(this, attempt);
     CjsBnkFormat.resCache.Set(this.GetFilePath(), index);
     this._SetIndex(index);
+  }
+
+  /**
+   * @adapted HIRC objects retain only their metadata chunk, never an accidental whole-bank view.
+   * @param {object} index Plain version and physical chunk bounds.
+   * @param {object} attempt Originating bank load.
+   * @returns {Promise<void>}
+   */
+  async _ReadBankInfo(index, attempt)
+  {
+    let bytes = null;
+    let hirc = [];
+    if (index.hircOffset !== null)
+    {
+      bytes = await this._ReadIndexBytes(index.hircOffset,index.hircLength,attempt);
+      blue.resMan._AssertResourceLoad(this, attempt);
+      if (bytes.buffer.byteLength !== bytes.byteLength) bytes = bytes.slice();
+      if (bytes.byteLength < 4) throw new RangeError("Truncated HIRC count");
+      hirc = readHircListing(bytes,0,bytes.byteLength,index.bankVersion);
+      if (hirc.length !== readU32(bytes,0)) throw new RangeError("Truncated HIRC listing");
+    }
+    blue.resMan._AssertResourceLoad(this, attempt);
+    this._hircBytes = bytes;
+    this._bankInfo = {bankVersion:index.bankVersion,hirc};
   }
 
   /**
@@ -262,6 +320,8 @@ export class AudioBufferRes extends BufferRes
   {
     this._rebuildPending = false;
     this._mediaIndex = null;
+    this._bankInfo = null;
+    this._hircBytes = null;
     this._sourceLength = null;
     this._bytes=null;
     return super.Reload();

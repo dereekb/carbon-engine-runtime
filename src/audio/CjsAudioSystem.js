@@ -12,6 +12,7 @@ import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../global/audio/CjsWwiseSoundEngineStub.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
 import { AudManager } from "./trinity/audio/AudManager.js";
+import { AudSettings } from "./generated/audio/AudSettings.js";
 import { AudStaticDataRepository } from "./trinity/audio/AudStaticDataRepository.js";
 import { AudioCurveSetDriver } from "./trinity/audio/AudioCurveSetDriver.js";
 import { CjsWebAudioSoundEngine } from "./CjsWebAudioSoundEngine.js";
@@ -183,6 +184,7 @@ export class CjsAudioSystem
         wwiseVoiceLimits = "strict",
     } = {})
     {
+        this.manager.UpdateSettings(new AudSettings());
         this._createContext = createContext ?? null;
         this._loadBuffer = loadBuffer ?? null;
         this._hasEventStops = typeof hasEventStops === "function"
@@ -280,6 +282,7 @@ export class CjsAudioSystem
                 );
                 this.backend = new CjsWebAudioSoundEngine({
                     context,
+                    repository: this.repository,
                     loadBuffer: this._loadBuffer,
                     isLoop: eventName => this.repository.EventIsLoop(eventName),
                     hasEventStops: this._hasEventStops,

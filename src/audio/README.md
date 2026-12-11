@@ -51,10 +51,12 @@ Owned elsewhere:
 - `runtime/core` composes an audio-manager service without taking on audio
   semantics.
 
-## Supplied-bank direct playback
+## Bank-backed direct playback
 
-A host can supply typed HIRC records and indexed `AudioBufferRes` banks to the
-backend's internal registration. Direct Play events resolve across those records;
+`AudManager.LoadBank` acquires `AudioBufferRes` through the backend's
+`LowLevelIOHook` and registers its typed HIRC records before reporting success.
+The resource reads BKHD/HIRC/DIDX and chunk headers, skipping DATA until a member
+is used; metadata-only banks are valid. Direct Play events resolve across loaded records;
 DIDX selects the media-owning bank. `PostEvent` reads the member through resMan,
 decodes it with the existing format path and realizes normal emitter voices.
 This route needs no prepared library. Plain SoundbanksInfo metadata supplies
@@ -64,10 +66,14 @@ and radii with their current defaults.
 The bounded route supports scalar local gain, pitch, filters, loops and delays.
 Containers, dynamic authored controls and inherited parent properties are refused.
 The demo's explicitly labelled dry preview does not realize authored bus
-processing. Bank unload/replacement invalidates pending posts. `LoadBank` itself
-still reports virtual completion: native default acquisition and language-hook
-integration remain missing. Existing document-driven music/container paths below
-remain until separately migrated.
+processing. Bank unload/replacement invalidates pending loads and posts without
+cancelling another resource consumer's work. The System supplies default
+`AudSettings` once; caller `manager.UpdateSettings(settings)` replacement wins
+before initialization. The hook snapshots those settings and uses the System's
+real repository. A configured language folder is tried first, with default-path
+fallback only on exact resource-not-found. This is the browser bank-read
+adaptation, not a Wwise device/stream implementation. Existing document-driven
+music/container paths and `CjsAudioMan` startup remain until separately migrated.
 
 ## SFX program playback
 

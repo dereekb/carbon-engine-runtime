@@ -18,6 +18,7 @@
 import { blue } from "../blue/blue.js";
 import { CjsBnkFormat } from "../resource/formats/bnk/CjsBnkFormat.js";
 import { throwIfAborted } from "#utils/errors";
+import { LowLevelIOHook } from "./trinity/audio/LowLevelIO/LowLevelIOHook.js";
 import { decodeAudioBuffer } from "./internal/decodeAudioBuffer.js";
 import * as CcpLog from "../global/logging/ccpLog.js";
 import { meta } from "#schema";
@@ -103,6 +104,10 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
 {
     /** Typed HIRC objects owned by each explicitly registered bank. */
     _bankObjects = new Map();
+
+    _lowLevelIO = new LowLevelIOHook();
+
+    _repository = null;
 
     _context = null;
 
@@ -208,6 +213,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /** Creates the Web Audio realization over an optional context and loaders. */
     constructor({
         context,
+        repository,
         loadBuffer,
         isLoop,
         hasEventStops,
@@ -236,6 +242,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     {
         super();
         this._context = context ?? null;
+        this._repository = repository;
         this._loadBuffer = loadBuffer ?? null;
         this._isLoop = isLoop ?? (() => false);
         this._hasEventStops = typeof hasEventStops === "function"
@@ -349,12 +356,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     /**
      * Initializes WebAudio engine nodes when the native manager starts the engine.
      * Construction only retains inputs; the host owns the AudioContext.
+     * @param {import("./generated/audio/AudSettings.js").AudSettings} settings Configured native bank paths and language.
      * @returns {boolean} Whether engine nodes are initialized.
      */
-    Init()
+    Init(settings)
     {
         if (this._initialized) return true;
         if (!this._context) return false;
+        this._lowLevelIO.Init(settings, this._repository);
         this._unsubscribeBusDucking = this._busDuckingController?.Subscribe(
             () => this._RefreshBusDucking(),
         ) ?? null;
@@ -1774,13 +1783,47 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
         return [ ...new Set(result) ].sort((left, right) => left - right);
     }
 
-    /** Banks are virtual on the catalog route: media resolves per event, so loads complete immediately. */
-    LoadBank(name, callback)
+    /**
+     * Acquires indexed bank metadata before publishing the existing typed registration.
+     * @param {string} name Authored bank file name.
+     * @param {Function} [callback] Receives success after registration, or false on failure/cancellation.
+     * @returns {Promise<void>}
+     */
+    async LoadBank(name, callback)
     {
-        callback?.(true);
+        if (!this._initialized)
+        {
+            callback?.(false);
+            return;
+        }
+        const key = name.toLowerCase();
+        const pending = { objects: new Map(), resource: null, nodeBases: null };
+        this._bankObjects.set(key, pending);
+        let success = false;
+        try
+        {
+            const resource = await this._lowLevelIO.Open({
+                fileName: name,
+                fileID: 0,
+                flags: { isBank: true, isLanguageSpecific: true },
+                mode: "read",
+            });
+            if (this._bankObjects.get(key) === pending)
+            {
+                const { hirc, bankVersion } = resource.GetBankInfo();
+                this._RegisterBank(name, hirc, resource, bankVersion);
+                success = true;
+            }
+        }
+        catch (error)
+        {
+            if (this._bankObjects.get(key) === pending) this._bankObjects.delete(key);
+            CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("audio"), "Bank load failed", name, error);
+        }
+        callback?.(success);
     }
 
-    /** Drops supplied typed objects for a bank; catalog-only unload still completes. */
+    /** Drops typed objects and invalidates this bank's pending acquisition without cancelling shared resource work. */
     UnloadBank(name, callback)
     {
         this._bankObjects.delete(name.toLowerCase());
@@ -1794,7 +1837,7 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
     }
 
     /**
-     * Registers already parsed HIRC objects; this does not acquire bank bytes.
+     * Registers parsed execution fields without retaining their encoded parser views; this does not acquire bank bytes.
      * @param {string} name Bank name.
      * @param {object[]} objects Existing typed HIRC reader entries.
      * @param {import("./resources/AudioBufferRes.js").AudioBufferRes|null} [resource=null] Indexed bank, or null for metadata-only banks.
@@ -1803,12 +1846,14 @@ export class CjsWebAudioSoundEngine extends ICjsWwiseSoundEngine
      */
     _RegisterBank(name, objects, resource = null, bankVersion = null)
     {
+        const nodeBases = bankVersion === null ? null : CjsBnkFormat.wwise.sfxNodesFromBanks([
+            { source: name, bankVersion, hirc: objects },
+        ]).nodeBases;
+        // Lower while parser views are available; the resource alone retains encoded HIRC storage.
         this._bankObjects.set(name.toLowerCase(), {
-            objects: new Map(objects.map(object => [ object.id, object ])),
+            objects: new Map(objects.map(({ payload, ...object }) => [ object.id, object ])),
             resource,
-            nodeBases: bankVersion === null ? null : CjsBnkFormat.wwise.sfxNodesFromBanks([
-                { source: name, bankVersion, hirc: objects },
-            ]).nodeBases,
+            nodeBases,
         });
     }
 

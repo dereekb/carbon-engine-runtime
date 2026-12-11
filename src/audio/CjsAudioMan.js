@@ -1123,8 +1123,8 @@ export class CjsAudioMan
      *
      * The bank-intent methods (`LoadSoundBank(s)`, `UnloadSoundBank(s)`,
      * `SwapSoundBanks()`, `ReloadSoundBanks()` and the default-bank helpers)
-     * change desired state only. Backend banks are virtual, so none of them
-     * reads library or media bytes; media is acquired per event.
+     * retain desired state while disabled. Enabled loads acquire bank metadata
+     * through the backend's native-shaped Paths route; media is acquired per event.
      */
     LoadSoundBank(soundBankName)
     {

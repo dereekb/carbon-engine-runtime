@@ -20,7 +20,7 @@ import {
     AudListener,
     AudioBufferRes,
     audioMetadataFromSoundbanksInfo,
-    CjsWebAudioSoundEngine,
+    AudSettings,
     CjsMusicEngine,
 } from "../../../npm/dist/audio/index.js";
 import { CjsAudioMediaProvider } from "./CjsAudioMediaProvider.js";
@@ -28,9 +28,7 @@ import { CjsSharedBusMixer } from "../../../npm/dist/audio/internal/CjsSharedBus
 import { CjsBusGraphRuntime } from "../../../npm/dist/audio/internal/CjsBusGraphRuntime.js";
 import { CjsBusDuckingController } from "../../../npm/dist/audio/internal/CjsBusDuckingController.js";
 
-import { BufferRes } from "../../../npm/dist/blue/resman/BufferRes.js";
 import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
-import { readHircListing } from "../../../npm/dist/resource/formats/bnk/core/helpers.js";
 
 // One acoustic scale everywhere: world units -> panner units.
 const ACOUSTIC_SCALE = 1 / 150;
@@ -4729,22 +4727,22 @@ class DemoApp
 
 
 /**
- * Supplied-bank metadata proof, selected by ?bank-proof=<host configuration URL>.
+ * Normal bank-loading proof, selected by ?bank-proof=<host configuration URL>.
  * The host supplies matching build/name metadata and stored addressed bank URLs.
  * Missing stored files fail; this branch never substitutes a logical download route.
  * Metadata requests skip DATA chunks; playback reads the selected DATA member.
  * This proof requires previously verified stored 206 responses. Generic BufferRes can accept a whole-file 200 fallback elsewhere.
- * Metadata inspection needs no AudioContext or prepared library. The existing
- * Post button then enables a short library-free dry preview through the system/emitter.
+ * Name metadata needs no AudioContext or prepared library. The Post button
+ * enables normal bank loading and a short dry preview through the system/emitter.
  * Authored bus processing is explicitly not realized for this direct-Play sample.
- * @param {string} configurationPath Host JSON: build, eventName, namesPath, common
+ * @param {string} configurationPath Host JSON: build, eventName, namesPath, init, common
  * and media records. Each bank record supplies name, path and byteLength.
  * @returns {Promise<object>} Displayed event and ordered media IDs.
  */
 async function RunBankEventProof(configurationPath)
 {
     const status = document.getElementById("sfxStatus");
-    status.textContent = "Reading supplied stored bank metadata (no playback)...";
+    status.textContent = "Reading supplied event names (no playback)...";
     const rangeResponses = [];
     const bankPaths = new Map();
     blue.paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({
@@ -4753,68 +4751,39 @@ async function RunBankEventProof(configurationPath)
     {
         const response = await globalThis.fetch(url, init);
         const requestRange = new Headers(init?.headers).get("Range");
-        if (requestRange) rangeResponses.push({ url: String(url), requestRange,
-            status: response.status, contentRange: response.headers.get("Content-Range") });
+        if (requestRange)
+        {
+            rangeResponses.push({ url: String(url), requestRange,
+                status: response.status, contentRange: response.headers.get("Content-Range") });
+            checkResponses(); // This proof requires stored range responses; generic filesystem policy is unchanged.
+        }
         return response; // Observe headers only; the existing filesystem consumes and validates the body.
     } }));
-    blue.resMan.RegisterExtension("bnkraw", BufferRes, { Format: CjsBnkFormat });
     blue.resMan.RegisterExtension("bnk", AudioBufferRes, { Format: CjsBnkFormat });
     await blue.Initialize();
 
     const configuration = JSON.parse(new TextDecoder().decode(await blue.resMan.ReadResource(configurationPath)));
     const { eventName } = configuration;
-    const mediaPath = `res:/audio/${configuration.media.name.toLowerCase()}`;
-    bankPaths.set(mediaPath, configuration.media.path);
-
-    // The host-only suffix leaves the normal .bnk AudioBufferRes route intact.
-    // Addressed store URLs have no extension, so the existing ext override is explicit.
-    async function read(path, offset, byteLength)
+    const suppliedBanks = [configuration.init, configuration.common, configuration.media];
+    for (const bank of suppliedBanks)
     {
-        const firstResponse = rangeResponses.length;
-        const requestPath = `${path}?offset=${offset}&byteLength=${byteLength}`;
-        const resource = blue.resMan.GetResource(requestPath, { ext: "bnk", ex: "raw" });
-        if (!resource) throw new Error("No resource factory for " + requestPath);
-        // Ready queues any revival before Wait pumps this one-shot branch's resource work.
-        await Promise.all([blue.resMan.Ready(resource), blue.resMan.Wait()]);
-        const bytes = new Uint8Array(await resource.GetBytes());
-        const records = rangeResponses.slice(firstResponse);
-        if (records.length !== 1) throw new Error("Proof requires one recorded response per bank interval");
-        const record = records[0];
-        const coverage = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(record.contentRange ?? "");
-        if (record.url !== path || record.requestRange !== `bytes=${offset}-${offset + byteLength - 1}`
-            || record.status !== 206 || !coverage) throw new Error("Proof requires a recorded 206 bank interval");
-        const [start, end, total] = coverage.slice(1).map(Number);
-        if (start !== offset || end !== offset + byteLength - 1 || bytes.byteLength !== end - start + 1)
-            throw new Error("Proof resource bytes do not match the recorded response interval");
-        // CjsBlueResFileSystemFetch validates actual 206 body length before returning these resource bytes.
-        Object.assign(record, { start, end, total, requestedStart: offset,
-            requestedEnd: offset + byteLength - 1, resourceByteLength: bytes.byteLength });
-        return bytes;
+        bankPaths.set(`res:/audio/${bank.name.toLowerCase()}`, bank.path);
     }
 
-    async function objects(path, size)
+    function checkResponses()
     {
-        let version = null;
-        for (let offset = 0; offset + 8 <= size;)
+        for (const record of rangeResponses)
         {
-            const header = await read(path, offset, 8);
-            const tag = String.fromCharCode(...header.subarray(0, 4));
-            const length = new DataView(header.buffer, header.byteOffset, 8).getUint32(4, true);
-            if (offset + 8 + length > size) throw new Error("Truncated bank chunk " + tag);
-            if (tag === "BKHD")
-            {
-                const body = await read(path, offset + 8, 4);
-                version = new DataView(body.buffer, body.byteOffset, 4).getUint32(0, true);
-            }
-            if (tag === "HIRC")
-            {
-                if (version === null) throw new Error("HIRC precedes BKHD");
-                const body = await read(path, offset + 8, length);
-                return { entries: readHircListing(body, 0, body.byteLength, version), version };
-            }
-            offset += 8 + length; // Skip DATA, DIDX and other bodies without acquiring them.
+            const bank = suppliedBanks.find(item => item.path === record.url);
+            const coverage = /^bytes (\d+)-(\d+)\/(\d+)$/u.exec(record.contentRange ?? "");
+            const requested = /^bytes=(\d+)-(\d+)$/u.exec(record.requestRange);
+            if (!bank || record.status !== 206 || !coverage || !requested) throw new Error("Proof requires a recorded 206 bank interval");
+            const [start,end,total] = coverage.slice(1).map(Number);
+            if (start !== Number(requested[1]) || end !== Number(requested[2]) || total !== bank.byteLength)
+                throw new Error("Proof response interval differs from its indexed request");
+            // Header-derived coverage; the existing filesystem checks the actual body length before Ready succeeds.
+            Object.assign(record,{start,end,total,coverageByteLength:end-start+1});
         }
-        throw new Error("Bank has no HIRC listing");
     }
 
     const names = JSON.parse(new TextDecoder().decode(await blue.resMan.ReadResource(
@@ -4823,134 +4792,132 @@ async function RunBankEventProof(configurationPath)
     const metadata = audioMetadataFromSoundbanksInfo(names);
     const event = metadata.Events[eventName];
     if (!event) throw new Error("Unknown bank event name: " + eventName);
-    const backend = new CjsWebAudioSoundEngine();
-    try
+    const result = {build:configuration.build,eventName,eventID:event.eventID,mediaIDs:null,unloadError:null,rangeResponses};
+    const post = document.getElementById("sfxPost");
+    const stop = document.getElementById("sfxReset");
+    const volume = document.getElementById("sfxVol");
+    const enable = document.getElementById("enable");
+    post.textContent = "Play dry preview";
+    post.disabled = false;
+    stop.textContent = "Stop preview";
+    stop.disabled = false;
+    enable.disabled = true;
+    volume.value = "35";
+    let system = null, context = null, emitter = null, playingID = 0, frame = 0;
+    const playback = result.playback = { state: "ready", library: false,
+        authoredBusProcessing: "not realized", overrideBusId: null, starts: 0 };
+
+    function display()
     {
-        const commonObjects = await objects(configuration.common.path, configuration.common.byteLength);
-        const mediaObjects = await objects(configuration.media.path, configuration.media.byteLength);
-        backend._RegisterBank(configuration.common.name, commonObjects.entries);
-        backend._RegisterBank(configuration.media.name, mediaObjects.entries);
-        const mediaIDs = backend._ResolveBankEvent(event.eventID);
-        backend.UnloadBank(configuration.media.name);
-        let unloadError = null;
-        try { backend._ResolveBankEvent(event.eventID); }
-        catch (error) { unloadError = error.message; }
-        if (!unloadError?.startsWith("Missing loaded bank object ")) throw new Error("Media-bank unload did not remove the target");
-        backend._RegisterBank(configuration.media.name, mediaObjects.entries);
-        if (JSON.stringify(backend._ResolveBankEvent(event.eventID)) !== JSON.stringify(mediaIDs)) throw new Error("Reload changed the ordered media IDs");
-        const result = { build: configuration.build, eventName, eventID: event.eventID, mediaIDs, unloadError, rangeResponses };
-        const bank = blue.resMan.GetResource(mediaPath);
-        await Promise.all([blue.resMan.Ready(bank), blue.resMan.Wait()]);
-        // Bank Ready acquires only the index. The backend requests the selected member on PostEvent.
-        const post = document.getElementById("sfxPost");
-        const stop = document.getElementById("sfxReset");
-        const volume = document.getElementById("sfxVol");
-        const enable = document.getElementById("enable");
-        post.textContent = "Play dry preview";
-        post.disabled = false;
-        stop.textContent = "Stop preview";
-        stop.disabled = false;
-        enable.disabled = true;
-        volume.value = "35";
-        let system = null, context = null, emitter = null, playingID = 0, frame = 0;
-        const playback = result.playback = { state: "ready", library: false,
-            authoredBusProcessing: "not realized", overrideBusId: null, starts: 0 };
+        status.textContent = JSON.stringify(result) + " — dry preview; authored bus processing is not realized.";
+    }
 
-        function display()
+    function tick()
+    {
+        blue.os.PumpOS(); // Existing host pump drives the registered native manager and resource queues.
+        const record = system?.backend?._playing.get(playingID);
+        if (record?.voices.some(voice => voice.sourceStarted))
         {
-            status.textContent = JSON.stringify(result) + " — dry preview; authored bus processing is not realized.";
+            if (playback.state !== "playing") playback.starts++;
+            playback.state = "playing";
+            playback.contextState = context.state;
+            playback.duration = record.voices[0].buffer.duration;
         }
-
-        function tick()
+        else if (playingID && !record)
         {
-            blue.os.PumpOS(); // Existing host pump drives the registered native manager and resource queues.
-            const record = system?.backend?._playing.get(playingID);
-            if (record?.voices.some(voice => voice.sourceStarted))
-            {
-                if (playback.state !== "playing") playback.starts++;
-                playback.state = "playing";
-                playback.contextState = context.state;
-                playback.duration = record.voices[0].buffer.duration;
-            }
-            else if (playingID && !record)
-            {
-                playback.state = playback.state === "playing" ? "finished" : "finished without observed source start";
-                playingID = 0;
-                post.disabled = false;
-            }
-            display();
-            frame = requestAnimationFrame(tick);
-        }
-
-        post.onclick = async () =>
-        {
-            post.disabled = true;
-            try
-            {
-                if (!system)
-                {
-                    context = new AudioContext(); // Explicit page gesture; the host retains context ownership.
-                    system = new CjsAudioSystem({ createContext: () => context, audioMetadata: metadata });
-                    system.Attach();
-                    if (!system.Enable([configuration.common.name, configuration.media.name])) throw new Error("Audio system did not enable");
-                    const listener = new AudListener();
-                    listener.SetPosition([0, 0, 1], [0, 1, 0], [0, 0, 0]);
-                    // Same placement adaptation as CjsAudioMan's existing listener composition.
-                    listener._hasReceivedPosition = true;
-                    system.AdoptEmitter(listener);
-                    emitter = system.CreateEmitter({ name: "bank-preview", position: [0, 0, 0] });
-                    system.backend._RegisterBank(configuration.common.name, commonObjects.entries, null, commonObjects.version);
-                    system.backend._RegisterBank(configuration.media.name, mediaObjects.entries, bank, mediaObjects.version);
-                    const plan = system.backend._ResolveBankVoices(event.eventID);
-                    const eventEntry = system.backend._FindBankObject(event.eventID);
-                    const action = system.backend._FindBankObject(eventEntry.actionIds[0]);
-                    const soundBank = system.backend._FindBankRecord(action.targetId);
-                    playback.overrideBusId = soundBank.nodeBases.get(action.targetId).overrideBusId;
-                    playback.localDescriptors = plan.selections.map(({ descriptor }) => descriptor);
-                    frame = requestAnimationFrame(tick);
-                }
-                await context.resume();
-                system.backend.SetSfxVolume(FaderPercentToGain(volume.value));
-                // Wake/adoption and native culling run normally before posting through the actual emitter.
-                blue.os.PumpOS();
-                playback.state = "loading";
-                playingID = emitter.PostEvent(eventName);
-                playback.playingID = playingID;
-                if (!playingID) throw new Error("Emitter did not post the selected event");
-                enable.checked = true;
-                display();
-            }
-            catch (error)
-            {
-                playback.state = "failed";
-                playback.error = error.message;
-                post.disabled = false;
-                display();
-            }
-        };
-        stop.onclick = () =>
-        {
-            if (playingID) emitter.StopSound(playingID, 0);
+            playback.state = playback.state === "playing" ? "finished" : "finished without observed source start";
             playingID = 0;
-            playback.state = "stopped";
+            post.disabled = false;
+        }
+        display();
+        frame = requestAnimationFrame(tick);
+    }
+
+    post.onclick = async () =>
+    {
+        post.disabled = true;
+        try
+        {
+            if (!system)
+            {
+                context = new AudioContext(); // Explicit page gesture; the host retains context ownership.
+                system = new CjsAudioSystem({ createContext: () => context, audioMetadata: metadata });
+                const settings = new AudSettings();
+                settings.soundbankLanguage = ""; // These supplied host files are the unlocalized bank set.
+                system.manager.UpdateSettings(settings);
+                system.Attach();
+                if (!system.Enable([configuration.common.name, configuration.media.name])) throw new Error("Audio system did not enable");
+                const listener = new AudListener();
+                listener.SetPosition([0, 0, 1], [0, 1, 0], [0, 0, 0]);
+                // Same placement adaptation as CjsAudioMan's existing listener composition.
+                listener._hasReceivedPosition = true;
+                system.AdoptEmitter(listener);
+                emitter = system.CreateEmitter({ name: "bank-preview", position: [0, 0, 0] });
+                frame = requestAnimationFrame(tick);
+                await blue.resMan.Wait();
+                await new Promise(requestAnimationFrame); // Let normal load callbacks settle before reading manager status.
+                for (const bank of suppliedBanks)
+                {
+                    if (system.manager.GetSoundBankStatus(bank.name) !== "loaded") throw new Error("Bank did not load: " + bank.name);
+                }
+                checkResponses();
+                result.mediaIDs = system.backend._ResolveBankEvent(event.eventID);
+                system.manager.UnloadBank(configuration.media.name);
+                try { system.backend._ResolveBankEvent(event.eventID); }
+                catch (error) { result.unloadError = error.message; }
+                if (!result.unloadError?.startsWith("Missing loaded bank object ")) throw new Error("Media-bank unload did not remove the target");
+                system.manager.LoadBank(configuration.media.name);
+                await blue.resMan.Wait();
+                await new Promise(requestAnimationFrame);
+                if (system.manager.GetSoundBankStatus(configuration.media.name) !== "loaded"
+                    || JSON.stringify(system.backend._ResolveBankEvent(event.eventID)) !== JSON.stringify(result.mediaIDs))
+                    throw new Error("Normal bank reload changed the ordered media IDs");
+                result.bankStates = Object.fromEntries(suppliedBanks.map(bank => [bank.name,system.manager.GetSoundBankStatus(bank.name)]));
+                const plan = system.backend._ResolveBankVoices(event.eventID);
+                const eventEntry = system.backend._FindBankObject(event.eventID);
+                const action = system.backend._FindBankObject(eventEntry.actionIds[0]);
+                const soundBank = system.backend._FindBankRecord(action.targetId);
+                playback.overrideBusId = soundBank.nodeBases.get(action.targetId).overrideBusId;
+                playback.localDescriptors = plan.selections.map(({ descriptor }) => descriptor);
+            }
+            await context.resume();
+            system.backend.SetSfxVolume(FaderPercentToGain(volume.value));
+            // Wake/adoption and native culling run normally before posting through the actual emitter.
+            blue.os.PumpOS();
+            playback.state = "loading";
+            playingID = emitter.PostEvent(eventName);
+            playback.playingID = playingID;
+            if (!playingID) throw new Error("Emitter did not post the selected event");
+            enable.checked = true;
+            display();
+        }
+        catch (error)
+        {
+            playback.state = "failed";
+            playback.error = error.message;
             post.disabled = false;
             display();
-        };
-        volume.oninput = () => system?.backend?.SetSfxVolume(FaderPercentToGain(volume.value));
-        globalThis.addEventListener("pagehide", () =>
-        {
-            cancelAnimationFrame(frame);
-            system?.Dispose();
-            void context?.close(); // Context belongs to this demo, not its backend.
-        }, { once: true });
-        display();
-        return result;
-    }
-    finally
+        }
+    };
+    stop.onclick = () =>
     {
-        backend.ClearBanks();
-    }
+        if (playingID) emitter.StopSound(playingID, 0);
+        playingID = 0;
+        playback.state = "stopped";
+        post.disabled = false;
+        display();
+    };
+    volume.oninput = () => system?.backend?.SetSfxVolume(FaderPercentToGain(volume.value));
+    globalThis.addEventListener("pagehide", () =>
+    {
+        cancelAnimationFrame(frame);
+        system?.Dispose();
+        void context?.close(); // Context belongs to this demo, not its backend.
+    }, { once: true });
+    display();
+    return result;
 }
+
 
 
 /**

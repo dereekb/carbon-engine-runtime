@@ -67,7 +67,7 @@ const FORMAT_NAME = "CjsBnkFormat";
  */
 export class CjsBnkFormat extends CjsFormat
 {
-    /** Parsed DIDX entries and source bounds only; payload bytes belong to resources. */
+    /** Plain DIDX entries, BKHD version and chunk bounds only; HIRC and media bytes belong to resources. */
     static resCache = new CjsFormatResourceCache();
 
     _values = DEFAULT_VALUES;

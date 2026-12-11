@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub, ICjsWwiseSoundEngine } from "../../../npm/dist/audio/index.js";
+import { CjsWebAudioSoundEngine, CjsWwiseSoundEngineStub, ICjsWwiseSoundEngine, AudStaticDataRepository, AudSettings } from "../../../npm/dist/audio/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
 
 const METHODS = Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype).filter(name => name !== "constructor" && name !== "Initialize");
@@ -142,13 +142,13 @@ test("loaded-bank clear and termination release the same typed object owner", ()
   assert.throws(() => backend._ResolveBankEvent(1), /Missing loaded bank object 1/u);
 });
 
-test("loaded-bank addition preserves the existing optional virtual catalog acknowledgement", () =>
+test("bank load before backend initialization reports failure without false acknowledgement", async () =>
 {
   const backend = new CjsWebAudioSoundEngine();
   const callbacks = [];
-  backend.LoadBank("catalog.bnk", value => callbacks.push(value));
-  backend.UnloadBank("catalog.bnk", () => callbacks.push("unloaded"));
-  assert.deepEqual(callbacks, [ true, "unloaded" ]);
+  await backend.LoadBank("catalog.bnk", value => callbacks.push(value));
+  assert.deepEqual(callbacks, [ false ]);
+  assert.equal(backend._bankObjects.size, 0);
 });
 
 import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
@@ -228,8 +228,10 @@ async function BankFixture(t, {properties=[], beforeMedia=null} = {})
   blue.resMan.RegisterFormat(CjsBnkFormat);
   blue.resMan.RegisterExtension("bnk",AudioBufferRes,CjsBnkFormat);
   const resource=await blue.resMan.FetchResource("res:/direct-test.bnk");
-  const context=BankContext();const backend=new CjsWebAudioSoundEngine({context});
-  backend.Init();backend.RegisterGameObj(7);
+  const repository=new AudStaticDataRepository();
+  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
+  const context=BankContext();const backend=new CjsWebAudioSoundEngine({context,repository});
+  backend.Init(new AudSettings());backend.RegisterGameObj(7);
   const action={type:3,id:11,actionType:0x0403,targetId:20,action:{properties:[],ranges:[],fadeCurve:4}};
   const common=[{type:4,id:10,actionIds:[11]},action];
   const objects=[BankSound(properties)];
@@ -245,6 +247,7 @@ async function BankSettled(backend, id)
   {
     const record=backend._playing.get(id);
     if(!record || record.loaded) return;
+    await blue.resMan.Wait();
     await new Promise(resolve=>setImmediate(resolve));
   }
   assert.fail("direct bank playback did not settle");

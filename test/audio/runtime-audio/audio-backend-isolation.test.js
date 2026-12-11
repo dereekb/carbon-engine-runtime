@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
+import { AudSettings, AudStaticDataRepository, CjsWebAudioSoundEngine, CjsSfxEngine } from "../../../npm/dist/audio/index.js";
 import { CjsBusDuckingController } from "../../../src/audio/internal/CjsBusDuckingController.js";
 import { CjsBusGraphRuntime } from "../../../src/audio/internal/CjsBusGraphRuntime.js";
 import { CjsSharedBusMixer } from "../../../src/audio/internal/CjsSharedBusMixer.js";
@@ -267,8 +267,11 @@ function Harness({
   const resolvedBusMixer = busMixerFactory?.(context) ?? busMixer;
   const finished = [];
   const emitter = { EventFinishedCallback: playingID => finished.push(playingID) };
+  const repository = new AudStaticDataRepository();
+  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
   const backend = new CjsWebAudioSoundEngine({
     context,
+    repository,
     loadBuffer: loadBuffer ?? (async () => ({ fake: "buffer" })),
     isLoop: isLoop ?? (eventName => String(eventName).includes("loop")),
     applyRTPC,
@@ -301,7 +304,7 @@ function Harness({
     busMixer: resolvedBusMixer,
     distanceScale,
   });
-  assert.equal(backend.Init(), true);
+  assert.equal(backend.Init(new AudSettings()), true);
   backend.RegisterGameObj(1);
   return { context, finished, emitter, backend };
 }
@@ -2614,8 +2617,11 @@ test("Crossfade fails closed when no transactional preparation provider exists",
     },
   ];
   const context = FakeContext();
+  const repository = new AudStaticDataRepository();
+  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
   const backend = new CjsWebAudioSoundEngine({
     context,
+    repository,
     resolveSfxProgram: () => play(0),
     continueSfxProgram: () =>
     {
@@ -2631,7 +2637,7 @@ test("Crossfade fails closed when no transactional preparation provider exists",
         }))),
     }),
   });
-  assert.equal(backend.Init(), true);
+  assert.equal(backend.Init(new AudSettings()), true);
 
   backend.RegisterGameObj(1);
   backend.PostEvent(7, 1, 0, null, "crossfade");
@@ -2861,8 +2867,11 @@ test("a Crossfade successor start failure discards its batch and settles", async
     EventFinishedCallback: playingID =>
       finished.push(playingID),
   };
+  const repository = new AudStaticDataRepository();
+  repository.Initialize({Events:{},SoundBanks:{},WemFileIDs:{}});
   const backend = new CjsWebAudioSoundEngine({
     context,
+    repository,
     resolveSfxProgram: () => play(0),
     prepareSfxProgram: () => ({
       program: play(1, true),
@@ -2878,7 +2887,7 @@ test("a Crossfade successor start failure discards its batch and settles", async
         }))),
     }),
   });
-  assert.equal(backend.Init(), true);
+  assert.equal(backend.Init(new AudSettings()), true);
 
   backend.RegisterGameObj(1);
   const playingID = backend.PostEvent(

@@ -1,9 +1,9 @@
 /**
  * Runtime audio: Carbon audio graph plus browser realization.
  *
- * Composition: `CjsAudioMan` is the public root. It installs one complete
- * schema-v2 library document, takes one structural media provider, and
- * composes `CjsAudioSystem`, which owns `AudManager`,
+ * Composition: `CjsAudioMan` currently installs a prepared library for its
+ * unmigrated catalog paths. Library-free hosts use `CjsAudioSystem` directly;
+ * it owns `AudManager`,
  * `AudStaticDataRepository`, `CjsWebAudioSoundEngine` (Web Audio) and an optional
  * music engine. Specialized hosts may use `CjsAudioSystem` directly.
  * Format parsing (WEM, BNK, Ogg) belongs to the resource package.

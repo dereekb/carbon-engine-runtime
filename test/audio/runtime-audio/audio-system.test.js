@@ -1,7 +1,7 @@
 import { meta, type } from "../../../npm/dist/global/blueexposure/index.js";
 import { ICjsGraphRoot } from "../../../npm/dist/global/graph/ICjsGraphRoot.js";
 import test from "node:test";
-import { blue } from "../../../npm/dist/blue/index.js";
+import { blue, BluePaths, BlueResMan, CjsBlueResFileSystemFetch } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import {
   AudEmitter,
@@ -15,9 +15,31 @@ import { CjsBusGraphRuntime } from "../../../src/audio/internal/CjsBusGraphRunti
 import { CjsSharedBusMixer } from "../../../src/audio/internal/CjsSharedBusMixer.js";
 import { CjsBusDuckingController } from "../../../src/audio/internal/CjsBusDuckingController.js";
 import { wwiseFilterPercentToHz } from "../../../src/audio/internal/wwiseFilter.js";
+import { AudioBufferRes } from "../../../npm/dist/audio/resources/index.js";
+import { CjsBnkFormat } from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import "../../support/frameLoop.js";
 import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNodes.js";
 import { MusicEngineWith, GlobalReadersWith, SfxControlsWith } from "../../support/audioStub.js";
 
+
+// Real bank acquisition for the five tests that gate catalog events on loaded banks.
+function BankSource(t)
+{
+  const previous = {paths:blue.paths, resMan:blue.resMan};
+  const bytes = Uint8Array.from([66,75,72,68,4,0,0,0,150,0,0,0]);
+  const paths = new BluePaths();
+  paths.RegisterFileSystem(new CjsBlueResFileSystemFetch({paths:{res:"https://banks.invalid/"}, fetch:async (_url,options)=>
+  {
+    const [,a,b] = /^bytes=(\d+)-(\d+)$/u.exec(options.headers.Range);
+    const start=Number(a), end=Math.min(Number(b),bytes.length-1);
+    return new Response(bytes.slice(start,end+1),{status:206,headers:{"Content-Range":`bytes ${start}-${end}/${bytes.length}`}});
+  }}));
+  blue.paths=paths;
+  blue.resMan=new BlueResMan();
+  blue.resMan.RegisterFormat(CjsBnkFormat);
+  blue.resMan.RegisterExtension("bnk",AudioBufferRes,CjsBnkFormat);
+  t.after(()=>{try {blue.resMan.Clear();} finally {blue.paths=previous.paths;blue.resMan=previous.resMan;}});
+}
 
 function FakeParam()
 {
@@ -2221,8 +2243,9 @@ test("CjsAudioSystem forwards explicit Meter and voice-limit policies", () =>
   system.Dispose();
 });
 
-test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext", async () =>
+test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext", async t =>
 {
+  BankSource(t);
   const log = [];
   const system = new CjsAudioSystem({
     createContext: () => FakeContext(log),
@@ -2240,7 +2263,9 @@ test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext
   try
   {
     assert.equal(system.Enable(["ships.bnk"]), true);
-    // Catalog-route backend completes bank loads immediately.
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
+    // The real bank resource completed before catalog playback is admitted.
     assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
 
     const emitter = new AudEmitter();
@@ -2285,8 +2310,9 @@ test("CjsAudioSystem realizes an emitter event end to end on a fake AudioContext
   }
 });
 
-test("pre-attachment authored eventName is recovered exactly once", async () =>
+test("pre-attachment authored eventName is recovered exactly once", async t =>
 {
+  BankSource(t);
   const log = [];
   const system = new CjsAudioSystem({
     createContext: () => FakeContext(log),
@@ -2316,6 +2342,8 @@ test("pre-attachment authored eventName is recovered exactly once", async () =>
   try
   {
     assert.equal(system.Enable([ "ships.bnk" ]), true);
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(system.backend.GetPlayingCount(), 1);
     assert.equal(log.filter(value => value === "start").length, 1);
@@ -2327,6 +2355,8 @@ test("pre-attachment authored eventName is recovered exactly once", async () =>
 
     system.Disable();
     assert.equal(system.Enable([ "ships.bnk" ]), true);
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(system.backend.GetPlayingCount(), 1);
     assert.equal(
@@ -2514,8 +2544,9 @@ test("temporary culling preserves authored per-object SFX container state", () =
   }
 });
 
-test("Cull composes loop retirement and one-shot range actions through the backend", async () =>
+test("Cull composes loop retirement and one-shot range actions through the backend", async t =>
 {
+  BankSource(t);
   const log = [];
   const context = FakeContext(log);
   const sources = [];
@@ -2578,6 +2609,8 @@ test("Cull composes loop retirement and one-shot range actions through the backe
   try
   {
     assert.equal(system.Enable([ "ships.bnk" ]), true);
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
     const emitter = new AudEmitter();
 
     emitter.SetPosition([ 1, 0, 0 ], [ 0, 1, 0 ], [ 0, 0, 0 ]);
@@ -2698,8 +2731,9 @@ test("graph adoption owns AudioCurveSetDriver monitored watchers", () =>
   }
 });
 
-test("Dispose ends the manager and a fresh system can initialize the bank", () =>
+test("Dispose ends the manager and a fresh system can initialize the bank", async t =>
 {
+  BankSource(t);
   const log = [];
   let contexts = 0;
   const system = new CjsAudioSystem({
@@ -2717,8 +2751,11 @@ test("Dispose ends the manager and a fresh system can initialize the bank", () =
     },
   });
 
+  t.after(() => system.Dispose());
   system.Attach();
   assert.equal(system.Enable([ "ships.bnk" ]), true);
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
   assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
   system.Dispose();
 
@@ -2734,6 +2771,8 @@ test("Dispose ends the manager and a fresh system can initialize the bank", () =
   try
   {
     assert.equal(replacement.Enable([ "ships.bnk" ]), true);
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(replacement.manager.GetSoundBankStatus("ships.bnk"), "loaded");
     assert.equal(contexts, 2, "a fresh system creates and initializes its own backend");
   }
@@ -2822,8 +2861,9 @@ test("audioMetadataFromSoundbanksInfo builds the base repository shape", async (
 // Init fails (AudManager.cpp:848-881) and a disabled LoadBank tracks nothing
 // (AudManager.cpp:538-575); no backend is that failure, so the manager stays
 // a true null manager and known events queue emitter-side for a later wake.
-test("CjsAudioSystem without a context is a true null manager; a later backend attachment replays the queued loop", async () =>
+test("CjsAudioSystem without a context is a true null manager; a later backend attachment replays the queued loop", async t =>
 {
+  BankSource(t);
   const log = [];
   let contextAvailable = false;
   const system = new CjsAudioSystem({
@@ -2855,6 +2895,8 @@ test("CjsAudioSystem without a context is a true null manager; a later backend a
     // initializes, loads the banks, and the wake pass replays the queued loop.
     contextAvailable = true;
     assert.equal(system.Enable(["ships.bnk"]), true, "backend attachment enables the engine");
+    await blue.resMan.Wait();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(system.manager.GetSoundBankStatus("ships.bnk"), "loaded");
     assert.equal(system.backend.GetPlayingCount(), 1, "wake pass replayed the queued loop event");
     assert.equal(emitter.GetPlayingEvents().size, 1);

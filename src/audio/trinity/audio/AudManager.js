@@ -209,8 +209,8 @@ export class AudManager extends IRoot
     this._spatialAudioGeometryBackends = new WeakSet();
     const repository = AudGameObjResource.staticDataRepository;
     if (!repository || !repository.IsInitialized()) return false;
-    // @notImplemented InitLowLevel (cpp:226-294): no Wwise memory manager, stream manager or LowLevelIO port exists;
-    // its device/path/language setup must not be replaced with an audio-private provider here.
+    // @adapted InitLowLevel: the backend initializes its bank-read LowLevelIOHook with these settings and the real repository.
+    // @notImplemented Wwise memory/stream-manager device services; browser resource acquisition remains owned by Paths/resMan.
     if (!this._InitSound()) return false;
     // #ifndef AK_OPTIMIZED
     // @notImplemented InitCommunication/WwiseLogServerBridgeInit (cpp:173-179): no Wwise development transport is ported.
