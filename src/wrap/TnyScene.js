@@ -19,6 +19,9 @@ import { Tr2PostProcess2 } from "../trinity/postProcess/Tr2PostProcess2.js";
 /** The prefix of the skin-change overlay's bindings that drive the old ship; the rest drive the new one. */
 const OLD = "old_";
 
+/** Every row origin, ours as well as Carbon's. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+
 /**
  * Where a skin change finds its new object: a type in one of its skins, resolved through the client's API service,
  * or a DNA.
@@ -120,7 +123,7 @@ export class TnyScene extends ICjsGraphRoot
     _changing = new Set();
 
     /**
-     * @adapted Tny retains its compiled row projection and includes its live ballpark accessor.
+     * @adapted Tny lists every row of its chain in walk order, a later row of a name replacing the earlier, and includes its live ballpark accessor.
      * Carbon's type info shape for this scene: class `TnyScene`, its Tny layers
      * as interfaces, and its members.
      *
@@ -141,8 +144,8 @@ export class TnyScene extends ICjsGraphRoot
         for (const name of names) interfaces[name] = 0;
         const members = {};
         const ballpark = ClassInfo.exposeToBlue(TnyScene).memberTable.find(member => member.key === "ballpark");
-        const rows = ClassInfo.exposeToBlue(this.constructor).compiled.members;
-        // A nearer compiled row claims the name even when its property is excluded below.
+        const rows = ClassInfo.exposeToBlue(this.constructor).GetEntries(ClassInfo.allEditFlags, ALL_ROWS);
+        // Every row of the chain; ballpark, the one property listed, joins them when no row has its name.
         const visibleRows = rows.some(member => member.name === ballpark.name) ? rows : [ ballpark, ...rows ];
         for (const member of visibleRows)
         {

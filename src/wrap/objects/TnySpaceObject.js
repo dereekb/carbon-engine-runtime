@@ -73,6 +73,9 @@ const STRING_TYPES = new Set([ VARTYPE.STDSTRING, VARTYPE.STDWSTRING, VARTYPE.CH
  */
 const CARBON_VARIABLES = new Set([ "DirtLevel", "ActivationStrength", "ShieldDamage", "ArmorDamage", "HullDamage", "ClipSphereFactor", "ClipSphereFactor2" ]);
 
+/** Every row origin, ours as well as Carbon's. */
+const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
+
 /** Wrappers made so far; each takes the next as its id. */
 let wrapperCount = 0;
 
@@ -550,9 +553,9 @@ export class TnySpaceObject extends ICjsGraphRoot
         const interfaces = {};
         for (const name of this._Interfaces()) interfaces[name] = 0;
         const members = {};
-        // The saved DNA accessor joins the original stored-row projection. Names belong to the
-        // nearest record; within one record the later row of the same name replaces the earlier.
-        for (const member of ClassInfo.exposeToBlue(this.constructor).compiled.members)
+        // The saved DNA accessor joins the original stored-row projection. A later row of a name, in walk
+        // order, replaces the earlier.
+        for (const member of ClassInfo.exposeToBlue(this.constructor).GetEntries(ClassInfo.allEditFlags, ALL_ROWS))
         {
             if ((member.role === "property" && member.key !== "dna")
                 || (this[member.key] === null && member.key !== "identity")) continue;
@@ -697,11 +700,11 @@ export class TnySpaceObject extends ICjsGraphRoot
     _SetSavedValues(values)
     {
         const { dna: _dna, identity: _identity, ...rest } = values;
-        const { classId, compiled } = ClassInfo.exposeToBlue(this.constructor);
+        const info = ClassInfo.exposeToBlue(this.constructor), rows = info.GetEntries(ClassInfo.allEditFlags, ALL_ROWS);
         for (const key of Object.keys(rest))
         {
-            if (compiled.members.some(row => row.key === key && row.collection === "list"))
-                throw new TypeError(`${classId} cannot load the saved list ${key} yet.`);
+            if (rows.some(row => row.key === key && row.collection === "list"))
+                throw new TypeError(`${info.classId} cannot load the saved list ${key} yet.`);
         }
         this.SetValues(rest);
     }
@@ -776,7 +779,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     static clamp(type, key, value)
     {
-        const ui = ClassInfo.exposeToBlue(type).compiled.members.find(row => row.key === key)?.ui ?? null;
+        const ui = ClassInfo.exposeToBlue(type).GetEntries(ClassInfo.allEditFlags, ALL_ROWS).find(row => row.key === key)?.ui ?? null;
         if (ui === null) return value;
         return Math.min(ui.max ?? Infinity, Math.max(ui.min ?? -Infinity, value));
     }

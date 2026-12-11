@@ -205,7 +205,7 @@ for (const Base of [ TnySpaceObject, TnyScene ])
         assert.ok(Object.hasOwn(info(Typed), "reviewTypedOnly"));
     });
 }
-test("Tny metadata space object: unavailable nearest row does not reveal shadowed ancestor", () =>
+test("Tny metadata space object: an unavailable nearest row does not hide an ancestor's row of its name", () =>
 {
     class Parent extends TnySpaceObject
     {
@@ -223,10 +223,10 @@ test("Tny metadata space object: unavailable nearest row does not reveal shadowe
     meta.define({ name: "ReviewChildTny", chainTo: Parent, members: [
         [ meta.ATTR, "sameName", meta.READ | meta.PERSIST, "childValue"]
     ] })(Child);
-    assert.equal(Object.hasOwn(info(Child), "sameName"), false);
+    assert.equal(Object.hasOwn(info(Child), "sameName"), true, "every row is walked; the nearest is left out, its ancestor's is listed");
 });
 
-test("Tny metadata a derived stored ballpark row keeps precedence over the live accessor", () =>
+test("Tny metadata the scene's ballpark row, later in walk order, replaces a derived stored ballpark row", () =>
 {
     class StoredBallpark extends TnyScene
     {
@@ -240,15 +240,15 @@ test("Tny metadata a derived stored ballpark row keeps precedence over the live 
         [ meta.ATTR, "ballpark", meta.READ | meta.PERSIST, "chosen" ]
     ] })(StoredBallpark);
     const row = info(StoredBallpark).ballpark;
-    assert.equal(row.min, 3);
-    assert.equal(row.max, 5);
+    assert.equal(row.min, null, "the scene's live accessor, not the derived row's ui");
+    assert.equal(row.max, null);
     const scene = StoredBallpark.fromWrapped(new EveSpaceScene());
     scene.chosen = 10;
     scene.OnModified("chosen");
     assert.equal(scene.chosen, 5, "a write is clamped by its key's row");
 });
 
-test("Tny metadata an excluded nearest property still claims ballpark", () =>
+test("Tny metadata an excluded nearest property does not hide the scene's ballpark row", () =>
 {
     class PropertyScene extends TnyScene
     {
@@ -262,6 +262,6 @@ test("Tny metadata an excluded nearest property still claims ballpark", () =>
         [ meta.ATTR, "ballpark", meta.READ | meta.PERSIST ]
     ] })(PropertyScene);
     const info = ClassInfo.exposeToBlue(PropertyScene);
-    assert.equal(info.compiled.members.find(row => row.name === "ballpark").role, "property");
-    assert.equal(Object.hasOwn(new PropertyScene().GetTypeInfo()[2], "ballpark"), false);
+    assert.equal(info.GetEntries(ClassInfo.allEditFlags, 7).find(row => row.name === "ballpark").role, "property");
+    assert.equal(Object.hasOwn(new PropertyScene().GetTypeInfo()[2], "ballpark"), true);
 });
