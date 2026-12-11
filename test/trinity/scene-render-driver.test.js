@@ -1170,14 +1170,15 @@ test("the driver hands its lightingQuality to the light manager before the gathe
 
 test("eveReflectionSetting sets the driver's reflectionQuality, which reaches the light manager (cpp:303-325, :926)", async () =>
 {
-  const { EveSpaceScene, Tr2LightManager, EntityComponents, ReflectionSetting } = await import("../../npm/dist/trinity/index.js");
+  const { EveSpaceScene, Tr2LightManager, ReflectionSetting } = await import("../../npm/dist/trinity/index.js");
+  const { blue } = await import("../../npm/dist/blue/index.js");
   const { ReflectionQuality } = await import("../../npm/dist/trinity/core/lighting/enums.js");
   const driver = driverOver([]);
   driver.scene.GatherLights = () => {};
   assert.equal(driver.reflectionQuality, ReflectionQuality.OFF, "Carbon's default (h:54)");
 
   const manager = Tr2LightManager.getOrCreateInstance("");
-  const setting = EntityComponents.eveReflectionSetting;
+  const setting = blue.settings.eveReflectionSetting;
   const dynamic = EveSpaceScene.eveSpaceSceneDynamicLighting;
   EveSpaceScene.eveSpaceSceneDynamicLighting = true;
   try
@@ -1190,20 +1191,20 @@ test("eveReflectionSetting sets the driver's reflectionQuality, which reaches th
       [ ReflectionSetting.REFLECTION_SETTING_ULTRA, ReflectionQuality.ULTRA ]
     ])
     {
-      EntityComponents.eveReflectionSetting = reflection;
+      blue.settings.eveReflectionSetting = reflection;
       driver.Execute(null, null, 0, 0, null, StubContext());
       assert.equal(driver.reflectionQuality, quality, `setting ${reflection}`);
       assert.equal(manager._reflectionQuality, quality, "SetReflectionQuality( m_settings.reflectionQuality ), cpp:926");
     }
 
     // A value outside the switch leaves the quality as it was (cpp:324-325).
-    EntityComponents.eveReflectionSetting = 42;
+    blue.settings.eveReflectionSetting = 42;
     driver._PropagateSettings();
     assert.equal(driver.reflectionQuality, ReflectionQuality.ULTRA);
   }
   finally
   {
-    EntityComponents.eveReflectionSetting = setting;
+    blue.settings.eveReflectionSetting = setting;
     EveSpaceScene.eveSpaceSceneDynamicLighting = dynamic;
     Tr2LightManager.deleteInstance();
     driver.Destruct();

@@ -40,6 +40,20 @@ export class CjsSettings
   _heldValues = new Map();
 
   /**
+   * g_eveReflectionMode, the "eveReflectionSetting" setting (EveSpaceScene.cpp:113-114): a ReflectionSetting, which
+   * EntityComponents.shouldReflect (EveEntity.cpp:13-33) and the render driver's reflection quality (cpp:303-325) read.
+   * Carbon's global sits in EveSpaceScene.cpp. It is here, on the settings themselves, to stop a module import cycle:
+   * EveSpaceScene imports EntityComponents, so neither class can hold it for the other to read. EntityComponents
+   * registers it, beside the ReflectionSetting enum it names.
+   *
+   * Quirk (EveSpaceScene.cpp:113; Carbon quirk, reproduced): Carbon starts it at EntityComponents::REFLECT_NEVER (3), a
+   * ReflectionMode, which read as a ReflectionSetting is REFLECTION_SETTING_HIGH (3); it starts at 3 here.
+   *
+   * @type {number}
+   */
+  eveReflectionSetting = 3;
+
+  /**
    * Registers a setting from its global record: the entry for its value, its type latched from the current value,
    * and our record beside it. A name registered again replaces both. A value supplied before registration is then
    * applied, the recorded default kept.

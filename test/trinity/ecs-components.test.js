@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EveChildCloud2, EveChildContainer, EveChildMesh, EveComponentCollection, EveComponentRegistry, EveComponentRequiredMethods, EveComponentType, EveEntity, EveSpaceObject2, ReflectionMode, ReflectionSetting, EntityComponents } from "../../npm/dist/trinity/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
 
 
 test("EveComponentType carries the ten Carbon component-name strings verbatim", () =>
@@ -31,7 +32,7 @@ test("EveComponentType carries the ten Carbon component-name strings verbatim", 
 
 test("reflection setting defaults to HIGH (Carbon's REFLECT_NEVER==3 init quirk, EveSpaceScene.cpp:112)", () =>
 {
-  assert.equal(EntityComponents.eveReflectionSetting, ReflectionSetting.REFLECTION_SETTING_HIGH);
+  assert.equal(blue.settings.eveReflectionSetting, ReflectionSetting.REFLECTION_SETTING_HIGH);
   // Carbon's shipped behavior: HIGH-mode entities reflect out of the box.
   assert.equal(EntityComponents.shouldReflect(ReflectionMode.REFLECT_HIGH), true);
 });
@@ -52,7 +53,7 @@ test("ShouldReflect matches EveEntity.cpp:13-33 for every mode at every setting"
   {
     for (const [setting, high, mediumAndHigh, lowMediumHigh, never] of expected)
     {
-      EntityComponents.eveReflectionSetting = setting;
+      blue.settings.eveReflectionSetting = setting;
       assert.equal(EntityComponents.shouldReflect(M.REFLECT_HIGH), high, `REFLECT_HIGH at setting ${setting}`);
       assert.equal(EntityComponents.shouldReflect(M.REFLECT_MEDIUM_AND_HIGH), mediumAndHigh, `REFLECT_MEDIUM_AND_HIGH at setting ${setting}`);
       assert.equal(EntityComponents.shouldReflect(M.REFLECT_LOW_MEDIUM_HIGH), lowMediumHigh, `REFLECT_LOW_MEDIUM_HIGH at setting ${setting}`);
@@ -63,7 +64,7 @@ test("ShouldReflect matches EveEntity.cpp:13-33 for every mode at every setting"
   }
   finally
   {
-    EntityComponents.eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_HIGH;
+    blue.settings.eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_HIGH;
   }
 });
 
@@ -203,14 +204,14 @@ test("EveChildCloud2 registers VolumetricRenderable unconditionally and gates Re
 
   try
   {
-    EntityComponents.eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_OFF;
+    blue.settings.eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_OFF;
     cloud.ReRegister();
     assert.ok(registry.GetComponents(EveComponentType.VolumetricRenderable).includes(cloud));
     assert.equal(registry.ComponentCount(EveComponentType.ReflectionRenderable), 0, "OFF setting disables reflection");
   }
   finally
   {
-    EntityComponents.eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_HIGH;
+    blue.settings.eveReflectionSetting = ReflectionSetting.REFLECTION_SETTING_HIGH;
   }
 });
 

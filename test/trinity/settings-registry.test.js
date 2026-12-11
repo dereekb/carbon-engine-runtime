@@ -11,7 +11,7 @@ composeStubResMan();
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettingsRegistrar } from "../../npm/dist/trinity/index.js";
-import { EntityComponents } from "../../npm/dist/trinity/eve/EntityComponents.js";
+import { blue } from "../../npm/dist/blue/index.js";
 import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/global/blueexposure/index.js";
 import { exposure as be } from "../../npm/dist/global/blueexposure/be.js";
 import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
@@ -57,9 +57,9 @@ test("SetValue writes through to the engine's value", () =>
   assert.equal(settings.GetValue("eveSpaceSceneDynamicLighting"), true, "reads see the engine's value");
   EveSpaceScene.eveSpaceSceneDynamicLighting = false;
 
-  const reflection = EntityComponents.eveReflectionSetting;
+  const reflection = blue.settings.eveReflectionSetting;
   settings.SetValue("eveReflectionSetting", 0);
-  assert.equal(EntityComponents.eveReflectionSetting, 0, "EntityComponents' static holds g_eveReflectionMode");
+  assert.equal(blue.settings.eveReflectionSetting, 0, "blue.settings holds g_eveReflectionMode");
   settings.SetValue("eveReflectionSetting", reflection);
 });
 
@@ -104,7 +104,7 @@ test("the registry records when a change applies, and a setting's enum", () =>
 {
   assert.equal(settings.GetSettingInfo("eveSpaceSceneDynamicLighting").applies, SettingApplies.ALWAYS);
   assert.equal(settings.GetSettingInfo("newBloom").applies, SettingApplies.CREATE, "copied at construction (cpp:525)");
-  assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, EntityComponents.eveReflectionSetting);
+  assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, blue.settings.eveReflectionSetting);
 });
 
 test("only approved extension names are exempt from Carbon setting-name checks", () =>
@@ -128,7 +128,7 @@ test("only approved extension names are exempt from Carbon setting-name checks",
   assert.equal(settings.GetValue("characterTextureQuality"), "4k");
   assert.equal(settings.FindSetting("characterAccessoryMapFallback").owner, CjsCharacterTextureRoles);
   assert.equal(settings.GetValue("characterAccessoryMapFallback"), true);
-  assert.equal(settings.GetSettingInfo("compressUncompressedTextures").applies, SettingApplies.LOAD, "a resource class registers through TriSettingsRegistrar");
+  assert.equal(settings.GetSettingInfo("compressUncompressedTextures").applies, SettingApplies.LOAD, "a resource class registers through meta.setting");
   assert.equal(settings.GetValue("compressUncompressedTextures"), true);
   for (const name of approved)
   {

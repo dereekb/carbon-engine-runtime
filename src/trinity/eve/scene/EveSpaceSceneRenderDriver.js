@@ -48,7 +48,7 @@ import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js
 import { Tr2ShadowMap } from "../../core/Tr2ShadowMap.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
 import { ReflectionQuality } from "../../core/lighting/enums.js";
-import { EntityComponents, ReflectionSetting } from "../EntityComponents.js";
+import { ReflectionSetting } from "../EntityComponents.js";
 import { COMPUTE_LIGHT_LISTS_EFFECT_PATH } from "#consts/effectPaths";
 import { Tr2TextureReference } from "../../core/Tr2TextureReference.js";
 import { Tr2VariableStore } from "../../core/variable/Tr2VariableStore.js";
@@ -1562,7 +1562,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // The reflection quality is set from g_eveReflectionMode, the eveReflectionSetting setting (cpp:303-325); a value
     // outside the switch leaves it as it was.
-    switch (EntityComponents.eveReflectionSetting)
+    switch (blue.settings.eveReflectionSetting)
     {
       case ReflectionSetting.REFLECTION_SETTING_OFF:
         this.reflectionQuality = ReflectionQuality.OFF;
