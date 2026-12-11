@@ -378,13 +378,19 @@ export class Tr2HostBitmap extends IRoot
   }
 
   /**
-   * Carbon method SaveAsync -> PySaveAsync (MAP_METHOD).
+   * Starts saving this bitmap on resMan's queues; `IsSaveCompleted`, `IsSaveSucceeded` and `WaitForSave` follow it.
+   * Exposed as "SaveAsync" (Tr2HostBitmap_Blue.cpp:583-589).
    *
-   * @notImplemented
+   * Carbon: Tr2HostBitmap::SaveAsync (trinity/trinity/Tr2HostBitmap.cpp:467-470; Tr2HostBitmap.h:40).
+   *
+   * @implemented
+   * @param {string} path Destination path, as `Save` takes it.
+   * @returns {boolean} False when a save is already in flight.
+   * @carbon
    */
-  SaveAsync(...args)
+  SaveAsync(path)
   {
-    throw new Error("Tr2HostBitmap.SaveAsync is not implemented in CarbonEngineJS.");
+    return this._StartAsyncSave(path);
   }
 
   /**
@@ -928,13 +934,40 @@ export class Tr2HostBitmap extends IRoot
   }
 
   /**
-   * Carbon method Save -> PySave (MAP_METHOD).
+   * Saves this bitmap to a file in the format its extension names. Exposed as "Save" (Tr2HostBitmap_Blue.cpp:575-581),
+   * whose script wrapper returns this result as a bool (`PythonSave`, :207-253).
    *
-   * @notImplemented
+   * Carbon: Tr2HostBitmap::Save (trinity/trinity/Tr2HostBitmap.cpp:445-465; Tr2HostBitmap.h:39).
+   *
+   * @adapted the image is encoded first and the whole file handed to Blue's outputs (`blue.outputs.Write`), which in a
+   *   browser is asynchronous; Carbon opens a Blue stream at the disk path and encodes into it. A path no output takes
+   *   is Carbon's stream that would not open.
+   * @param {string} path Destination path; its extension names the format, its protocol the output.
+   * @returns {Promise<boolean>} Whether the file was written.
+   * @carbon
    */
-  Save(...args)
+  async Save(path)
   {
-    throw new Error("Tr2HostBitmap.Save is not implemented in CarbonEngineJS.");
+    if (!this.IsValid())
+    {
+      CcpLog.CCP_LOGWARN("Tr2HostBitmap::Save not a valid bitmap");
+      return false;
+    }
+
+    const { result, bytes } = ImageIO.saveImage(path, this);
+    if (!result.IsOk()) return false;
+
+    try
+    {
+      await blue.outputs.Write(path, bytes);
+    }
+    catch (error)
+    {
+      if (error.code !== "CJS_BLUE_NO_OUTPUT") throw error;
+      CcpLog.CCP_LOGWARN("Tr2HostBitmap::Save failed to open Blue stream (%S)", path);
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -956,10 +989,10 @@ export class Tr2HostBitmap extends IRoot
    * Tr2AsyncSave hook: saves the file on the worker.
    *
    * Carbon: Tr2HostBitmap::DoExecuteAsyncSave (trinity/trinity/Tr2HostBitmap.cpp:477-480;
-   * Tr2HostBitmap.h:83). `Save` is not implemented, so this throws there.
+   * Tr2HostBitmap.h:83).
    *
-   * @implemented
-   * @returns {boolean} Whether the file was written.
+   * @adapted `Save` settles asynchronously (see there), so this hands its promise to `Tr2AsyncSave._DoSave`.
+   * @returns {Promise<boolean>} Whether the file was written.
    * @carbon
    */
   _DoExecuteAsyncSave()
@@ -2078,8 +2111,8 @@ export class Tr2HostBitmap extends IRoot
    *
    * Carbon: Tr2AsyncSave::DoSave (trinity/trinity/Resources/Tr2AsyncSave.h:50; Tr2AsyncSave.cpp:78-83).
    *
-   * @implemented
-   * @returns {void}
+   * @adapted awaits the write, as `Tr2AsyncSave._DoSave` does.
+   * @returns {Promise<void>} Settles once the save is cleaned up.
    * @carbon
    * @delegates Tr2AsyncSave#_DoSave
    */

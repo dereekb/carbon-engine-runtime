@@ -227,13 +227,14 @@ export class Tr2AsyncSave
    * Writes the file on the background queue (`DoExecuteAsyncSave`) and cleans up with its outcome
    * (Tr2AsyncSave.cpp:78-83). Private in Carbon.
    *
-   * @implemented
-   * @returns {void}
+   * @adapted a browser writes a file asynchronously, so the hook's result is awaited; the save stays in flight
+   *   (`IsSaving`) until it settles.
+   * @returns {Promise<void>} Settles once the save is cleaned up.
    * @carbon
    */
-  _DoSave()
+  async _DoSave()
   {
-    const OK = this._DoExecuteAsyncSave();
+    const OK = await this._DoExecuteAsyncSave();
     this._saveCbId = 0;
     this._CleanupAsyncSave(!OK);
   }
@@ -254,7 +255,7 @@ export class Tr2AsyncSave
    * Carbon's `virtual bool DoExecuteAsyncSave() = 0` (Tr2AsyncSave.h:39): the write, on the background queue.
    *
    * @abstract
-   * @returns {boolean} Whether the file was written.
+   * @returns {boolean|Promise<boolean>} Whether the file was written; `_DoSave` awaits it.
    * @carbon
    */
   @meta.abstract

@@ -7,6 +7,29 @@ import { BitmapDimensions, HostBitmap } from "../../npm/dist/global/imageio/inde
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import { Tr2AsyncSave } from "../../npm/dist/trinity/resources/Tr2AsyncSave.js";
+import { blue, BlueResManQueue, CjsBlueResOutputMemory } from "../../npm/dist/blue/index.js";
+import { ImageIO } from "../../npm/dist/resource/imageio/ImageIO.js";
+
+/** A 16 x 8 Trinity bitmap holding a decoded PNG. */
+async function DecodedBitmap()
+{
+  const rgba = Uint8Array.from({ length: 16 * 8 * 4 }, (_, i) => (i * 37 + 11) & 255);
+  const decoded = new HostBitmap();
+  await CjsPngFormat.readImageNativeAsync(await CjsPngFormat.writeAsync({ width: 16, height: 8, data: rgba }), {}, decoded);
+  const bitmap = new Tr2HostBitmap();
+  bitmap.Swap(decoded);
+  return bitmap;
+}
+
+/** A memory output for `res:` files, registered for one test, with PNG registered as the library registers it. */
+function MemoryOutput(t)
+{
+  ImageIO.registerImageHandler(CjsPngFormat);
+  const output = new CjsBlueResOutputMemory();
+  blue.outputs.RegisterOutput(output);
+  t.after(() => blue.outputs.UnregisterOutput(output));
+  return output;
+}
 
 test("Trinity bitmap destruction releases CPU bytes while retaining native dimensions and external views", () =>
 {
@@ -61,7 +84,6 @@ test("maintained Trinity host bitmap shares native storage with a decoded PNG", 
   assert.equal(existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2HostBitmap.js", import.meta.url)), false);
   const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(manifest.exports["./trinity/generated/trinityCore/Tr2HostBitmap.js"], null);
-  assert.throws(() => control.SaveAsync(), /not implemented/);
 });
 
 test("PopulateMargin clamps the inner block's edge pixels into the border, as Tr2HostBitmap.cpp:387-443", () =>
@@ -90,4 +112,36 @@ test("Tr2HostBitmap's Destroy cleans up through its Tr2AsyncSave base (Tr2HostBi
   bitmap.Destroy();
   // CleanupAsyncSave( false ) records a save that did not fail (Tr2AsyncSave.cpp:114-116).
   assert.deepEqual([ bitmap.IsSaving(), bitmap.IsSaveCompleted(), bitmap.IsSaveSucceeded() ], [ false, true, true ]);
+});
+
+test("Save writes the format its extension names through Blue's outputs (Tr2HostBitmap.cpp:445-465)", async t =>
+{
+  const bitmap = await DecodedBitmap(), output = MemoryOutput(t);
+  assert.equal(await bitmap.Save("res:/capture/shot.png"), true);
+  const written = new HostBitmap();
+  await CjsPngFormat.readImageNativeAsync(output.Read("res:/capture/shot.png"), {}, written);
+  assert.deepEqual([ written.GetWidth(), written.GetHeight() ], [ bitmap.GetWidth(), bitmap.GetHeight() ]);
+  // Carbon's two failures: a bitmap that is not valid (:449-453), and a Blue stream that would not open (:457-461),
+  // which is ours when no output takes the path's protocol.
+  assert.equal(await new Tr2HostBitmap().Save("res:/capture/empty.png"), false);
+  assert.equal(await bitmap.Save("cache:/capture/shot.png"), false);
+});
+
+test("SaveAsync prepares on resMan's main queue and writes on its background queue (Tr2AsyncSave.cpp:29-83)", async t =>
+{
+  const bitmap = await DecodedBitmap(), output = MemoryOutput(t);
+  const queued = [], resMan = blue.resMan;
+  blue.resMan = { AddToQueue(queue, callback, context) { queued.push({ queue, callback, context }); return queued.length; } };
+  t.after(() => { blue.resMan = resMan; });
+
+  assert.equal(bitmap.SaveAsync("res:/capture/async.png"), true);
+  assert.equal(bitmap.SaveAsync("res:/capture/again.png"), false, "one save at a time (Tr2AsyncSave.cpp:31-35)");
+  assert.equal(queued[0].queue, BlueResManQueue.BRMQ_MAIN);
+  queued[0].callback(queued[0].context);
+  assert.equal(queued[1].queue, BlueResManQueue.BRMQ_BACKGROUND);
+  queued[1].callback(queued[1].context);
+  assert.equal(bitmap.IsSaving(), true, "in flight until the write settles");
+  await bitmap.WaitForSave();
+  assert.deepEqual([ bitmap.IsSaving(), bitmap.IsSaveCompleted(), bitmap.IsSaveSucceeded() ], [ false, true, true ]);
+  assert.ok(output.Read("res:/capture/async.png").length > 0);
 });
