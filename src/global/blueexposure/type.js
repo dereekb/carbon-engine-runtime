@@ -3,7 +3,7 @@ import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { getOwnClassName } from "./className.js";
-import { GRAPH_TRAITS, GraphMemberFlags } from "./graphTraits.js";
+import { GRAPH_TRAITS } from "./graphTraits.js";
 import { VarEntry } from "./VarEntry.js";
 
 // The type vocabulary describes how a member is stored. Each decorator works out its member's VarEntry
@@ -83,8 +83,11 @@ export const type = {
      * as `object.ref`.
      */
     rootRef: className => objectTypeDecorator("rootRef", className),
-    /** Declares a live resource edge that values, persistence and copying must omit. */
-    resource: className => fieldDecorator("type", { kind: "rootRef", className, runtimeOnly: true }),
+    /**
+     * Declares a live resource edge: a pointer to the class, as Carbon's EveTurretSet.geometryResource is. Its row does
+     * not persist (READ), so values, persistence and copying leave it out; traversal follows it.
+     */
+    resource: className => fieldDecorator("type", { kind: "rootRef", className }),
     /**
      * A path, and what it may name. `path()` accepts any file. Entries
      * narrow it, and a path is accepted when any one entry accepts it:
@@ -232,7 +235,7 @@ function memberFactDecorator(factsOf)
 
 /**
  * A member's facts with its `flags` joined to the bits its other decorators set: flags are bits, so each decorator adds
- * its own (ENUM, FLAGS, RUNTIMEONLY) and clears none, where every other fact replaces (set-values).
+ * its own (ENUM, FLAGS) and clears none, where every other fact replaces (set-values).
  *
  * @param {object} metadata The class's own decorator metadata object.
  * @param {string|symbol} key The member's key.
@@ -714,7 +717,7 @@ function createItem(name, item)
   entry.type = trait.storage;
   entry.signed = trait.signed === true;
   entry.iid = trait.iid ?? null;
-  entry.flags = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
+  entry.editFlags = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
   setGraphType(entry, {
     type: spec.type, item: spec.item, collection: spec.collection,
     edge: spec.edge === undefined ? null : { kind: spec.edge.kind, collection: null, type: spec.edge.type }
@@ -773,7 +776,7 @@ function declaredMemberType(declared, key = undefined)
     edgeType: graph.edge !== null ? graph.edge.type : [],
     iid: null, structClass: null, wrappedClass: null, graph
   };
-  if (!type || type.runtimeOnly === true) return result;
+  if (!type) return result;
 
   // type.binary is Carbon's BINARYBLOCK, whatever value the member holds.
   if (type.binary === true)
@@ -863,9 +866,8 @@ function rowIid(type, declared)
 /**
  * A member's VarEntry values from its declared type, worked out when its decorator is applied: Carbon's member type
  * (VARTYPE, sign, IID, what an IROOT holds) and the graph's (the value conversion, count, width, typed-array class,
- * check, item row, options, edge and collection), with the member's own bits in `flags` (FLAGS for `type.flags`,
- * RUNTIMEONLY) when it has any. The key matters only for a private field, which holds no graph edge, and
- * names an item row.
+ * check, item row, options, edge and collection), with FLAGS in `flags` for `type.flags`. The key matters only for a
+ * private field, which holds no graph edge, and names an item row.
  *
  * Carbon reads all of these from the C++ member type (BlueTypeTraits.h:64-74, 376-411).
  *
@@ -883,7 +885,6 @@ export function memberFacts(declared, key)
         wrappedClass: member.wrappedClass, iid: rowIid(type, member), name: key };
     setGraphType(facts, member.graph);
     delete facts.name;
-    const flags = (type?.flags === true ? EDITFLAGS.FLAGS : 0) | (type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0);
-    if (flags !== 0) facts.flags = flags;
+    if (type?.flags === true) facts.flags = EDITFLAGS.FLAGS;
     return facts;
 }

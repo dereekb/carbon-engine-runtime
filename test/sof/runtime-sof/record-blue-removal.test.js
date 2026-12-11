@@ -17,8 +17,7 @@ import { EveSOFDataLogo } from "../../../npm/dist/sof/shared/EveSOFDataLogo.js";
 import { EveSOFDataHullDecalSetItem } from "../../../npm/dist/sof/hull/EveSOFDataHullDecalSetItem.js";
 import { ClassInfo } from "../../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/global/blueexposure/VarEntry.js";
-import { EDITFLAGS } from "../../../npm/dist/global/consts/blue.js";
-import { GraphMemberFlags } from "../../../npm/dist/global/blueexposure/graphTraits.js";
+import { EDITFLAGS, VARTYPE } from "../../../npm/dist/global/consts/blue.js";
 import { classRows } from "../../support/classRows.js";
 const { memberRows } = classRows(ClassInfo);
 
@@ -42,11 +41,11 @@ test("native stored member order and flags retain existing typed index transport
   const string=memberRows(StringRecord),texture=memberRows(Texture),indices=memberRows(Indices);
   assert.deepEqual(string.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["str","string"]]);
   assert.deepEqual(texture.map(field=>[field.name,VarEntry.typeNameOf(field)]),[["resFilePath","path"],["name","string"]]);
-  for(const field of [...string,...texture])assert.equal(field.flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);
+  for(const field of [...string,...texture])assert.equal(field.editFlags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE|EDITFLAGS.PERSIST);
   assert.deepEqual(indices.map(field=>field.name),["indexBuffer"]);
-  assert.equal(indices[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
+  assert.equal(indices[0].editFlags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
   // A binary block (BINARYBLOCK) of its typed array.
-  assert.equal((indices[0].flags&GraphMemberFlags.BINARY)!==0,true);assert.equal(indices[0].ctor,Uint32Array);
+  assert.equal(indices[0].type,VARTYPE.BINARYBLOCK);assert.equal(indices[0].ctor,Uint32Array);
   assert.equal(new StringRecord().str,"");assert.equal(new Texture().resFilePath,"");
   assert.notEqual(new Indices().indexBuffer,new Indices().indexBuffer);
 });

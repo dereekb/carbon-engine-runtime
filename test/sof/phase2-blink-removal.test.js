@@ -41,10 +41,10 @@ test("blink declarations name the ordered nullable persistent slots of m_blinkTy
   assert.deepEqual(value.blinkType, [ null, null, null, null, null ]);
   for (const field of fields)
   {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
   }
   assert.equal(memberRows(EveSOFDataBlink).length, 0);
   assert.equal(new EveSOFDataBlink().IsEmpty(), true);

@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import "../../npm/dist/trinity/index.js";
 import { StubResMan } from "../support/stubResMan.js";
@@ -62,7 +61,6 @@ function compareGraphs(before, after)
       for (const iterator = new BlueMemberIterator(left); !iterator.Eof(); iterator.Next())
       {
         const field = iterator.Entry();
-        if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
         visit(iterator.Var()[field.slot], iterator.Var(right)[field.slot], className + "." + field.name);
       }
       return;

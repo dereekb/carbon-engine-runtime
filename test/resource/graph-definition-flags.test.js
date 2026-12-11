@@ -4,7 +4,7 @@ import "../../src/blue/index.js";
 import { exposure as be } from "../../src/global/blueexposure/be.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { CjsGraph, GraphMemberFlags } from "../../src/global/graph/index.js";
+import { CjsGraph } from "../../src/global/graph/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { ClassInfoCompile } from "../../src/global/blueexposure/ClassInfoCompile.js";
 
@@ -32,22 +32,21 @@ meta.define(Thing, { name: "GraphFlagsThing", inherit: [ Face ], chainTo: Chaine
   [ be.ATTR, "load", be.RPERSIST ],
   [ be.ATTR, "noted", be.READ | be.WRITE | be.PERSIST | be.NOTIFY ],
   [ be.ATTR, "mask", be.READWRITE | be.FLAGS ],
-  [ be.ATTR, "live", be.PERSIST ]
+  [ be.ATTR, "live", be.READ ]
 ] });
 
 // Nothing here defines a class to the graph: each define above did, the bases before the class that names them.
 const info = ClassInfo.exposeToBlue(Thing);
-const flagsOf = name => CjsGraph._FindEntry(info, name).flags;
+const flagsOf = name => CjsGraph._FindEntry(info, name).editFlags;
 
-test("a member's flags are Carbon's EDITFLAGS, with the bits that are ours above EDMASK", () =>
+test("a member's flags are Carbon's EDITFLAGS, its one flag word", () =>
 {
   assert.equal(flagsOf("readable"), EDITFLAGS.READ);
   assert.equal(flagsOf("only"), EDITFLAGS.PERSISTONLY);
   assert.equal(flagsOf("load"), EDITFLAGS.RPERSIST);
   assert.equal(flagsOf("noted"), EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY);
   assert.equal(flagsOf("mask"), EDITFLAGS.READWRITE | EDITFLAGS.FLAGS);
-  assert.equal(flagsOf("live"), EDITFLAGS.PERSIST | GraphMemberFlags.RUNTIMEONLY);
-  assert.equal(GraphMemberFlags.BINARY & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK | EDITFLAGS.EDMASK), 0);
+  assert.equal(flagsOf("live"), EDITFLAGS.READ, "a resource is a row without PERSIST");
 });
 
 test("PERSISTONLY stays readable, and RPERSIST loads without being written back", () =>

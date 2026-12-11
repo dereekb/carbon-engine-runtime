@@ -357,7 +357,7 @@ test("EveEffectRoot2 owns Carbon effect transforms, lifecycle, LOD, and target s
   assert.equal(getRegisteredConstructor("EveEffectRoot2"), EveEffectRoot2);
   assert.equal(VarEntry.typeNameOf(fieldRow(EveEffectRoot2, "boundingSphereCenter")), "vec3");
   const radiusRow = memberRows(EveEffectRoot2).find(member => member.name === "boundingSphereRadius");
-  assert.deepEqual([ radiusRow.key, radiusRow.index, VarEntry.typeNameOf(radiusRow), ((radiusRow.flags & EDITFLAGS.PERSIST) !== 0) ], [ "_boundingSphere", 3, "float32", true ], "the radius is the sphere's w (EveEffectRoot2_Blue.cpp:91)");
+  assert.deepEqual([ radiusRow.key, radiusRow.index, VarEntry.typeNameOf(radiusRow), ((radiusRow.editFlags & EDITFLAGS.PERSIST) !== 0) ], [ "_boundingSphere", 3, "float32", true ], "the radius is the sphere's w (EveEffectRoot2_Blue.cpp:91)");
   assert.equal(existsSync(new URL("../../src/trinity/generated/eve/spaceObject/EveEffectRoot2.js", import.meta.url)), false);
   assert.equal(new EvePlanet() instanceof EveEffectRoot2, true);
 });
@@ -576,7 +576,7 @@ test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
   // "meshLod" is m_mesh's second Blue name, reached through the schema.
   const meshLod = memberRows(EveSpaceObject2).find(member => member.name === "meshLod");
   assert.equal(meshLod.key, "mesh");
-  assert.equal(((meshLod.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((meshLod.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(new EveSpaceObject2().mesh, null);
   CjsGraph.set(object, { meshLod: null });
   assert.equal(object.mesh, null);

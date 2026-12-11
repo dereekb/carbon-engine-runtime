@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GraphMemberFlags } from "../../npm/dist/global/graph/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import "../../npm/dist/blue/index.js";
 import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
@@ -11,13 +10,13 @@ await ImportAllDistModules();
 // What the readers read: each class's ClassInfo record (its persisted VarEntry rows).
 const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
 
-/** The row a reader finds under each name: the nearest class's that is persisted or runtime-only. */
+/** The row a reader finds under each name: the nearest class's that is persisted. */
 function persisted(type)
 {
   const byName = Object.create(null);
   for (const member of ClassInfo.exposeToBlue(type).compiled.members)
   {
-    if ((member.flags & (EDITFLAGS.PERSIST | GraphMemberFlags.RUNTIMEONLY)) !== 0 && !Object.hasOwn(byName, member.name)) byName[member.name] = member;
+    if ((member.editFlags & EDITFLAGS.PERSIST) !== 0 && !Object.hasOwn(byName, member.name)) byName[member.name] = member;
   }
   return byName;
 }

@@ -10,7 +10,7 @@ import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
 import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
-import { GraphMemberFlags } from "../../src/global/blueexposure/graphTraits.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
 const { memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 
 let sequence = 0;
@@ -19,7 +19,7 @@ const poison = () => { throw new Error("resource evaluated"); };
 const incoming = key => Object.defineProperty({}, key, { enumerable: true, get: poison });
 /** A default instance's values. */
 const defaults = Constructor => blue.classes.graph.GetValues(new Constructor());
-const runtimeOnly = row => (row.flags & GraphMemberFlags.RUNTIMEONLY) !== 0;
+const persists = row => (row.editFlags & EDITFLAGS.PERSIST) !== 0;
 
 test("resource decorator preserves the canonical rootRef fact", () => {
   class Resource {}
@@ -28,7 +28,7 @@ test("resource decorator preserves the canonical rootRef fact", () => {
   meta.define(Owner, { name: name() });
   const field = memberRows(Owner).find(field => field.name === "cache");
   assert.equal(field.edgeKind, "ref");
-  assert.equal(runtimeOnly(field), true);
+  assert.equal(persists(field), false, "a resource's row does not persist");
 });
 
 // A property's flags are derived from its accessors and persisted (decision 2026-10-18).
@@ -52,14 +52,14 @@ test("defaults never snapshot mapped Stage-3 resource storage", () => {
 
 // The explicit-declaration and indexed-slot parts went with the define tables (classinfo 5e P3): a row's facts are its
 // member's own declaration, so nothing is merged from a base to cross.
-test("a property row on the class's own accessor does not take a base field's resource marker", () => {
+test("a property row on the class's own accessor takes its accessor's flags, not a base field's", () => {
   class Base { cache = null; }
   meta.decorateField(Base, "cache", type.resource("Resource"));
   meta.define(Base, { name: name() });
   class Property extends Base { get cache() { return null; } }
   meta.define(Property, { name: name(), members: [ [ meta.PROP_RO, "cache" ] ] });
-  assert.equal(runtimeOnly(propertyRows(Property)[0]), false);
-  assert.equal(runtimeOnly(memberRows(Base)[0]), true);
+  assert.equal(propertyRows(Property)[0].editFlags, EDITFLAGS.READ);
+  assert.equal(memberRows(Base)[0].editFlags, EDITFLAGS.NONE);
 });
 
 

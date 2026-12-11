@@ -25,12 +25,12 @@ test("EveShip2 preserves distinct native stored and live booster declarations", 
   assert.equal(member.key, "_boosters");
   assert.equal(member.owner.ctor, EveShip2);
   assert.equal(member.role, "member");
-  assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY | EDITFLAGS.HIDDEN);
+  assert.equal(member.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY | EDITFLAGS.HIDDEN);
   assert.deepEqual([ VarEntry.typeNameOf(member), (member.structClass ?? member.edgeType?.[0] ?? null) ], [ "rootRef", "EveBoosterSet2" ]);
   assert.equal(property.key, "boosters");
   assert.equal(property.owner.ctor, EveShip2);
   assert.equal(property.role, "property");
-  assert.equal(property.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+  assert.equal(property.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
   assert.deepEqual(property.type, member.type);
   const ship = new EveShip2();
   assert.equal(Object.hasOwn(ship, "boosters"), false);

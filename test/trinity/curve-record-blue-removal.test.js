@@ -51,12 +51,12 @@ test("stored declarations retain native order, flags and event wide-string ident
   assert.equal(fieldRow(Tr2MatrixKey, "interpolation"), null);
     assert.deepEqual(memberRows(TriEventKey).map(field => field.name), ["time", "value", "callable", "callableArgs"]);
   assert.equal(VarEntry.typeNameOf(memberRows(TriEventKey)[1]), "wstring");
-  for (const field of memberRows(TriEventKey).slice(0, 2)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
-  for (const field of memberRows(TriEventKey).slice(2)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+  for (const field of memberRows(TriEventKey).slice(0, 2)) assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  for (const field of memberRows(TriEventKey).slice(2)) assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
   assert.equal(VarEntry.typeNameOf(memberRows(Tr2ScalarExprKey).find(field => field.name === "interpolation")), "int32");
   assert.deepEqual(memberRows(Tr2ScalarExprKey).map(field => field.name), ["time", "value", "left", "right", "timeExpression", "valueExpression", "leftTangentExpression", "rightTangentExpression", "input1", "input2", "input3", "input4", "randomConstant", "randomMin", "randomMax", "prevKeyTime", "prevKeyValue", "interpolation"]);
   for (const field of memberRows(Tr2ScalarExprKey).filter(field => !["randomConstant", "prevKeyTime", "prevKeyValue", "interpolation"].includes(field.name)))
-    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.NOTIFY | EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.NOTIFY | EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
 });
 
 test("matrix read and copy use independent buffers and actual bone-curve keys", () =>

@@ -2,7 +2,6 @@ import { meta } from "#schema";
 import { VarEntry } from "../global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../global/consts/blue.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-import { GraphMemberFlags } from "../global/blueexposure/graphTraits.js";
 
 /**
  * One synchronous receipt point for authored SOF edits, independent of UI and storage.
@@ -39,7 +38,7 @@ export class CjsSOFEditManager
     for (const field of fields)
     {
       const name = field.name;
-      if ((field.flags & EDITFLAGS.WRITE) === 0)
+      if ((field.editFlags & EDITFLAGS.WRITE) === 0)
         throw new TypeError(`SOF field is not editable: ${name}`);
       // Structural editing has its own capability/ownership rules. A nested
       // values patch would hide which descendants changed from this receipt.
@@ -117,7 +116,7 @@ export class CjsSOFEditManager
   /**
    * The row an edit names: the live authoring property (a property row along the exposure chain, persisted or not)
    * before a same-name stored row, then a stored row by exposed name, then by its storage key; renamed and indexed
-   * rows included. A runtime-only row is not authored.
+   * rows included.
    *
    * @param {object} target The edited object.
    * @param {string} name The edit's name.
@@ -135,7 +134,7 @@ export class CjsSOFEditManager
     const members = info.compiled.members;
     for (let i = 0; i < members.length && field === null; i++) if (members[i].name === name) field = members[i];
     for (let i = 0; i < members.length && field === null; i++) if (members[i].key === name && members[i].index === -1) field = members[i];
-    if (field === null || (field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) throw new TypeError(`Unknown authored SOF field: ${name}`);
+    if (field === null) throw new TypeError(`Unknown authored SOF field: ${name}`);
     return field;
   }
 

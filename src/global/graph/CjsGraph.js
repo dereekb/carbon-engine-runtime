@@ -9,7 +9,7 @@ import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphState } from "./CjsGraphState.js";
-import { GRAPH_METADATA_KEY, GraphMemberFlags, GraphOperation, VARTYPE } from "../blueexposure/graphTraits.js";
+import { GRAPH_METADATA_KEY, GraphOperation, VARTYPE } from "../blueexposure/graphTraits.js";
 import { getGraphHandler } from "./types/index.js";
 
 /**
@@ -28,9 +28,6 @@ export class CjsGraph
 
   /** Stable declared names, never inferred from Function.name. */
   static _names = ClassInfo._byName;
-
-  /** The flags of a member no value operation reads. */
-  static _unread = GraphMemberFlags.BINARY | GraphMemberFlags.RUNTIMEONLY;
 
   /** The flags that each let a value in. */
   static _accepting = EDITFLAGS.WRITE | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST;
@@ -903,7 +900,7 @@ export class CjsGraph
 
     // A reader skips READ-only members: writable aliases must never depend on their anchors.
     const readOnly = options.readOnly;
-    options.readOnly = readOnly || !this._isWritable(member.flags);
+    options.readOnly = readOnly || !this._isWritable(member.editFlags);
     try
     {
       return this.valueGet(holder, key, member, options);
@@ -980,7 +977,7 @@ export class CjsGraph
       {
         const entry = this._reserved.has(name) ? null : this._FindEntry(info, name);
         // A values bag carries no binary block: Carbon's DictReader throws on one (DictReader.cpp:719-722).
-        if (entry && (entry.flags & GraphMemberFlags.BINARY) !== 0) throw new TypeError("DictReader does not support binary blocks");
+        if (entry && entry.type === VARTYPE.BINARYBLOCK) throw new TypeError("DictReader does not support binary blocks");
         if (this._reserved.has(name) || entry || info.ctor.ownValues === true) continue;
         throw new TypeError(`Unknown graph member: ${info.classId}.${name}`);
       }
@@ -1729,14 +1726,14 @@ export class CjsGraph
     const members = [], byName = Object.create(null);
     for (const member of info.compiled.members)
     {
-      // CjsGraph reads a property row only when it persists or is runtime-only.
-      if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0
-        && (member.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
+      // CjsGraph reads a property row only when it persists.
+      if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0) continue;
       // A supplied raw row may still have no origin; treat it as an unexposed typed member.
       if (origins !== undefined && !origins.includes(member.origin === null ? ClassInfo.Origin.CJS : member.origin)) continue;
-      if (byName[member.name] || (member.flags & this._unread) !== 0) continue;
-      if ((!reading || roundTrip) && !this._isWritable(member.flags)) continue;
-      if (persistOnly && (member.flags & EDITFLAGS.PERSIST) === 0) continue;
+      // No value operation reads a binary block, which its class reads and writes itself.
+      if (byName[member.name] || member.type === VARTYPE.BINARYBLOCK) continue;
+      if ((!reading || roundTrip) && !this._isWritable(member.editFlags)) continue;
+      if (persistOnly && (member.editFlags & EDITFLAGS.PERSIST) === 0) continue;
 
       byName[member.name] = member;
       members.push(member);

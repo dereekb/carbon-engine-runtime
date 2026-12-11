@@ -14,7 +14,7 @@ import { clientResources } from "../support/clientResources.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { classRows } from "../support/classRows.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { readBlack } from "../support/blackReader.js";
 const { fieldRow } = classRows(ClassInfo);
 
@@ -109,7 +109,7 @@ test("a binary-block row is BINARYBLOCK and PERSISTONLY, and the build refuses i
   declare(Valid);
   meta.define(Valid, { name: "BinaryValid", interfaces: [ ICustomPersist ], members: [ [ be.ATTR_BINARY, "bytes" ] ] });
   assert.equal(fieldRow(Valid, "bytes").editFlags, be.PERSISTONLY);
-  assert.equal((fieldRow(Valid, "bytes").flags & GraphMemberFlags.BINARY) !== 0, true);
+  assert.equal(fieldRow(Valid, "bytes").type, VARTYPE.BINARYBLOCK);
 });
 
 test("the client's data.black decals decode their index buffers through ICustomPersist", { skip: sofData.skip ?? false }, async () =>

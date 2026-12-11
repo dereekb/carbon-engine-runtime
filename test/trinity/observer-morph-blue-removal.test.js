@@ -75,7 +75,7 @@ test("observer dictionary hydration and copying preserve value storage without s
 test("morph record retains exact native identity and persistent-only declarations",()=>{
  const value=blue.classes.CreateInstanceFromName("Tr2SerializedMorphAnimation");assert.equal(Object.getPrototypeOf(Tr2SerializedMorphAnimation.prototype),ExposureRoot.prototype);assert.deepEqual([...exposedInterfaces(Tr2SerializedMorphAnimation)],[ExposureRoot, Tr2SerializedMorphAnimation]);assert.deepEqual([value.name,value.weight],["",0]);
  assert.deepEqual(rowsOf(Tr2SerializedMorphAnimation).map(field=>field.name),["name","weight"]);
- for(const key of ["name","weight"])assert.equal(((fieldRow(Tr2SerializedMorphAnimation,key).flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY),true);
+ for(const key of ["name","weight"])assert.equal(((fieldRow(Tr2SerializedMorphAnimation,key).editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY),true);
  for(const name of ["OnEvent","GetResources"])assert.equal(name in value,false);
  const list=new BlueList(Tr2SerializedMorphAnimation);assert.equal(list.Append(value),true);assert.equal(list.Append({name:"x",weight:1}),false);
 });

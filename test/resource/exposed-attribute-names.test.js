@@ -33,10 +33,10 @@ test("the schema declares Carbon's exposed name apart from the JS key", () =>
     const damping = memberRows(EveVirtualCameraBehaviourVector3Damping).find(member => member.key === "dampingRatio");
     assert.equal(damping.name, "m_dampingRatio");
     assert.equal(damping.origin, ClassInfo.Origin.BLUE);
-    assert.equal(((damping.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((damping.editFlags & EDITFLAGS.PERSIST) !== 0), true);
     const toggle = memberRows(TriStepToggleCubemap).find(member => member.key === "showCubemap");
     assert.equal(toggle.name, "m_showCubemap");
-    assert.equal(((toggle.flags & EDITFLAGS.PERSIST) !== 0), false, "Carbon exposes m_showCubemap READWRITE, not PERSIST");
+    assert.equal(((toggle.editFlags & EDITFLAGS.PERSIST) !== 0), false, "Carbon exposes m_showCubemap READWRITE, not PERSIST");
     assert.equal(Object.hasOwn(new EveVirtualCameraBehaviourVector3Damping(), "m_dampingRatio"), false);
     assert.equal(Object.hasOwn(new TriStepToggleCubemap(), "m_showCubemap"), false);
 });

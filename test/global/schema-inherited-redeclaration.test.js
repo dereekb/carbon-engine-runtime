@@ -24,5 +24,5 @@ test("explicit member declarations are complete and do not merge inherited metad
         [ be.ATTR, "value", be.READ ]
     ] });
     const member = memberRows(Child).find(entry => entry.owner.ctor === Child);
-    assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(member.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
 });

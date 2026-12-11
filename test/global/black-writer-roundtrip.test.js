@@ -9,7 +9,6 @@ import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/global/blueexposure/BlueMemberIterator.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/shared/EveSOFDataDecalIndexBuffer.js";
 import { StubResMan } from "../support/stubResMan.js";
 
@@ -46,7 +45,7 @@ function compare(before,after)
       ++objects;
       for(const it=new BlueMemberIterator(a);!it.Eof();it.Next())
       {
-        const row=it.Entry();if(row.flags&GraphMemberFlags.RUNTIMEONLY)continue;
+        const row=it.Entry();
         visit(it.Var()[row.slot],it.Var(b)[row.slot],path+"."+row.name);
       }
     }

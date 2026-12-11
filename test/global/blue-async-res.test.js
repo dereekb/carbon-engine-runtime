@@ -101,7 +101,7 @@ test("BlueAsyncRes registers Carbon's exposure block", () =>
     const member = members.find(entry => entry.key === key);
     assert.equal(member.name, name, key);
     assert.equal(member.role, "member", key);
-    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true, key);
+    assert.equal(((member.editFlags & EDITFLAGS.READ) !== 0), true, key);
   }
   for (const name of [ "isGood", "isPrepared", "isLoading" ])
   {

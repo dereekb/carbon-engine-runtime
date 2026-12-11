@@ -13,7 +13,7 @@ const { fieldRow, memberRows, propertyRows, rowsOf } = classRows(ClassInfo);
 function withoutOwners(rows)
 {
     return rows.map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role, type: rowTypeFacts(row),
-        flags: row.flags, editFlags: row.editFlags, origin: row.origin }));
+        editFlags: row.editFlags, origin: row.origin }));
 }
 
 function applyStage3(metadata, name, kind, decorators)
@@ -105,9 +105,9 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
     assert.equal(constructions, 0);
     assert.deepEqual(withoutOwners(memberRows(Decorated)), withoutOwners(memberRows(Explicit)));
     assert.deepEqual(withoutOwners(propertyRows(Decorated)), withoutOwners(propertyRows(Explicit)));
-    assert.equal(((memberRows(Decorated)[0].flags & EDITFLAGS.READ) !== 0), false);
-    assert.equal(((propertyRows(Decorated)[0].flags & EDITFLAGS.PERSIST) !== 0), false);
-    assert.equal(propertyRows(Decorated)[0].flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE, "MAP_PROPERTY is READWRITE");
+    assert.equal(((memberRows(Decorated)[0].editFlags & EDITFLAGS.READ) !== 0), false);
+    assert.equal(((propertyRows(Decorated)[0].editFlags & EDITFLAGS.PERSIST) !== 0), false);
+    assert.equal(propertyRows(Decorated)[0].editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE, "MAP_PROPERTY is READWRITE");
     assert.equal(propertyRows(Decorated)[0].getProperty, Object.getOwnPropertyDescriptor(Decorated.prototype, "boosters").get);
     assert.equal(memberRows(Decorated)[0].key, "_boosters");
     assert.equal(propertyRows(Decorated)[0].key, "boosters");

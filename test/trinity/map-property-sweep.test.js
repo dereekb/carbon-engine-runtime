@@ -59,18 +59,18 @@ function AssertReadWrite(Constructor, name)
 {
   const entry = Property(Constructor, name);
   assert.equal(entry.key, name);
-  assert.equal(((entry.flags & EDITFLAGS.READ) !== 0), true, `${name} is READ`);
-  assert.equal(((entry.flags & EDITFLAGS.WRITE) !== 0), true, `${name} is WRITE`);
-  assert.notEqual(((entry.flags & EDITFLAGS.PERSIST) !== 0), true, `${name} is MAP_PROPERTY, not MAP_PROPERTY_PERSISTED`);
+  assert.equal(((entry.editFlags & EDITFLAGS.READ) !== 0), true, `${name} is READ`);
+  assert.equal(((entry.editFlags & EDITFLAGS.WRITE) !== 0), true, `${name} is WRITE`);
+  assert.notEqual(((entry.editFlags & EDITFLAGS.PERSIST) !== 0), true, `${name} is MAP_PROPERTY, not MAP_PROPERTY_PERSISTED`);
 }
 
 /** Asserts MAP_PROPERTY_READONLY's READ flag and that assignment throws. */
 function AssertReadOnly(instance, name)
 {
   const entry = Property(instance.constructor, name);
-  assert.equal(((entry.flags & EDITFLAGS.READ) !== 0), true, `${name} is READ`);
-  assert.notEqual(((entry.flags & EDITFLAGS.WRITE) !== 0), true, `${name} has no setter`);
-  assert.notEqual(((entry.flags & EDITFLAGS.PERSIST) !== 0), true, `${name} is not persisted`);
+  assert.equal(((entry.editFlags & EDITFLAGS.READ) !== 0), true, `${name} is READ`);
+  assert.notEqual(((entry.editFlags & EDITFLAGS.WRITE) !== 0), true, `${name} has no setter`);
+  assert.notEqual(((entry.editFlags & EDITFLAGS.PERSIST) !== 0), true, `${name} is not persisted`);
   assert.throws(() => { instance[name] = null; }, TypeError, `${name} has no setter`);
 }
 
@@ -80,8 +80,8 @@ function AssertPersistOnlyMember(Constructor, name)
   const member = Member(Constructor, name);
   assert.ok(member, `${name} keeps its backing member`);
   assert.equal(member.key, `_${name}`);
-  assert.equal(((member.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
-  assert.notEqual(((member.flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((member.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assert.notEqual(((member.editFlags & EDITFLAGS.READ) !== 0), true);
 }
 
 test("EveChildCloud2.lightmapDirty routes through IsLightmapDirty/MarkLightmapDirty (Blue.cpp:38)", t =>
@@ -137,7 +137,7 @@ test("EveChildEffectPropagator.effect routes through SetEffect/GetEffect over a 
 
   AssertReadWrite(EveChildEffectPropagator, "effect");
   AssertPersistOnlyMember(EveChildEffectPropagator, "effect");
-  assert.equal(((Member(EveChildEffectPropagator, "effect").flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((Member(EveChildEffectPropagator, "effect").editFlags & EDITFLAGS.NOTIFY) !== 0), true);
 });
 
 test("EveChildInstanceContainer.source routes through SetSource/GetSource over a PERSISTONLY m_source (Blue.cpp:58-59)", t =>
@@ -182,7 +182,7 @@ test("EveChildTurret.firingEffect and targetObject route through Carbon's access
   AssertReadWrite(EveChildTurret, "targetObject");
   const member = Member(EveChildTurret, "firingEffect");
   assert.equal(member.key, "_firingEffect", "HIDDEN m_firingEffect keeps the exposed name");
-  assert.equal(((member.flags & EDITFLAGS.HIDDEN) !== 0), true);
+  assert.equal(((member.editFlags & EDITFLAGS.HIDDEN) !== 0), true);
 });
 
 test("EveSmartLightAttributeModifierExpressionBucket.expression compiles through SetExpression (Blue.cpp:20-21)", t =>

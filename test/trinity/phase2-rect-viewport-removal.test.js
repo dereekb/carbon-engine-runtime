@@ -26,10 +26,10 @@ for (const [Type, className, values, query, Parent] of [
   assert.deepEqual(fields.map(f => f.name), Object.keys(values));
   for (const field of fields)
   {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
     assert.equal(VarEntry.typeNameOf(field), ["minZ", "maxZ"].includes(field.name) ? "float32" : "int32");
   }
   const methods = Type === TriRect

@@ -69,8 +69,8 @@ test("Tr2ProjectBoundingBoxBracket is maintained with the rewritten Carbon defau
   assert.equal(bracket.coversViewport, false);
   for (const field of [ "isProjectionValid", "containsCamera", "extendsOffscreen", "coversViewport" ])
   {
-    assert.equal(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.WRITE) !== 0), false);
+    assert.equal(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.editFlags & EDITFLAGS.WRITE) !== 0), false);
   }
   assert.equal(
     existsSync(new URL("../../src/trinity/generated/trinityCore/Tr2ProjectBoundingBoxBracket.js", import.meta.url)),

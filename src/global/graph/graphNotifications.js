@@ -56,7 +56,7 @@ export function notifyGraphMembers(object, info, names)
   for (let i = 0; i < members.length; i++)
   {
     const member = members[i];
-    if ((member.flags & EDITFLAGS.NOTIFY) === 0) continue;
+    if ((member.editFlags & EDITFLAGS.NOTIFY) === 0) continue;
     if (names !== null && names.indexOf(member.name) === -1) continue;
     // A name's first row answers for it, as lookups do: a second row of the name (an attribute beside a property)
     // tells nothing.

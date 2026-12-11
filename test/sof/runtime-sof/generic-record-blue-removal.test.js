@@ -63,7 +63,7 @@ test("native exposure order, persistence flags and reflection chooser survive mo
   assert.deepEqual(names(Damage), Object.keys(damageValues));
   for (const Class of [Visibility, Category, Damage])
     for (const field of memberRows(Class))
-      assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+      assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   const field = fieldRow(Category, "reflectionMode");
   assert.equal(field.enumType, "trinity.EntityComponents.ReflectionMode");
   assert.equal(blue.enums.GetEnum(field.enumType), ReflectionMode);

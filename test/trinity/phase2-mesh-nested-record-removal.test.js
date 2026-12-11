@@ -37,8 +37,8 @@ test("nested record fields preserve native order and remain nonpersistent", () =
   assert.deepEqual(hash.map(field => [field.name, VarEntry.typeNameOf(field)]), [["viewDir", "vec3"], ["upDir", "vec3"]]);
   for (const member of [...instance, ...hash])
   {
-    assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.notEqual(((member.flags & EDITFLAGS.NOTIFY) !== 0), true);
+    assert.notEqual(((member.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((member.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
   }
 });
 

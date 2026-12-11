@@ -1444,14 +1444,12 @@ export class GraphUpdater
    * Carbon: BlueMemberIterator::IsInteresting (blueexposure/BlueMemberIterator.cpp:151-176), writing: a member with
    * PERSIST.
    *
-   * @adapted a row of ours carries PERSIST in its graph flags too, as `ClassInfo.GetEntry` reads it.
    * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
    * @returns {boolean} Whether the member is written.
    */
   static _IsInteresting(entry)
   {
-    const flags = entry.origin === ClassInfo.Origin.BLUE ? entry.editFlags : entry.editFlags | entry.flags;
-    return (flags & EDITFLAGS.PERSIST) !== 0;
+    return (entry.editFlags & EDITFLAGS.PERSIST) !== 0;
   }
 }
 

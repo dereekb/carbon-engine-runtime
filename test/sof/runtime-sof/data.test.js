@@ -541,14 +541,14 @@ test("SOF attachment records and runtime-only Carbon helpers are fully promoted"
   {
     assert.ok(condition instanceof IEveSOFDataHullExtensionPlacementDistribution);
     assert.equal(condition.name, "");
-    assert.equal(((fieldRow(condition.constructor, "name").flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((fieldRow(condition.constructor, "name").editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
   // Carbon derives DistributionPlacement directly from IRoot with its own
   // m_name (EveSOFData.h:1999-2021) - it is not a distribution condition.
   const placementRecord = new EveSOFDataHullExtensionPlacementDistributionPlacement();
   assert.equal(placementRecord instanceof IEveSOFDataHullExtensionPlacementDistribution, false);
   assert.equal(placementRecord.name, "");
-  assert.equal(((fieldRow(placementRecord.constructor, "name").flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((fieldRow(placementRecord.constructor, "name").editFlags & EDITFLAGS.PERSIST) !== 0), true);
 
   const bucket = new EveSOFDataHullExtensionBucket();
   const nextBucket = new EveSOFDataHullExtensionBucket();

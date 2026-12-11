@@ -432,7 +432,7 @@ test("TriDevice.minimumModelLOD is an accessor over Get/SetMinimumModelLOD (TriD
   // MAP_PROPERTY: a property row with a setter, READWRITE and not persisted.
   const { EDITFLAGS } = await import("../../npm/dist/global/consts/blue.js");
   assert.equal(property.isProperty, true);
-  assert.equal(property.flags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), EDITFLAGS.READWRITE);
+  assert.equal(property.editFlags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), EDITFLAGS.READWRITE);
   assert.equal(MarkerTag("TriDevice", "GetMinimumModelLOD"), "implemented");
   assert.equal(MarkerTag("TriDevice", "SetMinimumModelLOD"), "adapted");
 });

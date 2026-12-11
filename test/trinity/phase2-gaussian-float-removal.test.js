@@ -21,7 +21,7 @@ for (const Type of [GaussianData, Float4x3]) test(`${Type.name} is a plain typed
   assert.equal(Type.from,undefined);
   for (const member of memberRows(Type))
   {
-    for (const flag of ["read","write","persist","notify"]) assert.notEqual(((member.flags & EDITFLAGS[flag.toUpperCase()]) !== 0),true);
+    for (const flag of ["read","write","persist","notify"]) assert.notEqual(((member.editFlags & EDITFLAGS[flag.toUpperCase()]) !== 0),true);
   }
 });
 

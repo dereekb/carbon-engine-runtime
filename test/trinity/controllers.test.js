@@ -506,7 +506,7 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   assert(!controller.IsLinked());
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Controller, "stateMachines")), "list");
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Controller, "isPlaying")), "boolean");
-  assertEquals(((fieldRow(Tr2Controller, "updateThrottle")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2Controller, "updateThrottle")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   const defaults = new Tr2Controller();
   assertEquals(defaults.currentUpdateFrequency, 10);
   assertEquals(defaults.updateThrottle, true);

@@ -50,12 +50,12 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   meta.define(Applied, { name: "MeaningApplied", members });
   // Each row's facts without its owner (the three classes differ).
   const records = Type => memberRows(Type).map(row => ({ name: row.name, key: row.key, index: row.index, role: row.role,
-    type: rowTypeFacts(row), flags: row.flags, editFlags: row.editFlags, origin: row.origin, enumType: row.enumType }));
+    type: rowTypeFacts(row), editFlags: row.editFlags, origin: row.origin, enumType: row.enumType }));
   assert.deepEqual(records(Decorated), records(Manual));
   assert.deepEqual(records(Applied), records(Manual));
   const flags = fieldRow(Manual, "flags");
   assert.equal(VarEntry.typeNameOf(flags), "uint32");
-  assert.equal((flags.flags & EDITFLAGS.FLAGS) !== 0, true);
+  assert.equal((flags.editFlags & EDITFLAGS.FLAGS) !== 0, true);
   const holder = { value: 0 };
   // Native ULONG rejects a negative input; the retired descriptor normalizer wrapped it.
   assert.equal(flags.variable.ConvertFromValues(flags, holder, "value", -1), false);

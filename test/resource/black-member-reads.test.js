@@ -297,7 +297,7 @@ meta.decorateField(FilterOwner, "hiddenPersisted", type.string);
 meta.define(FilterOwner, { name: "BlackReadsFilterOwner", chainTo: FilterBase, members: [
     [ be.ATTR, "value", 16 ],
     [ be.ATTR, "readonly", 1 ],
-    [ be.ATTR, "cache", 16 ],
+    [ be.ATTR, "cache", 1 ],
     [ be.ATTR, "hiddenPersisted", 24 ]
   ] });
 
@@ -312,8 +312,8 @@ test("only persisted members read: a READ member and an unknown name fail; a cha
   // FindEntry walks the chain (IRootReader.cpp:304-318); a Carbon class cannot hide its parent's row.
   assert.equal(readBlack(file(f => [ [ "inheritedHidden", f.S("x") ] ])).inheritedHidden, "x");
   readFails(file(() => [ [ "unknown", i32(2) ] ]), /Invalid attribute: unknown/);
-  // A runtime-only member has no VARTYPE: Carbon's "Invalid attribute type".
-  readFails(file(() => [ [ "cache", u32(0) ] ]), /Invalid attribute type: cache/);
+  // A resource's row does not persist, so a file naming it fails as a READ member does.
+  readFails(file(() => [ [ "cache", u32(0) ] ]), /Invalid attribute: cache/);
 });
 
 class Notified { value = 0; notifications = []; OnModified(name) { this.notifications.push([ name, this.value ]); return true; } }

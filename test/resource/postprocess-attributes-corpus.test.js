@@ -14,7 +14,7 @@ const { memberRows } = classRows(ClassInfo);
 test("Tr2PostProcessAttributes persists Carbon's 56 attribute pairs", () =>
 {
   const persisted = new Map(memberRows(Tr2PostProcessAttributes)
-    .filter(member => ((member.flags & EDITFLAGS.PERSIST) !== 0))
+    .filter(member => ((member.editFlags & EDITFLAGS.PERSIST) !== 0))
     .map(member => [ member.name, member ]));
   assert.equal(persisted.size, 114, "Tr2PostProcessAttributes_Blue.cpp:35-114: 56 pairs plus priority and genericEffects");
   assert.ok(persisted.has("genericEffects"), "Tr2PostProcessAttributes_Blue.cpp:114");

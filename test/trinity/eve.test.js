@@ -352,9 +352,9 @@ test("EveSpaceObjectDecal keeps Carbon graph state and private SOF indices CPU-o
   assertEquals(decal.batchType, 1);
   assertEquals(decal.parentBoneIndex, -1);
   assertEquals(decal.display, true);
-  assertEquals(((fieldRow(EveSpaceObjectDecal, "batchType")?.flags & EDITFLAGS.READ) !== 0), true);
-  assertEquals(((fieldRow(EveSpaceObjectDecal, "display")?.flags & EDITFLAGS.WRITE) !== 0), true);
-  assertEquals(((fieldRow(EveSpaceObjectDecal, "display")?.flags & EDITFLAGS.PERSIST) !== 0), false);
+  assertEquals(((fieldRow(EveSpaceObjectDecal, "batchType")?.editFlags & EDITFLAGS.READ) !== 0), true);
+  assertEquals(((fieldRow(EveSpaceObjectDecal, "display")?.editFlags & EDITFLAGS.WRITE) !== 0), true);
+  assertEquals(((fieldRow(EveSpaceObjectDecal, "display")?.editFlags & EDITFLAGS.PERSIST) !== 0), false);
 
   const position = [1, 2, 3];
   const scaling = [2, 3, 4];
@@ -451,7 +451,7 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "banners")), "structList");
   assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "lights")), "array");
   assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerSet, "primaryTextureParameter")), "rootRef");
-  assertEquals(((fieldRow(EveBannerSet, "primaryTextureParameter")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(EveBannerSet, "primaryTextureParameter")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveBannerItem, "reference")), "int32");
 
   source.bone = 3;
@@ -496,7 +496,7 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   assertVec4(item.layer1Transform, [1, 1, 0, 0]);
   assertVec4(item.blinkData, [1, 0, 1, 0]);
   assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSetItem, "blinkData")), "vec4");
-  assertEquals(((fieldRow(EvePlaneSetItem, "blinkData")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(EvePlaneSetItem, "blinkData")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   item.blinkData.set([0.25, 0.5, 0.75, 1]);
   const restoredItem = EvePlaneSetItem.from(item.GetValues());
   assertVec4(restoredItem.blinkData, [0.25, 0.5, 0.75, 1]);
@@ -527,7 +527,7 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneLight, "lightProfilePath")), "wpath");
   assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSet, "lights")), "array");
   assertEquals(VarEntry.typeNameOf(fieldRow(EvePlaneSet, "imageMapParameter")), "rootRef");
-  assertEquals(((fieldRow(EvePlaneSet, "maskMapParameter")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(EvePlaneSet, "maskMapParameter")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assertEquals(set.Initialize(), true);
 });
 
@@ -711,12 +711,12 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   point.brightness = 2.5;
   assertEquals(point.GetLightData().brightness, 2.5);
   // The accessors carry the Carbon Blue persistence flags.
-  assertEquals(((fieldRow(Tr2PointLight, "position")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assertEquals(((fieldRow(Tr2PointLight, "brightness")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assertEquals(((fieldRow(Tr2SpotLight, "outerAngle")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assertEquals(((fieldRow(Tr2TexturedPointLight, "texturePath")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2PointLight, "position")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2PointLight, "brightness")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2SpotLight, "outerAngle")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2TexturedPointLight, "texturePath")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assertEquals(fieldRow(Tr2Light, "lightData"), null, "the record is not a Blue attribute");
-  assertEquals(((fieldRow(Tr2TexturedPointLight, "texture")?.flags & EDITFLAGS.READ) !== 0), true);
+  assertEquals(((fieldRow(Tr2TexturedPointLight, "texture")?.editFlags & EDITFLAGS.READ) !== 0), true);
 
   const lightDataIdentity = point.GetLightData();
   const positionIdentity = point.position;
@@ -1348,7 +1348,7 @@ test("EveCircle generates Carbon half-step circle points and line descriptions",
   assertEquals(circle.completeness, 1);
   assertEquals(circle.display, true);
   assertEquals(circle.isVisible, true);
-  assertEquals(((fieldRow(EveCircle, "translation")?.flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assertEquals(((fieldRow(EveCircle, "translation")?.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
 
   circle.circleRadius = 2;
   circle.numSegments = 4;
@@ -1463,7 +1463,7 @@ test("EveBezierCurve generates Carbon quadratic points and terminal edge", () =>
   assertEquals(getRegisteredConstructor("EveBezierCurve"), EveBezierCurve);
   assertEquals(curve.segments, 24);
   assertEquals(curve.scaleSegmentsByCompleteness, true);
-  assertEquals(((fieldRow(EveBezierCurve, "translation")?.flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assertEquals(((fieldRow(EveBezierCurve, "translation")?.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
 
   curve.point1 = vec3.fromValues(0, 0, 0);
   curve.bezierPoint = vec3.fromValues(1, 2, 0);

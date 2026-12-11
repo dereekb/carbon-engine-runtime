@@ -77,7 +77,7 @@ test("native declarations and independent defaults preserve typed values and mat
     if (ArrayBuffer.isView(a.value)) assert.notEqual(a.value, b.value);
     const fields = memberRows(Class);
     assert.deepEqual([...new Set(fields.map(field => field.name))].sort(), ["name", "value"]);
-    for (const field of fields) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    for (const field of fields) assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   }
   assert.deepEqual(memberRows(AreaMaterial).map(field => field.name), ["material1", "material2", "material3", "material4", "colorType"]);
   const area = new AreaMaterial(); assert.equal(area.colorType, 12);

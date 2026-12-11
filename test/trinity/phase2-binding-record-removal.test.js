@@ -33,20 +33,20 @@ test("binding declarations preserve native order and Python endpoints do not per
   assert.deepEqual(members.map(field => field.name), ["name", "isValid", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"]);
   for (const field of members)
   {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true, field.name);
-    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0) === true, field.name !== "isValid", field.name);
-    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0) === true, ["name", "sourceAttribute", "destinationAttribute"].includes(field.name), field.name);
-    assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0) === true, ["sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"].includes(field.name), field.name);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true, field.name);
+    assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0) === true, field.name !== "isValid", field.name);
+    assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0) === true, ["name", "sourceAttribute", "destinationAttribute"].includes(field.name), field.name);
+    assert.equal(((field.editFlags & EDITFLAGS.NOTIFY) !== 0) === true, ["sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute"].includes(field.name), field.name);
   }
   const external = memberRows(Tr2ExternalParameter);
   assert.deepEqual(external.map(field => field.name), ["name", "destinationObject", "destinationAttribute", "valid"]);
   assert.equal(VarEntry.typeNameOf(external[1]), "rootRef");
-  assert.equal(((external[1].flags & EDITFLAGS.PERSIST) !== 0), true);
-  assert.equal(((external[1].flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((external[1].editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((external[1].editFlags & EDITFLAGS.NOTIFY) !== 0), true);
   const vector = memberRows(Tr2BindingVector3);
   assert.deepEqual(vector.map(field => field.name), ["value"]);
   assert.equal(VarEntry.typeNameOf(vector[0]), "vec3");
-  assert.equal(((vector[0].flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((vector[0].editFlags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("declared reader and Copier preserve independent vector storage", () =>

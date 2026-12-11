@@ -4,7 +4,6 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { BlueMemberIterator } from "../../global/blueexposure/BlueMemberIterator.js";
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
-import { GraphMemberFlags } from "../../global/blueexposure/graphTraits.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { ICopier } from "./ICopier.js";
 import { IInitialize } from "./IInitialize.js";
@@ -197,8 +196,6 @@ export class Copier extends ICopier
       for (const it = new BlueMemberIterator(dest, ClassInfo.valuesOrigins); !it.Eof(); it.Next())
       {
         const entry = it.Entry();
-        // Ours: runtime-only typed resources remain owned by the destination, even with contradictory edit flags.
-        if ((entry.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
         // Native property and binary-block rows have mSize=0: memcmp always skips them.
         if ((entry.origin === ClassInfo.Origin.BLUE && entry.isProperty) || entry.type === VARTYPE.BINARYBLOCK) continue;
         const src = Copier._memberStorage(source, entry), dst = Copier._memberStorage(dest, entry);

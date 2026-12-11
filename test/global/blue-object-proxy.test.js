@@ -66,12 +66,12 @@ test("BlueObjectProxy is registered as Carbon's Blue class with its exposure", (
   assert.equal(BeClasses.DynamicCast(proxy, IBlueObjectProxy), proxy);
   assert.equal(ClassInfo.exposeToBlue(BlueObjectProxy).blue, true);
   // BlueObjectProxy_Blue.cpp:17-59: object/builder/objectMarker/temporary read-write, isResident read-only.
-    const edit = name => [ ...propertyRows(BlueObjectProxy), ...memberRows(BlueObjectProxy) ].find(field => field.name === name).flags;
+    const edit = name => [ ...propertyRows(BlueObjectProxy), ...memberRows(BlueObjectProxy) ].find(field => field.name === name).editFlags;
   for (const name of [ "object", "builder", "objectMarker", "temporary" ]) assert.deepEqual([ (edit(name) & EDITFLAGS.READ) !== 0, (edit(name) & EDITFLAGS.WRITE) !== 0 ], [ true, true ], name);
   const storedObject = memberRows(BlueObjectProxy).find(field => field.name === "object");
   assert.equal(storedObject.key, "_object");
-  assert.equal(((storedObject.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
-  assert.equal(((storedObject.flags & EDITFLAGS.READ) !== 0), false);
+  assert.equal(((storedObject.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assert.equal(((storedObject.editFlags & EDITFLAGS.READ) !== 0), false);
   assert.equal((edit("isResident") & EDITFLAGS.READ) !== 0, true);
   assert.notEqual((edit("isResident") & EDITFLAGS.WRITE) !== 0, true);
 });

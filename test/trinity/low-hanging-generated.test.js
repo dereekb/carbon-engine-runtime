@@ -1303,8 +1303,8 @@ test("Carbon light accessors write through to the embedded LightData", () =>
   assert.equal(getRegisteredClassName(smartSpot._lightGroupData.constructor), "LightData");
   assert.equal(smartSpot._lightGroupData.innerAngle, 20);
   assert.equal(Object.hasOwn(smartSpot, "innerAngle"), false);
-  assert.equal(((fieldRow(EveSmartLightSpotLight, "innerAngle")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assert.equal(((fieldRow(EveSmartLightSpotLight, "brightness")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((fieldRow(EveSmartLightSpotLight, "innerAngle")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((fieldRow(EveSmartLightSpotLight, "brightness")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("behavior groups maintain portable DroneAgent counts and spawn positions", () =>

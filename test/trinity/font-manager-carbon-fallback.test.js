@@ -257,7 +257,7 @@ test('Tr2SBitWrapper exposes Carbon\'s six read-only Blue properties (Tr2Sbit_Bl
   {
     const field = fieldRow(Tr2SBitWrapper, name);
     assert.ok(field, name);
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true, name);
-    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true, name);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true, name);
+    assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true, name);
   }
 });

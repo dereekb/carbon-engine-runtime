@@ -119,8 +119,8 @@ test("a machine owns an independent subscribed BlueList admitting the real state
   const member = memberRows(Tr2StateMachine).find(entry => entry.name === "states");
   assert.equal(VarEntry.typeNameOf(member), "list");
   assert.equal(member.edgeType[0], "Tr2StateMachineState");
-  assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
-  assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((member.editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((member.editFlags & EDITFLAGS.PERSIST) !== 0), true);
 });
 
 test("simulation rebasing reaches real owned states and actions and rejects a missing required state method", () =>

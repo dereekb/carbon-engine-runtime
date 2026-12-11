@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { classRows } from "../support/classRows.js";
 import { CjsGraph as DistGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
@@ -43,7 +42,7 @@ const readQuiet = (target, values) => new DictReader().ReadIRoot(target, values)
 function persisted(ctor)
 {
   return memberRows(ctor).filter(member =>
-    !((member.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) && (((member.flags & EDITFLAGS.PERSIST) !== 0) || ((member.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY)));
+    (((member.editFlags & EDITFLAGS.PERSIST) !== 0) || ((member.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY)));
 }
 
 function read(name, hash)

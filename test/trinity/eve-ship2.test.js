@@ -11,7 +11,7 @@ const { fieldRow } = classRows(ClassInfo);
 test("EveShip2 derives speed and drives boosters from the position curve", () =>
 {
   const ship = new EveShip2();
-  assert.equal(((fieldRow(EveShip2, "audioSpeedParameter")?.flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.equal(((fieldRow(EveShip2, "audioSpeedParameter")?.editFlags & EDITFLAGS.WRITE) !== 0), true);
   assert.equal(new EveShip2().audioSpeedParameter, null);
   ship.update = true;
   ship.maxSpeed = 100;

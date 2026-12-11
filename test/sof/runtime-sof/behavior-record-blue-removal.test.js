@@ -75,7 +75,7 @@ test("native exposure order and persistence retain flat swarm fields, variant re
   assert.deepEqual(names(Variant), ["name", "isTransparent", "hullArea"]);
   assert.deepEqual(names(Damage), Object.keys(damageValues));
   for (const Class of [Swarm, Variant, Damage])
-    for (const field of memberRows(Class)) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    for (const field of memberRows(Class)) assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   for (const name of Object.keys(swarmDefaults)) assert.equal(VarEntry.typeNameOf(fieldRow(Swarm, name)), "float32");
   for (const name of ["armorShader", "shieldShaderEllipsoid", "shieldShaderHull"])
     assert.equal(VarEntry.typeNameOf(fieldRow(Damage, name)), "string");

@@ -58,7 +58,7 @@ test("camera declarations preserve native exposure order, flags, defaults and in
     if (!readonly) expected.write = true;
     if (!runtime) expected.persist = true;
     if (["fovMultiplication", "enabled"].includes(field.name)) expected.notify = true;
-    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), Object.keys(expected).reduce((bits, flag) => bits | EDITFLAGS[flag.toUpperCase()], 0), field.name);
+    assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), Object.keys(expected).reduce((bits, flag) => bits | EDITFLAGS[flag.toUpperCase()], 0), field.name);
     if (VarEntry.typeNameOf(field) === "vec3")
     {
       assert.deepEqual(Array.from(key[field.name]), [0,0,0]);

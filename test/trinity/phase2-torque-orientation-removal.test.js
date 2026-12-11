@@ -36,10 +36,10 @@ test("native declaration order and flags preserve torque graph copying without c
     assert.deepEqual(fields.map(f => [f.name, VarEntry.typeNameOf(f)]), expected);
     for (const field of fields)
     {
-      assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-      assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-      assert.equal(!!((field.flags & EDITFLAGS.WRITE) !== 0), field.name !== "states");
-      assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
+      assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+      assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(!!((field.editFlags & EDITFLAGS.WRITE) !== 0), field.name !== "states");
+      assert.notEqual(((field.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
     }
   }
   const value = new DictReader().CreateObject({

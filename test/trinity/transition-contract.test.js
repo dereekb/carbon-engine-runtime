@@ -88,16 +88,16 @@ test("model-free Transition retains its exact query contract and native stored-m
   {
     assert.equal(member.role, "member");
     assert.equal(VarEntry.typeNameOf(member), "string");
-    for (const flag of ["read", "write", "persist", "notify"]) assert.equal(((member.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
+    for (const flag of ["read", "write", "persist", "notify"]) assert.equal(((member.editFlags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
     assert.equal(transition[member.name], "");
   }
   const property = properties[0];
   assert.equal(property.role, "property");
   assert.equal(property.key, "isConditionValid");
   assert.equal(VarEntry.typeNameOf(property), "boolean");
-  assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((property.editFlags & EDITFLAGS.READ) !== 0), true);
   for (const flag of ["write", "persist", "persistOnly", "rpersist", "notify"])
-    assert.notEqual(((property.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true, flag);
+    assert.notEqual(((property.editFlags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true, flag);
   assert.equal(MarkerTag(getRegisteredClassName(Type), "isConditionValid"), "adapted");
 });
 

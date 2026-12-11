@@ -24,10 +24,10 @@ test("controller callbackCount is a live READ uint64 property before constructio
   assert.equal(property.key, "callbackCount");
   assert.equal(property.role, "property");
   assert.equal(VarEntry.typeNameOf(property), "uint64");
-  assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
-  assert.equal(((property.flags & EDITFLAGS.WRITE) !== 0), false);
-  assert.equal(((property.flags & EDITFLAGS.PERSIST) !== 0), false);
-  assert.equal(((property.flags & EDITFLAGS.NOTIFY) !== 0), false);
+  assert.equal(((property.editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((property.editFlags & EDITFLAGS.WRITE) !== 0), false);
+  assert.equal(((property.editFlags & EDITFLAGS.PERSIST) !== 0), false);
+  assert.equal(((property.editFlags & EDITFLAGS.NOTIFY) !== 0), false);
   assert.equal(memberRows(Tr2Controller).some(entry => entry.name === "callbackCount"), false);
 });
 
@@ -104,7 +104,7 @@ test("controller declarations retain independent owned typed lists", () =>
     assert.notEqual(first[name], second[name]);
     const member = memberRows(Tr2Controller).find(entry => entry.name === name);
     assert.equal(VarEntry.typeNameOf(member), "list");
-    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((member.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((member.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
 });

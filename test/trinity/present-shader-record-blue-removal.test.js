@@ -28,7 +28,7 @@ test("presentation record declares the AL's storage with concrete UI defaults an
  const software=fieldRow(Tr2PresentParameters,"software");assert.equal(software.enumType,"trinity.TriDevice.DeviceType");assert.equal(blue.enums.GetEnum(software.enumType),blue.enums.GetEnum("trinity.TriDevice.DeviceType"));assert.equal(blue.enums.GetEnum(software.enumType),TriDevice.DeviceType);
  assert.deepEqual(rowsOf(Tr2PresentParameters).map(field=>field.name),["backBufferWidth","backBufferHeight","windowed","software"]);
  for(const name of ["OnEvent","GetResources"])assert.equal(name in value,false);
- for(const [field,type]of [["backBufferWidth","uint32"],["backBufferHeight","uint32"],["windowed","boolean"],["software","boolean"]]){const declaration=fieldRow(Tr2PresentParameters,field);assert.equal(VarEntry.typeNameOf(declaration),type);assert.equal(((declaration.flags & EDITFLAGS.PERSIST) !== 0),false);assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true);assert.equal(((declaration.flags & EDITFLAGS.WRITE) !== 0),true);}
+ for(const [field,type]of [["backBufferWidth","uint32"],["backBufferHeight","uint32"],["windowed","boolean"],["software","boolean"]]){const declaration=fieldRow(Tr2PresentParameters,field);assert.equal(VarEntry.typeNameOf(declaration),type);assert.equal(((declaration.editFlags & EDITFLAGS.PERSIST) !== 0),false);assert.equal(((declaration.editFlags & EDITFLAGS.READ) !== 0),true);assert.equal(((declaration.editFlags & EDITFLAGS.WRITE) !== 0),true);}
 });
 
 test("presentation dictionary aliases share AL dimensions and remain nonpersistent",()=>{

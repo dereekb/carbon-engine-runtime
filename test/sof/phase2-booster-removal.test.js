@@ -36,8 +36,8 @@ test("all native fields retain ordered RW persistence and four independent defau
     assert.deepEqual(fields.map(f => f.name), names);
     for (const field of fields)
     {
-      for (const flag of ["read", "write", "persist"]) assert.equal(((field.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
-      assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
+      for (const flag of ["read", "write", "persist"]) assert.equal(((field.editFlags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
+      assert.notEqual(((field.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
     }
   }
   const value = new EveSOFDataBooster();

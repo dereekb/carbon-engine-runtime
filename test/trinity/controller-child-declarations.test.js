@@ -126,8 +126,8 @@ test("child declarations retain independent storage and state-machine list owner
     const member = memberRows(Type).find(entry => entry.name === field);
     assert.equal(VarEntry.typeNameOf(member), "list");
     assert.equal(member.edgeType[0], itemType);
-    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((member.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((member.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
 });
 

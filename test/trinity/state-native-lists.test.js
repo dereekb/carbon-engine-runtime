@@ -155,8 +155,8 @@ test("State owns independently subscribed native lists with READ/PERSIST declara
     const field = memberRows(Tr2StateMachineState).find(member => member.name === name);
     assert.equal(VarEntry.typeNameOf(field), "list");
     assert.equal(field.edgeType[0], itemType);
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
 });
 

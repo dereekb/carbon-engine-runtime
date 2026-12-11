@@ -36,9 +36,9 @@ test("variable store exposes native parent property without persisting runtime b
 {
     assert.deepEqual(memberRows(Tr2VariableStore), []);
   assert.deepEqual(propertyRows(Tr2VariableStore).map(field => field.name), ["parentStore"]);
-  assert.equal(((propertyRows(Tr2VariableStore)[0].flags & EDITFLAGS.READ) !== 0), true);
-  assert.equal(((propertyRows(Tr2VariableStore)[0].flags & EDITFLAGS.WRITE) !== 0), true);
-  assert.notEqual(((propertyRows(Tr2VariableStore)[0].flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((propertyRows(Tr2VariableStore)[0].editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((propertyRows(Tr2VariableStore)[0].editFlags & EDITFLAGS.WRITE) !== 0), true);
+  assert.notEqual(((propertyRows(Tr2VariableStore)[0].editFlags & EDITFLAGS.PERSIST) !== 0), true);
   const root = Tr2VariableStore.globalStore(), store = new Tr2VariableStore(), parent = new Tr2VariableStore();
   assert.equal(store.parentStore, root);
   store.parentStore = parent;

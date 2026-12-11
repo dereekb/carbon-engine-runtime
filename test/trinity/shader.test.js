@@ -145,7 +145,7 @@ test("promoted shader parameters expose source-backed Carbon metadata", () =>
   // The persisted row is an attribute over the _value accessor, which the schema keeps as a property record.
   const floatRow = propertyRows(Tr2FloatParameter).find(p => p.name === "value" && p.key === "_value");
   assertEquals((floatRow && VarEntry.typeNameOf(floatRow)), "float32");
-  assertEquals(((floatRow.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assertEquals(((floatRow.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
   assertEquals(propertyRows(Tr2FloatParameter).some(p => p.name === "value"), true);
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Vector4Parameter, "value")), "vec4");
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2Matrix4Parameter, "value")), "mat4");
@@ -332,7 +332,7 @@ test("SetEffectPathName always initializes; equal values-door writes do not", ()
   effect.SetValues({ effectFilePath: "res:/effect/other.sm_hi" });
   effect.SetValues({ effectFilePath: "res:/effect/other.sm_hi" });
   assertEquals(initializeCount, 3);
-  assertEquals(((fieldRow(Tr2Effect, "effectFilePath")?.flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assertEquals(((fieldRow(Tr2Effect, "effectFilePath")?.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
   effect.effectFilePath = "res:\\effect\\Ship\\main.sm_hi";
   class TestEffectRes extends Tr2EffectRes
   {

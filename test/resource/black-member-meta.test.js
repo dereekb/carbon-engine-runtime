@@ -49,8 +49,6 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
   assert.deepEqual(facts({ kind: "expression" }), { type: VARTYPE.STDSTRING, collection: null, iid: "Expression" });
   assert.deepEqual(facts({ kind: "string" }), { type: VARTYPE.STDSTRING, collection: null, iid: null });
   assert.equal(memberFacts({ kind: "typedArray", arrayType: "Uint32Array" }, "value").type, VARTYPE.UINT32ARRAY);
-  // A runtime-only member has no VARTYPE, so a file naming it fails with Carbon's "Invalid attribute type".
-  assert.equal(memberFacts({ kind: "rootRef", runtimeOnly: true }, "value").type, VARTYPE.INVALID);
 });
 
 test("persisted members keep their declared key and table order", () =>

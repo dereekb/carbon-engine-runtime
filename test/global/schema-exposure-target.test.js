@@ -23,7 +23,7 @@ const exposedInterfaces = exposedInterfacesOf(ClassInfo);
 /** A row's facts, without its owner (the fixture classes differ): name, storage, type, flags, origin and edge. */
 function comparable(row)
 {
-    return { name: row.name, key: row.key, index: row.index, type: rowTypeFacts(row), flags: row.flags,
+    return { name: row.name, key: row.key, index: row.index, type: rowTypeFacts(row), editFlags: row.editFlags,
         editFlags: row.editFlags, origin: row.origin, iid: row.iid, edgeKind: row.edgeKind, edgeType: row.edgeType,
         collection: row.collection };
 }
@@ -56,8 +56,8 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
     meta.decorateField(Child, "value", type.int32, type.enum("Target.Flags"));
     exposure.define({ name: "TargetChild", members: [ [ exposure.ATTR_CHOOSER, "value", exposure.READ, "Target.Flags" ] ] })(Child);
     const own = memberRows(Child).find(m => m.owner.ctor === Child);
-    assert.equal(own.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
-    assert.equal(((memberRows(Parent)[0].flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(own.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(((memberRows(Parent)[0].editFlags & EDITFLAGS.PERSIST) !== 0), true);
     const registry = new BlueClasses();
     assert.equal(registry.GetTypeInfo(new Child())[2].value.editflags, exposure.READ);
 });
@@ -69,7 +69,7 @@ test("property variants enforce their native contract and readonly ignores an ex
     exposure.define({ name: "TargetReadOnly", members: [ [ exposure.PROP_RO, "alias", "value" ] ] })(ReadOnly);
     const p = propertyRows(ReadOnly)[0];
     assert.equal(p.name, "alias"); assert.equal(p.setProperty, null);
-    assert.equal(p.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(p.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     class Bad { get value() { return 1; } }
     meta.decorateField(Bad, "value", type.int32);
     assert.throws(() => exposure.define({ name: "TargetBad", members: [ [ exposure.PROP, "value" ] ] })(Bad), /requires a setter/);
@@ -159,7 +159,7 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
     meta.decorateField(Child, "value", type.int32, type.enum("Goal3.OwnEnum"));
     meta.define({ name: "Goal3OwnChild", members: [ [ meta.ATTR, "alias", meta.READ, "value" ] ] })(Child);
     const member = memberRows(Child).find(m => m.name === "alias");
-    assert.equal(member.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(member.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     assert.equal(member.editFlags, meta.READ);
     // Ours: the row says so, and is not part of the Carbon-style type info (TypeInfo.cpp:118-148).
     assert.equal(member.origin, ClassInfo.Origin.BLUE_IMPOSTER);
@@ -185,7 +185,7 @@ test("legacy named/indexed own attributes coexist with zero-mask target declarat
     const members=memberRows(Sample);
     assert.equal(members.find(m=>m.name==="legacy").key,"value");
     assert.equal(members.find(m=>m.name==="legacy").origin,ClassInfo.Origin.BLUE_IMPOSTER);
-    assert.equal(members.find(m=>m.name==="other").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), 0);
+    assert.equal(members.find(m=>m.name==="other").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), 0);
 });
 
 test("object ownership aliases preserve complete legacy class information and Blue type view", () =>
@@ -341,10 +341,10 @@ test("a PROP row on a plain field carries the macro's flags and no accessor pair
     const { Sample } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     const fields = new Map(memberRows(Sample).map(m => [m.name, m]));
     assert.equal(fields.get("width").editFlags, 1);
-    assert.equal(fields.get("width").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(fields.get("width").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     assert.equal(fields.get("depth").editFlags, 3);
-    assert.equal(fields.get("depth").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
-    assert.equal(fields.get("title").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    assert.equal(fields.get("depth").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+    assert.equal(fields.get("title").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
     assert.equal(propertyRows(Sample).length, 0);
     assert.equal(new Sample().width, 3);
     unregisterClass("PropertyOnFieldStage3");

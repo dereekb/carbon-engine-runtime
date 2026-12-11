@@ -279,10 +279,8 @@ export class BlueMemberIterator
     const entry = this._type.memberTable[this._entry];
     if (!this._allowedOrigins.includes(entry.origin)) return false;
     if (!this._persist_only) return true;
-    // A row of ours carries its flags in the graph's word too, as entriesWithOurs reads them (ClassInfo.js).
-    const flags = entry.origin === ClassInfo.Origin.BLUE ? entry.editFlags : entry.editFlags | entry.flags;
-    if (this._read) return (flags & (EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST)) !== 0;
-    return (flags & EDITFLAGS.PERSIST) !== 0;
+    if (this._read) return (entry.editFlags & (EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST)) !== 0;
+    return (entry.editFlags & EDITFLAGS.PERSIST) !== 0;
   }
 
   /**

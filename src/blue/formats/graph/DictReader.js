@@ -1110,7 +1110,7 @@ export class DictReader extends IRoot
       for (const entry of info.memberTable)
       {
         if (entry.name !== name || (!imposters && entry.origin !== ClassInfo.Origin.BLUE)) continue;
-        const flags = entry.editFlags | entry.flags;
+        const flags = entry.editFlags;
         if (this._persistedAttributesOnly)
         {
           if (flags & EDITFLAGS.PERSIST) return entry;

@@ -66,13 +66,13 @@ test("native parameter fields retain wide strings, float32, notification and non
   assert.equal(VarEntry.typeNameOf(value), "float32");
   for (const field of memberRows(AudParameter))
   {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.RPERSIST) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.RPERSIST) !== 0), true);
   }
-  assert.notEqual(((name.flags & EDITFLAGS.NOTIFY) !== 0), true);
-  assert.equal(((value.flags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.notEqual(((name.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((value.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
 });
 
 test("real BlueList admits the parameter through its native exposure and rejects lookalikes", () =>

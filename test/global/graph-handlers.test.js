@@ -3,7 +3,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, GRAPH_TRAITS, VARTYPE, GraphMemberFlags } from "../../src/global/graph/index.js";
+import { CjsGraph, GRAPH_TRAITS, VARTYPE } from "../../src/global/graph/index.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { memberFacts } from "../../src/global/blueexposure/type.js";
 import { meta, type } from "../../src/global/blueexposure/index.js";
@@ -176,7 +176,7 @@ test("a derived row replaces the base's row of its name", () =>
     ]
   })(Base);
   meta.decorateField(Derived, "derived", type.float32);
-  // A runtime-only member claims its name and is never read.
+  // A resource member: its row does not persist.
   meta.decorateField(Derived, "skipped", type.resource());
   meta.define({
     name: "PersistDerived",
@@ -189,8 +189,8 @@ test("a derived row replaces the base's row of its name", () =>
 
   const info = ClassInfo.exposeToBlue(Derived), { compiled } = info;
   assert.deepEqual(compiled.members.filter(member => member.name === "shared").map(member => member.key), [ "derived" ]);
-  assert.equal(CjsGraph._FindEntry(info, "quiet").flags, EDITFLAGS.READWRITE);
-  assert.equal(CjsGraph._FindEntry(info, "skipped").flags, GraphMemberFlags.RUNTIMEONLY);
+  assert.equal(CjsGraph._FindEntry(info, "quiet").editFlags, EDITFLAGS.READWRITE);
+  assert.equal(CjsGraph._FindEntry(info, "skipped").editFlags, EDITFLAGS.NONE);
   assert.deepEqual(Object.keys(compiled).sort(), [ "bases", "chain", "defaults", "interfaces", "members", "ownMembers", "tables", "teardown" ], "the rows, their exposure chain, the cast closures, the teardown and what is built from them when asked");
 });
 

@@ -30,9 +30,9 @@ test("float declarations retain native member order and nonpersistent notified v
   assert.deepEqual(members.map(field => field.name), ["name", "variableType", "value", "defaultValue", "enumValues"]);
   const value = members[2];
   assert.equal(VarEntry.typeNameOf(value), "float32");
-  assert.equal(((value.flags & EDITFLAGS.NOTIFY) !== 0), true);
-  assert.notEqual(((value.flags & EDITFLAGS.PERSIST) !== 0), true);
-  for (const field of members.filter(field => field.name !== "value")) assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((value.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.notEqual(((value.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  for (const field of members.filter(field => field.name !== "value")) assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   // Tr2BindingPoint.h: only the authored path, object and attribute are members; the rest is private.
   assert.deepEqual(memberRows(Tr2BindingPoint).map(field => field.name), ["path", "object", "attribute"]);
 });

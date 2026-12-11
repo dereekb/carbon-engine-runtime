@@ -27,7 +27,6 @@ import { StubResMan } from "../support/stubResMan.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { classRows } from "../support/classRows.js";
 import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
@@ -52,7 +51,7 @@ test("real turret geometry remains READ-accessible and collected but is excluded
   const {set,resource}=await assets(t);
   set.Initialize();
   const declaration=fieldRow(EveTurretSet,"geometryResource");
-  assert.equal(((declaration.flags & EDITFLAGS.READ) !== 0),true,"native READ accessibility is retained");
+  assert.equal(((declaration.editFlags & EDITFLAGS.READ) !== 0),true,"native READ accessibility is retained");
   assert.ok(set.geometryResource===resource,"initialized turret owns the requested real geometry");
   assert.ok(blue.traversal.GetResources(set, []).includes(resource),"the held resource remains a dependency edge");
   const values=set.GetValues();
@@ -73,7 +72,7 @@ test("real turret geometry remains READ-accessible and collected but is excluded
   assert.equal(clone.geometryResource,null,"READ-only LOD is not copied, so the constructor's initial LOD has no loaded handle");
   clone.lodLevel=EveTurretSet.LOD.LOD_HIGHEST;clone.Initialize();
   assert.ok(clone.geometryResource===resource,"destination Initialize independently reacquires the resource by its authored path");
-  assert.equal(((declaration.flags & GraphMemberFlags.RUNTIMEONLY) !== 0),true);
+  assert.equal(((declaration.editFlags & EDITFLAGS.PERSIST) !== 0),false);
 });
 
 function updateContext({deltaTime=0,currentTime=10,...fields}={})

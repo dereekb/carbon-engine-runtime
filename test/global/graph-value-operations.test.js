@@ -1303,7 +1303,7 @@ test("get filters by flags, and a derived row the filter drops leaves its name a
     shown = 1;
     transient = 2;
     readOnly = 3;
-    secret = 4;
+    secret = null;
   }
   meta.decorateField(Base, "value", type.float32);
   meta.define({
@@ -1323,7 +1323,7 @@ test("get filters by flags, and a derived row the filter drops leaves its name a
   meta.decorateField(Flags, "shown", type.float32);
   meta.decorateField(Flags, "transient", type.float32);
   meta.decorateField(Flags, "readOnly", type.float32);
-  // A runtime-only member claims its name and is never read.
+  // A resource member: a row without PERSIST.
   meta.decorateField(Flags, "secret", type.resource());
   meta.define({
     name: "GraphFlags",
@@ -1331,7 +1331,7 @@ test("get filters by flags, and a derived row the filter drops leaves its name a
       [ meta.ATTR, "shown", meta.READWRITE | meta.PERSIST ],
       [ meta.ATTR, "transient", meta.READWRITE ],
       [ meta.ATTR, "readOnly", meta.READ ],
-      [ meta.ATTR, "secret", meta.NONE ]
+      [ meta.ATTR, "secret", meta.READ ]
     ]
   })(Flags);
 
@@ -1368,7 +1368,8 @@ test("get filters by flags, and a derived row the filter drops leaves its name a
   CjsGraph.set(holder, { child: flags }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.child.transient, 9);
   flags.transient = 2;
-  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false }), { shown: 1, transient: 2, readOnly: 3 });
+  // The resource is a READ row: a read of rows that do not persist sees it, as it sees readOnly.
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false }), { shown: 1, transient: 2, readOnly: 3, secret: null });
   assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: true }), { shown: 1 });
   assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false, roundTrip: true }), { shown: 1, transient: 2 });
 

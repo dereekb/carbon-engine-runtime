@@ -29,8 +29,8 @@ test("Range exposes native readonly property order without persisting runtime ca
   assert.deepEqual(propertyRows(Range).map(p => p.name), ["minRangePoint", "maxRangePoint"]);
   for (const field of [...memberRows(Range), ...propertyRows(Range)])
   {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    for (const flag of ["write", "persist", "notify"]) assert.notEqual(((field.flags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    for (const flag of ["write", "persist", "notify"]) assert.notEqual(((field.editFlags & EDITFLAGS[flag === "persistOnly" ? "PERSISTONLY" : flag.toUpperCase()]) !== 0), true);
   }
   const value = new Range();
   value.Setup(10, 6, 5, 14);

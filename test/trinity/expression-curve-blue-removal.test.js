@@ -50,9 +50,9 @@ test("expression backing members and live properties are independent native decl
     {
       const stored = memberRows(Class).find(field => field.name === name), live = propertyRows(Class).find(field => field.name === name);
       assert.equal(stored.key, "_"+name);
-      assert.equal(stored.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
+      assert.equal(stored.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
       assert.equal(live.key, name);
-      assert.equal(live.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+      assert.equal(live.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
     }
   }
 });

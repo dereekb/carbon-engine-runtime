@@ -64,17 +64,17 @@ test("Blue declarations retain native stored/live roles and wide-string types", 
     const live = propertyRows(AudioCurveSetDriver).find(field => field.name === "audioParameterName");
     assert.equal(stored.key, "_audioParameterName");
     assert.equal(VarEntry.typeNameOf(stored), "wstring");
-    assert.equal(((stored.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+    assert.equal(((stored.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
     assert.equal(live.key, "audioParameterName");
     assert.equal(VarEntry.typeNameOf(live), "wstring");
-    assert.equal(((live.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((live.editFlags & EDITFLAGS.WRITE) !== 0), true);
     assert.equal(VarEntry.typeNameOf(memberRows(AudioCurveSetDriver)[0]), "wstring");
     assert.equal(VarEntry.typeNameOf(memberRows(AudioCurveSetDriver)[2]), "float32");
     assert.equal((memberRows(AudioCurveSetDriver)[3].structClass ?? memberRows(AudioCurveSetDriver)[3].edgeType?.[0] ?? null), "ITriScalarFunction");
     const valid = propertyRows(AudioCurveSetDriver).find(field => field.name === "isValid");
     assert.equal(VarEntry.typeNameOf(valid), "boolean");
-    assert.equal(((valid.flags & EDITFLAGS.READ) !== 0), true);
-    assert.notEqual(((valid.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((valid.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.notEqual(((valid.editFlags & EDITFLAGS.WRITE) !== 0), true);
 });
 
 test("existing dictionary construction fills stored names before one initialization", () =>

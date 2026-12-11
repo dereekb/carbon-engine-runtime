@@ -79,7 +79,7 @@ test("Tr2MainWindowState exposes Carbon's eight attributes with Blue-registered 
     const fields = rowsOf(Tr2MainWindowState);
     assert.deepEqual(fields.map(field => field.name),
         [ "windowMode", "adapter", "width", "height", "presentInterval", "left", "top", "showState" ]);
-    for (const field of fields) assert.ok(((field.flags & EDITFLAGS.READ) !== 0) && ((field.flags & EDITFLAGS.WRITE) !== 0) && ((field.flags & EDITFLAGS.PERSIST) !== 0), field.name);
+    for (const field of fields) assert.ok(((field.editFlags & EDITFLAGS.READ) !== 0) && ((field.editFlags & EDITFLAGS.WRITE) !== 0) && ((field.editFlags & EDITFLAGS.PERSIST) !== 0), field.name);
 
     const byName = Object.fromEntries(fields.map(field => [ field.name, field ]));
     // A row names its enum; a qualified name is a registered enum, else a static of the class.

@@ -84,7 +84,7 @@ const fn = value => value === null ? null : `fn:${value.name}`;
 /** A row's facts without what differs by construction, its owner: name, storage, type, flags, enum and accessors. */
 function comparable(row)
 {
-    return { name: row.name, key: row.key, index: row.index, role: row.role, type: rowTypeFacts(row), flags: row.flags,
+    return { name: row.name, key: row.key, index: row.index, role: row.role, type: rowTypeFacts(row), editFlags: row.editFlags,
         editFlags: row.editFlags, origin: row.origin, enumType: row.enumType, chooser: row.chooserTable,
         getProperty: fn(row.getProperty), setProperty: fn(row.setProperty) };
 }
@@ -110,7 +110,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 3,
+      "editFlags": 3,
       "editFlags": 3,
       "origin": "BLUE",
       "enumType": null,
@@ -125,7 +125,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.IROOTPTR, iid: "BagProbeTarget", signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: "ref", edgeType: ["BagProbeTarget"], collection: null, item: null },
-      "flags": 24,
+      "editFlags": 24,
       "editFlags": 24,
       "origin": "BLUE",
       "enumType": null,
@@ -140,7 +140,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 1,
+      "editFlags": 1,
       "editFlags": 1,
       "origin": "BLUE",
       "enumType": null,
@@ -155,7 +155,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.LONG, iid: null, signed: true, length: 0, bits: 32,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 531,
+      "editFlags": 531,
       "editFlags": 531,
       "origin": "BLUE",
       "enumType": null,
@@ -181,7 +181,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 3,
+      "editFlags": 3,
       "editFlags": 3,
       "origin": "BLUE",
       "enumType": null,
@@ -196,7 +196,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.ULONG, iid: null, signed: false, length: 0, bits: 32,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 19,
+      "editFlags": 19,
       "editFlags": 19,
       "origin": "BLUE",
       "enumType": null,
@@ -213,7 +213,7 @@ const PER_MEMBER_ROWS = {
       "role": "property",
       "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 19,
+      "editFlags": 19,
       "editFlags": 19,
       "origin": "BLUE",
       "enumType": null,
@@ -228,7 +228,7 @@ const PER_MEMBER_ROWS = {
       "role": "property",
       "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 1,
+      "editFlags": 1,
       "editFlags": 1,
       "origin": "BLUE",
       "enumType": null,
@@ -245,7 +245,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 3,
+      "editFlags": 3,
       "editFlags": 3,
       "origin": "BLUE",
       "enumType": null,
@@ -260,7 +260,7 @@ const PER_MEMBER_ROWS = {
       "role": "property",
       "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 19,
+      "editFlags": 19,
       "editFlags": 19,
       "origin": "BLUE",
       "enumType": null,
@@ -275,7 +275,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.IROOTPTR, iid: "BagProbeTarget", signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: "ref", edgeType: ["BagProbeTarget"], collection: null, item: null },
-      "flags": 24,
+      "editFlags": 24,
       "editFlags": 24,
       "origin": "BLUE",
       "enumType": null,
@@ -290,7 +290,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 1,
+      "editFlags": 1,
       "editFlags": 1,
       "origin": "BLUE",
       "enumType": null,
@@ -305,7 +305,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.LONG, iid: null, signed: true, length: 0, bits: 32,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 531,
+      "editFlags": 531,
       "editFlags": 531,
       "origin": "BLUE",
       "enumType": null,
@@ -331,7 +331,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 3,
+      "editFlags": 3,
       "editFlags": 3,
       "origin": "BLUE",
       "enumType": null,
@@ -346,7 +346,7 @@ const PER_MEMBER_ROWS = {
       "role": "property",
       "type": { type: VARTYPE.INVALID, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 1,
+      "editFlags": 1,
       "editFlags": 1,
       "origin": "BLUE",
       "enumType": null,
@@ -361,7 +361,7 @@ const PER_MEMBER_ROWS = {
       "role": "member",
       "type": { type: VARTYPE.ULONG, iid: null, signed: false, length: 0, bits: 32,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-      "flags": 19,
+      "editFlags": 19,
       "editFlags": 19,
       "origin": "BLUE",
       "enumType": null,
@@ -479,7 +479,7 @@ const PER_MEMBER_SPHERE_RADIUS = {
   "role": "member",
   "type": { type: VARTYPE.FLOAT, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-  "flags": 1,
+  "editFlags": 1,
   "editFlags": 1,
   "origin": "BLUE",
   "enumType": null,
@@ -495,7 +495,7 @@ const PER_MEMBER_INHERITED_ROWS = {
     "role": "member",
     "type": { type: VARTYPE.BOOL, iid: null, signed: false, length: 0, bits: 0,
         ctor: null, structClass: null, edgeKind: null, edgeType: [], collection: null, item: null },
-    "flags": 19,
+    "editFlags": 19,
     "editFlags": 19,
     "origin": "BLUE",
     "enumType": null,
@@ -594,7 +594,7 @@ test("a bag row on an inherited member takes the base's type and the subclass's 
         "the subclass's own rows, as the class-level decorator registered them");
     const useSRT = memberRows(InheritedBag).find(member => member.name === "useSRT" && member.owner.ctor === InheritedBag);
     assert.equal(VarEntry.typeNameOf(useSRT), "boolean", "the base member's type");
-    assert.equal(((useSRT.flags & EDITFLAGS.PERSIST) !== 0), true, "the subclass's own flags");
+    assert.equal(((useSRT.editFlags & EDITFLAGS.PERSIST) !== 0), true, "the subclass's own flags");
     assert.deepEqual(ClassInfo.exposeToBlue(InheritedBag).pyMethodTable.map(row => [ row.name, row.key, row.macro ]),
         [ [ "Rebuild", "Rebuild", "MAP_METHOD_AND_WRAP" ] ], "an inherited method's row names it");
     const methods = Class => Object.keys(BlueClasses._typeInfo(Class, 0)[3]).sort();
@@ -621,8 +621,8 @@ test("our ATTR row on the member and name of a Carbon row is a second row on tha
       @be.define({ name: "BagProbeOursOnBag", members: [ [ be.ATTR, "origin", be.READ ], [ meta.ATTR, "origin", meta.PERSIST ] ] })
       export class OursOnBag { @type.int32 origin = 0; }`);
     const [ carbon, ours ] = ClassInfo.getData(OursOnBag).memberTable.filter(row => row.name === "origin");
-    assert.deepEqual([ carbon.origin, carbon.editFlags, carbon.flags ], [ ClassInfo.Origin.BLUE, be.READ, be.READ ], "Carbon's row keeps Carbon's flags");
-    assert.deepEqual([ ours.origin, ours.editFlags, ours.flags ], [ ClassInfo.Origin.BLUE_IMPOSTER, be.PERSIST, be.PERSIST ], "ours is its own row");
+    assert.deepEqual([ carbon.origin, carbon.editFlags ], [ ClassInfo.Origin.BLUE, be.READ ], "Carbon's row keeps Carbon's flags");
+    assert.deepEqual([ ours.origin, ours.editFlags ], [ ClassInfo.Origin.BLUE_IMPOSTER, be.PERSIST ], "ours is its own row");
     assert.deepEqual([ carbon.key, carbon.type ], [ ours.key, ours.type ], "both read the member's facts");
     // Both rows compiled as declared; a lookup by name with PERSIST finds ours (IRootReader.cpp:304-321).
     const compiled = ClassInfo.exposeToBlue(OursOnBag).compiled.ownMembers.filter(row => row.name === "origin");

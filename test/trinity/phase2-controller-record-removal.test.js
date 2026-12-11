@@ -56,10 +56,10 @@ test("reference declarations preserve stored path and runtime loaded controller 
   const members = memberRows(Tr2ControllerReference);
   assert.deepEqual(members.map(member => member.name), ["path", "controller"]);
   assert.equal(VarEntry.typeNameOf(members[0]), "path");
-  assert.equal(((members[0].flags & EDITFLAGS.NOTIFY) !== 0), true);
-  assert.equal(((members[0].flags & EDITFLAGS.PERSIST) !== 0), true);
-  assert.equal(((members[1].flags & EDITFLAGS.READ) !== 0), true);
-  assert.notEqual(((members[1].flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((members[0].editFlags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.equal(((members[0].editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((members[1].editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((members[1].editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assert.deepEqual(memberRows(Tr2ControllerEventHandler).map(member => member.name), ["name", "actions"]);
 });
 

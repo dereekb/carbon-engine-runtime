@@ -30,7 +30,7 @@ function RecordingManager()
 
 const property = name => propertyRows(EveSpaceScene).find(entry => entry.name === name);
 /** Whether a row's flags hold every bit of a mask. */
-const has = (row, mask) => (row.flags & mask) === mask;
+const has = (row, mask) => (row.editFlags & mask) === mask;
 
 test("shLightingManager routes through SetShLightingManager and GetShLightingManager (cpp:3368-3423)", () =>
 {

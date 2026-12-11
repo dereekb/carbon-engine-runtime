@@ -50,9 +50,9 @@ test("light attachment declarations preserve native order types flags and defaul
     {
       const name = member.name;
       assert.equal(member.role, "member");
-      assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
-      assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
-      assert.equal(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(((member.editFlags & EDITFLAGS.READ) !== 0), true);
+      assert.equal(((member.editFlags & EDITFLAGS.WRITE) !== 0), true);
+      assert.equal(((member.editFlags & EDITFLAGS.PERSIST) !== 0), true);
       assert.equal(VarEntry.typeNameOf(member), name === "translation" ? "vec3" : name === "rotation" ? "quat" : name === "noiseOctaves" ? "int32" : name === "lightProfilePath" ? "wpath" : "float32");
       assert.deepEqual(ArrayBuffer.isView(value[name]) ? Array.from(value[name]) : value[name], defaults[name]);
     }

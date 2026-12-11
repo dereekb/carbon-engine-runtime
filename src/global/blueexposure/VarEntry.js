@@ -5,16 +5,10 @@ import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { ClassInfo } from "./ClassInfo.js";
-import { GRAPH_TRAITS, GraphMemberFlags } from "./graphTraits.js";
+import { GRAPH_TRAITS } from "./graphTraits.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { OURS_ROW_PREFIX, PROPERTY_MACROS, ROW, STRUCT_TYPES, exposureName } from "./meta.js";
 import { memberFacts, normalizeEnumDefinition } from "./type.js";
-
-/** The bits of a bag row's flags its row's graph flags keep: Carbon's access and serialization bits and the editor's. */
-const ROW_FLAG_BITS = EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.NOTIFY | EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST | EDITFLAGS.EDMASK;
-
-/** A member's own bit that a row keeps, beside its row's: one never read. */
-const MEMBER_ROW_BITS = GraphMemberFlags.RUNTIMEONLY;
 
 /** The value type of an element of a float, double or int array member: decltype( m[ i ] ). */
 const ELEMENT_TYPES = { [VARTYPE.FLOATARRAY]: "float32", [VARTYPE.DOUBLEARRAY]: "float64", [VARTYPE.INTARRAY]: "int32" };
@@ -120,7 +114,9 @@ export class VarEntry
   ui = null;
 
   /**
-   * `mEditFlags`: `Be::EDITFLAGS` bits.
+   * `mEditFlags`: `Be::EDITFLAGS` bits, the row's only flag word. A Carbon row's are its macro's; a property row on
+   * an accessor's are READ, WRITE when it has a setter, and PERSIST when persisted; a CJS row's are its type's editor
+   * bits (ENUM, FLAGS).
    *
    * @implemented
    */
@@ -250,15 +246,6 @@ export class VarEntry
    * @type {VarEntry|null}
    */
   item = null;
-
-  /**
-   * The member's Be::EDITFLAGS with ours merged in, and the graph's own bits (GraphMemberFlags).
-   *
-   * `editFlags` above keeps what Carbon's macro wrote.
-   *
-   * @type {number}
-   */
-  flags = 0;
 
   /**
    * Anything rare the member's definition carries, or null.
@@ -677,7 +664,7 @@ export class VarEntry
     entry.role = property ? (accessor ? "property" : "member") : own !== null ? own.role : inherited !== null ? inherited.role : accessor ? "property" : "member";
 
     // The member's facts, set as they are; two rows on one member take the same.
-    const memberFlags = VarEntry._copyMemberFacts(entry, inherited ?? VarEntry._factsOf(own ?? {}, entry.key)) & MEMBER_ROW_BITS;
+    VarEntry._copyMemberFacts(entry, inherited ?? VarEntry._factsOf(own ?? {}, entry.key));
     if (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK")
     {
       // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK's member is a BINARYBLOCK, whatever value it holds (BlueExposureMacros.h:157-161).
@@ -692,7 +679,6 @@ export class VarEntry
     // Only a MAP_PROPERTY* macro writes accessors into Carbon's row; MAP_ATTRIBUTE writes it through MAP_MEMBER, whose
     // getter and setter are nullptr (BlueExposureMacros.h:142-155). An attribute over a JavaScript accessor is still
     // reached through `key`. Our own rows have no macro and follow their role.
-    let propertyFlags = EDITFLAGS.NONE;
     if (blue ? property : entry.role === "property")
     {
       entry.getProperty = descriptor?.get ?? null;
@@ -708,18 +694,14 @@ export class VarEntry
       if (kind === ROW.PROP_PERSISTED && typeof descriptor.set !== "function")
         throw new TypeError(`${where}: MAP_PROPERTY_PERSISTED takes a setter; a getter alone is READ only.`);
       if (blue && kind !== ROW.PROP_RO && typeof descriptor.set !== "function") throw new TypeError(`${where}: ${macro} requires a setter.`);
-      propertyFlags = EDITFLAGS.READ | (entry.setProperty !== null ? EDITFLAGS.WRITE : 0) | (kind === ROW.PROP_PERSISTED ? EDITFLAGS.PERSIST : 0);
+      entry.editFlags = EDITFLAGS.READ | (entry.setProperty !== null ? EDITFLAGS.WRITE : 0) | (kind === ROW.PROP_PERSISTED ? EDITFLAGS.PERSIST : 0);
     }
-
-    // The graph's flags: the row's edit bits (a property row on an accessor: the accessors'), and the member's.
-    entry.flags = (property && accessor ? propertyFlags : entry.editFlags & ROW_FLAG_BITS) | memberFlags
-      | (macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK" ? GraphMemberFlags.BINARY : 0);
     return entry;
   }
 
   /**
    * Ours: the CJS row of a typed member no bag row maps, which the class's compile adds to its own rows
-   * (`ClassInfoCompile.ownMembers`) for our own walks: no exposure, so no edit flags; its type's editor bits.
+   * (`ClassInfoCompile.ownMembers`) for our own walks: no exposure, so its edit flags are its type's editor bits alone.
    *
    * Carbon has a row only for what a macro exposes.
    *
@@ -744,7 +726,7 @@ export class VarEntry
       entry.setProperty = descriptor?.set ?? null;
     }
     // Its type's editor bits (ENUM, FLAGS) with its own, as no macro wrote any.
-    entry.flags = (member.flags ?? 0) | typeFlags;
+    entry.editFlags = (member.flags ?? 0) | typeFlags;
     return entry;
   }
 
@@ -810,7 +792,7 @@ export class VarEntry
    *
    * @param {VarEntry} entry The row.
    * @param {object} from The member's facts or row.
-   * @returns {number} The member's flag bits.
+   * @returns {number} The member's editor bits (its decorators' `flags`), 0 for a row.
    */
   static _copyMemberFacts(entry, from)
   {

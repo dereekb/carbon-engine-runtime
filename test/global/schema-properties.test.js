@@ -73,9 +73,9 @@ const property = name => propertyRows(PropertyProbe).find(entry => entry.name ==
 
 test("flags are derived: a pair is READWRITE, a getter alone READ, persisted adds PERSIST", () =>
 {
-  assert.equal(property("target").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
-  assert.equal(property("scale").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
-  assert.equal(property("itemCount").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+  assert.equal(property("target").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  assert.equal(property("scale").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+  assert.equal(property("itemCount").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
   assert.equal(property("itemCount").key, "count", "the exposed name defaults to the key and can differ");
 
   const [ , , members ] = blue.classes.GetTypeInfo(new PropertyProbe());
@@ -195,7 +195,7 @@ test("an attribute over an accessor path keeps its flags and is read and written
 {
   const declaration = propertyRows(AttributeOwner).find(entry => entry.name === "highDetailModel");
   assert.equal(declaration.property, undefined, "an attribute, not a property");
-  assert.equal(declaration.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.NOTIFY | EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  assert.equal(declaration.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.NOTIFY | EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   const [ , , members ] = blue.classes.GetTypeInfo(new AttributeOwner());
   assert.equal(members.highDetailModel.editflags, 0x1 | 0x2 | 0x4 | 0x10);
 

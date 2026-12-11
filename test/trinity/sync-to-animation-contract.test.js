@@ -95,8 +95,8 @@ test("Sync is model-free with nominal finalizer composition, native empty defaul
   const members = memberRows(Type).filter(field => field.owner.ctor === Type);
   assert.deepEqual(members.map(field => field.name), ["mask"]);
   assert.equal(VarEntry.typeNameOf(members[0]), "string");
-  for (const flag of ["read", "write", "persist"]) assert.equal(((members[0].flags & EDITFLAGS[flag.toUpperCase()]) !== 0), true);
-  assert.notEqual(((members[0].flags & EDITFLAGS.NOTIFY) !== 0), true);
+  for (const flag of ["read", "write", "persist"]) assert.equal(((members[0].editFlags & EDITFLAGS[flag.toUpperCase()]) !== 0), true);
+  assert.notEqual(((members[0].editFlags & EDITFLAGS.NOTIFY) !== 0), true);
   assert.equal(Object.hasOwn(Type.prototype, "CanTransition"), true);
   assert.notEqual(Type.prototype.CanTransition, ITr2StateMachineStateFinalizer.prototype.CanTransition);
   assert.equal(MarkerTag(getRegisteredClassName(Type), "CanTransition"), "adapted");

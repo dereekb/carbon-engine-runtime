@@ -60,15 +60,15 @@ test("SOF material and area containers expose native self-only tables without mo
 test("native declaration order and area chooser preserve omitted Wreck slot and no-overwrite alias", () =>
 {
   assert.deepEqual(memberRows(Material).map(field => field.name), ["name", "parameters"]);
-  assert.equal(fieldRow(Material, "name").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READWRITE | EDITFLAGS.PERSIST);
-  assert.equal(((fieldRow(Material, "parameters").flags & EDITFLAGS.READ) !== 0), true);
-  assert.equal(((fieldRow(Material, "parameters").flags & EDITFLAGS.WRITE) !== 0) === true, false);
-  assert.equal(((fieldRow(Material, "parameters").flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(fieldRow(Material, "name").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READWRITE | EDITFLAGS.PERSIST);
+  assert.equal(((fieldRow(Material, "parameters").editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((fieldRow(Material, "parameters").editFlags & EDITFLAGS.WRITE) !== 0) === true, false);
+  assert.equal(((fieldRow(Material, "parameters").editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assert.notEqual(new Material().parameters, new Material().parameters); assert.equal(new Material().name, "");
   assert.deepEqual(memberRows(Area).map(field => field.name), areaNames);
   for (const field of memberRows(Area))
   {
-    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
     assert.equal(field.key, "materials"); assert.equal(field.index, areaIndices[field.name]);
   }
   assert.deepEqual(new Area().materials, new Array(Area.AreaType.TYPE_MAX).fill(null));

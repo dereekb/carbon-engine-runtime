@@ -51,14 +51,14 @@ test("ObjectFollow exposes only native contracts and separates authored from run
   for (const name of ["UpdateValues", "Dispose"]) assert.equal(key[name], undefined);
   const fields = memberRows(Tr2ObjectFollowCurveKey);
   assert.deepEqual(fields.map(field => field.name), ["name", "object", "time", "interpolation", "leftTangent", "rightTangent", "rotatedLeftTangent", "rotatedRightTangent", "offsetLocatorName", "offset", "rotationSetting"]);
-  for (const name of ["object", "offsetLocatorName"]) assert.equal(((fields.find(field => field.name === name).flags & EDITFLAGS.NOTIFY) !== 0), true);
-  assert.notEqual(((fields.find(field => field.name === "object").flags & EDITFLAGS.PERSIST) !== 0), true);
+  for (const name of ["object", "offsetLocatorName"]) assert.equal(((fields.find(field => field.name === name).editFlags & EDITFLAGS.NOTIFY) !== 0), true);
+  assert.notEqual(((fields.find(field => field.name === "object").editFlags & EDITFLAGS.PERSIST) !== 0), true);
   for (const name of ["rotatedLeftTangent", "rotatedRightTangent"])
   {
     const field = fields.find(field => field.name === name);
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const keys = new BlueList(ITr2FollowCurveKey, { className: null, listOps: 0 });
   assert.equal(keys.Append(key), true);

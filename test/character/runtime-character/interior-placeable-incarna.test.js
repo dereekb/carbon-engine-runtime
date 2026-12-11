@@ -14,7 +14,7 @@ test("Incarna placeable static flag is read/write/persisted without notification
   assert.equal(object.IsStatic(), true);
   const row = ClassInfo.exposeToBlue(Tr2InteriorPlaceable).memberTable.find(row => row.name === "isStatic");
   const expected = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
-  assert.equal(row.flags & (expected | EDITFLAGS.NOTIFY), expected);
+  assert.equal(row.editFlags & (expected | EDITFLAGS.NOTIFY), expected);
   const text = new GraphWriter().WriteObjectToString(object);
   assert.equal(JSON.parse(text).isStatic, true);
   const reader = new GraphReader();

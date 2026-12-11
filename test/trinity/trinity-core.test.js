@@ -95,8 +95,8 @@ test("generated Trinity value records use source-backed types, defaults, and acc
   assertEquals(bracket.coversViewport, false);
   for (const field of ["isProjectionValid", "containsCamera", "extendsOffscreen", "coversViewport"])
   {
-    assertEquals(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.READ) !== 0), true);
-    assertEquals(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.flags & EDITFLAGS.WRITE) !== 0), false);
+    assertEquals(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.editFlags & EDITFLAGS.READ) !== 0), true);
+    assertEquals(((fieldRow(Tr2ProjectBoundingBoxBracket, field)?.editFlags & EDITFLAGS.WRITE) !== 0), false);
   }
 });
 
@@ -376,8 +376,8 @@ test("SOF shield mesh construction stays a CPU object graph", () =>
   assertEquals(area.GetCount(), 7);
   assertEquals(area.GetIndex(), 2);
   assertEquals(area.count, 7);
-  assertEquals(((fieldRow(Tr2MeshArea, "effect")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assertEquals(((fieldRow(Tr2MeshArea, "display")?.flags & EDITFLAGS.PERSIST) !== 0), false);
+  assertEquals(((fieldRow(Tr2MeshArea, "effect")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(Tr2MeshArea, "display")?.editFlags & EDITFLAGS.PERSIST) !== 0), false);
 
   const mesh = new Tr2Mesh();
   mesh.SetMeshResPath("res:/shield.gr2");
@@ -433,7 +433,7 @@ test("instanced meshes retain the Tr2Mesh CPU graph and distinct resource paths"
   assertEquals(mesh.instanceMeshIndex, 0);
   assertEquals(mesh.maxInstanceSize, 0);
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2InstancedMesh, "geometryResPath")), "path");
-  assertEquals(((memberRows(Tr2InstancedMesh).find(m => m.name === "instanceGeometryResource").flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assertEquals(((memberRows(Tr2InstancedMesh).find(m => m.name === "instanceGeometryResource").editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
   assertEquals(propertyRows(Tr2InstancedMesh).some(p => p.name === "instanceGeometryResource"), true);
 
   mesh.SetMeshResPath("res:/mesh/base.gr2");
@@ -710,9 +710,9 @@ test("TriObserverLocal maintains Carbon placement and mute state without creatin
   assertEquals(observer.GetMute(), true);
   assertEquals(observer.SetMute(false), true);
   assertEquals(calls.slice(1).map(call => call[0]).join(","), "mute,unmute");
-  assertEquals(((fieldRow(TriObserverLocal, "observer")?.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assertEquals(((fieldRow(TriObserverLocal, "mute")?.flags & EDITFLAGS.WRITE) !== 0), true);
-  assertEquals(((fieldRow(TriObserverLocal, "mute")?.flags & EDITFLAGS.PERSIST) !== 0), false);
+  assertEquals(((fieldRow(TriObserverLocal, "observer")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((fieldRow(TriObserverLocal, "mute")?.editFlags & EDITFLAGS.WRITE) !== 0), true);
+  assertEquals(((fieldRow(TriObserverLocal, "mute")?.editFlags & EDITFLAGS.PERSIST) !== 0), false);
   assertEquals(new TriObserverLocal().mute, false);
 });
 
@@ -737,7 +737,7 @@ test("TriProjection exposes its source-backed schema and identity default", () =
   const projection = new TriProjection();
   assertEquals(getRegisteredConstructor("TriProjection"), TriProjection);
   assertEquals(VarEntry.typeNameOf(fieldRow(TriProjection, "transform")), "mat4");
-  assertEquals(((fieldRow(TriProjection, "transform")?.flags & EDITFLAGS.READ) !== 0), true);
+  assertEquals(((fieldRow(TriProjection, "transform")?.editFlags & EDITFLAGS.READ) !== 0), true);
   for (const privateField of [
     "projectionType",
     "fov",
@@ -772,9 +772,9 @@ test("TriProjection keeps explicit exposure order and its cached transform adapt
   assert.deepEqual(info.memberTable.map(row => [row.name, row.role]), [["transform", "member"]]);
   assert.deepEqual([...exposedInterfaces(TriProjection)], [ExposureRoot, TriProjection]);
   const field = fieldRow(TriProjection, "transform");
-  assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-  assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
-  assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
+  assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
 
   const projection = new TriProjection();
   const cached = projection.transform;

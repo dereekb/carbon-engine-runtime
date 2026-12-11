@@ -24,7 +24,7 @@ test("exposure rows record Blue flags without extra access permissions", () =>
   // The row's access and serialization bits are the macro's, and nothing more.
   for (const name of Object.keys(bits))
   {
-    assert.equal(fieldRow(Flags, name).flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), bits[name], name);
+    assert.equal(fieldRow(Flags, name).editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), bits[name], name);
   }
 });
 
@@ -38,7 +38,7 @@ test("an enum member's row keeps the macro's flags; a class with no chain to its
   ] });
   meta.define(Derived, { name: "EditEnumDerived" });
   // The macro wrote PERSIST only: an enum type adds no edit bit to an exposed row.
-  assert.equal(fieldRow(Base, "choice").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK | EDITFLAGS.EDMASK), EDITFLAGS.PERSIST);
+  assert.equal(fieldRow(Base, "choice").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK | EDITFLAGS.EDMASK), EDITFLAGS.PERSIST);
   // Derived declares no EXPOSURE_CHAINTO, so Carbon's table walk never reaches Base's rows.
   assert.deepEqual(rowsOf(Derived), []);
 });

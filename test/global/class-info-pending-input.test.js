@@ -5,7 +5,6 @@ import { meta, type } from "../../src/global/blueexposure/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 import { EDITFLAGS, VARTYPE } from "../../src/global/consts/blue.js";
-import { GraphMemberFlags } from "../../src/global/blueexposure/graphTraits.js";
 import { getOwnClassName } from "../../src/global/blueexposure/className.js";
 import { getRegisteredConstructor } from "../../src/global/blueexposure/registry.js";
 import { classRows } from "../support/classRows.js";
@@ -202,7 +201,7 @@ test("flags are bits: each decorator adds its own and clears none, in either ord
     {
         const metadata = {};
         for (const decorator of decorators) decorator(undefined, { kind: "field", name: "mode", metadata, addInitializer() {} });
-        assert.equal(ClassInfo.getMetaData(metadata).members.mode.flags, GraphMemberFlags.RUNTIMEONLY | EDITFLAGS.ENUM);
+        assert.equal(ClassInfo.getMetaData(metadata).members.mode.flags, EDITFLAGS.ENUM, "a resource adds no bit and clears none");
     }
 });
 

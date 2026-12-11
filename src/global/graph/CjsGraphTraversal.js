@@ -1,5 +1,4 @@
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
-import { GraphMemberFlags } from "../blueexposure/graphTraits.js";
 import { EDITFLAGS } from "../consts/blue.js";
 import { ClassInfoCompile } from "../blueexposure/ClassInfoCompile.js";
 import { getGraphObjectInfo } from "./graphClassInfo.js";
@@ -453,9 +452,8 @@ export class CjsGraphTraversal
     const edges = options.edges ?? ["embed", "ref"];
     for (const member of info.compiled.members)
     {
-      // CjsGraph reads a property row only when it persists or is runtime-only.
-      if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0
-        && (member.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
+      // CjsGraph reads a property row only when it persists.
+      if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0) continue;
       if (selected.has(member.name)) continue;
       if (options.acceptMember && !options.acceptMember(member, info)) continue;
       selected.set(member.name, member);

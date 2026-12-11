@@ -6,7 +6,6 @@ import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
-import { GraphMemberFlags } from "../../npm/dist/global/blueexposure/graphTraits.js";
 import { classRows } from "../support/classRows.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
@@ -36,10 +35,10 @@ test("PickingMask declarations preserve native property order, chooser and held 
   const members=[...propertyRows(Tr2Sprite2dPickingMask),...memberRows(Tr2Sprite2dPickingMask)];
  assert.equal(propertyRows(Tr2Sprite2dPickingMask)[0].role,"property");
  assert.deepEqual(members.map(m=>m.name),["maskPath","channel","threshold","leftEdge","topEdge","rightEdge","bottomEdge","mask"]);
- const path=fieldRow(Tr2Sprite2dPickingMask,"maskPath");assert.equal(VarEntry.typeNameOf(path),"wstring");assert.equal(((path.flags & EDITFLAGS.WRITE) !== 0),true);
+ const path=fieldRow(Tr2Sprite2dPickingMask,"maskPath");assert.equal(VarEntry.typeNameOf(path),"wstring");assert.equal(((path.editFlags & EDITFLAGS.WRITE) !== 0),true);
  const channel=fieldRow(Tr2Sprite2dPickingMask,"channel");assert.equal(channel.enumType,"trinity.Tr2Sprite2dPickingMask.Channel_Chooser");assert.deepEqual(blueEnums.GetEnum(channel.enumType),{Red:2,Green:1,Blue:0,Alpha:3});assert.equal(VarEntry.typeNameOf(channel),"uint32");
- const resource=fieldRow(Tr2Sprite2dPickingMask,"mask");assert.equal(((resource.flags & GraphMemberFlags.RUNTIMEONLY) !== 0),true);assert.equal(resource.edgeType[0],"Tr2ImageRes");assert.equal(((resource.flags & EDITFLAGS.READ) !== 0),true);
- for(const member of members)assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0),true);
+ const resource=fieldRow(Tr2Sprite2dPickingMask,"mask");assert.equal(((resource.editFlags & EDITFLAGS.PERSIST) !== 0),false);assert.equal(resource.edgeType[0],"Tr2ImageRes");assert.equal(((resource.editFlags & EDITFLAGS.READ) !== 0),true);
+ for(const member of members)assert.notEqual(((member.editFlags & EDITFLAGS.PERSIST) !== 0),true);
 });
 
 test("direct writes run the live resource acquisition property, which the dictionary does not carry",()=>{
@@ -72,7 +71,7 @@ test("Transform retains its native base, ordered notifications and IRoot plus it
  assert.deepEqual([...exposedInterfaces(Tr2Sprite2dTransform)],[...new Set([ExposureRoot, Tr2Sprite2dTransform, ...exposedInterfaces(Tr2Sprite2dContainerBase)])]);
  const names=["rotationCenter","rotation","scalingCenter","scalingRotation","scale"];
  const own=rowsOf(Tr2Sprite2dTransform).filter(f=>names.includes(f.name));assert.deepEqual(own.map(f=>f.name),names);
- for(const field of own){assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0),true);assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0),true);}
+ for(const field of own){assert.equal(((field.editFlags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0),true);assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0),true);}
  const a=new Tr2Sprite2dTransform(),b=new Tr2Sprite2dTransform();assert.deepEqual([...a.scale],[1,1]);assert.notEqual(a.scale,b.scale);assert.notEqual(a.rotationCenter,b.rotationCenter);assert.notEqual(a.scalingCenter,b.scalingCenter);
 });
 

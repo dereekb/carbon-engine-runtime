@@ -21,10 +21,11 @@ not cloned or instantiated, and must not later be assigned as shared mutable ins
 
 A member is a `VarEntry` row, listed in every table and never copied, filled once by `VarEntry.create__Member` from
 its declaration: `name`, `key` (a field), `index` (-1 for none), `role`, `type` (the VARTYPE; the row has no type-name
-field), `iid`, `variable` (its BlueVariable), `direct`, `length`, `bits`, `signed`, `ctor`, `item`, `flags`,
-`options`, `edgeKind`, `edgeType`, `collection` and `owner`, from the graph type table (`../blueexposure/graphTraits.js`). `flags` is one integer: Carbon's `EDITFLAGS` from
-`global/consts`, and above `EDMASK` our `GraphMemberFlags.BINARY` and `RUNTIMEONLY`, which no value
-operation reads. A member takes a value through WRITE, PERSIST or RPERSIST, or when it has no
+field), `iid`, `variable` (its BlueVariable), `direct`, `length`, `bits`, `signed`, `ctor`, `item`,
+`editFlags`, `options`, `edgeKind`, `edgeType`, `collection` and `owner`, from the graph type table
+(`../blueexposure/graphTraits.js`). `editFlags` is the row's one flag word, Carbon's `EDITFLAGS` from
+`global/consts`; a binary block is known by its type (`BINARYBLOCK`), and a resource by a row without PERSIST. No
+value operation reads a binary block. A member takes a value through WRITE, PERSIST or RPERSIST, or when it has no
 access flags; READ alone refuses one.
 `edgeType` is always a list, the declared class first; empty is dynamic.
 

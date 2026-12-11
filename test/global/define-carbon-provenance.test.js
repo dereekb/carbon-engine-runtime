@@ -40,7 +40,7 @@ function RowFacts(Constructor)
 {
   const info = ClassInfo.exposeToBlue(Constructor);
   return {
-    rows: [ ...info.memberTable, ...info.compiled.ownMembers ].map(row => [ row.name, row.key, row.index, row.type, row.flags, row.origin ]),
+    rows: [ ...info.memberTable, ...info.compiled.ownMembers ].map(row => [ row.name, row.key, row.index, row.type, row.editFlags, row.origin ]),
     methods: info.pyMethodTable.map(row => [ row.name, row.key, row.macro ])
   };
 }

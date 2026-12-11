@@ -1,6 +1,6 @@
 import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../consts/blue.js";
 import { ClassInfoCompile } from "./ClassInfoCompile.js";
-import { GRAPH_RESERVED_KEYS, GraphMemberFlags } from "./graphTraits.js";
+import { GRAPH_RESERVED_KEYS } from "./graphTraits.js";
 import { createInstance, getClassRegistrationRevision, getRegisteredConstructor, registerClass } from "./registry.js";
 import { BlueStructureDefinition } from "./BlueStructureDefinition.js";
 import { ClassInfoUI } from "./ClassInfoUI.js";
@@ -478,8 +478,7 @@ export class ClassInfo
    * Carbon: BlueMemberIterator (blueexposure/BlueMemberIterator.cpp:18-176), Copier::CopyToInternal
    * (blueexposure/Copier.cpp:150-189), and the other walks of `mMemberTable` along `mParentClassInfo`.
    *
-   * @adapted the rows carry an origin, and ours (BLUE_IMPOSTER, CJS) are tested on their edit flags and graph flags
-   *   together (`ClassInfo._rowFlags`), as GetEntry and the values walk test them.
+   * @adapted the rows carry an origin, which `rowMask` selects.
    * @param {number} [rowMask=ClassInfo.RowMask.BLUE] The rows' origins, `ClassInfo.RowMask` bits.
    * @param {number} [editFlags=ClassInfo.allEditFlags] The edit flags a row must carry one of, `EDITFLAGS` bits.
    * @returns {import("./VarEntry.js").VarEntry[]} The rows.
@@ -505,7 +504,7 @@ export class ClassInfo
       for (const row of owner.compiled.ownMembers)
       {
         if ((ClassInfo.RowMask[row.origin] & rowMask) === 0) continue;
-        if (testFlags && (ClassInfo._rowFlags(row) & editFlags) === 0) continue;
+        if (testFlags && (row.editFlags & editFlags) === 0) continue;
         rows.push(row);
       }
     }
@@ -520,18 +519,6 @@ export class ClassInfo
    * @type {number}
    */
   static allEditFlags = EDITFLAGS.MODMASK | EDITFLAGS.SERMASK | EDITFLAGS.EDMASK;
-
-  /**
-   * Ours: the flag word a row's edit-flag test reads: Carbon's rows their edit flags, ours (BLUE_IMPOSTER, CJS) their
-   * edit flags and graph flags together.
-   *
-   * @param {import("./VarEntry.js").VarEntry} row The row.
-   * @returns {number} The flags.
-   */
-  static _rowFlags(row)
-  {
-    return row.origin === ClassInfo.Origin.BLUE ? row.editFlags : row.editFlags | row.flags;
-  }
 
   /**
    * Whether this exposure's compiled interface table and parent chain contain an IID.
@@ -933,7 +920,7 @@ export class ClassInfo
     let binary = false;
     for (const row of [ ...info.memberTable, ...info._typedFields ])
     {
-      if ((row.flags & GraphMemberFlags.BINARY) === 0) continue;
+      if (row.type !== VARTYPE.BINARYBLOCK) continue;
       binary = true;
     }
     if (binary && !compiled.interfaces.has("ICustomPersist"))
@@ -1410,12 +1397,11 @@ export class ClassInfo
   /**
    * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
    * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
-   * table, then each parent's, a row with PERSIST, first name wins. Ours also reads a member Carbon exposes READ that
-   * our values path persists through graph flags. `entries` holds what Carbon's FindEntry finds: its own rows
-   * (origin BLUE) with its own PERSIST bit, first name wins among those alone; `entriesWithOurs` adds ours and that
-   * values extension, for a reader told to read them.
+   * table, then each parent's, a row with PERSIST, first name wins. `entries` holds what Carbon's FindEntry finds: its
+   * own rows (origin BLUE), first name wins among those alone; `entriesWithOurs` takes ours too, so a member Carbon
+   * exposes READ that our row persists is read through ours, for a reader told to read them.
    *
-   * @adapted JavaScript caches persisted row lookups, including the optional values extension.
+   * @adapted JavaScript caches persisted row lookups, including the table that takes our rows.
    * @param {ClassInfo} ci The class information.
    * @returns {void}
    */
@@ -1429,7 +1415,7 @@ export class ClassInfo
         // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:304-318).
         if (row.origin === ClassInfo.Origin.BLUE && (row.editFlags & EDITFLAGS.PERSIST) !== 0 && !entries.has(row.name)) entries.set(row.name, row);
         if (entriesWithOurs.has(row.name)) continue;
-        if (!((row.editFlags | row.flags) & EDITFLAGS.PERSIST)) continue;
+        if ((row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
         entriesWithOurs.set(row.name, row);
       }
     }

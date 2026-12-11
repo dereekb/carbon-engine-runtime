@@ -119,7 +119,7 @@ test("constant declarations expose the same native storage in native order", () 
     assert.deepEqual(fields.map(field=>[field.name,field.key]),[
         ["name","name"],["currentValue","value"],["value","value"]
     ]);
-    assert.equal(fields[1].flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(fields[1].editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     const curve=new Tr2CurveConstant();
     new DictReader().ReadIRoot(curve, {value:[4,3,2,1]});
     assert.deepEqual(Array.from(curve.value),[4,3,2,1]);

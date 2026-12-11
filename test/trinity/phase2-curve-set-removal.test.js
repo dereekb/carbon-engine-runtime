@@ -94,9 +94,9 @@ test("stored declaration order and constructor-owned native lists retain exact e
     assert.equal(set[name].Append(null), false);
     assert.equal(set[name].length, 0);
     const field = fieldRow(TriCurveSet, name);
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
   }
   assert.notEqual(set.curves, new TriCurveSet().curves);
   assert.equal(set.ranges.Append(new Tr2CurveSetRange()), true);
@@ -277,12 +277,12 @@ test("binding persisted endpoint storage is separate from live setters during co
     const property = propertyRows(TriValueBinding).find(field => field.name === name);
     assert.equal(stored.key, "_" + name);
     assert.equal(VarEntry.typeNameOf(stored), "rootRef");
-    assert.equal(((stored.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.equal(((stored.flags & EDITFLAGS.HIDDEN) !== 0), true);
+    assert.equal(((stored.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((stored.editFlags & EDITFLAGS.HIDDEN) !== 0), true);
     assert.equal(property.key, name);
-    assert.equal(((property.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((property.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.notEqual(((property.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((property.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((property.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((property.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const source = new TriValueBinding(), destination = new TriValueBinding(), endpoint = new Tr2CurveSetRange();
   source._sourceObject = endpoint;

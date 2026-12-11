@@ -33,15 +33,15 @@ test("value binding declarations distinguish persisted storage from live propert
 {
   assert.deepEqual(memberRows(TriValueBinding).map(field => field.name), ["name", "isWeak", "isEnabled", "sourceObject", "sourceAttribute", "destinationObject", "destinationAttribute", "scale", "offset", "timeOffset", "copyValueCallable"]);
   assert.deepEqual(propertyRows(TriValueBinding).map(field => field.name), ["isValid", "sourceObject", "destinationObject"]);
-  assert.equal(((propertyRows(TriValueBinding)[0].flags & EDITFLAGS.READ) !== 0), true);
-  assert.notEqual(((propertyRows(TriValueBinding)[0].flags & EDITFLAGS.WRITE) !== 0), true);
+  assert.equal(((propertyRows(TriValueBinding)[0].editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((propertyRows(TriValueBinding)[0].editFlags & EDITFLAGS.WRITE) !== 0), true);
   for (const name of ["sourceObject", "destinationObject"])
   {
     const stored = memberRows(TriValueBinding).find(field => field.name === name), property = propertyRows(TriValueBinding).find(field => field.name === name);
     assert.equal(stored.key, "_" + name);
-    assert.equal(((stored.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
-    assert.notEqual(((property.flags & EDITFLAGS.PERSIST) !== 0), true);
-    assert.equal(((property.flags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((stored.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+    assert.notEqual(((property.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((property.editFlags & EDITFLAGS.WRITE) !== 0), true);
   }
 });
 
@@ -54,7 +54,7 @@ test("dynamic declarations keep weak members and live validity properties in nat
   {
     const field = propertyRows(Tr2DynamicBinding).find(field => field.name === name);
     assert.equal(VarEntry.typeNameOf(field), "rootWeak");
-    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
   const binding = new Tr2DynamicBinding();
   binding._sourceRef = { deref: () => ({}) };

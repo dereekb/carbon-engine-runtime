@@ -52,7 +52,7 @@ test("EveHazeSet exposes authored haze and light state as persisted graph fields
   assert.deepEqual(set.lights, []);
   for (const name of ["effect", "display", "name", "hazes", "lights"])
   {
-    assert.equal(((fieldRow(EveHazeSet, name)?.flags & EDITFLAGS.PERSIST) !== 0), true, name);
+    assert.equal(((fieldRow(EveHazeSet, name)?.editFlags & EDITFLAGS.PERSIST) !== 0), true, name);
   }
   assert.equal(VarEntry.typeNameOf(fieldRow(EveHazeSet, "lights").item), "root");
   assert.deepEqual(fieldRow(EveHazeSet, "lights").item.edgeType, [ "EveHazeSetLight" ]);

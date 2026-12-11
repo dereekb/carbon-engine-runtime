@@ -352,7 +352,7 @@ test("selection leaves a hidden derived name unselected with no base fallback, a
   root.baseX = new Resource();
   root.weak = new Resource();
   const edges = ["ref", "weak"];
-  const selection = CjsGraph.compileSelection({ matchClass, edges, acceptMember: member => (member.flags & EDITFLAGS.HIDDEN) === 0 });
+  const selection = CjsGraph.compileSelection({ matchClass, edges, acceptMember: member => (member.editFlags & EDITFLAGS.HIDDEN) === 0 });
   edges.length = 0;
   const expected = [root, root.y, root.weak];
   sameIdentities(Select(root, selection), expected);

@@ -61,8 +61,8 @@ test("base native members and live display retain defaults, order, types and fla
   assert.deepEqual(memberRows(Tr2SpriteObjectBase).map(f=>f.name),["name","auxMouseover","isDirty","displayX","displayY","displayWidth","displayHeight","pickState","pickingMask"]);
  assert.deepEqual(propertyRows(Tr2SpriteObjectBase).map(f=>f.name),["display"]);assert.equal(propertyRows(Tr2SpriteObjectBase)[0].role,"property");assert.equal(VarEntry.typeNameOf(propertyRows(Tr2SpriteObjectBase)[0]),"boolean");
  assert.equal(VarEntry.typeNameOf(fieldRow(Tr2SpriteObjectBase, "name")),"wstring");
- for(const name of ["displayX","displayY","displayWidth","displayHeight"]){const field=fieldRow(Tr2SpriteObjectBase,name);assert.equal(((field.flags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.flags & EDITFLAGS.READ) !== 0),true);assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0),true);assert.equal(VarEntry.typeNameOf(field),"float32");}
- const persist=memberRows(Tr2SpriteObjectBase).filter(f=>((f.flags & EDITFLAGS.PERSIST) !== 0)).map(f=>f.name);assert.deepEqual(persist,["pickState"]);
+ for(const name of ["displayX","displayY","displayWidth","displayHeight"]){const field=fieldRow(Tr2SpriteObjectBase,name);assert.equal(((field.editFlags & EDITFLAGS.NOTIFY) !== 0),true);assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0),true);assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0),true);assert.equal(VarEntry.typeNameOf(field),"float32");}
+ const persist=memberRows(Tr2SpriteObjectBase).filter(f=>((f.editFlags & EDITFLAGS.PERSIST) !== 0)).map(f=>f.name);assert.deepEqual(persist,["pickState"]);
  const value=new Tr2SpriteObjectBase();assert.deepEqual([value.name,value.auxMouseover,value.display,value.isDirty,value.displayX,value.displayY,value.displayWidth,value.displayHeight,value.pickState,value.pickingMask],["",null,true,true,0,0,0,0,1,null]);assert.equal(value.IsAuxMouseover(),false);
 });
 

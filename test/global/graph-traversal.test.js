@@ -133,7 +133,7 @@ test("a filtered derived row leaves its name unwalked, and a derived row hides t
   Object.defineProperty(root, "hiddenX", { get() { throw new Error("hidden"); } });
   Object.defineProperty(root, "baseShadow", { get() { throw new Error("shadowed by leaf"); } });
   const visited = [];
-  CjsGraph.traverse(root, object => { visited.push(object); }, { acceptMember: member => (member.flags & EDITFLAGS.HIDDEN) === 0 });
+  CjsGraph.traverse(root, object => { visited.push(object); }, { acceptMember: member => (member.editFlags & EDITFLAGS.HIDDEN) === 0 });
   assert.deepEqual(visited, [root, root.y, root.baseZ]);
 });
 

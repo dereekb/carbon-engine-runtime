@@ -1,5 +1,4 @@
 import { EDITFLAGS } from "../consts/blue.js";
-import { GraphMemberFlags } from "../blueexposure/graphTraits.js";
 import { getGraphObjectInfo, readGraphMember } from "./graphClassInfo.js";
 
 /** Reused empty declaration list for actual object-class admission. */
@@ -34,9 +33,8 @@ export function captureGraphDefaultValues(object, info, seen = new Set())
 
   for (const member of info.compiled.members)
   {
-    // CjsGraph reads a property row only when it persists or is runtime-only.
-    if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0
-      && (member.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
+    // CjsGraph reads a property row only when it persists.
+    if (member.role === "property" && member.isProperty && (member.editFlags & EDITFLAGS.PERSIST) === 0) continue;
     const stored = readGraphMember(object, member);
     values.set(member, captureDefaultValue(stored, member, seen));
   }
@@ -62,7 +60,7 @@ function captureDefaultValue(stored, member, seen)
 
   if (member.collection === "map") return stored.size;
   if (member.collection !== null) return stored.length;
-  if ((member.flags & EDITFLAGS.PERSIST) === 0 || typeof stored !== "object" || seen.has(stored)) return true;
+  if ((member.editFlags & EDITFLAGS.PERSIST) === 0 || typeof stored !== "object" || seen.has(stored)) return true;
 
   const info = getGraphObjectInfo(stored, member.edgeType);
   return { info, compiled: info.compiled, values: captureGraphDefaultValues(stored, info, seen) };

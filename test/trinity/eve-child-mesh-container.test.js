@@ -289,7 +289,7 @@ test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () 
   assert.equal(parent.GetBoundingSphere(null, null), false);
   assert.equal(parent.IsAlwaysOn(), false);
   assert.equal(VarEntry.typeNameOf(fieldRow(EveSpaceObjectChild, "partTag")), "uint32");
-  assert.equal(((fieldRow(EveSpaceObjectChild, "partTag")?.flags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((fieldRow(EveSpaceObjectChild, "partTag")?.editFlags & EDITFLAGS.READ) !== 0), true);
   assert.equal(VarEntry.typeNameOf(fieldRow(Locator, "partTag")), "uint32");
 
   child.SetPartTag(17);

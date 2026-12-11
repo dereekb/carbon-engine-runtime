@@ -54,8 +54,8 @@ test("shader records retain exact native tables, exposure order, flags and indep
     assert.deepEqual(propertyRows(Class), []);
     for (const field of memberRows(Class))
     {
-      assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true); assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-      assert.equal(((field.flags & EDITFLAGS.WRITE) !== 0) === true, writable.includes(field.name));
+      assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true); assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(((field.editFlags & EDITFLAGS.WRITE) !== 0) === true, writable.includes(field.name));
       if (Array.isArray(a[field.name])) { assert.deepEqual(Array.from(a[field.name]), []); assert.notEqual(a[field.name], b[field.name]); }
     }
     assert.equal(a.shader, "");

@@ -24,7 +24,7 @@ test("every registered class with NOTIFY members implements OnModified", () =>
   for (const { type: Type } of getClassRegistrations())
   {
     if (typeof Type !== "function" || Type.prototype.OnModified !== abstract) continue;
-        const notify = (memberRows(Type) ?? []).filter(member => member.edit && ((member.flags & EDITFLAGS.NOTIFY) !== 0)).map(member => member.name);
+        const notify = (memberRows(Type) ?? []).filter(member => member.edit && ((member.editFlags & EDITFLAGS.NOTIFY) !== 0)).map(member => member.name);
     if (notify.length) missing.push(`${getRegisteredClassName(Type)} (${notify.join(", ")})`);
   }
   assert.deepEqual(missing, []);

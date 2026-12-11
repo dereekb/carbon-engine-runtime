@@ -65,7 +65,7 @@ test("native declarations keep seed persistence separate from the live property"
   for (const name of ["yaw", "pitch", "roll"])
   {
     const field = memberRows(Tr2CurveEulerRotation).find(field => field.name === name);
-    assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.PERSIST);
+    assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.PERSIST);
     assert.equal((field.structClass ?? field.edgeType?.[0] ?? null), "Tr2CurveScalar");
   }
   assert.deepEqual(memberRows(Tr2CurveRandomAxisRotation).map(field => field.name), ["name", "period", "seed", "currentValue"]);
@@ -73,10 +73,10 @@ test("native declarations keep seed persistence separate from the live property"
   const live = propertyRows(Tr2CurveRandomAxisRotation).find(field => field.name === "seed");
   assert.equal(stored.key, "_seed");
   assert.equal(VarEntry.typeNameOf(stored), "uint32");
-  assert.equal(stored.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
+  assert.equal(stored.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.HIDDEN | EDITFLAGS.PERSIST | EDITFLAGS.PERSISTONLY);
   assert.equal(live.key, "seed");
-  assert.equal(live.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
-  assert.equal(memberRows(Tr2CurveRandomAxisRotation).find(field => field.name === "currentValue").flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+  assert.equal(live.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE);
+  assert.equal(memberRows(Tr2CurveRandomAxisRotation).find(field => field.name === "currentValue").editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
 });
 
 test("random constructor seeds rotations and initializes its cached value", t =>

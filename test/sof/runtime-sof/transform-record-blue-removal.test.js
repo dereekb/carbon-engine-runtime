@@ -81,7 +81,7 @@ test("transform native declaration order and editor flags stay distinct from str
 {
   const transformFields = memberRows(Transform);
   assert.deepEqual(transformFields.map(field => field.name), ["position", "rotation", "scaling", "boneIndex"]);
-  for (const field of transformFields) assert.equal(field.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+  for (const field of transformFields) assert.equal(field.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
   assert.equal(ClassInfoUI.getData(Transform).members.find(member => member.name === "boneIndex").ui.widget, "boneindex");
   // The packed instance is a structure record: its layout, not rows, is what persists (EveSOFData.cpp:123-129).
   assert.deepEqual(ClassInfo.getData(Instance).structureDefinition.map(field => [field.name, field.dataType, field.offset]), [

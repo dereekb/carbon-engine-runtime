@@ -55,11 +55,11 @@ test("texture reference declarations expose live readonly properties in native o
   assert.deepEqual(propertyRows(Tr2TextureReference).map(field => field.name), ["width", "height", "depth", "type", "mipCount", "format", "arraySize", "name"]);
   for (const field of propertyRows(Tr2TextureReference))
   {
-    assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
-  for (const field of memberRows(Tr2TextureReference)) assert.notEqual(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
+  for (const field of memberRows(Tr2TextureReference)) assert.notEqual(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   const reference = new Tr2TextureReference();
   assert.deepEqual(propertyRows(Tr2TextureReference).map(field => reference[field.name]), [0, 0, 0, 17, 0, 0, 1, ""]);
   const { value } = textureValue();

@@ -41,8 +41,8 @@ test("a second attribute row adds its own exposed name with its own flags", asyn
     assert.deepEqual(Object.keys(members), [ "currentValue", "value" ], "the bag's order, the order of Carbon's rows");
     assert.equal(members.value.key, "value");
     assert.equal(members.currentValue.key, "value");
-    assert.equal(members.value.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
-    assert.equal(members.currentValue.flags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
+    assert.equal(members.value.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ | EDITFLAGS.WRITE | EDITFLAGS.PERSIST);
+    assert.equal(members.currentValue.editFlags & (EDITFLAGS.MODMASK | EDITFLAGS.SERMASK), EDITFLAGS.READ);
     assert.equal(members.value.editFlags, 19);
     assert.equal(members.currentValue.editFlags, 1);
     assert.equal(VarEntry.typeNameOf(members.currentValue), "float32", "the alias shares the member's type");
@@ -53,10 +53,10 @@ test("the READ name refuses a script write and the persisted name reads from a f
 {
     const { RowsTwoNames } = await load(TWO_NAMES);
     const members = Object.fromEntries(memberRows(RowsTwoNames).map(member => [ member.name, member ]));
-    assert.equal((members.currentValue.flags & EDITFLAGS.WRITE) !== 0, false, "READ-only: a script write is refused");
-    assert.equal((members.value.flags & EDITFLAGS.WRITE) !== 0, true);
-    assert.equal(((members.value.flags & EDITFLAGS.PERSIST) !== 0), true, "the persisted name is read from and written to files");
-    assert.equal(((members.currentValue.flags & EDITFLAGS.PERSIST) !== 0), false, "the READ name is not persisted");
+    assert.equal((members.currentValue.editFlags & EDITFLAGS.WRITE) !== 0, false, "READ-only: a script write is refused");
+    assert.equal((members.value.editFlags & EDITFLAGS.WRITE) !== 0, true);
+    assert.equal(((members.value.editFlags & EDITFLAGS.PERSIST) !== 0), true, "the persisted name is read from and written to files");
+    assert.equal(((members.currentValue.editFlags & EDITFLAGS.PERSIST) !== 0), false, "the READ name is not persisted");
 });
 
 test("type information lists both names, each with its own flags", async () =>

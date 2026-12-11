@@ -487,10 +487,10 @@ test("dynamic graph classes live only in maintained human-readable trees", () =>
   assert.equal(MarkerTag("EveMultiEffect", "UpdateAsyncronous"), "adapted");
   const sourceProperty = propertyRows(TriValueBinding).find(field => field.name === "sourceObject");
   const sourceMember = memberRows(TriValueBinding).find(field => field.name === "sourceObject");
-  assert.notEqual(((sourceProperty.flags & EDITFLAGS.PERSIST) !== 0), true);
-  assert.equal(((sourceProperty.flags & EDITFLAGS.READ) !== 0), true);
-  assert.equal(((sourceProperty.flags & EDITFLAGS.WRITE) !== 0), true);
-  assert.equal(((sourceMember.flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assert.notEqual(((sourceProperty.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((sourceProperty.editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.equal(((sourceProperty.editFlags & EDITFLAGS.WRITE) !== 0), true);
+  assert.equal(((sourceMember.editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
   assert.equal(VarEntry.typeNameOf(sourceMember), "rootRef");
   assert.equal(sourceMember.key, "_sourceObject");
 });

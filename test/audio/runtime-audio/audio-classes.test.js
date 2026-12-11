@@ -161,8 +161,8 @@ test("schema canary: field metadata survives", () =>
 
   // position follows Carbon's Blue mapping exactly: READ, not persisted.
   const position = fieldRow(AudGameObjResource, "position");
-  assert.equal(((position.flags & EDITFLAGS.READ) !== 0), true);
-  assert.notEqual(((position.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((position.editFlags & EDITFLAGS.READ) !== 0), true);
+  assert.notEqual(((position.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(position.impl, undefined);
   // A faithful Blue field carries no impl metadata.
 });

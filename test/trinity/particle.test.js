@@ -134,7 +134,7 @@ test("GPU emitter graph descriptors preserve Carbon CPU types and defaults", () 
 
   const unique = new Tr2GpuUniqueEmitter();
   const strength = fieldRow(Tr2GpuUniqueEmitter, "attractorStrength");
-  if ((strength && VarEntry.typeNameOf(strength)) !== "float32" || !((strength.flags & EDITFLAGS.PERSIST) !== 0) || !((strength.flags & EDITFLAGS.NOTIFY) !== 0))
+  if ((strength && VarEntry.typeNameOf(strength)) !== "float32" || !((strength.editFlags & EDITFLAGS.PERSIST) !== 0) || !((strength.editFlags & EDITFLAGS.NOTIFY) !== 0))
   {
     throw new Error("unique emitter attractorStrength metadata is incomplete");
   }

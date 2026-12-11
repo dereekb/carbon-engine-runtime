@@ -51,12 +51,12 @@ test("term and float declarations retain native order and persistence flags", ()
   assert.deepEqual(members.map(field => field.name), ["type", "category", "name", "description"]);
   for (const member of members)
   {
-    assert.equal(((member.flags & EDITFLAGS.READ) !== 0), true);
-    assert.equal(((member.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.notEqual(((member.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((member.editFlags & EDITFLAGS.READ) !== 0), true);
+    assert.equal(((member.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.notEqual(((member.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   }
   assert.equal(VarEntry.typeNameOf(fieldRow(TriFloat, "value")), "float32");
-  assert.equal(((fieldRow(TriFloat, "value").flags & EDITFLAGS.PERSIST) !== 0), true);
+  assert.equal(((fieldRow(TriFloat, "value").editFlags & EDITFLAGS.PERSIST) !== 0), true);
   assert.equal(new TriFloat().value, 0);
   assert.deepEqual(Tr2ExpressionTermInfo.TermType, { VARIABLE: 0, FUNCTION: 1, STRING_FUNCTION: 2 });
 });

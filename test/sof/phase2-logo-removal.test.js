@@ -39,10 +39,10 @@ test("native fields and enum identity retain null slots and persistence", () =>
   for (const Type of [EveSOFDataLogo, EveSOFDataLogoSet])
     for (const field of memberRows(Type))
     {
-      assert.equal(((field.flags & EDITFLAGS.READ) !== 0), true);
-      assert.equal(((field.flags & EDITFLAGS.PERSIST) !== 0), true);
-      assert.equal(!!((field.flags & EDITFLAGS.WRITE) !== 0), field.name !== "textures");
-      assert.notEqual(((field.flags & EDITFLAGS.NOTIFY) !== 0), true);
+      assert.equal(((field.editFlags & EDITFLAGS.READ) !== 0), true);
+      assert.equal(((field.editFlags & EDITFLAGS.PERSIST) !== 0), true);
+      assert.equal(!!((field.editFlags & EDITFLAGS.WRITE) !== 0), field.name !== "textures");
+      assert.notEqual(((field.editFlags & EDITFLAGS.NOTIFY) !== 0), true);
     }
   const set = new EveSOFDataLogoSet();
   assert.deepEqual(set.logos, new Array(LogoType.TYPE_MAX).fill(null));

@@ -363,8 +363,8 @@ test("real Breacher hydration keeps stored/live child declarations separate", {s
         const members=memberRows(EveStretch3).filter(field=>field.name===role), properties=propertyRows(EveStretch3).filter(field=>field.name===role);
     assert.equal(members.length,1);assert.equal(properties.length,1);
     assert.equal(members[0].key,`_${role}`);
-    assert.equal(members[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
-    assert.equal(properties[0].flags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE);
+    assert.equal(members[0].editFlags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.PERSISTONLY);
+    assert.equal(properties[0].editFlags&(EDITFLAGS.MODMASK|EDITFLAGS.SERMASK),EDITFLAGS.READWRITE);
     const typeOf=row=>[VarEntry.typeNameOf(row),(row.structClass ?? row.edgeType?.[0] ?? null)];
     assert.deepEqual(typeOf(members[0]),["rootRef","EveSpaceObjectChild"]);
     assert.deepEqual(typeOf(properties[0]),typeOf(members[0]));

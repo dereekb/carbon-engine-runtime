@@ -29,7 +29,7 @@ test("the production sound emitter has only native stored members and constructo
   assert.deepEqual(rows.map(member => member.name), members);
   assert.deepEqual(rows.map(member => member.key), members);
   assert.deepEqual(rows.map(member => VarEntry.typeNameOf(member)), [ "string", "wstring", "vec3", "quat", "float32" ]);
-  assert.ok(rows.every(member => (member.flags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)) === (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)));
+  assert.ok(rows.every(member => (member.editFlags & (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)) === (EDITFLAGS.READWRITE | EDITFLAGS.PERSIST)));
   assert.deepEqual(propertyRows(EveSOFDataHullSoundEmitter), []);
   assert.deepEqual([...exposedInterfaces(EveSOFDataHullSoundEmitter)], [ExposureRoot, EveSOFDataHullSoundEmitter]);
   assert.equal(emitter.name, "");

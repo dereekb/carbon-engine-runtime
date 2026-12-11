@@ -29,8 +29,8 @@ meta.decorateField(ResourceHolder, "_cache", type.resource(ResourceLeaf));
 meta.decorateField(ResourceHolder, "ordinary", type.rootRef(ResourceLeaf));
 be.define({ name: "ResourceBlackCopyHolder", members: [
     [ be.ATTR, "count", be.PERSIST ],
-    // Contradictory persistence flags must never override the runtime-only fact.
-    [ be.ATTR, "_cache", be.PERSIST ],
+    // A resource is a row without PERSIST, as Carbon's EveTurretSet.geometryResource is READ; the Copier skips it.
+    [ be.ATTR, "_cache", be.READ ],
     [ be.ATTR, "ordinary", be.PERSIST ]
 ] })(ResourceHolder);
 

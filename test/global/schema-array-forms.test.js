@@ -136,7 +136,7 @@ test("a type re-declared on a subclass is its own declaration: the base's flags 
   meta.define("FlagsAsFloat")(FlagsAsFloat);
 
   const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
-  const flagsBit = Class => (graphRow(Class, "mask").flags & EDITFLAGS.FLAGS) !== 0;
+  const flagsBit = Class => (graphRow(Class, "mask").editFlags & EDITFLAGS.FLAGS) !== 0;
   // A definition comes from the class itself, never from JavaScript extends (agent-rules rule 8).
   assert.equal(flagsBit(FlagsBase), true);
   assert.equal(flagsBit(FlagsRedeclared), false);

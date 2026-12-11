@@ -577,8 +577,8 @@ test("expression curves expose Carbon term metadata and current-time inputs", ()
   assert(scalarTerms.some(term => term.name === "fractal"));
   assert(scalarTerms.some(term => term.name === "randhash"));
   assert(scalarTerms.some(term => term.name === "pi2"));
-  assertEquals(((memberRows(Tr2CurveScalarExpression).find(field => field.name === "expression").flags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
-  assertEquals(((fieldRow(Tr2CurveScalarExpression, "input1")?.flags & EDITFLAGS.PERSIST) !== 0), true);
+  assertEquals(((memberRows(Tr2CurveScalarExpression).find(field => field.name === "expression").editFlags & EDITFLAGS.PERSISTONLY) === EDITFLAGS.PERSISTONLY), true);
+  assertEquals(((fieldRow(Tr2CurveScalarExpression, "input1")?.editFlags & EDITFLAGS.PERSIST) !== 0), true);
   for (const Class of [Tr2CurveScalarExpression, Tr2CurveVector3Expression, Tr2CurveEulerRotationExpression])
   {
     for (const field of ["input1", "input2", "input3", "input4"])

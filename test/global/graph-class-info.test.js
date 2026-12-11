@@ -281,5 +281,5 @@ test("a hidden derived row replaces the visible base row of its name", () =>
   ClassInfo.rebuild();
   const candidates = ClassInfo.exposeToBlue(Hidden).compiled.members.filter(member => member.name === "x");
   assert.deepEqual(candidates.map(member => member.key), ["derived"]);
-  assert.equal(candidates.find(member => (member.flags & EDITFLAGS.HIDDEN) === 0), undefined);
+  assert.equal(candidates.find(member => (member.editFlags & EDITFLAGS.HIDDEN) === 0), undefined);
 });

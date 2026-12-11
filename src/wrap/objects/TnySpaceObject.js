@@ -557,7 +557,7 @@ export class TnySpaceObject extends ICjsGraphRoot
             if ((member.role === "property" && member.key !== "dna")
                 || (this[member.key] === null && member.key !== "identity")) continue;
             members[member.name] = { type: VarEntry.typeNameOf(member), iid_name: "", iid_ver: 0, description: "",
-                editflags: member.flags & EDIT_BITS, min: member.ui?.min ?? null, max: member.ui?.max ?? null,
+                editflags: member.editFlags & EDIT_BITS, min: member.ui?.min ?? null, max: member.ui?.max ?? null,
                 choosers: this._Choices(member.key) };
         }
         return [ classInfo, interfaces, members, this._Methods() ];

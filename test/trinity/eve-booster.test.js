@@ -140,7 +140,7 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   // property over the same floats here, and the radius as w (:53).
     const center = propertyRows(EveBoosterSet2).find(property => property.name === "boosterBoundingSphereCenter");
   assert.equal(center.setProperty, null);
-  assert.equal(((center.flags & EDITFLAGS.PERSIST) !== 0), false, "not persisted");
+  assert.equal(((center.editFlags & EDITFLAGS.PERSIST) !== 0), false, "not persisted");
   const radius = memberRows(EveBoosterSet2).find(member => member.name === "boosterBoundingSphereRadius");
   assert.deepEqual([ radius.key, radius.index, VarEntry.typeNameOf(radius) ], [ "_boosterBoundingSphere", 3, "float32" ]);
   const savedSphere = boosters._boosterBoundingSphere.slice();

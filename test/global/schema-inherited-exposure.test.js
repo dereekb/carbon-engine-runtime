@@ -82,8 +82,8 @@ test("an inherited property is mapped by the subclass with its own flags", async
     // Each macro by the row it writes: Carbon's flags and whether it has a setter.
     const rows = Object.fromEntries(propertyRows(Sub).map(p => [ p.name, [ p.editFlags, p.setProperty !== null ] ]));
     assert.deepEqual(rows, { partTag: [ be.READ, false ], both: [ be.READWRITE, true ], saved: [ be.READWRITE | be.PERSIST, true ] });
-    assert.equal(((propertyRows(Sub).find(p => p.name === "partTag").flags & EDITFLAGS.WRITE) !== 0), false);
-    assert.equal(((propertyRows(Sub).find(p => p.name === "saved").flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((propertyRows(Sub).find(p => p.name === "partTag").editFlags & EDITFLAGS.WRITE) !== 0), false);
+    assert.equal(((propertyRows(Sub).find(p => p.name === "saved").editFlags & EDITFLAGS.PERSIST) !== 0), true);
     assert.equal(ClassInfo.getData(Base).memberTable.length, 0, "the base exposes nothing");
     assert.equal(new Sub().partTag, 3);
 });
@@ -141,13 +141,13 @@ test("the subclass's row is Carbon's complete row: its flags replace the base's 
       ] })
       export class Sub extends Base {}`);
     const own = memberRows(Sub).find(m => m.name === "display" && m.owner.ctor === Sub);
-    assert.equal(((own.flags & EDITFLAGS.NOTIFY) !== 0), false, "the base's NOTIFY does not survive");
-    assert.equal(((own.flags & EDITFLAGS.WRITE) !== 0), true);
-    assert.equal(((own.flags & EDITFLAGS.PERSIST) !== 0), true);
+    assert.equal(((own.editFlags & EDITFLAGS.NOTIFY) !== 0), false, "the base's NOTIFY does not survive");
+    assert.equal(((own.editFlags & EDITFLAGS.WRITE) !== 0), true);
+    assert.equal(((own.editFlags & EDITFLAGS.PERSIST) !== 0), true);
     assert.equal(own.editFlags, be.READWRITE | be.PERSIST);
     assert.equal(VarEntry.typeNameOf(own), "boolean", "what the row does not define stays inherited");
     const base = memberRows(Base).find(m => m.name === "display");
-    assert.equal(((base.flags & EDITFLAGS.NOTIFY) !== 0), true, "the base keeps its own flags");
+    assert.equal(((base.editFlags & EDITFLAGS.NOTIFY) !== 0), true, "the base keeps its own flags");
     assert.equal(base.editFlags, be.READWRITE | be.PERSIST | be.NOTIFY);
 });
 
