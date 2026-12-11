@@ -6,13 +6,16 @@ import "../../npm/dist/trinity/index.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 
 // decorator-upgrade.md § 000a: a class declared with an exposure bag writes, copies and lists its members in Carbon's order.
 
-/** The class's own transported members, in the order the writers visit them. */
+/** The class's own transported members, in the order the writers visit them: a property row only when it persists. */
 function ownOrder(Class)
 {
-    return [...new Set(ClassInfo.exposeToBlue(Class).compiled.members.filter(entry => entry.owner?.ctor === Class).map(entry => entry.name))];
+    const rows = ClassInfo.exposeToBlue(Class).GetEntries().filter(entry => entry.owner.ctor === Class
+        && !(entry.role === "property" && (entry.editFlags & EDITFLAGS.PERSIST) === 0));
+    return [...new Set(rows.map(entry => entry.name))];
 }
 
 test("EveShip2 writes its members in EveShip2_Blue.cpp's order", () =>

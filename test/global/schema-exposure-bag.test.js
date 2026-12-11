@@ -624,10 +624,9 @@ test("our ATTR row on the member and name of a Carbon row is a second row on tha
     assert.deepEqual([ carbon.origin, carbon.editFlags, carbon.flags ], [ ClassInfo.Origin.BLUE, be.READ, be.READ ], "Carbon's row keeps Carbon's flags");
     assert.deepEqual([ ours.origin, ours.editFlags, ours.flags ], [ ClassInfo.Origin.BLUE_IMPOSTER, be.PERSIST, be.PERSIST ], "ours is its own row");
     assert.deepEqual([ carbon.key, carbon.type ], [ ours.key, ours.type ], "both read the member's facts");
-    // Both rows compiled, together in Carbon's row's place, the one FindEntry finds first (IRootReader.cpp:304-320) first:
-    // the row with PERSIST. A table takes a name once after its own filter.
+    // Both rows compiled as declared; a lookup by name with PERSIST finds ours (IRootReader.cpp:304-321).
     const compiled = ClassInfo.exposeToBlue(OursOnBag).compiled.ownMembers.filter(row => row.name === "origin");
-    assert.deepEqual(compiled, [ ours, carbon ]);
+    assert.deepEqual(compiled, [ carbon, ours ]);
     const value = new OursOnBag();
     value.origin = 5;
     assert.deepEqual(blue.classes.graph.GetValues(value), { _type: "BagProbeOursOnBag", origin: 5 }, "the values persist it through ours");

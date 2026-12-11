@@ -216,7 +216,7 @@ export class GraphUpdater
    * equal to the default skipped when skipping defaults, a binary block through the object's ICustomPersist, every
    * other member by its type. A member that cannot be written is "Error" and ends the object's members.
    *
-   * @adapted the rows are `GetEntries(mask)`, walked as BlueMemberIterator walks a table
+   * @adapted the rows are `GetEntries(mask, PERSIST)`, walked as BlueMemberIterator walks a table
    *   (`_IsInteresting`, SkipEquals through `_AreEqual`), one row per JavaScript key (`_ValueRows`); each value goes
    *   into the values under its row's exposed name, as Carbon's writers name it.
    * @adapted values shape pending the element-row step (graph-methods-review :489): an array whose elements Carbon
@@ -235,7 +235,7 @@ export class GraphUpdater
   {
     if (this._skipDefaults && defaultInstance === null) defaultInstance = ClassInfo.getDefaults(instance.constructor);
 
-    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(this.mask));
+    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(this.mask, EDITFLAGS.PERSIST));
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
@@ -272,8 +272,10 @@ export class GraphUpdater
 
   /**
    * Ours: the rows values carry, one per JavaScript key: the first interesting (PERSIST) row of each key, so two Carbon
-   * names on one member are written once; an element row (`ATTR_INDEX`, Carbon's name for one element, which only Black
-   * and Red files need) is left out when a row of the whole member persists, and otherwise stands for the whole array.
+   * names on one member are written once, and the first such row of each name in walk order, the row a reader's lookup
+   * by name finds (IRootReaderBase::FindEntry, blue/src/IRootReader.cpp:304-321); an element row (`ATTR_INDEX`, Carbon's
+   * name for one element, which only Black and Red files need) is left out when a row of the whole member persists, and
+   * otherwise stands for the whole array.
    * Kept per row list, which `GetEntries` remakes when a definition changes.
    *
    * Carbon's formats write each row under its exposed name, and so do values, by the rows this list keeps.
@@ -281,7 +283,7 @@ export class GraphUpdater
    * @adapted values shape pending the element-row step (graph-methods-review :489): one row per JavaScript key, so a
    *   member with two PERSIST names keeps its first, and an element row stands for its whole array; Carbon writes
    *   every PERSIST row.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's rows, `GetEntries(mask)`.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(mask, PERSIST)`.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry[]} The rows values carry.
    */
   static _ValueRows(rows)
@@ -292,11 +294,13 @@ export class GraphUpdater
     const whole = new Set();
     for (const entry of rows) if (entry.index < 0 && GraphUpdater._IsInteresting(entry)) whole.add(entry.key);
     const keys = new Set();
+    const names = new Set();
     list = [];
     for (const entry of rows)
     {
-      if (!GraphUpdater._IsInteresting(entry) || keys.has(entry.key) || (entry.index >= 0 && whole.has(entry.key))) continue;
+      if (!GraphUpdater._IsInteresting(entry) || keys.has(entry.key) || names.has(entry.name) || (entry.index >= 0 && whole.has(entry.key))) continue;
       keys.add(entry.key);
+      names.add(entry.name);
       list.push(entry);
     }
     GraphUpdater._valueRows.set(rows, list);
@@ -671,7 +675,7 @@ export class GraphUpdater
     const init = this._copying || created ? this._QueryThisInterface(dest, IInitialize) : null;
 
     const changed = [];
-    const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask);
+    const entries = ClassInfo.exposeToBlue(dest.constructor).GetEntries(this.mask, EDITFLAGS.PERSIST);
     const rows = GraphUpdater._ValueRows(entries);
     for (let i = 0; i < rows.length; i++)
     {

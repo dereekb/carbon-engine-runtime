@@ -12,7 +12,7 @@ their default filtering, options and cyclic-reference behavior do not describe t
 The graph walks the classes a `be.define({ ... })` or `meta.define({ ... })` bag defines (`ClassInfo.define`), from
 their `ClassInfo` records: the interface table, `parentClassInfo` (the class its exposure continues into) and
 `baseList` (its C++ bases beside its JavaScript parent). `compiled` (`ClassInfoCompile`) holds the class's own rows
-(`ownMembers`: its member table's rows that values carry, then a CJS row for each typed field no row maps), the
+(`ownMembers`: its member table as declared, every row, then a CJS row for each typed field no row maps), the
 rows the chain flattens to (`members`), and the table each kind of operation reads (its rows and those rows by
 name), built when first asked. A fact is stored once, and a lookup only where a measured benefit shows: those tables
 make get, set and diff about twice as fast, and a map of every chain row by name, beside those tables, made none

@@ -1,9 +1,8 @@
 // Ours: what a class's ClassInfo compiles to for JavaScript (stage 3 of the class's build, ClassInfo._build), and the
 // lifetime facts the teardown compiles from.
-import { BlueStructureDataType, EDITFLAGS } from "../consts/blue.js";
+import { BlueStructureDataType } from "../consts/blue.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
-import { GraphMemberFlags } from "./graphTraits.js";
 import { STRUCT_TYPES } from "./meta.js";
 import { getRegisteredConstructor } from "./registry.js";
 import { memberFacts } from "./type.js";
@@ -20,8 +19,8 @@ import { VarEntry } from "./VarEntry.js";
 export class ClassInfoCompile
 {
   /**
-   * The class's own rows as the graph reads them: its member table's rows that values carry (a property row only when
-   * it persists), a name once, then the define's CJS rows (`ClassInfo._typedFields`).
+   * The class's own rows: its member table as declared, every row, then the define's CJS rows
+   * (`ClassInfo._typedFields`).
    *
    * Carbon has a row only for what a macro exposes, and reads a property through its accessors.
    *
@@ -30,14 +29,12 @@ export class ClassInfoCompile
   ownMembers = [];
 
   /**
-   * Every row along the exposure chain, each record's `ownMembers`, derived class first, each name's rows from the
-   * nearest record that has it: a record's rows of a name leave out every farther record's, and a record's own rows of one name
-   * (an attribute beside a property) stay together so callers can select by flags. Each table holds the original
-   * row objects.
+   * Ours: every row along the exposure chain, each record's `ownMembers`, derived class first, each name's rows from
+   * the nearest record that has it: a record's rows of a name leave out every farther record's, and a record's own
+   * rows stay as declared. Each table holds the original row objects.
    *
-   * Carbon's FindEntry walks mParentClassInfo on every lookup and takes the first PERSIST row of the name
-   * (IRootReader.cpp:304-320), so it can reach a base's PERSIST row under a nearer row without PERSIST; ours stops at
-   * the nearest record's rows.
+   * Carbon's walks keep every row of every level (blueexposure/BlueMemberIterator.cpp:59-118); `ClassInfo.GetEntries`
+   * does too, and a lookup by name should use it.
    *
    * @type {import("./VarEntry.js").VarEntry[]}
    */
@@ -123,34 +120,17 @@ export class ClassInfoCompile
   }
 
   /**
-   * The class's own rows as the graph reads them (`ownMembers`). A property row (MAP_PROPERTY*, with an accessor) is
-   * carried only when it persists or is runtime-only: DictReader::FindEntry matches a property only on PERSIST
-   * (blue/src/DictReader.cpp:707), and a runtime-only row still claims its exposed name. Every row of a name is kept,
-   * as Carbon's table keeps every MAP_* line: the rows of a name stand together in its first row's place, the one
-   * FindEntry finds first (IRootReader.cpp:304-320), its first row with PERSIST, else its first. A table that takes a
-   * name once takes it after its own filter (CjsGraph._getMemberTable: origins, PERSIST), so two rows on one member,
-   * Carbon's READ row and our PERSIST row, persist through ours, and a table of Carbon's rows alone keeps Carbon's. The
-   * define's CJS rows (`ClassInfo._typedFields`) follow.
+   * The class's own rows (`ownMembers`): its member table as the bag declares it, every row in declaration order, as
+   * Carbon's `s_attributes` keeps every MAP_* line (BlueExposureMacrosPython.h:34, :174-228); then the define's CJS rows
+   * (`ClassInfo._typedFields`). Nothing is left out or regrouped here: the walks select rows by origin and edit flags
+   * (`ClassInfo.GetEntries`).
    *
    * @param {ClassInfo} info The record.
    * @returns {import("./VarEntry.js").VarEntry[]} The rows.
    */
   static _compileOwnMembers(info)
   {
-    const names = new Map();
-    for (const row of info.memberTable)
-    {
-      if (row.role === "property" && row.isProperty && (row.editFlags & EDITFLAGS.PERSIST) === 0 && (row.flags & GraphMemberFlags.RUNTIMEONLY) === 0) continue;
-      const rows = names.get(row.name);
-      if (rows === undefined) names.set(row.name, [ row ]);
-      else if ((rows[0].editFlags & EDITFLAGS.PERSIST) === 0 && (row.editFlags & EDITFLAGS.PERSIST) !== 0) rows.unshift(row);
-      else rows.push(row);
-    }
-
-    const rows = [];
-    for (const named of names.values()) for (const row of named) rows.push(row);
-    for (const row of info._typedFields) rows.push(row);
-    return rows;
+    return [ ...info.memberTable, ...info._typedFields ];
   }
 
   /**

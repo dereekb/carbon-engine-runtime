@@ -125,7 +125,8 @@ for (const [ Base, suffix ] of [[ IRoot, "Native" ], [ ICjsGraphRoot, "Plain" ]]
         assert.throws(() => object.OnModified("first"), error => error === failure);
     });
 
-    test(`${suffix}: implicit selection preserves nearest claims and primary same-name rows`, () =>
+    // A name's first row in walk order claims it, as declared (ClassInfo.GetNotifyKeys).
+    test(`${suffix}: implicit selection preserves nearest claims and first same-name rows`, () =>
     {
         class DerivedNotification extends NotificationRoot
         {
@@ -149,7 +150,7 @@ for (const [ Base, suffix ] of [[ IRoot, "Native" ], [ ICjsGraphRoot, "Plain" ]]
         })(DerivedNotification);
         const object = new DerivedNotification();
         assert.equal(object.OnModified(), true);
-        assert.deepEqual(object.calls, [ "duplicatePersisted", "second" ]);
+        assert.deepEqual(object.calls, [ "duplicateFirst", "second" ]);
     });
 
     // Carbon tells only a destination whose interface table maps INotify (Copier.cpp:140-145; CE-315).

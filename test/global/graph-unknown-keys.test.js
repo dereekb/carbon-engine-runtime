@@ -5,6 +5,7 @@ import { BlueStructureList } from "../../src/blue/exposure/BlueStructureList.js"
 import { GraphUpdater } from "../../src/blue/exposure/GraphUpdater.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
 
 class KeyNode extends IRoot
 {
@@ -126,6 +127,7 @@ function assertUnknown(operation, key = "unknownField")
 }
 
 const graph = blue.classes.graph;
+const persisted = Class => ClassInfo.exposeToBlue(Class).GetEntries(ClassInfo.RowMask.BLUE, EDITFLAGS.PERSIST);
 const nodeValues = (extra = {}) => ({ _type: "UnknownKeyNode", ...extra });
 
 for (const target of [ "values", "json" ])
@@ -149,8 +151,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: control a non-PERSIST property is known but never read, written or traversed`, () =>
     {
         const owner = new PropertyOwner();
-        const info = ClassInfo.exposeToBlue(PropertyOwner);
-        assert.equal(info.GetEntries().some(row => row.key === "omitted"), false);
+        assert.equal(persisted(PropertyOwner).some(row => row.key === "omitted"), false);
         assert.equal(graph.SetValues(owner, { omitted: nodeValues({ unknownField: 1 }) }, options), false);
         assert.equal(owner.reads, 0);
         assert.equal(owner.writes, 0);
@@ -159,10 +160,10 @@ for (const target of [ "values", "json" ])
     test(`${target}: control inherited names, and the nearest row of a name is the one read`, () =>
     {
         const owner = new KeyDerived();
-        const entries = ClassInfo.exposeToBlue(KeyDerived).GetEntries();
-        assert.equal(entries.find(row => row.name === "shared").key, "ownValue");
+        const entries = persisted(KeyDerived);
+        assert.deepEqual(entries.filter(row => row.name === "shared").map(row => row.key), [ "ownValue", "baseValue" ],
+            "the walk keeps every level's row of a name, nearest first");
         assert.ok(entries.some(row => row.key === "baseOnly"));
-        assert.equal(entries.some(row => row.key === "baseValue"), false);
         graph.SetValues(owner, { shared: 7, baseOnly: 8 }, options);
         assert.equal(owner.ownValue, 7);
         assert.equal(owner.baseOnly, 8);
@@ -173,7 +174,7 @@ for (const target of [ "values", "json" ])
     test(`${target}: control an inherited non-PERSIST scalar property accepts its exposed name without reading it`, () =>
     {
         const owner = new ScalarPropertyDerived();
-        assert.equal(ClassInfo.exposeToBlue(ScalarPropertyDerived).GetEntries().some(row => row.key === "scalarValue"), false);
+        assert.equal(persisted(ScalarPropertyDerived).some(row => row.key === "scalarValue"), false);
         assert.equal(graph.SetValues(owner, { scalarAlias: 7 }, options), false);
         assertUnknown(() => graph.SetValues(owner, { scalarValue: 7 }, options), "scalarValue");
     });
