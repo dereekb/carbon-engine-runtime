@@ -20,6 +20,8 @@ if (!out)
 
 const modules = await ImportAllDistModules();
 const { ClassInfo } = await ImportDist("global/blueexposure/ClassInfo.js");
+const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
+const OURS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER;
 const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfoCompile } = await ImportDist("global/blueexposure/ClassInfoCompile.js");
 
@@ -80,8 +82,9 @@ for (const info of records)
       ui: info.ui,
       interface: info.interface,
       unused: info.unused,
-      entries: [ ...info.entries.keys() ],
-      entriesWithOurs: [ ...info.entriesWithOurs.keys() ],
+      // The names a reader finds (GetEntry(name, PERSIST)), Carbon's rows and with ours, as the old entries maps keyed.
+      entries: [ ...new Set(info.GetEntries(EDITFLAGS.PERSIST).map(row => row.name)) ],
+      entriesWithOurs: [ ...new Set(info.GetEntries(EDITFLAGS.PERSIST, OURS).map(row => row.name)) ],
       compiled: info.compiled.members.map(row => [ row.owner?.classId ?? null, row.name, row.origin ])
     }, replace);
   });

@@ -4,7 +4,7 @@
 //   namesTwice       names a class's exposure chain declares more than once, with the classes that declare them
 //   storage          rows whose role disagrees with the storage a new instance has (a member row over an accessor,
 //                    a property row over a data field, an element row over no array), per class
-//   lookups          per class, the row each name finds three ways: FindEntry (ClassInfo.entries), every row
+//   lookups          per class, the row each name finds three ways: FindEntry (GetEntry(name, PERSIST)), every row
 //                    (compiled.members, first row per name) and PERSIST rows in chain order, as owner.name lists
 //   storageRead      per class, for each row: what BeMapMemberOffset's holder holds at the row's slot on a new instance, by type
 //                    (number, string, boolean, null, undefined, object class, array length), for A1's slot change
@@ -89,9 +89,16 @@ for (const { name, type } of [ ...getClassRegistrations() ].sort((x, y) => (x.na
 
   const firstByName = new Map();
   for (const row of members) if (!firstByName.has(row.name)) firstByName.set(row.name, row);
+  // GetEntry(name, PERSIST, mask) for each name: the first PERSIST row of the name in walk order.
+  const found = mask =>
+  {
+    const byName = new Map();
+    for (const row of info.GetEntries(EDITFLAGS.PERSIST, mask)) if (!byName.has(row.name)) byName.set(row.name, row);
+    return [ ...byName.values() ].map(label);
+  };
   report.lookups[id] = {
-    findEntry: [ ...info.entries.values() ].map(label),
-    withOurs: [ ...info.entriesWithOurs.values() ].map(label),
+    findEntry: found(ClassInfo.RowMask.BLUE),
+    withOurs: found(ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER),
     every: [ ...firstByName.values() ].map(label)
   };
 
