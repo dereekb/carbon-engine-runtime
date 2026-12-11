@@ -28,7 +28,6 @@ export class Tr2MaterialRes extends IRoot
 // Statics belong in `methods`: decorateMethod targets the prototype and
 // would register a static as an instance field.
 
-meta.decorateField(Tr2MaterialRes, "meshes", type.map("Tr2MaterialMesh"));
 meta.decorateField(Tr2MaterialRes, "name", type.string);
 be.define({
   name: "Tr2MaterialRes",

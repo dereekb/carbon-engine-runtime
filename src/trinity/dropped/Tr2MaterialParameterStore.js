@@ -53,7 +53,6 @@ export class Tr2MaterialParameterStore extends IInitialize
    * @type {Map<string, import("../shader/parameter/ITriEffectParameter.js").ITriEffectParameter|null>}
    */
 
-  @type.map("ITriEffectParameter")
   parameters = new Map();
 
   /**

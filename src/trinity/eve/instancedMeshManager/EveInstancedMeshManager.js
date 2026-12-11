@@ -315,11 +315,11 @@ export class EveInstancedMeshManager
   /**
    * m_meshInstances (std::unordered_map<MeshKey, MeshData, KeyHasher>, h:285).
    * A Map from KeyHasher.hash(key) to Carbon's value_type `[key, meshData]`;
-   * see EveInstancedMeshManagerKeyHasher for why the key is a string.
+   * see EveInstancedMeshManagerKeyHasher for why the key is a string. An internal store: no `_Blue.cpp` exposes
+   * it, so it has no member type.
    *
    * @carbon
    */
-  @type.map("EveInstancedMeshManager::MeshData")
   _meshInstances = new Map();
 
   /**
