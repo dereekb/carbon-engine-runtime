@@ -19,11 +19,19 @@ test("Tr2LineGraph name and colour accessors", () =>
   assert.throws(() => graph.ReleaseResources(0), /unported/);
 });
 
-test("TriRenderStep timer accessors name the missing Tr2ProfileTimer", () =>
+test("TriRenderStep's timer accessors forward to its embedded Tr2ProfileTimer (TriRenderStep.cpp:60-98)", () =>
 {
+  const calls = [];
+  const timer = {};
   for (const name of [ "GetCaptureGpuTime", "SetCaptureGpuTime", "GetCaptureCpuTime", "SetCaptureCpuTime", "GpuTime", "CpuTime", "GetStatName", "SetStatName" ])
   {
-    assert.equal(typeof TriRenderStep.prototype[`_${name}`], "function", name);
-    assert.throws(() => TriRenderStep.prototype[`_${name}`].call({}, 1), /Tr2ProfileTimer/);
+    timer[name] = (...args) => { calls.push([ name, ...args ]); return name; };
   }
+  const step = { _timer: timer };
+  for (const name of [ "GetCaptureGpuTime", "GetCaptureCpuTime", "GpuTime", "CpuTime", "GetStatName" ])
+  {
+    assert.equal(TriRenderStep.prototype[`_${name}`].call(step), name, name + " answers the timer's");
+  }
+  for (const name of [ "SetCaptureGpuTime", "SetCaptureCpuTime", "SetStatName" ]) TriRenderStep.prototype[`_${name}`].call(step, name === "SetStatName" ? "step" : true);
+  assert.deepEqual(calls.slice(-3), [ [ "SetCaptureGpuTime", true ], [ "SetCaptureCpuTime", true ], [ "SetStatName", "step" ] ]);
 });

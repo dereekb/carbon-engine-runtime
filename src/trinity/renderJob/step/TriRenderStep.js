@@ -3,6 +3,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/RenderJob/TriRenderStep.h
 // Source: trinity/trinity/RenderJob/TriRenderStep.cpp
 import { meta, type } from "#schema";
+import { Tr2ProfileTimer } from "../../core/Tr2ProfileTimer.js";
 
 
 /**
@@ -42,6 +43,10 @@ export class TriRenderStep extends IRoot
   @type.string
   name = "";
 
+  /** @type {Tr2ProfileTimer} m_timer (TriRenderStep.h:45): times each run of the step. */
+  @type.object.embed("Tr2ProfileTimer")
+  _timer = new Tr2ProfileTimer();
+
   /**
    * Reports whether the owning job should run this step; disabled steps are
    * skipped without advancing any state.
@@ -56,15 +61,17 @@ export class TriRenderStep extends IRoot
   }
 
   /**
-   * Hook the owning job calls before Execute; the base step does nothing, and
-   * subclasses use it to set up state that EndExecute tears down.
+   * Before Execute, as the owning job calls it: a GPU marker named for the step, or its class when it has no name, then
+   * the step's timer starts (TriRenderStep.cpp:39-53).
    *
-   * @adapted
+   * @param {object} renderContext The render context.
+   * @returns {void}
    * @carbon
    */
-
-  BeginExecute()
+  BeginExecute(renderContext)
   {
+    renderContext.GetRenderContextAL().AddGpuMarker(this.name === "" ? this.ClassType().classId : this.name);
+    this._timer.Begin(renderContext);
   }
 
   /**
@@ -81,145 +88,106 @@ export class TriRenderStep extends IRoot
   }
 
   /**
-   * Carbon: TriRenderStep::GetCaptureGpuTime (TriRenderStep.cpp:60-63; declared TriRenderStep.h:35), protected.
-   * Whether GPU time capture is on.
+   * Carbon: TriRenderStep::GetCaptureGpuTime (TriRenderStep.cpp:60-63), protected. Whether the step's timer captures GPU time.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @returns {boolean} Never returns.
+   * @returns {boolean}
    * @carbon
    */
   _GetCaptureGpuTime()
   {
-    throw new Error("TriRenderStep.GetCaptureGpuTime requires the unported Tr2ProfileTimer.");
+    return this._timer.GetCaptureGpuTime();
   }
 
   /**
-   * Carbon: TriRenderStep::SetCaptureGpuTime (TriRenderStep.cpp:65-68; declared TriRenderStep.h:36), protected.
-   * Turns GPU time capture on or off.
+   * Carbon: TriRenderStep::SetCaptureGpuTime (TriRenderStep.cpp:65-68), protected. Turns the timer's GPU time capture on or off.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @param {boolean} _value Whether to capture.
-   * @returns {void} Never returns.
+   * @param {boolean} capture Whether to capture.
+   * @returns {void}
    * @carbon
    */
-  _SetCaptureGpuTime(_value)
+  _SetCaptureGpuTime(capture)
   {
-    throw new Error("TriRenderStep.SetCaptureGpuTime requires the unported Tr2ProfileTimer.");
+    this._timer.SetCaptureGpuTime(capture);
   }
 
   /**
-   * Carbon: TriRenderStep::GetCaptureCpuTime (TriRenderStep.cpp:70-73; declared TriRenderStep.h:37), protected.
-   * Whether CPU time capture is on.
+   * Carbon: TriRenderStep::GetCaptureCpuTime (TriRenderStep.cpp:70-73), protected. Whether the step's timer captures CPU time.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @returns {boolean} Never returns.
+   * @returns {boolean}
    * @carbon
    */
   _GetCaptureCpuTime()
   {
-    throw new Error("TriRenderStep.GetCaptureCpuTime requires the unported Tr2ProfileTimer.");
+    return this._timer.GetCaptureCpuTime();
   }
 
   /**
-   * Carbon: TriRenderStep::SetCaptureCpuTime (TriRenderStep.cpp:75-78; declared TriRenderStep.h:38), protected.
-   * Turns CPU time capture on or off.
+   * Carbon: TriRenderStep::SetCaptureCpuTime (TriRenderStep.cpp:75-78), protected. Turns the timer's CPU time capture on or off.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @param {boolean} _value Whether to capture.
-   * @returns {void} Never returns.
+   * @param {boolean} capture Whether to capture.
+   * @returns {void}
    * @carbon
    */
-  _SetCaptureCpuTime(_value)
+  _SetCaptureCpuTime(capture)
   {
-    throw new Error("TriRenderStep.SetCaptureCpuTime requires the unported Tr2ProfileTimer.");
+    this._timer.SetCaptureCpuTime(capture);
   }
 
   /**
-   * Carbon: TriRenderStep::GpuTime (TriRenderStep.cpp:80-83; declared TriRenderStep.h:39), protected.
-   * The captured GPU time in milliseconds.
+   * Carbon: TriRenderStep::GpuTime (TriRenderStep.cpp:80-83), protected. The timer's last GPU time in milliseconds, or -1.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @returns {number} Never returns.
+   * @returns {number}
    * @carbon
    */
   _GpuTime()
   {
-    throw new Error("TriRenderStep.GpuTime requires the unported Tr2ProfileTimer.");
+    return this._timer.GpuTime();
   }
 
   /**
-   * Carbon: TriRenderStep::CpuTime (TriRenderStep.cpp:85-88; declared TriRenderStep.h:40), protected.
-   * The captured CPU time in milliseconds.
+   * Carbon: TriRenderStep::CpuTime (TriRenderStep.cpp:85-88), protected. The timer's last CPU time in milliseconds, or -1.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @returns {number} Never returns.
+   * @returns {number}
    * @carbon
    */
   _CpuTime()
   {
-    throw new Error("TriRenderStep.CpuTime requires the unported Tr2ProfileTimer.");
+    return this._timer.CpuTime();
   }
 
   /**
-   * Carbon: TriRenderStep::GetStatName (TriRenderStep.cpp:90-93; declared TriRenderStep.h:41), protected.
-   * The statistics entry name the timers post to.
+   * Carbon: TriRenderStep::GetStatName (TriRenderStep.cpp:90-93), protected. The name the timer's statistics entries take.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @returns {string} Never returns.
+   * @returns {string}
    * @carbon
    */
   _GetStatName()
   {
-    throw new Error("TriRenderStep.GetStatName requires the unported Tr2ProfileTimer.");
+    return this._timer.GetStatName();
   }
 
   /**
-   * Carbon: TriRenderStep::SetStatName (TriRenderStep.cpp:95-98; declared TriRenderStep.h:42), protected.
-   * Sets the statistics entry name the timers post to.
+   * Carbon: TriRenderStep::SetStatName (TriRenderStep.cpp:95-98), protected. Sets the name the timer's statistics entries take.
    *
-   * Not implemented: Carbon forwards to the step's embedded Tr2ProfileTimer m_timer
-   * (Tr2ProfileTimer.h:7-41), which is not ported; no timer state exists on this class.
-   *
-   * @notImplemented
-   * @param {string} _value The statistics entry name.
-   * @returns {void} Never returns.
+   * @param {string} name The name.
+   * @returns {void}
    * @carbon
    */
-  _SetStatName(_value)
+  _SetStatName(name)
   {
-    throw new Error("TriRenderStep.SetStatName requires the unported Tr2ProfileTimer.");
+    this._timer.SetStatName(name);
   }
 
   /**
    * Hook the owning job calls after Execute, including when Execute threw; the
-   * base step does nothing.
+   * step's timer ends (TriRenderStep.cpp:55-58).
    *
-   * @adapted
+   * @param {object} renderContext The render context.
+   * @returns {void}
    * @carbon
    */
-
-  EndExecute()
+  EndExecute(renderContext)
   {
+    this._timer.End(renderContext);
   }
 }
