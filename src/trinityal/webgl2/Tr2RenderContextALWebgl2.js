@@ -78,6 +78,7 @@ import { Tr2ShaderALWebgl2 } from "./Tr2ShaderALWebgl2.js";
 import { Tr2ShaderProgramALWebgl2 } from "./Tr2ShaderProgramALWebgl2.js";
 import { Tr2TextureALWebgl2 } from "./Tr2TextureALWebgl2.js";
 import { Tr2VertexLayoutALWebgl2 } from "./Tr2VertexLayoutALWebgl2.js";
+import { g_ccpStatistics_primitiveCount, g_ccpStatistics_sceneDrawcallCount, g_ccpStatistics_vertexCount } from "../Tr2RenderContextAL.js";
 
 /** dx11's `MAX_RENDER_TARGET` (`Tr2RenderContextDx11.h:294`). */
 const MAX_RENDER_TARGET = 8;
@@ -2527,9 +2528,9 @@ export class Tr2RenderContextALWebgl2
   // then the bindings, then draw.
 
   /**
-   * Draws indexed and instanced, dx11's five-argument overload (`:1017-1037`).
+   * Draws indexed and instanced, dx11's five-argument overload (`:993-1014`).
    *
-   * @adapted
+   * @adapted WebGL2 draws after applying its own recorded states and bindings, where dx11 draws on its context.
    * @param {number} indexCountPerInstance Indices per instance.
    * @param {number} instanceCount Instances.
    * @param {number} [startIndexLocation] First index.
@@ -2539,13 +2540,18 @@ export class Tr2RenderContextALWebgl2
    */
   DrawIndexedInstanced(indexCountPerInstance, instanceCount, startIndexLocation = 0, baseVertexLocation = 0, startInstanceLocation = 0)
   {
+    // :1000-1002, counted on entry as dx11 counts; Carbon's integers divide whole.
+    g_ccpStatistics_primitiveCount.Add(Math.trunc(indexCountPerInstance * instanceCount / 3));
+    g_ccpStatistics_vertexCount.Add(indexCountPerInstance * instanceCount);
+    g_ccpStatistics_sceneDrawcallCount.Inc();
+
     return this._DrawIndexed(indexCountPerInstance, instanceCount, startIndexLocation, baseVertexLocation, startInstanceLocation);
   }
 
   /**
-   * Draws instanced without indices (`:1039-1059`).
+   * Draws instanced without indices (`:1016-1036`).
    *
-   * @adapted
+   * @adapted WebGL2 draws after applying its own recorded states and bindings, where dx11 draws on its context.
    * @param {number} vertexCountPerInstance Vertices per instance.
    * @param {number} instanceCount Instances.
    * @param {number} [startVertexLocation] First vertex.
@@ -2553,6 +2559,25 @@ export class Tr2RenderContextALWebgl2
    * @returns {number} An `ALResult` value.
    */
   DrawInstanced(vertexCountPerInstance, instanceCount, startVertexLocation = 0, startInstanceLocation = 0)
+  {
+    // :1022-1024; Carbon's integers divide whole.
+    g_ccpStatistics_primitiveCount.Add(Math.trunc(vertexCountPerInstance * instanceCount / 3));
+    g_ccpStatistics_vertexCount.Add(vertexCountPerInstance * instanceCount);
+    g_ccpStatistics_sceneDrawcallCount.Inc();
+
+    return this._DrawInstanced(vertexCountPerInstance, instanceCount, startVertexLocation, startInstanceLocation);
+  }
+
+  /**
+   * The non-indexed draw DrawInstanced and DrawPrimitive make, each having counted it.
+   *
+   * @param {number} vertexCountPerInstance Vertices per instance.
+   * @param {number} instanceCount Instances.
+   * @param {number} startVertexLocation First vertex.
+   * @param {number} startInstanceLocation First instance.
+   * @returns {number} An `ALResult` value.
+   */
+  _DrawInstanced(vertexCountPerInstance, instanceCount, startVertexLocation, startInstanceLocation)
   {
     if (!this.ApplyShadowRenderStates()) return ALResult.E_FAIL;
     this.ApplyReadOnlyDepth();
@@ -2566,10 +2591,10 @@ export class Tr2RenderContextALWebgl2
   }
 
   /**
-   * Draws indexed (`:971-992`). dx11's fourth argument is the base vertex,
+   * Draws indexed (`:945-967`). dx11's fourth argument is the base vertex,
    * whatever the stub calls it.
    *
-   * @adapted
+   * @adapted WebGL2 draws after applying its own recorded states and bindings, where dx11 draws on its context.
    * @param {number} _numVertices Unused, as in dx11.
    * @param {number} startIndex First index.
    * @param {number} primitiveCount Primitives.
@@ -2578,20 +2603,34 @@ export class Tr2RenderContextALWebgl2
    */
   DrawIndexedPrimitive(_numVertices, startIndex, primitiveCount, baseVertexLocation = 0)
   {
-    return this._DrawIndexed(this.ComputeVertexCount(primitiveCount), 1, startIndex, baseVertexLocation, 0);
+    const vc = this.ComputeVertexCount(primitiveCount);
+
+    // :953-955.
+    g_ccpStatistics_primitiveCount.Add(primitiveCount);
+    g_ccpStatistics_vertexCount.Add(vc);
+    g_ccpStatistics_sceneDrawcallCount.Inc();
+
+    return this._DrawIndexed(vc, 1, startIndex, baseVertexLocation, 0);
   }
 
   /**
-   * Draws without indices (`:1095-1112`).
+   * Draws without indices (`:1075-1093`).
    *
-   * @adapted
+   * @adapted WebGL2 draws after applying its own recorded states and bindings, where dx11 draws on its context.
    * @param {number} startVertex First vertex.
    * @param {number} primitiveCount Primitives.
    * @returns {number} An `ALResult` value.
    */
   DrawPrimitive(startVertex, primitiveCount)
   {
-    return this.DrawInstanced(this.ComputeVertexCount(primitiveCount), 1, startVertex, 0);
+    const vc = this.ComputeVertexCount(primitiveCount);
+
+    // :1079-1081.
+    g_ccpStatistics_primitiveCount.Add(primitiveCount);
+    g_ccpStatistics_vertexCount.Add(vc);
+    g_ccpStatistics_sceneDrawcallCount.Inc();
+
+    return this._DrawInstanced(vc, 1, startVertex, 0);
   }
 
   /**

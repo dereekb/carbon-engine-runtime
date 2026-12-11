@@ -31,6 +31,12 @@ import { TriGeometryResSkeletonData } from "./TriGeometryResSkeletonData.js";
 import { TriGeometryResJointData } from "./TriGeometryResJointData.js";
 import { TriJointBinding } from "./TriJointBinding.js";
 import { BuildFromGrannyVertexDecl } from "../../core/vertex/vertexUsage.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+// TriGeometryRes.cpp:34: the memory geometry resources hold, the sum of their `_memoryUse`. The allocations that add
+// to it are TriGeometryResAllocations'.
+export const g_ccpStatistics_geometryResBytes = new CcpStaticStatisticsEntry("Trinity/geometryResBytes", false, CcpStatisticsType_t.CST_MEMORY, "Size of memory occupied by geometry resources.");
 import { Tr2VertexUsageCode } from "../../core/vertex/usageCode.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { ConvertDataToVector3, GetMeshVertexPosition, GetVertexPositionOffsetAndType, GrannyGetTotalTypeSize } from "../../utilities/geometryUtils.js";
@@ -952,6 +958,8 @@ export class TriGeometryRes extends BlueAsyncRes
       }
     }
     this._ForgetGrannyFile();
+    // TriGeometryRes.cpp:1860-1861.
+    g_ccpStatistics_geometryResBytes.Add(-this._memoryUse);
     this._memoryUse = 0;
     this._cmfData = null;
     this._meshes = [];

@@ -11,6 +11,7 @@ import { Tr2TextureAL, ALResult, Failed, Tr2BitmapDimensions, Tr2BufferDescripti
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/global/consts/renderContext/index.js";
 import { writeGlslBackendBlock } from "../../../npm/dist/resource/formats/webgl/core/glslBackendBlock.js";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
+import { g_statistics } from "../../../npm/dist/blue/index.js";
 
 /** A context with a device and a 64x32 back buffer. */
 function device()
@@ -265,6 +266,26 @@ test("an indexed draw binds the program, points the attribute and draws elements
     assert.ok(calledWith(calls, "bindBuffer").some(([ target, buffer ]) => target === gl.ELEMENT_ARRAY_BUFFER && buffer === indices.TrinityALImpl_GetObject().GetGpuResource()));
     assert.deepEqual(calledWith(calls, "drawElementsInstanced"), [ [ gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 6, 1 ] ], "one triangle from index 3");
     assert.equal(context.GetDrawCount(), 1);
+});
+
+test("each draw counts primitives, vertices and draw calls as its dx11 method counts", () =>
+{
+    const { context } = drawable();
+    const [ primitives, vertices, draws ] = [ "primitiveCount", "vertexCount", "sceneDrawcallCount" ].map(name => g_statistics.Find(`Trinity/AL/${name}`));
+    g_statistics.Update();
+
+    // A strip of two triangles is four vertices (Tr2RenderContextDx11.cpp:907-928).
+    context.SetTopology(Topology.TOP_TRIANGLE_STRIP);
+    context.DrawPrimitive(0, 2);
+    context.DrawIndexedPrimitive(4, 0, 2);
+
+    // The instanced draws count a third of their vertices as primitives, in whole numbers (:1000-1002, :1022-1024).
+    context.SetTopology(Topology.TOP_TRIANGLES);
+    context.DrawInstanced(7, 2);
+    context.DrawIndexedInstanced(3, 1);
+
+    g_statistics.Update();
+    assert.deepEqual([ primitives.value, vertices.value, draws.value ], [ 2 + 2 + 4 + 1, 4 + 4 + 14 + 3, 4 ]);
 });
 
 test("vertex pointers and missing constants follow linked scalar types, including float-lowered bone indices", () =>

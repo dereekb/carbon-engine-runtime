@@ -1406,7 +1406,7 @@ export class TriDevice extends ITriDevice
    * there is no HRESULT, `BeGetErrorMessage`, GPU marker or page-fault report
    * here, so marker and resource description are empty.
    *
-   * @adapted
+   * @adapted the two divergences above: the context is kept, and removal is learned from IsValid across ticks.
    * @param {number} realTime Time since the client started, in 100ns ticks.
    * @param {number} simTime The same, for simulation.
    * @returns {TriDevice} This device.

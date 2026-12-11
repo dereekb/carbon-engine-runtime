@@ -35,6 +35,11 @@ import {
   resourceFormatRequiredError,
   resourcePayloadError
 } from "../resourceBoundary.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+// TriTextureRes.cpp:24: the memory textures hold, the sum of their `_memoryUse`.
+const textureResBytes = new CcpStaticStatisticsEntry("Trinity/textureResBytes", false, CcpStatisticsType_t.CST_MEMORY, "Size of memory occupied by textures.");
 
 /** INVALID_LOD (TriTextureRes.cpp:76): no mip has been requested. */
 const INVALID_LOD = 0xffffffff;
@@ -688,13 +693,17 @@ export class TriTextureRes extends BlueAsyncRes
       }
     }
     this.loadedBitmap = bitmap;
+
+    // TriTextureRes.cpp:1161-1165, :1180-1190: the statistic follows the estimate.
+    textureResBytes.Add(-this._memoryUse);
+    this._memoryUse = 0;
     if (!bitmap || !bitmap.IsValid())
     {
       this.compression = null;
-      this._memoryUse = 0;
       return false;
     }
     this._memoryUse = TriTextureRes.EstimateMemoryUse(bitmap);
+    textureResBytes.Add(this._memoryUse);
     this.format = bitmap.GetFormat();
     this.width = bitmap.GetWidth();
     this.height = bitmap.GetHeight();
@@ -1134,6 +1143,8 @@ export class TriTextureRes extends BlueAsyncRes
         this.wrappedRenderTarget.OnTextureChange().UnregisterListener(this, TriTextureRes.prototype._OnWrappedRenderTargetChanged);
       }
       this.wrappedRenderTarget = null;
+      // TriTextureRes.cpp:374-376.
+      textureResBytes.Add(-this._memoryUse);
       this._memoryUse = 0;
       this.originalMemoryUsage = 0;
       this._isGood = this._isPrepared = false;
@@ -1156,6 +1167,7 @@ export class TriTextureRes extends BlueAsyncRes
     pendingLoadCompression.delete(this.loadedBitmap);
     this.ReleaseResources();
     this.loadedBitmap = null;
+    textureResBytes.Add(-this._memoryUse);
     this._memoryUse = 0;
   }
 

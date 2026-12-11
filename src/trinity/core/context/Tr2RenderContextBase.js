@@ -24,6 +24,13 @@ import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { Tr2PerObjectData } from "../rawData/perObjectData/Tr2PerObjectData.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2RingBuffer } from "../device/Tr2RingBuffer/Tr2RingBuffer.js";
+import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+
+// Tr2RenderContext.cpp:24-25: the batches drawn per frame. batchIndirectDraws and batchExecuteIndirectCalls (:26-27)
+// count RenderGdprBatches' draws, which is not ported.
+const batchCount = new CcpStaticStatisticsEntry("Trinity/batchCount", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Batches rendered per frame");
+const batchNormalDraws = new CcpStaticStatisticsEntry("Trinity/batchNormalDraws", true, CcpStatisticsType_t.CST_COUNTER_HIGH, "Normal batch draw calls per frame");
 
 /** Carbon DEFAULT_TECHNIQUE (Tr2RenderContext.h:37). */
 const DEFAULT_TECHNIQUE = "Main";
@@ -245,6 +252,7 @@ export class Tr2RenderContextBase extends IRoot
       batch.shader.ApplyAllStateForPass(technique, 0, this);
       batch.material.ApplyMaterialDataForPass(technique, 0, this);
       this.SubmitGeometry(batch);
+      batchCount.Inc();
       drawn++;
     }
     return drawn;
@@ -294,6 +302,7 @@ export class Tr2RenderContextBase extends IRoot
       batch.shader.ApplyAllStateForPass(technique, 0, this);
       batch.material.ApplyMaterialDataForPass(technique, 0, this);
       this.SubmitGeometry(batch);
+      batchCount.Inc();
       drawn++;
     }
     return drawn;
@@ -413,10 +422,13 @@ export class Tr2RenderContextBase extends IRoot
         this.SubmitGeometry(batch);
 
         // COUNTED PER PASS, INSIDE THE LOOP, which is where Carbon counts
-        // (`Tr2RenderContext.cpp:424-425`, batchCount and batchNormalDraws).
-        // Counting after the loop counted a batch whose passCount was zero -
-        // reachable through a stale passCount left by a previous batch on the
-        // same shader - as a batch that drew.
+        // (`Tr2RenderContext.cpp:429-430`, batchCount and batchNormalDraws;
+        // the override walk counts batchCount alone, :868). Counting after the
+        // loop counted a batch whose passCount was zero - reachable through a
+        // stale passCount left by a previous batch on the same shader - as a
+        // batch that drew.
+        batchCount.Inc();
+        if (!overrideMaterial) batchNormalDraws.Inc();
         drawn += 1;
       }
     }

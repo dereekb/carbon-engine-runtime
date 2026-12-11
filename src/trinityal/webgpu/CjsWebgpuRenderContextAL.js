@@ -112,6 +112,12 @@ import { CjsWebgpuPsoDescription, MAX_VERTEX_STREAMS } from "./core/CjsWebgpuPso
 import { CjsWebgpuShaderAL, WEBGPU_ENTRY_POINT } from "./CjsWebgpuShaderAL.js";
 import { CjsWebgpuShaderProgramAL } from "./CjsWebgpuShaderProgramAL.js";
 import { WebgpuVertexBufferLayout } from "./core/vertexFormat.js";
+import { g_ccpStatistics_primitiveCount, g_ccpStatistics_sceneDrawcallCount, g_ccpStatistics_vertexCount } from "../Tr2RenderContextAL.js";
+import { CcpStaticStatisticsEntry } from "../../global/statistics/CcpStaticStatisticsEntry.js";
+import { CcpStatisticsType_t } from "../../global/consts/ccpStatistics.js";
+
+// MetalContext.mm:11-15: the constant data a frame uploads, which the constant arena holds.
+const constantDataSize = new CcpStaticStatisticsEntry("Trinity/AL/constantDataSize", true, CcpStatisticsType_t.CST_MEMORY, "Total size of constant data uploaded per frame");
 
 /** WebGPU's index format for a Carbon index stride, or null for one it lacks. */
 const INDEX_FORMAT = Object.freeze({ 2: "uint16", 4: "uint32" });
@@ -918,7 +924,7 @@ export class CjsWebgpuRenderContextAL
   /**
    * Opens the frame's command buffer.
    *
-   * @adapted
+   * @adapted opens a WebGPU command encoder; the frame's texture is acquired at the first pass, not here.
    * @returns {number} `S_OK`.
    */
   BeginScene()
@@ -940,9 +946,14 @@ export class CjsWebgpuRenderContextAL
 
     this._Record(this._workQueue.BeginFrame());
 
-    // The constant arena starts the frame empty (`MetalContext.mm:473`); the
-    // previous frame's regions were consumed at its submit.
-    this._constantArena?.Reset();
+    // The constant arena starts the frame empty (`MetalContext.mm:469-476`), the
+    // previous frame's total going to the statistic first; its regions were
+    // consumed at its submit.
+    if (this._constantArena)
+    {
+      constantDataSize.Set(this._constantArena.GetTotalUploadedSize());
+      this._constantArena.Reset();
+    }
 
     // Carbon's BeginScene is exactly these two calls
     // (`Tr2RenderContextMetal.mm:860-864`). The reset is what stops a frame
@@ -3705,7 +3716,7 @@ export class CjsWebgpuRenderContextAL
    * `Tr2RenderContextMetal.mm:419-422`. An indexed draw with nothing to index
    * is a caller error a backend can catch without a device.
    *
-   * @adapted
+   * @adapted the draw is recorded on the WebGPU work queue after the render encoder's state is emitted.
    * @param {number} indexCountPerInstance Indices each instance reads.
    * @param {number} instanceCount Instances to draw.
    * @param {number} startIndexLocation First index.
@@ -3721,6 +3732,31 @@ export class CjsWebgpuRenderContextAL
     startInstanceLocation = 0
   )
   {
+    return this._DrawIndexedInstanced(
+      indexCountPerInstance,
+      instanceCount,
+      startIndexLocation,
+      baseVertexLocation,
+      startInstanceLocation,
+      Math.trunc(indexCountPerInstance * instanceCount / 3)
+    );
+  }
+
+  /**
+   * The indexed draw DrawIndexedInstanced and DrawIndexedPrimitive make. It
+   * counts the draw once the state is set, as DX12 does (cpp:620-627), with the
+   * primitives its caller counts.
+   *
+   * @param {number} indexCountPerInstance Indices each instance reads.
+   * @param {number} instanceCount Instances to draw.
+   * @param {number} startIndexLocation First index.
+   * @param {number} baseVertexLocation Value added to every index.
+   * @param {number} startInstanceLocation First instance id.
+   * @param {number} primitives The primitives the caller's Carbon method counts.
+   * @returns {number} An `ALResult`: whether the draw was recorded.
+   */
+  _DrawIndexedInstanced(indexCountPerInstance, instanceCount, startIndexLocation, baseVertexLocation, startInstanceLocation, primitives)
+  {
     if (!this._indexBuffer) return ALResult.E_FAIL;
     if (!this._shaderProgram) return ALResult.E_FAIL;
 
@@ -3731,6 +3767,10 @@ export class CjsWebgpuRenderContextAL
     this._Record(this._workQueue.GetRenderEncoder());
 
     if (!this.EmitRenderEncoderState(true)) return ALResult.E_FAIL;
+
+    g_ccpStatistics_primitiveCount.Add(primitives);
+    g_ccpStatistics_vertexCount.Add(indexCountPerInstance * instanceCount);
+    g_ccpStatistics_sceneDrawcallCount.Inc();
 
     this._Record(this._workQueue.DrawIndexedPrimitives(
       indexCountPerInstance,
@@ -3747,7 +3787,7 @@ export class CjsWebgpuRenderContextAL
   /**
    * Draws the bound geometry, non-indexed.
    *
-   * @adapted
+   * @adapted the draw is recorded on the WebGPU work queue after the render encoder's state is emitted.
    * @param {number} vertexCountPerInstance Vertices each instance reads.
    * @param {number} instanceCount Instances to draw.
    * @param {number} startVertexLocation First vertex.
@@ -3756,11 +3796,37 @@ export class CjsWebgpuRenderContextAL
    */
   DrawInstanced(vertexCountPerInstance, instanceCount, startVertexLocation = 0, startInstanceLocation = 0)
   {
+    return this._DrawInstanced(
+      vertexCountPerInstance,
+      instanceCount,
+      startVertexLocation,
+      startInstanceLocation,
+      Math.trunc(vertexCountPerInstance * instanceCount / 3)
+    );
+  }
+
+  /**
+   * The non-indexed draw DrawInstanced and DrawPrimitive make, counted as
+   * `_DrawIndexedInstanced` counts (DX12 cpp:640-645).
+   *
+   * @param {number} vertexCountPerInstance Vertices each instance reads.
+   * @param {number} instanceCount Instances to draw.
+   * @param {number} startVertexLocation First vertex.
+   * @param {number} startInstanceLocation First instance id.
+   * @param {number} primitives The primitives the caller's Carbon method counts.
+   * @returns {number} An `ALResult`: whether the draw was recorded.
+   */
+  _DrawInstanced(vertexCountPerInstance, instanceCount, startVertexLocation, startInstanceLocation, primitives)
+  {
     if (!this._shaderProgram) return ALResult.E_FAIL;
 
     this._Record(this._workQueue.GetRenderEncoder());
 
     if (!this.EmitRenderEncoderState(false)) return ALResult.E_FAIL;
+
+    g_ccpStatistics_primitiveCount.Add(primitives);
+    g_ccpStatistics_vertexCount.Add(vertexCountPerInstance * instanceCount);
+    g_ccpStatistics_sceneDrawcallCount.Inc();
 
     this._Record(this._workQueue.DrawPrimitives(
       vertexCountPerInstance,
@@ -3776,7 +3842,7 @@ export class CjsWebgpuRenderContextAL
   /**
    * Draws a primitive COUNT, converting it to vertices first.
    *
-   * @adapted
+   * @adapted the draw is recorded on the WebGPU work queue after the render encoder's state is emitted.
    * @param {number} numVertices Vertices the index range spans.
    * @param {number} startIndex First index.
    * @param {number} primitiveCount Primitives to draw.
@@ -3785,20 +3851,22 @@ export class CjsWebgpuRenderContextAL
    */
   DrawIndexedPrimitive(numVertices, startIndex, primitiveCount, minimumIndex = 0)
   {
-    return this.DrawIndexedInstanced(this.ComputeVertexCount(primitiveCount), 1, startIndex, minimumIndex, 0);
+    // DX12 cpp:569-573.
+    return this._DrawIndexedInstanced(this.ComputeVertexCount(primitiveCount), 1, startIndex, minimumIndex, 0, primitiveCount);
   }
 
   /**
    * Draws a primitive count, non-indexed.
    *
-   * @adapted
+   * @adapted the draw is recorded on the WebGPU work queue after the render encoder's state is emitted.
    * @param {number} startVertex First vertex.
    * @param {number} primitiveCount Primitives to draw.
    * @returns {number} An `ALResult`: whether the draw was recorded.
    */
   DrawPrimitive(startVertex, primitiveCount)
   {
-    return this.DrawInstanced(this.ComputeVertexCount(primitiveCount), 1, startVertex, 0);
+    // DX12 cpp:584-588.
+    return this._DrawInstanced(this.ComputeVertexCount(primitiveCount), 1, startVertex, 0, primitiveCount);
   }
 
   /**

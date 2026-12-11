@@ -22,7 +22,7 @@
 // reader) and re-strides to a multiple of four.
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { CarbonVertexElements } from "../vertex/vertexUsage.js";
-import { TriGeometryRes } from "#trinity/resources/geometry";
+import { TriGeometryRes, g_ccpStatistics_geometryResBytes } from "#trinity/resources/geometry";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2GpuUsage } from "#consts/render-context";
 import { Tr2SuballocatedBuffer } from "../device/Tr2SuballocatedBuffer/index.js";
@@ -95,12 +95,11 @@ function ReversedIndices(bytes, format)
 
 /**
  * Makes a LOD's allocations in the shared buffer, once.
- * Adapted: the lazy JS submit path explicitly unwinds partial allocations on
- * failure or throw; Carbon releases failed index allocations before returning.
  *
  * The CMF source is the record's `originalLodIndex`, as Carbon's
  * CreateMeshesFromCMFFile reads it (TriGeometryRes.cpp:2326).
  *
+ * @adapted made at the LOD's first submit, unwinding partial allocations on failure, where Carbon makes them at load.
  * @param {object} geometry The `TriGeometryRes`.
  * @param {number} meshIndex The mesh.
  * @param {TriGeometryResLodData} lod The LOD record the batch's area belongs to.
@@ -154,8 +153,12 @@ export function CreateLodAllocations(geometry, meshIndex, lod, renderContext)
 
     // Memory use is only approximate, as a hint for the resource cache: the
     // vertices, the indices and their reversed copy (TriGeometryRes.cpp:2143-2146).
+    // Carbon adds the resource's total to the statistic once its meshes are
+    // made (cpp:2401); ours makes each LOD at its first submit, so adds its bytes here.
     const indexBytes = packed.index ? packed.index.bytes.byteLength : 0;
-    geometry._memoryUse += packed.vertex.bytes.byteLength + indexBytes + indexBytes;
+    const memoryUse = packed.vertex.bytes.byteLength + indexBytes + indexBytes;
+    geometry._memoryUse += memoryUse;
+    g_ccpStatistics_geometryResBytes.Add(memoryUse);
     return true;
   }
   finally
@@ -250,8 +253,11 @@ function CreateLodFromGrannyMesh(geometry, lod, renderContext)
     lod.reversedIndicesValid = true;
     lod.mesh.bytesPerVertex = packed.stride;
     lod.allocationsValid = true;
-    // Memory use is only approximate, as a hint for the resource cache (cpp:2302-2305).
-    geometry._memoryUse += packed.bytes.byteLength + index.bytes.byteLength * 2;
+    // Memory use is only approximate, as a hint for the resource cache (cpp:2302-2305);
+    // the statistic as above (cpp:2419).
+    const memoryUse = packed.bytes.byteLength + index.bytes.byteLength * 2;
+    geometry._memoryUse += memoryUse;
+    g_ccpStatistics_geometryResBytes.Add(memoryUse);
     return true;
   }
   finally
@@ -350,6 +356,7 @@ export function CreateLodWireframeIndices(geometry, meshIndex, lod, renderContex
 
   lod.wireframeIndexAllocation = allocation;
   geometry._memoryUse += edges.byteLength;
+  g_ccpStatistics_geometryResBytes.Add(edges.byteLength);
   return true;
 }
 
