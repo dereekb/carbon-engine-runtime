@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {CjsFormatResourceCache} from "../../src/resource/format/CjsFormatResourceCache.js";
-import {CjsFormat} from "../../src/resource/format/CjsFormat.js";
-import {CjsBnkFormat} from "../../src/resource/formats/bnk/CjsBnkFormat.js";
-import {BlueResMan} from "../../src/blue/resman/BlueResMan.js";
+import {CjsFormatResourceCache} from "../../npm/dist/resource/format/CjsFormatResourceCache.js";
+import {CjsFormat} from "../../npm/dist/resource/format/CjsFormat.js";
+import {CjsBnkFormat} from "../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import {BlueResMan} from "../../npm/dist/blue/resman/BlueResMan.js";
 
 test("format cache preserves supplied identity with lowercase path lookup",()=>
 {

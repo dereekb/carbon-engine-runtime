@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../src/blue/index.js";
-import { cjs } from "../../src/core/CjsLibrary.js";
-import { Tny } from "../../src/wrap/services/Tny.js";
-import { TnyServiceAPI } from "../../src/wrap/services/TnyServiceAPI.js";
-import { TnyScene } from "../../src/wrap/TnyScene.js";
-import { TnySpaceObject } from "../../src/wrap/objects/TnySpaceObject.js";
-import { TnyShip } from "../../src/wrap/objects/TnyShip.js";
-import { TnySkinIdentity } from "../../src/wrap/objects/TnySkinIdentity.js";
-import { EveShip2 } from "../../src/trinity/eve/spaceObject/EveShip2.js";
-import { EveSpaceScene } from "../../src/trinity/eve/scene/EveSpaceScene.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
+import { Tny } from "../../npm/dist/wrap/services/Tny.js";
+import { TnyServiceAPI } from "../../npm/dist/wrap/services/TnyServiceAPI.js";
+import { TnyScene } from "../../npm/dist/wrap/TnyScene.js";
+import { TnySpaceObject } from "../../npm/dist/wrap/objects/TnySpaceObject.js";
+import { TnyShip } from "../../npm/dist/wrap/objects/TnyShip.js";
+import { TnySkinIdentity } from "../../npm/dist/wrap/objects/TnySkinIdentity.js";
+import { EveShip2 } from "../../npm/dist/trinity/eve/spaceObject/EveShip2.js";
+import { EveSpaceScene } from "../../npm/dist/trinity/eve/scene/EveSpaceScene.js";
 
 const RIFTER = "mf4_t1:minmatarbase:minmatar";
 const SKINNED = "mf4_t1:minmatarbase:minmatar:mesh?mat_a;mat_b;none;none";

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Backend, SelectBackend } from "../../../src/core/platform/backendSelection.js";
-import { ResolveBackendConfiguration } from "../../../src/core/platform/backendConfiguration.js";
-import { Tr2PlatformInfo } from "../../../src/core/platform/Tr2PlatformInfo.js";
-import { CjsLibraryBackend } from "../../../src/core/CjsLibraryBackend.js";
+import { Backend, SelectBackend } from "../../../npm/dist/core/platform/backendSelection.js";
+import { ResolveBackendConfiguration } from "../../../npm/dist/core/platform/backendConfiguration.js";
+import { Tr2PlatformInfo } from "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
+import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
 
 function report()
 {
@@ -152,8 +152,8 @@ test("explicit or absent-canvas stub never asks for graphics evidence", async t 
 
 test("default selector routes through both actual graphics probe owners", async t =>
 {
-    const { CjsLibraryBackendWebgpu } = await import("../../../src/core/CjsLibraryBackendWebgpu.js");
-    const { CjsLibraryBackendWebgl } = await import("../../../src/core/CjsLibraryBackendWebgl.js");
+    const { CjsLibraryBackendWebgpu } = await import("../../../npm/dist/core/CjsLibraryBackendWebgpu.js");
+    const { CjsLibraryBackendWebgl } = await import("../../../npm/dist/core/CjsLibraryBackendWebgl.js");
     const gpu = t.mock.method(CjsLibraryBackendWebgpu, "probe");
     const gl = t.mock.method(CjsLibraryBackendWebgl, "probe");
     t.mock.method(Tr2PlatformInfo, "Detect", async () => report());
@@ -164,8 +164,8 @@ test("default selector routes through both actual graphics probe owners", async 
 
 test("configuration routing uses each owner before and after handler requirements", async t =>
 {
-    const { CjsLibraryBackendWebgpu } = await import("../../../src/core/CjsLibraryBackendWebgpu.js");
-    const { CjsLibraryBackendWebgl } = await import("../../../src/core/CjsLibraryBackendWebgl.js");
+    const { CjsLibraryBackendWebgpu } = await import("../../../npm/dist/core/CjsLibraryBackendWebgpu.js");
+    const { CjsLibraryBackendWebgl } = await import("../../../npm/dist/core/CjsLibraryBackendWebgl.js");
     const gpu = t.mock.method(CjsLibraryBackendWebgpu, "resolveConfiguration");
     const gl = t.mock.method(CjsLibraryBackendWebgl, "resolveConfiguration");
     t.mock.method(Tr2PlatformInfo, "Detect", async () => report());

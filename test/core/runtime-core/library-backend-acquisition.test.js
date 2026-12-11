@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Tr2VideoAdapter } from "../../../src/core/platform/Tr2VideoAdapter.js";
-import { Backend } from "../../../src/core/platform/backendSelection.js";
-import { CjsLibraryBackend } from "../../../src/core/CjsLibraryBackend.js";
-import { CjsLibraryBackendWebgpu } from "../../../src/core/CjsLibraryBackendWebgpu.js";
-import { CjsLibraryBackendWebgl } from "../../../src/core/CjsLibraryBackendWebgl.js";
-import { CjsLibraryBackendStub } from "../../../src/core/CjsLibraryBackendStub.js";
-import { Tr2RenderContextALStub } from "../../../src/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
+import { Tr2VideoAdapter } from "../../../npm/dist/core/platform/Tr2VideoAdapter.js";
+import { Backend } from "../../../npm/dist/core/platform/backendSelection.js";
+import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
+import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBackendWebgpu.js";
+import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
+import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
+import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 
 function selected(name, evidence = {}, configuration = {})
 {

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueResMan, BluePaths, BlueOS, BlueCallbackMan } from "../../../src/blue/index.js";
-import * as blueModule from "../../../src/blue/blue.js";
-import { cjs } from "../../../src/core/CjsLibrary.js";
-import { TriTextureRes } from "../../../src/trinity/resources/texture/TriTextureRes.js";
-import { CjsLibrarySOF } from "../../../src/sof/CjsLibrarySOF.js";
+import { blue, BlueResMan, BluePaths, BlueOS, BlueCallbackMan } from "../../../npm/dist/blue/index.js";
+import * as blueModule from "../../../npm/dist/blue/blue.js";
+import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
+import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
+import { CjsLibrarySOF } from "../../../npm/dist/sof/CjsLibrarySOF.js";
 
 function fixture(t)
 {

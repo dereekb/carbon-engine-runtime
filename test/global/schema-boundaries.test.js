@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BlueList } from "../../src/blue/exposure/BlueList.js";
-import { IRoot } from "../../src/blue/exposure/IRoot.js";
-import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { meta, type, be } from "../../src/global/blueexposure/index.js";
+import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
+import { meta, type, be } from "../../npm/dist/global/blueexposure/index.js";
 
 const ALL = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | ClassInfo.RowMask.CJS;
 let sequence = 0;
@@ -102,8 +102,8 @@ test("boundaries rejects non-reference fields without changing existing notOwned
 
 test("actual scene and effect-child owners flag only their selected BlueList storage", async () =>
 {
-  const { EveSpaceScene } = await import("../../src/trinity/eve/scene/EveSpaceScene.js");
-  const { EveSpaceObject2 } = await import("../../src/trinity/eve/spaceObject/EveSpaceObject2.js");
+  const { EveSpaceScene } = await import("../../npm/dist/trinity/eve/scene/EveSpaceScene.js");
+  const { EveSpaceObject2 } = await import("../../npm/dist/trinity/eve/spaceObject/EveSpaceObject2.js");
   for (const [Class, key, unflagged] of [
     [EveSpaceScene, "objects", "uiObjects"],
     [EveSpaceObject2, "effectChildren", "children"]

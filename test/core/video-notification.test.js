@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { VideoPlayer } from "../../src/core/platform/VideoPlayer.js";
-import { TriTextureRes } from "../../src/trinity/resources/texture/TriTextureRes.js";
+import { VideoPlayer } from "../../npm/dist/core/platform/VideoPlayer.js";
+import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 
 test("changing the video target invalidates presentation once without starting media", () =>
 {

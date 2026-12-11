@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsLibraryBackend } from "../../../src/core/CjsLibraryBackend.js";
-import { Backend } from "../../../src/core/platform/backendSelection.js";
+import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
+import { Backend } from "../../../npm/dist/core/platform/backendSelection.js";
 
 function evidence()
 {
