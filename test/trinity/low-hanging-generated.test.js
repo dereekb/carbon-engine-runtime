@@ -4,7 +4,7 @@ import {Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinit
 import {Tr2RenderContextALStub} from "../../npm/dist/trinityal/index.js";
 import { EveSpaceObjectDecal } from "../../npm/dist/trinity/eve/attachment/decal/EveSpaceObjectDecal.js";
 import test from "node:test";
-import { RawData } from "../../src/trinity/core/rawData/RawData.js";
+import { RawData } from "../../npm/dist/trinity/core/rawData/RawData.js";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";

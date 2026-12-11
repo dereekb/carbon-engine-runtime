@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue } from "../../src/blue/index.js";
-import { trinity } from "../../src/trinity/CjsTrinity.js";
-import { Tr2FontManager } from "../../src/trinity/font/Tr2FontManager.js";
-import { Tr2Renderer } from "../../src/trinity/core/Tr2Renderer.js";
-import { cjs } from "../../src/core/CjsLibrary.js";
-import { TriStorageFlags } from "../../src/global/consts/graphics/index.js";
+import { blue } from "../../npm/dist/blue/index.js";
+import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
+import { Tr2FontManager } from "../../npm/dist/trinity/font/Tr2FontManager.js";
+import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { cjs } from "../../npm/dist/core/CjsLibrary.js";
+import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 
 test("Trinity shutdown ends its font singleton and leaves other font managers alone", t =>
 {
