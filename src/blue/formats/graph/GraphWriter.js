@@ -40,9 +40,14 @@ export class GraphWriter extends IRootWriter
   /**
    * IRootWriter's: Graph writes values in the JSON form, which the member's BlueVariable gives by `ConvertToJSON`.
    *
-   * @type {string}
+   * @param {object} entry The member's row.
+   * @param {*} value The stored value.
+   * @returns {*} The value, in the JSON form.
    */
-  _convertToName = "ConvertToJSON";
+  _ConvertToFormat(entry, value)
+  {
+    return entry.variable.ConvertToJSON(entry, value);
+  }
 
   /**
    * `m_dataStream`: the stream written to, while a write runs.
