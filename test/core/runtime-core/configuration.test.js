@@ -31,7 +31,7 @@ afterEach(async () =>
 async function initialize(owners, configuration = {})
 {
     for (const name of [ "resMan", "paths", "os" ]) blue[name] = owners[name];
-    return cjs.Initialize({ configuration });
+    return cjs.Initialize(configuration);
 }
 
 /** Isolated real Blue owners; no host loop, fetch or device is started. */
@@ -43,16 +43,18 @@ function services()
 test("configuration is validated before anything starts", async t =>
 {
   const before = ImageIO._imageHandlers.slice();
+  await assert.rejects(cjs.Initialize({ configuration: {} }), /Unsupported configuration section: configuration/);
+  await assert.rejects(cjs.AcquireBackend({ configuration: {} }), /Unsupported configuration section: configuration/);
   const register = t.mock.method(blue.resMan, "Register", () => assert.fail("a rejected configuration registers nothing"));
-  await assert.rejects(cjs.Initialize({ configuration: { imageHandlers: null } }), /reset/);
-  await assert.rejects(cjs.Initialize({ configuration: { unexpected: {} } }), /Unsupported/);
-  await assert.rejects(cjs.Initialize({ configuration: { effects: { source: "dx 11" } } }), /effects\.source/u);
-  await assert.rejects(cjs.Initialize({ configuration: { effects: { translator: {} } } }), /effects\.translator/u);
-  await assert.rejects(cjs.Initialize({ configuration: { effects: { unknown: 1 } } }), /effects\.unknown/u);
+  await assert.rejects(cjs.Initialize({ imageHandlers: null }), /reset/);
+  await assert.rejects(cjs.Initialize({ unexpected: {} }), /Unsupported/);
+  await assert.rejects(cjs.Initialize({ effects: { source: "dx 11" } }), /effects\.source/u);
+  await assert.rejects(cjs.Initialize({ effects: { translator: {} } }), /effects\.translator/u);
+  await assert.rejects(cjs.Initialize({ effects: { unknown: 1 } }), /effects\.unknown/u);
   for (const route of [{ extension: ".", Res: TriGeometryRes }, { extension: "gr2", Res: { Register() {} } }])
-    await assert.rejects(cjs.Initialize({ configuration: { formats: {
+    await assert.rejects(cjs.Initialize({ formats: {
       invalid: { ...DefaultConfiguration.formats.gr2, routes: [route] }
-    } } }), TypeError);
+    } }), TypeError);
   assert.equal(register.mock.callCount(), 0);
   assert.deepEqual(ImageIO._imageHandlers, before);
   assert.equal(cjs.backend.al, null, "nothing was acquired");

@@ -21,7 +21,7 @@ async function start(t, configuration = {})
         await library.Shutdown();
         Object.assign(blue, previous);
     });
-    await library.Initialize({ configuration: { callbackMan: { useWorkers: false }, ...configuration } });
+    await library.Initialize({ callbackMan: { useWorkers: false }, ...configuration });
     assert.equal(library.backend.GetDecision().effective, Backend.GPU_FREE);
     return library;
 }

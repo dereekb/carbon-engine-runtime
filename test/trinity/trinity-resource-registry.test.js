@@ -132,8 +132,8 @@ test("the library builds the device for its backend's abstraction layer and star
   assert.equal(trinity.device, null, "no device until the library starts");
   const library = cjs;
   const rule = CjsTriDeviceResources.resourceIdleRule, interval = CjsTriDeviceResources.resourceSweepInterval;
-  await assert.rejects(library.Initialize({ configuration: { deviceResources: { idleRule: -1 } } }), /Invalid configuration entry/);
-  await library.Initialize({ configuration: { deviceResources: { idleRule: 5, sweepInterval: 20 } } });
+  await assert.rejects(library.Initialize({ deviceResources: { idleRule: -1 } }), /Invalid configuration entry/);
+  await library.Initialize({ deviceResources: { idleRule: 5, sweepInterval: 20 } });
   try
   {
     assert.notEqual(trinity.device, null);

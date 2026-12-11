@@ -69,7 +69,7 @@ test("newBloom is unavailable and held off, whatever is requested or written", a
 {
   const library = cjs;
   t.after(() => library.Shutdown());
-  await library.Initialize({ configuration: { settings: { newBloom: true } } });
+  await library.Initialize({ settings: { newBloom: true } });
   const settings = Tr2Renderer.getSettings();
   assert.deepEqual(library.GetSettingAvailability("newBloom"), { available: false, reason: "EVE's shaders support only the old bloom" });
   assert.equal(settings.GetValue("newBloom"), false);

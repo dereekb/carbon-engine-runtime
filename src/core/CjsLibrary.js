@@ -89,12 +89,12 @@ export class CjsLibrary
    * its device itself.
    *
    * @adapted Browser backend preparation replaces native client device creation.
-   * @param {object} [options={}] Initialize's options; `configuration` steers selection.
+   * @param {object} [options={}] Initialize's flat options; `backends` steers selection.
    * @returns {Promise<CjsLibraryBackend>} The backend, `this.backend`.
    */
-  async AcquireBackend({ configuration = {}, ...options } = {})
+  async AcquireBackend({ canvas, alphaMode, shaderModel, preference, ...configuration } = {})
   {
-    await this.backend.Acquire({ ...options, configuration: RequestedConfiguration(configuration) });
+    await this.backend.Acquire({ canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) });
     return this.backend;
   }
 
@@ -105,17 +105,16 @@ export class CjsLibrary
    * the library's SOF, audio and characters. When it resolves, the library is good.
    *
    * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup.
-   * @param {object} [options={}] Start-up options.
-   * @param {object} [options.configuration={}] Configuration sections over `DefaultConfiguration`.
+   * @param {object} [options={}] Flat configuration sections over `DefaultConfiguration`, alongside backend inputs.
    * @param {object|null} [options.canvas=null] The page canvas; none selects GPU-free.
    * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
    * @param {string} [options.shaderModel="depth"] The shader model `/effect/` paths resolve to.
    * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
    * @returns {Promise<CjsLibrary>} This library.
    */
-  async Initialize({ configuration = {}, ...options } = {})
+  async Initialize({ canvas, alphaMode, shaderModel, preference, ...configuration } = {})
   {
-    const configured = await this.backend.Acquire({ ...options, configuration: RequestedConfiguration(configuration) });
+    const configured = await this.backend.Acquire({ canvas, alphaMode, shaderModel, preference, configuration: RequestedConfiguration(configuration) });
     this._ApplyConfiguration(configured);
     this.backend.ConfigureTextureLoads(blue.resMan);
     await blue.Initialize();

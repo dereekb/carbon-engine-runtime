@@ -59,7 +59,7 @@ test("Library configures fixed Blue owners before awaiting domain startup", asyn
             await wait;
             return this;
         });
-    const initialized = library.Initialize({ configuration: configuration({ resMan: { maxConcurrentLoads: 17 } }) });
+    const initialized = library.Initialize(configuration({ resMan: { maxConcurrentLoads: 17 } }));
     await new Promise(resolve => setImmediate(resolve));
     release();
     assert.equal(await initialized, library);
@@ -75,7 +75,7 @@ test("Library child failure propagates without rolling back completed Blue start
     const library = fixture(t);
     const failure = new Error("synthetic SOF readiness failure");
     t.mock.method(library.sof, "Initialize", async () => { throw failure; });
-    await assert.rejects(library.Initialize({ configuration: configuration() }), error => error === failure);
+    await assert.rejects(library.Initialize(configuration()), error => error === failure);
     assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
     assert.equal(blue.os.IsRegisteredForTicks(blue.callbackMan._ticker), true);
     assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), false);
@@ -91,7 +91,7 @@ test("the library's SOF is its door, lazy by default, and starts with the librar
     assert.equal(library.sof.constructor, CjsLibrarySOF);
     assert.equal(library.sof.lazyData, true);
     const initialize = t.mock.method(library.sof, "Initialize", async () => library.sof);
-    await library.Initialize({ configuration: configuration() });
+    await library.Initialize(configuration());
     assert.equal(initialize.mock.callCount(), 1);
     assert.equal("sof" in blue, false, "Blue holds no SOF");
 });
@@ -99,7 +99,7 @@ test("the library's SOF is its door, lazy by default, and starts with the librar
 test("Library shutdown releases its own ticker and backend while Blue stays initialized", async t =>
 {
     const library = fixture(t);
-    await library.Initialize({ configuration: configuration() });
+    await library.Initialize(configuration());
     const original = [ blue.resMan, blue.os, blue.callbackMan ];
     assert.equal(blue.os.IsRegisteredForTicks(library._settingsTicker), true);
     await library.Shutdown();

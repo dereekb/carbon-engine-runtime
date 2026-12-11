@@ -119,7 +119,8 @@ before(async () =>
   previous = blue.resMan;
   manager = new BlueResMan({ motherLode: new MotherLode(), autoPurgePolicy: false, source: { Read: path => resources.Read(path.replace(/\.red$/i, ".black")) } });
   library = cjs;
-  await library.Initialize({ resMan: manager });
+  blue.resMan = manager;
+  await library.Initialize();
 
   for (const dna of SHIPS) roots.set(`sof ${dna}`, await library.Fetch(dna, { awaitResources: true }));
   for (const path of FILES) roots.set(path, await library.Fetch(path, { awaitResources: true }));

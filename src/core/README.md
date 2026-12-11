@@ -14,9 +14,10 @@ the options it passes to `cjs.Initialize`, when it calls it, and when it calls
 
 `DefaultConfiguration` is explicit JavaScript data containing classes and reader
 functions. Keep the defaults as one literal object with every entry written out,
-not generated maps, spreads or registration helper calls. `Initialize({
-configuration })` lays each supplied section's entries over the defaults' (no deep
-merge), validates them, and keeps no copy. It picks and realizes the backend
+not generated maps, spreads or registration helper calls. `Initialize({ settings, paths, backends, ... })` takes configuration sections directly
+beside `canvas`, `alphaMode`, `shaderModel` and `preference`. `AcquireBackend` accepts
+the same flat options. Each supplied section's entries overlay the defaults' (no deep
+merge), are validated, and are not retained as a configuration copy. It picks and realizes the backend
 (`cjs.backend`, whose decision handler may patch the configuration), writes the
 settings into `blue.settings` (forced values held), runs the registrations on
 Blue's owners, commits the effect and texture-load policies, starts Blue, starts

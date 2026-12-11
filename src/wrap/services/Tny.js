@@ -251,7 +251,7 @@ export class Tny
             const library = this.library = engine.cjs;
             if (resources)
                 configuration = { ...configuration, paths: { ...configuration.paths, tny: new engine.CjsBlueResFileSystemFetch(resources) } };
-            await library.Initialize({ configuration, canvas, preference, alphaMode, shaderModel });
+            await library.Initialize({ ...configuration, canvas, preference, alphaMode, shaderModel });
             this.backend = library.backend;
 
             // The effect configuration the library committed, the backend's or the handler's.
