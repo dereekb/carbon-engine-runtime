@@ -14,7 +14,6 @@ import { Tr2MouseCursor } from "./Tr2MouseCursor.js";
 import { CcpStatistics } from "../global/statistics/CcpStatistics.js";
 import { CcpMeanStatisticsEntry } from "../global/statistics/CcpMeanStatisticsEntry.js";
 import { CcpStdDevStatisticsEntry } from "../global/statistics/CcpStdDevStatisticsEntry.js";
-import { g_ccpStatistics_frameTime } from "../trinity/core/device/TriDevice.js";
 
 // Tr2MainWindow.cpp:12-13, :110-124: the mean and deviation of the frame time while the window is active,
 // registered at start.
@@ -24,6 +23,19 @@ g_activeFrametimeMean.SetName("Trinity/FrameTime/ActiveMean");
 CcpStatistics.RegisterDerived(g_activeFrametimeMean);
 g_activeFrametimeStdDev.SetName("Trinity/FrameTime/ActiveStdDev");
 CcpStatistics.RegisterDerived(g_activeFrametimeStdDev);
+
+/**
+ * `g_ccpStatistics_frameTime`, which TriDevice declares (TriDevice.cpp:115) and Carbon's window reaches by `extern`
+ * (Tr2MainWindow_Windows.cpp:15).
+ *
+ * @adapted found by its name in the registry, as the input layer does not import Trinity
+ * @returns {import("../global/statistics/CcpStaticStatisticsEntry.js").CcpStaticStatisticsEntry|null} The entry, or
+ *   null while no device is loaded.
+ */
+function FrameTimeEntry()
+{
+    return CcpStatistics.GetEntryArray().find(entry => entry.GetName() === "Trinity/FrameTime") ?? null;
+}
 
 const CALLBACK_FIELDS = Object.freeze([
     "onKeyDown", "onKeyUp", "onChar", "onMouseDown", "onMouseUp",
@@ -352,8 +364,9 @@ export class Tr2MainWindow extends IRoot
         // Tr2MainWindow_Windows.cpp:605-633: on activation the frame time feeds the active mean and deviation.
         this._listen(this._window, "focus", event =>
         {
-            g_activeFrametimeMean.SetSource(g_ccpStatistics_frameTime);
-            g_activeFrametimeStdDev.SetSource(g_ccpStatistics_frameTime);
+            const frameTime = FrameTimeEntry();
+            g_activeFrametimeMean.SetSource(frameTime);
+            g_activeFrametimeStdDev.SetSource(frameTime);
             this._invokeVoid("onFocusChange", true, event);
         });
         this._listen(this._window, "blur", event =>
