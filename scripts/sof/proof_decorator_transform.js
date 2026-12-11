@@ -48,7 +48,7 @@ function valueOf(value) {
 }
 
 function rowRecord(row) {
-  return { name: row.name, key: row.key, index: row.index, type: row.type, editFlags: row.editFlags, flags: row.flags, origin: row.origin };
+  return { name: row.name, key: row.key, index: row.index, type: row.type, editFlags: row.editFlags, origin: row.origin };
 }
 
 function fieldRecord(Constructor, instance, fieldName) {

@@ -65,7 +65,7 @@ export function capture() {
       fields: info.compiled.members.map(row => ({
         name: row.name,
         type: row.type,
-        flags: row.flags,
+        editFlags: row.editFlags,
         value: value === null ? undefined : captureData(value[row.key])
       }))
     }]];
