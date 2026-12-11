@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {AudioBufferRes} from "../../../src/audio/resources/index.js";
-import {CjsBnkFormat} from "../../../src/resource/formats/bnk/CjsBnkFormat.js";
-import {CjsWemFormat} from "../../../src/resource/formats/wem/CjsWemFormat.js";
-import {blue, BlueResMan, BluePaths, CjsBlueResFileSystemFetch} from "../../../src/blue/index.js";
+import {AudioBufferRes} from "../../../npm/dist/audio/resources/index.js";
+import {CjsBnkFormat} from "../../../npm/dist/resource/formats/bnk/CjsBnkFormat.js";
+import {CjsWemFormat} from "../../../npm/dist/resource/formats/wem/CjsWemFormat.js";
+import {blue, BlueResMan, BluePaths, CjsBlueResFileSystemFetch} from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 
 const text = value => Array.from(new TextEncoder().encode(value));

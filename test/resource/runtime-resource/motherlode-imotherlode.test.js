@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
-import { blue, BlueAsyncRes, BlueResMan, MotherLode, getMotherLodeKey } from "../../../src/blue/index.js";
-import { IMotherLode } from "../../../src/blue/interfaces/IMotherLode.js";
+import { blue, BlueAsyncRes, BlueResMan, MotherLode, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
+import { IMotherLode } from "../../../npm/dist/blue/interfaces/IMotherLode.js";
 
 let previous;
 beforeEach(() => { previous = blue.resMan; blue.resMan = new BlueResMan(); });
