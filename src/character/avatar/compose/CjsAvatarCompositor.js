@@ -41,7 +41,7 @@ import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
  * effect and, for a projected layer, its bake), held in the doll's one typed list, and one render job per output of
  * Carbon's ported steps: wait for the inputs (`CjsAvatarStepComposeInputs`), then each tattoo bake into its own target, then push the output's render target and no depth stencil, a full
  * viewport and the clear, then per layer its viewport, its rendering mode and its effect quad, then pop, then the
- * mips. Each output is a pathless `TriTextureRes` over its render target, which the doll holds by output name.
+ * mips. Each output is a pathless `TriTextureRes` over its render target, named by its output (`CjsAvatarDoll.GetTarget`).
  * `schedule` hands the jobs of the outputs marked to compose to the device's one-off render jobs, which run them in
  * the render phase.
  *
@@ -100,7 +100,7 @@ export class CjsAvatarCompositor
         }
         for (const { output } of outputs)
         {
-            if (composed.has(output.name) && !doll.targets.has(output.name)) doll.SetTarget(output.name, CjsAvatarCompositor.createTarget(output.size[0], output.size[1], output.mips));
+            if (composed.has(output.name) && doll.GetTarget(output.name) === null) doll.SetTarget(output.name, CjsAvatarCompositor.createTarget(output.size[0], output.size[1], output.mips));
         }
 
         for (const layer of layers)
@@ -119,13 +119,13 @@ export class CjsAvatarCompositor
         {
             if (!composed.has(output.name))
             {
-                if (doll.targets.has(output.name)) doll.ReleaseOutput(output.name);
+                if (doll.GetTarget(output.name) !== null) doll.ReleaseOutput(output.name);
                 continue;
             }
 
             const old = previous.get(output.name);
-            const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && doll.jobs.has(output.base) ? output.base : "";
-            const kept = doll.jobs.has(output.name) && !changed.has(reads);
+            const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && doll.GetJob(output.base) !== null ? output.base : "";
+            const kept = doll.GetJob(output.name) !== null && !changed.has(reads);
             if (kept && CjsAvatarCompositor.sameLayers(old, drawn))
             {
                 for (const entry of old) entries.push(entry);
@@ -145,7 +145,7 @@ export class CjsAvatarCompositor
             {
                 CjsAvatarCompositor.releaseOutput(doll, output.name, old);
                 const built = drawn.map(layer => CjsAvatarCompositor.getLayer(doll, output.name, layer, operations.get(layer.operation), bakeMeshes));
-                doll.jobs.set(output.name, CjsAvatarCompositor.getJob(doll, generic, output, built, reads === "" ? [] : [ doll.jobs.get(reads) ]));
+                doll.SetJob(CjsAvatarCompositor.getJob(doll, generic, output, built, reads === "" ? [] : [ doll.GetJob(reads) ]));
                 for (const entry of built) entries.push(entry);
                 changed.add(output.name);
             }
@@ -171,7 +171,8 @@ export class CjsAvatarCompositor
      */
     static releaseOutput(doll, name, entries)
     {
-        if (doll.jobs.has(name)) doll.jobs.get(name).enabled = false;
+        const job = doll.GetJob(name);
+        if (job !== null) job.enabled = false;
         for (const entry of entries)
         {
             entry.effect.Destruct();
@@ -279,15 +280,15 @@ export class CjsAvatarCompositor
         output.base = path;
         output.baseType = CjsAvatarDataOutput.BaseType.path;
         output.baseOperation = generic.materialOperation;
-        if (!doll.targets.has(path)) doll.SetTarget(path, CjsAvatarCompositor.createTarget(texture.width, texture.height, false));
+        if (doll.GetTarget(path) === null) doll.SetTarget(path, CjsAvatarCompositor.createTarget(texture.width, texture.height, false));
 
         const layer = CjsAvatarSources.layer("", "", "", output.baseOperation, { texture: path }, null, 1);
         layer.output = path;
         const entry = CjsAvatarCompositor.getLayer(doll, path, layer, generic.operations.find(row => row.name === output.baseOperation), []);
         doll.layers.Append(entry);
-        doll.jobs.set(path, CjsAvatarCompositor.getJob(doll, generic, output, [ entry ], []));
+        doll.SetJob(CjsAvatarCompositor.getJob(doll, generic, output, [ entry ], []));
         doll.MarkOutput(path);
-        return doll.targets.get(path);
+        return doll.GetTarget(path);
     }
 
     /**
@@ -300,10 +301,12 @@ export class CjsAvatarCompositor
     {
         if (doll.marked.size === 0) return;
         const once = trinity.device.GetRenderJobs().once;
-        for (const [ name, job ] of doll.jobs)
+        const jobs = doll.jobs;
+        for (let i = 0; i < jobs.length; i++)
         {
-            if (!doll.marked.has(name) || once.includes(job)) continue;
-            doll.marked.delete(name);
+            const job = jobs[i];
+            if (!doll.marked.has(job.name) || once.includes(job)) continue;
+            doll.marked.delete(job.name);
             once.push(job);
         }
     }
@@ -367,7 +370,7 @@ export class CjsAvatarCompositor
             }
             else if (entry.value === CjsAvatarDataOperationTexture.Role.texture && layer.reads !== "")
             {
-                const provider = doll.targets.get(layer.reads);
+                const provider = doll.GetTarget(layer.reads);
                 effect.SetParameter__TextureProvider(entry.name, provider);
                 inputs.push({ parameter: entry.name, role: entry.value, provider });
             }
@@ -480,7 +483,7 @@ export class CjsAvatarCompositor
         inputs.waits = waits;
         inputs.marked = doll.marked;
         inputs.generic = generic;
-        inputs.targets = [ doll.targets.get(output.name) ];
+        inputs.targets = [ doll.GetTarget(output.name) ];
         for (const entry of layers) if (entry.bake !== null) inputs.targets.push(entry.bakeTarget);
         job.steps.push(inputs);
 
@@ -492,7 +495,7 @@ export class CjsAvatarCompositor
             CjsAvatarCompositor.popTarget(job);
         }
 
-        const texture = doll.targets.get(output.name);
+        const texture = doll.GetTarget(output.name);
         CjsAvatarCompositor.pushTarget(job, texture, output.clearColor);
         for (const layer of layers)
         {

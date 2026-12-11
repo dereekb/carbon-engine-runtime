@@ -134,15 +134,16 @@ export class CjsAvatarDoll extends IRoot
     model = null;
 
     /**
-     * @type {Map<string, TriTextureRes>} The composed outputs, by output name from the generic's output rows: each a
-     *   pathless texture over its render target, whose `KeepAlive` renews the target. Kept across compositions.
+     * @type {TriTextureRes[]} The composed outputs, each named by its output (`GetTarget`): a generic output row's, or
+     *   a full-colour copy's res path (`CjsAvatarCompositor.expand`). Each is a pathless texture over its render target,
+     *   whose `KeepAlive` renews the target. Kept across compositions. A plain list, as the doll's slots are.
      */
-    @type.map("TriTextureRes")
-    targets = new Map();
+    @type.list("TriTextureRes")
+    targets = [];
 
-    /** @type {Map<string, TriRenderJob>} The composition's render job of each output, by output name. */
-    @type.map("TriRenderJob")
-    jobs = new Map();
+    /** @type {TriRenderJob[]} The composition's render job of each output, named by the output (`GetJob`). */
+    @type.list("TriRenderJob")
+    jobs = [];
 
     /**
      * @type {CjsAvatarDollLayer[]} The composition's layers (`CjsAvatarCompositor`), each with the output it draws into,
@@ -304,7 +305,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetSlot(partType)
     {
-        return CjsAvatarDoll._FindSlot(this._slots, partType);
+        return CjsAvatarDoll.findNamed(this._slots, partType);
     }
 
     /**
@@ -316,7 +317,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetUpdateSlot(partType)
     {
-        const pending = CjsAvatarDoll._FindSlot(this._pending, partType);
+        const pending = CjsAvatarDoll.findNamed(this._pending, partType);
         if (pending !== null) return pending;
         if (this._removing.has(partType)) return null;
         return this.GetSlot(partType);
@@ -332,7 +333,7 @@ export class CjsAvatarDoll extends IRoot
         const names = [];
         for (const { name } of this._slots)
         {
-            if (!this._removing.has(name) && CjsAvatarDoll._FindSlot(this._pending, name) === null) names.push(name);
+            if (!this._removing.has(name) && CjsAvatarDoll.findNamed(this._pending, name) === null) names.push(name);
         }
         for (const { name } of this._pending) names.push(name);
         return names;
@@ -367,7 +368,7 @@ export class CjsAvatarDoll extends IRoot
         // The slot is in before its resources are requested: one already prepared is heard at once
         // (`RebuildCachedData`), which finds it there.
         slot.name = partType;
-        const old = CjsAvatarDoll._PutSlot(this._updating ? this._pending : this._slots, slot);
+        const old = CjsAvatarDoll.putNamed(this._updating ? this._pending : this._slots, slot);
         if (this._updating) this._removing.delete(partType);
         else this._debugBinds = null;
         for (const entry of slot.textures) this._RequestResource(entry);
@@ -387,13 +388,13 @@ export class CjsAvatarDoll extends IRoot
     {
         if (this._updating)
         {
-            const pending = CjsAvatarDoll._TakeSlot(this._pending, partType);
+            const pending = CjsAvatarDoll.takeNamed(this._pending, partType);
             if (pending !== null) this._DropSlot(pending);
-            if (CjsAvatarDoll._FindSlot(this._slots, partType) !== null) this._removing.add(partType);
+            if (CjsAvatarDoll.findNamed(this._slots, partType) !== null) this._removing.add(partType);
             return;
         }
 
-        const old = CjsAvatarDoll._TakeSlot(this._slots, partType);
+        const old = CjsAvatarDoll.takeNamed(this._slots, partType);
         this._morphBakes.delete(partType);
         this._DropSlot(old);
     }
@@ -505,7 +506,7 @@ export class CjsAvatarDoll extends IRoot
         let changed = false;
         for (const name of this._removing)
         {
-            const old = CjsAvatarDoll._TakeSlot(this._slots, name);
+            const old = CjsAvatarDoll.takeNamed(this._slots, name);
             this._morphBakes.delete(name);
             if (old.joined && CjsAvatarDoll._HasMeshes(old)) changed = true;
             this._DropSlot(old);
@@ -516,7 +517,7 @@ export class CjsAvatarDoll extends IRoot
         const replaced = [];
         for (const slot of this._pending)
         {
-            const old = CjsAvatarDoll._PutSlot(this._slots, slot);
+            const old = CjsAvatarDoll.putNamed(this._slots, slot);
             slot.joined = true;
             for (const item of slot.built)
             {
@@ -562,7 +563,7 @@ export class CjsAvatarDoll extends IRoot
         const model = this.model, meshes = [];
         for (const name of names)
         {
-            const slot = CjsAvatarDoll._FindSlot(this._slots, name);
+            const slot = CjsAvatarDoll.findNamed(this._slots, name);
             if (slot === null || !slot.joined) continue;
             for (const item of slot.built)
             {
@@ -594,7 +595,7 @@ export class CjsAvatarDoll extends IRoot
         const meshes = [];
         for (const slot of this._slots)
         {
-            if (this._removing.has(slot.name) || CjsAvatarDoll._FindSlot(this._pending, slot.name) !== null) continue;
+            if (this._removing.has(slot.name) || CjsAvatarDoll.findNamed(this._pending, slot.name) !== null) continue;
             CjsAvatarDoll._AddMeshesOf(slot, meshes);
         }
         for (const slot of this._pending) CjsAvatarDoll._AddMeshesOf(slot, meshes);
@@ -690,46 +691,52 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * The slot of a name in a list of slots (`_slots`, `_pending`). Asked each frame (`IsGood`).
-     * @param {CjsAvatarDollSlot[]} slots The list.
-     * @param {string} name The slot's name.
-     * @returns {CjsAvatarDollSlot|null} The slot, or null when the list holds none of that name.
+     * The item of a name in one of the doll's named lists: its slots (`_slots`, `_pending`), composed outputs
+     * (`targets`) or render jobs (`jobs`), or its publisher's sRGB copies (`publishedTargets`). Asked each frame
+     * (`IsGood`).
+     * @template {{ name: string }} T
+     * @param {T[]} items The list.
+     * @param {string} name The item's name.
+     * @returns {T|null} The item, or null when the list holds none of that name.
      */
-    static _FindSlot(slots, name)
+    static findNamed(items, name)
     {
-        for (let i = 0; i < slots.length; i++) if (slots[i].name === name) return slots[i];
+        for (let i = 0; i < items.length; i++) if (items[i].name === name) return items[i];
         return null;
     }
 
     /**
-     * Puts a slot in a list in place of the one of its name, or at the end when there is none.
-     * @param {CjsAvatarDollSlot[]} slots The list.
-     * @param {CjsAvatarDollSlot} slot The slot, named.
-     * @returns {CjsAvatarDollSlot|null} The slot it replaced, or null.
+     * Puts an item in one of the doll's named lists, or its publisher's, in place of the one of its name, or at the end
+     * when there is none.
+     * @template {{ name: string }} T
+     * @param {T[]} items The list.
+     * @param {T} item The item, named.
+     * @returns {T|null} The item it replaced, or null.
      */
-    static _PutSlot(slots, slot)
+    static putNamed(items, item)
     {
-        for (let i = 0; i < slots.length; i++)
+        for (let i = 0; i < items.length; i++)
         {
-            if (slots[i].name !== slot.name) continue;
-            const old = slots[i];
-            slots[i] = slot;
+            if (items[i].name !== item.name) continue;
+            const old = items[i];
+            items[i] = item;
             return old;
         }
 
-        slots.push(slot);
+        items.push(item);
         return null;
     }
 
     /**
-     * Takes the slot of a name out of a list.
-     * @param {CjsAvatarDollSlot[]} slots The list.
-     * @param {string} name The slot's name.
-     * @returns {CjsAvatarDollSlot|null} The slot taken out, or null when the list held none of that name.
+     * Takes the item of a name out of one of the doll's named lists, or its publisher's.
+     * @template {{ name: string }} T
+     * @param {T[]} items The list.
+     * @param {string} name The item's name.
+     * @returns {T|null} The item taken out, or null when the list held none of that name.
      */
-    static _TakeSlot(slots, name)
+    static takeNamed(items, name)
     {
-        for (let i = 0; i < slots.length; i++) if (slots[i].name === name) return slots.splice(i, 1)[0];
+        for (let i = 0; i < items.length; i++) if (items[i].name === name) return items.splice(i, 1)[0];
         return null;
     }
 
@@ -821,7 +828,7 @@ export class CjsAvatarDoll extends IRoot
     _ReleaseExpansion(path)
     {
         this._materialExpansions.delete(path);
-        if (this.jobs.has(path)) this.ReleaseOutput(path);
+        if (this.GetJob(path) !== null) this.ReleaseOutput(path);
     }
 
     /**
@@ -836,7 +843,7 @@ export class CjsAvatarDoll extends IRoot
         const layers = this.layers.filter(entry => entry.output === name);
         CjsAvatarCompositor.releaseOutput(this, name, layers);
         for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === name) this.layers.Remove(i);
-        this.jobs.delete(name);
+        CjsAvatarDoll.takeNamed(this.jobs, name);
         this.marked.delete(name);
         this._ReleaseTarget(name);
     }
@@ -849,11 +856,11 @@ export class CjsAvatarDoll extends IRoot
      */
     _ReleaseTarget(name)
     {
-        const texture = this.targets.get(name), listener = this._listeners.get(name);
+        const texture = this.GetTarget(name), listener = this._listeners.get(name);
         this._publisher.ReleaseTarget(name);
         texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
         CjsAvatarCompositor.releaseTarget(texture);
-        this.targets.delete(name);
+        CjsAvatarDoll.takeNamed(this.targets, name);
         this._listeners.delete(name);
     }
 
@@ -894,7 +901,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetTexture(partType, path)
     {
-        return this._UseResource(CjsAvatarDoll._FindSlot(this._slots, partType).GetTextureByPath(path));
+        return this._UseResource(CjsAvatarDoll.findNamed(this._slots, partType).GetTextureByPath(path));
     }
 
     /**
@@ -906,7 +913,7 @@ export class CjsAvatarDoll extends IRoot
      */
     GetGeometry(partType, path)
     {
-        return this._UseResource(CjsAvatarDoll._FindSlot(this._slots, partType).GetGeometryByPath(path));
+        return this._UseResource(CjsAvatarDoll.findNamed(this._slots, partType).GetGeometryByPath(path));
     }
 
     /**
@@ -1236,8 +1243,9 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * Puts in a composed output, and listens to its render target: a target the idle sweep released, or the device
-     * recreated blank, marks the output to compose again (Carbon's `OnTextureChange`, `Tr2RenderTarget.cpp:488-508`).
+     * Puts in a composed output, named after it (`TriTextureRes.SetName`, which `GetTarget` finds), and listens to its
+     * render target: a target the idle sweep released, or the device recreated blank, marks the output to compose again
+     * (Carbon's `OnTextureChange`, `Tr2RenderTarget.cpp:488-508`).
      * @param {string} name The output's name.
      * @param {TriTextureRes} texture A pathless texture over its render target.
      * @returns {void}
@@ -1247,7 +1255,8 @@ export class CjsAvatarDoll extends IRoot
         const listener = { doll: this, name, Changed() { this.doll.MarkOutput(this.name); } };
         texture.wrappedRenderTarget.OnTextureChange().RegisterListener(listener, listener.Changed);
         this._listeners.set(name, listener);
-        this.targets.set(name, texture);
+        texture.SetName(name);
+        CjsAvatarDoll.putNamed(this.targets, texture);
     }
 
     /**
@@ -1257,7 +1266,28 @@ export class CjsAvatarDoll extends IRoot
      */
     GetTarget(name)
     {
-        return this.targets.get(name) ?? null;
+        return CjsAvatarDoll.findNamed(this.targets, name);
+    }
+
+    /**
+     * A composed output's render job, by the output's name.
+     * @param {string} name The output's name.
+     * @returns {TriRenderJob|null} Its job, or null when the composition has none.
+     */
+    GetJob(name)
+    {
+        return CjsAvatarDoll.findNamed(this.jobs, name);
+    }
+
+    /**
+     * Puts in an output's render job, named by its output, in place of the job it had (`CjsAvatarCompositor.compose`,
+     * `expand`).
+     * @param {TriRenderJob} job The job.
+     * @returns {void}
+     */
+    SetJob(job)
+    {
+        CjsAvatarDoll.putNamed(this.jobs, job);
     }
 
     /**
@@ -1282,8 +1312,8 @@ export class CjsAvatarDoll extends IRoot
      */
     ReleaseComposition()
     {
-        for (const name of this.jobs.keys()) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
-        this.jobs.clear();
+        for (const { name } of this.jobs) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
+        this.jobs.length = 0;
         this.layers.Remove(-1);
         this.readers.length = 0;
         this.marked.clear();
@@ -1335,14 +1365,15 @@ export class CjsAvatarDoll extends IRoot
             {
                 const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
                 if (mesh === null || !this._morphBakes.has(mesh.geometryResPath)) continue;
-                const source = CjsAvatarDoll._FindSlot(this._slots, mesh.geometryResPath);
+                const source = CjsAvatarDoll.findNamed(this._slots, mesh.geometryResPath);
                 if (source === null || source.good) continue;
                 slot.good = false;
                 break;
             }
         }
 
-        for (const texture of this.targets.values()) if (!texture.wrappedRenderTarget.IsValid()) good = false;
+        const targets = this.targets;
+        for (let i = 0; i < targets.length; i++) if (!targets[i].wrappedRenderTarget.IsValid()) good = false;
 
         // Each composed layer, as its job asks it (`CjsAvatarStepComposeInputs.getFailed`): its effect and its bake's,
         // whose IsGood renews the textures their parameters bind, and each of those textures, so a texture no slot holds
@@ -1443,7 +1474,8 @@ export class CjsAvatarDoll extends IRoot
     {
         if (this.marked.size > 0) return false;
         const once = trinity.device.GetRenderJobs().once;
-        for (const job of this.jobs.values()) if (once.includes(job)) return false;
+        const jobs = this.jobs;
+        for (let i = 0; i < jobs.length; i++) if (once.includes(jobs[i])) return false;
         return this._publisher.IsComposed();
     }
 
@@ -1631,9 +1663,9 @@ export class CjsAvatarDoll extends IRoot
     {
         if (!expansion.generic.textureEncodings.some(entry => texture.format === PixelFormat[entry.value])) return;
         const path = texture.GetPath();
-        const copy = this.jobs.has(path) ? this.targets.get(path) : CjsAvatarCompositor.expand(this, expansion.generic, texture);
+        const copy = this.GetJob(path) !== null ? this.GetTarget(path) : CjsAvatarCompositor.expand(this, expansion.generic, texture);
         for (const parameter of expansion.parameters) this.BindParameter(parameter, copy);
-        if (this._publisher.publishedTargets.has(path)) this._publisher.BindPublished(path);
+        if (this._publisher.GetPublishedTarget(path) !== null) this._publisher.BindPublished(path);
     }
 
     /**
@@ -1670,7 +1702,7 @@ export class CjsAvatarDoll extends IRoot
         this._EndDebugMode();
         this._debugGeneric = null;
         this.ReleaseComposition();
-        for (const name of Array.from(this.targets.keys())) this._ReleaseTarget(name);
+        for (const { name } of this.targets.slice()) this._ReleaseTarget(name);
         this._materialExpansions.clear();
         this.consumers.clear();
 

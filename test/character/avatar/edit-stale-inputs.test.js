@@ -349,7 +349,7 @@ test("a hidden avatar lets its inputs go and nothing in the doll keeps one; show
 {
     const run = await Worn(t);
     const { resMan, doll, errors } = run;
-    const held = Held(doll), linked = Slotted(doll), targets = new Map(doll.targets), drawn = Array.from(doll.model.GetMeshes());
+    const held = Held(doll), linked = Slotted(doll), targets = new Map(doll.targets.map(item => [ item.name, item ])), drawn = Array.from(doll.model.GetMeshes());
 
     // The sweep purges what cannot be cached (the geometry) and caches the rest (the textures,
     // `MotherLode::WeakRefNotify`); the cache's budget then drops those, here all at once. resMan tells the doll of
@@ -378,7 +378,7 @@ test("a hidden avatar lets its inputs go and nothing in the doll keeps one; show
     assert.equal(AllLayersDraw(doll), true, "every layer draws");
     const bad = Array.from(Held(doll)).filter(resource => !resource.IsGood());
     assert.equal(bad.length, 0, "everything it holds is good: " + bad.slice(0, 6).map(resource => resource.GetPath() + (Slotted(doll).has(resource) ? " slot" : " parameter") + " " + JSON.stringify(run.resMan.GetResourceStatus(resource)).slice(0, 100)).join(" | "));
-    assert.ok(Array.from(targets).every(([ name, texture ]) => doll.targets.get(name) === texture), "the same composed targets");
+    assert.ok(Array.from(targets).every(([ name, texture ]) => doll.GetTarget(name) === texture), "the same composed targets");
     t.diagnostic("held " + held.size + ", let go " + gone.length);
 });
 

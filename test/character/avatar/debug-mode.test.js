@@ -285,8 +285,8 @@ function DrawsFlat(doll, generic)
  */
 function Binding(doll, texture)
 {
-    for (const [ name, target ] of doll.targets) if (target === texture) return "output:" + name;
-    for (const [ name, copy ] of doll._publisher.publishedTargets) if (copy === texture) return "output:" + name;
+    for (const [ name, target ] of doll.targets.map(item => [ item.name, item ])) if (target === texture) return "output:" + name;
+    for (const [ name, copy ] of doll._publisher.publishedTargets.map(item => [ item.name, item ])) if (copy === texture) return "output:" + name;
     return PathOf(texture);
 }
 
@@ -480,8 +480,8 @@ function FlatTextures(doll, generic)
 /** Whether a texture is the composed target of one of the doll's outputs, or its sRGB copy, which resMan does not hold. */
 function IsTarget(doll, texture)
 {
-    for (const target of doll.targets.values()) if (target === texture) return true;
-    for (const copy of doll._publisher.publishedTargets.values()) if (copy === texture) return true;
+    for (const target of doll.targets) if (target === texture) return true;
+    for (const copy of doll._publisher.publishedTargets) if (copy === texture) return true;
     return false;
 }
 
@@ -489,8 +489,8 @@ function IsTarget(doll, texture)
 function OutputsOf(doll)
 {
     const outputs = new Map();
-    for (const [ name, target ] of doll.targets) outputs.set(target, name);
-    for (const [ name, copy ] of doll._publisher.publishedTargets) outputs.set(copy, name);
+    for (const [ name, target ] of doll.targets.map(item => [ item.name, item ])) outputs.set(target, name);
+    for (const [ name, copy ] of doll._publisher.publishedTargets.map(item => [ item.name, item ])) outputs.set(copy, name);
     return outputs;
 }
 
@@ -562,7 +562,7 @@ test("the flat debug mode's textures and what it keeps follow the doll's owner c
     // A composed output's binding is live when it is the output's target or its current sRGB copy: a copy resMan's
     // expiry released (`RemoveCachedData`) is made again, as a new texture.
     const live = (parameter, texture) => outputs.has(texture)
-        ? parameter.resource === doll.targets.get(outputs.get(texture)) || parameter.resource === doll._publisher.publishedTargets.get(outputs.get(texture))
+        ? parameter.resource !== null && (parameter.resource === doll.GetTarget(outputs.get(texture)) || parameter.resource === doll._publisher.GetPublishedTarget(outputs.get(texture)))
         : parameter.resource === texture
         ? !resMan.GetResourceStatus(texture).purged
         : texture !== null && !IsTarget(doll, texture) && resMan.GetResourceStatus(texture).purged && parameter.resource === resMan.GetResource(texture.GetPath()) && parameter.resource.IsGood();

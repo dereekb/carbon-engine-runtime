@@ -204,7 +204,7 @@ function ParameterValue(effect, name)
 function Identities(doll)
 {
     return {
-        slots: new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes: Array.from(doll.model.GetMeshes()), jobs: new Map(doll.jobs),
+        slots: new Map(doll._slots.map(slot => [ slot.name, slot ])), meshes: Array.from(doll.model.GetMeshes()), jobs: new Map(doll.jobs.map(item => [ item.name, item ])),
         entries: Array.from(doll.layers), effects: doll.layers.map(entry => entry.effect), layers: LayersByOutput(doll)
     };
 }
@@ -224,8 +224,8 @@ function AssertSameObjects(doll, before, label)
     for (const [ name, slot ] of before.slots) assert.equal(doll.GetSlot(name), slot, label + ": " + name + " is the same slot");
     const meshes = doll.model.GetMeshes();
     assert.ok(meshes.length === before.meshes.length && before.meshes.every((mesh, i) => meshes[i] === mesh), label + ": the same meshes");
-    assert.equal(doll.jobs.size, before.jobs.size, label + ": as many jobs");
-    for (const [ name, job ] of before.jobs) assert.equal(doll.jobs.get(name), job, label + ": " + name + " keeps its job");
+    assert.equal(doll.jobs.length, before.jobs.size, label + ": as many jobs");
+    for (const [ name, job ] of before.jobs) assert.equal(doll.GetJob(name), job, label + ": " + name + " keeps its job");
     assert.equal(doll.layers.length, before.entries.length, label + ": as many layers");
     for (let i = 0; i < before.entries.length; i++)
     {
@@ -459,7 +459,7 @@ test("an eyebrow colour edit reaches the brow output, which copies the eyebrows'
         // The outputs whose base is the eyebrows' layer: data, the generic's output rows.
         const brows = mgr.GetGenericData().targetOrder.flatMap(target => target.outputs)
             .filter(output => output.baseType === "partType" && output.base === "eyebrows").map(output => output.name);
-        assert.ok(brows.length > 0 && brows.every(name => doll.jobs.has(name)), sex + ": the brow outputs compose (" + brows.join(", ") + ")");
+        assert.ok(brows.length > 0 && brows.every(name => (doll.GetJob(name) !== null)), sex + ": the brow outputs compose (" + brows.join(", ") + ")");
 
         const updates = t.mock.method(factory, "UpdateSlots"), before = Identities(doll), colours = Colours(0.1);
         controller.SetColors("eyebrows", colours, Colours(0.15));

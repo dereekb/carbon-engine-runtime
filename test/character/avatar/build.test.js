@@ -187,7 +187,7 @@ function CheckBuilt(doll, avatar, generic)
     const rows = generic.targetOrder.flatMap(target => target.outputs.map(output => ({ target: target.target, output })));
     const sampled = new Set(generic.outputBindings.filter(row => (doll.consumers.get(row.consumer) ?? []).length > 0).map(row => row.output));
     for (const { output } of rows.slice().reverse()) if (sampled.has(output.name) && output.baseType === "output") sampled.add(output.base);
-    assert.deepEqual(rows.map(({ output }) => output.name).filter(name => doll.jobs.has(name)), rows.map(({ output }) => output.name).filter(name => sampled.has(name)), "each sampled output has its job");
+    assert.deepEqual(rows.map(({ output }) => output.name).filter(name => (doll.GetJob(name) !== null)), rows.map(({ output }) => output.name).filter(name => sampled.has(name)), "each sampled output has its job");
     const outputOf = layer => layer.output !== "" ? layer.output
         : rows.find(({ target, output }) => target === layer.target && output.region === layer.region && output.channel === layer.channel).output.name;
     let composed = 0;

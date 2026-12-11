@@ -404,7 +404,7 @@ test("a sculpt edit of the head marks the tattoo output whose bake draws it", { 
         assert.equal(doll.IsUpdatePending(), false, sex + ": a sculpt builds no slot: it is in at once");
         assert.ok(doll.marked.has(tattoo.output), sex + ": the sculpt marks " + tattoo.output);
         await ComposeUntilDone(doll, context, jobs);
-        assert.equal(doll.jobs.get(tattoo.output).status, TriRenderJob.Status.RJ_DONE, sex + ": " + tattoo.output + " composed");
+        assert.equal(doll.GetJob(tattoo.output).status, TriRenderJob.Status.RJ_DONE, sex + ": " + tattoo.output + " composed");
         checked++;
         t.diagnostic(sex + ": tattoo " + option + " into " + tattoo.output + ", sculpted " + limit.name);
     }

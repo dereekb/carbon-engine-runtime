@@ -202,7 +202,7 @@ function Batches(doll)
 /** The composed output a texture is, by name; null for a texture that is no output. */
 function OutputName(doll, texture)
 {
-    for (const [ name, target ] of doll.targets) if (target === texture) return name;
+    for (const [ name, target ] of doll.targets.map(item => [ item.name, item ])) if (target === texture) return name;
     return null;
 }
 

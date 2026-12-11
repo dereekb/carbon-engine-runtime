@@ -366,7 +366,7 @@ async function WithTattoo(t, factory, mgr, sex, other = "")
 /** What a doll's composition holds: its layers, its composed targets and its jobs. */
 function Held(doll)
 {
-    return { layers: doll.layers.length, targets: doll.targets.size, jobs: doll.jobs.size };
+    return { layers: doll.layers.length, targets: doll.targets.length, jobs: doll.jobs.length };
 }
 
 test("recomposing a tattoo's output ends the dropped layers' effects, bakes and bake targets; the count stays flat", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
@@ -464,8 +464,8 @@ test("a full-colour copy no area samples any more is released with its slot; swa
         const { slot, parameter } = SampleSlot(doll, "garment", path, generic);
         await resMan.Ready(slot.GetTextureByPath(path).resource);
         doll.SetMaterialExpansion(path, parameter, generic);
-        assert.ok(doll.jobs.has(path) && doll.targets.has(path), "swap " + i + ": the map is composed into a copy");
-        const copy = doll.layers.find(entry => entry.output === path), target = doll.targets.get(path), job = doll.jobs.get(path);
+        assert.ok((doll.GetJob(path) !== null) && (doll.GetTarget(path) !== null), "swap " + i + ": the map is composed into a copy");
+        const copy = doll.layers.find(entry => entry.output === path), target = doll.GetTarget(path), job = doll.GetJob(path);
         assert.equal(parameter.resource, target, "swap " + i + ": the area samples the copy");
 
         doll.RemoveSlot("garment");
@@ -482,11 +482,11 @@ test("a full-colour copy no area samples any more is released with its slot; swa
     await resMan.Ready(first.slot.GetTextureByPath(path).resource);
     doll.SetMaterialExpansion(path, first.parameter, generic);
     doll.SetMaterialExpansion(path, second.parameter, generic);
-    const target = doll.targets.get(path);
+    const target = doll.GetTarget(path);
     doll.RemoveSlot("first");
-    assert.equal(doll.targets.get(path), target, "the copy stays while an area samples it");
+    assert.equal(doll.GetTarget(path), target, "the copy stays while an area samples it");
     assert.equal(second.parameter.resource, target);
     doll.RemoveSlot("second");
-    assert.equal(doll.targets.has(path), false);
+    assert.equal((doll.GetTarget(path) !== null), false);
     t.diagnostic("shipped garments sample no single- or two-channel map as full colour (feet, hair, tops, bottoms, outers, glasses probed), so the slot is built here");
 });

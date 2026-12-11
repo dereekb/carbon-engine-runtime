@@ -195,7 +195,7 @@ function Groups(factory, definition, sex)
  */
 function Bound(doll, groups)
 {
-    const names = new Map(Array.from(doll.targets, ([ name, texture ]) => [ texture, name ]));
+    const names = new Map(Array.from(doll.targets.map(item => [ item.name, item ]), ([ name, texture ]) => [ texture, name ]));
     const bound = {};
     for (const mesh of doll.model.GetMeshes())
     {
@@ -243,7 +243,7 @@ test("each sex's default character binds every composed output where today's bin
             {
                 for (const name of outputs)
                 {
-                    if (doll.targets.get(name) !== undefined && name.includes(":/")) copies.push({ group, parameter, name });
+                    if (doll.GetTarget(name) !== null && name.includes(":/")) copies.push({ group, parameter, name });
                     else (composed[parameter] ??= []).push(name);
                 }
             }
@@ -265,7 +265,7 @@ test("each sex's default character binds every composed output where today's bin
             assert.ok(generic.materialMaps.includes(parameter));
             const source = blue.resMan.GetResource(name);
             assert.ok(source.IsGood() && compact.has(source.format), name + " is compact");
-            assert.equal(doll.jobs.get(name).status, TriRenderJob.Status.RJ_DONE, name + " is copied");
+            assert.equal(doll.GetJob(name).status, TriRenderJob.Status.RJ_DONE, name + " is copied");
         }
 
         // The lashes: the eyelash detail colourised through its zone map in the eyelash colours, composed.
@@ -302,7 +302,7 @@ test("each sex's default character binds every composed output where today's bin
         // Both composed: every layer's inputs good, so no layer is left out.
         for (const name of [ "lashesDiffuse", "browDiffuse" ])
         {
-            const job = doll.jobs.get(name);
+            const job = doll.GetJob(name);
             assert.equal(job.status, TriRenderJob.Status.RJ_DONE, name + " composed");
             assert.ok(job.steps.every(step => step.enabled), name + ": no layer left out");
         }
@@ -394,6 +394,6 @@ test("a morph bake marks the tattoo output whose bake draws the re-baked head", 
     doll.SetMorphCorrection(false);
     assert.ok(doll.marked.has(tattoo.output), "the correction switch marks " + tattoo.output);
     await ComposeUntilDone(doll, context, jobs);
-    assert.equal(doll.jobs.get(tattoo.output).status, TriRenderJob.Status.RJ_DONE);
+    assert.equal(doll.GetJob(tattoo.output).status, TriRenderJob.Status.RJ_DONE);
     t.diagnostic("tattoo " + option + " into " + tattoo.output);
 });

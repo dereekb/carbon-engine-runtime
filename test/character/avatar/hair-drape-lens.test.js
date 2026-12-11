@@ -263,14 +263,14 @@ async function Built(t, gpu, factory, definition)
  */
 function Output(doll, texture)
 {
-    for (const [ name, target ] of doll.targets)
+    for (const [ name, target ] of doll.targets.map(item => [ item.name, item ]))
     {
         if (target !== texture) continue;
         const surface = target.wrappedRenderTarget;
         return {
             name, size: [ surface.GetWidth(), surface.GetHeight() ], mips: surface.GetMipCount() > 1,
             layers: doll.layers.filter(entry => entry.output === name).map(entry => entry.layer),
-            done: doll.jobs.get(name).status === TriRenderJob.Status.RJ_DONE
+            done: doll.GetJob(name).status === TriRenderJob.Status.RJ_DONE
         };
     }
     return null;
@@ -576,12 +576,12 @@ test("glasses worn and taken off in place compose their outputs and then release
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
     const composed = names.filter(name => doll.GetTarget(name) !== null);
     assert.ok(composed.length > 0, "the glasses' sampled outputs are composed");
-    for (const name of composed) assert.equal(doll.jobs.get(name).status, TriRenderJob.Status.RJ_DONE, name);
+    for (const name of composed) assert.equal(doll.GetJob(name).status, TriRenderJob.Status.RJ_DONE, name);
 
     factory.UpdateSlots(definition, doll, [ "glasses" ]);
     await Commit(gpu.device, doll);
     await ComposeUntilDone(doll, gpu.context, gpu.jobs);
-    assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null || doll.jobs.has(name)), [], "taken off: released");
+    assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null || (doll.GetJob(name) !== null)), [], "taken off: released");
     assert.equal(doll.layers.some(entry => composed.includes(entry.output)), false, "their layers left the composition");
     assert.equal(doll.IsComposed(), true);
     t.diagnostic("composed then released: " + composed.join(", "));

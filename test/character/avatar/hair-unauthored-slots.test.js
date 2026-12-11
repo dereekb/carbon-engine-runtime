@@ -207,10 +207,10 @@ async function Built(t, gpu, factory, definition)
  */
 function Output(doll, texture)
 {
-    for (const [ name, target ] of doll.targets)
+    for (const [ name, target ] of doll.targets.map(item => [ item.name, item ]))
     {
         if (target !== texture) continue;
-        return { name, done: doll.jobs.get(name).status === TriRenderJob.Status.RJ_DONE, layers: doll.layers.filter(entry => entry.output === name).map(entry => entry.layer) };
+        return { name, done: doll.GetJob(name).status === TriRenderJob.Status.RJ_DONE, layers: doll.layers.filter(entry => entry.output === name).map(entry => entry.layer) };
     }
     return null;
 }

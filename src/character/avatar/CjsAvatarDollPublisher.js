@@ -9,6 +9,8 @@ import { CjsTexturePipelineStepPublishSrgb } from "../../trinity/texturePipeline
 import { Tr2TextureAL } from "#trinityal";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
+// Circular with the doll, which makes this publisher: used only inside methods, for the doll's named-list statics.
+import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -74,13 +76,14 @@ export class CjsAvatarDollPublisher
     _revisions = new Map();
 
     /**
-     * @type {Map<string, TriTextureRes>} Each composed output's sRGB copy, by output name (`Update`): a pathless texture
-     *   holding the output's bytes and mips in sRGB storage, which the parameters that sample the output as sRGB bind in
-     *   place of its target. The doll's own linked resource: `IsGood` renews it, `RemovePublished` releases it and puts
-     *   its parameters back on the target, `RebuildPublished` binds it.
+     * @type {TriTextureRes[]} Each composed output's sRGB copy, named by the output (`Update`, `GetPublishedTarget`): a
+     *   pathless texture holding the output's bytes and mips in sRGB storage, which the parameters that sample the output
+     *   as sRGB bind in place of its target. The doll's own linked resource: `IsGood` renews it, `RemovePublished`
+     *   releases it and puts its parameters back on the target, `RebuildPublished` binds it. A plain list, as the doll's
+     *   targets are.
      */
-    @type.map("TriTextureRes")
-    publishedTargets = new Map();
+    @type.list("TriTextureRes")
+    publishedTargets = [];
 
     /**
      * @type {Map<string, number>} The composition revision each composed output's copy was last settled at, by output
@@ -134,7 +137,12 @@ export class CjsAvatarDollPublisher
     IsComposed()
     {
         if (!this._publishSrgb) return true;
-        for (const name of this._owner.jobs.keys()) if (this._publishedRevisions.get(name) !== this._revisions.get(name)) return false;
+        const jobs = this._owner.jobs;
+        for (let i = 0; i < jobs.length; i++)
+        {
+            const name = jobs[i].name;
+            if (this._publishedRevisions.get(name) !== this._revisions.get(name)) return false;
+        }
         return true;
     }
 
@@ -156,7 +164,7 @@ export class CjsAvatarDollPublisher
      */
     CommitUpdate()
     {
-        for (const name of this.publishedTargets.keys()) this.BindPublished(name);
+        for (const texture of this.publishedTargets) this.BindPublished(texture.name);
     }
 
     /**
@@ -169,14 +177,14 @@ export class CjsAvatarDollPublisher
      */
     ReleaseTarget(name)
     {
-        const published = this.publishedTargets.get(name), publishing = this._publishing.get(name);
-        if (published !== undefined)
+        const published = this.GetPublishedTarget(name), publishing = this._publishing.get(name);
+        if (published !== null)
         {
-            this._MoveParameters(published, this._owner.targets.get(name));
+            this._MoveParameters(published, this._owner.GetTarget(name));
             this._ReleasePublished(published);
         }
         if (publishing !== undefined && publishing.done) publishing.bitmap.Destroy();
-        this.publishedTargets.delete(name);
+        CjsAvatarDoll.takeNamed(this.publishedTargets, name);
         this._publishedRevisions.delete(name);
         this._publishUnsampled.delete(name);
         this._publishing.delete(name);
@@ -190,7 +198,8 @@ export class CjsAvatarDollPublisher
      */
     RenewPublished()
     {
-        for (const texture of this.publishedTargets.values()) texture.IsGood(this._owner);
+        const published = this.publishedTargets;
+        for (let i = 0; i < published.length; i++) published[i].IsGood(this._owner);
     }
 
     /**
@@ -201,10 +210,11 @@ export class CjsAvatarDollPublisher
      */
     RenewOwned(owned)
     {
-        for (const texture of this.publishedTargets.values())
+        const published = this.publishedTargets;
+        for (let i = 0; i < published.length; i++)
         {
-            texture.IsGood(this._owner);
-            owned.add(texture);
+            published[i].IsGood(this._owner);
+            owned.add(published[i]);
         }
     }
 
@@ -232,9 +242,9 @@ export class CjsAvatarDollPublisher
     {
         const published = this._GetPublishedName(resource);
         if (published === null) return false;
-        this._MoveParameters(resource, this._owner.targets.get(published));
+        this._MoveParameters(resource, this._owner.GetTarget(published));
         this._ReleasePublished(resource);
-        this.publishedTargets.delete(published);
+        CjsAvatarDoll.takeNamed(this.publishedTargets, published);
         this._publishedRevisions.delete(published);
         return true;
     }
@@ -274,11 +284,12 @@ export class CjsAvatarDollPublisher
             CcpLog.CCP_LOGERR("Avatar doll: the sRGB copy of the %s output failed: %s", name, publishing.error === null ? "the readback failed" : String(publishing.error));
         }
 
-        const { jobs, marked } = this._owner;
-        if (jobs.size === 0) return;
+        const jobs = this._owner.jobs, marked = this._owner.marked;
+        if (jobs.length === 0) return;
         const once = trinity.device.GetRenderJobs().once;
-        for (const [ name, job ] of jobs)
+        for (let i = 0; i < jobs.length; i++)
         {
+            const job = jobs[i], name = job.name;
             const revision = this._revisions.get(name);
             if (this._publishedRevisions.get(name) === revision || this._publishing.has(name) || marked.has(name) || once.includes(job)) continue;
             this._StartPublish(name, revision);
@@ -304,7 +315,7 @@ export class CjsAvatarDollPublisher
      */
     _StartPublish(name, revision)
     {
-        const target = this._owner.targets.get(name), published = this.publishedTargets.get(name) ?? null, { srgb } = CjsAvatarDollPublisher.scratch;
+        const target = this._owner.GetTarget(name), published = this.GetPublishedTarget(name), srgb = CjsAvatarDollPublisher.scratch.srgb;
         const ready = this._GetSrgbParameters(target, published, srgb), sampled = srgb.length > 0;
         srgb.length = 0;
         if (!ready) return;
@@ -316,7 +327,7 @@ export class CjsAvatarDollPublisher
             this._publishUnsampled.add(name);
             if (published === null) return;
             this._ReleasePublished(published);
-            this.publishedTargets.delete(name);
+            CjsAvatarDoll.takeNamed(this.publishedTargets, name);
             return;
         }
 
@@ -353,12 +364,13 @@ export class CjsAvatarDollPublisher
      */
     _ApplyPublished(name, publishing)
     {
-        const texture = new TriTextureRes(), previous = this.publishedTargets.get(name);
+        const texture = new TriTextureRes();
         texture.CreateFromHostBitmap(publishing.bitmap);
-        this.publishedTargets.set(name, texture);
+        texture.SetName(name);
+        const previous = CjsAvatarDoll.putNamed(this.publishedTargets, texture);
         this._publishedRevisions.set(name, publishing.revision);
 
-        if (previous !== undefined)
+        if (previous !== null)
         {
             this._MoveParameters(previous, texture);
             this._ReleasePublished(previous);
@@ -374,8 +386,8 @@ export class CjsAvatarDollPublisher
      */
     BindPublished(name)
     {
-        const texture = this.publishedTargets.get(name), { srgb } = CjsAvatarDollPublisher.scratch;
-        this._GetSrgbParameters(this._owner.targets.get(name), null, srgb);
+        const texture = this.GetPublishedTarget(name), srgb = CjsAvatarDollPublisher.scratch.srgb;
+        this._GetSrgbParameters(this._owner.GetTarget(name), null, srgb);
         for (const parameter of srgb) this._owner.BindParameter(parameter, texture);
         srgb.length = 0;
     }
@@ -479,8 +491,18 @@ export class CjsAvatarDollPublisher
      */
     _GetPublishedName(resource)
     {
-        for (const [ name, texture ] of this.publishedTargets) if (texture === resource) return name;
+        for (const texture of this.publishedTargets) if (texture === resource) return texture.name;
         return null;
+    }
+
+    /**
+     * A composed output's sRGB copy, by the output's name.
+     * @param {string} name The output's name.
+     * @returns {TriTextureRes|null} The copy, or null when the output has none.
+     */
+    GetPublishedTarget(name)
+    {
+        return CjsAvatarDoll.findNamed(this.publishedTargets, name);
     }
 
 }
