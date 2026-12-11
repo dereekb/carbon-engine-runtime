@@ -21,3 +21,4 @@ export * from "./resourceHandlerMode.js";
 export * from "./trinity.js";
 export * from "./effectPaths.js";
 export * from "./ccpLog.js";
+export * from "./ccpStatistics.js";

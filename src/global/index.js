@@ -92,3 +92,5 @@ export * from "./utils/resFile.js";
 
 export * as CcpLog from "./logging/ccpLog.js";
 export * from "./logging/ccpLog.js";
+
+export * from "./statistics/index.js";
