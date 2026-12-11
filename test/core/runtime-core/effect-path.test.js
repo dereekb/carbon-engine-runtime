@@ -73,9 +73,11 @@ test("NormalizeResourcePath routes on one spelling", () =>
 
 test("Tr2PlatformInfo resolves against its own platform name", async () =>
 {
+    // A GPUAdapter has requestDevice: the probe makes and releases a device (Tr2VideoAdapter.detect).
     const platform = await Tr2PlatformInfo.Detect({
         webgl: false,
-        adapter: { info: {}, features: new Set(), limits: {} }
+        adapter: { info: {}, features: new Set(), limits: {},
+            async requestDevice() { return { features: new Set(), limits: {}, destroy() {} }; } }
     });
 
     assert.equal(
